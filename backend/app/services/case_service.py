@@ -30,6 +30,7 @@ from app.schemas.case import (
     AiChatTurn,
     CaseActivityEvent,
     CaseAssignmentUpdate,
+    CaseClassificationUpdate,
     CaseCreate,
     CaseMessageCreate,
     CaseMessageView,
@@ -399,6 +400,32 @@ class CaseService:
         case.updated_at = _now()
         append_activity(case, kind="owner_contact_updated", actor_subject=principal.subject if principal else "system")
         return self._repo.save_case(case)
+
+    def update_document_classification(
+        self, case_id: str, payload: CaseClassificationUpdate, *, principal: AuthPrincipal
+    ) -> CaseRecord:
+        with self._lock:
+            case = self.get_case(case_id, principal=principal)
+            if principal.via != "disabled" and principal.role not in {"vet", "clinic_owner", "admin", "demo", "service"}:
+                raise HTTPException(status_code=403, detail="Veterinarian access required.")
+            if (case.document_context is None or case.dicom_ingest_id or case.dicom_study
+                    or case.study.dicom_available
+                    or any(a.kind == "dicom" for a in case.attachment_refs)):
+                raise HTTPException(status_code=409, detail="Only document-only cases can be edited here.")
+            if (case.status != CaseLifecycleStatus.CREATED or case.latest_job_id
+                    or case.structured_findings or case.draft_report or case.report_versions):
+                raise HTTPException(status_code=409, detail="Classification can only change before analysis.")
+            before = f"{case.modality.value}/{case.anatomical_region.value}"
+            case.modality = payload.modality
+            case.anatomical_region = payload.anatomical_region
+            case.classification_source = "veterinarian"
+            case.model_input = build_imaging_model_input(
+                case, capabilities=self._orchestrator._router.list_capabilities()
+            )
+            case.updated_at = _now()
+            append_activity(case, kind="classification_updated", actor_subject=principal.subject,
+                            detail=f"{before} → {case.modality.value}/{case.anatomical_region.value} (veterinarian)")
+            return self._repo.save_case(case)
 
     def prepare_model_input(
         self, case_id: str, *, principal: AuthPrincipal | None = None

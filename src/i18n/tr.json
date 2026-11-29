@@ -1173,6 +1173,7 @@
       "info_request_answered": "Bilgi talebi yanıtlandı",
       "info_request_closed": "Bilgi talebi kapatıldı",
       "document_attached": "Belge eklendi",
+      "classification_updated": "Çekim türü ve bölge güncellendi",
       "owner_contact_updated": "Sahip bilgisi güncellendi",
       "case_cancelled": "Vaka iptal edildi",
       "report_delivered": "Rapor kliniğe iletildi",

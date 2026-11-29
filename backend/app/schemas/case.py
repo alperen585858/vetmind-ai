@@ -233,6 +233,13 @@ class OwnerSummary(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class CaseClassificationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    modality: Modality
+    anatomical_region: AnatomicalRegion
+
+
 class CaseRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -266,6 +273,7 @@ class CaseRecord(BaseModel):
     quarantine_dir: Optional[str] = None
     document_context: Optional[CaseDocumentContext] = None
     classification_confirmed: bool = True
+    classification_source: Optional[Literal["veterinarian"]] = None
     # Explicit verified grants for future pixel inference (default deny when False/unverifiable).
     imaging_source_permission_verified: bool = False
     imaging_analysis_consent_verified: bool = False

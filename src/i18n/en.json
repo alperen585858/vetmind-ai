@@ -1173,6 +1173,7 @@
       "info_request_answered": "Information request answered",
       "info_request_closed": "Information request closed",
       "document_attached": "Document attached",
+      "classification_updated": "Modality and region updated",
       "owner_contact_updated": "Owner details updated",
       "case_cancelled": "Case cancelled",
       "report_delivered": "Report delivered to the clinic",

@@ -177,3 +177,9 @@ export async function listCaseActivity(caseId: string) {
     `/cases/${caseId}/activity`,
   )
 }
+
+export function updateDocumentClassification(caseId: string, modality: BackendModality, region: BackendAnatomicalRegion): Promise<BackendCaseRecord> {
+  return request(`/cases/${encodeURIComponent(caseId)}/classification`, {
+    method: 'PATCH', body: JSON.stringify({ modality, anatomical_region: region }),
+  })
+}

@@ -213,6 +213,7 @@ export interface BackendCaseRecord {
   /** Phase 5 ownership — null in demo / legacy rows. */
   owner_subject?: string | null
   clinic_id?: string | null
+  classification_source?: 'veterinarian' | null
   classification_confirmed: boolean
   latest_job_id?: string | null
   pet_id?: string | null
@@ -329,6 +330,8 @@ export interface VetCase {
   /** Imaging metadata from backend summary/record (never invented). */
   modality?: BackendModality | string
   anatomicalRegion?: BackendAnatomicalRegion | string
+  classificationSource?: 'veterinarian' | 'dicom' | null
+  documentClassificationEditable?: boolean
   classificationConfirmed?: boolean
   studyInstanceUid?: string
   seriesCount?: number

@@ -37,6 +37,7 @@ import {
   uploadDicomFiles,
   uploadDocuments,
 } from '../../shared/api'
+import { DocumentClassificationFields } from './DocumentClassificationFields'
 import { caseStatusFromBackendOutcome } from './lib/caseStatusMap'
 import { autoAnalysisChannel, type IntakeMode } from './lib/analysisChannel'
 import type {
@@ -182,6 +183,8 @@ export default function NewCase() {
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const steps = useMemo(() => STEP_KEYS.map((key) => t(key)), [t])
+  const [documentModality, setDocumentModality] = useState<BackendModality>('OTHER')
+  const [documentRegion, setDocumentRegion] = useState<BackendAnatomicalRegion>('UNKNOWN')
   const [step, setStep] = useState(0)
   const [patient, setPatient] = useState<Patient>(EMPTY_PATIENT)
   // Questions the referring vet wants the radiologist to answer (issue #89).
@@ -542,6 +545,8 @@ export default function NewCase() {
               ]
         const upload = await uploadDocuments({
           files: payloadFiles,
+          modalityHint: documentModality,
+          anatomicalRegionHint: documentRegion,
           patientName: patient.name,
           species: patient.species,
           breed: patient.breed,
@@ -975,6 +980,7 @@ export default function NewCase() {
 
             {intakeMode === 'documents' ? (
               <>
+                <DocumentClassificationFields modality={documentModality} region={documentRegion} onModality={setDocumentModality} onRegion={setDocumentRegion} />
                 <div
                   onDragOver={(e) => {
                     e.preventDefault()
