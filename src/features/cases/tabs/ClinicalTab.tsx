@@ -1,3 +1,4 @@
+import { DocumentClassificationFields } from '../DocumentClassificationFields'
 import { useEffect, useState } from 'react'
 import {
   Brain,
@@ -26,8 +27,9 @@ import {
   replyCaseInfoRequest,
   revokeCaseReportViewLinks,
   updateCaseOwner,
+  updateDocumentClassification,
 } from '../../../shared/api'
-import type { BackendCaseRecord } from '../../../shared/types'
+import type { BackendCaseRecord, BackendModality, BackendAnatomicalRegion } from '../../../shared/types'
 import { NOT_EVALUATED, cranialNervesText, isEvaluated, isNeuroExamEmpty } from '../../../shared/lib/neuroExam'
 import type { VetCase } from '../../../shared/types'
 
@@ -64,6 +66,13 @@ export function Overview({ c }: { c: VetCase }) {
   const savedOwnerName = c.ownerContactName || (c.patient.ownerName !== '—' ? c.patient.ownerName : '') || ''
   const [ownerDraft, setOwnerDraft] = useState(savedOwnerName)
   const [ownerBusy, setOwnerBusy] = useState(false)
+  const [modalityDraft, setModalityDraft] = useState<BackendModality>((c.modality as BackendModality) || 'OTHER')
+  const [regionDraft, setRegionDraft] = useState<BackendAnatomicalRegion>((c.anatomicalRegion as BackendAnatomicalRegion) || 'UNKNOWN')
+  const [classificationBusy, setClassificationBusy] = useState(false)
+  useEffect(() => {
+    setModalityDraft((c.modality as BackendModality) || 'OTHER')
+    setRegionDraft((c.anatomicalRegion as BackendAnatomicalRegion) || 'UNKNOWN')
+  }, [caseKey, c.modality, c.anatomicalRegion])
 
   useEffect(() => {
     setOwnerDraft(savedOwnerName)
@@ -383,8 +392,24 @@ export function Overview({ c }: { c: VetCase }) {
         )}
         <Card>
           <CardHeader title={t('cases.detail.imagingClassification')} icon={<ImageIcon className="h-5 w-5" />} />
+          {isVet && c.fromBackend && c.documentClassificationEditable && <div className="space-y-3 px-5 py-3">
+            <DocumentClassificationFields modality={modalityDraft} region={regionDraft} onModality={setModalityDraft} onRegion={setRegionDraft} disabled={classificationBusy} />
+            <Button size="sm" disabled={classificationBusy || (modalityDraft === c.modality && regionDraft === c.anatomicalRegion)} onClick={() => {
+              void (async () => {
+                setClassificationBusy(true)
+                try {
+                  await updateDocumentClassification(caseKey, modalityDraft, regionDraft)
+                  await refresh()
+                } catch (e) {
+                  pushToast({ tone: 'error', title: locale === 'tr' ? 'Seçim kaydedilemedi' : 'Could not save selection', body: toastErrorBody(e, t) })
+                } finally { setClassificationBusy(false) }
+              })()
+            }}>{locale === 'tr' ? 'Çekim bilgilerini kaydet' : 'Save imaging details'}</Button>
+          </div>}
+
           <dl className="divide-y divide-slate-50 px-5 py-2">
             <Row k={t('cases.detail.rowModalityRegion')} v={studyLabel(t, c.modality, c.anatomicalRegion) || '—'} />
+            {c.classificationSource && <Row k={locale === 'tr' ? 'Bilgi kaynağı' : 'Source'} v={c.classificationSource === 'veterinarian' ? (locale === 'tr' ? 'Veteriner seçimi' : 'Veterinarian selection') : 'DICOM'} />}
             <Row
               k={t('cases.detail.rowSeriesImages')}
               v={

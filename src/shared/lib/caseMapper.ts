@@ -441,6 +441,10 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     modality: r.modality,
     anatomicalRegion: r.anatomical_region,
     classificationConfirmed: r.classification_confirmed,
+    classificationSource: r.classification_source ?? (r.dicom_ingest_id ? 'dicom' : null),
+    documentClassificationEditable: Boolean(r.document_context && !r.dicom_ingest_id && !r.dicom_study && !r.study.dicom_available &&
+      !r.attachment_refs?.some(a => a.kind === 'dicom') && r.status === 'created' && !r.latest_job_id &&
+      !r.structured_findings && !r.draft_report && !r.report_versions?.length),
     studyInstanceUid: r.study?.study_instance_uid ?? r.dicom_study?.study_instance_uid ?? undefined,
     seriesCount: r.study?.series_count ?? r.dicom_study?.series?.length ?? undefined,
     instanceCount:

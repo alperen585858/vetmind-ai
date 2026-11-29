@@ -254,6 +254,7 @@ class DocumentService:
             quarantine_dir=record.quarantine_dir,
             document_context=doc_ctx,
             classification_confirmed=True,
+            classification_source="veterinarian" if modality != Modality.OTHER or region != AnatomicalRegion.UNKNOWN else None,
             status=CaseLifecycleStatus.CREATED,
         )
         # F4: live capabilities so prepared_for_models includes remote Vision when registered.

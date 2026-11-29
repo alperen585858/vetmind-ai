@@ -17,6 +17,7 @@ const ACTIVITY_KINDS = new Set([
   'info_request_closed',
   'document_attached',
   'owner_contact_updated',
+  'classification_updated',
   'case_cancelled',
   'report_delivered',
   'ai_regenerated',
@@ -46,7 +47,8 @@ export function buildCaseTimeline(milestones: TimelineEvent[], activity: Activit
     ...activity.map((e) => ({
       key: e.event_id,
       at: e.at,
-      label: ACTIVITY_KINDS.has(e.kind) ? t(`cases.activity.${e.kind}`) : e.kind,
+      label: (ACTIVITY_KINDS.has(e.kind) ? t(`cases.activity.${e.kind}`) : e.kind) +
+        (e.kind === 'classification_updated' && e.detail ? ` — ${e.detail}` : ''),
       by: actorName(e.actor_subject, t),
       tone: 'action' as const,
     })),

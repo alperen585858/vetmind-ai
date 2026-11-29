@@ -94,6 +94,8 @@ export async function fetchDemoDicomFiles(kind: DicomDemoKind, count = 12): Prom
 
 /** PDF / JPG / PNG / text → quarantine + text extract (multimodal stub path). */
 export async function uploadDocuments(input: {
+  modalityHint?: BackendModality
+  anatomicalRegionHint?: BackendAnatomicalRegion
   files: File[]
   patientName: string
   species: Species
@@ -111,6 +113,8 @@ export async function uploadDocuments(input: {
   form.append('species', toBackendSpecies(input.species))
   if (input.breed) form.append('breed', input.breed)
   if (input.clinicalHistory) form.append('clinical_history', input.clinicalHistory)
+  if (input.modalityHint) form.append('modality_hint', input.modalityHint)
+  if (input.anatomicalRegionHint) form.append('anatomical_region_hint', input.anatomicalRegionHint)
   form.append('referring_clinic', '')
   for (const file of input.files) {
     form.append('files', file, file.name)

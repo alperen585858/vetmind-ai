@@ -11,6 +11,7 @@ from app.schemas.case import (
     AiChatResponse,
     AiChatTurn,
     CaseAssignmentUpdate,
+    CaseClassificationUpdate,
     CaseCancelRequest,
     CaseCreate,
     CaseMessageCreate,
@@ -215,6 +216,16 @@ def update_assignment(
     if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Assignment not allowed.")
     return case_for_principal(service.update_assignment(case_id, payload, principal=principal), principal)
+
+
+@router.patch("/{case_id}/classification", response_model=CaseRecord)
+def update_document_classification(
+    case_id: str,
+    payload: CaseClassificationUpdate,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_WRITE)),
+) -> CaseRecord:
+    return case_for_principal(service.update_document_classification(case_id, payload, principal=principal), principal)
 
 
 @router.patch("/{case_id}/owner", response_model=CaseRecord)
