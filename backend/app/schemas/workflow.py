@@ -271,6 +271,8 @@ class ManagedUserCreate(BaseModel):
     role: ManagedRole
     clinic_id: Optional[str] = None
     display_name: Optional[str] = None
+    # The admin picked a temporary password: the user must replace it at first sign-in.
+    must_change_password: bool = False
 
 
 class ManagedUserUpdate(BaseModel):

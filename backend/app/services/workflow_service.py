@@ -262,6 +262,7 @@ class WorkflowService:
             display_name=payload.display_name or email.split("@")[0],
             active=True,
             password_hash=hash_password(payload.password),
+            must_change_password=payload.must_change_password,
             created_at=_now(),
         )
         _assert_user_state_allowed(user)

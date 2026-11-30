@@ -159,6 +159,32 @@ def test_added_member_must_replace_temporary_password(tmp_path: Path) -> None:
     assert next(s for s in staff if s["email"] == "can@klinik.com")["must_change_password"] is False
 
 
+def test_admin_created_user_can_get_a_temporary_password(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    admin = _hdr(client, "admin@demo.local")
+
+    temp = client.post(
+        "/api/v1/admin/users",
+        json={"email": "temp@klinik.com", "password": STRONG, "role": "vet", "clinic_id": "clinic-demo-a", "must_change_password": True},
+        headers=admin,
+    )
+    assert temp.status_code in (200, 201), temp.text
+    assert temp.json()["must_change_password"] is True
+    login = _login(client, "temp@klinik.com", STRONG)
+    assert login.json()["password_change_required"] is True
+    token = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert client.get("/api/v1/cases", headers=token).status_code == 403
+
+    # Without the flag (API scripts, older clients) the password is final.
+    plain = client.post(
+        "/api/v1/admin/users",
+        json={"email": "plain@klinik.com", "password": STRONG, "role": "vet", "clinic_id": "clinic-demo-a"},
+        headers=admin,
+    )
+    assert plain.json()["must_change_password"] is False
+    assert _login(client, "plain@klinik.com", STRONG).json()["password_change_required"] is False
+
+
 def test_owner_reminds_radiologist_and_hears_about_overdue_reports(tmp_path: Path) -> None:
     from datetime import datetime, timedelta, timezone
 

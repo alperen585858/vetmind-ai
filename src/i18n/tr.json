@@ -2036,6 +2036,7 @@
     "deactivate": "Pasifleştir",
     "activate": "Aktifleştir",
     "loadUsersFail": "Kullanıcılar yüklenemedi",
+    "forcePasswordChange": "İlk girişte şifresini değiştirsin (geçici şifre)",
     "createFail": "Oluşturulamadı",
     "modules": "Uzmanlık modülleri",
     "modulesTitle": "Uzmanlık Modülleri",

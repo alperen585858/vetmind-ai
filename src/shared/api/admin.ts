@@ -292,6 +292,8 @@ export async function createManagedUser(payload: {
   role: string
   clinic_id?: string
   display_name?: string
+  /** Temporary password: the user must replace it at first sign-in. */
+  must_change_password?: boolean
 }) {
   return request<import('../types').BackendManagedUser>('/admin/users', {
     method: 'POST',

@@ -2036,6 +2036,7 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "loadUsersFail": "Could not load users",
+    "forcePasswordChange": "Must change the password at first sign-in (temporary password)",
     "createFail": "Could not create",
     "modules": "Specialty modules",
     "modulesTitle": "Specialty Modules",

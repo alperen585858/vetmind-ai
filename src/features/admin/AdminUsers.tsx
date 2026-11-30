@@ -35,6 +35,7 @@ export default function AdminUsers() {
   const [error, setError] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [forceChange, setForceChange] = useState(true)
   const [role, setRole] = useState('vet')
   const [clinic, setClinic] = useState(DEFAULT_CLINIC)
   const [saving, setSaving] = useState(false)
@@ -67,6 +68,7 @@ export default function AdminUsers() {
         role,
         clinic_id: role === 'admin' ? undefined : clinic,
         display_name: email.split('@')[0],
+        must_change_password: forceChange,
       })
       setEmail('')
       setPassword('')
@@ -202,6 +204,15 @@ export default function AdminUsers() {
                 {t('common.password')}
                 <input className="input mt-1" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
               </label>
+              <label className="flex items-start gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600"
+                  checked={forceChange}
+                  onChange={(e) => setForceChange(e.target.checked)}
+                />
+                <span>{t('admin.forcePasswordChange')}</span>
+              </label>
               <label className="label">
                 {t('admin.role')}
                 <select className="input mt-1" value={role} onChange={(e) => setRole(e.target.value)}>
@@ -246,7 +257,14 @@ export default function AdminUsers() {
                 <tbody className="divide-y divide-slate-100">
                   {users.map((u) => (
                     <tr key={u.email}>
-                      <td className="td text-sm">{u.email}</td>
+                      <td className="td text-sm">
+                        {u.email}
+                        {u.must_change_password ? (
+                          <span className="ml-2 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+                            {t('team.pendingFirstLogin')}
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="td text-xs font-mono">{u.role}</td>
                       <td className="td text-xs">
                         {needsClinicToActivate(u) ? (
