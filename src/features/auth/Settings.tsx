@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { Bell, Loader2, LogOut, Monitor, Save, Settings as SettingsIcon, UserRound } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
@@ -313,8 +313,12 @@ export default function Settings() {
                 variant="danger"
                 icon={<LogOut className="h-4 w-4" />}
                 onClick={() => {
-                  signOut()
-                  nav('/giris')
+                  // Router navigations run as transitions; sign out in the same one so the
+                  // signed-out tree never renders /ayarlar (that would redirect to /giris?next=…).
+                  startTransition(() => {
+                    nav('/giris')
+                    signOut()
+                  })
                   pushToast({ tone: 'info', title: t('common.info'), body: t('settings.signOut') })
                 }}
               >

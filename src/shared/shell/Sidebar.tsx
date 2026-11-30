@@ -24,7 +24,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { startTransition, useEffect, type ReactNode } from 'react'
 import { useApp } from './AppContext'
 import { useLocale } from './LocaleContext'
 import { Logo } from '../ui/Logo'
@@ -274,9 +274,12 @@ export function Sidebar({
             type="button"
             title={t('nav.logout')}
             onClick={() => {
-              signOut()
               onClose()
-              nav('/giris')
+              // Same transition as the navigation, so the signed-out tree starts on /giris.
+              startTransition(() => {
+                nav('/giris')
+                signOut()
+              })
               pushToast({ tone: 'info', title: t('settings.signOut'), body: t('settings.accountHint') })
             }}
             className={`flex w-full min-h-11 items-center rounded-lg text-sm font-medium text-navy-200 transition hover:bg-vet-red hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vet-red ${
