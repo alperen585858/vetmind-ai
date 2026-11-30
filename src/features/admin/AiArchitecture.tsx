@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { ArrowDown, ArrowLeft, RefreshCw, X } from 'lucide-react'
 import { PageHeader } from '../../shared/ui/PageHeader'
+import { LlmUsageCard } from './LlmUsageCard'
 import { Button } from '../../shared/ui/Button'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import {
@@ -229,6 +230,8 @@ export default function AiArchitecture() {
           </div>
         </aside>
       </div>
+
+      <LlmUsageCard />
     </>
   )
 }

@@ -54,6 +54,7 @@ from app.llm.structured_output import (
     parse_report_payload,
     report_json_schema,
 )
+from app.llm.usage import record_call, tokens_from_body
 from app.llm.verifier import (
     VERDICTS_JSON_SCHEMA,
     build_verifier_system_prompt,
@@ -320,6 +321,25 @@ class _ChatProviderBase:
         time.sleep(seconds)
 
     def _post(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        """POST and add one record (tokens, time, ok) to the usage ledger for the admin page."""
+        started = time.monotonic()
+        body: dict[str, Any] | None = None
+        try:
+            body = self._post_raw(url, payload, headers)
+            return body
+        finally:
+            inp, out = tokens_from_body(body)
+            record_call(
+                kind="report",
+                provider=self.provider_id,
+                model=str(payload.get("model") or self.model_id),
+                input_tokens=inp,
+                output_tokens=out,
+                duration_ms=int((time.monotonic() - started) * 1000),
+                ok=body is not None,
+            )
+
+    def _post_raw(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         """POST with short retries on transient overload (429/503), then typed errors."""
         policy = llm_http_policy(self._timeout_s)
         timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))

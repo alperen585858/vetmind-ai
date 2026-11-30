@@ -38,6 +38,7 @@ from app.imaging.systematic_checklist import (
     parse_systematic_review,
 )
 from app.llm.chat_providers import GEMINI_DEFAULT_BASE_URL, OPENAI_DEFAULT_BASE_URL
+from app.llm.usage import record_call, tokens_from_body
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.model_input_builder import require_model_input
 from app.models.study_inventory import build_study_inventory
@@ -496,40 +497,55 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
-        policy = vision_http_policy(self._timeout_s)
-        url = f"{self._base_url}/chat/completions"
-        response: httpx.Response | None = None
-        last_http_error: Exception | None = None
-        for attempt in range(3):
-            try:
-                with httpx.Client(timeout=policy.timeout_s) as client:
-                    response = client.post(url, json=payload, headers=headers)
-            except httpx.TimeoutException as exc:
-                raise ImagingAdapterError(
-                    f"VLM Vision timed out after {self._timeout_s}s."
-                ) from exc
-            except httpx.HTTPError as exc:
-                last_http_error = exc
-                if attempt >= 2:
-                    raise ImagingAdapterError(f"VLM Vision HTTP error: {exc}") from exc
-                continue
-            if response.status_code in {429, 503} and attempt < 2:
-                time.sleep(1.5 * (attempt + 1))
-                continue
-            break
-        if response is None:
-            raise ImagingAdapterError(f"VLM Vision HTTP error: {last_http_error}")
-
-        if response.status_code >= 400:
-            detail = (response.text or "")[:400]
-            raise ImagingAdapterError(
-                f"VLM Vision HTTP {response.status_code}: {detail}"
-            )
-
+        started = time.monotonic()
+        body: Any = None
         try:
-            body = response.json()
-        except json.JSONDecodeError as exc:
-            raise ImagingAdapterError("VLM Vision returned non-JSON HTTP body.") from exc
+            policy = vision_http_policy(self._timeout_s)
+            url = f"{self._base_url}/chat/completions"
+            response: httpx.Response | None = None
+            last_http_error: Exception | None = None
+            for attempt in range(3):
+                try:
+                    with httpx.Client(timeout=policy.timeout_s) as client:
+                        response = client.post(url, json=payload, headers=headers)
+                except httpx.TimeoutException as exc:
+                    raise ImagingAdapterError(
+                        f"VLM Vision timed out after {self._timeout_s}s."
+                    ) from exc
+                except httpx.HTTPError as exc:
+                    last_http_error = exc
+                    if attempt >= 2:
+                        raise ImagingAdapterError(f"VLM Vision HTTP error: {exc}") from exc
+                    continue
+                if response.status_code in {429, 503} and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
+            if response is None:
+                raise ImagingAdapterError(f"VLM Vision HTTP error: {last_http_error}")
+
+            if response.status_code >= 400:
+                detail = (response.text or "")[:400]
+                raise ImagingAdapterError(
+                    f"VLM Vision HTTP {response.status_code}: {detail}"
+                )
+
+            try:
+                body = response.json()
+            except json.JSONDecodeError as exc:
+                raise ImagingAdapterError("VLM Vision returned non-JSON HTTP body.") from exc
+        finally:
+            # One ledger record per VLM request (tokens, time, ok) for the admin usage page.
+            inp, out = tokens_from_body(body)
+            record_call(
+                kind="vision",
+                provider="gemini" if "generativelanguage" in self._base_url else "openai-compatible",
+                model=self._chat_model_id,
+                input_tokens=inp,
+                output_tokens=out,
+                duration_ms=int((time.monotonic() - started) * 1000),
+                ok=body is not None,
+            )
 
         try:
             text = body["choices"][0]["message"]["content"]
