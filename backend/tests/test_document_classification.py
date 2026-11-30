@@ -1,5 +1,6 @@
 """Document classification follows explicit veterinary input, before analysis only."""
 import pytest
+
 from app.schemas.enums import CaseLifecycleStatus
 
 
@@ -76,7 +77,7 @@ def test_invalid_classification_rejected(client):
 
 
 def test_other_clinic_and_expert_cannot_edit_classification(tmp_path):
-    from test_b2b_transition import _container, _client, _token, _hdr
+    from test_b2b_transition import _client, _container, _hdr, _token
     container = _container(tmp_path)
     client = _client(container)
     vet = _hdr(_token(client, 'vet@demo.local'))
