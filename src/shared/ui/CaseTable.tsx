@@ -51,7 +51,7 @@ export function CaseTable({
   const head = 'px-4 py-3.5 font-medium'
   const cell = 'px-4 py-3 align-middle'
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="min-w-full text-left text-sm">
         <thead>
           <tr className="bg-slate-50 text-xs font-medium text-slate-500">
