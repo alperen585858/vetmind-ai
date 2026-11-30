@@ -2916,7 +2916,8 @@
     "profileCasesVet": "Recently sent cases",
     "profileCasesExpert": "Recently assigned cases",
     "profileNoCases": "No cases yet.",
-    "close": "Close"
+    "close": "Close",
+    "inactive": "No sign-in for 30+ days"
   },
   "time": {
     "minutes": "{m} min",

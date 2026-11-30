@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, UserMinus, UserPlus, UsersRound } from 'lucide-react'
+import { Clock, Loader2, UserMinus, UserPlus, UsersRound } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { getClinicStats, removeClinicStaff } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
+import { lastSeen } from '../../shared/lib/lastSeen'
 import { reviewerInitials } from '../../shared/lib/reviewer'
 import type { BackendManagedUser } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
@@ -99,11 +100,7 @@ export function ClinicStaffCard() {
                     <span className="block truncate text-xs text-slate-500">
                       {u.role === 'expert' ? t('team.roleRadiologist') : t('team.roleVet')} · {u.email}
                     </span>
-                    {u.must_change_password ? (
-                      <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-                        {t('team.pendingFirstLogin')}
-                      </span>
-                    ) : null}
+                    <StaffActivity user={u} />
                   </span>
                 </button>
                 <button
@@ -133,5 +130,31 @@ export function ClinicStaffCard() {
         onRemove={(u) => void onRemove(u)}
       />
     </Card>
+  )
+}
+
+/** Last sign-in under a staff member's name; a soft warning when the account looks unused. */
+function StaffActivity({ user }: { user: BackendManagedUser }) {
+  const { t, intlLocale } = useLocale()
+  if (user.must_change_password) {
+    return (
+      <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+        {t('team.pendingFirstLogin')}
+      </span>
+    )
+  }
+  const seen = lastSeen(user.last_login_at, intlLocale)
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+        <Clock className="h-3 w-3" aria-hidden />
+        {seen ? t('team.lastLogin', { date: seen.text }) : t('team.neverLoggedIn')}
+      </span>
+      {seen?.inactive ? (
+        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+          {t('team.inactive')}
+        </span>
+      ) : null}
+    </span>
   )
 }
