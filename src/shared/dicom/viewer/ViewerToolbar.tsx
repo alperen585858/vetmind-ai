@@ -84,17 +84,17 @@ export function ViewerToolbar({
       <ToolButton active={tool === 'zoom'} title="Zoom (Z)" onClick={() => onTool('zoom')}>
         <ZoomIn className="h-3.5 w-3.5" /> Zoom
       </ToolButton>
-      <ToolButton active={tool === 'measure'} title="Mesafe (M)" onClick={() => onTool('measure')}>
-        <Ruler className="h-3.5 w-3.5" /> Mesafe
+      <ToolButton active={tool === 'measure'} title={`${t('viewer.measure')} (M)`} onClick={() => onTool('measure')}>
+        <Ruler className="h-3.5 w-3.5" /> {t('viewer.measure')}
       </ToolButton>
-      <ToolButton active={tool === 'angle'} title="Açı (A)" onClick={() => onTool('angle')}>
-        <Triangle className="h-3.5 w-3.5" /> Açı
+      <ToolButton active={tool === 'angle'} title={`${t('viewer.angle')} (A)`} onClick={() => onTool('angle')}>
+        <Triangle className="h-3.5 w-3.5" /> {t('viewer.angle')}
       </ToolButton>
       <ToolButton active={tool === 'roi'} title="ROI (O)" onClick={() => onTool('roi')}>
         <Square className="h-3.5 w-3.5" /> ROI
       </ToolButton>
       {annotateEnabled ? (
-        <ToolButton active={tool === 'annotate'} title="Anotasyon kutusu (B)" onClick={() => onTool('annotate')}>
+        <ToolButton active={tool === 'annotate'} title={`${t('viewer.bbox')} (B)`} onClick={() => onTool('annotate')}>
           <PenLine className="h-3.5 w-3.5" /> BBox
         </ToolButton>
       ) : null}
@@ -107,13 +107,13 @@ export function ViewerToolbar({
       <ToolButton active={invert} title="Invert (I)" onClick={onToggleInvert}>
         Invert
       </ToolButton>
-      <ToolButton title="90° döndür" onClick={onRotate}>
+      <ToolButton title={t('viewer.rotate')} onClick={onRotate}>
         <RotateCw className="h-3.5 w-3.5" />
       </ToolButton>
-      <ToolButton active={flipH} title="Yatay çevir" onClick={onToggleFlipH}>
+      <ToolButton active={flipH} title={t('viewer.flipH')} onClick={onToggleFlipH}>
         <FlipHorizontal2 className="h-3.5 w-3.5" />
       </ToolButton>
-      <ToolButton active={flipV} title="Dikey çevir" onClick={onToggleFlipV}>
+      <ToolButton active={flipV} title={t('viewer.flipV')} onClick={onToggleFlipV}>
         <FlipVertical2 className="h-3.5 w-3.5" />
       </ToolButton>
       <ToolButton title="Reset (R)" onClick={onReset}>
@@ -135,10 +135,10 @@ export function ViewerToolbar({
           />
         </label>
       )}
-      <ToolButton active={compare} title="Karşılaştır (C)" onClick={onToggleCompare}>
+      <ToolButton active={compare} title={`${t('viewer.compare')} (C)`} onClick={onToggleCompare}>
         <Columns2 className="h-3.5 w-3.5" /> Compare
       </ToolButton>
-      <ToolButton title="Tam ekran (F)" onClick={onToggleFullscreen}>
+      <ToolButton title={`${t('viewer.fullscreen')} (F)`} onClick={onToggleFullscreen}>
         {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
       </ToolButton>
       <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />

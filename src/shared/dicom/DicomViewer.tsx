@@ -725,7 +725,7 @@ export function DicomViewer({
         fullscreen={fullscreen}
         onToggleFullscreen={() => void toggleFullscreen()}
         onPreset={applyPreset}
-        status={`W:${Math.round(ww)} L:${Math.round(wc)} · ${Math.round(zoom * 100)}% · ${safeIndex + 1}/${viewable.length}${statusBits ? ` · ${statusBits}` : ''}${!frame.pixelSpacingMm ? ' · spacing yok' : ''}`}
+        status={`W:${Math.round(ww)} L:${Math.round(wc)} · ${Math.round(zoom * 100)}% · ${safeIndex + 1}/${viewable.length}${statusBits ? ` · ${statusBits}` : ''}${!frame.pixelSpacingMm ? ` · ${t('viewer.noSpacing')}` : ''}`}
       />
 
       {vhsEnabled && (tool === 'vhs' || vhsPts.length > 0) && (

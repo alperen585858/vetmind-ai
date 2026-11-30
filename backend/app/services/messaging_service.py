@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 
 from app.auth.principal import AuthPrincipal
-from app.auth.security import DEMO_USERS, DemoUserRecord
+from app.auth.security import DEMO_DISPLAY_NAMES, DEMO_USERS, DemoUserRecord
 from app.schemas.messaging import (
     MessageRecipient,
     SupportMessage,
@@ -125,9 +125,12 @@ class MessagingService:
                 _log.warning("_display_name: ignored error", exc_info=True)
                 user = None
             name = getattr(user, "display_name", None) if user is not None else None
-            if name:
+            # Seed accounts are stored with the e-mail prefix as their name; skip that one.
+            if name and str(name) != subject.split("@")[0]:
                 return str(name)
-        return subject.split("@")[0]
+        if subject == "anonymous":
+            return ""
+        return DEMO_DISPLAY_NAMES.get(subject.lower()) or subject.split("@")[0]
 
     def _same_clinic(self, a: str | None, b: str | None) -> bool:
         if not self._tenant_isolation:

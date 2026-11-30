@@ -1,4 +1,5 @@
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
+import { speciesLabel } from '../lib/patientLabels'
 import { ChevronRight, Clock } from 'lucide-react'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../lib/reviewSla'
 import type { VetCase } from '../types'
@@ -50,7 +51,7 @@ export function CaseTable({
   const head = 'px-4 py-3.5 font-medium'
   const cell = 'px-4 py-3 align-middle'
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="min-w-full text-left text-sm">
         <thead>
           <tr className="bg-slate-50 text-xs font-medium text-slate-500">
@@ -105,7 +106,7 @@ export function CaseTable({
                         {showPriority && c.priority !== 'Normal' ? <PriorityBadge priority={c.priority} /> : null}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
-                        {[c.patient.species, breed].filter(Boolean).join(' · ')}
+                        {[speciesLabel(c.patient.species, t), breed].filter(Boolean).join(' · ')}
                         <span className="ml-2 font-mono text-[11px] text-slate-400" title={c.id}>
                           {c.no}
                         </span>

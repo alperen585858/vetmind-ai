@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { approverDisplay } from '../../shared/lib/reviewer'
+import { speciesLabel } from '../../shared/lib/patientLabels'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -314,7 +316,7 @@ export default function ApprovedReport() {
       : c.currentReportVersion ?? sortedVersions[sortedVersions.length - 1]?.version ?? 1
   const reviewStatus =
     c.status === 'onaylandi'
-      ? `${t('reports.statusApproved')}${c.approvedBy ? ` · ${c.approvedBy}` : ''}`
+      ? `${t('reports.statusApproved')}${c.approvedBy ? ` · ${approverDisplay(c)}` : ''}`
       : c.status === 'reddedildi'
         ? t('reports.statusRejected')
         : c.status === 'revizyon'
@@ -636,7 +638,7 @@ export default function ApprovedReport() {
               <div className="flex gap-2">
                 <dt className="w-28 text-slate-500">{t('reports.doc.speciesBreed')}</dt>
                 <dd className="text-navy-900">
-                  {p.species} · {p.breed}
+                  {speciesLabel(p.species, t)} · {p.breed || '—'}
                 </dd>
               </div>
               {showDemoPatientExtras && (
@@ -686,7 +688,7 @@ export default function ApprovedReport() {
               </div>
               <div className="flex gap-2">
                 <dt className="w-28 text-slate-500">{t('reports.doc.radiologist')}</dt>
-                <dd className="text-navy-900">{c.approvedBy || c.backendDraft?.reviewed_by || '—'}</dd>
+                <dd className="text-navy-900">{approverDisplay(c, c.approvedBy || c.backendDraft?.reviewed_by) || '—'}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="w-28 text-slate-500">{t('reports.doc.approvedAt')}</dt>
@@ -770,7 +772,7 @@ export default function ApprovedReport() {
               <BadgeCheck className="h-8 w-8 text-emerald-600" />
               <div className="text-sm">
                 <p className="text-slate-500">{t('reports.approverLabel')}</p>
-                <p className="font-semibold text-navy-900">{c.approvedBy ?? '—'}</p>
+                <p className="font-semibold text-navy-900">{approverDisplay(c) || '—'}</p>
               </div>
             </div>
             <div className="text-sm sm:text-right">

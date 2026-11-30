@@ -53,10 +53,10 @@ def test_case_summary_carries_reviewer_display_name(tmp_path: Path):
 
     res = client.patch(f"/api/v1/cases/{cid}/assignment", json={"assigned_reviewer_id": "expert@demo.local"}, headers=expert)
     assert res.status_code == 200, res.text
-    # Only the e-mail is known: no name (the UI shows a generic label, not "expert").
+    # No name saved yet: the seed account's name is used (never the e-mail prefix "expert").
     row = _row(client, vet, cid)
     assert row["assigned_reviewer_id"] == "expert@demo.local"
-    assert row["assigned_reviewer_name"] is None
+    assert row["assigned_reviewer_name"] == "Prof. Dr. Ahmet Demir"
 
     assert client.put("/api/v1/settings/me", json={"display_name": "Dr. Ahmet Demir"}, headers=expert).status_code == 200
     assert _row(client, vet, cid)["assigned_reviewer_name"] == "Dr. Ahmet Demir"

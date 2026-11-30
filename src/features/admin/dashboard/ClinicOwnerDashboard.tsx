@@ -1,4 +1,5 @@
 import { AWAITING_REPORT_FILTER, isAwaitingReport } from '../../cases/lib/caseStatusMap'
+import { speciesLabel } from '../../../shared/lib/patientLabels'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import {
@@ -150,8 +151,7 @@ export function ClinicOwnerDashboard() {
               </Button>
               <Button
                 size="sm"
-                variant="secondary"
-                className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+                variant="onDark"
                 onClick={() => nav(`/vakalar?durum=${AWAITING_REPORT_FILTER}`)}
               >
                 {t('dashboard.quickAwaitingReport')}
@@ -336,7 +336,7 @@ export function ClinicOwnerDashboard() {
                         <StatusBadge status={c.status === 'revizyon' ? 'uzman_incelemesinde' : c.status} />
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {c.patient.species}
+                        {speciesLabel(c.patient.species, t)}
                         {c.modality ? ` · ${c.modality}` : ''}
                         {' · '}
                         {c.no} · {fmtDate(c.createdAt, locale)}

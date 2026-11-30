@@ -160,7 +160,7 @@ export function ExpertDashboard() {
               <Button size="sm" onClick={() => nav('/kuyruk')}>
                 {t('dashboard.expertHeroCta')}
               </Button>
-              <Button size="sm" variant="secondary" className="border-white/20 bg-white/5 text-white hover:bg-white/10" onClick={() => setFilter('sla')}>
+              <Button size="sm" variant="onDark" onClick={() => setFilter('sla')}>
                 {t('dashboard.expertFilterSla')} · {slaTight.length}
               </Button>
             </div>
@@ -194,7 +194,7 @@ export function ExpertDashboard() {
           label={t('dashboard.expertStatUrgentQueue')}
           value={urgentN}
           hint={urgentN > 0 ? t('dashboard.expertMetricPriorityReports') : t('dashboard.expertUrgentHintNone')}
-          danger
+          danger={urgentN > 0}
           active={filter === 'urgent'}
           onClick={() => setFilter('urgent')}
           ariaLabel={t('dashboard.expertMetricUrgentAria', { count: urgentN })}

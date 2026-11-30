@@ -2,7 +2,7 @@
  * Helpers for the existing print-to-PDF report view (ApprovedReport + window.print).
  * Does not introduce a PDF library — keeps browser print as the export path.
  */
-
+import { approverDisplay } from '../../../shared/lib/reviewer'
 import { SECTION_LABELS } from '../../../shared/demo/clinic'
 import { translate } from '../../../i18n'
 import { isLocale } from '../../../i18n/types'
@@ -135,7 +135,7 @@ export function caseWithDraftVersion(
       oneriler: draft.recommendations.text,
     },
     currentReportVersion: draft.version,
-    approvedBy: draft.reviewed_by || c.approvedBy,
+    approvedBy: approverDisplay(c, draft.reviewed_by || c.approvedBy) || undefined,
     status: draft.status === 'approved' ? 'onaylandi' : c.status,
   }
 }

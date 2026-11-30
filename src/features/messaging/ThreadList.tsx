@@ -67,7 +67,7 @@ export function ThreadList({
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-navy-900 outline-none placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:ring-2 focus:ring-teal-100"
           />
         </label>
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label={t('messages.filterLabel')}>
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('messages.filterLabel')}>
           {filters.map((f) => (
             <button
               key={f.id}

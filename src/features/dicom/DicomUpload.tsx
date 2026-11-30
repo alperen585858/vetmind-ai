@@ -450,7 +450,7 @@ export default function DicomUpload() {
       priority: 'Normal',
       createdAt: today(),
       clinic: CLINIC,
-      vetName: user?.name ?? 'Dr. Elif Kaya',
+      vetName: user?.name ?? '',
       corrections: [],
       timeline: [{ date: stamp, label: 'Analiz hazırlanıyor', by: user?.name ?? 'vet' }],
       processingStartedAt: Date.now(),
@@ -475,7 +475,7 @@ export default function DicomUpload() {
       acceptSuggestion,
       overrideModality,
       overrideRegion,
-      vetName: user?.name ?? 'Dr. Elif Kaya',
+      vetName: user?.name ?? '',
       ownerName: ownerName.trim(),
     })
     addCase(pendingCase)

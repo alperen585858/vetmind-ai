@@ -150,11 +150,7 @@ export function Sidebar({
                   isClinic || isAdmin ? 'text-slate-400' : 'text-navy-300'
                 }`}
               >
-                {isClinic
-                      ? 'Clinic Operations Intelligence'
-                      : isAdmin
-                        ? 'Platform Control Plane'
-                        : 'VRM Teknoloji iş birliğiyle'}
+                {isClinic ? t('nav.taglineClinic') : isAdmin ? t('nav.taglineAdmin') : t('nav.taglinePartner')}
               </p>
               {role && (
                 <span

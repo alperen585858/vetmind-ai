@@ -68,6 +68,14 @@ DEMO_USERS: dict[str, DemoUserRecord] = {
     "clinic-owner@demo.local": DemoUserRecord("demo1234", "clinic_owner", "clinic-demo-a"),
 }
 
+# Names shown for the seed accounts when they have not set their own (matches src/shared/demo/users.ts).
+DEMO_DISPLAY_NAMES: dict[str, str] = {
+    "vet@demo.local": "Dr. Elif Kaya",
+    "expert@demo.local": "Prof. Dr. Ahmet Demir",
+    "clinic-owner@demo.local": "Klinik Yöneticisi",
+    "admin@demo.local": "Admin",
+}
+
 
 def _b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")

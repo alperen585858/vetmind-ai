@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ImageIcon, Loader2 } from 'lucide-react'
 import { fetchEvidenceOverlayObjectUrl } from '../api'
+import { useLocale } from '../shell/LocaleContext'
 import type { DicomFramePreview } from '../lib/dicomPreview'
 import { findingOverlayLabel } from '../lib/overlayEligibility'
 import type { BackendEvidenceReference, BackendFindings } from '../types'
@@ -186,6 +187,7 @@ export function ReportEvidenceFigures({
   findings?: BackendFindings | null
   frames?: DicomFramePreview[]
 }) {
+  const { t } = useLocale()
   const items = useMemo(() => collectReportFigures(findings), [findings])
   const pdfCount = items.filter((i) => i.inPdf).length
 
@@ -194,17 +196,16 @@ export function ReportEvidenceFigures({
   return (
     <section className="border-t border-slate-100 px-8 py-6">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">Rapor görselleri</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{t('reportFigures.title')}</h3>
         <p className="text-[11px] text-slate-400">
           {items.length
-            ? `${pdfCount} PDF’e hazır · ${items.length} görsel`
-            : 'Henüz görsel kanıt yok'}
+            ? t('reportFigures.draftCount', { pdf: pdfCount, count: items.length })
+            : t('reportFigures.noneYet')}
         </p>
       </div>
       {!items.length ? (
         <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
-          Onaydan önce burada F1 / F2 gibi AI kanıt görselleri görünür. Sol panelden “Kabul et” + “PDF’e ekle”
-          işaretleyin.
+          {t('reportFigures.emptyDraft')}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

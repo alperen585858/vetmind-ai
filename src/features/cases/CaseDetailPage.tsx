@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ageWeightLabel, moduleLabel, sexLabel, speciesLabel } from '../../shared/lib/patientLabels'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
@@ -230,10 +231,10 @@ export default function CaseDetail() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-300/90">{t('cases.detail.patientCaseHeader')}</p>
             <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-[2rem]">{c.patient.name}</h1>
             <p className="mt-1.5 text-sm text-slate-300">
-              {c.patient.species} · {c.patient.breed} · {t('cases.detail.ageWeight', { age: c.patient.age, weight: c.patient.weight })} · {c.patient.sex}
+              {[speciesLabel(c.patient.species, t), c.patient.breed, c.patient.age || c.patient.weight ? ageWeightLabel(c.patient.age, c.patient.weight, t) : '', sexLabel(c.patient.sex, t)].filter((part) => part && part !== '—').join(' · ')}
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              {[c.no, displayClinic(c.clinic) || null, c.module, fmtDate(c.createdAt, locale)].filter(Boolean).join(' · ')}
+              {[c.no, displayClinic(c.clinic) || null, moduleLabel(c.module, t), fmtDate(c.createdAt, locale)].filter(Boolean).join(' · ')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

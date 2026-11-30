@@ -11,7 +11,18 @@ export function Field({ label, children, className = '' }: { label: string; chil
   )
 }
 
-export function Pills<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
+export function Pills<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly T[]
+  value: T
+  onChange: (v: T) => void
+  /** Display text for a stored option value (defaults to the value itself). */
+  label?: (v: T) => string
+}) {
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
@@ -28,7 +39,7 @@ export function Pills<T extends string>({ options, value, onChange }: { options:
               : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'
           }`}
         >
-          {o}
+          {label ? label(o) : o}
         </button>
       ))}
     </div>

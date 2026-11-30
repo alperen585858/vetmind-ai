@@ -110,10 +110,10 @@ def test_api_note_keeps_history_and_records_author_name(tmp_path: Path):
     assert created.status_code == 201, created.text
     cid = created.json()["case_id"]
 
-    # No display name saved yet: only the e-mail is known, so no name is stored.
+    # No display name saved yet: the seed account's name is used.
     first = client.post(f"/api/v1/cases/{cid}/clinical-notes", json={"body": "İlk not"}, headers=vet).json()
     assert first["clinical_history"] == "Başlangıç öykü"
-    assert first["clinical_notes_log"][0]["author_name"] is None
+    assert first["clinical_notes_log"][0]["author_name"] == "Dr. Elif Kaya"
 
     assert client.put("/api/v1/settings/me", json={"display_name": "Dr. Elif Kaya"}, headers=vet).status_code == 200
     second = client.post(f"/api/v1/cases/{cid}/clinical-notes", json={"body": "İkinci not"}, headers=vet).json()
