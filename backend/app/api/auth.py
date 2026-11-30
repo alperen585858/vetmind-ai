@@ -62,6 +62,9 @@ class TokenResponse(BaseModel):
     tenant_isolation: bool = False
     # Issue #107: the role requires 2FA and it is not set up; this session may only set it up.
     mfa_setup_required: bool = False
+    # Signed in with a temporary password (e.g. set by the clinic owner): this session may
+    # only change it (POST /auth/password/change).
+    password_change_required: bool = False
     note: str = "Demo JWT. Not a production IdP."
 
 
@@ -300,6 +303,7 @@ def _issue_token(
 ) -> TokenResponse:
     """Mint an access JWT. Starts a new refresh family unless ``refresh_token`` is given."""
     setup_only = container.mfa.required_for(email, entry.role) and not container.mfa.is_enabled(email)
+    change_only = container.auth.enabled and container.workflow.password_change_required(email)
     token = create_access_token(
         subject=email,
         role=entry.role,
@@ -308,6 +312,7 @@ def _issue_token(
         clinic_id=entry.clinic_id,
         token_version=entry.token_version,
         mfa_setup_only=setup_only,
+        password_change_only=change_only,
     )
     if refresh_token is None:
         refresh_token = container.refresh_tokens.issue(email, token_version=entry.token_version)
@@ -323,6 +328,7 @@ def _issue_token(
         deployment_mode=container.auth.deployment_mode,
         tenant_isolation=container.auth.tenant_isolation,
         mfa_setup_required=setup_only,
+        password_change_required=change_only,
     )
 
 
@@ -633,6 +639,11 @@ def change_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=api_error("wrong_current_password", "Current password is incorrect."),
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error("password_reused", "Choose a password different from the current one."),
         )
     user = container.workflow.set_password(email, payload.new_password)
     container.refresh_tokens.revoke_all_for(email)

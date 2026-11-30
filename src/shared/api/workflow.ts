@@ -50,3 +50,78 @@ export async function attachCaseDocument(caseId: string, ingestId: string) {
 export async function getClinicStats() {
   return request<import('../types').BackendClinicStats>('/clinic/stats')
 }
+
+/** Clinic owner adds a vet or radiologist to their own clinic. */
+export async function addClinicStaff(payload: {
+  display_name: string
+  email: string
+  role: 'vet' | 'expert'
+  password: string
+}) {
+  return request<import('../types').BackendManagedUser>('/clinic/staff', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+/** Clinic owner removes a vet or radiologist: the account is closed, cases and reports stay. */
+export async function removeClinicStaff(email: string) {
+  return request<import('../types').BackendManagedUser>(`/clinic/staff/${encodeURIComponent(email)}`, {
+    method: 'DELETE',
+  })
+}
+
+/** Clinic owner reminds the radiologist assigned to an open case (at most once an hour). */
+export async function remindReviewer(caseId: string, note?: string) {
+  return request<{ case_id: string; sent_at: string }>(`/cases/${encodeURIComponent(caseId)}/remind`, {
+    method: 'POST',
+    body: JSON.stringify(note ? { note } : {}),
+  })
+}
+
+export type ClinicPeriodStats = {
+  cases_created: number
+  reports_approved: number
+  avg_report_hours: number | null
+  on_time_rate: number | null
+}
+
+export type RadiologistPerformance = {
+  subject: string
+  display_name: string
+  approved_30d: number
+  avg_report_hours: number | null
+  on_time_rate: number | null
+  open_cases: number
+  overdue_cases: number
+  /** Reports approved on each of the last 14 days, oldest first. */
+  daily_approved: number[]
+}
+
+export type ClinicInsights = {
+  clinic_id: string
+  generated_at: string
+  weekly: { this_week: ClinicPeriodStats; last_week: ClinicPeriodStats }
+  radiologists: RadiologistPerformance[]
+}
+
+/** Clinic owner: weekly summary and radiologist performance. */
+export async function getClinicInsights() {
+  return request<ClinicInsights>('/clinic/insights')
+}
+
+/** Clinic owner: correct a member's name or switch vet <-> radiologist. */
+export async function updateClinicStaff(email: string, payload: { display_name?: string; role?: 'vet' | 'expert' }) {
+  return request<import('../types').BackendManagedUser>(`/clinic/staff/${encodeURIComponent(email)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+/** Clinic owner: single-use password reset link for a team member (nothing is emailed). */
+export async function clinicStaffResetLink(email: string) {
+  return request<{ email: string; link: string; expires_in: number }>(
+    `/clinic/staff/${encodeURIComponent(email)}/reset-link`,
+    { method: 'POST' },
+  )
+}

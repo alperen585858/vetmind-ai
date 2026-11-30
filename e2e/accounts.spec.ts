@@ -141,7 +141,7 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
     await page.goto('/kullanicilar')
     const form = page.getByRole('main')
     await form.getByLabel('E-posta').fill(email)
-    await form.getByLabel('Şifre').fill('Patiler2026')
+    await form.getByLabel('Şifre', { exact: true }).fill('Patiler2026')
     await form.getByLabel('Rol').selectOption('admin')
     await form.getByRole('button', { name: 'Oluştur' }).click()
     const row = page.getByRole('row').filter({ hasText: email })

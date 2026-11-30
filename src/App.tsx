@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useApp } from './shared/shell/AppContext'
 import { useLocale } from './shared/shell/LocaleContext'
 import { Layout } from './shared/shell/Layout'
@@ -21,7 +21,9 @@ import { adminRoutes } from './features/admin/routes'
 import { NotificationBell } from './features/messaging/NotificationBell'
 import { AnalysisTaskBridge, AnalysisTasksIndicator } from './features/analysis/AnalysisTaskWidgets'
 import { SourcePanel } from './features/rag-admin/SourcePanel'
+import { passwordChangeRequired } from './shared/auth/session'
 
+const ForcePasswordChange = lazy(() => import('./features/auth/ForcePasswordChange'))
 const NotFound = lazyPage(() => import('./shared/shell/NotFound'))
 const Landing = lazyPage(() => import('./shared/shell/Landing'))
 const Dashboard = lazyPage(() => import('./app/Dashboard'))
@@ -45,10 +47,17 @@ function AppFallback() {
 
 export default function App() {
   const { role } = useApp()
+  // Re-read the access token after the temporary password is replaced.
+  const [, setPasswordChanged] = useState(0)
+  const mustChangePassword = Boolean(role) && passwordChangeRequired()
   return (
     <>
       <LocalePathSync />
-      {!role ? (
+      {mustChangePassword ? (
+        <Suspense fallback={<PageLoader fullScreen />}>
+          <ForcePasswordChange onDone={() => setPasswordChanged((n) => n + 1)} />
+        </Suspense>
+      ) : !role ? (
         <Suspense fallback={<PageLoader fullScreen />}>
           <Routes>
             <Route path="/" element={<Landing />} />

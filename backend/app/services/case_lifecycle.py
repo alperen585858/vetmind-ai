@@ -86,6 +86,86 @@ class CaseLifecycleMixin:
             )
         return saved
 
+    def remind_reviewer(self, case_id: str, *, principal: AuthPrincipal, note: str | None = None) -> datetime:
+        """Clinic owner nudges the radiologist assigned to an open case (at most once an hour)."""
+        if principal.role != "clinic_owner":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("clinic_owner_only", "Only a clinic owner can send reminders."),
+            )
+        case = self.get_case(case_id, principal=principal)
+        if case.status not in OPEN_REVIEW_STATUSES:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("case_not_awaiting_report", "This case is not waiting for a report."),
+            )
+        reviewer = case.assigned_reviewer_id
+        if not reviewer:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("no_reviewer_assigned", "No radiologist is assigned to this case yet."),
+            )
+        now = _now()
+        text = " ".join((note or "").split())[:280]
+        body = f"{case.patient_name} · {case.case_id}: klinik yöneticisi raporu bekliyor."
+        if text:
+            body += f" Not: {text}"
+        nsvc = getattr(self, "_notifications", None)
+        sent = (
+            nsvc.notify(
+                recipient_subject=reviewer,
+                kind="review_reminder",
+                title="Rapor hatırlatması",
+                body=body,
+                link_path=f"/vakalar/{case.case_id}/calisma",
+                dedupe_key=f"review_reminder:{case.case_id}:{now:%Y%m%d%H}",
+                case_id=case.case_id,
+                clinic_id=case.clinic_id,
+            )
+            if nsvc is not None
+            else None
+        )
+        if sent is None:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=api_error("reminder_recent", "A reminder for this case was sent within the last hour."),
+            )
+        append_activity(case, kind="review_reminder", actor_subject=principal.subject, detail=reviewer)
+        self._repo.save_case(case)
+        self._emit_audit("case.review_reminder", principal=principal, resource=case.case_id)
+        return now
+
+    def _clinic_owner_subjects(self, clinic_id: str | None) -> list[str]:
+        users = getattr(self, "_auth_users", None) or {}
+        if not clinic_id:
+            return []
+        return sorted(
+            email
+            for email, rec in users.items()
+            if getattr(rec, "role", None) == "clinic_owner" and getattr(rec, "clinic_id", None) == clinic_id
+        )
+
+    def _notify_clinic_owners_overdue(self, case, *, hours: int, overdue_s: float) -> int:
+        """The clinic manager hears about a late report too, not only the radiologist."""
+        owners = self._clinic_owner_subjects(case.clinic_id)
+        overdue_h = max(1, int(overdue_s // 3600))
+        reviewer = case.assigned_reviewer_id or "atanmamış"
+        for owner in owners:
+            self._notify(
+                recipient_subject=owner,
+                kind="sla_overdue",
+                title="Rapor gecikti",
+                body=(
+                    f"{case.patient_name}: {hours} saatlik rapor süresi ~{overdue_h} sa aşıldı "
+                    f"(radyolog: {reviewer})."
+                ),
+                link_path=f"/vakalar/{case.case_id}",
+                dedupe_key=f"sla_overdue_owner:{case.case_id}:{owner}",
+                case_id=case.case_id,
+                clinic_id=case.clinic_id,
+            )
+        return len(owners)
+
     def backfill_and_emit_sla_warnings(self) -> int:
         """Backfill missing review_due_at and notify assignees when time is low/overdue."""
         emitted = 0
@@ -104,10 +184,12 @@ class CaseLifecycleMixin:
             rem = remaining_seconds(case, now=now)
             if rem is None:
                 continue
+            hours = sla_hours_for(case.priority)
+            if rem <= 0:
+                emitted += self._notify_clinic_owners_overdue(case, hours=hours, overdue_s=abs(rem))
             recipient = case.assigned_reviewer_id
             if not recipient:
                 continue
-            hours = sla_hours_for(case.priority)
             link = f"/vakalar/{case.case_id}/calisma"
             if rem <= 0:
                 overdue_h = max(1, int(abs(rem) // 3600))

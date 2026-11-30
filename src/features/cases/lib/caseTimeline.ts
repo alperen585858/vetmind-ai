@@ -4,7 +4,15 @@ import type { TimelineEvent } from '../../../shared/types'
 
 export type ActivityEvent = { event_id: string; kind: string; actor_subject: string; at: string; detail?: string | null }
 
-export type TimelineRow = { key: string; at: string; label: string; by: string; tone: 'status' | 'action' }
+export type TimelineRow = {
+  key: string
+  at: string
+  label: string
+  by: string
+  tone: 'status' | 'action'
+  /** Activity kind (``status`` for record milestones). */
+  kind: string
+}
 
 /** Activity kinds with a translated label (cases.activity.<kind>); others show the raw kind. */
 const ACTIVITY_KINDS = new Set([
@@ -22,6 +30,9 @@ const ACTIVITY_KINDS = new Set([
   'report_delivered',
   'ai_regenerated',
   'vet_report_email_sent',
+  'review_reminder',
+  'radiologist_assigned',
+  'report_approved',
 ])
 
 /** Who did it (#69): the person's name where known, "System" for automatic steps. */
@@ -43,6 +54,7 @@ export function buildCaseTimeline(milestones: TimelineEvent[], activity: Activit
       label: m.label,
       by: actorName(m.by, t),
       tone: 'status' as const,
+      kind: 'status',
     })),
     ...activity.map((e) => ({
       key: e.event_id,
@@ -51,6 +63,7 @@ export function buildCaseTimeline(milestones: TimelineEvent[], activity: Activit
         (e.kind === 'classification_updated' && e.detail ? ` — ${e.detail}` : ''),
       by: actorName(e.actor_subject, t),
       tone: 'action' as const,
+      kind: e.kind,
     })),
   ]
   return rows

@@ -14,7 +14,9 @@ from app.auth.principal import AuthPrincipal
 from app.auth.security import DEMO_USERS, DemoUserRecord, demo_password_hash
 from app.http_errors import api_error
 from app.schemas.workflow import (
+    ClinicStaffCreate,
     ClinicStaffStats,
+    ClinicStaffUpdate,
     ManagedUser,
     ManagedUserCreate,
     ManagedUserPublic,
@@ -234,7 +236,7 @@ class WorkflowService:
         if principal.role not in {"admin", "clinic_owner", "demo", "service"} and principal.via != "disabled":
             raise HTTPException(status_code=403, detail="Not allowed.")
         users = self._store.list_users()
-        if principal.role == "clinic_owner" and principal.via == "jwt":
+        if principal.role == "clinic_owner" and (principal.via == "jwt" or principal.clinic_id):
             users = [u for u in users if u.clinic_id == principal.clinic_id]
         # Never expose passwords or hashes
         return [u.to_public() for u in users]
@@ -260,6 +262,7 @@ class WorkflowService:
             display_name=payload.display_name or email.split("@")[0],
             active=True,
             password_hash=hash_password(payload.password),
+            must_change_password=payload.must_change_password,
             created_at=_now(),
         )
         _assert_user_state_allowed(user)
@@ -376,12 +379,17 @@ class WorkflowService:
                     "password": None,
                     "password_hash": hash_password(new_password),
                     "token_version": existing.token_version + 1,
+                    "must_change_password": False,
                     "updated_at": _now(),
                 }
             )
             self._store.save_user(user)
             self.sync_auth_directory()
         return user
+
+    def password_change_required(self, email: str) -> bool:
+        user = self._store.get_user(email.strip().lower())
+        return bool(user and user.active and user.must_change_password)
 
     def update_user(self, email: str, payload: ManagedUserUpdate, *, principal: AuthPrincipal) -> ManagedUserPublic:
         if principal.role not in {"admin", "demo", "service"} and principal.via != "disabled":
@@ -417,6 +425,126 @@ class WorkflowService:
         _assert_user_state_allowed(user)
         self._store.save_user(user)
         self.sync_auth_directory()
+        return user.to_public()
+
+    # --- Clinic owner: own clinic's vets and radiologists ---
+
+    @staticmethod
+    def _owner_clinic(principal: AuthPrincipal) -> str:
+        clinic = (principal.clinic_id or "").strip()
+        if principal.role != "clinic_owner" or not clinic:
+            raise HTTPException(
+                status_code=403,
+                detail=api_error("clinic_owner_only", "Only a clinic owner can manage clinic staff."),
+            )
+        return clinic
+
+    def add_clinic_staff(self, payload: ClinicStaffCreate, *, principal: AuthPrincipal) -> ManagedUserPublic:
+        """Add a vet or radiologist to the owner's clinic, or re-activate one removed earlier."""
+        clinic = self._owner_clinic(principal)
+        email = payload.email.strip().lower()
+        if not _EMAIL_RE.match(email):
+            raise HTTPException(status_code=422, detail=api_error("invalid_email", "Enter a valid email address."))
+        name = payload.display_name.strip()
+        if len(name) < 2:
+            raise HTTPException(status_code=422, detail=api_error("invalid_name", "Enter the person's name."))
+        _assert_password_allowed(payload.password)
+        with self._user_write_lock:
+            existing = self._store.get_user(email)
+            reusable = (
+                existing is not None
+                and not existing.active
+                and existing.clinic_id == clinic
+                and existing.role in {"vet", "expert"}
+            )
+            if email in DEMO_USERS or (existing is not None and not reusable):
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("email_in_use", "An account with this email already exists."),
+                )
+            user = ManagedUser(
+                token_version=(existing.token_version + 1) if existing else 0,
+                email=email,
+                role=payload.role,
+                clinic_id=clinic,
+                display_name=name,
+                active=True,
+                password_hash=hash_password(payload.password),
+                must_change_password=True,
+                created_at=existing.created_at if existing and existing.created_at else _now(),
+                updated_at=_now(),
+            )
+            _assert_user_state_allowed(user)
+            self._store.save_user(user)
+            self.sync_auth_directory()
+        return user.to_public()
+
+    def clinic_member(self, email: str, *, principal: AuthPrincipal) -> ManagedUser:
+        """Active vet/radiologist of the owner's clinic (404 otherwise; demo seeds are protected)."""
+        clinic = self._owner_clinic(principal)
+        target = email.strip().lower()
+        user = self._store.get_user(target)
+        if user is None or user.clinic_id != clinic or user.role not in {"vet", "expert"} or not user.active:
+            raise HTTPException(status_code=404, detail="Staff member not found in this clinic.")
+        if target in DEMO_USERS:
+            raise HTTPException(
+                status_code=409,
+                detail=api_error("demo_account_protected", "Demo accounts cannot be changed."),
+            )
+        return user
+
+    def update_clinic_staff(
+        self, email: str, payload: ClinicStaffUpdate, *, principal: AuthPrincipal
+    ) -> ManagedUserPublic:
+        with self._user_write_lock:
+            user = self.clinic_member(email, principal=principal)
+            data: dict[str, object] = {"updated_at": _now()}
+            if payload.display_name is not None:
+                name = payload.display_name.strip()
+                if len(name) < 2:
+                    raise HTTPException(status_code=422, detail=api_error("invalid_name", "Enter the person's name."))
+                data["display_name"] = name
+            if payload.role is not None and payload.role != user.role:
+                data["role"] = payload.role
+                # A role change must take effect now, not when old tokens expire.
+                data["token_version"] = user.token_version + 1
+            user = user.model_copy(update=data)
+            self._store.save_user(user)
+            self.sync_auth_directory()
+        return user.to_public()
+
+    def staff_display_name(self, email: str) -> str:
+        user = self._store.get_user(email.strip().lower())
+        if user and user.display_name:
+            return user.display_name
+        return email.split("@")[0]
+
+    def clinic_radiologists(self, clinic_id: str) -> list[str]:
+        return [
+            u.email
+            for u in self._store.list_users()
+            if u.role == "expert" and u.active and u.clinic_id == clinic_id
+        ]
+
+    def remove_clinic_staff(self, email: str, *, principal: AuthPrincipal) -> ManagedUserPublic:
+        """Take a vet or radiologist off the owner's clinic: the account is deactivated
+        (cases and reports keep their author) and every session of it ends."""
+        clinic = self._owner_clinic(principal)
+        target = email.strip().lower()
+        with self._user_write_lock:
+            existing = self._store.get_user(target)
+            if existing is None or existing.clinic_id != clinic or existing.role not in {"vet", "expert"}:
+                raise HTTPException(status_code=404, detail="Staff member not found in this clinic.")
+            if target in DEMO_USERS:
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("demo_account_protected", "Demo accounts cannot be removed."),
+                )
+            user = existing.model_copy(
+                update={"active": False, "token_version": existing.token_version + 1, "updated_at": _now()}
+            )
+            self._store.save_user(user)
+            self.sync_auth_directory()
         return user.to_public()
 
     def clinic_stats(self, *, principal: AuthPrincipal) -> ClinicStaffStats:

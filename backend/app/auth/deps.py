@@ -42,6 +42,15 @@ def _demo_session_principal(request: Request, container: AppContainer) -> AuthPr
     return AuthPrincipal(subject=subject, role=role, via="disabled", clinic_id=clinic_id)
 
 
+# What a "choose your own password first" session may call (temporary password).
+PASSWORD_CHANGE_ALLOWED_PREFIXES = (
+    "/api/v1/auth/password/change",
+    "/api/v1/auth/me",
+    "/api/v1/auth/logout",
+    "/api/v1/auth/status",
+    "/api/v1/auth/refresh",
+)
+
 # Issue #107: what a "set up 2FA first" session may call.
 MFA_SETUP_ALLOWED_PREFIXES = (
     "/api/v1/auth/mfa/",
@@ -108,7 +117,16 @@ def require_auth(
             detail="Invalid or expired credentials.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
-    if payload.get("mfa_setup") and not request.url.path.startswith(MFA_SETUP_ALLOWED_PREFIXES):
+    if payload.get("pwd_change"):
+        if not request.url.path.startswith(PASSWORD_CHANGE_ALLOWED_PREFIXES):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error(
+                    "password_change_required",
+                    "Choose a new password to replace the temporary one before continuing.",
+                ),
+            )
+    elif payload.get("mfa_setup") and not request.url.path.startswith(MFA_SETUP_ALLOWED_PREFIXES):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=api_error(

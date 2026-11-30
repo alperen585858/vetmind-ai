@@ -221,6 +221,8 @@ class ManagedUserPublic(BaseModel):
     email_verified_at: Optional[datetime] = None
     # Issue #107: two-step sign-in (TOTP) is on for this account.
     mfa_enabled: bool = False
+    # Still on the temporary password someone else set; must choose their own at sign-in.
+    must_change_password: bool = False
 
 
 class ManagedUser(ManagedUserPublic):
@@ -269,6 +271,8 @@ class ManagedUserCreate(BaseModel):
     role: ManagedRole
     clinic_id: Optional[str] = None
     display_name: Optional[str] = None
+    # The admin picked a temporary password: the user must replace it at first sign-in.
+    must_change_password: bool = False
 
 
 class ManagedUserUpdate(BaseModel):
@@ -281,6 +285,30 @@ class ManagedUserUpdate(BaseModel):
     password: Optional[str] = Field(default=None, min_length=1, max_length=200)
     # Admin can only mark an address verified (e.g. confirmed by phone); never un-verify.
     email_verified: Optional[Literal[True]] = None
+
+
+ClinicStaffRole = Literal["vet", "expert"]
+
+
+class ClinicStaffUpdate(BaseModel):
+    """Clinic owner corrects a team member's name or switches vet <-> radiologist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    role: Optional[ClinicStaffRole] = None
+
+
+class ClinicStaffCreate(BaseModel):
+    """Clinic owner adds a vet or radiologist to their own clinic."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=3, max_length=120)
+    role: ClinicStaffRole
+    # Initial password the owner passes on; strength checked like every other password.
+    password: str = Field(min_length=1, max_length=200)
 
 
 class ClinicStaffStats(BaseModel):

@@ -23,12 +23,14 @@ import { ClinicGridAccent, ClinicWaveAccent } from '../../../shared/ui/ExpertBra
 import { Button } from '../../../shared/ui/Button'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { EmptyState } from '../../../shared/ui/EmptyState'
-import { getClinicDashboard, getClinicStats } from '../../../shared/api'
+import { getClinicDashboard, getClinicInsights, getClinicStats, type ClinicInsights } from '../../../shared/api'
 import { fmtDate } from '../../../shared/lib/format'
 import type { BackendClinicStats, ClinicDashboardStats } from '../../../shared/types'
 
 import { buildTrend } from '../../../shared/lib/trend'
 import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
+import { OverdueStrip } from './OverdueStrip'
+import { WeeklySummaryCard } from './WeeklySummaryCard'
 
 function clinicGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -80,12 +82,14 @@ export function ClinicOwnerDashboard() {
   const nav = useLocalizedNavigate()
   const [stats, setStats] = useState<BackendClinicStats | null>(null)
   const [dash, setDash] = useState<ClinicDashboardStats | null>(null)
+  const [insights, setInsights] = useState<ClinicInsights | null>(null)
   const [q, setQ] = useState('')
 
   useEffect(() => {
     void refreshBackendCases()
     void getClinicStats().then(setStats).catch(() => setStats(null))
     void getClinicDashboard().then(setDash).catch(() => setDash(null))
+    void getClinicInsights().then(setInsights).catch(() => setInsights(null))
   }, [refreshBackendCases])
 
   const total = stats?.case_count ?? cases.length
@@ -170,6 +174,8 @@ export function ClinicOwnerDashboard() {
         </div>
       </section>
 
+      <OverdueStrip cases={cases} />
+      <WeeklySummaryCard insights={insights} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}
