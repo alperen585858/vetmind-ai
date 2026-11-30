@@ -16,12 +16,11 @@ test.describe('Messaging smoke', () => {
     await expect(page.getByText('Merhaba destek').first()).toBeVisible({ timeout: 15_000 })
   })
 
-  test('help card opens the support conversation, not an email app', async ({ page }) => {
+  test('sidebar help opens the support conversation, not an email app', async ({ page }) => {
     await loginAsVet(page)
     await page.goto('/')
-    const link = page.getByRole('link', { name: /Destek ekibine yazın/i })
-    await expect(link).toHaveAttribute('href', /\/mesajlar\?new=support/)
-    await link.click()
+    await page.getByRole('button', { name: 'Yardım ve destek' }).click()
+    await expect(page).toHaveURL(/\/mesajlar\?new=support/)
     await expect(page.getByRole('dialog')).toContainText('Destek ekibi')
   })
 })

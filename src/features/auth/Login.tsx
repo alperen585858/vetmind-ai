@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
@@ -70,24 +70,28 @@ export default function Login() {
     setChallenge(null)
     setBackendTokens(tokenRes)
     const session: DemoSession = backendAccountSession(tokenRes.email, tokenRes.role)
-    signIn(session)
-    if (tokenRes.password_change_required) {
-      // Temporary password: the app shows the "choose your password" screen first.
-      nav('/')
-      return
-    }
-    if (tokenRes.mfa_setup_required) {
-      // Role requires 2FA: this session can only set it up (backend enforces it).
-      pushToast({ tone: 'warning', title: t('auth.mfaSetupRequiredTitle'), body: t('auth.mfaSetupRequiredBody') })
-      nav('/ayarlar?mfa=kurulum')
-      return
-    }
-    pushToast({
-      tone: 'success',
-      title: t('auth.loginSuccess'),
-      body: `${session.name} · ${roleLabel(session.role)}`,
+    // Router navigations run as transitions; sign in within the same one so the signed-in
+    // tree never renders /giris (its redirect to / would win over the target below).
+    startTransition(() => {
+      signIn(session)
+      if (tokenRes.password_change_required) {
+        // Temporary password: the app shows the "choose your password" screen first.
+        nav('/')
+        return
+      }
+      if (tokenRes.mfa_setup_required) {
+        // Role requires 2FA: this session can only set it up (backend enforces it).
+        pushToast({ tone: 'warning', title: t('auth.mfaSetupRequiredTitle'), body: t('auth.mfaSetupRequiredBody') })
+        nav('/ayarlar?mfa=kurulum')
+        return
+      }
+      pushToast({
+        tone: 'success',
+        title: t('auth.loginSuccess'),
+        body: `${session.name} · ${roleLabel(session.role)}`,
+      })
+      nav(returnPath !== '/' ? returnPath : postLoginPath(session.role, locale))
     })
-    nav(returnPath !== '/' ? returnPath : postLoginPath(session.role, locale))
   }
 
   const onSubmit = async (e: FormEvent) => {
