@@ -783,9 +783,6 @@
     "adminHealthRunning": "Running",
     "heroNewCase": "Send a new case",
     "heroMyCases": "My cases",
-    "recentReportsTitle": "Latest reports",
-    "recentReportsEmpty": "No approved reports yet",
-    "reportNew": "New",
     "recentCasesTitle": "Recent cases",
     "recentCasesHint": "The cases you sent most recently",
     "recentCasesEmpty": "No cases yet",
@@ -799,7 +796,16 @@
     "stepReadyHint": "Waiting to be shared",
     "stepShared": "Shared",
     "stepSharedHint": "Sent to the owner",
-    "urgentBanner": "{count} urgent cases still open — tap to view"
+    "urgentBanner": "{count} urgent cases still open — tap to view",
+    "todoShortFailed": "Analysis failed",
+    "todoShortMessages": "New message",
+    "todoShortReport": "Report ready",
+    "todoShortDraft": "Draft",
+    "flowTitle": "Cases you sent in the last 8 weeks",
+    "flowUnit": "cases",
+    "flowTooltip": "Cases",
+    "speciesTitle": "Your patients",
+    "speciesUnit": "patients"
   },
   "cases": {
     "title": "Cases",

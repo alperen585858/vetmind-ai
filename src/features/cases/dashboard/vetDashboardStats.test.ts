@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { VetCase } from '../../../shared/types'
-import { latestCases, latestReports, overviewCounts, pipelineStage } from './vetDashboardStats'
+import { latestCases, overviewCounts, pipelineStage, speciesMix, weeklySent } from './vetDashboardStats'
 
 const mk = (over: Partial<VetCase>): VetCase =>
   ({ id: over.id ?? Math.random().toString(36), status: 'taslak', createdAt: '2026-11-30T10:00:00', ...over }) as VetCase
@@ -27,11 +27,32 @@ describe('vet dashboard stats', () => {
     expect(counts).toEqual({ preparing: 3, review: 1, ready: 1, shared: 0 })
   })
 
-  it('lists newest reports and cases, skipping cancelled ones', () => {
-    const a = mk({ id: 'a', status: 'onaylandi', reportAvailableAt: '2026-11-20T10:00:00Z', createdAt: '2026-11-01T10:00:00Z' })
-    const b = mk({ id: 'b', status: 'onaylandi', reportAvailableAt: '2026-11-25T10:00:00Z', createdAt: '2026-11-02T10:00:00Z' })
+  it('lists newest cases, skipping cancelled ones', () => {
+    const a = mk({ id: 'a', createdAt: '2026-11-01T10:00:00Z' })
+    const b = mk({ id: 'b', createdAt: '2026-11-02T10:00:00Z' })
     const c = mk({ id: 'c', status: 'iptal', createdAt: '2026-11-29T10:00:00Z' })
-    expect(latestReports([a, b, c]).map((x) => x.id)).toEqual(['b', 'a'])
     expect(latestCases([a, b, c]).map((x) => x.id)).toEqual(['b', 'a'])
+  })
+
+  it('counts cases per week and per species', () => {
+    const now = new Date(2026, 10, 30, 12) // Monday 30 Nov
+    const weeks = weeklySent(
+      [
+        mk({ createdAt: new Date(2026, 10, 30, 9).toISOString(), patient: { species: 'Köpek' } as VetCase['patient'] }),
+        mk({ createdAt: new Date(2026, 10, 25, 9).toISOString(), patient: { species: 'Kedi' } as VetCase['patient'] }),
+        mk({ createdAt: new Date(2026, 10, 24, 9).toISOString(), status: 'iptal' }),
+        mk({ createdAt: new Date(2026, 5, 1).toISOString() }),
+      ],
+      4,
+      now,
+    )
+    expect(weeks.map((w) => w.count)).toEqual([0, 0, 1, 1])
+    expect(
+      speciesMix([
+        mk({ patient: { species: 'Köpek' } as VetCase['patient'] }),
+        mk({ patient: { species: 'Kedi' } as VetCase['patient'] }),
+        mk({ patient: { species: 'Tavşan' } as unknown as VetCase['patient'] }),
+      ]),
+    ).toEqual({ dog: 1, cat: 1, other: 1 })
   })
 })

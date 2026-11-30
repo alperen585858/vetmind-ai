@@ -35,13 +35,37 @@ export function overviewCounts(cases: VetCase[]): Record<OverviewStep, number> {
   return out
 }
 
-/** Approved reports, newest first. */
-export function latestReports(cases: VetCase[], limit = 4): VetCase[] {
-  const at = (c: VetCase) => Date.parse(c.reportAvailableAt ?? c.approvedAt ?? c.createdAt) || 0
-  return cases
-    .filter((c) => c.status === 'onaylandi')
-    .sort((a, b) => at(b) - at(a))
-    .slice(0, limit)
+/** Cases sent per week for the last `weeks` weeks (oldest first); `start` is the week's Monday. */
+export function weeklySent(cases: VetCase[], weeks = 8, now = new Date()): { start: Date; count: number }[] {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  const out = Array.from({ length: weeks }, (_, i) => {
+    const start = new Date(monday)
+    start.setDate(monday.getDate() - (weeks - 1 - i) * 7)
+    return { start, count: 0 }
+  })
+  const first = out[0].start.getTime()
+  for (const c of cases) {
+    if (c.status === 'iptal') continue
+    const at = Date.parse(c.createdAt)
+    if (!(at >= first)) continue
+    const idx = Math.floor((at - first) / (7 * 86_400_000))
+    if (idx >= 0 && idx < weeks) out[idx].count += 1
+  }
+  return out
+}
+
+export type SpeciesKey = 'dog' | 'cat' | 'other'
+
+/** How many cases per species (cancelled ones left out). */
+export function speciesMix(cases: VetCase[]): Record<SpeciesKey, number> {
+  const out = { dog: 0, cat: 0, other: 0 }
+  for (const c of cases) {
+    if (c.status === 'iptal') continue
+    const s = c.patient?.species
+    out[s === 'Köpek' ? 'dog' : s === 'Kedi' ? 'cat' : 'other'] += 1
+  }
+  return out
 }
 
 /** Newest cases, cancelled ones left out. */

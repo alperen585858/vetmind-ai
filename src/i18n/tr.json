@@ -783,9 +783,6 @@
     "adminHealthRunning": "Çalışıyor",
     "heroNewCase": "Yeni vaka gönder",
     "heroMyCases": "Vakalarım",
-    "recentReportsTitle": "Son raporlar",
-    "recentReportsEmpty": "Henüz onaylı rapor yok",
-    "reportNew": "Yeni",
     "recentCasesTitle": "Son vakalar",
     "recentCasesHint": "En son gönderdiğiniz vakalar",
     "recentCasesEmpty": "Henüz vaka yok",
@@ -799,7 +796,16 @@
     "stepReadyHint": "Sahibiyle paylaşmayı bekliyor",
     "stepShared": "Paylaşıldı",
     "stepSharedHint": "Hasta sahibine iletildi",
-    "urgentBanner": "{count} acil vaka hâlâ açık — görmek için tıklayın"
+    "urgentBanner": "{count} acil vaka hâlâ açık — görmek için tıklayın",
+    "todoShortFailed": "Analiz başarısız",
+    "todoShortMessages": "Yeni mesaj",
+    "todoShortReport": "Rapor hazır",
+    "todoShortDraft": "Taslak",
+    "flowTitle": "Son 8 haftada gönderdiğiniz vakalar",
+    "flowUnit": "vaka",
+    "flowTooltip": "Vaka",
+    "speciesTitle": "Hastalarınız",
+    "speciesUnit": "hasta"
   },
   "cases": {
     "title": "Vakalar",
