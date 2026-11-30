@@ -42,7 +42,7 @@ export default function ClinicTeam() {
   }
   useEffect(load, [refreshBackendCases])
 
-  const rad = useMemo(() => radiologistRows(cases, t, intlLocale), [cases, t, intlLocale])
+  const rad = useMemo(() => radiologistRows(cases, t, intlLocale, stats?.staff ?? []), [cases, t, intlLocale, stats])
   const vets = useMemo(() => vetRows(cases, stats?.staff ?? [], intlLocale), [cases, stats, intlLocale])
   const openTotal = rad.rows.reduce((n, r) => n + r.open, 0) + rad.unassigned.length
 

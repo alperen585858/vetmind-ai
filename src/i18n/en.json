@@ -301,7 +301,11 @@
     "case_cancel_forbidden": "Only the clinic can cancel a case.",
     "case_delete_admin_only": "Only an administrator can delete permanently; cancel the draft instead.",
     "case_delete_reason_required": "A reason is required for permanent deletion.",
-    "case_cancelled": "This case was cancelled and cannot be analysed."
+    "case_cancelled": "This case was cancelled and cannot be analysed.",
+    "email_in_use": "An account with this email already exists.",
+    "demo_account_protected": "Demo accounts cannot be removed from the team.",
+    "clinic_owner_only": "Only the clinic owner can manage the team.",
+    "invalid_name": "Enter the person's name."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -2804,6 +2808,25 @@
     "unassignedHint": "These cases are not assigned to a radiologist yet.",
     "emptyRadiologists": "No cases assigned to a radiologist yet.",
     "emptyVets": "No vets registered at your clinic.",
-    "sendMessage": "Send message"
+    "sendMessage": "Send message",
+    "addMember": "Add team member",
+    "addTitle": "New team member",
+    "addHint": "They sign in with this email and temporary password, and can change the password after signing in.",
+    "fieldName": "Full name",
+    "fieldNamePlaceholder": "e.g. Dr. Jane Smith",
+    "fieldEmail": "Email",
+    "fieldRole": "Role",
+    "fieldPassword": "Temporary password",
+    "fieldPasswordHint": "At least 8 characters, with a letter and a digit.",
+    "save": "Add",
+    "saving": "Adding…",
+    "cancel": "Cancel",
+    "added": "{name} was added to the team.",
+    "remove": "Remove from team",
+    "removeConfirm": "Remove {name} from the team? Their account is closed and their sessions end; cases and reports they wrote are kept.",
+    "removed": "{name} was removed from the team.",
+    "manageTitle": "Team management",
+    "manageHint": "Add vets or radiologists to your clinic, or remove them from the team.",
+    "manageEmpty": "No team members yet."
   }
 }

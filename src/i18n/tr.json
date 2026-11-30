@@ -301,7 +301,11 @@
     "case_cancel_forbidden": "Vakayı yalnızca klinik iptal edebilir.",
     "case_delete_admin_only": "Kalıcı silmeyi yalnızca yönetici yapabilir; taslağı iptal edin.",
     "case_delete_reason_required": "Kalıcı silme için sebep gerekli.",
-    "case_cancelled": "Bu vaka iptal edildi; analiz edilemez."
+    "case_cancelled": "Bu vaka iptal edildi; analiz edilemez.",
+    "email_in_use": "Bu e-posta ile bir hesap zaten var.",
+    "demo_account_protected": "Demo hesapları ekipten çıkarılamaz.",
+    "clinic_owner_only": "Ekibi yalnızca klinik sahibi yönetebilir.",
+    "invalid_name": "Kişinin adını girin."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -2804,6 +2808,25 @@
     "unassignedHint": "Bu vakalar henüz bir radyologa atanmadı.",
     "emptyRadiologists": "Henüz radyologa atanmış vaka yok.",
     "emptyVets": "Kliniğinizde kayıtlı veteriner yok.",
-    "sendMessage": "Mesaj gönder"
+    "sendMessage": "Mesaj gönder",
+    "addMember": "Ekip üyesi ekle",
+    "addTitle": "Yeni ekip üyesi",
+    "addHint": "Kişi bu e-posta ve geçici şifreyle giriş yapar; ilk girişte şifresini değiştirebilir.",
+    "fieldName": "Ad soyad",
+    "fieldNamePlaceholder": "Örn. Dr. Ayşe Yılmaz",
+    "fieldEmail": "E-posta",
+    "fieldRole": "Rol",
+    "fieldPassword": "Geçici şifre",
+    "fieldPasswordHint": "En az 8 karakter, harf ve rakam içermeli.",
+    "save": "Ekle",
+    "saving": "Ekleniyor…",
+    "cancel": "Vazgeç",
+    "added": "{name} ekibe eklendi.",
+    "remove": "Ekipten çıkar",
+    "removeConfirm": "{name} ekipten çıkarılsın mı? Hesabı kapatılır ve oturumları sonlanır; gönderdiği vakalar ve raporlar silinmez.",
+    "removed": "{name} ekipten çıkarıldı.",
+    "manageTitle": "Ekip yönetimi",
+    "manageHint": "Kliniğinize veteriner veya radyolog ekleyin ya da ekipten çıkarın.",
+    "manageEmpty": "Henüz ekip üyesi yok."
   }
 }

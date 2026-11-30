@@ -50,3 +50,23 @@ export async function attachCaseDocument(caseId: string, ingestId: string) {
 export async function getClinicStats() {
   return request<import('../types').BackendClinicStats>('/clinic/stats')
 }
+
+/** Clinic owner adds a vet or radiologist to their own clinic. */
+export async function addClinicStaff(payload: {
+  display_name: string
+  email: string
+  role: 'vet' | 'expert'
+  password: string
+}) {
+  return request<import('../types').BackendManagedUser>('/clinic/staff', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+/** Clinic owner removes a vet or radiologist: the account is closed, cases and reports stay. */
+export async function removeClinicStaff(email: string) {
+  return request<import('../types').BackendManagedUser>(`/clinic/staff/${encodeURIComponent(email)}`, {
+    method: 'DELETE',
+  })
+}

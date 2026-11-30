@@ -14,6 +14,7 @@ from app.auth.principal import AuthPrincipal
 from app.auth.security import DEMO_USERS, DemoUserRecord, demo_password_hash
 from app.http_errors import api_error
 from app.schemas.workflow import (
+    ClinicStaffCreate,
     ClinicStaffStats,
     ManagedUser,
     ManagedUserCreate,
@@ -234,7 +235,7 @@ class WorkflowService:
         if principal.role not in {"admin", "clinic_owner", "demo", "service"} and principal.via != "disabled":
             raise HTTPException(status_code=403, detail="Not allowed.")
         users = self._store.list_users()
-        if principal.role == "clinic_owner" and principal.via == "jwt":
+        if principal.role == "clinic_owner" and (principal.via == "jwt" or principal.clinic_id):
             users = [u for u in users if u.clinic_id == principal.clinic_id]
         # Never expose passwords or hashes
         return [u.to_public() for u in users]
@@ -417,6 +418,78 @@ class WorkflowService:
         _assert_user_state_allowed(user)
         self._store.save_user(user)
         self.sync_auth_directory()
+        return user.to_public()
+
+    # --- Clinic owner: own clinic's vets and radiologists ---
+
+    @staticmethod
+    def _owner_clinic(principal: AuthPrincipal) -> str:
+        clinic = (principal.clinic_id or "").strip()
+        if principal.role != "clinic_owner" or not clinic:
+            raise HTTPException(
+                status_code=403,
+                detail=api_error("clinic_owner_only", "Only a clinic owner can manage clinic staff."),
+            )
+        return clinic
+
+    def add_clinic_staff(self, payload: ClinicStaffCreate, *, principal: AuthPrincipal) -> ManagedUserPublic:
+        """Add a vet or radiologist to the owner's clinic, or re-activate one removed earlier."""
+        clinic = self._owner_clinic(principal)
+        email = payload.email.strip().lower()
+        if not _EMAIL_RE.match(email):
+            raise HTTPException(status_code=422, detail=api_error("invalid_email", "Enter a valid email address."))
+        name = payload.display_name.strip()
+        if len(name) < 2:
+            raise HTTPException(status_code=422, detail=api_error("invalid_name", "Enter the person's name."))
+        _assert_password_allowed(payload.password)
+        with self._user_write_lock:
+            existing = self._store.get_user(email)
+            reusable = (
+                existing is not None
+                and not existing.active
+                and existing.clinic_id == clinic
+                and existing.role in {"vet", "expert"}
+            )
+            if email in DEMO_USERS or (existing is not None and not reusable):
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("email_in_use", "An account with this email already exists."),
+                )
+            user = ManagedUser(
+                token_version=(existing.token_version + 1) if existing else 0,
+                email=email,
+                role=payload.role,
+                clinic_id=clinic,
+                display_name=name,
+                active=True,
+                password_hash=hash_password(payload.password),
+                created_at=existing.created_at if existing and existing.created_at else _now(),
+                updated_at=_now(),
+            )
+            _assert_user_state_allowed(user)
+            self._store.save_user(user)
+            self.sync_auth_directory()
+        return user.to_public()
+
+    def remove_clinic_staff(self, email: str, *, principal: AuthPrincipal) -> ManagedUserPublic:
+        """Take a vet or radiologist off the owner's clinic: the account is deactivated
+        (cases and reports keep their author) and every session of it ends."""
+        clinic = self._owner_clinic(principal)
+        target = email.strip().lower()
+        with self._user_write_lock:
+            existing = self._store.get_user(target)
+            if existing is None or existing.clinic_id != clinic or existing.role not in {"vet", "expert"}:
+                raise HTTPException(status_code=404, detail="Staff member not found in this clinic.")
+            if target in DEMO_USERS:
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("demo_account_protected", "Demo accounts cannot be removed."),
+                )
+            user = existing.model_copy(
+                update={"active": False, "token_version": existing.token_version + 1, "updated_at": _now()}
+            )
+            self._store.save_user(user)
+            self.sync_auth_directory()
         return user.to_public()
 
     def clinic_stats(self, *, principal: AuthPrincipal) -> ClinicStaffStats:

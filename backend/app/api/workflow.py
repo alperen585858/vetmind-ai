@@ -15,6 +15,7 @@ from app.auth.rbac import CAP_ADMIN, CAP_CLINIC_MANAGE, CAP_USERS_ADMIN
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.workflow import (
+    ClinicStaffCreate,
     ClinicStaffStats,
     ManagedUserCreate,
     ManagedUserPublic,
@@ -35,6 +36,45 @@ def clinic_stats(
     service=Depends(_workflow),
 ) -> ClinicStaffStats:
     return service.clinic_stats(principal=principal)
+
+
+@router.post("/clinic/staff", response_model=ManagedUserPublic, status_code=status.HTTP_201_CREATED)
+def add_clinic_staff(
+    payload: ClinicStaffCreate,
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> ManagedUserPublic:
+    """Clinic owner adds a vet or radiologist to their own clinic."""
+    user = service.add_clinic_staff(payload, principal=principal)
+    container.audit.record(
+        event_type="clinic.staff_add",
+        actor=principal.subject,
+        resource="/api/v1/clinic/staff",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"email={user.email} role={user.role} clinic={user.clinic_id}",
+    )
+    return user
+
+
+@router.delete("/clinic/staff/{email}", response_model=ManagedUserPublic)
+def remove_clinic_staff(
+    email: str,
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> ManagedUserPublic:
+    """Clinic owner removes a vet or radiologist: the account is deactivated, sessions end."""
+    user = service.remove_clinic_staff(email, principal=principal)
+    container.refresh_tokens.revoke_all_for(user.email)
+    container.audit.record(
+        event_type="clinic.staff_remove",
+        actor=principal.subject,
+        resource=f"/api/v1/clinic/staff/{user.email}",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"email={user.email} role={user.role} clinic={user.clinic_id}",
+    )
+    return user
 
 
 @router.get("/admin/users", response_model=list[ManagedUserPublic])

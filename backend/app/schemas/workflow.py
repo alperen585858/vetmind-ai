@@ -283,6 +283,21 @@ class ManagedUserUpdate(BaseModel):
     email_verified: Optional[Literal[True]] = None
 
 
+ClinicStaffRole = Literal["vet", "expert"]
+
+
+class ClinicStaffCreate(BaseModel):
+    """Clinic owner adds a vet or radiologist to their own clinic."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=3, max_length=120)
+    role: ClinicStaffRole
+    # Initial password the owner passes on; strength checked like every other password.
+    password: str = Field(min_length=1, max_length=200)
+
+
 class ClinicStaffStats(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

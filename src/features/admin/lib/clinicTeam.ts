@@ -36,9 +36,16 @@ function byUrgency(a: VetCase, b: VetCase) {
   return b.createdAt.localeCompare(a.createdAt)
 }
 
-/** Radiologists with cases at this clinic, plus the open cases nobody has been assigned. */
-export function radiologistRows(cases: VetCase[], t: TranslateFn, locale: string) {
+/** Radiologists with cases at this clinic (and the clinic's radiologist staff), plus the open cases nobody has been assigned. */
+export function radiologistRows(cases: VetCase[], t: TranslateFn, locale: string, staff: BackendManagedUser[] = []) {
   const byId = new Map<string, RadiologistRow>()
+  const staffIds = new Set<string>()
+  for (const s of staff) {
+    if (s.role !== 'expert' || !s.active) continue
+    const id = s.email.toLowerCase()
+    staffIds.add(id)
+    byId.set(id, { id, name: s.display_name || s.email, openCases: [], ...emptyCounts() })
+  }
   const unassigned: VetCase[] = []
   let overdue = 0
   for (const c of cases) {
@@ -49,10 +56,11 @@ export function radiologistRows(cases: VetCase[], t: TranslateFn, locale: string
       if (isAwaitingReport(c.status)) unassigned.push(c)
       continue
     }
-    const row = byId.get(id) ?? { id, name: reviewerDisplay(c, t), openCases: [], ...emptyCounts() }
+    const key = staffIds.has(id.toLowerCase()) ? id.toLowerCase() : id
+    const row = byId.get(key) ?? { id, name: reviewerDisplay(c, t), openCases: [], ...emptyCounts() }
     addCase(row, c)
     if (isAwaitingReport(c.status)) row.openCases.push(c)
-    byId.set(id, row)
+    byId.set(key, row)
   }
   const rows = [...byId.values()]
   for (const r of rows) r.openCases.sort(byUrgency)
@@ -79,7 +87,8 @@ export function vetRows(cases: VetCase[], staff: BackendManagedUser[], locale: s
     row.recent.push(c)
     byEmail.set(email, row)
   }
-  const rows = [...byEmail.values()]
+  // A removed (inactive) vet stays listed only while they have cases at the clinic.
+  const rows = [...byEmail.values()].filter((r) => r.active !== false || r.total > 0)
   for (const r of rows) r.recent.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   rows.sort((a, b) => b.open - a.open || b.total - a.total || a.name.localeCompare(b.name, locale))
   return rows

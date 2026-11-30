@@ -8,6 +8,7 @@ import { Card, CardHeader } from '../../shared/ui/Card'
 import { Button } from '../../shared/ui/Button'
 import { ChangePasswordCard } from './ChangePasswordCard'
 import { MfaCard } from './MfaCard'
+import { ClinicStaffCard } from '../admin/ClinicStaffCard'
 import { ROLE_BADGE } from '../../shared/shell/Topbar'
 import { isLocale } from '../../i18n/types'
 import {
@@ -300,6 +301,8 @@ export default function Settings() {
               )}
             </div>
           </Card>
+
+          {role === 'clinic_owner' ? <ClinicStaffCard /> : null}
 
           <ChangePasswordCard />
 
