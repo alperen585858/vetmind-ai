@@ -45,7 +45,6 @@ import {
 import { fmtDate } from '../../../shared/lib/format'
 import type { BackendManagedUser, BackendRadiologistPayoutLedger } from '../../../shared/types'
 
-import { GpuChart } from './GpuChart'
 import { buildTrend } from '../../../shared/lib/trend'
 
 function adminGreeting(name: string, t: TranslateFn) {
@@ -92,6 +91,8 @@ function AdminMetric({
   )
 }
 
+
+const STORAGE_LABELS: Record<string, string> = { postgres: 'PostgreSQL', sqlite: 'SQLite', memory: 'In-memory' }
 export function AdminDashboard() {
   const { kbSources, cases, user, refreshBackendCases } = useApp()
   const { t, locale, intlLocale } = useLocale()
@@ -233,8 +234,7 @@ export function AdminDashboard() {
               </Button>
               <Button
                 size="sm"
-                variant="secondary"
-                className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+                variant="onDark"
                 onClick={loadLive}
                 icon={<RefreshCw className={`h-4 w-4 ${loadingLive ? 'animate-spin' : ''}`} />}
               >
@@ -306,10 +306,10 @@ export function AdminDashboard() {
           </div>
           <dl className="grid gap-2 sm:grid-cols-2">
             {[
-              { label: t('dashboard.adminHealthStatus'), value: health?.status ?? (healthError ? t('dashboard.adminHealthDown') : dash) },
-              { label: t('dashboard.adminHealthStorage'), value: health?.storage ?? dash },
-              { label: t('dashboard.adminHealthRag'), value: health?.rag ?? dash },
-              { label: t('dashboard.adminHealthJobs'), value: health?.job_backend ?? dash },
+              { label: t('dashboard.adminHealthStatus'), value: health?.status ? (health.status === 'ok' ? t('dashboard.adminHealthRunning') : health.status) : healthError ? t('dashboard.adminHealthDown') : dash },
+              { label: t('dashboard.adminHealthStorage'), value: health?.storage ? (STORAGE_LABELS[health.storage] ?? health.storage) : dash },
+              { label: t('dashboard.adminHealthRag'), value: health ? (health.rag ? t('dashboard.adminRagOn') : t('dashboard.adminRagOff')) : dash },
+              { label: t('dashboard.adminHealthJobs'), value: health?.job_backend ? (health.job_backend === 'thread' ? t('dashboard.adminJobsInProcess') : t('dashboard.adminJobsQueue')) : dash },
               {
                 label: t('dashboard.adminModelsReady'),
                 value: readiness
@@ -323,12 +323,11 @@ export function AdminDashboard() {
             ].map((row) => (
               <div key={row.label} className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
                 <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{row.label}</dt>
-                <dd className="mt-1 truncate font-mono text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{row.value}</dd>
+                <dd className="mt-1 truncate text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{row.value}</dd>
               </div>
             ))}
           </dl>
           {healthError ? <p className="mt-3 text-xs text-rose-600">{healthError}</p> : null}
-          {readiness?.note ? <p className="mt-3 text-xs text-slate-500">{readiness.note}</p> : null}
         </Card>
 
         <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '220ms' }}>
@@ -439,7 +438,7 @@ export function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+      <div className="grid gap-4">
         <Card className="vm-fade-up overflow-hidden border-slate-200/70 shadow-soft" style={{ animationDelay: '320ms' }}>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
             <div>
@@ -478,27 +477,6 @@ export function AdminDashboard() {
           )}
         </Card>
 
-        <Card className="vm-fade-up overflow-hidden border-amber-200/60 bg-amber-50/30 shadow-soft" style={{ animationDelay: '340ms' }}>
-          <div className="border-b border-amber-100/80 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-300">
-                {t('dashboard.adminDemoBadge')}
-              </span>
-              <h2 className="font-display text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">
-                {t('dashboard.gpuUsage')}
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">{t('dashboard.adminDemoBannerShort')}</p>
-          </div>
-          <div className="p-3">
-            <GpuChart height={140} />
-          </div>
-          <div className="border-t border-amber-100/80 px-4 py-3">
-            <LocalizedLink to="/sistem" className="text-sm font-semibold text-emerald-700 transition hover:text-emerald-800">
-              {t('dashboard.adminOpenLiveStatus')}
-            </LocalizedLink>
-          </div>
-        </Card>
       </div>
     </div>
   )

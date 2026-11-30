@@ -161,6 +161,8 @@ export interface BackendCaseSummary {
   assigned_reviewer_id?: string | null
   /** #77: the assigned expert's display name (summary only). */
   assigned_reviewer_name?: string | null
+  /** Display name of the vet who submitted the case. */
+  submitted_by_name?: string | null
   awaiting_review_since?: string | null
   review_due_at?: string | null
   scenario?: string | null

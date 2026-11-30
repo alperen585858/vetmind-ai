@@ -92,6 +92,8 @@ export interface SubmittedCaseInput {
   built: BuiltAssessment
   stamp: string
   t: Translate
+  /** Signed-in vet's display name. */
+  vetName: string
 }
 
 /** The store record for a case the backend accepted (non-DICOM channels). */
@@ -110,20 +112,20 @@ export function buildSubmittedCase(input: SubmittedCaseInput): VetCase {
     priority: input.priority,
     createdAt: today(),
     clinic: CLINIC,
-    vetName: 'Dr. Elif Kaya',
+    vetName: input.vetName,
     ai: built.ai,
     aiDraft: built.draft,
     report: { ...built.draft },
     corrections: [],
     timeline: [
-      { date: stamp, label: 'Vaka oluşturuldu', by: 'Dr. Elif Kaya' },
+      { date: stamp, label: 'Vaka oluşturuldu', by: input.vetName },
       {
         date: stamp,
         label:
           intakeMode === 'dicom'
             ? `DICOM metadata ingest (${instanceCountOf(dicomPreview) ?? input.dicomFiles.length} instance)`
             : `${files.length} tetkik belgesi yüklendi`,
-        by: 'Dr. Elif Kaya',
+        by: input.vetName,
       },
       { date: stamp, label: `Analiz: ${backendOutcome} (${backendCaseId})`, by: 'backend' },
     ],
@@ -197,6 +199,7 @@ export function buildPendingDicomCase(input: {
   instanceCount: number
   demoKind: DicomDemoKind | null
   built: BuiltAssessment
+  vetName: string
 }): VetCase {
   const { pendingId, built } = input
   return {
@@ -211,9 +214,9 @@ export function buildPendingDicomCase(input: {
     priority: input.priority,
     createdAt: today(),
     clinic: CLINIC,
-    vetName: 'Dr. Elif Kaya',
+    vetName: input.vetName,
     corrections: [],
-    timeline: [{ date: input.stamp, label: 'Analiz hazırlanıyor', by: 'Dr. Elif Kaya' }],
+    timeline: [{ date: input.stamp, label: 'Analiz hazırlanıyor', by: input.vetName }],
     processingStartedAt: Date.now(),
     processingMs: estimateAnalysisDurationMs(input.instanceCount),
     dicomDemoKind: input.demoKind ?? undefined,

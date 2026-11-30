@@ -65,6 +65,8 @@ class TokenResponse(BaseModel):
     # Signed in with a temporary password (e.g. set by the clinic owner): this session may
     # only change it (POST /auth/password/change).
     password_change_required: bool = False
+    # Name to greet the user with (Settings display name, else the directory name).
+    display_name: str | None = None
     note: str = "Demo JWT. Not a production IdP."
 
 
@@ -329,6 +331,7 @@ def _issue_token(
         tenant_isolation=container.auth.tenant_isolation,
         mfa_setup_required=setup_only,
         password_change_required=change_only,
+        display_name=container.cases.display_name_for(email),
     )
 
 

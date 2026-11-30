@@ -2,6 +2,7 @@ import { useLocale } from '../../../shared/shell/LocaleContext'
 import { OwnerNameField } from '../../../shared/ui/OwnerNameField'
 import { PatientPicker } from '../../patients/PatientPicker'
 import type { BackendPatient, Patient } from '../../../shared/types'
+import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import { Field, Pills } from './fields'
 
 export function PatientStep({
@@ -33,19 +34,20 @@ export function PatientStep({
           <input className="input" value={patient.name} onChange={(e) => P('name', e.target.value)} placeholder={t('newCase.patientNamePlaceholder')} />
         </Field>
         <Field label={`${t('newCase.species')} *`}>
-          <Pills options={['Köpek', 'Kedi', 'Diğer'] as const} value={patient.species} onChange={(v) => P('species', v)} />
+          <Pills options={['Köpek', 'Kedi', 'Diğer'] as const} value={patient.species} onChange={(v) => P('species', v)} label={(v) => speciesLabel(v, t)} />
         </Field>
         <Field label={`${t('newCase.breed')} (${t('newCase.optional')})`}>
           <input className="input" value={patient.breed} onChange={(e) => P('breed', e.target.value)} placeholder={t('newCase.breedPlaceholder')} />
         </Field>
         <Field label={t('newCase.sex')}>
-          <Pills options={['Erkek', 'Dişi'] as const} value={patient.sex} onChange={(v) => P('sex', v)} />
+          <Pills options={['Erkek', 'Dişi'] as const} value={patient.sex} onChange={(v) => P('sex', v)} label={(v) => sexLabel(v, t)} />
         </Field>
         <Field label={t('newCase.neutered')}>
           <Pills
             options={['Kısırlaştırılmış', 'Kısırlaştırılmamış'] as const}
             value={patient.neutered ? 'Kısırlaştırılmış' : 'Kısırlaştırılmamış'}
             onChange={(v) => P('neutered', v === 'Kısırlaştırılmış')}
+            label={(v) => neuteredLabel(v === 'Kısırlaştırılmış', t)}
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">

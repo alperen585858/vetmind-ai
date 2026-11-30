@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.auth.security import DEMO_DISPLAY_NAMES
 from app.llm.interfaces import LLMProviderError
 from app.schemas.case import (
     AiChatAsk,
@@ -199,6 +200,10 @@ class CaseCollaborationService(HostBound):
         self._emit_audit("case.ai_chat.clear", principal=principal, resource=case_id)
         return []
 
+    def display_name_for(self, subject: str | None) -> str | None:
+        """Public form of the name lookup (login greeting, listings)."""
+        return self._note_author_name(subject)
+
     def _note_author_name(self, subject: str | None) -> str | None:
         """Name to show next to a note: the user's own display name (Settings), else the
         directory name; None when only the e-mail prefix is known (the UI falls back)."""
@@ -219,6 +224,7 @@ class CaseCollaborationService(HostBound):
                 candidates.append(getattr(directory.get_user(subject), "display_name", None))
             except Exception:  # noqa: BLE001 — display only
                 _log.warning("_note_author_name: ignored error", exc_info=True)
+        candidates.append(DEMO_DISPLAY_NAMES.get(subject.lower()))
         for name in candidates:
             if isinstance(name, str) and name.strip() and name.strip() != fallback:
                 return name.strip()[:120]

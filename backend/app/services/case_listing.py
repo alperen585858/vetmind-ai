@@ -68,6 +68,7 @@ class CaseListingMixin:
             if c.study.instance_count is not None
             else (c.dicom_study.instance_count if c.dicom_study else None),
             owner_subject=c.owner_subject,
+            submitted_by_name=self._reviewer_name(c.owner_subject, name_cache),
             clinic_id=c.clinic_id,
             referring_clinic=c.referring_clinic,
             complaint=c.clinical_history_structured.complaint if c.clinical_history_structured else None,

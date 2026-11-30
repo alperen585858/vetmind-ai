@@ -1,4 +1,5 @@
 import { DocumentClassificationFields } from '../DocumentClassificationFields'
+import { ageWeightLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import { useEffect, useState } from 'react'
 import {
   Brain,
@@ -176,9 +177,9 @@ export function Overview({ c }: { c: VetCase }) {
             <CardHeader title={t('cases.detail.patient')} icon={<ClipboardList className="h-5 w-5" />} />
             <dl className="divide-y divide-slate-50 px-5 py-2">
               <Row k={t('reports.doc.name')} v={p.name} />
-              <Row k={t('cases.detail.rowSpeciesBreed')} v={`${p.species} · ${p.breed}`} />
-              <Row k={t('cases.detail.rowSex')} v={`${p.sex}, ${p.neutered ? t('cases.detail.neutered') : t('cases.detail.intact')}`} />
-              <Row k={t('cases.detail.rowAgeWeight')} v={t('cases.detail.ageWeight', { age: p.age, weight: p.weight })} />
+              <Row k={t('cases.detail.rowSpeciesBreed')} v={[speciesLabel(p.species, t), p.breed].filter(Boolean).join(' · ') || '—'} />
+              <Row k={t('cases.detail.rowSex')} v={`${sexLabel(p.sex, t)}, ${p.neutered ? t('cases.detail.neutered') : t('cases.detail.intact')}`} />
+              <Row k={t('cases.detail.rowAgeWeight')} v={ageWeightLabel(p.age, p.weight, t)} />
               <Row k={t('reports.doc.owner')} v={savedOwnerName || '—'} />
               {c.vetEmailDeliveryStatus ? (
                 <Row

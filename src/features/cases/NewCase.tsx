@@ -69,7 +69,8 @@ import type {
 } from '../../shared/types'
 
 export default function NewCase() {
-  const { addCase, pushToast, updateCase } = useApp()
+  const { addCase, pushToast, updateCase, user } = useApp()
+  const vetName = user?.name ?? ''
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const steps = useMemo(() => STEP_KEYS.map((key) => t(key)), [t])
@@ -349,12 +350,12 @@ export default function NewCase() {
           acceptSuggestion,
           overrideModality,
           overrideRegion,
-          vetName: 'Dr. Elif Kaya',
+          vetName,
           ownerName: patient.ownerName.trim(),
           patientId,
         })
         addCase(
-          buildPendingDicomCase({ pendingId, patient, clinical, neuro, priority, stamp, instanceCount, demoKind: pendingDemoKind, built }),
+          buildPendingDicomCase({ pendingId, patient, clinical, neuro, priority, stamp, instanceCount, demoKind: pendingDemoKind, built, vetName }),
         )
         setSubmitting(false)
         nav(`/vakalar/${pendingId}/isleme`, { replace: true })
@@ -457,6 +458,7 @@ export default function NewCase() {
         built,
         stamp,
         t,
+        vetName,
       }),
     )
     setTimeout(() => updateCase(id, { status: 'ai_analizi' }), AI_PHASE_START)

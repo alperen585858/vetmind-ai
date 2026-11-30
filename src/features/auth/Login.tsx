@@ -69,7 +69,7 @@ export default function Login() {
   const finishSignIn = (tokenRes: BackendTokenResponse) => {
     setChallenge(null)
     setBackendTokens(tokenRes)
-    const session: DemoSession = backendAccountSession(tokenRes.email, tokenRes.role)
+    const session: DemoSession = backendAccountSession(tokenRes.email, tokenRes.role, tokenRes.display_name)
     // Router navigations run as transitions; sign in within the same one so the signed-in
     // tree never renders /giris (its redirect to / would win over the target below).
     startTransition(() => {

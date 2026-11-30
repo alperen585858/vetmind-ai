@@ -6,6 +6,7 @@ import {
   fetchEvidenceOverlayObjectUrl,
   getCaseFindings,
 } from '../../shared/api'
+import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import { Modal } from '../../shared/ui/Modal'
 import type { BackendEvidenceReference, BackendFinding, BackendReportEvidenceFigure } from '../../shared/types'
@@ -116,6 +117,7 @@ export function ApprovedReportFigures({
   canAdd?: boolean
   onFiguresAdded?: () => void | Promise<void>
 }) {
+  const { t } = useLocale()
   const list = figures ?? []
   const already = useMemo(() => new Set(list.map((f) => f.evidence_id)), [list])
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -180,7 +182,7 @@ export function ApprovedReportFigures({
         await onFiguresAdded?.()
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Fotoğraflar eklenemedi')
+        setError(err instanceof Error ? err.message : t('reportFigures.addFailed'))
       })
       .finally(() => setSaving(false))
   }
@@ -188,10 +190,10 @@ export function ApprovedReportFigures({
   return (
     <section className="border-t border-slate-100 px-8 py-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">Rapor görselleri</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{t('reportFigures.title')}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[11px] text-slate-400">
-            {list.length ? `${list.length} onaylı kanıt görseli` : 'Kanıt görseli yok'}
+            {list.length ? t('reportFigures.approvedCount', { count: list.length }) : t('reportFigures.none')}
           </p>
           {canAdd ? (
             <Button
@@ -201,21 +203,15 @@ export function ApprovedReportFigures({
               icon={<ImagePlus className="h-3.5 w-3.5" />}
               onClick={() => setPickerOpen(true)}
             >
-              Foto ekle
+              {t('reportFigures.add')}
             </Button>
           ) : null}
         </div>
       </div>
       {!list.length ? (
         <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
-          Onay öncesi workspace’te kanıtları <strong>Kabul et</strong> + <strong>PDF’e ekle</strong> işaretlemezseniz
-          burada (ve indirilen PDF’te) fotoğraf görünmez.
-          {canAdd ? (
-            <>
-              {' '}
-              Yanındaki <strong>Foto ekle</strong> ile bu sayfadan da ekleyebilirsiniz.
-            </>
-          ) : null}
+          {t('reportFigures.emptyApproved')}
+          {canAdd ? ` ${t('reportFigures.emptyApprovedAdd')}` : null}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

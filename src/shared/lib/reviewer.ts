@@ -23,3 +23,16 @@ export function reviewerInitials(name: string): string {
     .filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toLocaleUpperCase('tr') || '?'
 }
+
+/** Name of the radiologist who approved the report: never the e-mail when a name is known. */
+export function approverDisplay(
+  c: Pick<VetCase, 'approvedBy' | 'assignedReviewerId' | 'assignedReviewerName'>,
+  subject: string | undefined | null = c.approvedBy,
+): string {
+  const id = subject?.trim()
+  if (!id) return ''
+  if (c.assignedReviewerName?.trim() && c.assignedReviewerId?.trim().toLowerCase() === id.toLowerCase()) {
+    return c.assignedReviewerName.trim()
+  }
+  return demoAccountName(id) || id
+}

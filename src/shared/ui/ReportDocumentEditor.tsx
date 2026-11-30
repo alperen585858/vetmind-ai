@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { approverDisplay } from '../lib/reviewer'
+import { speciesLabel } from '../lib/patientLabels'
 import { BadgeCheck, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { useLocale } from '../shell/LocaleContext'
@@ -78,7 +80,7 @@ export function ReportDocumentEditor({
   const p = caseData.patient
   const reviewStatus =
     caseData.status === 'onaylandi'
-      ? `${t('status.onaylandi')}${caseData.approvedBy ? ` · ${caseData.approvedBy}` : ''}`
+      ? `${t('status.onaylandi')}${caseData.approvedBy ? ` · ${approverDisplay(caseData)}` : ''}`
       : caseData.status === 'reddedildi'
         ? t('status.reddedildi')
         : caseData.status === 'revizyon'
@@ -200,7 +202,7 @@ export function ReportDocumentEditor({
                 <div className="flex gap-2">
                   <dt className="w-28 shrink-0 text-slate-500">Tür / Irk</dt>
                   <dd className="text-navy-900">
-                    {p.species} · {p.breed}
+                    {speciesLabel(p.species, t)} · {p.breed || '—'}
                   </dd>
                 </div>
                 {!caseData.fromBackend && (
@@ -289,7 +291,7 @@ export function ReportDocumentEditor({
                 <div className="text-sm">
                   <p className="text-slate-500">Onaylayan uzman</p>
                   <p className="font-semibold text-navy-900">
-                    {caseData.approvedBy || caseData.backendDraft?.reviewed_by || '— (onay sonrası)'}
+                    {approverDisplay(caseData, caseData.approvedBy || caseData.backendDraft?.reviewed_by) || '—'}
                   </p>
                 </div>
               </div>

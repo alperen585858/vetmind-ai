@@ -174,7 +174,10 @@
     "aiArchitecture": "AI Architecture",
     "security": "Security / Audit",
     "helpSupport": "Help & support",
-    "clinicTeam": "My team"
+    "clinicTeam": "My team",
+    "taglineClinic": "Clinic operations",
+    "taglineAdmin": "Platform control panel",
+    "taglinePartner": "In partnership with VRM Technology"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -325,9 +328,9 @@
     "demoAccounts": "Demo accounts",
     "demoHint": "Pick a role for a quick trial",
     "demoHintAuthOn": "Sign in with seed accounts (JWT required). Role switching in the top bar is disabled.",
-    "modeDemoBanner": "Server: demo mode · auth off. Role picks are UI-only; API is not enforcing RBAC.",
-    "modeAuthOnBanner": "Server: auth on. JWT/RBAC enforced.",
-    "modeProtectedBanner": "Server: protected mode. Auth + scrub/AV fail-closed. Do not use real PHI. See docs/PROTECTED_DEMO_RUNBOOK.md",
+    "modeDemoBanner": "Demo version: try it with the demo accounts below. Not a clinical production system.",
+    "modeAuthOnBanner": "Sign in securely with your account.",
+    "modeProtectedBanner": "Protected test environment: do not use real patient data.",
     "registerTitle": "Create an account",
     "registerSubtitle": "Vet accounts open once an admin approves them.",
     "fullName": "Full name",
@@ -700,7 +703,7 @@
     "adminPayoutsHint": "{amount} {currency} owed",
     "adminPayoutsUnavailable": "Payout ledger unavailable",
     "adminLivePlatform": "Live platform",
-    "adminLivePlatformHint": "From /health and model readiness",
+    "adminLivePlatformHint": "Server and model status",
     "adminHealthStatus": "Health",
     "adminHealthStorage": "Storage",
     "adminHealthRag": "RAG",
@@ -772,7 +775,12 @@
     "weekVsLast": "vs last week",
     "weekSame": "same as last week",
     "weekNoCompare": "Not enough data to compare",
-    "weekPoints": "pts"
+    "weekPoints": "pts",
+    "adminRagOn": "On",
+    "adminRagOff": "Off",
+    "adminJobsInProcess": "In-process",
+    "adminJobsQueue": "Job queue",
+    "adminHealthRunning": "Running"
   },
   "cases": {
     "title": "Cases",
@@ -2891,5 +2899,34 @@
     "hoursMinutes": "{h} h {m} min",
     "days": "{d} d",
     "daysHours": "{d} d {h} h"
+  },
+  "patient": {
+    "male": "Male",
+    "female": "Female",
+    "neutered": "Neutered",
+    "intact": "Intact"
+  },
+  "viewer": {
+    "measure": "Distance",
+    "angle": "Angle",
+    "bbox": "Annotation box",
+    "rotate": "Rotate 90°",
+    "flipH": "Flip horizontal",
+    "flipV": "Flip vertical",
+    "compare": "Compare",
+    "fullscreen": "Full screen",
+    "noSpacing": "no pixel spacing"
+  },
+  "reportFigures": {
+    "title": "Report images",
+    "approvedCount": "{count} approved evidence images",
+    "none": "No evidence images",
+    "add": "Add photo",
+    "addFailed": "Could not add the photos",
+    "emptyApproved": "Images appear here (and in the downloaded PDF) only if the evidence was marked “Accept” + “Add to PDF” in the workspace before approval.",
+    "emptyApprovedAdd": "You can also add them from this page with “Add photo”.",
+    "draftCount": "{pdf} ready for PDF · {count} images",
+    "noneYet": "No image evidence yet",
+    "emptyDraft": "AI evidence images such as F1 / F2 appear here before approval. Mark them “Accept” + “Add to PDF” in the left panel."
   }
 }

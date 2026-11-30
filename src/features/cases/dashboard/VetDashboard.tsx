@@ -99,7 +99,7 @@ export function VetDashboard() {
   const metricCards = [
     { label: t('dashboard.metricActiveCases'), value: open, icon: <FolderOpen className="h-4 w-4" />, tone: 'bg-sky-50 text-sky-700', to: '/vakalar' },
     { label: t('dashboard.metricAwaitingReview'), value: review, icon: <Hourglass className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-700', to: '/vakalar' },
-    { label: t('dashboard.metricUrgentStat'), value: urgent, icon: <Timer className="h-4 w-4" />, tone: 'bg-white/20 text-white', to: '/vakalar?acil=1', urgent: true },
+    { label: t('dashboard.metricUrgentStat'), value: urgent, icon: <Timer className="h-4 w-4" />, tone: urgent > 0 ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500', to: '/vakalar?acil=1', ...(urgent > 0 ? { urgent: true } : {}) },
     { label: t('dashboard.metricCompletedReports'), value: approved, icon: <CheckCircle2 className="h-4 w-4" />, tone: 'bg-emerald-50 text-emerald-700', to: '/vakalar?durum=onaylandi' },
   ]
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { speciesLabel } from '../../shared/lib/patientLabels'
 import { useParams } from 'react-router-dom'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import {
@@ -335,7 +336,7 @@ export default function Processing() {
     <>
       <PageHeader
         title={`${t('cases.processing.title')} — ${c.patient.name}`}
-        subtitle={`${c.no} · ${c.patient.species}, ${c.patient.breed}`}
+        subtitle={`${c.no} · ${speciesLabel(c.patient.species, t)}${c.patient.breed ? `, ${c.patient.breed}` : ''}`}
         breadcrumb={t('cases.processing.breadcrumb')}
         actions={<StatusBadge status={c.status} />}
       />

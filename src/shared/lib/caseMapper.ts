@@ -18,6 +18,7 @@ import type { TranslateFn } from '../../i18n'
 import { translate } from '../../i18n'
 import { draftToSections, pipelineToAssessment } from '../api'
 import { USERS } from '../demo/users'
+import { demoAccountName } from '../auth/session'
 import { UNEVALUATED_NEURO } from './neuroExam'
 import { cleanClinicalHistory, displayClinic } from './displayClean'
 
@@ -231,7 +232,7 @@ export function summaryToVetCase(s: BackendCaseSummary): VetCase {
     priority: priorityFromBackend(s.priority),
     createdAt: created,
     clinic: displayClinic(s.referring_clinic) || displayClinic(s.clinic_id) || '',
-    vetName: USERS.vet.name,
+    vetName: s.submitted_by_name?.trim() || (s.owner_subject ? demoAccountName(s.owner_subject) : undefined) || '',
     corrections: [],
     timeline: [{ date: s.created_at, label: 'Vaka oluşturuldu', by: 'Sistem' }],
     backendCaseId: s.case_id,
@@ -381,7 +382,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     priority: priorityFromBackend(r.priority),
     createdAt: created,
     clinic: displayClinic(r.referring_clinic) || '',
-    vetName: USERS.vet.name,
+    vetName: (r.owner_subject ? demoAccountName(r.owner_subject) : undefined) || '',
     ai,
     aiDraft,
     report,
@@ -547,6 +548,7 @@ export function mergeBackendCases(local: VetCase[], backend: VetCase[]): VetCase
       classificationConfirmed: row.classificationConfirmed ?? prev.classificationConfirmed,
       assignedReviewerId: row.assignedReviewerId,
       assignedReviewerName: row.assignedReviewerName,
+      vetName: row.vetName || prev.vetName,
       currentReportVersion: row.currentReportVersion ?? prev.currentReportVersion,
       reportVersionCount: row.reportVersionCount ?? prev.reportVersionCount,
       fromBackend: true,

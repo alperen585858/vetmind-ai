@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { speciesLabel } from '../../shared/lib/patientLabels'
 import { ChevronRight, Clock, Loader2 } from 'lucide-react'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
@@ -170,7 +171,7 @@ export function ExpertWorklistTable({
                         {c.priority !== 'Normal' ? <PriorityBadge priority={c.priority} /> : null}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
-                        {[c.patient.species, breed].filter(Boolean).join(' · ')}
+                        {[speciesLabel(c.patient.species, t), breed].filter(Boolean).join(' · ')}
                         <span className="ml-2 font-mono text-[11px] text-slate-400">{c.no}</span>
                       </p>
                     </div>

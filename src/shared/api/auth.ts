@@ -70,6 +70,8 @@ export type BackendTokenResponse = {
   mfa_setup_required?: boolean
   /** Signed in with a temporary password: only changing it is allowed. */
   password_change_required?: boolean
+  /** Name to greet the user with (Settings display name, else the directory name). */
+  display_name?: string | null
 }
 
 /**
