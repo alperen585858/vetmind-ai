@@ -2916,7 +2916,8 @@
     "profileCasesVet": "Son gönderdiği vakalar",
     "profileCasesExpert": "Son atanan vakalar",
     "profileNoCases": "Henüz vakası yok.",
-    "close": "Kapat"
+    "close": "Kapat",
+    "inactive": "30+ gündür girmedi"
   },
   "time": {
     "minutes": "{m} dk",
