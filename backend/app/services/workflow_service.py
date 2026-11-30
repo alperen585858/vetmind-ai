@@ -16,6 +16,7 @@ from app.http_errors import api_error
 from app.schemas.workflow import (
     ClinicStaffCreate,
     ClinicStaffStats,
+    ClinicStaffUpdate,
     ManagedUser,
     ManagedUserCreate,
     ManagedUserPublic,
@@ -476,6 +477,53 @@ class WorkflowService:
             self._store.save_user(user)
             self.sync_auth_directory()
         return user.to_public()
+
+    def clinic_member(self, email: str, *, principal: AuthPrincipal) -> ManagedUser:
+        """Active vet/radiologist of the owner's clinic (404 otherwise; demo seeds are protected)."""
+        clinic = self._owner_clinic(principal)
+        target = email.strip().lower()
+        user = self._store.get_user(target)
+        if user is None or user.clinic_id != clinic or user.role not in {"vet", "expert"} or not user.active:
+            raise HTTPException(status_code=404, detail="Staff member not found in this clinic.")
+        if target in DEMO_USERS:
+            raise HTTPException(
+                status_code=409,
+                detail=api_error("demo_account_protected", "Demo accounts cannot be changed."),
+            )
+        return user
+
+    def update_clinic_staff(
+        self, email: str, payload: ClinicStaffUpdate, *, principal: AuthPrincipal
+    ) -> ManagedUserPublic:
+        with self._user_write_lock:
+            user = self.clinic_member(email, principal=principal)
+            data: dict[str, object] = {"updated_at": _now()}
+            if payload.display_name is not None:
+                name = payload.display_name.strip()
+                if len(name) < 2:
+                    raise HTTPException(status_code=422, detail=api_error("invalid_name", "Enter the person's name."))
+                data["display_name"] = name
+            if payload.role is not None and payload.role != user.role:
+                data["role"] = payload.role
+                # A role change must take effect now, not when old tokens expire.
+                data["token_version"] = user.token_version + 1
+            user = user.model_copy(update=data)
+            self._store.save_user(user)
+            self.sync_auth_directory()
+        return user.to_public()
+
+    def staff_display_name(self, email: str) -> str:
+        user = self._store.get_user(email.strip().lower())
+        if user and user.display_name:
+            return user.display_name
+        return email.split("@")[0]
+
+    def clinic_radiologists(self, clinic_id: str) -> list[str]:
+        return [
+            u.email
+            for u in self._store.list_users()
+            if u.role == "expert" and u.active and u.clinic_id == clinic_id
+        ]
 
     def remove_clinic_staff(self, email: str, *, principal: AuthPrincipal) -> ManagedUserPublic:
         """Take a vet or radiologist off the owner's clinic: the account is deactivated

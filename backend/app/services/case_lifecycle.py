@@ -130,6 +130,8 @@ class CaseLifecycleMixin:
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=api_error("reminder_recent", "A reminder for this case was sent within the last hour."),
             )
+        append_activity(case, kind="review_reminder", actor_subject=principal.subject, detail=reviewer)
+        self._repo.save_case(case)
         self._emit_audit("case.review_reminder", principal=principal, resource=case.case_id)
         return now
 

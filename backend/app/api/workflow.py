@@ -17,17 +17,27 @@ from app.http_errors import api_error
 from app.schemas.workflow import (
     ClinicStaffCreate,
     ClinicStaffStats,
+    ClinicStaffUpdate,
     ManagedUserCreate,
     ManagedUserPublic,
     ManagedUserUpdate,
 )
 from app.security.audit import AuditOutcome
+from app.services.clinic_insights import ClinicInsights, build_clinic_insights
 
 router = APIRouter(prefix="/api/v1", tags=["workflow"], dependencies=[Depends(require_auth)])
 
 
 def _workflow(container: AppContainer = Depends(get_container)):
     return container.workflow
+
+
+class PasswordResetLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str
+    link: str
+    expires_in: int
 
 
 @router.get("/clinic/stats", response_model=ClinicStaffStats)
@@ -55,6 +65,66 @@ def add_clinic_staff(
         detail=f"email={user.email} role={user.role} clinic={user.clinic_id}",
     )
     return user
+
+
+@router.patch("/clinic/staff/{email}", response_model=ManagedUserPublic)
+def update_clinic_staff(
+    email: str,
+    payload: ClinicStaffUpdate,
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> ManagedUserPublic:
+    """Clinic owner edits a team member's name or role (vet <-> radiologist)."""
+    user = service.update_clinic_staff(email, payload, principal=principal)
+    container.audit.record(
+        event_type="clinic.staff_update",
+        actor=principal.subject,
+        resource=f"/api/v1/clinic/staff/{user.email}",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"email={user.email} role={user.role}",
+    )
+    return user
+
+
+@router.post("/clinic/staff/{email}/reset-link", response_model=PasswordResetLink)
+def clinic_staff_reset_link(
+    email: str,
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> PasswordResetLink:
+    """Clinic owner hands a team member a single-use password reset link (nothing is emailed)."""
+    user = service.clinic_member(email, principal=principal)
+    raw = container.password_resets.issue(user.email)
+    container.audit.record(
+        event_type="clinic.staff_reset_link",
+        actor=principal.subject,
+        resource=f"/api/v1/clinic/staff/{user.email}/reset-link",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"for={user.email}",
+    )
+    return PasswordResetLink(
+        email=user.email,
+        link=f"{container.settings.public_base_url}/sifre-sifirla?token={raw}",
+        expires_in=container.password_resets.ttl_seconds,
+    )
+
+
+@router.get("/clinic/insights", response_model=ClinicInsights)
+def clinic_insights(
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> ClinicInsights:
+    """Weekly summary and radiologist performance for the owner's clinic."""
+    clinic = service._owner_clinic(principal)
+    return build_clinic_insights(
+        container.cases.list_cases(principal=principal),
+        clinic_id=clinic,
+        display_name=service.staff_display_name,
+        radiologists=service.clinic_radiologists(clinic),
+    )
 
 
 @router.delete("/clinic/staff/{email}", response_model=ManagedUserPublic)
@@ -205,14 +275,6 @@ def reset_user_mfa(
         detail=f"for={target}",
     )
     return user.to_public()
-
-
-class PasswordResetLink(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    email: str
-    link: str
-    expires_in: int
 
 
 @router.post("/admin/users/{email}/reset-link", response_model=PasswordResetLink)

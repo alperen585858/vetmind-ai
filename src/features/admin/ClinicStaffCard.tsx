@@ -9,6 +9,7 @@ import type { BackendManagedUser } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { ClinicStaffForm } from './ClinicStaffForm'
+import { StaffProfileModal } from './StaffProfileModal'
 
 /** Settings → Team management (clinic owner): add or remove the clinic's vets and radiologists. */
 export function ClinicStaffCard() {
@@ -17,6 +18,7 @@ export function ClinicStaffCard() {
   const [staff, setStaff] = useState<BackendManagedUser[] | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
+  const [selected, setSelected] = useState<BackendManagedUser | null>(null)
 
   const load = useCallback(() => {
     void getClinicStats()
@@ -35,6 +37,7 @@ export function ClinicStaffCard() {
     setRemoving(u.email)
     try {
       await removeClinicStaff(u.email)
+      setSelected(null)
       pushToast({ tone: 'success', title: t('team.removed', { name }) })
       load()
     } catch (err) {
@@ -79,7 +82,11 @@ export function ClinicStaffCard() {
           <ul className="divide-y divide-slate-100">
             {members.map((u) => (
               <li key={u.email} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelected(u)}
+                  className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-left transition hover:bg-slate-50"
+                >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-1 ${
                       u.role === 'expert' ? 'bg-teal-50 text-teal-700 ring-teal-100' : 'bg-sky-50 text-sky-700 ring-sky-100'
@@ -98,7 +105,7 @@ export function ClinicStaffCard() {
                       </span>
                     ) : null}
                   </span>
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => void onRemove(u)}
@@ -116,6 +123,15 @@ export function ClinicStaffCard() {
           <p className="text-sm text-slate-500">{t('team.manageEmpty')}</p>
         )}
       </div>
+      <StaffProfileModal
+        user={selected}
+        onClose={() => setSelected(null)}
+        onSaved={(u) => {
+          setSelected(u)
+          load()
+        }}
+        onRemove={(u) => void onRemove(u)}
+      />
     </Card>
   )
 }

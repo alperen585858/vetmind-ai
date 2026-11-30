@@ -84,9 +84,9 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-lg animate-fade-up rounded-xl bg-white shadow-2xl focus:outline-none"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg animate-fade-up flex-col rounded-xl bg-white shadow-2xl focus:outline-none"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <h3 id={titleId} className="font-semibold text-navy-900">
             {title}
           </h3>
@@ -99,8 +99,8 @@ export function Modal({
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <div className="p-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">{footer}</div>}
+        <div className="min-h-0 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">{footer}</div>}
       </div>
     </div>
   )

@@ -288,6 +288,15 @@ class ManagedUserUpdate(BaseModel):
 ClinicStaffRole = Literal["vet", "expert"]
 
 
+class ClinicStaffUpdate(BaseModel):
+    """Clinic owner corrects a team member's name or switches vet <-> radiologist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    role: Optional[ClinicStaffRole] = None
+
+
 class ClinicStaffCreate(BaseModel):
     """Clinic owner adds a vet or radiologist to their own clinic."""
 

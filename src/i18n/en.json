@@ -754,7 +754,25 @@
     "recentEmptyHint": "Use Cases in the menu on the left to see every case.",
     "clinicRadOverdueAll": "{count} reports overdue",
     "clinicRadUnassigned": "{count} cases are not assigned to a radiologist yet.",
-    "clinicTeamLine": "{radiologists} radiologists, {open} open reports"
+    "clinicTeamLine": "{radiologists} radiologists, {open} open reports",
+    "overdueNone": "All reports on time — nothing late or due within 12 hours.",
+    "overdueTitle": "{count} reports are late",
+    "dueSoonTitle": "{count} reports are due within 12 hours",
+    "overdueAlsoSoon": "{count} due soon",
+    "overdueViewAll": "View all",
+    "overdueRadiologist": "Radiologist: {name}",
+    "overdueUnassigned": "No radiologist assigned yet",
+    "remindShort": "Remind",
+    "weekTitle": "This week",
+    "weekHint": "Last 7 days, compared with the 7 days before.",
+    "weekCases": "Cases sent",
+    "weekApproved": "Reports approved",
+    "weekAvgTime": "Avg. report time",
+    "weekOnTime": "On time",
+    "weekVsLast": "vs last week",
+    "weekSame": "same as last week",
+    "weekNoCompare": "Not enough data to compare",
+    "weekPoints": "pts"
   },
   "cases": {
     "title": "Cases",
@@ -1068,7 +1086,8 @@
         "possible": "possible",
         "uncertain": "uncertain",
         "not_assessed": "not assessed"
-      }
+      },
+      "timelineTotal": "Total time: {time}"
     },
     "processing": {
       "title": "AI processing",
@@ -1192,7 +1211,10 @@
       "case_cancelled": "Case cancelled",
       "report_delivered": "Report delivered to the clinic",
       "ai_regenerated": "AI draft regenerated",
-      "vet_report_email_sent": "Report e-mail sent"
+      "vet_report_email_sent": "Report e-mail sent",
+      "review_reminder": "Reminder sent to the radiologist",
+      "radiologist_assigned": "Radiologist assigned",
+      "report_approved": "Report approved"
     },
     "cardAllHint": "All your cases",
     "cardInProgressHint": "Waiting for a report",
@@ -2841,6 +2863,32 @@
     "pendingFirstLogin": "Awaiting first sign-in",
     "remind": "Remind radiologist",
     "reminded": "Reminder sent",
-    "reminderSent": "{name} was reminded"
+    "reminderSent": "{name} was reminded",
+    "perfTitle": "Last 30 days",
+    "perfAvg": "Avg. time",
+    "perfOnTime": "On time",
+    "perfApproved": "Approved",
+    "perfSparkline": "{count} reports approved in the last 14 days",
+    "profileTitle": "Team member",
+    "profileSaved": "{name} updated",
+    "lastLogin": "Last sign-in: {date}",
+    "neverLoggedIn": "Has not signed in yet",
+    "resetTitle": "Password reset link",
+    "resetHint": "Give a single-use link to someone who forgot their password. Nothing is emailed; you pass it on.",
+    "resetCreate": "Create link",
+    "resetExpires": "The link is valid for {minutes} minutes and works once.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "profileCasesVet": "Recently sent cases",
+    "profileCasesExpert": "Recently assigned cases",
+    "profileNoCases": "No cases yet.",
+    "close": "Close"
+  },
+  "time": {
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "days": "{d} d",
+    "daysHours": "{d} d {h} h"
   }
 }

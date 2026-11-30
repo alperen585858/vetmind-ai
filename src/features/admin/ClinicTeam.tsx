@@ -4,8 +4,9 @@ import { BellRing, ChevronRight, Clock, MessageSquare, RefreshCw, Stethoscope, U
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
-import { getClinicStats, remindReviewer } from '../../shared/api'
-import { presentApiError } from '../../shared/lib/apiErrors'
+import { getClinicInsights, getClinicStats, type ClinicInsights } from '../../shared/api'
+import { RadiologistPerformanceStrip } from './RadiologistPerformanceStrip'
+import { useReviewerReminder } from './lib/useReviewerReminder'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 import { reviewerInitials } from '../../shared/lib/reviewer'
@@ -28,41 +29,29 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
-  const { cases, refreshBackendCases, backendSyncing, pushToast } = useApp()
+  const { cases, refreshBackendCases, backendSyncing } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get('sekme') === 'veteriner' ? 'veteriner' : 'radyolog'
   const [stats, setStats] = useState<BackendClinicStats | null>(null)
-  // Cases reminded in this visit (the backend allows one reminder per case per hour).
-  const [reminded, setReminded] = useState<Set<string>>(() => new Set())
-  const [reminding, setReminding] = useState<string | null>(null)
-
-  const remind = async (c: VetCase, reviewerName: string) => {
-    setReminding(c.id)
-    try {
-      await remindReviewer(c.id)
-      setReminded((s) => new Set(s).add(c.id))
-      pushToast({ tone: 'success', title: t('team.reminderSent', { name: reviewerName }), body: c.patient.name })
-    } catch (err) {
-      const { message, code } = presentApiError(err, t)
-      if (code === 'reminder_recent') setReminded((s) => new Set(s).add(c.id))
-      pushToast({ tone: code === 'reminder_recent' ? 'info' : 'error', title: t('team.remind'), body: message })
-    } finally {
-      setReminding(null)
-    }
-  }
+  const [insights, setInsights] = useState<ClinicInsights | null>(null)
+  const { remind, stateOf } = useReviewerReminder()
 
   const load = () => {
     void refreshBackendCases()
     void getClinicStats()
       .then(setStats)
       .catch(() => setStats(null))
+    void getClinicInsights()
+      .then(setInsights)
+      .catch(() => setInsights(null))
   }
   useEffect(load, [refreshBackendCases])
 
   const rad = useMemo(() => radiologistRows(cases, t, intlLocale, stats?.staff ?? []), [cases, t, intlLocale, stats])
   const vets = useMemo(() => vetRows(cases, stats?.staff ?? [], intlLocale), [cases, stats, intlLocale])
+  const perfBy = useMemo(() => new Map((insights?.radiologists ?? []).map((p) => [p.subject.toLowerCase(), p])), [insights])
   const openTotal = rad.rows.reduce((n, r) => n + r.open, 0) + rad.unassigned.length
 
   const setTab = (next: Tab) => {
@@ -148,6 +137,7 @@ export default function ClinicTeam() {
               onMessage={r.id.includes('@') ? () => nav(`/mesajlar?yeni=${encodeURIComponent(r.id)}`) : undefined}
               listTitle={t('team.assignedOpen')}
               emptyText={t('team.noOpenAssigned')}
+              extra={<RadiologistPerformanceStrip perf={perfBy.get(r.id.toLowerCase())} />}
             >
               {r.openCases.slice(0, 4).map((c) => (
                 <CaseLine
@@ -155,7 +145,7 @@ export default function ClinicTeam() {
                   c={c}
                   withDue
                   onRemind={() => void remind(c, r.name)}
-                  remindState={reminding === c.id ? 'busy' : reminded.has(c.id) ? 'sent' : 'idle'}
+                  remindState={stateOf(c.id)}
                 />
               ))}
               {r.openCases.length > 4 ? <MoreLine n={r.openCases.length - 4} onClick={() => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}`)} /> : null}
@@ -247,6 +237,7 @@ function PersonCard({
   onOpenAll,
   onOverdue,
   onMessage,
+  extra,
   listTitle,
   emptyText,
   children,
@@ -261,6 +252,7 @@ function PersonCard({
   onOpenAll: () => void
   onOverdue?: () => void
   onMessage?: () => void
+  extra?: ReactNode
   listTitle: string
   emptyText: string
   children: ReactNode
@@ -329,6 +321,8 @@ function PersonCard({
           )
         })}
       </dl>
+
+      {extra}
 
       <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{listTitle}</p>
       {hasItems ? <ul className="mt-2 space-y-1.5">{children}</ul> : <p className="mt-2 text-sm text-slate-400">{emptyText}</p>}

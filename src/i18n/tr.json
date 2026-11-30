@@ -754,7 +754,25 @@
     "recentEmptyHint": "Tüm vakalar için soldaki Vakalar menüsünü kullanın.",
     "clinicRadOverdueAll": "{count} rapor gecikti",
     "clinicRadUnassigned": "{count} vaka henüz bir radyologa atanmadı.",
-    "clinicTeamLine": "{radiologists} radyolog, {open} bekleyen rapor"
+    "clinicTeamLine": "{radiologists} radyolog, {open} bekleyen rapor",
+    "overdueNone": "Tüm raporlar zamanında — geciken ya da 12 saat içinde dolacak rapor yok.",
+    "overdueTitle": "{count} rapor gecikti",
+    "dueSoonTitle": "{count} raporun süresi 12 saat içinde doluyor",
+    "overdueAlsoSoon": "{count} rapor yakında dolacak",
+    "overdueViewAll": "Tümünü gör",
+    "overdueRadiologist": "Radyolog: {name}",
+    "overdueUnassigned": "Henüz radyolog atanmadı",
+    "remindShort": "Hatırlat",
+    "weekTitle": "Bu hafta",
+    "weekHint": "Son 7 gün, önceki 7 günle karşılaştırmalı.",
+    "weekCases": "Gönderilen vaka",
+    "weekApproved": "Onaylanan rapor",
+    "weekAvgTime": "Ort. rapor süresi",
+    "weekOnTime": "Zamanında teslim",
+    "weekVsLast": "geçen haftaya göre",
+    "weekSame": "geçen haftayla aynı",
+    "weekNoCompare": "Karşılaştırma için veri yok",
+    "weekPoints": "puan"
   },
   "cases": {
     "title": "Vakalar",
@@ -1068,7 +1086,8 @@
         "possible": "olası",
         "uncertain": "belirsiz",
         "not_assessed": "değerlendirilmedi"
-      }
+      },
+      "timelineTotal": "Toplam süre: {time}"
     },
     "processing": {
       "title": "AI İşleme",
@@ -1192,7 +1211,10 @@
       "case_cancelled": "Vaka iptal edildi",
       "report_delivered": "Rapor kliniğe iletildi",
       "ai_regenerated": "AI taslağı yeniden oluşturuldu",
-      "vet_report_email_sent": "Rapor e-postası gönderildi"
+      "vet_report_email_sent": "Rapor e-postası gönderildi",
+      "review_reminder": "Radyoloğa hatırlatma gönderildi",
+      "radiologist_assigned": "Radyolog atandı",
+      "report_approved": "Rapor onaylandı"
     },
     "cardAllHint": "Tüm vakalarınız",
     "cardInProgressHint": "Rapor bekleniyor",
@@ -2841,6 +2863,32 @@
     "pendingFirstLogin": "İlk girişi bekleniyor",
     "remind": "Radyoloğa hatırlat",
     "reminded": "Hatırlatma gönderildi",
-    "reminderSent": "{name} hatırlatıldı"
+    "reminderSent": "{name} hatırlatıldı",
+    "perfTitle": "Son 30 gün",
+    "perfAvg": "Ort. süre",
+    "perfOnTime": "Zamanında",
+    "perfApproved": "Onaylanan",
+    "perfSparkline": "Son 14 günde {count} rapor onaylandı",
+    "profileTitle": "Ekip üyesi",
+    "profileSaved": "{name} güncellendi",
+    "lastLogin": "Son giriş: {date}",
+    "neverLoggedIn": "Henüz giriş yapmadı",
+    "resetTitle": "Şifre sıfırlama bağlantısı",
+    "resetHint": "Şifresini unutan kişiye tek kullanımlık bir bağlantı verin. Bağlantı e-postayla gitmez; siz iletirsiniz.",
+    "resetCreate": "Bağlantı oluştur",
+    "resetExpires": "Bağlantı {minutes} dakika geçerli ve tek kullanımlık.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "profileCasesVet": "Son gönderdiği vakalar",
+    "profileCasesExpert": "Son atanan vakalar",
+    "profileNoCases": "Henüz vakası yok.",
+    "close": "Kapat"
+  },
+  "time": {
+    "minutes": "{m} dk",
+    "hours": "{h} sa",
+    "hoursMinutes": "{h} sa {m} dk",
+    "days": "{d} gün",
+    "daysHours": "{d} gün {h} sa"
   }
 }

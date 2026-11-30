@@ -217,3 +217,91 @@ def test_owner_reminds_radiologist_and_hears_about_overdue_reports(tmp_path: Pat
     container.cases.backfill_and_emit_sla_warnings()
     owner_items = client.get("/api/v1/notifications", headers=owner).json()["items"]
     assert any(n["kind"] == "sla_overdue" and n["case_id"] == cid for n in owner_items)
+
+
+def test_owner_edits_member_and_gets_reset_link(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    owner = _hdr(client, "clinic-owner@demo.local")
+    client.post(
+        "/api/v1/clinic/staff",
+        json={"display_name": "Dr. Elif", "email": "elif@klinik.com", "role": "vet", "password": STRONG},
+        headers=owner,
+    )
+    edited = client.patch(
+        "/api/v1/clinic/staff/elif@klinik.com",
+        json={"display_name": "Dr. Elif Kaya", "role": "expert"},
+        headers=owner,
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["display_name"] == "Dr. Elif Kaya"
+    assert edited.json()["role"] == "expert"
+
+    link = client.post("/api/v1/clinic/staff/elif@klinik.com/reset-link", headers=owner)
+    assert link.status_code == 200, link.text
+    assert "sifre-sifirla?token=" in link.json()["link"]
+
+    assert client.patch("/api/v1/clinic/staff/vet@demo.local", json={"role": "expert"}, headers=owner).status_code == 409
+    assert client.post("/api/v1/clinic/staff/admin@demo.local/reset-link", headers=owner).status_code == 404
+    vet = _hdr(client, "vet@demo.local")
+    assert client.post("/api/v1/clinic/staff/elif@klinik.com/reset-link", headers=vet).status_code == 403
+
+
+def test_clinic_insights_report_times() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.schemas.case import CaseRecord
+    from app.schemas.enums import CaseLifecycleStatus
+    from app.services.clinic_insights import build_clinic_insights
+
+    now = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
+
+    def case(cid: str, *, start_h: float, done_h: float | None, reviewer: str, status=CaseLifecycleStatus.APPROVED):
+        payload = {
+            "case_id": cid,
+            "patient_name": "P",
+            "species": "canine",
+            "modality": "XR",
+            "anatomical_region": "THORAX",
+            "status": status,
+            "clinic_id": "c1",
+            "assigned_reviewer_id": reviewer,
+            "created_at": now - timedelta(hours=start_h),
+            "awaiting_review_since": now - timedelta(hours=start_h),
+            "report_available_at": (now - timedelta(hours=done_h)) if done_h is not None else None,
+        }
+        return CaseRecord.model_validate(payload)
+
+    cases = [
+        case("case-a", start_h=30, done_h=20, reviewer="r1@x.com"),  # 10 h, on time
+        case("case-b", start_h=100, done_h=40, reviewer="r1@x.com"),  # 60 h, late
+        case("case-c", start_h=200, done_h=180, reviewer="r2@x.com"),  # last week
+        case("case-d", start_h=60, done_h=None, reviewer="r2@x.com", status=CaseLifecycleStatus.AWAITING_REVIEW),
+    ]
+    out = build_clinic_insights(cases, clinic_id="c1", display_name=lambda s: s.upper(), radiologists=["r3@x.com"], now=now)
+
+    assert out.weekly.this_week.reports_approved == 2
+    assert out.weekly.this_week.avg_report_hours == 35.0
+    assert out.weekly.this_week.on_time_rate == 0.5
+    assert out.weekly.last_week.reports_approved == 1
+    by = {r.subject: r for r in out.radiologists}
+    assert by["r1@x.com"].approved_30d == 2 and by["r1@x.com"].on_time_rate == 0.5
+    assert by["r2@x.com"].open_cases == 1
+    assert by["r3@x.com"].approved_30d == 0  # staff radiologist without cases is listed
+    assert sum(by["r1@x.com"].daily_approved) == 2
+
+
+def test_clinic_insights_endpoint_counts_visible_cases(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _hdr(client, "vet@demo.local")
+    owner = _hdr(client, "clinic-owner@demo.local")
+    made = client.post(
+        "/api/v1/cases",
+        json={"patient_name": "Boncuk", "species": "canine", "modality": "XR", "anatomical_region": "THORAX"},
+        headers=vet,
+    )
+    assert made.status_code == 201
+    res = client.get("/api/v1/clinic/insights", headers=owner)
+    assert res.status_code == 200, res.text
+    assert res.json()["weekly"]["this_week"]["cases_created"] == 1
+    assert any(r["subject"] == "expert@demo.local" for r in res.json()["radiologists"])
+    assert client.get("/api/v1/clinic/insights", headers=vet).status_code == 403
