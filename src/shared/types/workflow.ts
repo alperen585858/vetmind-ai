@@ -45,6 +45,8 @@ export interface BackendManagedUser {
   email_verified?: boolean
   /** Issue #107: two-step sign-in is on. */
   mfa_enabled?: boolean
+  /** Still on the temporary password set by the clinic owner. */
+  must_change_password?: boolean
   email_verified_at?: string | null
 }
 

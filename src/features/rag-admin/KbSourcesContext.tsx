@@ -31,7 +31,8 @@ export function KbSourcesProvider({ children }: { children: ReactNode }) {
 
   // Merge seed KB with custom RAG documents so admin Modules / SourcePanel stay in sync with the API.
   useEffect(() => {
-    if (!hasSession && !role) {
+    // Only admins may list custom sources (rag:admin); other roles would get 403.
+    if ((!hasSession && !role) || role !== 'admin') {
       setKb(KB_SOURCES)
       return
     }

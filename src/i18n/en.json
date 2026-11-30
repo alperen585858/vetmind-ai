@@ -305,7 +305,12 @@
     "email_in_use": "An account with this email already exists.",
     "demo_account_protected": "Demo accounts cannot be removed from the team.",
     "clinic_owner_only": "Only the clinic owner can manage the team.",
-    "invalid_name": "Enter the person's name."
+    "invalid_name": "Enter the person's name.",
+    "password_change_required": "Change your temporary password before continuing.",
+    "password_reused": "The new password must differ from the current one.",
+    "reminder_recent": "A reminder for this case was already sent in the last hour.",
+    "no_reviewer_assigned": "No radiologist is assigned to this case yet.",
+    "case_not_awaiting_report": "This case is not waiting for a report."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -398,7 +403,12 @@
     "mfaUseBackup": "Use a backup code",
     "mfaUseApp": "Use the app code",
     "mfaSetupRequiredTitle": "Two-step verification required",
-    "mfaSetupRequiredBody": "It is required for your role. Set it up in Settings to continue."
+    "mfaSetupRequiredBody": "It is required for your role. Set it up in Settings to continue.",
+    "tempPasswordTitle": "Choose your own password",
+    "tempPasswordBody": "Welcome {name}. Your clinic manager opened your account with a temporary password. Choose a new password only you know before continuing.",
+    "tempPasswordCurrent": "Temporary password",
+    "tempPasswordSubmit": "Set my password and continue",
+    "tempPasswordDone": "From now on, sign in with your new password."
   },
   "settings": {
     "title": "Settings",
@@ -2827,6 +2837,10 @@
     "removed": "{name} was removed from the team.",
     "manageTitle": "Team management",
     "manageHint": "Add vets or radiologists to your clinic, or remove them from the team.",
-    "manageEmpty": "No team members yet."
+    "manageEmpty": "No team members yet.",
+    "pendingFirstLogin": "Awaiting first sign-in",
+    "remind": "Remind radiologist",
+    "reminded": "Reminder sent",
+    "reminderSent": "{name} was reminded"
   }
 }

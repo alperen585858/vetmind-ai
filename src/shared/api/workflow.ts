@@ -70,3 +70,11 @@ export async function removeClinicStaff(email: string) {
     method: 'DELETE',
   })
 }
+
+/** Clinic owner reminds the radiologist assigned to an open case (at most once an hour). */
+export async function remindReviewer(caseId: string, note?: string) {
+  return request<{ case_id: string; sent_at: string }>(`/cases/${encodeURIComponent(caseId)}/remind`, {
+    method: 'POST',
+    body: JSON.stringify(note ? { note } : {}),
+  })
+}

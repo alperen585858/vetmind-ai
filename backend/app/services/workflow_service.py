@@ -377,12 +377,17 @@ class WorkflowService:
                     "password": None,
                     "password_hash": hash_password(new_password),
                     "token_version": existing.token_version + 1,
+                    "must_change_password": False,
                     "updated_at": _now(),
                 }
             )
             self._store.save_user(user)
             self.sync_auth_directory()
         return user
+
+    def password_change_required(self, email: str) -> bool:
+        user = self._store.get_user(email.strip().lower())
+        return bool(user and user.active and user.must_change_password)
 
     def update_user(self, email: str, payload: ManagedUserUpdate, *, principal: AuthPrincipal) -> ManagedUserPublic:
         if principal.role not in {"admin", "demo", "service"} and principal.via != "disabled":
@@ -463,6 +468,7 @@ class WorkflowService:
                 display_name=name,
                 active=True,
                 password_hash=hash_password(payload.password),
+                must_change_password=True,
                 created_at=existing.created_at if existing and existing.created_at else _now(),
                 updated_at=_now(),
             )

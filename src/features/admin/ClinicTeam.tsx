@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronRight, Clock, MessageSquare, RefreshCw, Stethoscope, UserRound, UsersRound } from 'lucide-react'
+import { BellRing, ChevronRight, Clock, MessageSquare, RefreshCw, Stethoscope, UserRound, UsersRound } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
-import { getClinicStats } from '../../shared/api'
+import { getClinicStats, remindReviewer } from '../../shared/api'
+import { presentApiError } from '../../shared/lib/apiErrors'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 import { reviewerInitials } from '../../shared/lib/reviewer'
@@ -27,12 +28,30 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
-  const { cases, refreshBackendCases, backendSyncing } = useApp()
+  const { cases, refreshBackendCases, backendSyncing, pushToast } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get('sekme') === 'veteriner' ? 'veteriner' : 'radyolog'
   const [stats, setStats] = useState<BackendClinicStats | null>(null)
+  // Cases reminded in this visit (the backend allows one reminder per case per hour).
+  const [reminded, setReminded] = useState<Set<string>>(() => new Set())
+  const [reminding, setReminding] = useState<string | null>(null)
+
+  const remind = async (c: VetCase, reviewerName: string) => {
+    setReminding(c.id)
+    try {
+      await remindReviewer(c.id)
+      setReminded((s) => new Set(s).add(c.id))
+      pushToast({ tone: 'success', title: t('team.reminderSent', { name: reviewerName }), body: c.patient.name })
+    } catch (err) {
+      const { message, code } = presentApiError(err, t)
+      if (code === 'reminder_recent') setReminded((s) => new Set(s).add(c.id))
+      pushToast({ tone: code === 'reminder_recent' ? 'info' : 'error', title: t('team.remind'), body: message })
+    } finally {
+      setReminding(null)
+    }
+  }
 
   const load = () => {
     void refreshBackendCases()
@@ -126,11 +145,18 @@ export default function ClinicTeam() {
               alert={r.overdue > 0}
               onOpenAll={() => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}`)}
               onOverdue={r.overdue ? () => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}&durum=${OVERDUE_FILTER}`) : undefined}
+              onMessage={r.id.includes('@') ? () => nav(`/mesajlar?yeni=${encodeURIComponent(r.id)}`) : undefined}
               listTitle={t('team.assignedOpen')}
               emptyText={t('team.noOpenAssigned')}
             >
               {r.openCases.slice(0, 4).map((c) => (
-                <CaseLine key={c.id} c={c} withDue />
+                <CaseLine
+                  key={c.id}
+                  c={c}
+                  withDue
+                  onRemind={() => void remind(c, r.name)}
+                  remindState={reminding === c.id ? 'busy' : reminded.has(c.id) ? 'sent' : 'idle'}
+                />
               ))}
               {r.openCases.length > 4 ? <MoreLine n={r.openCases.length - 4} onClick={() => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}`)} /> : null}
             </PersonCard>
@@ -310,15 +336,25 @@ function PersonCard({
   )
 }
 
-function CaseLine({ c, withDue = false }: { c: VetCase; withDue?: boolean }) {
+function CaseLine({
+  c,
+  withDue = false,
+  onRemind,
+  remindState = 'idle',
+}: {
+  c: VetCase
+  withDue?: boolean
+  onRemind?: () => void
+  remindState?: 'idle' | 'busy' | 'sent'
+}) {
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <button
         type="button"
         onClick={() => nav(`/vakalar/${c.id}`)}
-        className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-slate-50"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-slate-50"
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200" aria-hidden>
           <SpeciesIcon3D species={c.patient.species} size={26} />
@@ -342,6 +378,22 @@ function CaseLine({ c, withDue = false }: { c: VetCase; withDue?: boolean }) {
           </span>
         )}
       </button>
+      {onRemind ? (
+        <button
+          type="button"
+          onClick={onRemind}
+          disabled={remindState !== 'idle'}
+          title={remindState === 'sent' ? t('team.reminded') : t('team.remind')}
+          aria-label={`${c.patient.name} — ${remindState === 'sent' ? t('team.reminded') : t('team.remind')}`}
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset transition disabled:cursor-default ${
+            remindState === 'sent'
+              ? 'bg-emerald-50 text-emerald-600 ring-emerald-200'
+              : 'bg-white text-amber-600 ring-amber-200 hover:bg-amber-50 disabled:opacity-50'
+          }`}
+        >
+          <BellRing className="h-4 w-4" aria-hidden />
+        </button>
+      ) : null}
     </li>
   )
 }

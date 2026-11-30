@@ -99,6 +99,7 @@ def create_access_token(
     clinic_id: str | None = None,
     token_version: int = 0,
     mfa_setup_only: bool = False,
+    password_change_only: bool = False,
 ) -> str:
     if role in JWT_FORBIDDEN_ROLES or role not in JWT_ISSUABLE_ROLES:
         raise ValueError(f"Role '{role}' cannot be issued in a VetMind JWT.")
@@ -118,6 +119,10 @@ def create_access_token(
     if mfa_setup_only:
         # Issue #107: role requires 2FA but it is not set up yet; only setup routes allowed.
         payload_obj["mfa_setup"] = 1
+    if password_change_only:
+        # Signed in with a temporary password set by someone else: only the password
+        # change route (and session basics) are allowed until a new password is chosen.
+        payload_obj["pwd_change"] = 1
     payload = _b64url(json.dumps(payload_obj, separators=(",", ":")).encode())
     signing_input = f"{header}.{payload}".encode()
     sig = hmac.new(secret.encode(), signing_input, hashlib.sha256).digest()

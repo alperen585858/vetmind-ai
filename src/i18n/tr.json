@@ -305,7 +305,12 @@
     "email_in_use": "Bu e-posta ile bir hesap zaten var.",
     "demo_account_protected": "Demo hesapları ekipten çıkarılamaz.",
     "clinic_owner_only": "Ekibi yalnızca klinik sahibi yönetebilir.",
-    "invalid_name": "Kişinin adını girin."
+    "invalid_name": "Kişinin adını girin.",
+    "password_change_required": "Devam etmek için önce geçici şifrenizi değiştirin.",
+    "password_reused": "Yeni şifre mevcut şifreden farklı olmalı.",
+    "reminder_recent": "Bu vaka için son bir saat içinde zaten hatırlatma gönderildi.",
+    "no_reviewer_assigned": "Bu vakaya henüz radyolog atanmadı.",
+    "case_not_awaiting_report": "Bu vaka rapor beklemiyor."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -398,7 +403,12 @@
     "mfaUseBackup": "Yedek kod kullan",
     "mfaUseApp": "Uygulama kodunu kullan",
     "mfaSetupRequiredTitle": "İki adımlı doğrulama gerekli",
-    "mfaSetupRequiredBody": "Rolünüz için zorunlu. Devam etmek için Ayarlar'dan kurun."
+    "mfaSetupRequiredBody": "Rolünüz için zorunlu. Devam etmek için Ayarlar'dan kurun.",
+    "tempPasswordTitle": "Kendi şifrenizi belirleyin",
+    "tempPasswordBody": "Hoş geldiniz {name}. Hesabınız klinik yöneticiniz tarafından geçici bir şifreyle açıldı. Devam etmeden önce yalnızca sizin bildiğiniz yeni bir şifre belirleyin.",
+    "tempPasswordCurrent": "Geçici şifre",
+    "tempPasswordSubmit": "Şifremi belirle ve devam et",
+    "tempPasswordDone": "Artık yeni şifrenizle giriş yapacaksınız."
   },
   "settings": {
     "title": "Ayarlar",
@@ -2827,6 +2837,10 @@
     "removed": "{name} ekipten çıkarıldı.",
     "manageTitle": "Ekip yönetimi",
     "manageHint": "Kliniğinize veteriner veya radyolog ekleyin ya da ekipten çıkarın.",
-    "manageEmpty": "Henüz ekip üyesi yok."
+    "manageEmpty": "Henüz ekip üyesi yok.",
+    "pendingFirstLogin": "İlk girişi bekleniyor",
+    "remind": "Radyoloğa hatırlat",
+    "reminded": "Hatırlatma gönderildi",
+    "reminderSent": "{name} hatırlatıldı"
   }
 }

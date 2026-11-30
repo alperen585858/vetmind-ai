@@ -71,6 +71,11 @@ export default function Login() {
     setBackendTokens(tokenRes)
     const session: DemoSession = backendAccountSession(tokenRes.email, tokenRes.role)
     signIn(session)
+    if (tokenRes.password_change_required) {
+      // Temporary password: the app shows the "choose your password" screen first.
+      nav('/')
+      return
+    }
     if (tokenRes.mfa_setup_required) {
       // Role requires 2FA: this session can only set it up (backend enforces it).
       pushToast({ tone: 'warning', title: t('auth.mfaSetupRequiredTitle'), body: t('auth.mfaSetupRequiredBody') })

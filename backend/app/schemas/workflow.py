@@ -221,6 +221,8 @@ class ManagedUserPublic(BaseModel):
     email_verified_at: Optional[datetime] = None
     # Issue #107: two-step sign-in (TOTP) is on for this account.
     mfa_enabled: bool = False
+    # Still on the temporary password someone else set; must choose their own at sign-in.
+    must_change_password: bool = False
 
 
 class ManagedUser(ManagedUserPublic):

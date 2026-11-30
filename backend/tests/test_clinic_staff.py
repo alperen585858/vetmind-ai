@@ -111,3 +111,109 @@ def test_vet_cannot_manage_staff(tmp_path: Path) -> None:
         headers=vet,
     )
     assert res.status_code == 403
+
+
+def test_added_member_must_replace_temporary_password(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    owner = _hdr(client, "clinic-owner@demo.local")
+    added = client.post(
+        "/api/v1/clinic/staff",
+        json={"display_name": "Dr. Can", "email": "can@klinik.com", "role": "vet", "password": STRONG},
+        headers=owner,
+    )
+    assert added.status_code == 201
+    assert added.json()["must_change_password"] is True
+
+    login = _login(client, "can@klinik.com", STRONG)
+    assert login.status_code == 200
+    assert login.json()["password_change_required"] is True
+    temp = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    blocked = client.get("/api/v1/cases", headers=temp)
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"]["code"] == "password_change_required"
+    assert client.get("/api/v1/auth/me", headers=temp).status_code == 200
+
+    # Refreshing does not lift the restriction.
+    refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token": login.json()["refresh_token"]})
+    assert refreshed.status_code == 200 and refreshed.json()["password_change_required"] is True
+
+    same = client.post(
+        "/api/v1/auth/password/change",
+        json={"current_password": STRONG, "new_password": STRONG},
+        headers=temp,
+    )
+    assert same.status_code == 422
+
+    changed = client.post(
+        "/api/v1/auth/password/change",
+        json={"current_password": STRONG, "new_password": "Kendi-Sifrem-99"},
+        headers=temp,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["password_change_required"] is False
+    fresh = {"Authorization": f"Bearer {changed.json()['access_token']}"}
+    assert client.get("/api/v1/cases", headers=fresh).status_code == 200
+
+    staff = client.get("/api/v1/clinic/stats", headers=owner).json()["staff"]
+    assert next(s for s in staff if s["email"] == "can@klinik.com")["must_change_password"] is False
+
+
+def test_owner_reminds_radiologist_and_hears_about_overdue_reports(tmp_path: Path) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.schemas.enums import CaseLifecycleStatus
+
+    settings = Settings(
+        storage_backend="memory",
+        sqlite_path=tmp_path / "unused.sqlite3",
+        quarantine_root=tmp_path / "q",
+        auth_enabled=True,
+        auth_api_key="test-api-key",
+        jwt_secret="test-secret-clinic-staff",
+        tenant_isolation=True,
+        async_analyze_delay_ms=0,
+    )
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
+    client = TestClient(create_app(container))
+    vet = _hdr(client, "vet@demo.local")
+    owner = _hdr(client, "clinic-owner@demo.local")
+    expert = _hdr(client, "expert@demo.local")
+
+    created = client.post(
+        "/api/v1/cases",
+        json={
+            "patient_name": "Pamuk",
+            "species": "feline",
+            "modality": "XR",
+            "anatomical_region": "THORAX",
+            "assigned_reviewer_id": "expert@demo.local",
+        },
+        headers=vet,
+    )
+    assert created.status_code == 201, created.text
+    cid = created.json()["case_id"]
+
+    # Not waiting for a report yet: nothing to remind about.
+    assert client.post(f"/api/v1/cases/{cid}/remind", json={}, headers=owner).status_code == 409
+
+    case = container.repo.get_case(cid)
+    case.status = CaseLifecycleStatus.AWAITING_REVIEW
+    # Waiting for three days: past the 48 h standard report deadline.
+    case.awaiting_review_since = datetime.now(timezone.utc) - timedelta(days=3)
+    container.repo.save_case(case)
+
+    assert client.post(f"/api/v1/cases/{cid}/remind", json={}, headers=vet).status_code == 403
+    sent = client.post(f"/api/v1/cases/{cid}/remind", json={"note": "Acil bakabilir misiniz?"}, headers=owner)
+    assert sent.status_code == 200, sent.text
+    again = client.post(f"/api/v1/cases/{cid}/remind", json={}, headers=owner)
+    assert again.status_code == 429
+    assert again.json()["detail"]["code"] == "reminder_recent"
+
+    expert_items = client.get("/api/v1/notifications", headers=expert).json()["items"]
+    reminder = next(n for n in expert_items if n["kind"] == "review_reminder")
+    assert "Acil bakabilir misiniz?" in reminder["body"]
+
+    container.cases.backfill_and_emit_sla_warnings()
+    owner_items = client.get("/api/v1/notifications", headers=owner).json()["items"]
+    assert any(n["kind"] == "sla_overdue" and n["case_id"] == cid for n in owner_items)

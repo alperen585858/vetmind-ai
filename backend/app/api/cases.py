@@ -1,10 +1,12 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_case_service, get_collaboration_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
-from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_CASE_WRITE, CAP_DICOM, CAP_REVIEW
+from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_CASE_WRITE, CAP_CLINIC_MANAGE, CAP_DICOM, CAP_REVIEW
 from app.auth.visibility import case_for_principal
 from app.schemas.case import (
     AiChatAsk,
@@ -216,6 +218,31 @@ def update_assignment(
     if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Assignment not allowed.")
     return case_for_principal(service.update_assignment(case_id, payload, principal=principal), principal)
+
+
+class ReviewReminderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str | None = Field(default=None, max_length=280)
+
+
+class ReviewReminderResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: str
+    sent_at: datetime
+
+
+@router.post("/{case_id}/remind", response_model=ReviewReminderResponse)
+def remind_reviewer(
+    case_id: str,
+    payload: ReviewReminderRequest | None = None,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+) -> ReviewReminderResponse:
+    """Clinic owner reminds the assigned radiologist about an open case (once an hour)."""
+    sent_at = service.remind_reviewer(case_id, principal=principal, note=payload.note if payload else None)
+    return ReviewReminderResponse(case_id=case_id, sent_at=sent_at)
 
 
 @router.patch("/{case_id}/classification", response_model=CaseRecord)

@@ -135,6 +135,22 @@ export function setBackendAccessToken(token: string | null) {
   if (!token) writeToken(REFRESH_KEYS, null)
 }
 
+/**
+ * True while the signed-in account is still on a temporary password (the access token
+ * carries ``pwd_change``). The backend enforces it; this only decides which screen to show.
+ */
+export function passwordChangeRequired(): boolean {
+  const token = getBackendAccessToken()
+  const part = token?.split('.')[1]
+  if (!part) return false
+  try {
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='))
+    return Boolean((JSON.parse(json) as { pwd_change?: unknown }).pwd_change)
+  } catch {
+    return false
+  }
+}
+
 /** Store the pair returned by /auth/login, /auth/register or /auth/refresh. */
 export function setBackendTokens(tokens: { access_token: string; refresh_token?: string | null }) {
   writeToken(ACCESS_KEYS, tokens.access_token)

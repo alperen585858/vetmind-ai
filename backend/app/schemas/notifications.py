@@ -28,6 +28,7 @@ NotificationKind = Literal[
     "support_message",
     "sla_warning",
     "sla_overdue",
+    "review_reminder",
 ]
 
 

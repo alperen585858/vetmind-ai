@@ -68,6 +68,8 @@ export type BackendTokenResponse = {
   auth_enabled: boolean
   /** Issue #107: role requires 2FA and it is not set up; only setup is allowed. */
   mfa_setup_required?: boolean
+  /** Signed in with a temporary password: only changing it is allowed. */
+  password_change_required?: boolean
 }
 
 /**
