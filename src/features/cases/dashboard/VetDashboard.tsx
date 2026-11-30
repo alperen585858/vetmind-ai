@@ -142,13 +142,13 @@ export function VetDashboard() {
       {/* To-dos and latest reports */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
         <Card className="flex flex-col">
-          <CardHeader title={t('dashboard.todoTitle')} subtitle={t('dashboard.todoSubtitle')} />
+          <CardHeader title={t('dashboard.todoTitle')} />
           {todos.length === 0 ? (
             <p className="flex items-center gap-2 px-4 pb-5 text-sm text-emerald-800">
               <CheckCircle2 className="h-4 w-4" aria-hidden /> {t('dashboard.todoEmpty')}
             </p>
           ) : (
-            <ul className="space-y-1.5 px-3 pb-3">
+            <ul className="divide-y divide-slate-100 px-2 pb-2">
               {todos.slice(0, 4).map(({ kind, c }) => {
                 const meta = TODO_META[kind]
                 return (
@@ -156,20 +156,20 @@ export function VetDashboard() {
                     <button
                       type="button"
                       onClick={() => nav(kind === 'report' ? `/raporlar/${c.id}` : `/vakalar/${c.id}`)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${meta.tone}`}>{meta.icon}</span>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${meta.tone}`}>{meta.icon}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-slate-900">{c.patient.name}</span>
                         <span className="block truncate text-xs text-slate-500">{t(meta.key, { count: c.unreadMessages ?? 0 })}</span>
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-600" aria-hidden />
                     </button>
                   </li>
                 )
               })}
               {todos.length > 4 ? (
-                <li className="px-1 pt-1 text-xs text-slate-500">{t('dashboard.todoMore', { count: todos.length - 4 })}</li>
+                <li className="px-3 pt-2 text-xs text-slate-500">{t('dashboard.todoMore', { count: todos.length - 4 })}</li>
               ) : null}
             </ul>
           )}

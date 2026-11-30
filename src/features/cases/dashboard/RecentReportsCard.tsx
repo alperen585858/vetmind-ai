@@ -20,7 +20,6 @@ export function RecentReportsCard({ cases }: { cases: VetCase[] }) {
     <Card className="flex flex-col">
       <CardHeader
         title={t('dashboard.recentReportsTitle')}
-        subtitle={t('dashboard.recentReportsHint')}
         action={
           <LocalizedLink to="/vakalar?durum=onaylandi" className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline">
             {t('dashboard.viewAll')}
@@ -32,7 +31,7 @@ export function RecentReportsCard({ cases }: { cases: VetCase[] }) {
           <FileText className="h-4 w-4" aria-hidden /> {t('dashboard.recentReportsEmpty')}
         </p>
       ) : (
-        <ul className="space-y-1.5 px-3 pb-3">
+        <ul className="divide-y divide-slate-100 px-2 pb-2">
           {reports.map((c) => {
             const fresh = !c.reportDeliveredAt
             const by = approverDisplay(c, c.approvedBy || c.assignedReviewerId)
@@ -41,16 +40,16 @@ export function RecentReportsCard({ cases }: { cases: VetCase[] }) {
                 <button
                   type="button"
                   onClick={() => nav(`/raporlar/${c.id}`)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                  className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200" aria-hidden>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-50" aria-hidden>
                     <SpeciesIcon3D species={c.patient.species} size={28} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-slate-900">{c.patient.name}</span>
                       {fresh ? (
-                        <span className="shrink-0 rounded-full bg-teal-600 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-white">
+                        <span className="shrink-0 rounded-full bg-teal-50 px-1.5 py-px text-[10px] font-semibold text-teal-700">
                           {t('dashboard.reportNew')}
                         </span>
                       ) : null}
@@ -59,7 +58,7 @@ export function RecentReportsCard({ cases }: { cases: VetCase[] }) {
                       {[fmtDate(c.reportAvailableAt ?? c.approvedAt ?? c.createdAt, locale), by].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-600" aria-hidden />
                 </button>
               </li>
             )
