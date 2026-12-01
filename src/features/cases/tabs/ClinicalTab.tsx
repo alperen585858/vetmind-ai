@@ -5,7 +5,7 @@ import {
   Brain,
   ClipboardList,
   Image as ImageIcon,
-  Info,
+  MessageCircle,
   Stethoscope,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -55,8 +55,8 @@ export function Overview({ c }: { c: VetCase }) {
   const item = (value: string) =>
     isEvaluated(value) ? value : <span className="font-medium text-amber-700">{t('cases.detail.notEntered')}</span>
   const caseKey = c.backendCaseId || c.id
-  const [note, setNote] = useState('')
-  const [infoBody, setInfoBody] = useState('')
+  const [msg, setMsg] = useState('')
+  const [ownerOpen, setOwnerOpen] = useState(false)
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [backendExtras, setBackendExtras] = useState<Pick<
@@ -107,11 +107,11 @@ export function Overview({ c }: { c: VetCase }) {
   }
 
   const addNote = async () => {
-    if (!note.trim() || !caseKey.startsWith('case-')) return
+    if (!msg.trim() || !caseKey.startsWith('case-')) return
     setBusy(true)
     try {
-      await appendCaseClinicalNote(caseKey, note.trim())
-      setNote('')
+      await appendCaseClinicalNote(caseKey, msg.trim())
+      setMsg('')
       pushToast({ tone: 'success', title: t('cases.detail.toastNoteAdded') })
       await refresh()
     } catch (e) {
@@ -144,15 +144,15 @@ export function Overview({ c }: { c: VetCase }) {
 
   // The vet <-> radiologist channel (#70): a vet always asks the radiologist, a radiologist the vet.
   const askInfo = async () => {
-    if (!infoBody.trim() || !caseKey.startsWith('case-')) return
+    if (!msg.trim() || !caseKey.startsWith('case-')) return
     const target = isExpert ? 'vet' : 'expert'
     setBusy(true)
     try {
       await createCaseInfoRequest(caseKey, {
-        body: infoBody.trim(),
+        body: msg.trim(),
         to_role: target,
       })
-      setInfoBody('')
+      setMsg('')
       pushToast({
         tone: 'info',
         title:
@@ -169,38 +169,66 @@ export function Overview({ c }: { c: VetCase }) {
   }
 
 
+  const filled = (v: ReactNode) => v != null && v !== '' && v !== '—' && !(typeof v === 'string' && !v.trim())
+  const canEditOwner = isVet && c.fromBackend && caseKey.startsWith('case-')
+  const canMessage = (isVet || isExpert) && c.fromBackend && caseKey.startsWith('case-')
+  const patientRows: [string, ReactNode][] = [
+    [t('cases.detail.rowSpeciesBreed'), [speciesLabel(p.species, t), p.breed].filter((x) => filled(x)).join(' · ')],
+    [t('cases.detail.rowSex'), `${sexLabel(p.sex, t)}, ${p.neutered ? t('cases.detail.neutered') : t('cases.detail.intact')}`],
+    [t('cases.detail.rowAgeWeight'), p.age || p.weight ? ageWeightLabel(p.age, p.weight, t) : ''],
+    [t('reports.doc.owner'), savedOwnerName],
+    [t('cases.detail.rowClinicVet'), [displayClinic(c.clinic), c.vetName].filter(Boolean).join(' · ')],
+    [t('summaryTab.specialist'), c.assignedReviewerId ? reviewerDisplay(c, t) : ''],
+  ]
+  const clinicalRows: [string, ReactNode][] = [
+    [t('cases.detail.rowComplaint'), cleanClinicalHistory(c.clinical.complaint)],
+    [t('cases.detail.rowOnset'), c.clinical.onset],
+    [t('cases.detail.rowCourse'), c.clinical.course],
+    [t('cases.detail.rowHistory'), cleanClinicalHistory(c.clinical.history)],
+    [t('cases.detail.rowMedications'), c.clinical.medications],
+    [t('cases.detail.rowHandoffNotes'), c.handoffNotes],
+  ]
+  const shownClinical = clinicalRows.filter(([, v]) => filled(v))
+  const notesLog = backendExtras?.clinical_notes_log || []
+  const requests = backendExtras?.info_requests || []
+
   return (
-    <div>
-      <div className="space-y-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardHeader title={t('cases.detail.patient')} icon={<ClipboardList className="h-5 w-5" />} />
-            <dl className="divide-y divide-slate-50 px-5 py-2">
-              <Row k={t('reports.doc.name')} v={p.name} />
-              <Row k={t('cases.detail.rowSpeciesBreed')} v={[speciesLabel(p.species, t), p.breed].filter(Boolean).join(' · ') || '—'} />
-              <Row k={t('cases.detail.rowSex')} v={`${sexLabel(p.sex, t)}, ${p.neutered ? t('cases.detail.neutered') : t('cases.detail.intact')}`} />
-              <Row k={t('cases.detail.rowAgeWeight')} v={ageWeightLabel(p.age, p.weight, t)} />
-              <Row k={t('reports.doc.owner')} v={savedOwnerName || '—'} />
-              {c.vetEmailDeliveryStatus ? (
-                <Row
-                  k={t('reports.doc.delivery')}
-                  v={
-                    c.vetEmailDeliveryStatus === 'sent'
-                      ? t('reportEmail.sent')
-                      : c.vetEmailDeliveryStatus === 'failed'
-                        ? t('reportEmail.failed')
-                        : c.vetEmailDeliveryStatus === 'not_configured'
-                          ? t('reportEmail.notConfigured')
-                          : t('reportEmail.skipped')
-                  }
-                />
-              ) : null}
-              <Row k={t('cases.detail.rowClinicVet')} v={[displayClinic(c.clinic), c.vetName].filter(Boolean).join(' · ') || '—'} />
-              <Row k={t('cases.detail.rowPriorityAssign')} v={`${c.priority}${c.assignedReviewerId ? ` · ${reviewerDisplay(c, t)}` : ''}`} />
-            </dl>
-            {isVet && c.fromBackend && caseKey.startsWith('case-') && (
+    <div className="space-y-5">
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card>
+          <CardHeader title={t('cases.detail.patient')} icon={<ClipboardList className="h-5 w-5" />} />
+          <dl className="divide-y divide-slate-50 px-5 py-2">
+            {patientRows.filter(([, v]) => filled(v)).map(([k, v]) => (
+              <Row key={k} k={k} v={v} />
+            ))}
+            {c.vetEmailDeliveryStatus ? (
+              <Row
+                k={t('reports.doc.delivery')}
+                v={
+                  c.vetEmailDeliveryStatus === 'sent'
+                    ? t('reportEmail.sent')
+                    : c.vetEmailDeliveryStatus === 'failed'
+                      ? t('reportEmail.failed')
+                      : c.vetEmailDeliveryStatus === 'not_configured'
+                        ? t('reportEmail.notConfigured')
+                        : t('reportEmail.skipped')
+                }
+              />
+            ) : null}
+          </dl>
+          {canEditOwner && !ownerOpen ? (
+            <div className="px-5 pb-4">
+              <button
+                type="button"
+                onClick={() => setOwnerOpen(true)}
+                className="rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-teal-400 hover:text-teal-700"
+              >
+                {savedOwnerName ? t('summaryTab.ownerChange') : t('summaryTab.ownerAdd')}
+              </button>
+            </div>
+          ) : null}
+            {canEditOwner && ownerOpen && (
               <div className="space-y-3 border-t border-slate-100 px-5 py-4">
-                {!savedOwnerName ? <p className="text-xs text-slate-500">{t('ownerContact.legacyHint')}</p> : null}
                 <OwnerNameField value={ownerDraft} onChange={setOwnerDraft} disabled={ownerBusy} />
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -213,6 +241,7 @@ export function Overview({ c }: { c: VetCase }) {
                           await updateCaseOwner(caseKey, { owner_name: ownerDraft.trim() || null })
                           await hydrateBackendCase(caseKey)
                           setExtrasTick((n) => n + 1)
+                          setOwnerOpen(false)
                           pushToast({ tone: 'success', title: t('ownerContact.attached') })
                         } catch (e) {
                           pushToast({
@@ -259,140 +288,167 @@ export function Overview({ c }: { c: VetCase }) {
               </div>
             )}
           </Card>
-          <Card>
-            <CardHeader title={t('cases.detail.clinicalInfo')} icon={<Stethoscope className="h-5 w-5" />} />
+
+        <Card>
+          <CardHeader title={t('cases.detail.clinicalInfo')} icon={<Stethoscope className="h-5 w-5" />} />
+          {shownClinical.length ? (
             <dl className="divide-y divide-slate-50 px-5 py-2">
-              <Row k={t('cases.detail.rowComplaint')} v={cleanClinicalHistory(c.clinical.complaint) || '—'} />
-              <Row k={t('cases.detail.rowOnset')} v={c.clinical.onset} />
-              <Row k={t('cases.detail.rowCourse')} v={c.clinical.course} />
-              <Row k={t('cases.detail.rowHistory')} v={cleanClinicalHistory(c.clinical.history) || '—'} />
-              <Row k={t('cases.detail.rowMedications')} v={c.clinical.medications || '—'} />
-              {c.handoffNotes ? <Row k={t('cases.detail.rowHandoffNotes')} v={c.handoffNotes} /> : null}
+              {shownClinical.map(([k, v]) => (
+                <Row key={k} k={k} v={v} />
+              ))}
             </dl>
-            {(isVet || isExpert) && c.fromBackend && caseKey.startsWith('case-') && (
-              <div className="space-y-2 border-t border-slate-100 px-5 py-3" data-testid="clinical-notes">
-                <div>
-                  <p className="text-sm font-semibold text-navy-900">{t('cases.detail.clinicalNotesTitle')}</p>
-                  <p className="text-xs text-slate-500">{t('cases.detail.clinicalNotesHint')}</p>
-                </div>
-                {(backendExtras?.clinical_notes_log || []).length > 0 && (
-                  <ul className="max-h-48 space-y-2 overflow-y-auto">
-                    {backendExtras!.clinical_notes_log!.map((n) => (
-                      <li key={n.note_id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2" data-testid="clinical-note">
-                        <p className="whitespace-pre-wrap text-sm text-navy-900">{n.body}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          {noteAuthor(n)} · {roleLabel(n.author_role)} · {fmtDateTimeLocal(n.created_at, locale)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <label className="block text-xs text-slate-600">
-                  {t('cases.detail.addClinicalNote')}
-                  <textarea
-                    className="input mt-1 min-h-[64px] text-sm"
-                    data-testid="clinical-note-input"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={t('cases.detail.clinicalNotePlaceholder')}
-                  />
-                </label>
-                <Button size="sm" disabled={busy || !note.trim()} onClick={() => void addNote()} data-testid="clinical-note-save">
-                  {t('cases.detail.saveClinicalNote')}
-                </Button>
+          ) : (
+            <p className="px-5 py-4 text-sm text-slate-500">{t('summaryTab.noClinical')}</p>
+          )}
+          <div className="border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-3">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                <Brain className="h-4 w-4 text-teal-600" aria-hidden />
+                {t('cases.detail.neuroExam')}
+              </p>
+              {loc ? (
+                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700">
+                  {t('cases.detail.likelyLocalization')} {loc.region}
+                </span>
+              ) : null}
+            </div>
+            {isNeuroExamEmpty(n) ? (
+              <p className="px-5 py-4 text-sm font-medium text-amber-700">{t('cases.detail.neuroNotEntered')}</p>
+            ) : (
+              <div className="grid gap-x-8 px-5 py-2 md:grid-cols-2">
+                <dl className="divide-y divide-slate-50">
+                  <Row k={t('cases.detail.rowConsciousness')} v={item(n.consciousness)} />
+                  <Row k={t('cases.detail.rowGait')} v={<>{item(n.gait)}{n.limbs.length ? ` — ${n.limbs.join(', ')}` : ''}</>} />
+                  <Row k={t('cases.detail.rowPostural')} v={<>{item(n.posturalThoracic)} / {item(n.posturalPelvic)}</>} />
+                  <Row k={t('cases.detail.rowReflexes')} v={<>{item(n.reflexThoracic)} / {item(n.reflexPelvic)}</>} />
+                </dl>
+                <dl className="divide-y divide-slate-50">
+                  <Row k={t('cases.detail.rowCranialNerves')} v={item(cranialNervesText(n, NOT_EVALUATED))} />
+                  <Row k={t('cases.detail.rowDeepPain')} v={item(n.deepPain)} />
+                  <Row k={t('cases.detail.rowHyperesthesia')} v={item(n.hyperesthesia)} />
+                </dl>
               </div>
             )}
-          </Card>
-        </div>
-        {(isVet || isExpert) && c.fromBackend && caseKey.startsWith('case-') && (
-          <Card>
-            <CardHeader
-              title={isExpert ? t('cases.detail.qaTitleExpert') : t('cases.detail.qaTitleVet')}
-              subtitle={isExpert ? t('cases.detail.qaHintExpert') : t('cases.detail.qaHintVet')}
-              icon={<Info className="h-5 w-5" />}
+          </div>
+        </Card>
+      </div>
+
+      {canMessage && (
+        <Card>
+          <CardHeader
+            title={isExpert ? t('summaryTab.msgTitleExpert') : t('summaryTab.msgTitleVet')}
+            subtitle={isExpert ? t('summaryTab.msgHintExpert') : t('summaryTab.msgHintVet')}
+            icon={<MessageCircle className="h-5 w-5" />}
+          />
+          <div className="space-y-4 px-5 pb-5" data-testid="clinical-notes">
+            <textarea
+              className="input min-h-[72px] text-sm"
+              data-testid="case-message-input"
+              value={msg}
+              onChange={(e) => setMsg(e.target.value)}
+              placeholder={isExpert ? t('summaryTab.msgPlaceholderExpert') : t('summaryTab.msgPlaceholderVet')}
             />
-            <div className="space-y-3 px-5 pb-5">
-              <label className="block text-xs text-slate-600">
-                {isExpert ? t('cases.detail.askVet') : t('cases.detail.askExpert')}
-                <input
-                  className="input mt-1 text-sm"
-                  data-testid="info-request-input"
-                  value={infoBody}
-                  onChange={(e) => setInfoBody(e.target.value)}
-                  placeholder={isExpert ? t('cases.detail.requestPlaceholder') : t('cases.detail.expertQuestionPlaceholder')}
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  data-testid="info-request-send"
-                  disabled={busy || !infoBody.trim()}
-                  onClick={() => void askInfo()}
-                >
-                  {isExpert ? t('cases.detail.openRequest') : t('cases.detail.sendToExpert')}
-                </Button>
-              </div>
-              <ul className="space-y-2 text-xs">
-                {(backendExtras?.info_requests || []).map((r) => (
-                  <li key={r.request_id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                    <p className="font-medium text-navy-900">
-                      {t('cases.detail.requestMeta', {
-                        status: statusLabel(r.status),
-                        role: roleLabel(r.to_role),
-                      })}
-                    </p>
-                    <p className="mt-0.5 text-navy-900">{r.body}</p>
-                    {r.reply ? <p className="text-teal-800">{t('cases.detail.replyLabel')} {r.reply}</p> : null}
-                    {r.status === 'OPEN' && (
-                      <div className="mt-2 flex flex-wrap items-end gap-2">
-                        <input
-                          className="input flex-1 text-sm"
-                          placeholder={t('cases.detail.replyPlaceholder')}
-                          value={replyDraft[r.request_id] || ''}
-                          onChange={(e) => setReplyDraft((prev) => ({ ...prev, [r.request_id]: e.target.value }))}
-                        />
-                        <Button
-                          size="sm"
-                          disabled={busy || !(replyDraft[r.request_id] || '').trim()}
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" data-testid="info-request-send" disabled={busy || !msg.trim()} onClick={() => void askInfo()}>
+                {t('summaryTab.ask')}
+              </Button>
+              <Button size="sm" variant="secondary" data-testid="clinical-note-save" disabled={busy || !msg.trim()} onClick={() => void addNote()}>
+                {t('summaryTab.addInfo')}
+              </Button>
+            </div>
+
+            {requests.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-500">{t('summaryTab.questions')}</p>
+                <ul className="space-y-2 text-xs">
+                  {(backendExtras?.info_requests || []).map((r) => (
+                    <li key={r.request_id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                      <p className="font-medium text-navy-900">
+                        {t('cases.detail.requestMeta', {
+                          status: statusLabel(r.status),
+                          role: roleLabel(r.to_role),
+                        })}
+                      </p>
+                      <p className="mt-0.5 text-navy-900">{r.body}</p>
+                      {r.reply ? <p className="text-teal-800">{t('cases.detail.replyLabel')} {r.reply}</p> : null}
+                      {r.status === 'OPEN' && (
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <input
+                            className="input flex-1 text-sm"
+                            placeholder={t('cases.detail.replyPlaceholder')}
+                            value={replyDraft[r.request_id] || ''}
+                            onChange={(e) => setReplyDraft((prev) => ({ ...prev, [r.request_id]: e.target.value }))}
+                          />
+                          <Button
+                            size="sm"
+                            disabled={busy || !(replyDraft[r.request_id] || '').trim()}
+                            onClick={() =>
+                              void replyCaseInfoRequest(caseKey, r.request_id, replyDraft[r.request_id].trim())
+                                .then(() => refresh())
+                                .then(() => pushToast({ tone: 'success', title: t('cases.detail.toastReplySaved') }))
+                                .catch((e) =>
+                                  pushToast({
+                                    tone: 'error',
+                                    title: t('cases.detail.toastReplyFailed'),
+                                    body: toastErrorBody(e, t),
+                                  }),
+                                )
+                            }
+                          >
+                            {t('cases.detail.reply')}
+                          </Button>
+                        </div>
+                      )}
+                      {(r.status === 'ANSWERED' || r.status === 'OPEN') && (
+                        <button
+                          type="button"
+                          className="mt-1 text-teal-700 hover:underline"
                           onClick={() =>
-                            void replyCaseInfoRequest(caseKey, r.request_id, replyDraft[r.request_id].trim())
+                            void closeCaseInfoRequest(caseKey, r.request_id)
                               .then(() => refresh())
-                              .then(() => pushToast({ tone: 'success', title: t('cases.detail.toastReplySaved') }))
-                              .catch((e) =>
-                                pushToast({
-                                  tone: 'error',
-                                  title: t('cases.detail.toastReplyFailed'),
-                                  body: toastErrorBody(e, t),
-                                }),
-                              )
+                              .then(() => pushToast({ tone: 'info', title: t('cases.detail.toastRequestClosed') }))
                           }
                         >
-                          {t('cases.detail.reply')}
-                        </Button>
-                      </div>
-                    )}
-                    {(r.status === 'ANSWERED' || r.status === 'OPEN') && (
-                      <button
-                        type="button"
-                        className="mt-1 text-teal-700 hover:underline"
-                        onClick={() =>
-                          void closeCaseInfoRequest(caseKey, r.request_id)
-                            .then(() => refresh())
-                            .then(() => pushToast({ tone: 'info', title: t('cases.detail.toastRequestClosed') }))
-                        }
-                      >
-                        {t('cases.detail.closeRequest')}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Card>
-        )}
-        <Card>
-          <CardHeader title={t('cases.detail.imagingClassification')} icon={<ImageIcon className="h-5 w-5" />} />
+                          {t('cases.detail.closeRequest')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {notesLog.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-500">{t('summaryTab.addedInfo')}</p>
+                <ul className="max-h-48 space-y-2 overflow-y-auto">
+                  {notesLog.map((n) => (
+                    <li key={n.note_id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2" data-testid="clinical-note">
+                      <p className="whitespace-pre-wrap text-sm text-navy-900">{n.body}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {noteAuthor(n)} · {roleLabel(n.author_role)} · {fmtDateTimeLocal(n.created_at, locale)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader title={t('summaryTab.imaging')} icon={<ImageIcon className="h-5 w-5" />} />
+        <p className="px-5 pb-4 text-sm text-navy-900">
+          {[
+            studyLabel(t, c.modality, c.anatomicalRegion),
+            c.seriesCount != null || c.instanceCount != null
+              ? t('cases.detail.seriesImages', { series: c.seriesCount ?? '—', images: c.instanceCount ?? '—' })
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') || '—'}
+        </p>
           {isVet && c.fromBackend && c.documentClassificationEditable && <div className="space-y-3 px-5 py-3">
             <DocumentClassificationFields modality={modalityDraft} region={regionDraft} onModality={setModalityDraft} onRegion={setRegionDraft} disabled={classificationBusy} />
             <Button size="sm" disabled={classificationBusy || (modalityDraft === c.modality && regionDraft === c.anatomicalRegion)} onClick={() => {
@@ -408,40 +464,7 @@ export function Overview({ c }: { c: VetCase }) {
             }}>{locale === 'tr' ? 'Çekim bilgilerini kaydet' : 'Save imaging details'}</Button>
           </div>}
 
-          <dl className="divide-y divide-slate-50 px-5 py-2">
-            <Row k={t('cases.detail.rowModalityRegion')} v={studyLabel(t, c.modality, c.anatomicalRegion) || '—'} />
-            {c.classificationSource && <Row k={locale === 'tr' ? 'Bilgi kaynağı' : 'Source'} v={c.classificationSource === 'veterinarian' ? (locale === 'tr' ? 'Veteriner seçimi' : 'Veterinarian selection') : 'DICOM'} />}
-            <Row
-              k={t('cases.detail.rowSeriesImages')}
-              v={
-                c.seriesCount != null || c.instanceCount != null
-                  ? t('cases.detail.seriesImages', { series: c.seriesCount ?? '—', images: c.instanceCount ?? '—' })
-                  : '—'
-              }
-            />
-          </dl>
-        </Card>
-        <Card>
-          <CardHeader title={t('cases.detail.neuroExam')} icon={<Brain className="h-5 w-5" />} action={loc && <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 ring-1 ring-inset ring-teal-200">{t('cases.detail.likelyLocalization')} {loc.region}</span>} />
-          {isNeuroExamEmpty(n) ? (
-            <p className="px-5 py-4 text-sm font-medium text-amber-700">{t('cases.detail.neuroNotEntered')}</p>
-          ) : (
-            <div className="grid gap-x-8 px-5 py-2 md:grid-cols-2">
-              <dl className="divide-y divide-slate-50">
-                <Row k={t('cases.detail.rowConsciousness')} v={item(n.consciousness)} />
-                <Row k={t('cases.detail.rowGait')} v={<>{item(n.gait)}{n.limbs.length ? ` — ${n.limbs.join(', ')}` : ''}</>} />
-                <Row k={t('cases.detail.rowPostural')} v={<>{item(n.posturalThoracic)} / {item(n.posturalPelvic)}</>} />
-                <Row k={t('cases.detail.rowReflexes')} v={<>{item(n.reflexThoracic)} / {item(n.reflexPelvic)}</>} />
-              </dl>
-              <dl className="divide-y divide-slate-50">
-                <Row k={t('cases.detail.rowCranialNerves')} v={item(cranialNervesText(n, NOT_EVALUATED))} />
-                <Row k={t('cases.detail.rowDeepPain')} v={item(n.deepPain)} />
-                <Row k={t('cases.detail.rowHyperesthesia')} v={item(n.hyperesthesia)} />
-              </dl>
-            </div>
-          )}
-        </Card>
-      </div>
+      </Card>
     </div>
   )
 }

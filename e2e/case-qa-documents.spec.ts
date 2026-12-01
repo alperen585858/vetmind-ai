@@ -18,14 +18,14 @@ test('vet asks the radiologist from the case and adds a document under Belgeler'
 
   await loginAsVet(page)
   await page.goto(`/vakalar/${case_id}`)
-  const overview = page.getByRole('tabpanel', { name: 'Klinik Özet' })
-  await expect(overview.getByText('Uzmanla soru-cevap')).toBeVisible({ timeout: 20_000 })
-  await expect(overview.getByText(/Uzmana soru sorun veya düzeltme isteyin/)).toBeVisible()
+  const overview = page.getByRole('tabpanel', { name: 'Özet' })
+  await expect(overview.getByText('Uzmana yaz')).toBeVisible({ timeout: 20_000 })
+  await expect(overview.getByText(/Soru sorarsanız uzman yanıtlar/)).toBeVisible()
   await expect(overview.getByText('Kime', { exact: true })).toHaveCount(0)
   await expect(overview.getByRole('button', { name: /Belge ekle/ })).toHaveCount(0)
 
   const question = `Kontrastlı seri önerir misiniz? ${Date.now().toString(36)}`
-  await overview.getByTestId('info-request-input').fill(question)
+  await overview.getByTestId('case-message-input').fill(question)
   await overview.getByTestId('info-request-send').click()
   await expect(overview.getByText(question)).toBeVisible({ timeout: 15_000 })
   await expect(overview.getByText(/Açık/).first()).toBeVisible()

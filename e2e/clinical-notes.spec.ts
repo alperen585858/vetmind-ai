@@ -22,11 +22,11 @@ test('vet adds clinical information after sending; history stays clean', async (
   await loginAsVet(page)
   await page.goto(`/vakalar/${case_id}`)
   const notes = page.getByTestId('clinical-notes')
-  await expect(notes.getByText('Klinik öyküye ek bilgi')).toBeVisible({ timeout: 20_000 })
-  await expect(notes.getByText(/atanmış uzmana bildirim gider/)).toBeVisible()
+  await expect(notes.getByTestId('case-message-input')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/vakanın öyküsüne eklenir, uzmana haber gider/)).toBeVisible()
 
   const body = `Derin ağrı bugün kayboldu ${Date.now().toString(36)}`
-  await page.getByTestId('clinical-note-input').fill(body)
+  await page.getByTestId('case-message-input').fill(body)
   await page.getByTestId('clinical-note-save').click()
 
   const entry = page.getByTestId('clinical-note').filter({ hasText: body })

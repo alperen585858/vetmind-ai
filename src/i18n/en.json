@@ -904,8 +904,8 @@
       "resendAi": "Resend to AI",
       "patientBannerAria": "Patient summary",
       "tabsAria": "Case detail sections",
-      "tabOverview": "Clinical summary",
-      "tabImaging": "Imaging",
+      "tabOverview": "Summary",
+      "tabImaging": "Images",
       "tabAiFindings": "AI findings",
       "tabSources": "Sources",
       "rowPriorityAssign": "Priority / assignment",
@@ -1103,7 +1103,7 @@
       "noDicom": "No DICOM",
       "retry": "Try again",
       "tabReport": "Report",
-      "tabDocuments": "Documents",
+      "tabDocuments": "Documents and history",
       "tabHistory": "History",
       "actorSystem": "System",
       "emailSent": "Report e-mail",
@@ -1120,7 +1120,8 @@
         "uncertain": "uncertain",
         "not_assessed": "not assessed"
       },
-      "timelineTotal": "Total time: {time}"
+      "timelineTotal": "Total time: {time}",
+      "evidenceMarked": "Marked in {n} places on the images"
     },
     "processing": {
       "title": "AI processing",
@@ -3237,5 +3238,45 @@
     "rerunHint": "The AI looks at the images again and rewrites the report. Your edits will be lost.",
     "rerunHintLocked": "The report is approved. A new version opens and the AI rewrites it; the approved report stays in history.",
     "hideHint": "The case is not deleted, only removed from your list."
+  },
+  "caseStatusCard": {
+    "aria": "Case status",
+    "step": {
+      "sent": "Sent",
+      "ai": "AI checked",
+      "expert": "Specialist reviewing",
+      "ready": "Report ready"
+    },
+    "now": {
+      "taslak": "The case has not been sent yet.",
+      "isleniyor": "The AI is looking at the images. This can take a few minutes.",
+      "ai_analizi": "The AI is looking at the images. This can take a few minutes.",
+      "uzman_incelemesinde": "The report is with the specialist. We'll let you know when it's ready.",
+      "revizyon": "The specialist is correcting the report.",
+      "manuel_inceleme": "The AI can't read this study, so the specialist is looking at it directly.",
+      "analiz_basarisiz": "The AI couldn't read the images. The specialist will look at them directly.",
+      "reddedildi": "The specialist sent the case back. The reason is below.",
+      "onaylandi": "The report is ready. Open it from the Report tab.",
+      "iptal": "This case was cancelled."
+    },
+    "late": "The promised {hours} hours have passed",
+    "left": "{left} for an answer"
+  },
+  "summaryTab": {
+    "specialist": "Specialist",
+    "ownerAdd": "+ Add owner name",
+    "ownerChange": "Change owner name",
+    "noClinical": "No clinical information entered.",
+    "msgTitleVet": "Write to the specialist",
+    "msgTitleExpert": "Write to the vet",
+    "msgHintVet": "Ask a question and the specialist answers. Add information and it goes into the case history; the specialist is notified.",
+    "msgHintExpert": "Ask a question and the vet answers. Add information and it goes into the case history.",
+    "msgPlaceholderVet": "E.g. Had a seizure last night.",
+    "msgPlaceholderExpert": "E.g. Has the animal vomited in the last week?",
+    "ask": "Send as a question",
+    "addInfo": "Add as information",
+    "questions": "Questions",
+    "addedInfo": "Added information",
+    "imaging": "Study"
   }
 }

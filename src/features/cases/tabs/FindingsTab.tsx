@@ -18,7 +18,7 @@ import { SeverityBadge } from '../../../shared/ui/StatusBadge'
 import { Citations } from '../../../shared/ui/CitationChip'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { fmtDate } from '../../../shared/lib/format'
-import { displayFindingCode, displayFindingDescription } from '../../../shared/lib/displayClean'
+import { displayFindingDescription } from '../../../shared/lib/displayClean'
 import { assessmentSeverityForFinding, isTechnicalFindingCode, normalizeFindingCode } from '../../../shared/api'
 import { CitedText } from '../../../shared/ui/CitedText'
 import type { SystematicReviewStatus, ValidationItem, VetCase } from '../../../shared/types'
@@ -110,15 +110,12 @@ export function AssessmentView({ c }: { c: VetCase }) {
                     </p>
                     {(f.evidence_references?.length ?? 0) > 0 && (
                       <p className="mt-1 text-[11px] text-violet-800">
-                        {t('cases.detail.evidenceLabel')} {f.evidence_references!.map((e) => e.description).filter(Boolean).join(' · ')}
+                        {t('cases.detail.evidenceMarked', { n: f.evidence_references!.length })}
                       </p>
                     )}
                     {f.uncertainty_note ? (
                       <p className="mt-1 text-[11px] text-amber-800">{t('cases.detail.uncertaintyLabel')} {f.uncertainty_note}</p>
                     ) : null}
-                    <p className="mt-1 font-mono text-[10px] text-slate-400" title={t('cases.detail.findingCodeHint')}>
-                      {displayFindingCode(f.finding_code)}
-                    </p>
                   </li>
                 ))}
               </ul>

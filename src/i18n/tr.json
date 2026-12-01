@@ -904,8 +904,8 @@
       "resendAi": "AI'ya tekrar yolla",
       "patientBannerAria": "Hasta temel bilgileri",
       "tabsAria": "Vaka detay bölümleri",
-      "tabOverview": "Klinik Özet",
-      "tabImaging": "Görüntüleme",
+      "tabOverview": "Özet",
+      "tabImaging": "Görüntüler",
       "tabAiFindings": "AI Bulguları",
       "tabSources": "Kaynaklar",
       "rowPriorityAssign": "Öncelik / Atama",
@@ -1103,7 +1103,7 @@
       "noDicom": "DICOM yok",
       "retry": "Tekrar dene",
       "tabReport": "Rapor",
-      "tabDocuments": "Belgeler",
+      "tabDocuments": "Belgeler ve geçmiş",
       "tabHistory": "Geçmiş",
       "actorSystem": "Sistem",
       "emailSent": "Rapor e-postası",
@@ -1120,7 +1120,8 @@
         "uncertain": "belirsiz",
         "not_assessed": "değerlendirilmedi"
       },
-      "timelineTotal": "Toplam süre: {time}"
+      "timelineTotal": "Toplam süre: {time}",
+      "evidenceMarked": "Görüntüde {n} yerde işaretli"
     },
     "processing": {
       "title": "AI İşleme",
@@ -3237,5 +3238,45 @@
     "rerunHint": "AI görüntülere yeniden bakar ve raporu baştan yazar. Yaptığınız değişiklikler gider.",
     "rerunHintLocked": "Rapor onaylı. Yeni bir sürüm açılır, AI raporu baştan yazar; onaylı rapor geçmişte kalır.",
     "hideHint": "Vaka silinmez, sadece sizin listenizden kalkar."
+  },
+  "caseStatusCard": {
+    "aria": "Vakanın durumu",
+    "step": {
+      "sent": "Gönderildi",
+      "ai": "AI inceledi",
+      "expert": "Uzman inceliyor",
+      "ready": "Rapor hazır"
+    },
+    "now": {
+      "taslak": "Vaka henüz gönderilmedi.",
+      "isleniyor": "AI görüntülere bakıyor. Birkaç dakika sürebilir.",
+      "ai_analizi": "AI görüntülere bakıyor. Birkaç dakika sürebilir.",
+      "uzman_incelemesinde": "Rapor uzmanda. Hazır olunca size haber vereceğiz.",
+      "revizyon": "Uzman raporu düzeltiyor.",
+      "manuel_inceleme": "AI bu çekimi okuyamıyor, uzman kendisi bakıyor.",
+      "analiz_basarisiz": "AI görüntüleri okuyamadı. Uzman kendisi bakacak.",
+      "reddedildi": "Uzman vakayı geri çevirdi. Nedeni aşağıda.",
+      "onaylandi": "Rapor hazır. Rapor sekmesinden açabilirsiniz.",
+      "iptal": "Bu vaka iptal edildi."
+    },
+    "late": "Söz verilen {hours} saat geçti",
+    "left": "Yanıt için {left}"
+  },
+  "summaryTab": {
+    "specialist": "Uzman",
+    "ownerAdd": "+ Sahip adı ekle",
+    "ownerChange": "Sahip adını değiştir",
+    "noClinical": "Klinik bilgi girilmemiş.",
+    "msgTitleVet": "Uzmana yaz",
+    "msgTitleExpert": "Veterinere yaz",
+    "msgHintVet": "Soru sorarsanız uzman yanıtlar. Bilgi eklerseniz vakanın öyküsüne eklenir, uzmana haber gider.",
+    "msgHintExpert": "Soru sorarsanız veteriner yanıtlar. Bilgi eklerseniz vakanın öyküsüne eklenir.",
+    "msgPlaceholderVet": "Örn. Dün akşam nöbet geçirdi.",
+    "msgPlaceholderExpert": "Örn. Hayvan son bir haftada kustu mu?",
+    "ask": "Soru olarak gönder",
+    "addInfo": "Bilgi olarak ekle",
+    "questions": "Sorular",
+    "addedInfo": "Eklenen bilgiler",
+    "imaging": "Çekim"
   }
 }
