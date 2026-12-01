@@ -36,7 +36,16 @@ import {
   type HitHandle,
   type NativeBBox,
 } from './viewerCoords'
-import { PRESET_DEFS, drawEvidenceBoxes, formatDistance, type AnnotateCommitPayload, type Tool } from './viewer/viewerParts'
+import { AnnotatePanel } from './viewer/AnnotatePanel'
+import {
+  PRESET_DEFS,
+  drawEvidenceBoxes,
+  formatDistance,
+  type AnnotateCommitPayload,
+  type AnnotateLabelChoice,
+  type AnnotateLabelOption,
+  type Tool,
+} from './viewer/viewerParts'
 import { SeriesStrip } from './viewer/SeriesStrip'
 import { ViewerToolbar } from './viewer/ViewerToolbar'
 import { VhsStatusBar } from './viewer/VhsStatusBar'
@@ -44,7 +53,7 @@ import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegmen
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
 
-export type { AnnotateCommitPayload } from './viewer/viewerParts'
+export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
 
 export function DicomViewer({
   frames,
@@ -58,6 +67,7 @@ export function DicomViewer({
   aiOverlayLabel,
   overlays,
   annotateEnabled = false,
+  annotateLabelOptions = [],
   selectedEvidenceId = null,
   onAnnotateCommit,
   vhsEnabled = false,
@@ -87,6 +97,8 @@ export function DicomViewer({
   }[]
   /** P1.7 — allow draw / move / resize bbox tool. */
   annotateEnabled?: boolean
+  /** Finding choices shown under a new box (case findings + new finding types). */
+  annotateLabelOptions?: AnnotateLabelOption[]
   selectedEvidenceId?: string | null
   onAnnotateCommit?: (payload: AnnotateCommitPayload) => void | Promise<void>
   /** VHS (vertebral heart score) tool for lateral thoracic radiographs. */
@@ -104,6 +116,8 @@ export function DicomViewer({
   const { t } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
+  /** The zoom/pan-transformed box around the image; its untransformed center is the image center. */
+  const contentRef = useRef<HTMLDivElement>(null)
   const compareCanvasRef = useRef<HTMLCanvasElement>(null)
   const seriesGroups = useMemo(() => groupFramesBySeries(frames), [frames])
   const [seriesKey, setSeriesKey] = useState<string | null>(null)
@@ -350,10 +364,10 @@ export function DicomViewer({
         flipV,
       })
       if (vp && (tool === 'annotate' || rotation !== 0 || flipH || flipV || zoom !== 1 || pan.x || pan.y)) {
-        const vpRect = vp.getBoundingClientRect()
+        const origin = imageOriginClient(contentRef.current) ?? centerOf(vp.getBoundingClientRect())
         return clientToNativePixel(e.clientX, e.clientY, {
-          originClientX: vpRect.left + vpRect.width / 2,
-          originClientY: vpRect.top + vpRect.height / 2,
+          originClientX: origin.x,
+          originClientY: origin.y,
           contentWidth: canvas.offsetWidth || frame.cols,
           contentHeight: canvas.offsetHeight || frame.rows,
           cols: frame.cols,
@@ -548,7 +562,7 @@ export function DicomViewer({
     dragRef.current = null
   }
 
-  const commitAnnotate = async () => {
+  const commitAnnotate = async (label?: AnnotateLabelChoice) => {
     if (!draftAnnotate || !frame?.cols || !frame.rows || !onAnnotateCommit) return
     if (!bboxValidForSave(draftAnnotate.box, frame.cols, frame.rows)) {
       setAnnotateError(t('dicom.viewer.annotateTooSmall'))
@@ -563,6 +577,7 @@ export function DicomViewer({
         evidenceId: draftAnnotate.evidenceId,
         sopInstanceUid: frame.sopInstanceUid,
         frameIndex: safeIndex,
+        label,
       })
       setDraftAnnotate(null)
     } catch (err) {
@@ -748,7 +763,7 @@ export function DicomViewer({
         onPointerCancel={onPointerUp}
         onClick={() => viewportRef.current?.focus()}
       >
-        <div className={`relative flex items-center justify-center ${compare ? 'w-1/2' : 'w-full'}`} style={transformStyle}>
+        <div ref={contentRef} className={`relative flex items-center justify-center ${compare ? 'w-1/2' : 'w-full'}`} style={transformStyle}>
           {/* Wrapper hugs the canvas so the SVG layer (measure/angle/ROI/bbox draft/VHS) is drawn in
               exactly the canvas box. Spanning the wider container stretched it horizontally and
               drew marks away from where the user clicked on narrow/portrait images. */}
@@ -784,35 +799,17 @@ export function DicomViewer({
 
         <FrameInfoOverlay frame={frame} index={safeIndex} total={viewable.length} wc={wc} ww={ww} tool={tool} />
         {(draftAnnotate || annotateError) && annotateEnabled ? (
-          <div className="absolute bottom-3 right-3 z-10 flex max-w-[min(100%,280px)] flex-col gap-1 rounded-md border border-white/15 bg-[#0b1727]/95 p-2 text-[11px] text-slate-100 shadow-lg">
-            {annotateError ? <p className="text-amber-300">{annotateError}</p> : null}
-            {draftAnnotate ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="text-slate-400">
-                  {draftAnnotate.mode === 'edit' ? 'Kutu düzenle' : 'Yeni kutu'} · native px
-                </span>
-                <button
-                  type="button"
-                  className="rounded bg-[#0D827B] px-2 py-0.5 text-white disabled:opacity-50"
-                  disabled={annotateBusy}
-                  onClick={() => void commitAnnotate()}
-                >
-                  {annotateBusy ? '…' : 'Kaydet'}
-                </button>
-                <button
-                  type="button"
-                  className="rounded bg-white/10 px-2 py-0.5 text-slate-200"
-                  disabled={annotateBusy}
-                  onClick={() => {
-                    setDraftAnnotate(null)
-                    setAnnotateError(null)
-                  }}
-                >
-                  İptal
-                </button>
-              </div>
-            ) : null}
-          </div>
+          <AnnotatePanel
+            mode={draftAnnotate?.mode ?? null}
+            error={annotateError}
+            busy={annotateBusy}
+            options={annotateLabelOptions}
+            onSave={(label) => void commitAnnotate(label)}
+            onCancel={() => {
+              setDraftAnnotate(null)
+              setAnnotateError(null)
+            }}
+          />
         ) : null}
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-[70%] truncate font-mono text-[10px] text-slate-400">
           {frame.relativePath || frame.fileName}
@@ -861,3 +858,23 @@ export function DicomViewer({
     </>
   )
 }
+
+function centerOf(r: DOMRect): { x: number; y: number } {
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+}
+
+/**
+ * Screen point of the image center before zoom/pan, read from the content box's layout offsets
+ * (unaffected by CSS transforms). The whole viewer's center is not it: the toolbar above and
+ * the slider below have different heights, which shifted every drawn box vertically.
+ */
+function imageOriginClient(content: HTMLDivElement | null): { x: number; y: number } | null {
+  const stage = content?.offsetParent
+  if (!content || !(stage instanceof HTMLElement)) return null
+  const r = stage.getBoundingClientRect()
+  return {
+    x: r.left + stage.clientLeft + content.offsetLeft + content.offsetWidth / 2,
+    y: r.top + stage.clientTop + content.offsetTop + content.offsetHeight / 2,
+  }
+}
+

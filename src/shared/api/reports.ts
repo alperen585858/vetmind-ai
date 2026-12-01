@@ -332,7 +332,10 @@ export async function reviewCaseEvidence(
 export async function addManualCaseEvidence(
   caseId: string,
   body: {
-    finding_id: string
+    /** An existing finding, or omit and give new_finding_code for a finding the radiologist adds. */
+    finding_id?: string
+    new_finding_code?: string
+    new_finding_text?: string
     bbox: {
       x_min: number
       y_min: number
@@ -350,4 +353,11 @@ export async function addManualCaseEvidence(
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+export type LabelCatalogEntry = { code: string; group: string; tr: string; en: string }
+
+/** Finding types a radiologist can pick when marking an image. */
+export async function fetchLabelCatalog(): Promise<LabelCatalogEntry[]> {
+  return request<LabelCatalogEntry[]>('/labels/catalog')
 }

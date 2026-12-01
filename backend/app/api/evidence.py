@@ -12,6 +12,7 @@ from app.api.deps import get_case_service, get_container
 from app.auth.deps import require_capability
 from app.auth.principal import AuthPrincipal
 from app.auth.rbac import CAP_CASE_READ, CAP_REVIEW
+from app.ml.label_catalog import catalog_rows
 from app.schemas.findings import BoundingBoxEvidence, StructuredFindings
 from app.services.case_service import CaseService
 from app.services.evidence_review import EvidenceReviewError
@@ -31,7 +32,10 @@ class EvidenceReviewBody(BaseModel):
 class ManualEvidenceBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    finding_id: str = Field(min_length=1, max_length=200)
+    # Either an existing finding, or a new one the radiologist saw (type from the label catalog).
+    finding_id: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    new_finding_code: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    new_finding_text: Optional[str] = Field(default=None, max_length=500)
     bbox: BoundingBoxEvidence
     sop_instance_uid: Optional[str] = Field(default=None, max_length=128)
     frame_index: Optional[int] = Field(default=None, ge=0, le=100_000)
@@ -133,10 +137,14 @@ def post_manual_evidence(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
 ) -> StructuredFindings:
+    if bool(body.finding_id) == bool(body.new_finding_code):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Give finding_id or new_finding_code.")
     try:
         return service.add_case_manual_evidence(
             case_id,
             finding_id=body.finding_id,
+            new_finding_code=body.new_finding_code,
+            new_finding_text=body.new_finding_text,
             principal=principal,
             bbox=body.bbox,
             sop_instance_uid=body.sop_instance_uid,
@@ -146,3 +154,13 @@ def post_manual_evidence(
         )
     except EvidenceReviewError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+labels_router = APIRouter(prefix="/api/v1/labels", tags=["evidence"])
+
+
+@labels_router.get("/catalog")
+def label_catalog(_principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ))) -> list[dict[str, str]]:
+    """Finding types for marking images (codes shared with the vision models)."""
+    return catalog_rows()
+

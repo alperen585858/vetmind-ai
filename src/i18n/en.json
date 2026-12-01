@@ -1543,7 +1543,14 @@
       "presetBrain": "Brain",
       "presetBone": "Bone",
       "presetLung": "Lung",
-      "presetAbdomen": "Abdomen"
+      "presetAbdomen": "Abdomen",
+      "annotateNewBox": "New mark",
+      "annotateEditBox": "Edit mark",
+      "annotateWhich": "Which finding is this?",
+      "annotatePick": "Pick a finding…",
+      "annotateCaseFindings": "Findings in this case",
+      "annotateNewFinding": "Add a new finding",
+      "annotateDescribe": "Describe the finding briefly"
     }
   },
   "reports": {

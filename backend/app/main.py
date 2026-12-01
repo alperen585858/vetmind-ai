@@ -16,6 +16,7 @@ from app.api.auth import router as auth_router
 from app.api.cases import router as cases_router
 from app.api.dicom import router as dicom_router
 from app.api.documents import router as documents_router
+from app.api.evidence import labels_router
 from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
 from app.api.lessons import router as lessons_router
@@ -137,6 +138,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(cases_router)
     app.include_router(report_links_router)
     app.include_router(evidence_router)
+    app.include_router(labels_router)
     app.include_router(analysis_router)
     app.include_router(reports_router)
     app.include_router(dicom_router)

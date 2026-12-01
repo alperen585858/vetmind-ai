@@ -59,8 +59,10 @@ test.describe('Annotation overlays (P1.6–P1.9)', () => {
     await bboxTool.click()
 
     const viewer = page.getByRole('application', { name: /DICOM/i }).or(page.locator('canvas').first())
-    const canvas = page.locator('canvas').first()
+    // The main image canvas (thumbnails are canvases too).
+    const canvas = page.locator('canvas[class*="max-h-"]').first()
     await expect(canvas).toBeVisible({ timeout: 30_000 })
+    await canvas.scrollIntoViewIfNeeded()
     const box = await canvas.boundingBox()
     expect(box).toBeTruthy()
     if (box) {
@@ -70,6 +72,10 @@ test.describe('Annotation overlays (P1.6–P1.9)', () => {
       await page.mouse.up()
       const save = page.getByRole('button', { name: /^Kaydet$/i })
       if (await save.isVisible({ timeout: 5_000 }).catch(() => false)) {
+        // A new box needs a finding before it can be saved (it becomes a training label).
+        const which = page.getByRole('combobox', { name: /Bu işaret hangi bulgu|Which finding is this/i })
+        await which.selectOption({ index: 1 })
+        await expect(save).toBeEnabled()
         await save.click()
         await expect(page.getByText(/doğrulanmış kutu/i).first()).toBeVisible({ timeout: 15_000 })
       }

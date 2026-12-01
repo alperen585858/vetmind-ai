@@ -74,13 +74,15 @@ class CaseEvidenceMixin:
         self,
         case_id: str,
         *,
-        finding_id: str,
+        finding_id: str | None,
         principal: AuthPrincipal,
         bbox: object,
         sop_instance_uid: str | None = None,
         frame_index: int | None = None,
         description: str = "Radiologist manual mark",
         include_in_report: bool = True,
+        new_finding_code: str | None = None,
+        new_finding_text: str | None = None,
     ) -> StructuredFindings:
         from app.schemas.findings import BoundingBoxEvidence
         from app.services.evidence_review import add_manual_evidence
@@ -99,17 +101,19 @@ class CaseEvidenceMixin:
                 frame_index=frame_index,
                 description=description,
                 include_in_report=include_in_report,
+                new_finding_code=new_finding_code,
+                new_finding_text=new_finding_text,
             )
             sf = self._render_missing_overlays(case, sf)
             append_activity(
                 case,
                 kind="evidence_manual_add",
                 actor_subject=principal.subject,
-                detail=finding_id,
+                detail=finding_id or new_finding_code or "",
             )
             case.updated_at = _now()
             self._repo.save_case(case)
-        self._emit_audit("evidence.manual_add", principal=principal, resource=f"{case_id}/{finding_id}")
+        self._emit_audit("evidence.manual_add", principal=principal, resource=f"{case_id}/{finding_id or new_finding_code}")
         return sf
 
     def _render_missing_overlays(self, case: CaseRecord, sf: StructuredFindings) -> StructuredFindings:

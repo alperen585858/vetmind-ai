@@ -23,6 +23,7 @@ export function WorkspaceViewer({
   vhsSpecies,
   onVhsCommit,
   annotateEnabled,
+  annotateLabelOptions,
   selectedEvidenceId,
   onAnnotateCommit,
 }: {
@@ -39,6 +40,7 @@ export function WorkspaceViewer({
   vhsSpecies: ViewerProps['vhsSpecies']
   onVhsCommit?: (r: VhsResult) => void
   annotateEnabled: boolean
+  annotateLabelOptions: ViewerProps['annotateLabelOptions']
   selectedEvidenceId: string | null
   onAnnotateCommit: ViewerProps['onAnnotateCommit']
 }) {
@@ -80,6 +82,7 @@ export function WorkspaceViewer({
             vhsSpecies={vhsSpecies}
             onVhsCommit={onVhsCommit}
             annotateEnabled={annotateEnabled}
+            annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={selectedEvidenceId}
             onAnnotateCommit={onAnnotateCommit}
           />

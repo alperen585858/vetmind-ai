@@ -4,12 +4,19 @@ import type { NativeBBox } from '../viewerCoords'
 
 export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs'
 
+/** Which finding a new box belongs to: an existing finding, or a new one of a catalog type. */
+export type AnnotateLabelChoice = { findingId: string } | { code: string; text?: string }
+
+/** One entry in the "which finding is this?" list under a new box. */
+export type AnnotateLabelOption = { value: string; label: string; group: 'case' | 'new'; choice: AnnotateLabelChoice; needsText?: boolean }
+
 export type AnnotateCommitPayload = {
   mode: 'create' | 'edit'
   bbox: NativeBBox
   evidenceId?: string
   sopInstanceUid?: string | null
   frameIndex?: number | null
+  label?: AnnotateLabelChoice
 }
 
 export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number }[] = [

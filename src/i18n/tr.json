@@ -1543,7 +1543,14 @@
       "presetBrain": "Beyin",
       "presetBone": "Kemik",
       "presetLung": "Akciğer",
-      "presetAbdomen": "Batın"
+      "presetAbdomen": "Batın",
+      "annotateNewBox": "Yeni işaret",
+      "annotateEditBox": "İşareti düzenle",
+      "annotateWhich": "Bu işaret hangi bulgu?",
+      "annotatePick": "Bulgu seçin…",
+      "annotateCaseFindings": "Bu vakadaki bulgular",
+      "annotateNewFinding": "Yeni bulgu ekle",
+      "annotateDescribe": "Bulguyu kısaca yazın"
     }
   },
   "reports": {

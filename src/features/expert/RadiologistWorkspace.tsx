@@ -22,6 +22,7 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
 import { canonicalizeCaseId, isBackendCaseId } from '../../shared/lib/caseId'
 import { AIFindingsPanel, type EvidenceFocus } from './AIFindingsPanel'
+import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
@@ -77,6 +78,7 @@ export default function RadiologistWorkspace() {
   const [overlaysVisible, setOverlaysVisible] = useState(true)
   const [activeViewerFrame, setActiveViewerFrame] = useState<DicomFramePreview | null>(null)
   const resendAbortRef = useRef<AbortController | null>(null)
+  const annotateLabelOptions = useAnnotateLabelOptions(c, locale)
 
   const viewerOverlays = useMemo(() => {
     const findings = c?.backendFindings?.findings
@@ -415,6 +417,7 @@ export default function RadiologistWorkspace() {
             vhsSpecies={vhsSpeciesFrom(c.patient.species)}
             onVhsCommit={immutable ? undefined : appendVhsToReport}
             annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
+            annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
             onAnnotateCommit={onAnnotateCommit}
           />
