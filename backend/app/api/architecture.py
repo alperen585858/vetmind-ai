@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_container
 from app.auth.deps import require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
+from app.llm.usage import usage_ledger
 from app.services.architecture_status import build_architecture
 
 router = APIRouter(
@@ -23,3 +24,12 @@ def architecture(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     return build_architecture(container)
+
+
+@router.get("/llm-usage")
+def llm_usage(
+    days: int = Query(default=14, ge=1, le=30),
+    _auth=Depends(require_capability(CAP_ADMIN)),
+) -> dict:
+    """Tokens, calls, time and (when prices are set) cost of model calls: today, last 7 days, daily."""
+    return usage_ledger().summary(days=days)

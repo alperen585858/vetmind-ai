@@ -104,6 +104,23 @@ export async function fetchArchitecture(): Promise<ArchitectureResponse> {
   return request('/admin/architecture')
 }
 
+export type LlmUsageTotals = { calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null }
+
+export type LlmUsageSummary = {
+  today: LlmUsageTotals
+  week: LlmUsageTotals
+  avg_duration_ms: number
+  failure_rate: number
+  pricing_configured: boolean
+  daily: { date: string; input_tokens: number; output_tokens: number; calls: number }[]
+  models: (LlmUsageTotals & { kind: 'report' | 'vision' | string; provider: string; model: string; avg_duration_ms: number })[]
+}
+
+/** Tokens, calls, time and cost of model calls (admin). */
+export async function fetchLlmUsage(days = 14): Promise<LlmUsageSummary> {
+  return request(`/admin/llm-usage?days=${days}`)
+}
+
 // --- LLM layer: active model, expert feedback, offline evaluation (admin) ---
 
 export interface LlmStatus {
