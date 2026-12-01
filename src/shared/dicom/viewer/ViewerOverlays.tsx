@@ -3,7 +3,6 @@ import { useLocale } from '../../shell/LocaleContext'
 import { modalityLabel } from '../../lib/displayClean'
 import type { DicomFramePreview } from '../../lib/dicomPreview'
 import type { SeriesGroup } from './SeriesStrip'
-import type { Tool } from './viewerParts'
 
 /** Right half in compare mode: series picker, second canvas and its slice slider. */
 export const ComparePanel = forwardRef<
@@ -52,44 +51,14 @@ export const ComparePanel = forwardRef<
   )
 })
 
-/** Corner text over the image: frame metadata (left) and W/L + active tool (right). */
-export function FrameInfoOverlay({
-  frame,
-  index,
-  total,
-  wc,
-  ww,
-  tool,
-}: {
-  frame: DicomFramePreview
-  index: number
-  total: number
-  wc: number
-  ww: number
-  tool: Tool
-}) {
+/** Corner text over the image: series name and slice number only. */
+export function FrameInfoOverlay({ frame, index, total }: { frame: DicomFramePreview; index: number; total: number }) {
+  const { t } = useLocale()
   return (
     <>
-      <div className="pointer-events-none absolute left-3 top-3 font-mono text-[10px] leading-relaxed text-teal-200/90">
-        {frame.modality && <p>{frame.modality}</p>}
-        {frame.seriesDescription && <p className="max-w-[220px] truncate">{frame.seriesDescription}</p>}
-        {frame.cols != null && frame.rows != null && (
-          <p>
-            {frame.cols}×{frame.rows}
-          </p>
-        )}
-        <p>
-          Im: {index + 1}/{total}
-        </p>
-        {frame.instanceNumber != null && <p>Inst#: {frame.instanceNumber}</p>}
-        {frame.imagePositionPatient && <p className="text-slate-400">IPP z={frame.imagePositionPatient[2].toFixed(1)}</p>}
-      </div>
-      <div className="pointer-events-none absolute right-3 top-3 text-right font-mono text-[10px] leading-relaxed text-slate-300/90">
-        <p>
-          WL {Math.round(wc)} / {Math.round(ww)}
-        </p>
-        <p>{tool.toUpperCase()}</p>
-        <p className="text-slate-500">Scroll dilim · Ctrl+scroll zoom · Space cine</p>
+      <div className="pointer-events-none absolute left-3 top-3 text-[11px] leading-relaxed text-teal-100/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+        {frame.seriesDescription && <p className="max-w-[260px] truncate font-medium">{frame.seriesDescription}</p>}
+        <p className="text-slate-300">{t('viewer.sliceOf', { n: index + 1, total })}</p>
       </div>
     </>
   )

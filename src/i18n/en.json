@@ -3061,7 +3061,24 @@
     "flipV": "Flip vertical",
     "compare": "Compare",
     "fullscreen": "Full screen",
-    "noSpacing": "no pixel spacing"
+    "noSpacing": "no scale in this image, measurements in pixels",
+    "wl": "Brightness/Contrast",
+    "pan": "Pan",
+    "zoom": "Zoom",
+    "roi": "Area measurement",
+    "annotate": "Mark",
+    "invert": "Invert",
+    "reset": "Reset",
+    "cine": "Play slices",
+    "cineSpeed": "Speed (fps)",
+    "more": "More tools",
+    "preset": "Preset",
+    "brightness": "Brightness",
+    "contrast": "Contrast",
+    "sliceOf": "Slice {n} / {total}",
+    "prevSlice": "Previous slice",
+    "nextSlice": "Next slice",
+    "sliceSlider": "Slice slider"
   },
   "reportFigures": {
     "title": "Report images",
@@ -3077,7 +3094,7 @@
   },
   "cord": {
     "toolTitle": "Spinal cord lesion length and L2 ratio",
-    "toolShort": "Lesion/L2",
+    "toolShort": "Lesion length",
     "step": {
       "lesionStart": "Cranial end of the lesion (sagittal T2/STIR)",
       "lesionEnd": "Caudal end of the lesion",

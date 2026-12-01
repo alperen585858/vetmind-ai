@@ -3061,7 +3061,24 @@
     "flipV": "Dikey çevir",
     "compare": "Karşılaştır",
     "fullscreen": "Tam ekran",
-    "noSpacing": "piksel aralığı yok"
+    "noSpacing": "bu görüntüde ölçek yok, ölçüm piksel cinsinden",
+    "wl": "Parlaklık/Kontrast",
+    "pan": "Kaydır",
+    "zoom": "Yakınlaştır",
+    "roi": "Alan ölçümü",
+    "annotate": "İşaretle",
+    "invert": "Negatif görüntü",
+    "reset": "Sıfırla",
+    "cine": "Kesitleri oynat",
+    "cineSpeed": "Hız (kare/sn)",
+    "more": "Diğer araçlar",
+    "preset": "Hazır ayar",
+    "brightness": "Parlaklık",
+    "contrast": "Kontrast",
+    "sliceOf": "Kesit {n} / {total}",
+    "prevSlice": "Önceki kesit",
+    "nextSlice": "Sonraki kesit",
+    "sliceSlider": "Kesit kaydırıcı"
   },
   "reportFigures": {
     "title": "Rapor görselleri",
@@ -3077,7 +3094,7 @@
   },
   "cord": {
     "toolTitle": "Omurilik lezyonu uzunluğu ve L2 oranı",
-    "toolShort": "Lezyon/L2",
+    "toolShort": "Lezyon uzunluğu",
     "step": {
       "lesionStart": "Lezyonun kranial ucu (sagittal T2/STIR)",
       "lesionEnd": "Lezyonun kaudal ucu",

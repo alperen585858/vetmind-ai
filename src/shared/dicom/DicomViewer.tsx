@@ -833,7 +833,7 @@ export function DicomViewer({
         fullscreen={fullscreen}
         onToggleFullscreen={() => void toggleFullscreen()}
         onPreset={applyPreset}
-        status={`W:${Math.round(ww)} L:${Math.round(wc)} · ${Math.round(zoom * 100)}% · ${safeIndex + 1}/${viewable.length}${statusBits ? ` · ${statusBits}` : ''}${!frame.pixelSpacingMm ? ` · ${t('viewer.noSpacing')}` : ''}`}
+        status={[statusBits, !frame.pixelSpacingMm && (tool === 'measure' || tool === 'angle') ? t('viewer.noSpacing') : ''].filter(Boolean).join(' · ')}
       />
 
       {vhsEnabled && (tool === 'vhs' || vhsPts.length > 0) && (
@@ -961,7 +961,7 @@ export function DicomViewer({
           />
         )}
 
-        <FrameInfoOverlay frame={frame} index={safeIndex} total={viewable.length} wc={wc} ww={ww} tool={tool} />
+        <FrameInfoOverlay frame={frame} index={safeIndex} total={viewable.length} />
         {(draftAnnotate || annotateError) && annotateEnabled ? (
           <AnnotatePanel
             mode={draftAnnotate?.mode ?? null}
@@ -975,9 +975,6 @@ export function DicomViewer({
             }}
           />
         ) : null}
-        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[70%] truncate font-mono text-[10px] text-slate-400">
-          {frame.relativePath || frame.fileName}
-        </div>
 
         {viewable.length > 1 && (
           <>

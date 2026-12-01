@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { DicomFramePreview } from '../../lib/dicomPreview'
+import { useLocale } from '../../shell/LocaleContext'
 
 /** Slice slider, window center / width sliders and the slice thumbnail strip. */
 export function ViewerFooter({
@@ -23,6 +24,7 @@ export function ViewerFooter({
   onWc: (wc: number) => void
   onWw: (ww: number) => void
 }) {
+  const { t } = useLocale()
   return (
     <div className="space-y-2 border-t border-white/10 bg-[#0b1727] px-3 py-2">
       {viewable.length > 1 && (
@@ -32,7 +34,7 @@ export function ViewerFooter({
             className="rounded-md p-1 text-slate-300 hover:bg-white/5 hover:text-white"
             onClick={() => onStep(-1)}
             disabled={index <= 0}
-            aria-label="Önceki dilim"
+            aria-label={t('viewer.prevSlice')}
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -43,14 +45,14 @@ export function ViewerFooter({
             value={index}
             onChange={(e) => onSelect(Number(e.target.value))}
             className="h-1.5 flex-1 cursor-pointer accent-[#0D827B]"
-            aria-label="Dilim kaydırıcı"
+            aria-label={t('viewer.sliceSlider')}
           />
           <button
             type="button"
             className="rounded-md p-1 text-slate-300 hover:bg-white/5 hover:text-white"
             onClick={() => onStep(1)}
             disabled={index >= viewable.length - 1}
-            aria-label="Sonraki dilim"
+            aria-label={t('viewer.nextSlice')}
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -61,7 +63,7 @@ export function ViewerFooter({
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="flex items-center gap-2 text-[11px] text-slate-400">
-          Center
+          {t('viewer.brightness')}
           <input
             type="range"
             min={Math.round((frame.pixelMin ?? 0) - 500)}
@@ -72,7 +74,7 @@ export function ViewerFooter({
           />
         </label>
         <label className="flex items-center gap-2 text-[11px] text-slate-400">
-          Width
+          {t('viewer.contrast')}
           <input
             type="range"
             min={1}
@@ -92,7 +94,7 @@ export function ViewerFooter({
               <button
                 key={`${f.sopInstanceUid || f.fileName}-${i}`}
                 type="button"
-                title={f.relativePath || f.fileName}
+                title={t('viewer.sliceOf', { n: i + 1, total: viewable.length })}
                 onClick={() => onSelect(i)}
                 className={`h-14 shrink-0 overflow-hidden rounded bg-black ring-2 ${
                   i === index ? 'ring-[#0D827B]' : 'ring-white/10 hover:ring-white/25'
