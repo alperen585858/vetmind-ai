@@ -169,6 +169,7 @@ class AppContainer:
                 max_total_frames=self.settings.vlm_max_total_frames,
                 include_localizers=self.settings.vlm_include_localizers,
                 language=self.settings.llm_report_language,
+                fallback_chat_model_ids=self.settings.vlm_fallback_model_ids,
             )
             if vlm is None:
                 raise RuntimeError("VETMIND_VLM_ENABLED=1 but VLM adapter was not built.")

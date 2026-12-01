@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from typing import Callable, Protocol
@@ -34,6 +35,14 @@ class ThreadJobBackend:
         threading.Thread(target=_runner, name=f"analyze-{job_id}", daemon=True).start()
 
 
+def _rq_job_timeout_s() -> int:
+    """A full MR study takes tens of minutes (many VLM batches, provider back-off); 5 min killed it."""
+    try:
+        return max(300, int(os.getenv("VETMIND_RQ_JOB_TIMEOUT_S", "7200")))
+    except ValueError:
+        return 7200
+
+
 class RqJobBackend:
     """Enqueue analyze work on Redis Queue. Requires redis + rq packages."""
 
@@ -54,7 +63,7 @@ class RqJobBackend:
         # RQ needs importable callables — wrap via module function with ids.
         from app.workers.rq_tasks import run_analyze_job
 
-        self._queue.enqueue(run_analyze_job, case_id, job_id, job_timeout=300)
+        self._queue.enqueue(run_analyze_job, case_id, job_id, job_timeout=_rq_job_timeout_s())
 
 
 def build_job_backend(
