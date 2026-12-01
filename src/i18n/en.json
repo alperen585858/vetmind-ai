@@ -3023,5 +3023,34 @@
     "reportLine": "- Cord measurement: {levels} intramedullary signal change about {length} {unit} long; {ratio} × the L2 vertebral body length{where}.",
     "reportRisk": "- Safety alert: lesion/L2 ratio {ratio} (≥{limit}); lesions this long have been linked with progressive myelomalacia. Close neurological monitoring is advised.",
     "addedBody": "The measurement was added at the end of Findings; you can edit it before saving."
+  },
+  "levels": {
+    "toolTitle": "Level map (mark discs in order)",
+    "toolShort": "Levels",
+    "hintFirst": "Click the starting disc (usually L7–S1), then the neighbouring discs in order.",
+    "hintMore": "Click the next disc. Click a label to mark a lesion level (red).",
+    "start": "Start",
+    "direction": "Direction",
+    "cranial": "cranially ↑",
+    "caudal": "caudally ↓",
+    "toggleHint": "Click: lesion / compression level (red)",
+    "addFigure": "Add report figure"
+  },
+  "figures": {
+    "title": "Report figures",
+    "hint": "Shown in the PDF like an expert report; redrawn from the images at approval.",
+    "levelMap": "Level map ({n}/{max} slices)",
+    "levelMapEmpty": "On a sagittal series, mark the discs with the 'Levels' tool (K) and press 'Add report figure'.",
+    "levelCount": "{n} levels",
+    "panel": "Transverse panel A–D ({n}/{max})",
+    "panelEmpty": "Zoom a transverse slice, type its level and add it.",
+    "panelLevel": "Level (e.g. L2)",
+    "addSlice": "Add current slice",
+    "remove": "Remove",
+    "previewLoading": "Preparing preview…",
+    "previewFailed": "Preview could not be created.",
+    "added": "Figure added to the report",
+    "addedBody": "The level map is in 'Report figures'; it goes into the PDF on approval.",
+    "saveFailed": "Figure could not be saved"
   }
 }

@@ -3,6 +3,7 @@ import { canonicalizeCaseId } from '../lib/caseId'
 import { splitRecommendations } from '../lib/recommendations'
 import type { AIAssessment, DifferentialLikelihood, ReportSections } from '../types'
 import type { BackendCaseRecord, BackendDraftReport, BackendFindings, ValidationItem, VerdictLabel } from '../types'
+import type { ReportFigureSpec } from '../types/report'
 import { fetchWithAuth, request, throwIfNotOk } from './client'
 
 export type PublicReportView = {
@@ -59,6 +60,22 @@ export async function saveReportComparison(caseId: string, text: string): Promis
     method: 'PUT',
     body: JSON.stringify({ editor_id: currentActorId(), comparison: text }),
   })
+}
+
+/** Level map / A–D panel figures on the draft (replaces the list; rendered at approval). */
+export async function saveReportFigureSpecs(caseId: string, specs: ReportFigureSpec[]): Promise<BackendDraftReport> {
+  return request(`/cases/${caseId}/report/figures`, { method: 'PUT', body: JSON.stringify({ specs }) })
+}
+
+/** PNG of one figure exactly as the report will show it. */
+export async function previewReportFigure(caseId: string, spec: ReportFigureSpec): Promise<Blob> {
+  const res = await fetchWithAuth(`/cases/${caseId}/report/figures/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(spec),
+  })
+  await throwIfNotOk(res, 'Figure preview failed')
+  return res.blob()
 }
 
 /** Bootstrap blank radiologist draft for failed / unsupported cases (no AI draft). */

@@ -496,6 +496,12 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
     ) -> DraftReport:
         return self.reports.save_draft_report(case_id, payload, principal=principal)
 
+    def save_figure_specs(self, case_id: str, specs, *, principal: AuthPrincipal | None = None) -> DraftReport:  # noqa: ANN001
+        return self.reports.save_figure_specs(case_id, specs, principal=principal)
+
+    def preview_figure(self, case_id: str, spec, *, principal: AuthPrincipal | None = None) -> bytes:  # noqa: ANN001
+        return self.reports.preview_figure(case_id, spec, principal=principal)
+
     def _assert_analyzable(self, case: CaseRecord) -> None:
         return self.analysis._assert_analyzable(case)
 

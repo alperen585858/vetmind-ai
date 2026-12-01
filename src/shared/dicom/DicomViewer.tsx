@@ -51,6 +51,9 @@ import { ViewerToolbar } from './viewer/ViewerToolbar'
 import { VhsStatusBar } from './viewer/VhsStatusBar'
 import { CordStatusBar, type CordCommit } from './viewer/CordStatusBar'
 import { computeCordLesion, CORD_POINT_COUNT } from '../lib/cordLesion'
+import { LevelStatusBar } from './viewer/LevelStatusBar'
+import { levelItems as buildLevelItems, levelMarks, type LevelDirection } from '../lib/levelMap'
+import type { FigureCrop, FigureItem } from '../types/report'
 import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
@@ -77,6 +80,8 @@ export function DicomViewer({
   onVhsCommit,
   cordEnabled = false,
   onCordCommit,
+  onLevelMapAdd,
+  cropGetterRef,
   syncView = null,
   onViewChange,
   onMeasureMm,
@@ -114,6 +119,10 @@ export function DicomViewer({
   cordEnabled?: boolean
   /** "Add to report" for a finished cord measurement, with where it was measured. */
   onCordCommit?: (result: CordCommit & { series?: string; slice?: number }) => void
+  /** Level map tool (spine MR, same switch as cordEnabled): the slice with named levels → report figure. */
+  onLevelMapAdd?: (item: FigureItem) => void
+  /** Filled with a function returning the active slice + visible region (for report panels). */
+  cropGetterRef?: { current: (() => FigureItem | null) | null }
   /** Issue #108 comparison: view to follow (slice by relative position, zoom/pan, W/L). */
   syncView?: ViewSyncState | null
   /** Issue #108 comparison: reports user-driven view changes (not ones applied from syncView). */
@@ -172,6 +181,11 @@ export function DicomViewer({
   const [vhsGuideOpen, setVhsGuideOpen] = useState(false)
   const [cordPts, setCordPts] = useState<VhsPoint[]>([])
   const [cordLevels, setCordLevels] = useState<[string, string]>(['', ''])
+  const [levelPts, setLevelPts] = useState<VhsPoint[]>([])
+  const [levelStart, setLevelStart] = useState('L7–S1')
+  const [levelDir, setLevelDir] = useState<LevelDirection>('cranial')
+  const [levelLesion, setLevelLesion] = useState<Set<string>>(() => new Set())
+  const stageRef = useRef<HTMLDivElement>(null)
   /** Pick the VHS tool; first explain it unless the user snoozed the guide. */
   const selectVhsTool = () => {
     setTool('vhs')
@@ -445,6 +459,12 @@ export function DicomViewer({
       setVhsPts((prev) => (prev.length >= VHS_POINT_COUNT ? [pt] : [...prev, pt]))
       return
     }
+    if (tool === 'levels') {
+      const pt = canvasLocalPoint(e)
+      if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
+      setLevelPts((prev) => (prev.length >= 30 ? prev : [...prev, pt]))
+      return
+    }
     if (tool === 'cord') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
@@ -622,6 +642,8 @@ export function DicomViewer({
     setRoiLabel(null)
     setVhsPts([])
     setCordPts([])
+    setLevelPts([])
+    setLevelLesion(new Set())
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -656,6 +678,7 @@ export function DicomViewer({
     else if ((e.key === 'b' || e.key === 'B') && annotateEnabled) setTool('annotate')
     else if ((e.key === 'h' || e.key === 'H') && vhsEnabled) selectVhsTool()
     else if ((e.key === 'l' || e.key === 'L') && cordEnabled) setTool('cord')
+    else if ((e.key === 'k' || e.key === 'K') && cordEnabled) setTool('levels')
     else if (e.key === 'f' || e.key === 'F') {
       e.preventDefault()
       void toggleFullscreen()
@@ -715,6 +738,34 @@ export function DicomViewer({
   const statusBits = [measureLabel, angleLabel, roiLabel].filter(Boolean).join(' · ')
   const vhsResult = vhsEnabled ? computeVhs(vhsPts, vhsSpecies, frame?.pixelSpacingMm) : null
   const cordResult = cordEnabled ? computeCordLesion(cordPts, frame?.pixelSpacingMm) : null
+  const levelList = cordEnabled ? buildLevelItems(levelPts, levelStart, levelDir) : []
+
+  /** Part of the slice currently on screen, in native pixels (null = whole slice or unknown). */
+  const visibleCrop = (): FigureCrop | null => {
+    const canvas = canvasRef.current
+    const stage = stageRef.current
+    if (!canvas || !stage || !frame?.cols || !frame.rows || rotation || flipH || flipV) return null
+    const c = canvas.getBoundingClientRect()
+    const v = stage.getBoundingClientRect()
+    const left = Math.max(c.left, v.left)
+    const right = Math.min(c.right, v.right)
+    const top = Math.max(c.top, v.top)
+    const bottom = Math.min(c.bottom, v.bottom)
+    if (right <= left || bottom <= top || c.width < 1 || c.height < 1) return null
+    const crop = {
+      x_min: Math.max(0, Math.floor(((left - c.left) / c.width) * frame.cols)),
+      y_min: Math.max(0, Math.floor(((top - c.top) / c.height) * frame.rows)),
+      x_max: Math.min(frame.cols, Math.ceil(((right - c.left) / c.width) * frame.cols)),
+      y_max: Math.min(frame.rows, Math.ceil(((bottom - c.top) / c.height) * frame.rows)),
+    }
+    const whole = crop.x_min <= 1 && crop.y_min <= 1 && crop.x_max >= frame.cols - 1 && crop.y_max >= frame.rows - 1
+    return whole ? null : crop
+  }
+  const currentItem = (): FigureItem | null =>
+    frame?.sopInstanceUid
+      ? { sop_instance_uid: frame.sopInstanceUid, frame_index: null, crop: visibleCrop() }
+      : null
+  if (cropGetterRef) cropGetterRef.current = currentItem
 
   return (
     <>
@@ -774,6 +825,39 @@ export function DicomViewer({
         />
       )}
 
+      {cordEnabled && (tool === 'levels' || levelPts.length > 0) && (
+        <LevelStatusBar
+          items={levelList}
+          pointCount={levelPts.length}
+          start={levelStart}
+          direction={levelDir}
+          lesion={levelLesion}
+          onStart={setLevelStart}
+          onDirection={setLevelDir}
+          onToggle={(label) =>
+            setLevelLesion((prev) => {
+              const next = new Set(prev)
+              if (next.has(label)) next.delete(label)
+              else next.add(label)
+              return next
+            })
+          }
+          onUndo={() => setLevelPts((p) => p.slice(0, -1))}
+          onClear={() => {
+            setLevelPts([])
+            setLevelLesion(new Set())
+          }}
+          onCommit={
+            onLevelMapAdd
+              ? () => {
+                  const item = currentItem()
+                  if (item) onLevelMapAdd({ ...item, marks: levelMarks(levelList, levelLesion) })
+                }
+              : undefined
+          }
+        />
+      )}
+
       {cordEnabled && (tool === 'cord' || cordPts.length > 0) && (
         <CordStatusBar
           result={cordResult}
@@ -792,6 +876,7 @@ export function DicomViewer({
       )}
 
       <div
+        ref={stageRef}
         className={`relative flex min-h-[min(62vh,640px)] flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
@@ -815,6 +900,8 @@ export function DicomViewer({
               roi={roiPts}
               vhsPoints={vhsPts}
               cordPoints={cordPts}
+              levelItems={levelList}
+              levelLesion={levelLesion}
               draft={draftAnnotate}
             />
           )}

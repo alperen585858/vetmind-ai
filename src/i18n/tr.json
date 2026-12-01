@@ -3023,5 +3023,34 @@
     "reportLine": "- Omurilik ölçümü: {levels} yaklaşık {length} {unit} uzunluğunda intramedüller sinyal değişikliği; L2 omur cismi uzunluğunun {ratio} katı{where}.",
     "reportRisk": "- Güvenlik uyarısı: Lezyon/L2 oranı {ratio} (≥{limit}); literatürde bu uzunluk ilerleyici miyelomalazi riskiyle ilişkilendirilmiştir. Yakın nörolojik takip önerilir.",
     "addedBody": "Ölçüm Bulgular bölümünün sonuna eklendi; kaydetmeden önce düzenleyebilirsiniz."
+  },
+  "levels": {
+    "toolTitle": "Seviye haritası (diskleri sırayla işaretle)",
+    "toolShort": "Seviye",
+    "hintFirst": "Başlangıç diskine tıklayın (çoğunlukla L7–S1), sonra komşu diskleri sırayla işaretleyin.",
+    "hintMore": "Sıradaki diske tıklayın. Lezyonlu seviyeyi kırmızı yapmak için etikete tıklayın.",
+    "start": "Başlangıç",
+    "direction": "Yön",
+    "cranial": "kraniale doğru ↑",
+    "caudal": "kaudale doğru ↓",
+    "toggleHint": "Tıklayın: lezyon / bası düzeyi (kırmızı)",
+    "addFigure": "Rapor görseline ekle"
+  },
+  "figures": {
+    "title": "Rapor görselleri",
+    "hint": "PDF'te radyolog raporundaki gibi görünür; onayla birlikte görüntülerden yeniden çizilir.",
+    "levelMap": "Seviye haritası ({n}/{max} kesit)",
+    "levelMapEmpty": "Sagittal seride 'Seviye' aracıyla (K) diskleri işaretleyip 'Rapor görseline ekle'ye basın.",
+    "levelCount": "{n} seviye",
+    "panel": "Transvers panel A–D ({n}/{max})",
+    "panelEmpty": "Transvers seride kesiti yakınlaştırın, düzeyini yazıp ekleyin.",
+    "panelLevel": "Düzey (örn. L2)",
+    "addSlice": "Şu anki kesiti ekle",
+    "remove": "Kaldır",
+    "previewLoading": "Önizleme hazırlanıyor…",
+    "previewFailed": "Önizleme oluşturulamadı.",
+    "added": "Görsel rapora eklendi",
+    "addedBody": "Seviye haritası 'Rapor görselleri' kartında; onayda PDF'e girer.",
+    "saveFailed": "Görsel kaydedilemedi"
   }
 }

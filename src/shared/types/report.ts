@@ -13,6 +13,22 @@ export interface Correction {
   category: CorrectionCategory
 }
 
+export type FigureMark = { x: number; y: number; label: string; lesion: boolean }
+export type FigureCrop = { x_min: number; y_min: number; x_max: number; y_max: number }
+export type FigureItem = {
+  sop_instance_uid: string
+  frame_index?: number | null
+  label?: string
+  crop?: FigureCrop | null
+  marks?: FigureMark[]
+}
+export type ReportFigureSpec = {
+  figure_id: string
+  kind: 'level_map' | 'panel'
+  caption?: string
+  items: FigureItem[]
+}
+
 export interface BackendDraftReport {
   report_id: string
   case_id: string
@@ -45,6 +61,8 @@ export interface BackendDraftReport {
   citation_map?: Record<string, string>
   /** Issue #108: change since the prior study (null = case has no patient record). */
   comparison?: import('./patient').BackendReportComparison | null
+  /** Radiologist-composed level map / A–D panel figures (rendered into the PDF at approval). */
+  figure_specs?: ReportFigureSpec[]
   differentials?: BackendDifferential[]
   /** Claim-by-claim judge pass over cited sentences (null when the verifier did not run). */
   verification?: BackendReportVerification | null

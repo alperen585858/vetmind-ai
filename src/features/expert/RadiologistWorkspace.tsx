@@ -21,6 +21,9 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
+import { LEVEL_MAP_ID, ReportFiguresCard, withSpecItems } from './workspace/ReportFiguresCard'
+import { saveReportFigureSpecs } from '../../shared/api/reports'
+import type { FigureItem } from '../../shared/types/report'
 import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
 import { canonicalizeCaseId, isBackendCaseId } from '../../shared/lib/caseId'
 import { AIFindingsPanel, type EvidenceFocus } from './AIFindingsPanel'
@@ -79,6 +82,7 @@ export default function RadiologistWorkspace() {
   const [focusRequestId, setFocusRequestId] = useState(0)
   const [overlaysVisible, setOverlaysVisible] = useState(true)
   const [activeViewerFrame, setActiveViewerFrame] = useState<DicomFramePreview | null>(null)
+  const cropGetterRef = useRef<(() => FigureItem | null) | null>(null)
   const resendAbortRef = useRef<AbortController | null>(null)
   const annotateLabelOptions = useAnnotateLabelOptions(c, locale)
 
@@ -329,6 +333,24 @@ export default function RadiologistWorkspace() {
     pushToast({ tone: 'success', title: t('vhs.added'), body: t('cord.addedBody') })
   }
 
+  const spineMr = caseRow.modality === 'MR' && (caseRow.anatomicalRegion === 'THORACOLUMBAR' || caseRow.anatomicalRegion === 'CERVICAL')
+  const figureSpecs = caseRow.backendDraft?.figure_specs ?? []
+
+  /** Level map slice from the viewer → level-map figure (at most two slices side by side). */
+  async function addLevelMapSlice(item: FigureItem) {
+    const backendId = caseRow.backendCaseId
+    if (!backendId) return
+    const current = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items ?? []
+    const items = [...current, item].slice(-2)
+    try {
+      const draft = await saveReportFigureSpecs(backendId, withSpecItems(figureSpecs, LEVEL_MAP_ID, 'level_map', items))
+      updateCase(caseRow.id, { backendDraft: draft })
+      pushToast({ tone: 'success', title: t('figures.added'), body: t('figures.addedBody') })
+    } catch (e) {
+      pushToast({ tone: 'error', title: t('figures.saveFailed'), body: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
   const { decide, resendFullPipelineToAI, regenerateWithAI, onAnnotateCommit } = createReviewActions({
     caseRow,
     caseKey,
@@ -442,8 +464,22 @@ export default function RadiologistWorkspace() {
             vhsEnabled={c.modality === 'XR'}
             vhsSpecies={vhsSpeciesFrom(c.patient.species)}
             onVhsCommit={immutable ? undefined : appendVhsToReport}
-            cordEnabled={c.modality === 'MR' && (c.anatomicalRegion === 'THORACOLUMBAR' || c.anatomicalRegion === 'CERVICAL')}
+            cordEnabled={spineMr}
             onCordCommit={immutable ? undefined : appendCordToReport}
+            onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
+            cropGetterRef={cropGetterRef}
+            footer={
+              spineMr && c.backendCaseId && (caseRow.backendDraft || figureSpecs.length) ? (
+                <ReportFiguresCard
+                  caseId={c.backendCaseId}
+                  specs={figureSpecs}
+                  immutable={immutable}
+                  getCurrentItem={() => cropGetterRef.current?.() ?? null}
+                  onSaved={(draft) => updateCase(caseRow.id, { backendDraft: draft })}
+                  onError={(msg) => pushToast({ tone: 'error', title: t('figures.saveFailed'), body: msg })}
+                />
+              ) : null
+            }
             annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
             annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={evidenceFocus?.evidenceId ?? null}

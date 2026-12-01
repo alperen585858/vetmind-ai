@@ -10,7 +10,7 @@ from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.case import CaseActivityEvent, CaseRecord, ReportDraftUpdate, ReviewFeedback
 from app.schemas.enums import CaseLifecycleStatus, ReportStatus
-from app.schemas.report import DraftReport, ReportVersionSnapshot, ReportVersionSummary
+from app.schemas.report import DraftReport, ReportFigureSpec, ReportVersionSnapshot, ReportVersionSummary
 from app.services.case_service import CaseService
 from app.services.pdf_report import build_approved_report_pdf
 
@@ -66,6 +66,35 @@ def save_draft_report(
 ) -> DraftReport:
     """Save draft sections without approve/reject. Approved reports remain immutable."""
     return service.save_draft_report(case_id, payload, principal=principal)
+
+
+class FigureSpecsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    specs: list[ReportFigureSpec] = Field(default_factory=list, max_length=6)
+
+
+@router.put("/cases/{case_id}/report/figures", response_model=DraftReport)
+def save_report_figures(
+    case_id: str,
+    body: FigureSpecsBody,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> DraftReport:
+    """Radiologist-composed figures (level map, A–D panel); rendered into the PDF at approval."""
+    return service.save_figure_specs(case_id, body.specs, principal=principal)
+
+
+@router.post("/cases/{case_id}/report/figures/preview")
+def preview_report_figure(
+    case_id: str,
+    spec: ReportFigureSpec,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> Response:
+    """PNG preview of one figure exactly as it will appear in the report."""
+    png = service.preview_figure(case_id, spec, principal=principal)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.get(
