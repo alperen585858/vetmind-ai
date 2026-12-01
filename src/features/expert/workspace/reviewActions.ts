@@ -325,13 +325,20 @@ export function createReviewActions(ctx: ReviewActionContext) {
       }
       return
     }
-    const findingId =
-      findings.find((f) =>
-        f.evidence_references?.some((e) => e.evidence_id === evidenceFocus?.evidenceId),
-      )?.finding_id || findings[0]?.finding_id
-    if (!findingId) throw new Error('No finding to attach bbox')
+    const label = payload.label
+    const target =
+      label && 'code' in label
+        ? { new_finding_code: label.code, new_finding_text: label.text }
+        : {
+            finding_id:
+              (label && 'findingId' in label ? label.findingId : undefined) ||
+              findings.find((f) => f.evidence_references?.some((e) => e.evidence_id === evidenceFocus?.evidenceId))
+                ?.finding_id ||
+              findings[0]?.finding_id,
+          }
+    if (!('new_finding_code' in target) && !target.finding_id) throw new Error('No finding to attach bbox')
     const sf = await addManualCaseEvidence(caseRow.backendCaseId, {
-      finding_id: findingId,
+      ...target,
       bbox: nativeBbox,
       sop_instance_uid: payload.sopInstanceUid || activeViewerFrame?.sopInstanceUid || undefined,
       frame_index: payload.frameIndex ?? evidenceFocus?.frameIndex ?? 0,

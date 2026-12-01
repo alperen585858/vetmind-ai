@@ -7,11 +7,14 @@ from typing import Literal
 from uuid import uuid4
 
 from app.imaging.geometry import map_bbox_inverse, steps_from_dicts, verify_bbox_roundtrip
+from app.ml.label_catalog import label_for
 from app.schemas.case import CaseRecord
+from app.schemas.enums import FindingStatus
 from app.schemas.findings import (
     EVIDENCE_DISCLAIMER,
     BoundingBoxEvidence,
     EvidenceReference,
+    Finding,
     StructuredFindings,
 )
 
@@ -201,26 +204,33 @@ def review_evidence(
 def add_manual_evidence(
     case: CaseRecord,
     *,
-    finding_id: str,
+    finding_id: str | None,
     reviewer_id: str,
     bbox: BoundingBoxEvidence,
     sop_instance_uid: str | None = None,
     frame_index: int | None = None,
     description: str = "Radiologist manual mark",
     include_in_report: bool = True,
+    new_finding_code: str | None = None,
+    new_finding_text: str | None = None,
 ) -> StructuredFindings:
+    """Attach a radiologist box to a finding; with ``new_finding_code`` the finding is created first."""
     if case.structured_findings is None:
         raise EvidenceReviewError("Case has no structured findings.")
     sf = case.structured_findings.model_copy(deep=True)
+    native_bbox = validate_persistable_bbox(bbox)
     target = None
-    for finding in sf.findings:
-        if finding.finding_id == finding_id:
-            target = finding
-            break
+    if new_finding_code:
+        target = _new_radiologist_finding(case, new_finding_code, new_finding_text)
+        sf.findings.append(target)
+    else:
+        for finding in sf.findings:
+            if finding.finding_id == finding_id:
+                target = finding
+                break
     if target is None:
         raise EvidenceReviewError(f"Finding {finding_id!r} not found.")
-    native_bbox = validate_persistable_bbox(bbox)
-    eid = f"{finding_id}-vet-{uuid4().hex[:8]}"
+    eid = f"{target.finding_id}-vet-{uuid4().hex[:8]}"
     target.evidence_references.append(
         EvidenceReference(
             evidence_id=eid,
@@ -240,3 +250,59 @@ def add_manual_evidence(
     )
     case.structured_findings = sf
     return sf
+
+
+RADIOLOGIST_SOURCE = "radiologist"
+
+
+def _new_radiologist_finding(case: CaseRecord, code: str, text: str | None) -> Finding:
+    """A finding the radiologist saw on the image (AI may have missed it)."""
+    entry = label_for(code)
+    if entry is None:
+        raise EvidenceReviewError(f"Unknown finding type {code!r}.")
+    note = (text or "").strip()
+    if entry.code == "OTHER" and not note:
+        raise EvidenceReviewError("Describe the finding when the type is 'Other'.")
+    return Finding(
+        finding_id=f"vet-{uuid4().hex[:10]}",
+        finding_code=entry.code,
+        description=note or entry.tr,
+        anatomical_location=case.anatomical_region.value,
+        anatomical_location_reported=False,
+        finding_status=FindingStatus.SUSPECTED,
+        source_model=RADIOLOGIST_SOURCE,
+        requires_review=False,
+        synthetic=False,
+    )
+
+
+def verify_radiologist_marks(case: CaseRecord, reviewer_id: str) -> int:
+    """On approval, the radiologist's own accepted marks become verified training labels.
+
+    AI-proposed marks keep their status: accepting one for the report is not the same as
+    verifying it for training (see ExpertVerificationStatus).
+    """
+    if case.structured_findings is None:
+        return 0
+    sf = case.structured_findings.model_copy(deep=True)
+    changed = 0
+    for finding in sf.findings:
+        for i, ev in enumerate(finding.evidence_references):
+            if (
+                ev.origin == "vet_manual"
+                and ev.review_status == "accepted"
+                and ev.bbox is not None
+                and ev.expert_verification_status == "unverified"
+            ):
+                finding.evidence_references[i] = ev.model_copy(
+                    update={
+                        "expert_verification_status": "verified",
+                        "expert_verified_by": reviewer_id,
+                        "expert_verified_at": _now(),
+                    }
+                )
+                changed += 1
+    if changed:
+        case.structured_findings = sf
+    return changed
+

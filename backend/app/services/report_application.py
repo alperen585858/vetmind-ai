@@ -34,6 +34,7 @@ from app.schemas.report import (
     ReportVersionSummary,
 )
 from app.services.activity import append_activity
+from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
 from app.services.report_email import deliver_vet_report_email
 from app.services.report_versioning import (
@@ -628,6 +629,8 @@ class ReportApplication(HostBound):
             reviewer_id=feedback.reviewer_id,
             notes=feedback.comment,
         )
+        # The radiologist's own marks become verified training labels with the approval.
+        verify_radiologist_marks(case, feedback.reviewer_id)
         case.status = CaseLifecycleStatus.APPROVED
         # Keep assignee in sync so post-approve vet→expert questions notify the reviewer.
         if not case.assigned_reviewer_id and feedback.reviewer_id:
