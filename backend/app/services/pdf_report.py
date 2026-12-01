@@ -17,6 +17,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (
     Image,
     KeepTogether,
@@ -44,6 +45,8 @@ _FONT_NAME = "Helvetica"
 _MAX_REPORT_IMAGES = 4
 _IMAGE_MAX_EDGE_PX = 512
 _CITATION_ALIAS_RE = re.compile(r"\b([FS]\d+)\b")
+# "[F1]", "[F1, S2]" markers: traceability for the on-screen report, noise in the printed letter.
+_CITATION_MARK_RE = re.compile(r"\s*\[\s*[FS]\d+(?:\s*[,;]\s*[FS]\d+)*\s*\]")
 
 _T = TypeVar("_T")
 
@@ -185,6 +188,60 @@ _DISCLAIMER_TR = (
     "Bu rapor AI destekli taslak içerir; nihai klinik sorumluluk onaylayan uzmana aittir."
 )
 _PARTNER_TR = "VRM Görüntüleme ve Veteriner Sağlık Hizmetleri Tic. A.Ş. işbirliğiyle"
+# Closing line of every expert report, after the impression.
+CLOSING_TR = (
+    "Değerlendirme mevcut teknik olanaklar ve tıbbi bilgiler doğrultusunda yapılmıştır. "
+    "İncelemenin hastanın klinik, muayene, laboratuvar ve varsa patoloji bulguları ile "
+    "değerlendirilmesi önerilir."
+)
+_REPORT_TYPE_NOTE_TR = (
+    "Kesin rapor metni değiştirilmez; onay sonrası gereken düzeltme veya yeni klinik bilgi "
+    "ek rapor (yeni sürüm) olarak verilir ve önceki sürümler saklanır."
+)
+
+
+def report_type_label(version: int) -> str:
+    """First approved version is the final report; every later one is an addendum."""
+    return "Kesin Rapor" if int(version) <= 1 else f"Ek Rapor (sürüm {int(version)})"
+
+
+def _numbered_canvas(header: str, footer: str, font: str) -> type:
+    """Canvas that draws a running header (from page 2) and "Sayfa X / Y" on every page."""
+
+    class _NumberedCanvas(rl_canvas.Canvas):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self._pages: list[dict] = []
+
+        def showPage(self) -> None:  # noqa: N802 — reportlab API
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self) -> None:
+            total = len(self._pages)
+            for state in self._pages:
+                self.__dict__.update(state)
+                self._decorate(total)
+                super().showPage()
+            super().save()
+
+        def _decorate(self, total: int) -> None:
+            width, _height = self._pagesize
+            grey = colors.HexColor("#94a3b8")
+            self.saveState()
+            self.setFont(font, 7.5)
+            self.setFillColor(grey)
+            self.setStrokeColor(colors.HexColor("#e2e8f0"))
+            if self._pageNumber > 1 and header:
+                self.drawString(16 * mm, A4[1] - 9 * mm, header)
+                self.line(16 * mm, A4[1] - 10.5 * mm, width - 16 * mm, A4[1] - 10.5 * mm)
+            self.line(16 * mm, 10.5 * mm, width - 16 * mm, 10.5 * mm)
+            if footer:
+                self.drawString(16 * mm, 7 * mm, footer)
+            self.drawRightString(width - 16 * mm, 7 * mm, f"Sayfa {self._pageNumber} / {total}")
+            self.restoreState()
+
+    return _NumberedCanvas
 
 
 def _species_label(case: CaseRecord) -> str:
@@ -296,6 +353,15 @@ def _anamnesis_text(case: CaseRecord) -> str:
     return text
 
 
+def _lower_first(text: str) -> str:
+    """Lower-case the first letter for mid-sentence use; keep acronyms ("MR", "IVDD") as written."""
+    head = text.split(" ", 1)[0]
+    if len(head) > 1 and head[1:2].isupper():
+        return text
+    first = {"I": "ı", "İ": "i"}.get(text[:1], text[:1].lower())
+    return first + text[1:]
+
+
 def intro_paragraphs(case: CaseRecord) -> list[str]:
     """Letter-style opening of an expert report, built only from recorded case data.
 
@@ -306,9 +372,15 @@ def intro_paragraphs(case: CaseRecord) -> list[str]:
     study = _study_name(case) or "GÖRÜNTÜLEME"
     anamnesis = _anamnesis_text(case)
     lead = f"Merkezimize {date} tarihinde gelen" if date else "Merkezimize gelen"
-    if anamnesis:
-        lead += f", {anamnesis.rstrip('.')} anamnezli"
+    # A one-phrase history reads inline ("…, arka bacaklarda güçsüzlük anamnezli KÖPEK …"); a
+    # multi-sentence one would break that sentence, so it follows it on its own.
+    body = anamnesis.rstrip(".")
+    inline = bool(body) and not re.search(r"[.!?]\s", body)
+    if inline:
+        lead += f", {_lower_first(body)} anamnezli"
     first = f"{lead} {_patient_descriptor(case)} HASTANIZA {study} ÇEKİMİ YAPILMIŞTIR."
+    if anamnesis and not inline:
+        first += f" Bildirilen anamnez: {anamnesis}"
     st = case.clinical_history_structured
     neuro = neuro_exam_text(st.neuro_exam) if st is not None else ""
     second = (
@@ -323,7 +395,7 @@ def _section_flowables(text: str, body: ParagraphStyle, bullet: ParagraphStyle) 
     """Report text → paragraphs: ``Başlık:`` lines bold, ``- madde`` lines as bullets."""
     out: list = []
     for raw in (text or "").splitlines():
-        line = raw.strip()
+        line = _CITATION_MARK_RE.sub("", raw).strip()
         if not line:
             continue
         m = _BULLET_RE.match(line)
@@ -513,7 +585,7 @@ def build_approved_report_pdf(
         leftMargin=16 * mm,
         rightMargin=16 * mm,
         topMargin=14 * mm,
-        bottomMargin=14 * mm,
+        bottomMargin=16 * mm,
         title=f"Radyoloji Raporu — {case.patient_name}",
     )
     styles = getSampleStyleSheet()
@@ -608,7 +680,7 @@ def build_approved_report_pdf(
     story: list = [
         Paragraph("Veteriner Radyoloji Değerlendirme Raporu", title),
         Paragraph(_esc(f"Rapor No: {report_no}"), sub),
-        Paragraph(_esc(f"Vaka No: {case_no} · v{version}"), sub),
+        Paragraph(_esc(f"Vaka No: {case_no} · {report_type_label(version)}"), sub),
         Spacer(1, 6),
     ]
 
@@ -627,6 +699,7 @@ def build_approved_report_pdf(
     info = [
         [Paragraph(_esc(label), meta_label), Paragraph(_esc(value), meta_value)]
         for label, value in info_rows
+        if label == "Ad" or value.strip() not in ("", "—")  # no rows of bare dashes
     ]
     table = Table(info, colWidths=[38 * mm, 132 * mm])
     table.setStyle(
@@ -699,6 +772,8 @@ def build_approved_report_pdf(
             figures_placed = True
     if not rendered_any:
         story.append(Paragraph(_esc("Rapor gövdesi boş."), body))
+    else:
+        story.append(Paragraph(_esc(CLOSING_TR), ParagraphStyle("Close", parent=para, spaceBefore=6)))
     if composed and not figures_placed:  # no findings text: still show them, before the rest
         for no, fig in enumerate(composed, 1):
             story.extend(figure_block(fig, no))
@@ -751,9 +826,12 @@ def build_approved_report_pdf(
     )
     story.append(Spacer(1, 6))
     story.append(Paragraph(_esc(_DISCLAIMER_TR), footer))
-    story.append(Paragraph(_esc(_PARTNER_TR), footer))
+    story.append(Paragraph(_esc(f"{report_type_label(version)}: {_REPORT_TYPE_NOTE_TR}"), footer))
 
-    doc.build(story)
+    header = " · ".join(
+        bit for bit in (case.patient_name or "", _study_name(case) or "", f"Rapor No: {report_no}") if bit
+    )
+    doc.build(story, canvasmaker=_numbered_canvas(header, _PARTNER_TR, font))
     return buf.getvalue()
 
 

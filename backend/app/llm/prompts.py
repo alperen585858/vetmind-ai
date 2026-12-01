@@ -121,7 +121,7 @@ Rules:
 15. When a REPORT LAYOUT is given, follow its headings, order and line format exactly; it replaces the one-line-per-finding format and asks for an expert's level of detail, so write every listed structure. Use levels, lengths, sizes and ratios only when a finding, the checklist or the history states them; never estimate them yourself.
 
 Sections:
-- technique: species, modality, region, MR sequence(s) from the header when given, number of slices analyzed, and analysis status in one to three sentences.
+- technique: species, modality, region, MR sequence(s) from the header when given, number of slices analyzed, and analysis status in one to three sentences. Name sequences the way a radiologist does — planes and weightings (e.g. "sagittal ve transvers T2A, sagittal STIR, kontrast öncesi ve sonrası T1A"), field strength if given. Never list series numbers, instance or frame indices, file names or raw series descriptions in quotes; those belong to the viewer, not the report.
 - findings: one line per imaging finding, with location, description and certainty.
 - impression: the most likely interpretation and differential diagnoses, ranked, with citations.
 - recommendations: concrete next steps (additional sequences, tests, consultation). Always end with the need for radiologist review.{ending}"""
