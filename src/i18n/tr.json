@@ -1260,6 +1260,12 @@
     "colDue": "Süre",
     "filterVet": "Veteriner"
   },
+  "quota": {
+    "blockedTitle": "Görüntü analizi şu an yapılamıyor",
+    "blockedBody": "Modelin günlük hakkı doldu, yaklaşık {until} yenilenir. Sonra analiz edin; incelenmiş kesitler tekrar harcanmaz.",
+    "fallbackTitle": "Görüntü analizi yedek modelle yapılacak",
+    "fallbackBody": "Ana modelin günlük hakkı doldu ({until} yenilenir); kesitler {model} ile incelenecek, rapor uyarılarında belirtilir."
+  },
   "sections": {
     "klinikOzet": "Teknik",
     "bulgular": "Bulgular",
@@ -3064,6 +3070,9 @@
     "panelN": "Panel {k} ({n}/{max} kesit)",
     "panelTitle": "Panel başlığı (örn. T2A transvers görüntüler)",
     "panelNote": "Bu kesitte ne görülüyor (örn. olağan omurilik ve BOS halkası)",
+    "fieldOfView": "Görüntü alanı",
+    "fieldCranial": "Kranial sınır",
+    "fieldCaudal": "Kaudal sınır",
     "arrowHint": "Ok eklemek için görüntüleyicide 'Ok' aracını (Y) seçip kesite tıklayın, sonra kesiti ekleyin."
   },
   "arrows": {

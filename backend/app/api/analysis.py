@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, Header, status
 
-from app.api.deps import get_case_service
+from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ
+from app.container import AppContainer
+from app.llm import quota_status
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.services.case_service import CaseService
 
@@ -62,3 +64,17 @@ def cancel_job(
     principal: AuthPrincipal = Depends(require_capability(CAP_ANALYZE)),
 ) -> AnalysisJob:
     return service.request_cancel_job(job_id, principal=principal)
+
+
+@router.get(
+    "/analysis/quota",
+    summary="Image-analysis model quota: ok, running on the fallback model, or spent until a time",
+)
+def analysis_quota(
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> dict:
+    s = container.settings
+    if not s.vlm_enabled:
+        return quota_status.vision_status(None)
+    return quota_status.vision_status(s.vlm_chat_model_id or s.llm_model_id, s.vlm_fallback_model_ids)

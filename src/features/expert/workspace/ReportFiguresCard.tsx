@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ImagePlus, ListOrdered, Plus, Trash2 } from 'lucide-react'
 import { previewReportFigure, saveReportFigureSpecs } from '../../../shared/api/reports'
+import { SPINE_LEVELS } from '../../../shared/lib/cordLesion'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { BackendDraftReport, FigureItem, ReportFigureSpec } from '../../../shared/types/report'
 
@@ -24,6 +25,17 @@ export function withSpecItems(
   if (existing) return specs.map((s) => (s.figure_id === id ? spec : s))
   // Level map first, like the expert report; panels in the order they were started.
   return kind === 'level_map' ? [spec, ...specs] : [...specs, spec]
+}
+
+/** Imaged-field limits on the level map ("Görüntü alanının sınırları …" in the PDF). */
+export function withFieldOfView(
+  specs: ReportFigureSpec[],
+  cranial: string,
+  caudal: string,
+): ReportFigureSpec[] {
+  return specs.map((s) =>
+    s.figure_id === LEVEL_MAP_ID ? { ...s, field_cranial: cranial, field_caudal: caudal } : s,
+  )
 }
 
 export function withSpecTitle(specs: ReportFigureSpec[], id: string, title: string): ReportFigureSpec[] {
@@ -105,7 +117,16 @@ export function ReportFiguresCard({
         immutable={lock}
         itemLabel={(it, i) => `${i + 1}. ${t('figures.levelCount', { n: it.marks?.length ?? 0 })}${arrowCount(it)}`}
         onRemove={(i) => levelMap && removeItem(levelMap, i)}
-      />
+      >
+        {levelMap && !immutable ? (
+          <FieldOfView
+            cranial={levelMap.field_cranial ?? ''}
+            caudal={levelMap.field_caudal ?? ''}
+            disabled={lock}
+            onChange={(cranial, caudal) => void save(withFieldOfView(specs, cranial, caudal))}
+          />
+        ) : null}
+      </FigureBlock>
 
       {panels.map((spec, n) => (
         <PanelBlock
@@ -144,6 +165,44 @@ export function ReportFiguresCard({
         </button>
       ) : null}
     </section>
+  )
+}
+
+function FieldOfView({
+  cranial,
+  caudal,
+  disabled,
+  onChange,
+}: {
+  cranial: string
+  caudal: string
+  disabled: boolean
+  onChange: (cranial: string, caudal: string) => void
+}) {
+  const { t } = useLocale()
+  const select = (value: string, label: string, set: (v: string) => void) => (
+    <select
+      value={value}
+      disabled={disabled}
+      aria-label={label}
+      onChange={(e) => set(e.target.value)}
+      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400 disabled:opacity-50"
+    >
+      <option value="">—</option>
+      {SPINE_LEVELS.map((l) => (
+        <option key={l} value={l}>
+          {l}
+        </option>
+      ))}
+    </select>
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <span>{t('figures.fieldOfView')}</span>
+      {select(cranial, t('figures.fieldCranial'), (v) => onChange(v, caudal))}
+      <span aria-hidden>–</span>
+      {select(caudal, t('figures.fieldCaudal'), (v) => onChange(cranial, v))}
+    </div>
   )
 }
 

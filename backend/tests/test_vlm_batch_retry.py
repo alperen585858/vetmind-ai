@@ -206,3 +206,29 @@ def test_spent_quota_without_fallback_stops_sending(tmp_path: Path, monkeypatch:
     with pytest.raises(ImagingAdapterError, match="kota"):
         adapter.analyze(case)
     assert seen == ["gemini-test"]  # one request, no retries, no cooldown round
+
+
+def test_rerun_after_quota_only_requests_missing_batches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.models.vlm_vision import VlmQuotaExhaustedError
+
+    adapter, case = _adapter_and_case(tmp_path)
+    monkeypatch.setattr("app.models.vlm_vision.time.sleep", lambda s: None)
+    calls: list[int] = []
+    closed = {"on": True}
+
+    def fake_call(case, sent, **kw):  # noqa: ANN001, ANN003
+        calls.append(kw["batch_index"])
+        if closed["on"] and kw["batch_index"] == 1:
+            raise VlmQuotaExhaustedError("kota doldu.")
+        return dict(_REPLY)
+
+    monkeypatch.setattr(adapter, "_call_vlm", fake_call)
+    first = adapter.analyze(case)
+    assert first.analysis_coverage.batches_failed == 1
+    assert calls == [0, 1]
+
+    calls.clear()
+    closed["on"] = False  # quota reset the next day
+    second = adapter.analyze(case)
+    assert calls == [1]  # batch 0 comes from the cache, only the missing one is sent
+    assert second.analysis_coverage.batches_failed == 0

@@ -40,6 +40,7 @@ from app.imaging.systematic_checklist import (
     merge_systematic_review,
     parse_systematic_review,
 )
+from app.llm import quota_status
 from app.llm.chat_providers import GEMINI_DEFAULT_BASE_URL, OPENAI_DEFAULT_BASE_URL
 from app.llm.usage import record_call, tokens_from_body
 from app.models.interfaces import ImagingAdapterError, ImagingModel
@@ -106,6 +107,11 @@ def _quota_exhausted(response: httpx.Response) -> bool:
         return True
     m = _RETRY_DELAY.search(text)
     return bool(m) and float(m.group(1)) > _QUOTA_WAIT_LIMIT_S
+
+
+def _quota_wait_s(response: httpx.Response) -> float | None:
+    m = _RETRY_DELAY.search(response.text or "")
+    return float(m.group(1)) if m else None
 
 
 def _retry_after_s(response: httpx.Response) -> float | None:
@@ -679,6 +685,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     continue
                 if _quota_exhausted(response):
                     # Daily limit spent, or no quota at all on this plan: waiting cannot help.
+                    quota_status.mark_exhausted(model, retry_after_s=_quota_wait_s(response))
                     raise VlmQuotaExhaustedError(
                         f"'{model}' modelinin bu API anahtarındaki kotası doldu (günlük sınır veya "
                         "ücretsiz katmanda kapalı). Faturalandırmayı açın, VETMIND_VLM_FALLBACK_MODELS "
@@ -702,6 +709,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 body = response.json()
             except json.JSONDecodeError as exc:
                 raise ImagingAdapterError("VLM Vision returned non-JSON HTTP body.") from exc
+            quota_status.clear(model)  # the provider answered: any earlier quota block is over
         finally:
             # One ledger record per VLM request (tokens, time, ok) for the admin usage page.
             inp, out = tokens_from_body(body)

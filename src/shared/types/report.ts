@@ -35,6 +35,9 @@ export type ReportFigureSpec = {
   title?: string
   caption?: string
   items: FigureItem[]
+  /** Level map only: limits of the imaged field, printed in the PDF. */
+  field_cranial?: string
+  field_caudal?: string
 }
 
 export interface BackendDraftReport {
