@@ -49,6 +49,8 @@ import {
 import { SeriesStrip } from './viewer/SeriesStrip'
 import { ViewerToolbar } from './viewer/ViewerToolbar'
 import { VhsStatusBar } from './viewer/VhsStatusBar'
+import { CordStatusBar, type CordCommit } from './viewer/CordStatusBar'
+import { computeCordLesion, CORD_POINT_COUNT } from '../lib/cordLesion'
 import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
@@ -73,6 +75,8 @@ export function DicomViewer({
   vhsEnabled = false,
   vhsSpecies = 'other',
   onVhsCommit,
+  cordEnabled = false,
+  onCordCommit,
   syncView = null,
   onViewChange,
   onMeasureMm,
@@ -106,6 +110,10 @@ export function DicomViewer({
   vhsSpecies?: VhsSpecies
   /** "Add to report" for a finished VHS measurement; button hidden when absent. */
   onVhsCommit?: (result: VhsResult) => void
+  /** Cord lesion length / L2 ratio tool for sagittal spinal MR. */
+  cordEnabled?: boolean
+  /** "Add to report" for a finished cord measurement, with where it was measured. */
+  onCordCommit?: (result: CordCommit & { series?: string; slice?: number }) => void
   /** Issue #108 comparison: view to follow (slice by relative position, zoom/pan, W/L). */
   syncView?: ViewSyncState | null
   /** Issue #108 comparison: reports user-driven view changes (not ones applied from syncView). */
@@ -162,6 +170,8 @@ export function DicomViewer({
   const [roiLabel, setRoiLabel] = useState<string | null>(null)
   const [vhsPts, setVhsPts] = useState<VhsPoint[]>([])
   const [vhsGuideOpen, setVhsGuideOpen] = useState(false)
+  const [cordPts, setCordPts] = useState<VhsPoint[]>([])
+  const [cordLevels, setCordLevels] = useState<[string, string]>(['', ''])
   /** Pick the VHS tool; first explain it unless the user snoozed the guide. */
   const selectVhsTool = () => {
     setTool('vhs')
@@ -435,6 +445,12 @@ export function DicomViewer({
       setVhsPts((prev) => (prev.length >= VHS_POINT_COUNT ? [pt] : [...prev, pt]))
       return
     }
+    if (tool === 'cord') {
+      const pt = canvasLocalPoint(e)
+      if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
+      setCordPts((prev) => (prev.length >= CORD_POINT_COUNT ? [pt] : [...prev, pt]))
+      return
+    }
     if (tool === 'measure') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
@@ -605,6 +621,7 @@ export function DicomViewer({
     setRoiPts(null)
     setRoiLabel(null)
     setVhsPts([])
+    setCordPts([])
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -638,6 +655,7 @@ export function DicomViewer({
     else if (e.key === 'o' || e.key === 'O') setTool('roi')
     else if ((e.key === 'b' || e.key === 'B') && annotateEnabled) setTool('annotate')
     else if ((e.key === 'h' || e.key === 'H') && vhsEnabled) selectVhsTool()
+    else if ((e.key === 'l' || e.key === 'L') && cordEnabled) setTool('cord')
     else if (e.key === 'f' || e.key === 'F') {
       e.preventDefault()
       void toggleFullscreen()
@@ -696,6 +714,7 @@ export function DicomViewer({
 
   const statusBits = [measureLabel, angleLabel, roiLabel].filter(Boolean).join(' · ')
   const vhsResult = vhsEnabled ? computeVhs(vhsPts, vhsSpecies, frame?.pixelSpacingMm) : null
+  const cordResult = cordEnabled ? computeCordLesion(cordPts, frame?.pixelSpacingMm) : null
 
   return (
     <>
@@ -717,6 +736,7 @@ export function DicomViewer({
         annotateEnabled={annotateEnabled}
         vhsEnabled={vhsEnabled}
         onSelectVhs={selectVhsTool}
+        cordEnabled={cordEnabled}
         invert={invert}
         onToggleInvert={() => setInvert((v) => !v)}
         onRotate={() => setRotation((r) => (r + 90) % 360)}
@@ -754,6 +774,23 @@ export function DicomViewer({
         />
       )}
 
+      {cordEnabled && (tool === 'cord' || cordPts.length > 0) && (
+        <CordStatusBar
+          result={cordResult}
+          pointCount={cordPts.length}
+          cranialLevel={cordLevels[0]}
+          caudalLevel={cordLevels[1]}
+          onLevels={(a, b) => setCordLevels([a, b])}
+          onUndo={() => setCordPts((p) => p.slice(0, -1))}
+          onClear={() => setCordPts([])}
+          onCommit={
+            onCordCommit
+              ? (r) => onCordCommit({ ...r, series: frame?.seriesDescription, slice: frame?.instanceNumber })
+              : undefined
+          }
+        />
+      )}
+
       <div
         className={`relative flex min-h-[min(62vh,640px)] flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
         onWheel={onWheel}
@@ -777,6 +814,7 @@ export function DicomViewer({
               angle={anglePts}
               roi={roiPts}
               vhsPoints={vhsPts}
+              cordPoints={cordPts}
               draft={draftAnnotate}
             />
           )}

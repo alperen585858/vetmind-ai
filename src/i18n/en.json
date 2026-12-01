@@ -3001,5 +3001,27 @@
     "draftCount": "{pdf} ready for PDF · {count} images",
     "noneYet": "No image evidence yet",
     "emptyDraft": "AI evidence images such as F1 / F2 appear here before approval. Mark them “Accept” + “Add to PDF” in the left panel."
+  },
+  "cord": {
+    "toolTitle": "Spinal cord lesion length and L2 ratio",
+    "toolShort": "Lesion/L2",
+    "step": {
+      "lesionStart": "Cranial end of the lesion (sagittal T2/STIR)",
+      "lesionEnd": "Caudal end of the lesion",
+      "l2Start": "Cranial endplate of the L2 vertebral body",
+      "l2End": "Caudal endplate of the L2 vertebral body"
+    },
+    "lesion": "Lesion {v} {unit}",
+    "ratio": "{r} × L2 (L2 = {l2} {unit})",
+    "risk": "Long segment: risk of progressive myelomalacia",
+    "uncalibrated": "no pixel spacing; the ratio is still valid",
+    "levels": "Levels",
+    "cranialLevel": "Cranial level",
+    "caudalLevel": "Caudal level",
+    "reportSlice": "slice {n}",
+    "reportLevels": "from {levels} ({span} segments),",
+    "reportLine": "- Cord measurement: {levels} intramedullary signal change about {length} {unit} long; {ratio} × the L2 vertebral body length{where}.",
+    "reportRisk": "- Safety alert: lesion/L2 ratio {ratio} (≥{limit}); lesions this long have been linked with progressive myelomalacia. Close neurological monitoring is advised.",
+    "addedBody": "The measurement was added at the end of Findings; you can edit it before saving."
   }
 }

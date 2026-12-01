@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
 
-export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs'
+export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord'
 
 /** Which finding a new box belongs to: an existing finding, or a new one of a catalog type. */
 export type AnnotateLabelChoice = { findingId: string } | { code: string; text?: string }
@@ -109,6 +109,37 @@ export function VhsOverlay({ points, stroke }: { points: VhsPoint[]; stroke: num
           />
           <text x={p.x + stroke * 3} y={p.y - stroke * 3} fill="#fff" fontSize={stroke * 9} fontFamily="monospace">
             {VHS_LABELS[i]}
+          </text>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+export const CORD_LABELS = ['Kr', 'Kd', 'L2', 'L2']
+
+/** Lesion extent (violet) and the L2 body length it is compared with (sky). */
+export function CordOverlay({ points, stroke }: { points: VhsPoint[]; stroke: number }) {
+  const [a, b, c, d] = points
+  const line = (p: VhsPoint | undefined, q: VhsPoint | undefined, color: string) =>
+    p && q ? <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={color} strokeWidth={stroke} /> : null
+  return (
+    <g>
+      {line(a, b, '#c4b5fd')}
+      {line(c, d, '#38bdf8')}
+      {points.map((p, i) => (
+        <g key={i}>
+          <circle
+            data-cord-point={i + 1}
+            cx={p.x}
+            cy={p.y}
+            r={stroke * 2.4}
+            fill={i >= 2 ? '#38bdf8' : '#c4b5fd'}
+            stroke="#0b1727"
+            strokeWidth={stroke / 2}
+          />
+          <text x={p.x + stroke * 3} y={p.y - stroke * 3} fill="#fff" fontSize={stroke * 9} fontFamily="monospace">
+            {CORD_LABELS[i]}
           </text>
         </g>
       ))}

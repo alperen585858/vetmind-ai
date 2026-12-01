@@ -1,6 +1,6 @@
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
-import { VhsOverlay } from './viewerParts'
+import { CordOverlay, VhsOverlay } from './viewerParts'
 
 type Pt = { x: number; y: number }
 export type LineSegment = { x0: number; y0: number; x1: number; y1: number }
@@ -15,6 +15,7 @@ export function MeasurementLayer({
   angle,
   roi,
   vhsPoints,
+  cordPoints = [],
   draft,
 }: {
   cols: number
@@ -23,6 +24,7 @@ export function MeasurementLayer({
   angle: AnglePoints | null
   roi: LineSegment | null
   vhsPoints: VhsPoint[]
+  cordPoints?: VhsPoint[]
   draft: DraftAnnotate | null
 }) {
   const stroke = Math.max(1, cols / 400)
@@ -47,6 +49,7 @@ export function MeasurementLayer({
         />
       )}
       {vhsPoints.length > 0 && <VhsOverlay points={vhsPoints} stroke={Math.max(1.5, cols / 350)} />}
+      {cordPoints.length > 0 && <CordOverlay points={cordPoints} stroke={Math.max(1.5, cols / 350)} />}
       {draft && (
         <rect
           x={draft.box.x_min}

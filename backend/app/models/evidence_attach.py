@@ -18,6 +18,23 @@ _log = logging.getLogger(__name__)
 
 def _load_slice_for_sop(case: CaseRecord, sop: str | None, frame_index: int | None = None) -> np.ndarray | None:
     """Best-effort decode of one quarantine DICOM instance for overlay base image."""
+    loaded = _load_slice_and_spacing(case, sop, frame_index)
+    return loaded[0] if loaded is not None else None
+
+
+def _pixel_spacing(ds) -> tuple[float, float] | None:  # noqa: ANN001 — pydicom Dataset
+    raw = getattr(ds, "PixelSpacing", None) or getattr(ds, "ImagerPixelSpacing", None)
+    try:
+        row, col = float(raw[0]), float(raw[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    return (row, col) if row > 0 and col > 0 else None
+
+
+def _load_slice_and_spacing(
+    case: CaseRecord, sop: str | None, frame_index: int | None = None
+) -> tuple[np.ndarray, tuple[float, float] | None] | None:
+    """Slice pixels plus PixelSpacing (mm) so report figures can carry a true scale bar."""
     if not sop or case.model_input is None:
         return None
     from io import BytesIO
@@ -56,11 +73,12 @@ def _load_slice_for_sop(case: CaseRecord, sop: str | None, frame_index: int | No
         from app.storage.encryption import open_blob  # #126: quarantine files may be encrypted
 
         ds = dcmread(BytesIO(open_blob(path.read_bytes())), force=True)
-        return pick_frame(
+        arr = pick_frame(
             np.asarray(ds.pixel_array).astype(np.float32),
             samples_per_pixel=int(getattr(ds, "SamplesPerPixel", 1) or 1),
             frame_index=frame_index,
         )
+        return (arr, _pixel_spacing(ds)) if arr is not None else None
     except Exception:
         _log.warning("_load_slice_for_sop: ignored error", exc_info=True)
         return None
@@ -83,6 +101,14 @@ def pick_frame(arr: np.ndarray, *, samples_per_pixel: int = 1, frame_index: int 
             return None  # box refers to a frame this file does not have: do not draw it elsewhere
         arr = arr[idx]
     return arr if arr.ndim == 2 else None
+
+
+def _figure_label(finding) -> str | None:  # noqa: ANN001 — Finding
+    """Short on-image label: where the finding is (e.g. "T13-L1 omurilik"), not a diagnosis."""
+    text = " ".join((finding.anatomical_location or "").split())
+    if not text or text.upper() == text and "_" in text:  # bare enum such as THORACOLUMBAR
+        return None
+    return text[:32]
 
 
 def attach_rendered_evidence(
@@ -108,8 +134,12 @@ def attach_rendered_evidence(
                 new_refs.append(ev)
                 continue
             base = slice_override
+            spacing = None
             if base is None:
-                base = _load_slice_for_sop(case, ev.sop_instance_uid, ev.frame_index)
+                loaded = _load_slice_and_spacing(case, ev.sop_instance_uid, ev.frame_index)
+                if loaded is not None:
+                    base, spacing = loaded
+            figure_label = _figure_label(finding)
             if base is None:
                 # Cannot render without pixels — keep evidence metadata, warn.
                 updated.warnings.append(
@@ -126,6 +156,8 @@ def attach_rendered_evidence(
                         label="AI-suspected",
                         origin=ev.origin,
                         also_bbox=ev.bbox,
+                        pixel_spacing_mm=spacing,
+                        figure_label=figure_label,
                     )
                 elif ev.bbox is not None:
                     rendered = render_bbox_overlay(
@@ -133,6 +165,8 @@ def attach_rendered_evidence(
                         ev.bbox,
                         label="AI-suspected" if ev.origin == "ai_proposed" else "Radiologist-marked",
                         origin=ev.origin,
+                        pixel_spacing_mm=spacing,
+                        figure_label=figure_label,
                     )
                 else:
                     new_refs.append(ev)

@@ -5,6 +5,7 @@ surfaced as warnings with stable Turkish prefixes so the UI can sort them:
 
 - ``Eksik bilgi:``  input the clinic can still provide (history, breed, age, more slices)
 - ``Sınırlama:``    technical limits of what was analyzed
+- ``Güvenlik:``      header/record mismatches that affect patient safety (e.g. contrast dose)
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from app.imaging.mr_sequence import SEQUENCE_LABEL_TR
 
 MISSING_PREFIX = "Eksik bilgi:"
 LIMITATION_PREFIX = "Sınırlama:"
+SAFETY_PREFIX = "Güvenlik:"
 
 # Fewer visually analyzed slices than this in an MR/CT study cannot represent the volume.
 MIN_CROSS_SECTIONAL_FRAMES = 3

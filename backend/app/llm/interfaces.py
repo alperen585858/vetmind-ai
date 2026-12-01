@@ -128,6 +128,8 @@ class LLMGenerationInput(BaseModel):
     # Region checklist lines incl. scoped negatives ("region: status — note (locus)").
     systematic_review: list[str] = Field(default_factory=list, max_length=24)
     limited_sampling: bool = False
+    # Deterministic DICOM-header safety checks ("Güvenlik: …", e.g. weight mismatch → contrast dose).
+    safety_notes: list[str] = Field(default_factory=list, max_length=6)
     rag_passages: list[RagPassage] = Field(default_factory=list)
     rag_is_clinical_validation: bool = False
     # Expert revision lessons from similar past cases (app/llm/lessons.py): guidance only.

@@ -20,6 +20,8 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
+import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
+import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
 import { canonicalizeCaseId, isBackendCaseId } from '../../shared/lib/caseId'
 import { AIFindingsPanel, type EvidenceFocus } from './AIFindingsPanel'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
@@ -303,6 +305,30 @@ export default function RadiologistWorkspace() {
     pushToast({ tone: 'success', title: t('vhs.added'), body: t('vhs.addedBody') })
   }
 
+  /** Cord lesion measurement → findings line (+ myelomalacia caution) for the radiologist to edit. */
+  function appendCordToReport(r: CordCommit & { series?: string; slice?: number }) {
+    const unit = r.calibrated ? 'mm' : 'px'
+    const levels = levelLabel(r.cranialLevel, r.caudalLevel)
+    const span = levelSpan(r.cranialLevel, r.caudalLevel)
+    const where = [r.series, r.slice != null ? t('cord.reportSlice', { n: r.slice }) : ''].filter(Boolean).join(', ')
+    const lines = [
+      t('cord.reportLine', {
+        levels: levels ? t('cord.reportLevels', { levels, span: span ?? '?' }) : '',
+        length: r.lesionLength.toFixed(1),
+        unit,
+        ratio: r.ratio.toFixed(1),
+        where: where ? ` (${where})` : '',
+      }).replace(/\s+/g, ' ').trim(),
+    ]
+    if (r.myelomalaciaRisk) lines.push(t('cord.reportRisk', { ratio: r.ratio.toFixed(1), limit: MYELOMALACIA_RATIO }))
+    setText((prev) => {
+      if (!prev) return prev
+      const current = prev.bulgular.trimEnd()
+      return { ...prev, bulgular: [current, ...lines].filter(Boolean).join('\n') }
+    })
+    pushToast({ tone: 'success', title: t('vhs.added'), body: t('cord.addedBody') })
+  }
+
   const { decide, resendFullPipelineToAI, regenerateWithAI, onAnnotateCommit } = createReviewActions({
     caseRow,
     caseKey,
@@ -416,6 +442,8 @@ export default function RadiologistWorkspace() {
             vhsEnabled={c.modality === 'XR'}
             vhsSpecies={vhsSpeciesFrom(c.patient.species)}
             onVhsCommit={immutable ? undefined : appendVhsToReport}
+            cordEnabled={c.modality === 'MR' && (c.anatomicalRegion === 'THORACOLUMBAR' || c.anatomicalRegion === 'CERVICAL')}
+            onCordCommit={immutable ? undefined : appendCordToReport}
             annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
             annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={evidenceFocus?.evidenceId ?? null}

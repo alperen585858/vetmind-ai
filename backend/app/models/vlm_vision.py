@@ -32,6 +32,7 @@ from app.imaging.analysis_limitations import (
 from app.imaging.display_png import (
     maybe_image_bytes,
 )
+from app.imaging.header_checks import header_safety_notes
 from app.imaging.systematic_checklist import (
     checklist_prompt,
     merge_systematic_review,
@@ -374,6 +375,16 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             all_warnings.append(f"{MISSING_PREFIX} {sampling_note}")
         all_warnings.extend(sequence_limitations(all_sent, case.modality))
         all_warnings.extend(context_gaps(case, history_text=history_text))
+        history = case.clinical_history_structured
+        all_warnings.extend(
+            header_safety_notes(
+                header_weights_kg=inventory.patient_weights_kg,
+                reported_weight_kg=history.weight_kg if history is not None else None,
+                header_species=inventory.header_species,
+                case_species=case.species.value,
+                contrast_agents=inventory.contrast_agents,
+            )
+        )
 
         if coverage.is_metadata_only:
             all_warnings.append(
