@@ -322,8 +322,57 @@ body {
   backdrop-filter: blur(14px) saturate(1.2);
 }
 
+/* Reading room: a questioned sentence blinks when reached from the check bar. */
+.vm-flash {
+  animation: vm-flash 1.4s ease-out;
+}
+@keyframes vm-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0);
+  }
+}
+/* Hover card of a report chip. */
+.vm-pop {
+  animation: vm-pop 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes vm-pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.vm-tab-enter {
+  animation: vm-tab-enter 0.22s ease-out;
+}
+@keyframes vm-tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* The viewer glows once when a report chip sends it to a slice. */
+.vm-viewer-flash {
+  animation: vm-viewer-flash 1.1s ease-out forwards;
+}
+@keyframes vm-viewer-flash {
+  0% {
+    box-shadow: inset 0 0 0 3px rgba(45, 212, 191, 0.95), 0 0 0 4px rgba(45, 212, 191, 0.35);
+  }
+  100% {
+    box-shadow: inset 0 0 0 3px rgba(45, 212, 191, 0), 0 0 0 4px rgba(45, 212, 191, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .vm-page-enter {
+  .vm-page-enter,
+  .vm-flash,
+  .vm-pop,
+  .vm-tab-enter,
+  .vm-viewer-flash {
     animation: none !important;
   }
 }

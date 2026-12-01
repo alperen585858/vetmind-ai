@@ -58,6 +58,10 @@ import { WorkspaceTopBar } from './workspace/WorkspaceTopBar'
 import { WorkspaceSection, useWorkspaceSections, type SectionId } from './workspace/WorkspaceSection'
 import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
+import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
+import { LiveReportEditor } from './workspace/LiveReportEditor'
+import { buildSliceMarks } from '../../shared/lib/sliceMarks'
+import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
 import { createReviewActions } from './workspace/reviewActions'
@@ -101,6 +105,10 @@ export default function RadiologistWorkspace() {
   const cropGetterRef = useRef<(() => FigureItem | null) | null>(null)
   const resendAbortRef = useRef<AbortController | null>(null)
   const annotateLabelOptions = useAnnotateLabelOptions(c, locale)
+  // Wide screens get the reading room (image beside the report); narrow ones keep one column.
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const [roomTab, setRoomTab] = useState('report')
+  const sliceMarks = useMemo(() => buildSliceMarks(c?.backendFindings), [c?.backendFindings])
 
   const viewerOverlays = useMemo(() => {
     const findings = c?.backendFindings?.findings
@@ -182,11 +190,15 @@ export default function RadiologistWorkspace() {
   // (loading / not found / no draft), or React sees a different hook count between
   // renders and the page crashes when the case finishes loading.
   const onSaveDraftRef = useRef<(opts?: { silent?: boolean }) => Promise<boolean | void>>(async () => undefined)
+  const onApproveKeyRef = useRef<() => void>(() => undefined)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         void onSaveDraftRef.current()
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault()
+        onApproveKeyRef.current()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -312,6 +324,9 @@ export default function RadiologistWorkspace() {
   }
 
   onSaveDraftRef.current = onSaveDraft
+  onApproveKeyRef.current = () => {
+    if (!approveBlocked && !modal) setModal('approve')
+  }
 
   async function goAssigned(target: BackendCaseSummary | null) {
     if (!target) return
@@ -444,11 +459,16 @@ export default function RadiologistWorkspace() {
     : 0
   const levelMapSlices = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items.length ?? 0
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
+  const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
   const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
 
   function openSection(sid: SectionId) {
+    if (wide) {
+      setRoomTab(sid === 'findings' ? 'findings' : 'report')
+      return
+    }
     setSectionOpen(sid, true)
     window.requestAnimationFrame(() =>
       document.getElementById(`section-${sid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
@@ -456,73 +476,415 @@ export default function RadiologistWorkspace() {
   }
 
   function showInViewer(focus: EvidenceFocus) {
-    setSectionOpen('images', true)
     setEvidenceFocus(focus)
     setFocusRequestId((n) => n + 1)
+    if (wide) return
+    setSectionOpen('images', true)
     window.requestAnimationFrame(() =>
       document.getElementById('section-images')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     )
   }
 
-  return (
+  /** A report chip ("F2") was clicked: open the slice the AI marked for that finding. */
+  function showFindingAlias(alias: string) {
+    const finding = findingForAlias(alias, c?.backendFindings, c?.backendDraft?.citation_map)
+    const ev = finding?.evidence_references?.find((e) => e.sop_instance_uid && e.review_status !== 'rejected')
+    if (!ev) {
+      pushToast({ tone: 'info', title: t('readingRoom.noSliceToast', { alias }) })
+      return
+    }
+    if (!loadingFrames && !frames.some((f) => f.sopInstanceUid === ev.sop_instance_uid)) {
+      pushToast({ tone: 'info', title: t('readingRoom.notLoadedToast', { alias }) })
+      return
+    }
+    showInViewer({
+      evidenceId: ev.evidence_id,
+      sop: ev.sop_instance_uid,
+      frameIndex: ev.frame_index,
+      bbox: ev.bbox,
+      overlayRef: ev.overlay_ref,
+      origin: ev.origin || 'ai_proposed',
+      reviewStatus: ev.review_status || 'pending',
+      label: alias,
+    })
+  }
+
+  const topBar = (
+    <WorkspaceTopBar
+      c={c}
+      subline={subline}
+      hasPrev={Boolean(worklistNav.prev)}
+      hasNext={Boolean(worklistNav.next)}
+      onPrev={() => void goAssigned(worklistNav.prev)}
+      onNext={() => void goAssigned(worklistNav.next)}
+      saving={saving}
+      immutable={immutable}
+      approveBlocked={approveBlocked}
+      validationFailed={validationFailed}
+      onSave={() => void onSaveDraft()}
+      onApprove={() => setModal('approve')}
+      onRevise={() => setModal('revizyon')}
+      onReject={() => setModal('reddedildi')}
+    />
+  )
+
+  const todoLine = immutable ? null : (
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-600" aria-label={t('wsSections.todoTitle')}>
+      <li className="mr-1 font-semibold text-navy-900">{t('wsSections.todoTitle')}</li>
+      {pendingMarks ? (
+        <li>
+          <button type="button" onClick={() => openSection('findings')} className={TODO_STEP}>
+            <span className={TODO_NUM}>1</span>
+            {t('wsSections.todoMarks', { n: pendingMarks })}
+          </button>
+        </li>
+      ) : null}
+      <li>
+        <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
+          <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
+          {t('wsSections.todoReport')}
+        </button>
+      </li>
+      <li>
+        <button
+          type="button"
+          disabled={approveBlocked}
+          onClick={() => setModal('approve')}
+          className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
+          title="⌘↵"
+        >
+          <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
+          {t('wsSections.todoApprove')}
+        </button>
+      </li>
+    </ol>
+  )
+
+  const questionsBox = c.radiologistQuestions ? (
+    <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+      <p className="flex items-center gap-1.5 text-xs font-semibold">
+        <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />
+        {t('newCase.radiologistQuestions')}
+      </p>
+      <p className="mt-1 whitespace-pre-line">{c.radiologistQuestions}</p>
+    </div>
+  ) : null
+
+  const clinicalBody = (
     <>
-      <WorkspaceTopBar
-        c={c}
-        subline={subline}
-        hasPrev={Boolean(worklistNav.prev)}
-        hasNext={Boolean(worklistNav.next)}
-        onPrev={() => void goAssigned(worklistNav.prev)}
-        onNext={() => void goAssigned(worklistNav.next)}
-        saving={saving}
-        immutable={immutable}
-        approveBlocked={approveBlocked}
-        validationFailed={validationFailed}
-        onSave={() => void onSaveDraft()}
-        onApprove={() => setModal('approve')}
-        onRevise={() => setModal('revizyon')}
-        onReject={() => setModal('reddedildi')}
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {heroFacts.map((f) => (
+          <div key={f.label} className="rounded-xl bg-slate-50 px-3 py-2">
+            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{f.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-semibold text-slate-800" title={f.value}>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+        {clinicalText || <span className="text-slate-400">{t('review.workspace.noClinicalHistory')}</span>}
+      </p>
+      {c.handoffNotes ? <p className="mt-2 text-xs text-teal-800">Handoff: {c.handoffNotes}</p> : null}
+    </>
+  )
+
+  const viewer = (
+    <WorkspaceViewer
+      fill={wide}
+      sliceMarks={sliceMarks}
+      flashKey={wide ? focusRequestId : 0}
+      error={error}
+      frames={frames}
+      loadingFrames={loadingFrames}
+      overlaysVisible={overlaysVisible}
+      onToggleOverlays={() => setOverlaysVisible((v) => !v)}
+      overlays={viewerOverlays}
+      focusSopUid={evidenceFocus?.sop}
+      focusRequestId={focusRequestId}
+      onActiveFrameChange={(fr) => setActiveViewerFrame(fr)}
+      vhsEnabled={c.modality === 'XR'}
+      vhsSpecies={vhsSpeciesFrom(c.patient.species)}
+      onVhsCommit={immutable ? undefined : appendVhsToReport}
+      cordEnabled={spineMr}
+      onCordCommit={immutable ? undefined : appendCordToReport}
+      onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
+      cropGetterRef={cropGetterRef}
+      annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
+      annotateLabelOptions={annotateLabelOptions}
+      selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
+      onAnnotateCommit={onAnnotateCommit}
+    />
+  )
+
+  const spineBody = spineMr ? (
+    <SpineMapCard
+      bare
+      figureSpecs={figureSpecs}
+      texts={spineTexts}
+      region={caseRow.anatomicalRegion}
+      onJump={(slice, level) =>
+        showInViewer({ evidenceId: `spine-${level}`, sop: slice.sop, frameIndex: slice.frameIndex ?? null })
+      }
+    />
+  ) : null
+
+  const findingsBody = (
+    <div className="space-y-3">
+      {provKind !== 'real' ? <ProvenanceBanner kind={provKind} detail={provModel} compact /> : null}
+      {c.backendDraft?.generation?.applied_lesson_ids?.length ? (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900">
+          <GraduationCap className="h-3.5 w-3.5" aria-hidden />
+          {t('review.workspace.appliedLessons', { count: c.backendDraft.generation.applied_lesson_ids.length })}
+          <button type="button" className="font-semibold underline" onClick={() => nav('/ai-dersleri')}>
+            {t('review.workspace.viewLessons')}
+          </button>
+        </p>
+      ) : null}
+      <AIFindingsPanel
+        headerExtra={
+          provKind === 'real' ? (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200"
+              title={`${t('ai.provRealText')}${provModel ? ` · ${provModel}` : ''}`}
+            >
+              <Info className="h-3 w-3" aria-hidden />
+              {provModel || t('ai.provRealLabel')}
+            </span>
+          ) : null
+        }
+        findings={c.backendFindings}
+        analysisMode={
+          (c.backendFindings?.source_kind || c.backendDraft?.generation?.source_kind || '')
+            .toString()
+            .toLowerCase() || undefined
+        }
+        selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
+        canVerify={role === 'expert' || role === 'admin'}
+        onFocusEvidence={showInViewer}
+        onReviewEvidence={(evidenceId, action, includeInReport) => {
+          if (!c.backendCaseId) return
+          void reviewCaseEvidence(c.backendCaseId, evidenceId, {
+            action,
+            include_in_report: includeInReport,
+          })
+            .then((sf) => {
+              updateCase(c.id, { backendFindings: sf })
+            })
+            .catch((err: unknown) => {
+              setError(err instanceof Error ? err.message : t('review.workspace.evidenceReviewFailed'))
+            })
+        }}
+        onVerifyEvidence={(evidenceId, action) => {
+          if (!c.backendCaseId) return
+          void reviewCaseEvidence(c.backendCaseId, evidenceId, { action })
+            .then((sf) => {
+              updateCase(c.id, { backendFindings: sf })
+            })
+            .catch((err: unknown) => {
+              setError(err instanceof Error ? err.message : t('review.workspace.verificationFailed'))
+            })
+        }}
+      />
+    </div>
+  )
+
+  const comparisonBlock =
+    c.backendDraft?.comparison && c.backendCaseId ? (
+      <ComparisonSection
+        caseId={c.backendCaseId}
+        comparison={c.backendDraft.comparison}
+        editable={!immutable}
+        onSaved={(draft) => updateCase(c.id, { backendDraft: draft })}
+      />
+    ) : null
+
+  const pdfSection =
+    pdfPreviewable && c.backendCaseId ? (
+      <WorkspaceSection
+        id="pdf"
+        icon={<FileDown className="h-4 w-4" aria-hidden />}
+        title={t('pdfPreview.title')}
+        summary={t('wsSections.pdfSummary')}
+        open={sectionOpen.pdf}
+        onToggle={toggle('pdf')}
+      >
+        <PdfPreviewPanel bare caseId={c.backendCaseId} sections={text} figuresKey={JSON.stringify(figureSpecs)} />
+      </WorkspaceSection>
+    ) : null
+
+  const figuresSection =
+    showFigures && c.backendCaseId ? (
+      <WorkspaceSection
+        id="figures"
+        icon={<ListOrdered className="h-4 w-4" aria-hidden />}
+        title={t('wsSections.levelFigures')}
+        badge={levelMapSlices || null}
+        summary={levelMapSlices ? t('wsSections.figuresSummary', { n: levelMapSlices }) : t('wsSections.figuresEmpty')}
+        open={sectionOpen.figures}
+        onToggle={toggle('figures')}
+      >
+        <ReportFiguresCard
+          bare
+          caseId={c.backendCaseId}
+          specs={figureSpecs}
+          immutable={immutable}
+          getCurrentItem={() => cropGetterRef.current?.() ?? null}
+          onSaved={(draft) => updateCase(caseRow.id, { backendDraft: draft })}
+          onError={(msg) => pushToast({ tone: 'error', title: t('figures.saveFailed'), body: msg })}
+        />
+      </WorkspaceSection>
+    ) : null
+
+  const priorStudies = isBackend ? (
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t('patients.priorTitle')}</p>
+      {/* Issue #108: radiologists read prior studies; linking is the referring vet's job. */}
+      <PriorStudiesPanel caseId={canonicalizeCaseId(c.backendCaseId || c.id)} canLink={false} />
+    </div>
+  ) : null
+
+  const techTools = (
+    <TechToolsPanel
+      caseKey={caseKey}
+      immutable={immutable}
+      saving={saving}
+      resendingAi={resendingAi}
+      onResend={() => void resendFullPipelineToAI()}
+      onStopResend={() => resendAbortRef.current?.abort()}
+      onDelete={() => setModal('sil')}
+      versions={versions}
+    />
+  )
+
+  const modals = (
+    <>
+      <DeleteCaseModal
+        open={modal === 'sil'}
+        deleting={deleting}
+        patientName={caseRow.patient.name}
+        caseNo={caseRow.no}
+        caseKey={caseKey}
+        onClose={() => setModal(null)}
+        onConfirm={deleteCase}
       />
 
+      <DecisionModal
+        modal={modal}
+        immutable={immutable}
+        isBackendCase={caseKey.startsWith('case-')}
+        reportableEvidenceCount={reportableEvidenceCount}
+        checkWarning={
+          checkCounts.conflict || checkCounts.check
+            ? [
+                checkCounts.conflict ? t('readingRoom.approveWarnConflict', { n: checkCounts.conflict }) : '',
+                checkCounts.check ? t('readingRoom.approveWarnCheck', { n: checkCounts.check }) : '',
+                t('readingRoom.approveWarnTail'),
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : null
+        }
+        reason={reason}
+        setReason={setReason}
+        reasonCodes={reasonCodes}
+        setReasonCodes={setReasonCodes}
+        rememberLesson={rememberLesson}
+        setRememberLesson={setRememberLesson}
+        regenerating={regenerating}
+        onClose={() => setModal(null)}
+        onRegenerate={() => void regenerateWithAI()}
+        onDecide={(action) => void decide(action)}
+      />
+    </>
+  )
+
+  if (wide) {
+    return (
+      <>
+        {topBar}
+        <ReadingRoom
+          viewer={viewer}
+          active={roomTab}
+          onTab={setRoomTab}
+          panelTop={todoLine}
+          tabs={[
+            {
+              id: 'report',
+              label: t('readingRoom.tabReport'),
+              icon: <FileText className="h-4 w-4" aria-hidden />,
+              attention: Boolean(checkCounts.conflict),
+              content: (
+                <div className="space-y-4">
+                  {questionsBox}
+                  <LiveReportEditor
+                    value={text}
+                    onChange={setText}
+                    disabled={immutable}
+                    aiDraft={c.aiDraft ?? null}
+                    draft={c.backendDraft}
+                    findings={c.backendFindings}
+                    frames={frames}
+                    onShowFinding={showFindingAlias}
+                  />
+                  {comparisonBlock}
+                  {pdfSection}
+                  {figuresSection}
+                </div>
+              ),
+            },
+            {
+              id: 'findings',
+              label: t('readingRoom.tabFindings'),
+              icon: <Sparkles className="h-4 w-4" aria-hidden />,
+              badge: findingsCount || null,
+              attention: pendingMarks > 0,
+              content: (
+                <div className="space-y-5">
+                  {findingsBody}
+                  {spineBody ? (
+                    <div>
+                      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <Spline className="h-3.5 w-3.5" aria-hidden />
+                        {t('spineMap.title')}
+                      </p>
+                      {spineBody}
+                    </div>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              id: 'patient',
+              label: t('readingRoom.tabPatient'),
+              icon: <Stethoscope className="h-4 w-4" aria-hidden />,
+              attention: Boolean(c.radiologistQuestions),
+              content: (
+                <div className="space-y-5">
+                  <div>{clinicalBody}</div>
+                  {priorStudies}
+                </div>
+              ),
+            },
+            {
+              id: 'history',
+              label: t('readingRoom.tabHistory'),
+              icon: <History className="h-4 w-4" aria-hidden />,
+              badge: versions.length || null,
+              content: techTools,
+            },
+          ]}
+        />
+        {modals}
+      </>
+    )
+  }
+
+  return (
+    <>
+      {topBar}
+
       <div className="mx-auto max-w-[1080px] space-y-3">
-        {immutable ? null : (
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-600" aria-label={t('wsSections.todoTitle')}>
-            <li className="mr-1 font-semibold text-navy-900">{t('wsSections.todoTitle')}</li>
-            {pendingMarks ? (
-              <li>
-                <button type="button" onClick={() => openSection('findings')} className={TODO_STEP}>
-                  <span className={TODO_NUM}>1</span>
-                  {t('wsSections.todoMarks', { n: pendingMarks })}
-                </button>
-              </li>
-            ) : null}
-            <li>
-              <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
-                <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
-                {t('wsSections.todoReport')}
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                disabled={approveBlocked}
-                onClick={() => setModal('approve')}
-                className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
-              >
-                <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
-                {t('wsSections.todoApprove')}
-              </button>
-            </li>
-          </ol>
-        )}
-        {c.radiologistQuestions ? (
-          <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
-            <p className="flex items-center gap-1.5 text-xs font-semibold">
-              <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />
-              {t('newCase.radiologistQuestions')}
-            </p>
-            <p className="mt-1 whitespace-pre-line">{c.radiologistQuestions}</p>
-          </div>
-        ) : null}
+        {todoLine}
+        {questionsBox}
 
         <WorkspaceSection
           id="clinical"
@@ -532,18 +894,7 @@ export default function RadiologistWorkspace() {
           open={sectionOpen.clinical}
           onToggle={toggle('clinical')}
         >
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {heroFacts.map((f) => (
-              <div key={f.label} className="rounded-xl bg-slate-50 px-3 py-2">
-                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{f.label}</dt>
-                <dd className="mt-0.5 truncate text-sm font-semibold text-slate-800" title={f.value}>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-            {clinicalText || <span className="text-slate-400">{t('review.workspace.noClinicalHistory')}</span>}
-          </p>
-          {c.handoffNotes ? <p className="mt-2 text-xs text-teal-800">Handoff: {c.handoffNotes}</p> : null}
+          {clinicalBody}
         </WorkspaceSection>
 
         <WorkspaceSection
@@ -556,31 +907,10 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('images')}
           keepMounted
         >
-          <WorkspaceViewer
-            error={error}
-            frames={frames}
-            loadingFrames={loadingFrames}
-            overlaysVisible={overlaysVisible}
-            onToggleOverlays={() => setOverlaysVisible((v) => !v)}
-            overlays={viewerOverlays}
-            focusSopUid={evidenceFocus?.sop}
-            focusRequestId={focusRequestId}
-            onActiveFrameChange={(fr) => setActiveViewerFrame(fr)}
-            vhsEnabled={c.modality === 'XR'}
-            vhsSpecies={vhsSpeciesFrom(c.patient.species)}
-            onVhsCommit={immutable ? undefined : appendVhsToReport}
-            cordEnabled={spineMr}
-            onCordCommit={immutable ? undefined : appendCordToReport}
-            onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
-            cropGetterRef={cropGetterRef}
-            annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
-            annotateLabelOptions={annotateLabelOptions}
-            selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
-            onAnnotateCommit={onAnnotateCommit}
-          />
+          {viewer}
         </WorkspaceSection>
 
-        {spineMr ? (
+        {spineBody ? (
           <WorkspaceSection
             id="spine"
             icon={<Spline className="h-4 w-4" aria-hidden />}
@@ -590,15 +920,7 @@ export default function RadiologistWorkspace() {
             open={sectionOpen.spine}
             onToggle={toggle('spine')}
           >
-            <SpineMapCard
-              bare
-              figureSpecs={figureSpecs}
-              texts={spineTexts}
-              region={caseRow.anatomicalRegion}
-              onJump={(slice, level) =>
-                showInViewer({ evidenceId: `spine-${level}`, sop: slice.sop, frameIndex: slice.frameIndex ?? null })
-              }
-            />
+            {spineBody}
           </WorkspaceSection>
         ) : null}
 
@@ -611,63 +933,7 @@ export default function RadiologistWorkspace() {
           open={sectionOpen.findings}
           onToggle={toggle('findings')}
         >
-          <div className="space-y-3">
-            {provKind !== 'real' ? <ProvenanceBanner kind={provKind} detail={provModel} compact /> : null}
-            {c.backendDraft?.generation?.applied_lesson_ids?.length ? (
-              <p className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900">
-                <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-                {t('review.workspace.appliedLessons', { count: c.backendDraft.generation.applied_lesson_ids.length })}
-                <button type="button" className="font-semibold underline" onClick={() => nav('/ai-dersleri')}>
-                  {t('review.workspace.viewLessons')}
-                </button>
-              </p>
-            ) : null}
-            <AIFindingsPanel
-              headerExtra={
-                provKind === 'real' ? (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200"
-                    title={`${t('ai.provRealText')}${provModel ? ` · ${provModel}` : ''}`}
-                  >
-                    <Info className="h-3 w-3" aria-hidden />
-                    {provModel || t('ai.provRealLabel')}
-                  </span>
-                ) : null
-              }
-              findings={c.backendFindings}
-              analysisMode={
-                (c.backendFindings?.source_kind || c.backendDraft?.generation?.source_kind || '')
-                  .toString()
-                  .toLowerCase() || undefined
-              }
-              selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
-              canVerify={role === 'expert' || role === 'admin'}
-              onFocusEvidence={showInViewer}
-              onReviewEvidence={(evidenceId, action, includeInReport) => {
-                if (!c.backendCaseId) return
-                void reviewCaseEvidence(c.backendCaseId, evidenceId, {
-                  action,
-                  include_in_report: includeInReport,
-                })
-                  .then((sf) => {
-                    updateCase(c.id, { backendFindings: sf })
-                  })
-                  .catch((err: unknown) => {
-                    setError(err instanceof Error ? err.message : t('review.workspace.evidenceReviewFailed'))
-                  })
-              }}
-              onVerifyEvidence={(evidenceId, action) => {
-                if (!c.backendCaseId) return
-                void reviewCaseEvidence(c.backendCaseId, evidenceId, { action })
-                  .then((sf) => {
-                    updateCase(c.id, { backendFindings: sf })
-                  })
-                  .catch((err: unknown) => {
-                    setError(err instanceof Error ? err.message : t('review.workspace.verificationFailed'))
-                  })
-              }}
-            />
-          </div>
+          {findingsBody}
         </WorkspaceSection>
 
         <WorkspaceSection
@@ -689,51 +955,12 @@ export default function RadiologistWorkspace() {
               findings={c.backendFindings}
               frames={frames}
             />
-            {c.backendDraft?.comparison && c.backendCaseId && (
-              <ComparisonSection
-                caseId={c.backendCaseId}
-                comparison={c.backendDraft.comparison}
-                editable={!immutable}
-                onSaved={(draft) => updateCase(c.id, { backendDraft: draft })}
-              />
-            )}
+            {comparisonBlock}
           </div>
         </WorkspaceSection>
 
-        {pdfPreviewable && c.backendCaseId ? (
-          <WorkspaceSection
-            id="pdf"
-            icon={<FileDown className="h-4 w-4" aria-hidden />}
-            title={t('pdfPreview.title')}
-            summary={t('wsSections.pdfSummary')}
-            open={sectionOpen.pdf}
-            onToggle={toggle('pdf')}
-          >
-            <PdfPreviewPanel bare caseId={c.backendCaseId} sections={text} figuresKey={JSON.stringify(figureSpecs)} />
-          </WorkspaceSection>
-        ) : null}
-
-        {showFigures && c.backendCaseId ? (
-          <WorkspaceSection
-            id="figures"
-            icon={<ListOrdered className="h-4 w-4" aria-hidden />}
-            title={t('wsSections.levelFigures')}
-            badge={levelMapSlices || null}
-            summary={levelMapSlices ? t('wsSections.figuresSummary', { n: levelMapSlices }) : t('wsSections.figuresEmpty')}
-            open={sectionOpen.figures}
-            onToggle={toggle('figures')}
-          >
-            <ReportFiguresCard
-              bare
-              caseId={c.backendCaseId}
-              specs={figureSpecs}
-              immutable={immutable}
-              getCurrentItem={() => cropGetterRef.current?.() ?? null}
-              onSaved={(draft) => updateCase(caseRow.id, { backendDraft: draft })}
-              onError={(msg) => pushToast({ tone: 'error', title: t('figures.saveFailed'), body: msg })}
-            />
-          </WorkspaceSection>
-        ) : null}
+        {pdfSection}
+        {figuresSection}
 
         <WorkspaceSection
           id="history"
@@ -745,54 +972,13 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('history')}
         >
           <div className="space-y-5">
-            {isBackend ? (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t('patients.priorTitle')}</p>
-                {/* Issue #108: radiologists read prior studies; linking is the referring vet's job. */}
-                <PriorStudiesPanel caseId={canonicalizeCaseId(c.backendCaseId || c.id)} canLink={false} />
-              </div>
-            ) : null}
-            <TechToolsPanel
-              bare
-              caseKey={caseKey}
-              immutable={immutable}
-              saving={saving}
-              resendingAi={resendingAi}
-              onResend={() => void resendFullPipelineToAI()}
-              onStopResend={() => resendAbortRef.current?.abort()}
-              onDelete={() => setModal('sil')}
-              versions={versions}
-            />
+            {priorStudies}
+            {techTools}
           </div>
         </WorkspaceSection>
       </div>
 
-      <DeleteCaseModal
-        open={modal === 'sil'}
-        deleting={deleting}
-        patientName={caseRow.patient.name}
-        caseNo={caseRow.no}
-        caseKey={caseKey}
-        onClose={() => setModal(null)}
-        onConfirm={deleteCase}
-      />
-
-      <DecisionModal
-        modal={modal}
-        immutable={immutable}
-        isBackendCase={caseKey.startsWith('case-')}
-        reportableEvidenceCount={reportableEvidenceCount}
-        reason={reason}
-        setReason={setReason}
-        reasonCodes={reasonCodes}
-        setReasonCodes={setReasonCodes}
-        rememberLesson={rememberLesson}
-        setRememberLesson={setRememberLesson}
-        regenerating={regenerating}
-        onClose={() => setModal(null)}
-        onRegenerate={() => void regenerateWithAI()}
-        onDecide={(action) => void decide(action)}
-      />
+      {modals}
     </>
   )
 }

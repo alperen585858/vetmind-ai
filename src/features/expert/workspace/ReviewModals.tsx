@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { EyeOff, Loader2, Sparkles } from 'lucide-react'
+import { AlertTriangle, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Button } from '../../../shared/ui/Button'
 import { Modal } from '../../../shared/ui/Modal'
@@ -71,6 +71,7 @@ export function DecisionModal({
   immutable,
   isBackendCase,
   reportableEvidenceCount,
+  checkWarning = null,
   reason,
   setReason,
   reasonCodes,
@@ -86,6 +87,8 @@ export function DecisionModal({
   immutable: boolean
   isBackendCase: boolean
   reportableEvidenceCount: number
+  /** Plain warning when the sentence check questioned sentences still in the report. */
+  checkWarning?: string | null
   reason: string
   setReason: (v: string) => void
   reasonCodes: string[]
@@ -126,6 +129,12 @@ export function DecisionModal({
       {modal === 'approve' ? (
         <div className="space-y-3 text-sm text-slate-600">
           <p>{t('review.workspace.approveBody')}</p>
+          {checkWarning ? (
+            <p className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-950">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden />
+              {checkWarning}
+            </p>
+          ) : null}
           {reportableEvidenceCount === 0 ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">
               {t('review.workspace.approveNoEvidence')}

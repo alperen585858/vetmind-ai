@@ -288,14 +288,20 @@ export async function listCaseDicomFiles(caseId: string): Promise<CaseDicomFileL
  * Download quarantined DICOM bytes for case-detail viewing.
  * Returns empty array when the case has no ingest (seed / metadata-only).
  */
-export async function fetchCaseDicomFiles(caseId: string, maxFiles = MAX_VIEWER_FRAMES): Promise<File[]> {
+export async function fetchCaseDicomFiles(
+  caseId: string,
+  maxFiles = MAX_VIEWER_FRAMES,
+  /** Positions in the listing to download (default: the first `maxFiles`). */
+  pick?: (files: CaseDicomFileList['files']) => number[],
+): Promise<File[]> {
   const id = canonicalizeCaseId(caseId)
   const listing = await listCaseDicomFiles(id)
   if (!listing.files.length) return []
   const out: File[] = []
-  const limit = Math.min(listing.files.length, maxFiles)
-  for (let i = 0; i < limit; i++) {
-    const meta = listing.files[i]
+  const positions = (pick ? pick(listing.files) : listing.files.map((_, i) => i)).slice(0, maxFiles)
+  for (let i = 0; i < positions.length; i++) {
+    const meta = listing.files[positions[i]!]
+    if (!meta) continue
     const res = await fetchWithAuth(`/cases/${id}/dicom/files/${meta.index}`)
     await throwIfNotOk(res, `Case DICOM download failed (#${meta.index})`)
     const blob = await res.blob()

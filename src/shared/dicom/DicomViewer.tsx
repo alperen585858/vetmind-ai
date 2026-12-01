@@ -58,6 +58,8 @@ import type { FigureArrow, FigureArrowColor, FigureCrop, FigureItem } from '../t
 import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
+import { SliceScrubber, type ScrubberMark } from './viewer/SliceScrubber'
+import { nextMarkedIndex, type SliceMark } from '../lib/sliceMarks'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
 
@@ -88,6 +90,8 @@ export function DicomViewer({
   syncView = null,
   onViewChange,
   onMeasureMm,
+  fill = false,
+  sliceMarks,
 }: {
   frames: DicomFramePreview[]
   loading?: boolean
@@ -132,6 +136,10 @@ export function DicomViewer({
   onViewChange?: (view: ViewSyncState) => void
   /** Issue #108 comparison: finished distance measurement in mm (null when uncalibrated). */
   onMeasureMm?: (mm: number | null) => void
+  /** Fill the parent's height (reading room) instead of a fixed-height stage. */
+  fill?: boolean
+  /** Slices with a finding mark: shown as notches on the slice bar; N / Shift+N jump between them. */
+  sliceMarks?: SliceMark[]
 }) {
   const { t } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -220,8 +228,34 @@ export function DicomViewer({
   const safeIndex = Math.min(index, Math.max(0, viewable.length - 1))
   const frame = viewable[safeIndex]
 
+  const markedSops = useMemo(() => new Set((sliceMarks ?? []).map((m) => m.sop)), [sliceMarks])
+  const scrubberMarks = useMemo<ScrubberMark[]>(() => {
+    if (!sliceMarks?.length) return []
+    const at = new Map(viewable.map((f, i) => [f.sopInstanceUid, i]))
+    const out: ScrubberMark[] = []
+    for (const m of sliceMarks) {
+      const i = at.get(m.sop)
+      if (i != null) out.push({ index: i, label: m.label, tone: m.tone })
+    }
+    return out
+  }, [sliceMarks, viewable])
+
+  // Reading room: the image grows with the stage, so the canvas cap follows the stage height.
+  const [stageHeight, setStageHeight] = useState<number | null>(null)
+  const hasImage = viewable.length > 0
   useEffect(() => {
-    setIndex(0)
+    const el = stageRef.current
+    if (!fill || !el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([entry]) => setStageHeight(Math.round(entry!.contentRect.height)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fill, hasImage])
+
+  // Slice a focus request wants after it switches series (the series reset below would zero it).
+  const pendingIndexRef = useRef<number | null>(null)
+  useEffect(() => {
+    setIndex(pendingIndexRef.current ?? 0)
+    pendingIndexRef.current = null
     setZoom(1)
     setPan({ x: 0, y: 0 })
     setInvert(false)
@@ -242,12 +276,17 @@ export function DicomViewer({
     for (const g of seriesGroups) {
       const idx = g.frames.findIndex((f) => f.sopInstanceUid === focusSopUid)
       if (idx >= 0) {
+        const viewIdx = g.frames
+          .filter((f) => f.ok && f.pixels && f.rows && f.cols)
+          .findIndex((f) => f.sopInstanceUid === focusSopUid)
+        if (g.key !== activeSeries?.key) pendingIndexRef.current = viewIdx >= 0 ? viewIdx : null
         setSeriesKey(g.key)
-        const viewIdx = g.frames.filter((f) => f.ok && f.pixels).findIndex((f) => f.sopInstanceUid === focusSopUid)
         if (viewIdx >= 0) setIndex(viewIdx)
+        setCine(false)
         break
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per focus request, not on series changes
   }, [focusSopUid, focusRequestId, seriesGroups])
 
   // W/L that a sync just applied: a slice change must not reset it to the auto window.
@@ -702,6 +741,14 @@ export function DicomViewer({
       e.preventDefault()
       void toggleFullscreen()
     } else if (e.key === 'c' || e.key === 'C') setCompare((v) => !v)
+    else if ((e.key === 'n' || e.key === 'N') && markedSops.size) {
+      e.preventDefault()
+      const next = nextMarkedIndex(viewable.map((f) => f.sopInstanceUid), safeIndex, markedSops, e.shiftKey ? -1 : 1)
+      if (next != null) {
+        setCine(false)
+        setIndex(next)
+      }
+    }
   }
 
   const applyPreset = (id: string) => {
@@ -792,7 +839,7 @@ export function DicomViewer({
   return (
     <>
     <div
-      className={`flex flex-col overflow-hidden rounded-xl border border-[#12233a] bg-[#071B30] shadow-soft ${fullscreen ? 'h-full' : ''} ${className}`}
+      className={`flex flex-col overflow-hidden rounded-xl border border-[#12233a] bg-[#071B30] shadow-soft ${fullscreen || fill ? 'h-full' : ''} ${className}`}
       tabIndex={0}
       ref={viewportRef}
       onKeyDown={onKeyDown}
@@ -913,9 +960,10 @@ export function DicomViewer({
         />
       )}
 
+      <div className="flex min-h-0 flex-1">
       <div
         ref={stageRef}
-        className={`relative flex min-h-[min(62vh,640px)] flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
+        className={`relative flex ${fill ? 'min-h-0' : 'min-h-[min(62vh,640px)]'} min-w-0 flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -928,7 +976,11 @@ export function DicomViewer({
               exactly the canvas box. Spanning the wider container stretched it horizontally and
               drew marks away from where the user clicked on narrow/portrait images. */}
           <div className="relative inline-block max-w-full leading-[0]">
-          <canvas ref={canvasRef} className="block max-h-[min(58vh,600px)] max-w-full" />
+          <canvas
+            ref={canvasRef}
+            className={`block max-w-full ${fill ? '' : 'max-h-[min(58vh,600px)]'}`}
+            style={fill ? { maxHeight: stageHeight ? Math.max(160, stageHeight - 16) : '60vh' } : undefined}
+          />
           {frame?.cols && frame.rows && (
             <MeasurementLayer
               cols={frame.cols}
@@ -998,6 +1050,19 @@ export function DicomViewer({
             </button>
           </>
         )}
+      </div>
+      {scrubberMarks.length || fill ? (
+        <SliceScrubber
+          total={viewable.length}
+          index={safeIndex}
+          marks={scrubberMarks}
+          onSelect={(i) => {
+            setCine(false)
+            setIndex(i)
+          }}
+          title={(m) => t('viewer.sliceMark', { label: m.label, kind: t(`viewer.sliceMarkKind.${m.tone}`), n: m.index + 1 })}
+        />
+      ) : null}
       </div>
 
       <ViewerFooter
