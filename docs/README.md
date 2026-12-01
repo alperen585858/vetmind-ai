@@ -10,6 +10,7 @@
 | [ARCHITECTURE_MAP.md](ARCHITECTURE_MAP.md) | Paket → API → arayüz haritası |
 | [ARCHITECTURE_AND_LLM.md](ARCHITECTURE_AND_LLM.md) | AI/LLM hattı, mock ↔ gerçek geçişi, eksikler |
 | [LLM_KATMANI.md](LLM_KATMANI.md) | LLM sağlayıcıları, prompt sürümleri, doğrulama/hakem, KVKK maskeleme, değerlendirme |
+| [VRM_TEST_SETI.md](VRM_TEST_SETI.md) | VRM referans raporlu test seti: veri biçimi, anonimleştirme kontrolü, GREEN tarzı değerlendirme (#130) |
 | [ACIK_KAYNAK_ARASTIRMA.md](ACIK_KAYNAK_ARASTIRMA.md) | Açık modeller, doğrulayıcılar, değerlendirme araçları ve veri setleri araştırması |
 | [VLM_FULL_STUDY_ANALYSIS.md](VLM_FULL_STUDY_ANALYSIS.md) | Bütün çalışmayı (tüm seriler) VLM'e gönderme ve kapsam raporu |
 | [VLM_PDF_QUALITY_SMOKE.md](VLM_PDF_QUALITY_SMOKE.md) | MR/XR için VLM ve PDF kalite notları |
@@ -30,7 +31,7 @@ Değerlendirme setleri ve sonuçları `backend/eval/` altında; hangi sonucun RE
 
 ## Arşiv (`arsiv/`)
 
-Geliştirme sırasında yazılmış, artık güncel olmayan belgeler. Tez yazımında kaynak olarak kullanılabilsin diye silinmedi; içlerindeki dosya yolları, roller (ör. sahip portalı) ve sayfalar (ör. ayrı "DICOM Yükle" sayfası) eski olabilir.
+Geliştirme sırasında yazılmış, artık güncel olmayan belgeler. Geçmişi göstermek için saklanıyor; içlerindeki dosya yolları, roller (ör. sahip portalı) ve sayfalar (ör. ayrı "DICOM Yükle" sayfası) eski olabilir.
 
 | Belge | Neden arşivde |
 |-------|---------------|

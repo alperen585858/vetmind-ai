@@ -33,3 +33,5 @@ backend/.env
 ml/runs/**
 !ml/runs/.gitkeep
 ml/**/.pytest_cache/
+# VRM reference set (#130): real clinical cases never enter git — docs/VRM_TEST_SETI.md
+backend/eval/vrm/

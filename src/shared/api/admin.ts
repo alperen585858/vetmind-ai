@@ -184,6 +184,62 @@ export async function fetchLatestLlmEval(): Promise<LlmEvalResult | null> {
   }
 }
 
+export const REFERENCE_ERROR_CATEGORIES = [
+  'false_finding',
+  'missed_finding',
+  'wrong_location',
+  'wrong_severity',
+] as const
+export type ReferenceErrorCategory = (typeof REFERENCE_ERROR_CATEGORIES)[number]
+
+export interface ReferenceJudgeAgreement {
+  n: number
+  green_mae: number | null
+  green_pearson: number | null
+  matched_mae: number
+  categories: Record<ReferenceErrorCategory, { agreement: number; kappa: number | null; count_mae: number }>
+}
+
+export interface ReferenceEvalRun {
+  label: string
+  mode: 'generate' | 'given'
+  writer_model: string
+  judge_model: string
+  prompt_version: string
+  summary: {
+    n_cases: number
+    n_ok: number
+    green: number | null
+    green_std: number | null
+    matched_per_case: number | null
+    significant_per_case: Record<ReferenceErrorCategory, number | null>
+    minor_per_case: Record<ReferenceErrorCategory, number | null>
+    cases_with_significant_error: number | null
+    latency_s: number | null
+    judge_agreement: ReferenceJudgeAgreement | null
+  }
+}
+
+export interface ReferenceEvalResult {
+  file: string
+  kind: 'reference'
+  set: string
+  set_version: number
+  synthetic: boolean
+  n_cases: number
+  runs: ReferenceEvalRun[]
+}
+
+/** Latest scripts/reference_eval.py result (expert reference reports, #130), or null. */
+export async function fetchLatestReferenceEval(): Promise<ReferenceEvalResult | null> {
+  try {
+    return await request<ReferenceEvalResult>('/llm/eval/reference/latest')
+  } catch (err) {
+    if (err instanceof BackendUnavailableError) throw err
+    return null
+  }
+}
+
 export interface ClassificationFieldSummary {
   labels: string[]
   matrix: number[][]

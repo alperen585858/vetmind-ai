@@ -10,6 +10,7 @@ import {
   exportTrainingDataset,
   fetchLatestClassificationEval,
   fetchLatestLlmEval,
+  fetchLatestReferenceEval,
   fetchLlmFeedback,
   fetchLlmStatus,
   type ClassificationEvalResult,
@@ -18,9 +19,11 @@ import {
   type LlmEvalRun,
   type LlmFeedbackSummary,
   type LlmStatus,
+  type ReferenceEvalResult,
   type TrainingExportPolicy,
   type TrainingExportResult,
 } from '../../shared/api'
+import { ReferenceEvalCard } from './ReferenceEvalCard'
 
 const EVAL_ROW_KEYS: { key: string; fmt: 'pct' | 'num' | 'sec' | 'score'; better: 'high' | 'low' }[] = [
   { key: 'score', fmt: 'score', better: 'high' },
@@ -132,6 +135,7 @@ export default function ModelPerformance() {
   const [feedback, setFeedback] = useState<LlmFeedbackSummary | null>(null)
   const [evalResult, setEvalResult] = useState<LlmEvalResult | null>(null)
   const [clsEval, setClsEval] = useState<ClassificationEvalResult | null>(null)
+  const [refEval, setRefEval] = useState<ReferenceEvalResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [datasetVersion, setDatasetVersion] = useState(() => {
@@ -157,12 +161,19 @@ export default function ModelPerformance() {
   const load = () => {
     setLoading(true)
     setError(null)
-    Promise.all([fetchLlmStatus(), fetchLlmFeedback(), fetchLatestLlmEval(), fetchLatestClassificationEval()])
-      .then(([s, f, e, c]) => {
+    Promise.all([
+      fetchLlmStatus(),
+      fetchLlmFeedback(),
+      fetchLatestLlmEval(),
+      fetchLatestClassificationEval(),
+      fetchLatestReferenceEval(),
+    ])
+      .then(([s, f, e, c, r]) => {
         setStatus(s)
         setFeedback(f)
         setEvalResult(e)
         setClsEval(c)
+        setRefEval(r)
       })
       .catch((err) => setError(err instanceof Error ? err.message : t('admin.loadDataFail')))
       .finally(() => setLoading(false))
@@ -422,6 +433,9 @@ export default function ModelPerformance() {
           )}
         </Card>
       </div>
+
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.refEvalTitle')}</h2>
+      <ReferenceEvalCard result={refEval} />
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.clsEvalTitle')}</h2>
       {clsEval?.runs?.[0] ? (

@@ -2293,7 +2293,26 @@
       "admin": "Bu ekrandan kaydedildi.",
       "env": "Şu an sunucu ayarından geliyor (VETMIND_MFA_REQUIRED_ROLES). Kaydedince bu ekrandaki seçim geçerli olur.",
       "default": "Henüz hiçbir rol için zorunlu değil."
-    }
+    },
+    "refEvalTitle": "Uzman raporuna göre klinik doğruluk",
+    "refEvalEmpty": "Uzman referans raporlu test seti henüz yok",
+    "refEvalEmptyText": "VRM'den anonim vakalar ve uzman raporları gelince ölçülecek. Veri biçimi ve adımlar: docs/VRM_TEST_SETI.md.",
+    "refEvalSynthetic": "Sentetik set: yalnızca boru hattı denemesi, klinik doğruluk sonucu değildir.",
+    "refEvalJudge": "Hakem model",
+    "refEvalScored": "Değerlendirilen vaka",
+    "refEvalGreen": "GREEN skoru (0–1, yüksek iyi)",
+    "refEvalSigCases": "Ciddi hata içeren vaka oranı",
+    "refEvalCategory": {
+      "false_finding": "Uydurma bulgu / vaka (ciddi · küçük)",
+      "missed_finding": "Atlanan bulgu / vaka (ciddi · küçük)",
+      "wrong_location": "Yanlış konum / vaka (ciddi · küçük)",
+      "wrong_severity": "Yanlış ciddiyet / vaka (ciddi · küçük)"
+    },
+    "refEvalAgreement": "Hakem ↔ uzman uyumu — {judge} ({n} vaka)",
+    "refEvalAgreementLine": "GREEN mutlak fark: {mae} · Pearson r: {r}",
+    "refEvalErrorType": "Hata türü (ciddi var/yok)",
+    "refEvalAgree": "Uyum",
+    "refEvalFooter": "GREEN = eşleşen bulgu / (eşleşen + ciddi hata). Üretilen rapor, uzman raporuyla hakem model tarafından karşılaştırılır; hakemin güvenilirliği uzman notlarıyla ölçülür."
   },
   "notifications": {
     "title": "Bildirimler",
