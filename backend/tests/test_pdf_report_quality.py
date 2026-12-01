@@ -130,8 +130,9 @@ def test_pdf_matches_approved_report_page(monkeypatch) -> None:
     assert "Analiz kapsamı" not in blob
     assert "Atıf açıklaması" not in blob
     assert "Görüntü kanıtı" not in blob
-    # Findings text still carries citation aliases in-body
-    assert "F1" in blob
+    # The printed letter has no legend for [F1] / [S1], so the markers are left out
+    assert "[F1" not in blob and "S1]" not in blob
+    assert "Şüpheli bulgu." in blob
     assert "Teknik not." in blob
 
 

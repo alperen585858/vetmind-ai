@@ -1261,11 +1261,11 @@
     "filterVet": "Veteriner"
   },
   "sections": {
-    "klinikOzet": "Teknik / Klinik özet",
-    "bulgular": "Bulgular (Findings)",
-    "degerlendirme": "Yorum / İzlenim (Interpretation & Impression)",
-    "ayiriciTanilar": "Ayırıcı tanılar (opsiyonel)",
-    "oneriler": "Öneriler (Recommendations)"
+    "klinikOzet": "Teknik",
+    "bulgular": "Bulgular",
+    "degerlendirme": "Sonuç / Yorum",
+    "ayiriciTanilar": "Ayırıcı tanılar",
+    "oneriler": "Öneriler"
   },
   "review": {
     "created": "Oluşturuldu",
@@ -1651,6 +1651,8 @@
     "reportDocTitle": "Veteriner Radyoloji Değerlendirme Raporu",
     "reportNo": "Rapor No:",
     "caseNo": "Vaka No:",
+    "typeFinal": "Kesin Rapor",
+    "typeAddendum": "Ek Rapor (sürüm {version})",
     "patientSection": "Hasta bilgileri",
     "clinicalSection": "İnceleme / klinik",
     "referral": "Başvuru",

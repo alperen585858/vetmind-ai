@@ -22,11 +22,11 @@ export const EMPTY_NEURO = UNEVALUATED_NEURO
 
 /** Turkish defaults for backward compatibility (non-React / legacy callers). */
 export const SECTION_LABELS: Record<keyof ReportSections, string> = {
-  klinikOzet: 'Teknik / Klinik özet',
-  bulgular: 'Bulgular (Findings)',
-  degerlendirme: 'Yorum / İzlenim (Interpretation & Impression)',
-  ayiriciTanilar: 'Ayırıcı tanılar (opsiyonel)',
-  oneriler: 'Öneriler (Recommendations)',
+  klinikOzet: 'Teknik',
+  bulgular: 'Bulgular',
+  degerlendirme: 'Sonuç / Yorum',
+  ayiriciTanilar: 'Ayırıcı tanılar',
+  oneriler: 'Öneriler',
 }
 
 const SECTION_KEYS = Object.keys(SECTION_LABELS) as (keyof ReportSections)[]

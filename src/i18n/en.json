@@ -1261,10 +1261,10 @@
     "filterVet": "Vet"
   },
   "sections": {
-    "klinikOzet": "Technical / Clinical summary",
+    "klinikOzet": "Technique",
     "bulgular": "Findings",
-    "degerlendirme": "Interpretation & Impression",
-    "ayiriciTanilar": "Differentials (optional)",
+    "degerlendirme": "Impression",
+    "ayiriciTanilar": "Differentials",
     "oneriler": "Recommendations"
   },
   "review": {
@@ -1651,6 +1651,8 @@
     "reportDocTitle": "Veterinary Radiology Evaluation Report",
     "reportNo": "Report no.:",
     "caseNo": "Case no.:",
+    "typeFinal": "Final report",
+    "typeAddendum": "Addendum (version {version})",
     "patientSection": "Patient information",
     "clinicalSection": "Review / clinical",
     "referral": "Referral",
