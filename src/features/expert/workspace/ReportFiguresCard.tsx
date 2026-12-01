@@ -1,29 +1,36 @@
 import { useEffect, useState } from 'react'
-import { ImagePlus, ListOrdered, Trash2 } from 'lucide-react'
+import { ImagePlus, ListOrdered, Plus, Trash2 } from 'lucide-react'
 import { previewReportFigure, saveReportFigureSpecs } from '../../../shared/api/reports'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { BackendDraftReport, FigureItem, ReportFigureSpec } from '../../../shared/types/report'
 
 export const LEVEL_MAP_ID = 'levelmap'
 export const PANEL_ID = 'panel'
+/** Panel ids in order; the expert report uses up to four image panels besides the level map. */
+export const PANEL_IDS = [PANEL_ID, 'panel2', 'panel3', 'panel4'] as const
 const MAX_LEVEL_SLICES = 2
 const MAX_PANEL_SLICES = 4
 
-/** Replace / add / drop the spec with ``id``; empty specs are removed. */
+/** Replace / add / drop the spec with ``id`` (keeping its title); empty specs are removed. */
 export function withSpecItems(
   specs: ReportFigureSpec[],
   id: string,
   kind: ReportFigureSpec['kind'],
   items: FigureItem[],
 ): ReportFigureSpec[] {
-  const rest = specs.filter((s) => s.figure_id !== id)
-  if (!items.length) return rest
-  const spec: ReportFigureSpec = { figure_id: id, kind, items }
-  // Level map first, like the expert report.
-  return kind === 'level_map' ? [spec, ...rest] : [...rest, spec]
+  const existing = specs.find((s) => s.figure_id === id)
+  if (!items.length) return specs.filter((s) => s.figure_id !== id)
+  const spec: ReportFigureSpec = { ...existing, figure_id: id, kind, items }
+  if (existing) return specs.map((s) => (s.figure_id === id ? spec : s))
+  // Level map first, like the expert report; panels in the order they were started.
+  return kind === 'level_map' ? [spec, ...specs] : [...specs, spec]
 }
 
-/** Workspace card: the level map and A–D panel the PDF will show, with live previews. */
+export function withSpecTitle(specs: ReportFigureSpec[], id: string, title: string): ReportFigureSpec[] {
+  return specs.map((s) => (s.figure_id === id ? { ...s, title: title.trim() } : s))
+}
+
+/** Workspace card: the level map and image panels the PDF will show, with live previews. */
 export function ReportFiguresCard({
   caseId,
   specs,
@@ -40,32 +47,47 @@ export function ReportFiguresCard({
   onError: (message: string) => void
 }) {
   const { t } = useLocale()
-  const [panelLevel, setPanelLevel] = useState('')
   const [busy, setBusy] = useState(false)
   const levelMap = specs.find((s) => s.figure_id === LEVEL_MAP_ID)
-  const panel = specs.find((s) => s.figure_id === PANEL_ID)
+  const panels = PANEL_IDS.map((id) => specs.find((s) => s.figure_id === id)).filter(
+    (s): s is ReportFigureSpec => Boolean(s),
+  )
+  // Always show one panel slot to fill; a new slot only once the last one has a slice.
+  const freeId = PANEL_IDS.find((id) => !specs.some((s) => s.figure_id === id))
+  const [openNew, setOpenNew] = useState(false)
+  const showEmptyPanel = Boolean(freeId) && (panels.length === 0 || openNew)
 
   const save = async (next: ReportFigureSpec[]) => {
     setBusy(true)
     try {
       onSaved(await saveReportFigureSpecs(caseId, next))
+      return true
     } catch (e) {
       onError(e instanceof Error ? e.message : String(e))
+      return false
     } finally {
       setBusy(false)
     }
   }
 
-  const addPanelSlice = () => {
+  const addSlice = async (id: string, level: string, note: string, title: string) => {
     const item = getCurrentItem()
-    if (!item) return
-    const items = [...(panel?.items ?? []), { ...item, label: panelLevel.trim() }].slice(-MAX_PANEL_SLICES)
-    void save(withSpecItems(specs, PANEL_ID, 'panel', items))
-    setPanelLevel('')
+    if (!item) return false
+    const current = specs.find((s) => s.figure_id === id)
+    const items = [...(current?.items ?? []), { ...item, label: level.trim(), note: note.trim() }].slice(
+      -MAX_PANEL_SLICES,
+    )
+    let next = withSpecItems(specs, id, 'panel', items)
+    if (!current && title.trim()) next = withSpecTitle(next, id, title)
+    const ok = await save(next)
+    if (ok && !current) setOpenNew(false)
+    return ok
   }
 
   const removeItem = (spec: ReportFigureSpec, index: number) =>
     void save(withSpecItems(specs, spec.figure_id, spec.kind, spec.items.filter((_, i) => i !== index)))
+
+  const lock = immutable || busy
 
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
@@ -80,43 +102,144 @@ export function ReportFiguresCard({
         empty={t('figures.levelMapEmpty')}
         caseId={caseId}
         spec={levelMap}
-        immutable={immutable || busy}
-        itemLabel={(it, i) => `${i + 1}. ${t('figures.levelCount', { n: it.marks?.length ?? 0 })}`}
+        immutable={lock}
+        itemLabel={(it, i) => `${i + 1}. ${t('figures.levelCount', { n: it.marks?.length ?? 0 })}${arrowCount(it)}`}
         onRemove={(i) => levelMap && removeItem(levelMap, i)}
       />
 
-      <FigureBlock
-        icon={<ImagePlus className="h-4 w-4" aria-hidden />}
-        title={t('figures.panel', { n: panel?.items.length ?? 0, max: MAX_PANEL_SLICES })}
-        empty={t('figures.panelEmpty')}
-        caseId={caseId}
-        spec={panel}
-        immutable={immutable || busy}
-        itemLabel={(it, i) => `${String.fromCharCode(65 + i)}${it.label ? ` · ${it.label}` : ''}`}
-        onRemove={(i) => panel && removeItem(panel, i)}
-      >
-        {!immutable ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={panelLevel}
-              onChange={(e) => setPanelLevel(e.target.value)}
-              maxLength={40}
-              placeholder={t('figures.panelLevel')}
-              aria-label={t('figures.panelLevel')}
-              className="w-28 rounded-lg border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400"
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={addPanelSlice}
-              className="rounded-lg bg-[#0D827B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0b6f69] disabled:opacity-50"
-            >
-              {t('figures.addSlice')}
-            </button>
-          </div>
-        ) : null}
-      </FigureBlock>
+      {panels.map((spec, n) => (
+        <PanelBlock
+          key={spec.figure_id}
+          index={n}
+          caseId={caseId}
+          spec={spec}
+          immutable={lock}
+          onAdd={(level, note) => addSlice(spec.figure_id, level, note, '')}
+          onTitle={(title) => void save(withSpecTitle(specs, spec.figure_id, title))}
+          onRemove={(i) => removeItem(spec, i)}
+        />
+      ))}
+
+      {showEmptyPanel && freeId ? (
+        <PanelBlock
+          key={`new-${freeId}`}
+          index={panels.length}
+          caseId={caseId}
+          spec={undefined}
+          immutable={lock}
+          onAdd={(level, note, title) => addSlice(freeId, level, note, title)}
+          onTitle={() => undefined}
+          onRemove={() => undefined}
+        />
+      ) : null}
+
+      {!immutable && freeId && !showEmptyPanel ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setOpenNew(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-teal-400 hover:text-teal-700 disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden /> {t('figures.newPanel')}
+        </button>
+      ) : null}
     </section>
+  )
+}
+
+function arrowCount(it: FigureItem) {
+  return it.arrows?.length ? ` · ${it.arrows.length}↘` : ''
+}
+
+function PanelBlock({
+  index,
+  caseId,
+  spec,
+  immutable,
+  onAdd,
+  onTitle,
+  onRemove,
+}: {
+  index: number
+  caseId: string
+  spec: ReportFigureSpec | undefined
+  immutable: boolean
+  onAdd: (level: string, note: string, title: string) => Promise<boolean>
+  onTitle: (title: string) => void
+  onRemove: (index: number) => void
+}) {
+  const { t } = useLocale()
+  const [level, setLevel] = useState('')
+  const [note, setNote] = useState('')
+  const [title, setTitle] = useState(spec?.title ?? '')
+  useEffect(() => setTitle(spec?.title ?? ''), [spec?.title])
+  const full = (spec?.items.length ?? 0) >= MAX_PANEL_SLICES
+  const input =
+    'rounded-lg border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400'
+
+  const add = async () => {
+    if (await onAdd(level, note, title)) {
+      setLevel('')
+      setNote('')
+    }
+  }
+
+  return (
+    <FigureBlock
+      icon={<ImagePlus className="h-4 w-4" aria-hidden />}
+      title={t('figures.panelN', { k: index + 1, n: spec?.items.length ?? 0, max: MAX_PANEL_SLICES })}
+      empty={t('figures.panelEmpty')}
+      caseId={caseId}
+      spec={spec}
+      immutable={immutable}
+      itemLabel={(it, i) =>
+        `${String.fromCharCode(65 + i)}${it.label ? ` · ${it.label}` : ''}${it.note ? ` · ${it.note}` : ''}${arrowCount(it)}`
+      }
+      onRemove={onRemove}
+    >
+      {!immutable ? (
+        <div className="space-y-2">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => spec && title.trim() !== (spec.title ?? '') && onTitle(title)}
+            maxLength={160}
+            placeholder={t('figures.panelTitle')}
+            aria-label={t('figures.panelTitle')}
+            className={`${input} w-full`}
+          />
+          {!full ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={level}
+                onChange={(e) => setLevel(e.target.value)}
+                maxLength={40}
+                placeholder={t('figures.panelLevel')}
+                aria-label={t('figures.panelLevel')}
+                className={`${input} w-24`}
+              />
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={200}
+                placeholder={t('figures.panelNote')}
+                aria-label={t('figures.panelNote')}
+                className={`${input} min-w-0 flex-1`}
+              />
+              <button
+                type="button"
+                disabled={immutable}
+                onClick={() => void add()}
+                className="rounded-lg bg-[#0D827B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0b6f69] disabled:opacity-50"
+              >
+                {t('figures.addSlice')}
+              </button>
+            </div>
+          ) : null}
+          <p className="text-[11px] text-slate-400">{t('figures.arrowHint')}</p>
+        </div>
+      ) : null}
+    </FigureBlock>
   )
 }
 
@@ -144,7 +267,8 @@ function FigureBlock({
   const { t } = useLocale()
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
-  const key = spec ? JSON.stringify(spec) : ''
+  // The title only changes the legend, not the picture: keep it out of the preview key.
+  const key = spec ? JSON.stringify({ kind: spec.kind, items: spec.items }) : ''
 
   useEffect(() => {
     if (!spec) {
@@ -184,10 +308,19 @@ function FigureBlock({
           )}
           <ul className="flex flex-wrap gap-1.5">
             {spec.items.map((it, i) => (
-              <li key={`${it.sop_instance_uid}-${i}`} className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
-                {itemLabel(it, i)}
+              <li
+                key={`${it.sop_instance_uid}-${i}`}
+                className="flex max-w-full items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200"
+              >
+                <span className="truncate">{itemLabel(it, i)}</span>
                 {!immutable ? (
-                  <button type="button" aria-label={t('figures.remove')} title={t('figures.remove')} onClick={() => onRemove(i)} className="text-slate-400 hover:text-rose-600">
+                  <button
+                    type="button"
+                    aria-label={t('figures.remove')}
+                    title={t('figures.remove')}
+                    onClick={() => onRemove(i)}
+                    className="text-slate-400 hover:text-rose-600"
+                  >
                     <Trash2 className="h-3 w-3" aria-hidden />
                   </button>
                 ) : null}

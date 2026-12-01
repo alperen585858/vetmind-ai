@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-VLM_PROMPT_VERSION = "vlm-v4-box2d"
+VLM_PROMPT_VERSION = "vlm-v5-spine-detail"
 
 _SYSTEM_PROMPT = """Sen veteriner teleradyoloji için yardımcı bir görüntü analiz asistanısın.
 Klinik tanı koymazsın; uzman radyolog incelemesi zorunludur. Genel amaçlı bir VLM'sin —
@@ -30,7 +30,7 @@ Yalnızca JSON döndür. Şema:
     {
       "region": "kontrol listesindeki bölge adı (aynen)",
       "status": "no_abnormality_seen" | "abnormality_suspected" | "not_in_view" | "not_assessable",
-      "note": "kısa Türkçe gerekçe",
+      "note": "somut Türkçe gözlem: düzey(ler), sekans, sinyal, ölçü (ör. \"T2–L7 arası disk aralıkları korunmuş, nükleus T2'de hiperintens\")",
       "source_image_index": 1
     }
   ]
@@ -81,6 +81,10 @@ _SPINE_GUIDE = """BÖLGE: OMURGA MR — okuma yöntemi
 - Disk dejenerasyonu (disk sinyal kaybı) tek başına klinik tabloyu açıklamaz; ayrı ve temkinli yaz.
 - Görüş alanındaki diğer organlarda (ör. idrar kesesi, böbrek) belirgin anormallik varsa ayrı bulgu yaz
   (ör. URINARY_BLADDER_DISTENSION).
+- systematic_review note'larını uzman raporundaki gibi SOMUT yaz: hangi düzeyler görüldü (görüntü alanı
+  kranialde/kaudalde nerede bitiyor), disk aralıkları düzey düzey (taşma/bası olan ve olmayan), sağ/sol
+  foramenler, BOS halkası korunmuş mu silinmiş mi, kontrast sonrası tutulum, görüntü alanındaki organlar
+  (ör. idrar kesesi dolu mu). Yalnızca bu partideki kesitlerde gördüğünü yaz; seviye sayamıyorsan söyle.
 - Beyin terimleri (ventrikül, gri/beyaz cevher, FLAIR) bu bölge için kullanılmaz."""
 
 _BRAIN_GUIDE = """BÖLGE: BEYİN MR — sinyali gri/beyaz cevher ve BOS'a göre tarif et; kitle etkisi, orta hat

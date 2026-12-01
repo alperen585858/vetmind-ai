@@ -27,15 +27,15 @@ def test_feedback_captures_ai_text_vs_expert_edit(tmp_path: Path) -> None:
     assert res.status_code == 200, res.text
     approved = res.json()["draft_report"]
     assert approved["ai_sections"]["impression"] == ai_impression  # survives approval
-    client.post(
-        f"/api/v1/cases/{plain_id}/review",
-        json={"reviewer_id": "expert-demo", "action": "reject", "comment": "Yetersiz"},
-    )
+    # Approved but not marked for training (e.g. a test approval): must stay out.
+    client.post(f"/api/v1/cases/{plain_id}/review", json={"reviewer_id": "expert-demo", "action": "approve"})
+    res = client.put(f"/api/v1/cases/{edited_id}/report/training", json={"opt_in": True})
+    assert res.status_code == 200 and res.json()["training_opt_in"] is True
 
     summary = client.get("/api/v1/llm/feedback", params={"include_records": True}).json()
-    assert summary["reviews"] == 2  # pending case excluded
-    assert summary["by_decision"] == {"approved": 1, "rejected": 1}
-    assert summary["sections"]["impression"]["edited_rate"] == 0.5
+    assert summary["reviews"] == 1  # pending and unmarked approvals excluded
+    assert summary["by_decision"] == {"approved": 1}
+    assert summary["sections"]["impression"]["edited_rate"] == 1.0
     assert summary["sections"]["technique"]["edited_rate"] == 0.0
 
     rec = next(r for r in summary["records"] if r["case_id"] == edited_id)
@@ -43,10 +43,10 @@ def test_feedback_captures_ai_text_vs_expert_edit(tmp_path: Path) -> None:
     imp = next(s for s in rec["sections"] if s["section"] == "impression")
     assert imp["similarity"] < 0.5
     assert "SynthPax" not in imp["final_text"] and "[HASTA]" in imp["final_text"]
-    assert all(r["case_id"] != pending_id for r in summary["records"])
+    assert all(r["case_id"] not in (pending_id, plain_id) for r in summary["records"])
 
     model_key = next(iter(summary["models"]))
-    assert summary["models"][model_key]["approved_rate"] == 0.5
+    assert summary["models"][model_key]["approved_rate"] == 1.0
     assert summary["models"][model_key]["approved_unedited_rate"] == 0.0
 
 
@@ -54,6 +54,8 @@ def test_feedback_exports_jsonl_and_chat(tmp_path: Path) -> None:
     client = _client(tmp_path, allow_insecure_demo=True)  # admin-only endpoints
     case_id = _demo_upload_confirm_analyze(client)
     client.post(f"/api/v1/cases/{case_id}/review", json={"reviewer_id": "expert-demo", "action": "approve"})
+    assert client.get("/api/v1/llm/feedback/export").text.strip() == ""  # not marked yet
+    assert client.put(f"/api/v1/cases/{case_id}/report/training", json={"opt_in": True}).status_code == 200
 
     raw = client.get("/api/v1/llm/feedback/export").text.strip().splitlines()
     assert len(raw) == 1 and json.loads(raw[0])["decision"] == "approved"
@@ -100,3 +102,16 @@ def test_llm_status_and_latest_eval(tmp_path: Path, monkeypatch) -> None:
     latest = client.get("/api/v1/llm/eval/latest").json()
     assert latest["file"] == "20260102-000000.json" and latest["set"] == "new"
     assert "sections" not in latest["runs"][0]["cases"][0]
+
+
+def test_training_mark_needs_an_approved_report_and_can_be_undone(tmp_path: Path) -> None:
+    client = _client(tmp_path, allow_insecure_demo=True)
+    case_id = _demo_upload_confirm_analyze(client)
+    res = client.put(f"/api/v1/cases/{case_id}/report/training", json={"opt_in": True})
+    assert res.status_code == 409  # draft, not approved
+    client.post(f"/api/v1/cases/{case_id}/review", json={"reviewer_id": "expert-demo", "action": "approve"})
+    on = client.put(f"/api/v1/cases/{case_id}/report/training", json={"opt_in": True}).json()
+    assert on["training_opt_in"] and on["training_marked_by"] and on["training_marked_at"]
+    off = client.put(f"/api/v1/cases/{case_id}/report/training", json={"opt_in": False}).json()
+    assert not off["training_opt_in"] and off["training_marked_by"] is None
+    assert client.get("/api/v1/llm/feedback/export").text.strip() == ""

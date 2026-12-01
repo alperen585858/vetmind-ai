@@ -134,6 +134,8 @@ class LLMGenerationInput(BaseModel):
     rag_is_clinical_validation: bool = False
     # Expert revision lessons from similar past cases (app/llm/lessons.py): guidance only.
     expert_lessons: list[str] = Field(default_factory=list)
+    # Approved, training-marked reports of OTHER patients (app/llm/style_examples.py): style only.
+    style_examples: list[str] = Field(default_factory=list)
     # UI / UserSettings language (tr|en); providers fall back to env default when unset by caller.
     language: str = "tr"
     anatomy_dictionary: Optional[AnatomyDictionaryVersion] = None

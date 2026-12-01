@@ -117,9 +117,11 @@ def test_pdf_matches_approved_report_page(monkeypatch) -> None:
     assert pdf.startswith(b"%PDF")
     blob = "\n".join(seen)
     assert "Veteriner Radyoloji Değerlendirme Raporu" in blob
-    assert "Teknik / Klinik özet" in blob
-    assert "Bulgular (Findings)" in blob
+    assert "TEKNİK" in blob
+    assert "BULGULAR" in blob
     assert "Rapor görselleri" in blob
+    assert "SAYIN MESLEKTAŞIM" in blob
+    assert "RÖNTGEN İNCELEMESİNDE:" in blob
     assert "Demo Klinik" in blob
     assert "Kedi" in blob
     assert "nihai klinik sorumluluk" in blob
@@ -153,8 +155,8 @@ def test_pdf_skips_empty_sections(monkeypatch) -> None:
     draft = _draft(recommendations=ReportSection(text="   "))
     build_approved_report_pdf(case, draft)
     blob = "\n".join(seen)
-    assert "Öneriler (Recommendations)" not in blob
-    assert "Bulgular (Findings)" in blob
+    assert "ÖNERİLER" not in blob
+    assert "BULGULAR" in blob
 
 
 def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
@@ -178,11 +180,11 @@ def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
         anatomical_region=AnatomicalRegion.BRAIN,
     )
     build_approved_report_pdf(case, _draft())
-    assert not any("Önceki tetkike göre değişim" in s for s in seen)
+    assert "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM" not in seen
 
     seen.clear()
     comparison = ReportComparison(prior_case_id="case-old", text="Devam eden bulgu [P1].", citation_map={"P1": "case-old"})
     build_approved_report_pdf(case, _draft(comparison=comparison))
-    titles = [s for s in seen if "(Comparison)" in s or "(Recommendations)" in s or "(Interpretation" in s]
-    assert [t.split(" (")[-1] for t in titles] == ["Interpretation &amp; Impression)", "Comparison)", "Recommendations)"]
+    titles = [s for s in seen if s in ("SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER")]
+    assert titles == ["SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER"]
     assert any("Devam eden bulgu [P1]." in s for s in seen)

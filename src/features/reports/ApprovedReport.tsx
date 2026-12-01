@@ -25,6 +25,7 @@ import { Modal } from '../../shared/ui/Modal'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { Logo } from '../../shared/ui/Logo'
 import { ApprovedReportFigures } from './ApprovedReportFigures'
+import { TrainingOptInCard } from './TrainingOptInCard'
 import { ReportRevisionSimple } from './ReportRevisionSimple'
 import {
   createCaseInfoRequest,
@@ -765,6 +766,18 @@ export default function ApprovedReport() {
             })
           }}
         />
+
+        {c.fromBackend && (role === 'expert' || role === 'admin') ? (
+          <TrainingOptInCard
+            caseId={c.backendCaseId || c.id}
+            optIn={Boolean(c.trainingOptIn)}
+            onChanged={async () => {
+              const mapped = await hydrateBackendCase(id)
+              if (mapped) updateCase(mapped.id, mapped)
+            }}
+            onError={(message) => pushToast({ tone: 'error', title: t('reports.training.failed'), body: message })}
+          />
+        ) : null}
 
         <footer className="border-t border-slate-200 bg-slate-50/70 px-8 py-5 print:bg-white">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

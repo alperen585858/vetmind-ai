@@ -29,6 +29,16 @@ def test_export_verified_only_and_phi_scrub(tmp_path: Path) -> None:
         == 200
     )
 
+    # Verified, but the case is not marked for training yet.
+    still_empty = c.post(
+        "/api/v1/training/export",
+        json={"dataset_version": "ds-api-1", "case_ids": [cid], "include_splits": False},
+        headers=_hdr(exp),
+    )
+    assert still_empty.json()["manifest"]["row_count"] == 0
+    repo = c.app.state.container.repo
+    repo.save_case(repo.get_case(cid).model_copy(update={"training_opt_in": True}))
+
     ok = c.post(
         "/api/v1/training/export",
         json={"dataset_version": "ds-api-1", "case_ids": [cid], "include_splits": True},

@@ -112,3 +112,34 @@ def sequence_summary_lines(frames: Sequence[Any]) -> list[str]:
         note = f" — {seq.note}" if seq.note else ""
         lines.append(f"{name}: {label}{src}{acq}{note}")
     return lines
+
+
+def incomplete_analysis_note(coverage: Any) -> str | None:
+    """Safety note when the image model saw only part of the study (failed batches, skipped series).
+
+    Without it a draft built from a few slices reads like a complete, normal report: every
+    "izlenmedi" would look like a study-wide negative. The note goes first in the findings.
+    """
+    series = [s for s in (getattr(coverage, "series", None) or []) if not getattr(s, "is_localizer", False)]
+    failed = int(getattr(coverage, "batches_failed", 0) or 0)
+    analyzed = [s for s in series if getattr(s, "analyzed", False)]
+    skipped = [s for s in series if not getattr(s, "analyzed", False)]
+    if not series or (not failed and not skipped):
+        return None
+    frames = int(getattr(coverage, "frames_visually_analyzed", 0) or 0)
+    total = int(getattr(coverage, "frames_detected_non_localizer", 0) or getattr(coverage, "frames_detected", 0) or 0)
+    names = ", ".join((s.series_description or "adsız seri").strip() for s in skipped[:6])
+    more = f" ve {len(skipped) - 6} seri daha" if len(skipped) > 6 else ""
+    parts = [
+        f"{SAFETY_PREFIX} Görüntü analizi eksik: {len(series)} serinin {len(analyzed)}'i, "
+        f"{total} kesitin {frames}'i incelendi"
+        + (f" ({failed} parti yanıt alınamadı)" if failed else "")
+        + "."
+    ]
+    if names:
+        parts.append(f"İncelenmeyen seriler: {names}{more}.")
+    parts.append(
+        "Bu rapordaki 'izlenmedi / olağan' ifadeleri yalnızca incelenen kesitler içindir; "
+        "incelenmeyen serilerdeki bir lezyonu dışlamaz."
+    )
+    return " ".join(parts)

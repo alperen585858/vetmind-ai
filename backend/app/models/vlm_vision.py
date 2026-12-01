@@ -25,6 +25,7 @@ from app.http_policy import vision_http_policy
 from app.imaging.analysis_limitations import (
     MISSING_PREFIX,
     context_gaps,
+    incomplete_analysis_note,
     sampling_limitation,
     sequence_limitations,
     sequence_summary_lines,
@@ -385,6 +386,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 contrast_agents=inventory.contrast_agents,
             )
         )
+        incomplete = incomplete_analysis_note(coverage)
+        if incomplete:
+            all_warnings.append(incomplete)
 
         if coverage.is_metadata_only:
             all_warnings.append(

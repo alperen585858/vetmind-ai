@@ -15,16 +15,24 @@ export interface Correction {
 
 export type FigureMark = { x: number; y: number; label: string; lesion: boolean }
 export type FigureCrop = { x_min: number; y_min: number; x_max: number; y_max: number }
+export type FigureArrowColor = 'yellow' | 'cyan' | 'red'
+/** Arrow on a slice; (x, y) is the tip in native pixels. */
+export type FigureArrow = { x: number; y: number; color: FigureArrowColor }
 export type FigureItem = {
   sop_instance_uid: string
   frame_index?: number | null
   label?: string
+  /** What this image shows, for the legend ("olağan omurilik ve BOS halkası"). */
+  note?: string
   crop?: FigureCrop | null
   marks?: FigureMark[]
+  arrows?: FigureArrow[]
 }
 export type ReportFigureSpec = {
   figure_id: string
   kind: 'level_map' | 'panel'
+  /** Legend heading, e.g. "T2A transvers görüntüler". */
+  title?: string
   caption?: string
   items: FigureItem[]
 }

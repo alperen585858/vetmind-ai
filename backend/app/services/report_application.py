@@ -268,6 +268,34 @@ class ReportApplication(HostBound):
         self._emit_audit("report.draft_save", principal=principal, resource=case_id)
         return report
 
+    def set_training_opt_in(
+        self,
+        case_id: str,
+        opt_in: bool,
+        *,
+        principal: AuthPrincipal | None = None,
+    ) -> CaseRecord:
+        """Mark an approved report as usable (or not) for training. Only approved reports qualify."""
+        with self._lock:
+            case = self.get_case(case_id, principal=principal)
+            report = case.draft_report
+            if report is None or report.status != ReportStatus.APPROVED:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=api_error("not_approved", "Only approved reports can be used for training."),
+                )
+            if case.training_opt_in == opt_in:
+                return case
+            actor = principal.subject if principal else "system"
+            case.training_opt_in = opt_in
+            case.training_marked_by = actor if opt_in else None
+            case.training_marked_at = _now() if opt_in else None
+            append_activity(case, kind="training_opt_in" if opt_in else "training_opt_out", actor_subject=actor)
+            case.updated_at = _now()
+            saved = self._repo.save_case(case)
+        self._emit_audit("report.training_opt_in" if opt_in else "report.training_opt_out", principal=principal, resource=case_id)
+        return saved
+
     def save_figure_specs(
         self,
         case_id: str,

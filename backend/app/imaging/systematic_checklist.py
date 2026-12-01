@@ -25,20 +25,46 @@ _CHECKLISTS: dict[str, tuple[str, ...]] = {
         "Ekstra-aksiyel alan / meninksler",
         "Kalvaryum ve kafatası tabanı",
     ),
+    # Spine lists follow the structure of an expert (VRM) spinal MR report, one line per paragraph
+    # the radiologist writes, so the draft can say something specific about each.
     "CERVICAL": (
-        "Vertebra hizası",
-        "Disk aralıkları",
-        "Spinal kord (çap, sinyal)",
-        "Vertebral kanal / foramenler",
-        "Kraniyoservikal bileşke",
-        "Paravertebral yumuşak doku",
+        "Görüntü alanı ve seviye sayımı (kranial ve kaudal sınır)",
+        "Hizalanma ve eğrilik",
+        "Omur gövdeleri, arkuslar ve uç plaklar",
+        "Eklem çıkıntıları",
+        "Kraniyoservikal bileşke (atlas, aksis, dens, foramen magnum)",
+        "Disk aralıkları (yükseklik, nükleus pulpozus sinyali)",
+        "Disk düzeyleri: vertebral kanala taşma ve omurilik basısı",
+        "Omurilik (çap, T2/STIR sinyali, uzanım düzeyleri)",
+        "Omurilik çevresi BOS halkası ve subaraknoid alan",
+        "Vertebral kanal ve epidural alan",
+        "Sinir kökleri ve foramenler (sağ / sol)",
+        "Meninksler",
+        "Kontrast sonrası tutulum",
+        "Kemik iliği sinyali",
+        "Paraspinal kaslar ve deri altı",
+        "Görüntü alanındaki diğer yapılar",
+        "Omurilik içi sıvı boşluğu (siringomiyeli)",
     ),
     "THORACOLUMBAR": (
-        "Vertebra hizası",
-        "Disk aralıkları",
-        "Spinal kord (çap, sinyal)",
-        "Vertebral kanal / foramenler",
-        "Paravertebral yumuşak doku",
+        "Görüntü alanı ve seviye sayımı (kranial ve kaudal sınır)",
+        "Hizalanma ve eğrilik",
+        "Omur gövdeleri, arkuslar ve uç plaklar",
+        "Eklem çıkıntıları ve kostovertebral eklemler",
+        "Disk aralıkları (yükseklik, nükleus pulpozus sinyali)",
+        "Disk düzeyleri: vertebral kanala taşma ve omurilik basısı",
+        "Omurilik (çap, T2/STIR sinyali, uzanım düzeyleri)",
+        "Omurilik çevresi BOS halkası ve subaraknoid alan",
+        "Vertebral kanal ve epidural alan",
+        "Sinir kökleri ve foramenler (sağ / sol)",
+        "Meninksler",
+        "Lumbosakral bileşke ve kauda ekina",
+        "Kontrast sonrası tutulum",
+        "Kemik iliği sinyali",
+        "Paraspinal kaslar ve deri altı",
+        "Aort ve büyük damarlar (akım boşlukları)",
+        "Görüntü alanındaki organlar (idrar kesesi, böbrekler, uterus, bağırsaklar)",
+        "Omurilik içi sıvı boşluğu (siringomiyeli)",
     ),
     "THORAX": (
         "Akciğer parankimi",
@@ -49,6 +75,8 @@ _CHECKLISTS: dict[str, tuple[str, ...]] = {
         "Toraks duvarı ve iskelet",
     ),
 }
+
+_MAX_MERGED_NOTE = 600
 
 _STATUS_RANK = {
     "abnormality_suspected": 3,
@@ -166,6 +194,12 @@ def merge_systematic_review(
                 best[key] = it
             elif _STATUS_RANK[it.status] > _STATUS_RANK[prev.status]:
                 best[key] = it
+            elif it.status == prev.status and it.note and it.note not in prev.note:
+                # Same verdict from another series (e.g. sagittal T2 and transverse): keep both
+                # observations so the report can describe the structure on each sequence.
+                joined = f"{prev.note} | {it.note}" if prev.note else it.note
+                if len(joined) <= _MAX_MERGED_NOTE:
+                    best[key] = prev.model_copy(update={"note": joined})
     # Checklist regions the model skipped are made explicit rather than silently missing
     # (only when the model answered the checklist at all — older adapters return none).
     for name in (checklist_for(region) if best else ()):

@@ -496,6 +496,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
     ) -> DraftReport:
         return self.reports.save_draft_report(case_id, payload, principal=principal)
 
+    def set_training_opt_in(self, case_id: str, opt_in: bool, *, principal: AuthPrincipal | None = None) -> CaseRecord:
+        return self.reports.set_training_opt_in(case_id, opt_in, principal=principal)
+
     def save_figure_specs(self, case_id: str, specs, *, principal: AuthPrincipal | None = None) -> DraftReport:  # noqa: ANN001
         return self.reports.save_figure_specs(case_id, specs, principal=principal)
 

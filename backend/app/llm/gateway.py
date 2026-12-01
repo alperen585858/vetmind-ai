@@ -1,3 +1,6 @@
+import logging
+from typing import Callable
+
 from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX, SAFETY_PREFIX
 from app.imaging.systematic_checklist import STATUS_LABEL_TR as REVIEW_STATUS_LABEL_TR
 from app.llm.anatomy_dictionary import AnatomyDictionary
@@ -224,6 +227,9 @@ def build_generation_input(
     )
 
 
+_log = logging.getLogger(__name__)
+
+
 class LLMGateway:
     """Provider-independent gateway. Optional RAG retriever enriches the draft."""
 
@@ -235,12 +241,14 @@ class LLMGateway:
         rag_top_k: int = 4,
         lessons: LessonStore | None = None,
         anatomy_dictionary: AnatomyDictionary | None = None,
+        style_examples: Callable[[CaseRecord], list[tuple[str, str]]] | None = None,
     ) -> None:
         self._provider = provider
         self._rag = rag
         self._rag_top_k = rag_top_k
         self._lessons = lessons
         self._anatomy_dictionary = anatomy_dictionary
+        self._style_examples = style_examples
 
     @property
     def provider_id(self) -> str:
@@ -269,6 +277,19 @@ class LLMGateway:
             return generation, []
         updated = generation.model_copy(update={"expert_lessons": [m.instruction for m in matched]})
         return updated, [m.lesson_id for m in matched]
+
+    def _with_style(self, case: CaseRecord, generation):  # noqa: ANN001
+        """Attach expert report examples of other patients (training-marked); never fails the draft."""
+        if self._style_examples is None:
+            return generation
+        try:
+            examples = self._style_examples(case)
+        except Exception:  # noqa: BLE001 — examples are optional guidance
+            _log.warning("style examples unavailable", exc_info=True)
+            return generation
+        if not examples:
+            return generation
+        return generation.model_copy(update={"style_examples": [text for _, text in examples]})
 
     def _record_generation_metadata(
         self, report: DraftReport, lesson_ids: list[str], generation: LLMGenerationInput,
@@ -318,6 +339,7 @@ class LLMGateway:
     ) -> DraftReport:
         generation = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
+        generation = self._with_style(case, generation)
         try:
             response: LLMResponse = self._provider.generate(
                 LLMRequest(generation=generation)
@@ -339,6 +361,7 @@ class LLMGateway:
         """Regenerate the draft with the expert's revision request; same findings, fresh retrieval."""
         generation = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
+        generation = self._with_style(case, generation)
         known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
         revision = RevisionContext(
             previous_sections={

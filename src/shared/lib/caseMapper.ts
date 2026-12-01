@@ -394,6 +394,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     radiologistQuestions: structured?.radiologist_questions ?? undefined,
     reportAvailableAt: r.report_available_at ?? undefined,
     reportDeliveredAt: r.report_delivered_at ?? undefined,
+    trainingOptIn: Boolean(r.training_opt_in),
     reportViewedAt: r.report_viewed_at ?? undefined,
     corrections: [],
     timeline: [

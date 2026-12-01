@@ -81,8 +81,9 @@ def _redact(text: str, case: CaseRecord) -> str:
 def feedback_record(case: CaseRecord) -> FeedbackRecord | None:
     """None unless the case has a model draft that an expert has acted on."""
     draft = case.draft_report
-    # Seeded demo approvals are scripted, not real expert sign-off.
-    if case.demo_seed or draft is None or not draft.ai_sections:
+    # Seeded demo approvals are scripted, not real expert sign-off; and only reports the
+    # radiologist explicitly marked for training count (test approvals must never leak in).
+    if case.demo_seed or not case.training_opt_in or draft is None or not draft.ai_sections:
         return None
     if draft.expert_review_status == ExpertReviewStatus.PENDING:
         return None

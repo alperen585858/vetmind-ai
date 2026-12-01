@@ -40,6 +40,7 @@ def _slice_input(case: CaseRecord, item, *, with_marks: bool) -> SliceInput:  # 
         label=item.label,
         crop=(crop.x_min, crop.y_min, crop.x_max, crop.y_max) if crop else None,
         marks=[(m.x, m.y, m.label, m.lesion) for m in item.marks] if with_marks else [],
+        arrows=[(a.x, a.y, a.color) for a in item.arrows],
     )
 
 
@@ -68,10 +69,20 @@ def default_caption(spec: ReportFigureSpec) -> str:
         lesion = sorted(
             dict.fromkeys(m.label for it in spec.items for m in it.marks if m.lesion), key=_spine_order
         )
-        base = "Sagittal seviye haritası"
+        base = spec.title.strip().rstrip(".") or "Sagittal seviye haritası"
         return f"{base}; lezyon / bası düzeyleri: {', '.join(lesion)}." if lesion else f"{base}."
-    levels = ", ".join(f"{chr(65 + i)}: {it.label}" for i, it in enumerate(spec.items) if it.label)
-    return f"Transvers kesitler ({levels})." if levels else "Transvers kesitler."
+    title = spec.title.strip().rstrip(".") or "Transvers kesitler"
+    if not any(it.note.strip() for it in spec.items):
+        levels = ", ".join(f"{chr(65 + i)}: {it.label}" for i, it in enumerate(spec.items) if it.label)
+        return f"{title} ({levels})." if levels else f"{title}."
+    parts = []
+    for i, it in enumerate(spec.items):
+        letter, label, note = chr(65 + i), it.label.strip(), it.note.strip().rstrip(".")
+        if label and note:
+            parts.append(f"{letter} ({label}): {note}")
+        else:
+            parts.append(f"{letter}: {note or label}" if (note or label) else letter)
+    return f"{title}. {'; '.join(parts)}."
 
 
 def freeze_figure_specs(case: CaseRecord, draft: DraftReport, *, store: EvidenceArtifactStore) -> DraftReport:

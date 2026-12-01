@@ -1706,7 +1706,13 @@
       "fullscreenHint": "A4 report · fullscreen · Esc to exit",
       "afterApproval": "— (after approval)"
     },
-    "radiologyReportTitle": "Radiology assessment report"
+    "radiologyReportTitle": "Radiology assessment report",
+    "training": {
+      "title": "Use for training",
+      "off": "Off: this report is not used to train the model. Turn it on only for correct, real case reports — never for test reports.",
+      "on": "On: this report and your edits may be used for model training and as expert report examples. You can turn it off any time.",
+      "failed": "Could not save the training mark"
+    }
   },
   "messages": {
     "title": "Messages",
@@ -3051,6 +3057,20 @@
     "previewFailed": "Preview could not be created.",
     "added": "Figure added to the report",
     "addedBody": "The level map is in 'Report figures'; it goes into the PDF on approval.",
-    "saveFailed": "Figure could not be saved"
+    "saveFailed": "Figure could not be saved",
+    "newPanel": "New panel",
+    "panelN": "Panel {k} ({n}/{max} slices)",
+    "panelTitle": "Panel title (e.g. T2W transverse images)",
+    "panelNote": "What this slice shows (e.g. normal cord and CSF ring)",
+    "arrowHint": "To add arrows, pick the 'Arrow' tool (Y) in the viewer and click the slice, then add the slice."
+  },
+  "arrows": {
+    "toolTitle": "Arrow (for report figures)",
+    "toolShort": "Arrow",
+    "hint": "Click where the arrow tip should go; arrows go into the report figure with this slice.",
+    "color": "Arrow colour",
+    "yellow": "Yellow",
+    "cyan": "Cyan",
+    "red": "Red"
   }
 }

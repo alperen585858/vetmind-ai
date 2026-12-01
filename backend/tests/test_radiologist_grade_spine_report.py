@@ -69,7 +69,7 @@ def test_spine_layout_and_safety_block_in_user_prompt() -> None:
     gen = _gen(AnatomicalRegion.THORACOLUMBAR, safety_notes=["DICOM kilo 60 kg, bildirilen 2.5 kg."])
     text = build_user_prompt(gen, build_aliases(gen))
     assert "REPORT LAYOUT (spinal MR" in text
-    assert "Omurilik:" in text and "Irka özgü tarama:" in text
+    assert "Omurilik:" in text and "IRKA ÖZGÜ TARAMA:" in text and "DİSK DÜZEYLERİ:" in text
     assert "daha az olasıdır" in text  # ranking reasoning example
     assert "SAFETY ALERTS" in text and "60 kg" in text
     # safety comes before the history so the model reads it first

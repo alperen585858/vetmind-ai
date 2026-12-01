@@ -99,7 +99,10 @@ def _sentences(text: str) -> list[str]:
 _NEEDS_NO_CITATION_RE = re.compile(
     r"^(?:güvenlik(?: uyarısı)?|safety(?: alert)?)\s*:"
     r"|\bDICOM\b[^.]{0,80}\b(?:kilo|weight|tür|species)"
-    r"|\b(?:izlenmedi|izlenmemektedir|saptanmadı|saptanmamıştır|görülmedi|gözlenmedi)\b"
+    # Scoped negatives and "preserved / unremarkable" checklist statements (Turkish verb forms
+    # like izlenmedi, izlenmemiştir, saptanmamaktadır, değerlendirilememiştir).
+    r"|\b(?:izlen|saptan|görül|gözlen|tespit edil|değerlendiril(?:e)?)m[ae](?:d[ıi]|m[ıi]ş(?:t[ıi]r)?|mekte(?:dir)?|makta(?:dır)?|z)\b"
+    r"|\b(?:olağan(?:dır)?|korunmuş(?:tur)?)\b"
     r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
     re.IGNORECASE,
 )

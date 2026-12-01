@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
 
-export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord' | 'levels'
+export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord' | 'levels' | 'arrows'
 
 /** Which finding a new box belongs to: an existing finding, or a new one of a catalog type. */
 export type AnnotateLabelChoice = { findingId: string } | { code: string; text?: string }
@@ -179,6 +179,45 @@ export function LevelOverlay({
             >
               {it.label}
             </text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+export const ARROW_HEX: Record<'yellow' | 'cyan' | 'red', string> = {
+  yellow: '#facc15',
+  cyan: '#22d3ee',
+  red: '#e5484d',
+}
+
+/** Report-figure arrows on the current slice; the tip is the clicked point. */
+export function ArrowOverlay({
+  arrows,
+  size,
+}: {
+  arrows: { x: number; y: number; color: 'yellow' | 'cyan' | 'red' }[]
+  size: number
+}) {
+  const len = size * 0.09
+  const head = len * 0.32
+  return (
+    <g>
+      {arrows.map((a, i) => {
+        const sx = a.x - len * 0.707
+        const sy = a.y - len * 0.707
+        const ang = Math.PI / 4
+        const bx = a.x - head * 0.8 * Math.cos(ang)
+        const by = a.y - head * 0.8 * Math.sin(ang)
+        const w1 = `${a.x - head * Math.cos(ang - 0.45)},${a.y - head * Math.sin(ang - 0.45)}`
+        const w2 = `${a.x - head * Math.cos(ang + 0.45)},${a.y - head * Math.sin(ang + 0.45)}`
+        const color = ARROW_HEX[a.color]
+        return (
+          <g key={i} data-figure-arrow={i}>
+            <line x1={sx} y1={sy} x2={bx} y2={by} stroke="#000" strokeWidth={head * 0.42} />
+            <line x1={sx} y1={sy} x2={bx} y2={by} stroke={color} strokeWidth={head * 0.22} />
+            <polygon points={`${a.x},${a.y} ${w1} ${w2}`} fill={color} stroke="#000" strokeWidth={head * 0.08} />
           </g>
         )
       })}

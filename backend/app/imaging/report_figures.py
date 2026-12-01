@@ -28,6 +28,7 @@ PAGE_BG = (255, 255, 255)
 TEXT_DARK = (30, 41, 59)
 TEXT_MUTED = (100, 116, 139)
 WHITE = (255, 255, 255)
+ARROW_COLORS = {"yellow": (250, 204, 21), "cyan": (34, 211, 238), "red": LESION}
 
 LEVEL_MAP_HEIGHT = 900
 PANEL_CELL = 380
@@ -72,6 +73,7 @@ class SliceInput:
     label: str = ""
     crop: tuple[float, float, float, float] | None = None  # x0, y0, x1, y1 native
     marks: list[tuple[float, float, str, bool]] = field(default_factory=list)  # x, y, label, lesion
+    arrows: list[tuple[float, float, str]] = field(default_factory=list)  # tip x, y (native), color
 
 
 def display_u8(gray: np.ndarray) -> np.ndarray:
@@ -135,6 +137,44 @@ def _footer_text(sl: SliceInput) -> str:
     return " · ".join(p for p in (sl.date, sl.series, sl.plane) if p)
 
 
+def _arrow(draw, tip: tuple[float, float], color: str, size: tuple[int, int], unit: int) -> None:  # noqa: ANN001
+    """Arrow pointing at ``tip`` from the side with the most room, dark-outlined to show on any tissue."""
+    import math
+
+    w, h = size
+    tx, ty = tip
+    length, head = 46 * unit, 14 * unit
+    best = None
+    for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        sx, sy = tx + dx * length / math.sqrt(2), ty + dy * length / math.sqrt(2)
+        room = min(sx, w - sx, sy, h - sy)
+        if best is None or room > best[0]:
+            best = (room, sx, sy)
+    _, sx, sy = best  # type: ignore[misc]
+    ang = math.atan2(ty - sy, tx - sx)
+    # Stop the shaft at the head's base so the tip stays sharp.
+    bx, by = tx - head * 0.8 * math.cos(ang), ty - head * 0.8 * math.sin(ang)
+    wing = [
+        (tx, ty),
+        (tx - head * math.cos(ang - 0.45), ty - head * math.sin(ang - 0.45)),
+        (tx - head * math.cos(ang + 0.45), ty - head * math.sin(ang + 0.45)),
+    ]
+    rgb = ARROW_COLORS.get(color, ARROW_COLORS["yellow"])
+    draw.line([(sx, sy), (bx, by)], fill=(0, 0, 0), width=6 * unit)
+    draw.line([(sx, sy), (bx, by)], fill=rgb, width=3 * unit)
+    draw.polygon(wing, fill=rgb, outline=(0, 0, 0))
+
+
+def _draw_arrows(draw, sl: SliceInput, scale: float, origin: tuple[float, float], offset: tuple[float, float],  # noqa: ANN001
+                 size: tuple[int, int], unit: int) -> None:
+    ox, oy = origin  # crop origin, native px
+    px, py = offset  # where the scaled slice sits in the tile
+    for x, y, color in sl.arrows:
+        tip = (px + (x - ox) * scale, py + (y - oy) * scale)
+        if 0 <= tip[0] <= size[0] and 0 <= tip[1] <= size[1]:
+            _arrow(draw, tip, color, size, unit)
+
+
 def _spread(ys: list[float], gap: float, top: float, bottom: float) -> list[float]:
     """Move label centres apart so pills do not overlap, keeping order and the given range."""
     out: list[float] = []
@@ -185,6 +225,7 @@ def _level_map_tile(sl: SliceInput, unit: int):  # noqa: ANN202 — PIL image
         r = 4 * unit
         draw.ellipse([px - r, py - r, px + r, py + r], fill=color, outline=(0, 0, 0))
     sub = ImageDraw.Draw(tile)
+    _draw_arrows(sub, sl, scale, (cx0, cy0), (gutter, 0), tile.size, unit)
     _scale_bar(sub, tile.width, tile.height, sl.spacing_mm, scale, unit)
     _footer(sub, tile.height, _footer_text(sl), unit)
     return tile
@@ -229,11 +270,13 @@ def render_panel(slices: Sequence[SliceInput], *, unit: int = 1) -> bytes:
     page = Image.new("RGB", (width, height), PAGE_BG)
     draw = ImageDraw.Draw(page)
     for i, sl in enumerate(slices):
-        img, scale, _ = _scaled_slice(sl, box=cell)
+        img, scale, (cx0, cy0, _, _) = _scaled_slice(sl, box=cell)
         x = margin + i * (cell + gap)
         tile = Image.new("RGB", (cell, cell), PANEL_BG)
-        tile.paste(img, ((cell - img.width) // 2, (cell - img.height) // 2))
+        off = ((cell - img.width) // 2, (cell - img.height) // 2)
+        tile.paste(img, off)
         tdraw = ImageDraw.Draw(tile)
+        _draw_arrows(tdraw, sl, scale, (cx0, cy0), off, (cell, cell), unit)
         _scale_bar(tdraw, cell, cell, sl.spacing_mm, scale, unit)
         page.paste(tile, (x, margin + head))
         draw.text((x, margin + head / 2), chr(ord("A") + i), fill=TEXT_DARK, font=_font(30 * unit), anchor="lm")

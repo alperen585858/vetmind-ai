@@ -52,13 +52,16 @@ import { VhsStatusBar } from './viewer/VhsStatusBar'
 import { CordStatusBar, type CordCommit } from './viewer/CordStatusBar'
 import { computeCordLesion, CORD_POINT_COUNT } from '../lib/cordLesion'
 import { LevelStatusBar } from './viewer/LevelStatusBar'
+import { ArrowStatusBar } from './viewer/ArrowStatusBar'
 import { levelItems as buildLevelItems, levelMarks, type LevelDirection } from '../lib/levelMap'
-import type { FigureCrop, FigureItem } from '../types/report'
+import type { FigureArrow, FigureArrowColor, FigureCrop, FigureItem } from '../types/report'
 import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
+
+const MAX_FIGURE_ARROWS = 8
 
 export function DicomViewer({
   frames,
@@ -185,6 +188,9 @@ export function DicomViewer({
   const [levelStart, setLevelStart] = useState('L7–S1')
   const [levelDir, setLevelDir] = useState<LevelDirection>('cranial')
   const [levelLesion, setLevelLesion] = useState<Set<string>>(() => new Set())
+  // Report-figure arrows, kept per slice (SOP) so they follow the slice they were drawn on.
+  const [arrows, setArrows] = useState<(FigureArrow & { sop: string })[]>([])
+  const [arrowColor, setArrowColor] = useState<FigureArrowColor>('yellow')
   const stageRef = useRef<HTMLDivElement>(null)
   /** Pick the VHS tool; first explain it unless the user snoozed the guide. */
   const selectVhsTool = () => {
@@ -465,6 +471,17 @@ export function DicomViewer({
       setLevelPts((prev) => (prev.length >= 30 ? prev : [...prev, pt]))
       return
     }
+    if (tool === 'arrows') {
+      const pt = canvasLocalPoint(e)
+      const sop = frame?.sopInstanceUid
+      if (!sop || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
+      setArrows((prev) =>
+        prev.filter((a) => a.sop === sop).length >= MAX_FIGURE_ARROWS
+          ? prev
+          : [...prev, { sop, x: pt.x, y: pt.y, color: arrowColor }],
+      )
+      return
+    }
     if (tool === 'cord') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
@@ -644,6 +661,7 @@ export function DicomViewer({
     setCordPts([])
     setLevelPts([])
     setLevelLesion(new Set())
+    setArrows([])
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -679,6 +697,7 @@ export function DicomViewer({
     else if ((e.key === 'h' || e.key === 'H') && vhsEnabled) selectVhsTool()
     else if ((e.key === 'l' || e.key === 'L') && cordEnabled) setTool('cord')
     else if ((e.key === 'k' || e.key === 'K') && cordEnabled) setTool('levels')
+    else if ((e.key === 'y' || e.key === 'Y') && cordEnabled) setTool('arrows')
     else if (e.key === 'f' || e.key === 'F') {
       e.preventDefault()
       void toggleFullscreen()
@@ -761,9 +780,12 @@ export function DicomViewer({
     const whole = crop.x_min <= 1 && crop.y_min <= 1 && crop.x_max >= frame.cols - 1 && crop.y_max >= frame.rows - 1
     return whole ? null : crop
   }
+  const sliceArrows: FigureArrow[] = arrows
+    .filter((a) => a.sop === frame?.sopInstanceUid)
+    .map(({ x, y, color }) => ({ x, y, color }))
   const currentItem = (): FigureItem | null =>
     frame?.sopInstanceUid
-      ? { sop_instance_uid: frame.sopInstanceUid, frame_index: null, crop: visibleCrop() }
+      ? { sop_instance_uid: frame.sopInstanceUid, frame_index: null, crop: visibleCrop(), arrows: sliceArrows }
       : null
   if (cropGetterRef) cropGetterRef.current = currentItem
 
@@ -858,6 +880,22 @@ export function DicomViewer({
         />
       )}
 
+      {cordEnabled && (tool === 'arrows' || sliceArrows.length > 0) && (
+        <ArrowStatusBar
+          count={sliceArrows.length}
+          max={MAX_FIGURE_ARROWS}
+          color={arrowColor}
+          onColor={setArrowColor}
+          onUndo={() =>
+            setArrows((prev) => {
+              const i = prev.map((a) => a.sop).lastIndexOf(frame?.sopInstanceUid ?? '')
+              return i < 0 ? prev : prev.filter((_, j) => j !== i)
+            })
+          }
+          onClear={() => setArrows((prev) => prev.filter((a) => a.sop !== frame?.sopInstanceUid))}
+        />
+      )}
+
       {cordEnabled && (tool === 'cord' || cordPts.length > 0) && (
         <CordStatusBar
           result={cordResult}
@@ -902,6 +940,7 @@ export function DicomViewer({
               cordPoints={cordPts}
               levelItems={levelList}
               levelLesion={levelLesion}
+              arrows={sliceArrows}
               draft={draftAnnotate}
             />
           )}

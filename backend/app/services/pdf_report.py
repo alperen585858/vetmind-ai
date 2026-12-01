@@ -29,6 +29,9 @@ from reportlab.platypus import (
 
 from app.dicom.classifier import REGION_TR, SPECIES_TR
 from app.imaging.display_png import dicom_bytes_to_png, evenly_sample, is_localizer_label
+from app.imaging.report_figures import format_dicom_date
+from app.llm.clinical_notes import strip_note_stamps
+from app.llm.neuro_exam import neuro_exam_text
 from app.models.evidence_store import normalize_ref
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Species
@@ -45,27 +48,48 @@ _CITATION_ALIAS_RE = re.compile(r"\b([FS]\d+)\b")
 _T = TypeVar("_T")
 
 
+_FONT_PAIRS = (
+    # (regular, bold) — the bold face is optional; <b> falls back to the regular one.
+    ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+    ("/Library/Fonts/Arial Unicode.ttf", "/Library/Fonts/Arial Bold.ttf"),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    (
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ),
+    (
+        str(Path(__file__).resolve().parent.parent / "assets" / "DejaVuSans.ttf"),
+        str(Path(__file__).resolve().parent.parent / "assets" / "DejaVuSans-Bold.ttf"),
+    ),
+)
+
+
 def _resolve_font() -> str:
+    """Register a Unicode (Turkish-safe) font family so ``<b>`` renders a real bold face."""
     global _FONT_REGISTERED, _FONT_NAME
     if _FONT_REGISTERED:
         return _FONT_NAME
-    candidates = [
-        Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
-        Path("/Library/Fonts/Arial Unicode.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-        Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
-        Path(__file__).resolve().parent.parent / "assets" / "DejaVuSans.ttf",
-    ]
-    for path in candidates:
-        if path.is_file():
-            try:
-                pdfmetrics.registerFont(TTFont("VetMindSans", str(path)))
-                _FONT_NAME = "VetMindSans"
-                _FONT_REGISTERED = True
-                return _FONT_NAME
-            except Exception:
-                _log.warning("_resolve_font: ignored error", exc_info=True)
-                continue
+    for regular, bold in _FONT_PAIRS:
+        if not Path(regular).is_file():
+            continue
+        try:
+            pdfmetrics.registerFont(TTFont("VetMindSans", regular))
+            bold_name = "VetMindSans"
+            if Path(bold).is_file():
+                try:
+                    pdfmetrics.registerFont(TTFont("VetMindSans-Bold", bold))
+                    bold_name = "VetMindSans-Bold"
+                except Exception:
+                    _log.warning("_resolve_font: bold face ignored", exc_info=True)
+            pdfmetrics.registerFontFamily(
+                "VetMindSans", normal="VetMindSans", bold=bold_name, italic="VetMindSans", boldItalic=bold_name
+            )
+            _FONT_NAME = "VetMindSans"
+            _FONT_REGISTERED = True
+            return _FONT_NAME
+        except Exception:
+            _log.warning("_resolve_font: ignored error", exc_info=True)
+            continue
     _FONT_REGISTERED = True
     _FONT_NAME = "Helvetica"
     return _FONT_NAME
@@ -148,14 +172,14 @@ _REGION_UI = {
     AnatomicalRegion.UNKNOWN: "Bilinmiyor",
 }
 
-# Same strings as src/i18n/tr.json → reports / sections (keep PDF ↔ screen in sync).
+# Turkish-only headings, as in an expert (VRM) radiology report.
 _SECTION_LABELS = (
-    ("technique", "Teknik / Klinik özet"),
-    ("findings", "Bulgular (Findings)"),
-    ("impression", "Yorum / İzlenim (Interpretation & Impression)"),
+    ("technique", "TEKNİK"),
+    ("findings", "BULGULAR"),
+    ("impression", "SONUÇ / YORUM"),
     # Issue #108: present only when the case has a patient record (``content.comparison``).
-    ("comparison", "Önceki tetkike göre değişim (Comparison)"),
-    ("recommendations", "Öneriler (Recommendations)"),
+    ("comparison", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM"),
+    ("recommendations", "ÖNERİLER"),
 )
 _DISCLAIMER_TR = (
     "Bu rapor AI destekli taslak içerir; nihai klinik sorumluluk onaylayan uzmana aittir."
@@ -188,6 +212,133 @@ def _patient_line(case: CaseRecord) -> str:
     if breed:
         return f"{case.patient_name} · {breed}"
     return case.patient_name or "—"
+
+
+_STUDY_REGION_TR = {
+    AnatomicalRegion.BRAIN: "BEYİN",
+    AnatomicalRegion.CERVICAL: "SERVİKAL",
+    AnatomicalRegion.THORAX: "TORAKS",
+    AnatomicalRegion.THORACOLUMBAR: "TORAKAL VE LUMBAL",
+}
+_MODALITY_TR = {"MR": "MR", "CT": "BT", "XR": "RÖNTGEN"}
+_CONTRAST_RE = re.compile(r"(^|[\s_(])(\+\s?C|C\+)(?=$|[\s_)])|\bpost\b|gad|kontrast|contrast", re.IGNORECASE)
+_SUBHEAD_RE = re.compile(r"^([^:\d,.][^:,.]{1,38}):\s+(\S.*)$")
+_BULLET_RE = re.compile(r"^\s*(?:[-•*]|\d+[.)])\s+(.*)$")
+
+
+def _tr_upper(text: str) -> str:
+    return (text or "").replace("i", "İ").replace("ı", "I").upper()
+
+
+def _is_contrast_study(case: CaseRecord) -> bool:
+    study = case.dicom_study
+    if study is None:
+        return False
+    return any(_CONTRAST_RE.search(s.series_description or "") for s in study.series or [])
+
+
+def _study_name(case: CaseRecord) -> str:
+    """``"KONTRASTLI TORAKAL VE LUMBAL MR"`` — how the expert report names the study."""
+    raw_region = case.anatomical_region
+    try:
+        reg = raw_region if isinstance(raw_region, AnatomicalRegion) else AnatomicalRegion(str(raw_region).upper())
+    except ValueError:
+        reg = AnatomicalRegion.UNKNOWN
+    region = _STUDY_REGION_TR.get(reg, "")
+    modality = str(getattr(case.modality, "value", case.modality) or "").upper()
+    parts = ["KONTRASTLI" if _is_contrast_study(case) else "", region, _MODALITY_TR.get(modality, modality)]
+    return " ".join(p for p in parts if p)
+
+
+def _study_date(case: CaseRecord) -> str:
+    raw = case.dicom_study.study_date if case.dicom_study is not None else None
+    date = format_dicom_date(raw)
+    if date:
+        return date
+    created = getattr(case, "created_at", None)
+    return created.strftime("%d.%m.%Y") if created else ""
+
+
+def _fmt_number(value: float) -> str:
+    return f"{value:g}".replace(".", ",")
+
+
+def _patient_descriptor(case: CaseRecord) -> str:
+    """``"KÖPEK MIA 5 YAŞ DİŞİ KISIRLAŞTIRILMAMIŞ CHİHUAHUA IRKI 2,5 KG"`` from what the case records."""
+    st = case.clinical_history_structured
+    bits = [_species_label(case), case.patient_name or ""]
+    if case.patient_age_years:
+        bits.append(f"{_fmt_number(round(case.patient_age_years, 1))} yaş")
+    if st is not None and (st.sex or "").strip():
+        bits.append(st.sex.strip())
+    if st is not None and st.neutered is not None:
+        bits.append("kısırlaştırılmış" if st.neutered else "kısırlaştırılmamış")
+    if (case.breed or "").strip():
+        bits.append(f"{case.breed.strip()} ırkı")
+    if st is not None and st.weight_kg:
+        bits.append(f"{_fmt_number(st.weight_kg)} kg")
+    return _tr_upper(" ".join(b for b in bits if b))
+
+
+def _anamnesis_text(case: CaseRecord) -> str:
+    """Referring vet's history on one line (free text, then complaint / onset / course)."""
+    parts: list[str] = []
+    history = strip_note_stamps(case.clinical_history)
+    if history:
+        parts.append(" ".join(history.split()))
+    st = case.clinical_history_structured
+    if st is not None:
+        for attr in ("complaint", "onset", "course"):
+            value = (getattr(st, attr) or "").strip()
+            if value and value not in (history or ""):
+                parts.append(value)
+    text = " ".join(p if p.endswith((".", "!", "?")) else f"{p}." for p in parts)
+    return text
+
+
+def intro_paragraphs(case: CaseRecord) -> list[str]:
+    """Letter-style opening of an expert report, built only from recorded case data.
+
+    Missing items are said to be missing (never guessed), like the expert report does for the
+    neurological exam.
+    """
+    date = _study_date(case)
+    study = _study_name(case) or "GÖRÜNTÜLEME"
+    anamnesis = _anamnesis_text(case)
+    lead = f"Merkezimize {date} tarihinde gelen" if date else "Merkezimize gelen"
+    if anamnesis:
+        lead += f", {anamnesis.rstrip('.')} anamnezli"
+    first = f"{lead} {_patient_descriptor(case)} HASTANIZA {study} ÇEKİMİ YAPILMIŞTIR."
+    st = case.clinical_history_structured
+    neuro = neuro_exam_text(st.neuro_exam) if st is not None else ""
+    second = (
+        f"{neuro.rstrip('.')}."
+        if neuro
+        else "Nörolojik muayene, derin ağrı algısı ve lokalizasyon bilgisi elimizde bulunmamaktadır."
+    )
+    return [first, f"{second} Verilen anamnez bilgisi doğrultusunda yapılan radyolojik inceleme raporu aşağıdadır."]
+
+
+def _section_flowables(text: str, body: ParagraphStyle, bullet: ParagraphStyle) -> list:
+    """Report text → paragraphs: ``Başlık:`` lines bold, ``- madde`` lines as bullets."""
+    out: list = []
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = _BULLET_RE.match(line)
+        if m:
+            out.append(Paragraph(_esc(m.group(1)), bullet, bulletText="•"))
+            continue
+        if line.endswith(":") and len(line) <= 80:
+            out.append(Paragraph(f"<b>{_esc(line)}</b>", body))
+            continue
+        m = _SUBHEAD_RE.match(line)
+        if m and len(m.group(1).split()) <= 5:
+            out.append(Paragraph(f"<b>{_esc(m.group(1))}:</b> {_esc(m.group(2))}", body))
+            continue
+        out.append(Paragraph(_esc(line), body))
+    return out
 
 
 def _is_demo_approver(reviewed_by: str | None, *, clinically_validated: bool) -> bool:
@@ -424,11 +575,15 @@ def build_approved_report_pdf(
         "SecHead",
         parent=styles["Normal"],
         fontName=font,
-        fontSize=9,
+        fontSize=10.5,
+        leading=14,
         textColor=colors.HexColor("#0f766e"),
-        spaceBefore=2,
-        spaceAfter=2,
+        spaceBefore=8,
+        spaceAfter=3,
     )
+    para = ParagraphStyle("BP", parent=body, spaceAfter=3)
+    bullet = ParagraphStyle("BL", parent=para, leftIndent=12, bulletIndent=2)
+    salutation = ParagraphStyle("Sal", parent=para, spaceBefore=4)
 
     if isinstance(report, ReportVersionSnapshot):
         content = report.content
@@ -487,7 +642,45 @@ def build_approved_report_pdf(
     story.append(table)
     story.append(Spacer(1, 6))
 
-    # Same four sections as printSectionsForCase — skip empty bodies.
+    # Letter-style opening, like the expert report.
+    for text in intro_paragraphs(case):
+        story.append(Paragraph(_esc(text), para))
+    story.append(Paragraph("<b>SAYIN MESLEKTAŞIM,</b>", salutation))
+    story.append(Paragraph(f"<b>{_esc(_study_name(case) or 'GÖRÜNTÜLEME')} İNCELEMESİNDE:</b>", para))
+
+    figures = list(getattr(content, "evidence_figures", None) or [])
+    # Radiologist-composed level map / panel go right after the findings, like the expert report;
+    # AI evidence crops stay in "Rapor görselleri" at the end.
+    composed = [f for f in figures if f.evidence_id.startswith("fig-")]
+    evidence = [f for f in figures if not f.evidence_id.startswith("fig-")]
+    root = evidence_root
+
+    def figure_block(fig: Any, fig_no: int | None) -> list:
+        bits: list = []
+        png: bytes | None = None
+        if root is not None and fig.overlay_ref:
+            try:
+                path = (Path(root) / normalize_ref(fig.overlay_ref)).resolve()
+                path.relative_to(Path(root).resolve())
+                if path.is_file():
+                    png = path.read_bytes()
+            except (ValueError, OSError):
+                png = None
+        if png and fig.overlay_content_sha256 and hashlib.sha256(png).hexdigest() != fig.overlay_content_sha256:
+            png = None
+            bits.append(Paragraph(_esc("Kanıt görseli bütünlük kontrolünden geçmedi; gösterilmiyor."), caption))
+        if png:
+            img = _image_flowable(png, max_edge_mm=170) if fig_no is not None else _image_flowable(png)
+            if img is not None:
+                bits.append(img)
+        label = f"Şekil {fig_no}. " if fig_no is not None else ""
+        bits.append(Paragraph(_esc(label + (fig.caption or fig.evidence_id)), caption))
+        if fig.disclaimer:
+            bits.append(Paragraph(_esc(fig.disclaimer), caption))
+        bits.append(Spacer(1, 4))
+        return [KeepTogether(bits)]
+
+    figures_placed = False
     rendered_any = False
     for attr, label in _SECTION_LABELS:
         section = getattr(content, attr, None)
@@ -495,65 +688,33 @@ def build_approved_report_pdf(
         if not text:
             continue
         rendered_any = True
-        # Match ApprovedReport section titles (screen uses CSS uppercase).
+        parts = _section_flowables(text, para, bullet)
         heading = Paragraph(_esc(label), section_head)
-        body_para = Paragraph(_esc(text).replace("\n", "<br/>"), body)
-        if len(text) < 700:
-            story.append(KeepTogether([heading, body_para]))
-        else:
-            story.append(heading)
-            story.append(body_para)
+        # Keep the heading with its first paragraph so it never ends a page alone.
+        story.append(KeepTogether([heading, *parts[:1]]))
+        story.extend(parts[1:])
+        if attr == "findings" and composed:
+            for no, fig in enumerate(composed, 1):
+                story.extend(figure_block(fig, no))
+            figures_placed = True
     if not rendered_any:
         story.append(Paragraph(_esc("Rapor gövdesi boş."), body))
+    if composed and not figures_placed:  # no findings text: still show them, before the rest
+        for no, fig in enumerate(composed, 1):
+            story.extend(figure_block(fig, no))
 
-    figures = list(getattr(content, "evidence_figures", None) or [])
-    story.append(Paragraph("Rapor görselleri", h2))
-    if not figures:
+    # With composed figures shown under the findings, an empty evidence block is just noise.
+    if evidence or not composed:
+        story.append(Paragraph("Rapor görselleri", h2))
+    if not evidence and not composed:
         story.append(
             Paragraph(
-                _esc(
-                    "Onay öncesi workspace’te kabul edilip PDF’e eklenen kanıt görselleri burada görünür."
-                ),
+                _esc("Onay öncesi workspace’te kabul edilip PDF’e eklenen kanıt görselleri burada görünür."),
                 caption,
             )
         )
-    else:
-        root = evidence_root
-        for fig_no, fig in enumerate(figures, 1):
-            composed = fig.evidence_id.startswith("fig-")  # radiologist level map / panel
-            fig_bits: list = []
-            png: bytes | None = None
-            if root is not None and fig.overlay_ref:
-                try:
-                    path = (Path(root) / normalize_ref(fig.overlay_ref)).resolve()
-                    path.relative_to(Path(root).resolve())
-                    if path.is_file():
-                        png = path.read_bytes()
-                except (ValueError, OSError):
-                    png = None
-            tampered = bool(
-                png
-                and fig.overlay_content_sha256
-                and hashlib.sha256(png).hexdigest() != fig.overlay_content_sha256
-            )
-            if tampered:
-                png = None
-                fig_bits.append(
-                    Paragraph(
-                        _esc("Kanıt görseli bütünlük kontrolünden geçmedi; gösterilmiyor."),
-                        caption,
-                    )
-                )
-            if png:
-                img = _image_flowable(png, max_edge_mm=170) if composed else _image_flowable(png)
-                if img is not None:
-                    fig_bits.append(img)
-            label = f"Şekil {fig_no}. " if composed else ""
-            fig_bits.append(Paragraph(_esc(label + (fig.caption or fig.evidence_id)), caption))
-            if fig.disclaimer:
-                fig_bits.append(Paragraph(_esc(fig.disclaimer), caption))
-            fig_bits.append(Spacer(1, 4))
-            story.append(KeepTogether(fig_bits))
+    for fig in evidence:
+        story.extend(figure_block(fig, None))
 
     story.append(Spacer(1, 8))
     sign = Table(

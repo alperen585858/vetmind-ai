@@ -17,6 +17,7 @@ from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.factory import build_llm_provider
 from app.llm.gateway import LLMGateway
 from app.llm.lessons import LessonStore
+from app.llm.style_examples import select_style_examples
 from app.models.bridge_resources import ResourceLimits
 from app.models.evidence_store import EvidenceArtifactStore
 from app.models.http_vision import build_optional_http_vision
@@ -311,6 +312,7 @@ class AppContainer:
             rag=self.rag,
             lessons=self.lessons,
             anatomy_dictionary=AnatomyDictionary(anatomy_path, approvals_path),
+            style_examples=lambda case: select_style_examples(self.repo.list_cases(), case),
         )
         self.validator = ReportValidator()
         evidence_root = (
