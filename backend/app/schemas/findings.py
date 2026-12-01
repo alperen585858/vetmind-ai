@@ -25,7 +25,7 @@ EvidenceType = Literal["bbox", "segmentation_mask", "heatmap", "overlay"]
 CoordinateSpace = Literal["pixel_2d_native", "model_input", "patient", "pixel_2d"]
 
 EVIDENCE_DISCLAIMER = (
-    "AI-suspected region (veterinary brain imaging). Supportive evidence only — "
+    "AI-suspected region (veterinary imaging). Supportive evidence only — "
     "veterinary radiologist review required. Not a final diagnosis."
 )
 

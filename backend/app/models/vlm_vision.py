@@ -65,8 +65,9 @@ from app.models.vlm_parsing import (  # noqa: F401  (re-exported)
     _png_size,
     _review_locus,
 )
-from app.models.vlm_prompt import _SYSTEM_PROMPT, VLM_PROMPT_VERSION  # noqa: F401  (re-exported)
+from app.models.vlm_prompt import _SYSTEM_PROMPT, VLM_PROMPT_VERSION, region_guide  # noqa: F401  (re-exported)
 from app.models.vlm_result_cache import VlmBatchResultCache, batch_cache_key
+from app.models.vlm_review_findings import findings_from_suspected_review, split_technique_findings
 from app.schemas.analysis_coverage import SeriesCoverage
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ModelExecutionStatus, SourceKind
@@ -74,6 +75,24 @@ from app.schemas.findings import Finding, StructuredFindings, StudyInfo
 from app.storage.quarantine import QuarantineStore
 
 _log = logging.getLogger(__name__)
+
+# Waits between retries when the provider says it is busy (503) or rate-limited (429).
+_BUSY_BACKOFF_S: tuple[float, ...] = (5.0, 15.0, 30.0)
+_ZERO_QUOTA = re.compile(r"limit:\s*0\b")
+
+
+def _quota_is_zero(text: str | None) -> bool:
+    """Gemini free tier answers 429 with "limit: 0" for models the plan does not include."""
+    return bool(_ZERO_QUOTA.search(text or ""))
+
+
+def _retry_after_s(response: httpx.Response) -> float | None:
+    raw = (response.headers.get("retry-after") or "").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    return min(value, 60.0) if value > 0 else None
 
 
 class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperMixin):
@@ -139,6 +158,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             max_total_frames=self._max_total_frames,
             per_batch_images=self._max_images,
             include_localizers=self._include_localizers,
+            region=case.anatomical_region.value if case.anatomical_region else None,
         )
         if not plan.batches:
             raise ImagingAdapterError(
@@ -247,7 +267,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     )
                     self._batch_cache.put(cache_key, parsed)
                 mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
-                if not mapped.findings:
+                # Retry only a reply that answered nothing: an empty findings[] with a filled
+                # systematic_review is a valid "no abnormality in these slices" answer.
+                if not mapped.findings and not parsed.get("systematic_review"):
                     parsed = self._call_vlm(
                         case, sent, insist=True, batch_index=batch_i, batch_total=len(plan.batches)
                     )
@@ -276,12 +298,17 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
                     continue
 
+            review_items = parse_systematic_review(parsed, sent=sent, locus_for=_review_locus)
             all_findings.extend(mapped.findings)
+            all_findings.extend(
+                findings_from_suspected_review(
+                    case, review_items, mapped.findings, sent=sent, batch_index=batch_i,
+                    model_id=self.model_id, version=self.version,
+                )
+            )
             all_warnings.extend(mapped.warnings)
             all_sent.extend(sent)
-            review_batches.append(
-                parse_systematic_review(parsed, sent=sent, locus_for=_review_locus)
-            )
+            review_batches.append(review_items)
             for fr in sent:
                 analyzed_keys.add(
                     (
@@ -309,6 +336,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             )
 
         merged_findings = _dedupe_findings(all_findings)
+        merged_findings, moved_notes = split_technique_findings(merged_findings)
+        all_warnings.extend(moved_notes)
 
         # Update series decode + visually-analyzed counts (kept distinct).
         new_series: list[SeriesCoverage] = []
@@ -504,7 +533,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             url = f"{self._base_url}/chat/completions"
             response: httpx.Response | None = None
             last_http_error: Exception | None = None
-            for attempt in range(3):
+            attempts = len(_BUSY_BACKOFF_S) + 1
+            for attempt in range(attempts):
                 try:
                     with httpx.Client(timeout=policy.timeout_s) as client:
                         response = client.post(url, json=payload, headers=headers)
@@ -514,11 +544,19 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     ) from exc
                 except httpx.HTTPError as exc:
                     last_http_error = exc
-                    if attempt >= 2:
+                    if attempt >= attempts - 1:
                         raise ImagingAdapterError(f"VLM Vision HTTP error: {exc}") from exc
                     continue
-                if response.status_code in {429, 503} and attempt < 2:
-                    time.sleep(1.5 * (attempt + 1))
+                if response.status_code == 429 and _quota_is_zero(response.text):
+                    # No quota at all for this model on this plan: waiting cannot help.
+                    raise ImagingAdapterError(
+                        f"VLM Vision: '{self._chat_model_id}' modelinin bu API anahtarında kotası yok "
+                        "(ücretsiz katmanda kullanılamıyor). Faturalandırmayı açın veya "
+                        "VETMIND_VLM_MODEL_ID ile başka bir model seçin."
+                    )
+                if response.status_code in {429, 503} and attempt < attempts - 1:
+                    # Provider busy or per-minute limit: wait (Retry-After when given) and try again.
+                    time.sleep(_retry_after_s(response) or _BUSY_BACKOFF_S[attempt])
                     continue
                 break
             if response is None:
@@ -578,9 +616,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         ).text.strip()[:2000]
         lang = "Turkish" if self._language.startswith("tr") else "English"
         insist_line = (
-            "\nPREVIOUS REPLY WAS INVALID because findings=[] was empty. "
-            "Return technical notes + visible anatomy only, each with source_image_index. "
-            "Do NOT invent lesions."
+            "\nPREVIOUS REPLY WAS INVALID: it had neither findings nor a systematic_review. "
+            "Return the systematic_review for every checklist region, and findings only for what "
+            "the pixels show. Do NOT invent lesions."
             if insist
             else ""
         )
@@ -607,10 +645,11 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             f"{inventory_line}"
             f"{format_image_catalog(sent)}\n"
             f"{checklist_prompt(case.anatomical_region)}\n"
+            f"{region_guide(case.anatomical_region.value if case.anatomical_region else None)}\n"
             f"Write finding descriptions in {lang}.\n"
             "Every finding MUST set source_image_index to an IMG-n above.\n"
-            "1) IMAGE-QUALITY on a real IMG\n"
-            "2) Visible anatomy / only pixel-supported changes\n"
+            "1) findings: only anatomical / pixel-supported abnormal observations (may be empty)\n"
+            "2) technical_notes: image quality and technical limits (never in findings)\n"
             "3) systematic_review: one item per checklist region\n"
             "No unsupported lesions. No pathology from unknown MR sequence signal."
             f"{insist_line}"

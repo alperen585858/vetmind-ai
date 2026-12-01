@@ -16,7 +16,9 @@ from tests.test_phase6_e2e_journey import _client
 TL = AnatomicalRegion.THORACOLUMBAR
 
 
-def _study(*, modality: Modality = Modality.MR, study_desc: str, series_desc: str = "") -> DicomStudyMeta:
+def _study(
+    *, modality: Modality = Modality.MR, study_desc: str, series_desc: str = "", body_part: str | None = None
+) -> DicomStudyMeta:
     return DicomStudyMeta(
         study_instance_uid="1.2.3.study",
         study_description=study_desc,
@@ -25,7 +27,7 @@ def _study(*, modality: Modality = Modality.MR, study_desc: str, series_desc: st
                 series_instance_uid="1.2.3.series",
                 modality=modality,
                 series_description=series_desc or None,
-                body_part_examined=None,
+                body_part_examined=body_part,
                 instances=[
                     DicomInstanceMeta(
                         sop_instance_uid="1.2.3.sop", filename="x.dcm", has_pixel_data=False, pixel_data_analyzed=False
@@ -186,3 +188,24 @@ def test_demo_seed_has_a_thoracolumbar_patient(tmp_path: Path) -> None:
     tl = next(x for x in cases if x.patient_name == "Fındık")
     assert tl.anatomical_region == AnatomicalRegion.THORACOLUMBAR
     assert tl.structured_findings and tl.structured_findings.source_model_id == "mock-tl-mri-v1"
+
+
+@pytest.mark.parametrize(
+    "study_desc,series_desc,body_part",
+    [
+        # Real Siemens study from a Turkish clinic: Turkish "LUMBAL" plus the DICOM term LSSPINE.
+        ("MRG TORAKAL LUMBAL", "Torakal t2_tse_sag", "LSSPINE"),
+        ("MRG TORAKAL LUMBAL", "Lumbal t2_tse_tra", None),
+        ("SPINE MR", "SAG T2", "TSPINE"),
+        ("SPINE MR", "SAG T2", "LSPINE"),
+    ],
+    ids=["torakal-lumbal-lsspine", "lumbal-only", "tspine-tag", "lspine-tag"],
+)
+def test_turkish_and_dicom_spine_terms_classify_as_thoracolumbar(study_desc, series_desc, body_part) -> None:  # noqa: ANN001
+    s = classify_study(_study(study_desc=study_desc, series_desc=series_desc, body_part=body_part))
+    assert s.suggested_anatomical_region == TL, s.rationale
+
+
+def test_cspine_tag_stays_cervical() -> None:
+    s = classify_study(_study(study_desc="SPINE MR", series_desc="SAG T2", body_part="CSPINE"))
+    assert s.suggested_anatomical_region == AnatomicalRegion.CERVICAL, s.rationale

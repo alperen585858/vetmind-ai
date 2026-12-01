@@ -100,7 +100,9 @@ def _s(value: Any) -> str:
 
 def label_from_name(text: str | None) -> tuple[str | None, bool]:
     """Sequence label and contrast flag from a free-text series/protocol name."""
-    up = (text or "").upper()
+    # Scanner names use underscores ("t2_tse_stir_sag"); \b does not break on "_", so treat
+    # them as spaces or STIR / SAG / DWI inside such names are never seen.
+    up = (text or "").upper().replace("_", " ")
     if not up.strip():
         return None, False
     label = next((lab for lab, rx in _NAME_RULES if rx.search(up)), None)
