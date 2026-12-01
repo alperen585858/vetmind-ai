@@ -3278,5 +3278,14 @@
     "questions": "Sorular",
     "addedInfo": "Eklenen bilgiler",
     "imaging": "Çekim"
+  },
+  "docsTab": {
+    "title": "Belgeler ({count})",
+    "hint": "Laboratuvar sonucu, önceki rapor gibi eklenen dosyalar. Açmak için tıklayın.",
+    "noText": "Bu belgeden yazı okunamadı.",
+    "whatHappened": "Neler oldu",
+    "latest": "en son",
+    "openReport": "Raporu aç",
+    "readyAt": "Rapor hazır: {date}"
   }
 }

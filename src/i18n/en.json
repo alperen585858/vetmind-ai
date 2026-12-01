@@ -3278,5 +3278,14 @@
     "questions": "Questions",
     "addedInfo": "Added information",
     "imaging": "Study"
+  },
+  "docsTab": {
+    "title": "Documents ({count})",
+    "hint": "Files added to the case, such as lab results or earlier reports. Click one to open it.",
+    "noText": "No text could be read from this document.",
+    "whatHappened": "What happened",
+    "latest": "latest",
+    "openReport": "Open report",
+    "readyAt": "Report ready: {date}"
   }
 }
