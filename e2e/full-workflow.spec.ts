@@ -44,7 +44,8 @@ test.describe('Full clinical workflow (synthetic)', () => {
       timeout: 20_000,
     })
     // Open findings / overview content from backend hydrate
-    await page.getByRole('tab', { name: /AI Bulguları|Bulgular/i }).or(page.getByRole('button', { name: /^AI Bulguları$/i })).first().click()
+    // AI findings now sit inside the Report tab.
+    await page.getByRole('tab', { name: 'Rapor', exact: true }).click()
     await expect(page.getByText(/mock|SYNTHETIC|sentetik|source_kind/i).first()).toBeVisible({
       timeout: 15_000,
     })

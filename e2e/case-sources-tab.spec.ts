@@ -10,8 +10,9 @@ test('sources tab hides internal ids and raw similarity scores', async ({ page }
   const caseId = await confirmAndRunDemoAnalysis(page, `Src-${Date.now().toString(36)}`)
 
   await page.goto(`/vakalar/${caseId}`)
-  await page.getByRole('tab', { name: 'Kaynaklar' }).click()
-  const panel = page.getByRole('tabpanel', { name: 'Kaynaklar' })
+  // Sources now sit at the bottom of the Report tab.
+  await page.getByRole('tab', { name: 'Rapor' }).click()
+  const panel = page.getByRole('tabpanel', { name: 'Rapor' })
 
   // The demo brain MRI draft cites knowledge-base passages linked to its findings.
   const chips = panel.getByTestId('citation-source-id')

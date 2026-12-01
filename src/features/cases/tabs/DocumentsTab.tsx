@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CheckCircle2, FilePlus2, FileText } from 'lucide-react'
+import { ChevronRight, FilePlus2, FileText, Paperclip } from 'lucide-react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
@@ -69,14 +69,14 @@ function AddDocumentButton({ c }: { c: VetCase }) {
 export function Documents({ c }: { c: VetCase }) {
   const { t } = useLocale()
   const { role } = useApp()
-  const [sel, setSel] = useState(c.documents[0]?.id)
-  const doc = c.documents.find((d) => d.id === sel) ?? c.documents[0]
+  // The study itself is listed under Images; here only files the clinic attached.
+  const docs = c.documents.filter((d) => !d.id.endsWith('-dicom'))
   const caseKey = c.backendCaseId || c.id
   const canAdd =
     (role === 'vet' || role === 'clinic_owner' || role === 'expert') && c.fromBackend === true && caseKey.startsWith('case-')
   const addButton = canAdd ? <AddDocumentButton c={c} /> : null
 
-  if (!c.documents.length) {
+  if (!docs.length) {
     return (
       <Card>
         <EmptyState
@@ -89,51 +89,49 @@ export function Documents({ c }: { c: VetCase }) {
     )
   }
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <Card className="lg:col-span-3">
-        <CardHeader title={t('cases.detail.documentsCount', { count: c.documents.length })} />
-        {addButton ? <div className="px-4 pb-2">{addButton}</div> : null}
-        <ul className="p-2">
-          {c.documents.map((d) => (
-            <li key={d.id}>
-              <button onClick={() => setSel(d.id)} className={`flex w-full items-start gap-3 rounded-lg p-3 text-left transition ${doc?.id === d.id ? 'bg-teal-50 ring-1 ring-inset ring-teal-200' : 'hover:bg-slate-50'}`}>
-                <FileText className={`mt-0.5 h-5 w-5 shrink-0 ${doc?.id === d.id ? 'text-teal-600' : 'text-slate-400'}`} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-navy-900">{d.name}</p>
-                  <p className="text-xs text-slate-500">{d.type} · {d.size}</p>
-                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600"><CheckCircle2 className="h-3 w-3" /> {t('cases.detail.processed')}</p>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {doc && (
-        <>
-          <Card className={doc.extracted.length ? 'lg:col-span-5' : 'lg:col-span-9'}>
-            <CardHeader title={t('cases.detail.rawText')} subtitle={t('cases.detail.rawTextSub', { name: doc.name })} />
-            {doc.rawText ? (
-              <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap p-5 font-mono text-[12.5px] leading-relaxed text-navy-800">{doc.rawText}</pre>
-            ) : (
-              <p className="p-5 text-sm text-slate-500">{t('cases.detail.noExtractedText')}</p>
-            )}
-          </Card>
-          {doc.extracted.length > 0 && (
-            <Card className="lg:col-span-4">
-              <CardHeader title={t('cases.detail.extractedData')} subtitle={t('cases.detail.extractedDataSub')} />
-              <ul className="space-y-3 p-4">
-                {doc.extracted.map((e, i) => (
-                  <li key={i} className="rounded-lg border border-slate-200 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700">{e.field}</p>
-                    <p className="mt-0.5 text-sm font-medium text-navy-900">{e.value}</p>
-                    <p className="mt-2 border-l-2 border-slate-200 pl-2 text-xs italic text-slate-500">{t('cases.detail.sourceSentence')} {e.source}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </>
-      )}
-    </div>
+    <Card>
+      <CardHeader
+        title={t('docsTab.title', { count: docs.length })}
+        subtitle={t('docsTab.hint')}
+        icon={<Paperclip className="h-5 w-5" />}
+        action={addButton ?? undefined}
+      />
+      <ul className="divide-y divide-slate-100">
+        {docs.map((d, i) => (
+          <li key={d.id}>
+            {/* The first document starts open so its text is one glance away. */}
+            <details className="group" open={i === 0}>
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 marker:hidden hover:bg-slate-50">
+                <FileText className="h-5 w-5 shrink-0 text-teal-600" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-navy-900">{d.name}</span>
+                  <span className="block text-xs text-slate-500">{d.type}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden />
+              </summary>
+              <div className="space-y-3 px-5 pb-4 sm:pl-[3.25rem]">
+                {d.extracted.length > 0 && (
+                  <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                    {d.extracted.map((e, i) => (
+                      <div key={i} className="contents" title={e.source}>
+                        <dt className="text-slate-500">{e.field}</dt>
+                        <dd className="text-navy-900">{e.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {d.rawText ? (
+                  <div className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[13px] leading-relaxed text-navy-800">
+                    {d.rawText}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500">{t('docsTab.noText')}</p>
+                )}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
