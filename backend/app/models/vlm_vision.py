@@ -115,6 +115,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         include_localizers: bool = False,
         language: str = "tr",
         cache_root: Path | str | None = None,
+        retry_cooldown_s: float = 60.0,
     ) -> None:
         self.model_id = model_id
         self.version = version
@@ -128,6 +129,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         total = int(max_total_frames) if max_total_frames is not None else max(self._max_images, 64)
         self._max_total_frames = max(self._max_images, min(total, 1000))
         self._include_localizers = bool(include_localizers)
+        self._retry_cooldown_s = max(0.0, float(retry_cooldown_s))
         self._language = (language or "tr").strip().lower() or "tr"
         self._last_inventory: dict[str, str] = {}
         # Optional: orchestrator sets this to stream batch progress onto AnalysisJob.
@@ -236,92 +238,109 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         )
         review_batches: list = []
 
-        for batch_i, batch_frames in enumerate(plan.batches):
-            decode_attempted += len(batch_frames)
-            sent = self._decode_inventory_batch(batch_frames)
-            decode_ok += len(sent)
-            for fr in sent:
-                sk = fr.series_instance_uid or ""
-                series_decoded_counts[sk] = series_decoded_counts.get(sk, 0) + 1
-            if not sent:
-                batch_fail += 1
-                all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)}: decode produced 0 PNGs.")
-                _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
-                continue
-
-            frame_keys = [
-                f"{s.sop_instance_uid or s.quarantine_rel}#f{s.frame_index}" for s in sent
-            ]
-            cache_key = batch_cache_key(
-                case_id=case.case_id,
-                chat_model_id=self._chat_model_id,
-                frame_keys=frame_keys,
-                prompt_fingerprint=prompt_fp,
-            )
-            cached = self._batch_cache.get(cache_key)
-            try:
-                if cached is not None:
-                    parsed = cached
-                    cache_hits += 1
-                else:
-                    parsed = self._call_vlm(
-                        case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
-                    )
-                    self._batch_cache.put(cache_key, parsed)
-                mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
-                # Retry only a reply that answered nothing: an empty findings[] with a filled
-                # systematic_review is a valid "no abnormality in these slices" answer.
-                if not mapped.findings and not parsed.get("systematic_review"):
-                    parsed = self._call_vlm(
-                        case, sent, insist=True, batch_index=batch_i, batch_total=len(plan.batches)
-                    )
-                    self._batch_cache.put(cache_key, parsed)
-                    mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
-                last_parsed = parsed
-                last_mapped = mapped
-                batch_ok += 1
-            except ImagingAdapterError as exc:
-                batch_fail += 1
-                all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)} failed: {exc}")
-                # One retry for transient failures
-                try:
-                    time.sleep(1.0)
-                    parsed = self._call_vlm(
-                        case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
-                    )
-                    self._batch_cache.put(cache_key, parsed)
-                    mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
-                    last_parsed = parsed
-                    last_mapped = mapped
-                    batch_ok += 1
-                    all_warnings.append(f"Batch {batch_i + 1} succeeded on retry.")
-                except ImagingAdapterError as exc2:
-                    all_warnings.append(f"Batch {batch_i + 1} retry failed: {exc2}")
+        # Provider overload (HTTP 503 "high demand") comes in bursts: batches that still fail after
+        # their own retries get one more round after a cooldown instead of being dropped.
+        pending = list(enumerate(plan.batches))
+        deferred: list[tuple[int, Any]] = []
+        for round_i in range(2):
+            if round_i == 1:
+                if not deferred:
+                    break
+                all_warnings.append(
+                    f"{len(deferred)} parti yanıt vermedi; {self._retry_cooldown_s:g} sn sonra yeniden denendi."
+                )
+                time.sleep(self._retry_cooldown_s)
+                pending, deferred = deferred, []
+            for batch_i, batch_frames in pending:
+                sent = self._decode_inventory_batch(batch_frames)
+                if round_i == 0:
+                    decode_attempted += len(batch_frames)
+                    decode_ok += len(sent)
+                    for fr in sent:
+                        sk = fr.series_instance_uid or ""
+                        series_decoded_counts[sk] = series_decoded_counts.get(sk, 0) + 1
+                if not sent:
+                    batch_fail += 1
+                    all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)}: decode produced 0 PNGs.")
                     _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
                     continue
 
-            review_items = parse_systematic_review(parsed, sent=sent, locus_for=_review_locus)
-            all_findings.extend(mapped.findings)
-            all_findings.extend(
-                findings_from_suspected_review(
-                    case, review_items, mapped.findings, sent=sent, batch_index=batch_i,
-                    model_id=self.model_id, version=self.version,
+                frame_keys = [
+                    f"{s.sop_instance_uid or s.quarantine_rel}#f{s.frame_index}" for s in sent
+                ]
+                cache_key = batch_cache_key(
+                    case_id=case.case_id,
+                    chat_model_id=self._chat_model_id,
+                    frame_keys=frame_keys,
+                    prompt_fingerprint=prompt_fp,
                 )
-            )
-            all_warnings.extend(mapped.warnings)
-            all_sent.extend(sent)
-            review_batches.append(review_items)
-            for fr in sent:
-                analyzed_keys.add(
-                    (
-                        fr.quarantine_rel or fr.sop_instance_uid or "",
-                        fr.frame_index,
-                        fr.sop_instance_uid or "",
+                cached = self._batch_cache.get(cache_key)
+                try:
+                    if cached is not None:
+                        parsed = cached
+                        cache_hits += 1
+                    else:
+                        parsed = self._call_vlm(
+                            case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
+                        )
+                        self._batch_cache.put(cache_key, parsed)
+                    mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                    # Retry only a reply that answered nothing: an empty findings[] with a filled
+                    # systematic_review is a valid "no abnormality in these slices" answer.
+                    if not mapped.findings and not parsed.get("systematic_review"):
+                        parsed = self._call_vlm(
+                            case, sent, insist=True, batch_index=batch_i, batch_total=len(plan.batches)
+                        )
+                        self._batch_cache.put(cache_key, parsed)
+                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                    last_parsed = parsed
+                    last_mapped = mapped
+                    batch_ok += 1
+                except ImagingAdapterError as exc:
+                    all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)} failed: {exc}")
+                    # One retry for transient failures
+                    try:
+                        time.sleep(1.0)
+                        parsed = self._call_vlm(
+                            case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
+                        )
+                        self._batch_cache.put(cache_key, parsed)
+                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                        last_parsed = parsed
+                        last_mapped = mapped
+                        batch_ok += 1
+                        all_warnings.append(f"Batch {batch_i + 1} succeeded on retry.")
+                    except ImagingAdapterError as exc2:
+                        all_warnings.append(f"Batch {batch_i + 1} retry failed: {exc2}")
+                        if round_i == 0:
+                            deferred.append((batch_i, batch_frames))  # one more try after a cooldown
+                        else:
+                            batch_fail += 1
+                        _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
+                        continue
+
+                review_items = parse_systematic_review(parsed, sent=sent, locus_for=_review_locus)
+                all_findings.extend(mapped.findings)
+                all_findings.extend(
+                    findings_from_suspected_review(
+                        case, review_items, mapped.findings, sent=sent, batch_index=batch_i,
+                        model_id=self.model_id, version=self.version,
                     )
                 )
-                sk = fr.series_instance_uid or ""
-                series_analyzed_counts[sk] = series_analyzed_counts.get(sk, 0) + 1
-            _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
+                all_warnings.extend(mapped.warnings)
+                all_sent.extend(sent)
+                review_batches.append(review_items)
+                for fr in sent:
+                    analyzed_keys.add(
+                        (
+                            fr.quarantine_rel or fr.sop_instance_uid or "",
+                            fr.frame_index,
+                            fr.sop_instance_uid or "",
+                        )
+                    )
+                    sk = fr.series_instance_uid or ""
+                    series_analyzed_counts[sk] = series_analyzed_counts.get(sk, 0) + 1
+                _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
 
         synthesized_empty = False
         if not all_findings and last_mapped is not None and all_sent:
