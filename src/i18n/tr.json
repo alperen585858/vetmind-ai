@@ -3057,6 +3057,20 @@
     "previewFailed": "Önizleme oluşturulamadı.",
     "added": "Görsel rapora eklendi",
     "addedBody": "Seviye haritası 'Rapor görselleri' kartında; onayda PDF'e girer.",
-    "saveFailed": "Görsel kaydedilemedi"
+    "saveFailed": "Görsel kaydedilemedi",
+    "newPanel": "Yeni panel",
+    "panelN": "Panel {k} ({n}/{max} kesit)",
+    "panelTitle": "Panel başlığı (örn. T2A transvers görüntüler)",
+    "panelNote": "Bu kesitte ne görülüyor (örn. olağan omurilik ve BOS halkası)",
+    "arrowHint": "Ok eklemek için görüntüleyicide 'Ok' aracını (Y) seçip kesite tıklayın, sonra kesiti ekleyin."
+  },
+  "arrows": {
+    "toolTitle": "Ok (rapor görseli için)",
+    "toolShort": "Ok",
+    "hint": "Okun ucunu koymak istediğiniz yere tıklayın; oklar bu kesitle birlikte rapor görseline girer.",
+    "color": "Ok rengi",
+    "yellow": "Sarı",
+    "cyan": "Camgöbeği",
+    "red": "Kırmızı"
   }
 }

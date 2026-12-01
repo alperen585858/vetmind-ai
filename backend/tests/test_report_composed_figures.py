@@ -138,3 +138,59 @@ def test_api_rejects_unknown_slices_and_accepts_empty(client: TestClient) -> Non
     assert ok.json()["figure_specs"] == []
     prev = client.post(f"/api/v1/cases/{case_id}/report/figures/preview", json=_spec().model_dump(mode="json"))
     assert prev.status_code == 422
+
+
+def test_panel_draws_arrows_in_their_colour() -> None:
+    from app.imaging.report_figures import ARROW_COLORS
+
+    yellow = np.array(ARROW_COLORS["yellow"])
+    plain = _img(render_panel([_slice()]))
+    marked = _img(render_panel([_slice(arrows=[(60, 100, "yellow")])]))
+    hits = lambda img: np.all(np.abs(img.astype(int) - yellow) < 20, axis=-1).sum()  # noqa: E731
+    assert hits(plain) == 0 and hits(marked) > 60
+
+
+def test_level_map_draws_arrows_too() -> None:
+    from app.imaging.report_figures import ARROW_COLORS
+
+    cyan = np.array(ARROW_COLORS["cyan"])
+    out = _img(render_level_map([_slice(arrows=[(60, 100, "cyan")])]))
+    assert np.all(np.abs(out.astype(int) - cyan) < 20, axis=-1).sum() > 60
+
+
+def test_panel_caption_uses_title_and_per_image_notes() -> None:
+    spec = ReportFigureSpec.model_validate({
+        "figure_id": "panel2", "kind": "panel", "title": "T2A transvers görüntüler",
+        "items": [
+            {"sop_instance_uid": "a", "label": "T9–T10", "note": "olağan omurilik ve BOS halkası"},
+            {"sop_instance_uid": "b", "label": "L2", "note": "omurilik içi sinyal artışı.",
+             "arrows": [{"x": 3, "y": 4}]},
+            {"sop_instance_uid": "c", "note": "sinyal artışının sınırı belirsiz"},
+        ],
+    })
+    assert svc.default_caption(spec) == (
+        "T2A transvers görüntüler. A (T9–T10): olağan omurilik ve BOS halkası; "
+        "B (L2): omurilik içi sinyal artışı; C: sinyal artışının sınırı belirsiz."
+    )
+    assert spec.items[1].arrows[0].color == "yellow"
+
+
+def test_panel_caption_without_notes_keeps_level_list() -> None:
+    spec = ReportFigureSpec.model_validate({
+        "figure_id": "panel", "kind": "panel",
+        "items": [{"sop_instance_uid": "a", "label": "T12–T13"}, {"sop_instance_uid": "b", "label": "L1"}],
+    })
+    assert svc.default_caption(spec) == "Transvers kesitler (A: T12–T13, B: L1)."
+
+
+def test_arrow_limits() -> None:
+    with pytest.raises(ValidationError):
+        ReportFigureSpec.model_validate({
+            "figure_id": "p", "kind": "panel",
+            "items": [{"sop_instance_uid": "a", "arrows": [{"x": 1, "y": 1}] * 9}],
+        })
+    with pytest.raises(ValidationError):
+        ReportFigureSpec.model_validate({
+            "figure_id": "p", "kind": "panel",
+            "items": [{"sop_instance_uid": "a", "arrows": [{"x": 1, "y": 1, "color": "pink"}]}],
+        })

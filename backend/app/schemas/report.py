@@ -150,6 +150,16 @@ class FigureMark(BaseModel):
     lesion: bool = False
 
 
+class FigureArrow(BaseModel):
+    """An arrow the radiologist placed on a slice; (x, y) is the tip in native pixels."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = Field(ge=0)
+    y: float = Field(ge=0)
+    color: Literal["yellow", "cyan", "red"] = "yellow"
+
+
 class FigureCrop(BaseModel):
     """Visible part of the slice (native pixels) when the radiologist added it."""
 
@@ -169,8 +179,11 @@ class FigureItem(BaseModel):
     sop_instance_uid: str = Field(min_length=1, max_length=128)
     frame_index: Optional[int] = Field(default=None, ge=0)
     label: str = Field(default="", max_length=40)  # e.g. "L2" (panel caption)
+    # What this image shows, for the figure legend ("olağan omurilik ve BOS halkası").
+    note: str = Field(default="", max_length=200)
     crop: Optional[FigureCrop] = None
     marks: list[FigureMark] = Field(default_factory=list, max_length=40)
+    arrows: list[FigureArrow] = Field(default_factory=list, max_length=8)
 
 
 class ReportFigureSpec(BaseModel):
@@ -184,6 +197,8 @@ class ReportFigureSpec(BaseModel):
 
     figure_id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
     kind: Literal["level_map", "panel"]
+    # Panel heading in the legend, e.g. "Kontrast sonrası yağ baskılı T1A transvers görüntüler".
+    title: str = Field(default="", max_length=160)
     caption: str = Field(default="", max_length=300)
     items: list[FigureItem] = Field(min_length=1, max_length=4)
 

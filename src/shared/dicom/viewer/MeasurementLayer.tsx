@@ -1,6 +1,7 @@
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
-import { CordOverlay, LevelOverlay, VhsOverlay } from './viewerParts'
+import { ArrowOverlay, CordOverlay, LevelOverlay, VhsOverlay } from './viewerParts'
+import type { FigureArrow } from '../../types/report'
 
 type Pt = { x: number; y: number }
 export type LineSegment = { x0: number; y0: number; x1: number; y1: number }
@@ -18,6 +19,7 @@ export function MeasurementLayer({
   cordPoints = [],
   levelItems = [],
   levelLesion,
+  arrows = [],
   draft,
 }: {
   cols: number
@@ -29,6 +31,7 @@ export function MeasurementLayer({
   cordPoints?: VhsPoint[]
   levelItems?: { label: string; kind: 'disc' | 'body'; x: number; y: number }[]
   levelLesion?: ReadonlySet<string>
+  arrows?: FigureArrow[]
   draft: DraftAnnotate | null
 }) {
   const stroke = Math.max(1, cols / 400)
@@ -57,6 +60,7 @@ export function MeasurementLayer({
       {levelItems.length > 0 && (
         <LevelOverlay items={levelItems} lesion={levelLesion ?? new Set()} stroke={Math.max(1.5, cols / 350)} />
       )}
+      {arrows.length > 0 && <ArrowOverlay arrows={arrows} size={Math.max(cols, rows)} />}
       {draft && (
         <rect
           x={draft.box.x_min}
