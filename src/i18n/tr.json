@@ -1260,6 +1260,30 @@
     "colDue": "Süre",
     "filterVet": "Veteriner"
   },
+  "pdfPreview": {
+    "title": "PDF önizleme",
+    "hint": "Yazdıkça güncellenir · kaydedilmemiş değişiklikler dahil",
+    "updating": "Güncelleniyor…",
+    "failed": "Önizleme oluşturulamadı",
+    "loading": "PDF hazırlanıyor…",
+    "refresh": "Yenile",
+    "open": "Yeni sekmede aç",
+    "tabImages": "Görüntüler",
+    "tabPdf": "PDF önizleme"
+  },
+  "spineMap": {
+    "title": "Omurga haritası",
+    "state": {
+      "lesion": "Lezyon (radyolog işareti)",
+      "mentioned": "Raporda bulgu",
+      "normal": "Olağan",
+      "none": "Belirtilmemiş"
+    },
+    "showSlice": "Görüntüde göster",
+    "noSentence": "Raporda bu düzeyden söz edilmiyor.",
+    "hint": "Bir düzeye tıklayın: rapordaki cümleleri görün, işaretli kesite gidin.",
+    "empty": "Düzey haritasında işaret yok ve raporda düzey adı geçmiyor."
+  },
   "quota": {
     "blockedTitle": "Görüntü analizi şu an yapılamıyor",
     "blockedBody": "Modelin günlük hakkı doldu, yaklaşık {until} yenilenir. Sonra analiz edin; incelenmiş kesitler tekrar harcanmaz.",

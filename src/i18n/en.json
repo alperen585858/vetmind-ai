@@ -1260,6 +1260,30 @@
     "colDue": "Time left",
     "filterVet": "Vet"
   },
+  "pdfPreview": {
+    "title": "PDF preview",
+    "hint": "Updates as you type · unsaved edits included",
+    "updating": "Updating…",
+    "failed": "Preview could not be created",
+    "loading": "Preparing the PDF…",
+    "refresh": "Refresh",
+    "open": "Open in a new tab",
+    "tabImages": "Images",
+    "tabPdf": "PDF preview"
+  },
+  "spineMap": {
+    "title": "Spine map",
+    "state": {
+      "lesion": "Lesion (radiologist mark)",
+      "mentioned": "Finding in report",
+      "normal": "Normal",
+      "none": "Not mentioned"
+    },
+    "showSlice": "Show in viewer",
+    "noSentence": "The report does not mention this level.",
+    "hint": "Click a level to see its report sentences and jump to the marked slice.",
+    "empty": "No level-map marks and no levels named in the report yet."
+  },
   "quota": {
     "blockedTitle": "Image analysis is unavailable right now",
     "blockedBody": "The model's daily quota is spent; it resets around {until}. Analyse after that; slices already read are not paid for again.",

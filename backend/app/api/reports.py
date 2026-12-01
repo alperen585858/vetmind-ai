@@ -1,3 +1,6 @@
+import tempfile
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,11 +11,13 @@ from app.auth.rbac import CAP_CASE_READ, CAP_REVIEW
 from app.auth.visibility import case_for_principal
 from app.container import AppContainer
 from app.http_errors import api_error
+from app.models.evidence_store import EvidenceArtifactStore
 from app.schemas.case import CaseActivityEvent, CaseRecord, ReportDraftUpdate, ReviewFeedback
 from app.schemas.enums import CaseLifecycleStatus, ReportStatus
 from app.schemas.report import DraftReport, ReportFigureSpec, ReportVersionSnapshot, ReportVersionSummary
 from app.services.case_service import CaseService
 from app.services.pdf_report import build_approved_report_pdf
+from app.services.report_figures import freeze_figure_specs
 
 router = APIRouter(prefix="/api/v1", tags=["reports"], dependencies=[Depends(require_auth)])
 
@@ -110,6 +115,47 @@ def preview_report_figure(
     """PNG preview of one figure exactly as it will appear in the report."""
     png = service.preview_figure(case_id, spec, principal=principal)
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+class PdfPreviewBody(BaseModel):
+    """The sections as they stand in the editor (unsaved edits included)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    technique: str = Field(default="", max_length=20_000)
+    findings: str = Field(default="", max_length=40_000)
+    impression: str = Field(default="", max_length=20_000)
+    recommendations: str = Field(default="", max_length=20_000)
+
+
+@router.post("/cases/{case_id}/report/preview.pdf")
+def preview_report_pdf(
+    case_id: str,
+    body: PdfPreviewBody,
+    service: CaseService = Depends(get_case_service),
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> Response:
+    """The report PDF as it would print now, watermarked as a draft. Nothing is stored."""
+    case = service.get_case(case_id, principal=principal)
+    if case.draft_report is None:
+        raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to preview."))
+    draft = case.draft_report.model_copy(deep=True)
+    for attr in ("technique", "findings", "impression", "recommendations"):
+        setattr(draft, attr, getattr(draft, attr).model_copy(update={"text": getattr(body, attr)}))
+    # Only the radiologist's composed figures are shown; AI evidence crops join at approval.
+    draft.evidence_figures = []
+    with tempfile.TemporaryDirectory(prefix="vetmind-preview-") as tmp:
+        store = EvidenceArtifactStore(Path(tmp))
+        draft = freeze_figure_specs(case, draft, store=store)
+        pdf = build_approved_report_pdf(
+            case, draft, quarantine=container.quarantine, evidence_root=store.root, preview=True
+        )
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Cache-Control": "no-store", "Content-Disposition": "inline"},
+    )
 
 
 @router.get(

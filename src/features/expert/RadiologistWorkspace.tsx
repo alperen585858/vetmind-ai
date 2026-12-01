@@ -27,6 +27,9 @@ import type { FigureItem } from '../../shared/types/report'
 import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
 import { canonicalizeCaseId, isBackendCaseId } from '../../shared/lib/caseId'
 import { AIFindingsPanel, type EvidenceFocus } from './AIFindingsPanel'
+import { LeftPaneTabs } from './workspace/LeftPaneTabs'
+import { PdfPreviewPanel } from './workspace/PdfPreviewPanel'
+import { SpineMapCard } from './workspace/SpineMapCard'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
@@ -80,6 +83,8 @@ export default function RadiologistWorkspace() {
   const [resendingAi, setResendingAi] = useState(false)
   const [evidenceFocus, setEvidenceFocus] = useState<EvidenceFocus | null>(null)
   const [focusRequestId, setFocusRequestId] = useState(0)
+  // Left column: the DICOM viewer or the live PDF of the report being edited.
+  const [leftPane, setLeftPane] = useState<'images' | 'pdf'>('images')
   const [overlaysVisible, setOverlaysVisible] = useState(true)
   const [activeViewerFrame, setActiveViewerFrame] = useState<DicomFramePreview | null>(null)
   const cropGetterRef = useRef<(() => FigureItem | null) | null>(null)
@@ -335,6 +340,9 @@ export default function RadiologistWorkspace() {
 
   const spineMr = caseRow.modality === 'MR' && (caseRow.anatomicalRegion === 'THORACOLUMBAR' || caseRow.anatomicalRegion === 'CERVICAL')
   const figureSpecs = caseRow.backendDraft?.figure_specs ?? []
+  const spineTexts = [text?.bulgular ?? '', text?.degerlendirme ?? '']
+  // Approved reports have their real PDF; the live preview is for drafts being edited.
+  const pdfPreviewable = Boolean(c.backendCaseId && caseRow.backendDraft && !immutable)
 
   /** Level map slice from the viewer → level-map figure (at most two slices side by side). */
   async function addLevelMapSlice(item: FigureItem) {
@@ -451,6 +459,16 @@ export default function RadiologistWorkspace() {
 
       <div className={`grid gap-4 ${showDicom ? 'xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]' : ''}`}>
         {showDicom && (
+          <div className="min-w-0 space-y-2">
+            {pdfPreviewable ? <LeftPaneTabs value={leftPane} onChange={setLeftPane} /> : null}
+            {leftPane === 'pdf' && pdfPreviewable && c.backendCaseId ? (
+              <PdfPreviewPanel
+                caseId={c.backendCaseId}
+                sections={text}
+                figuresKey={JSON.stringify(figureSpecs)}
+              />
+            ) : null}
+            <div className={leftPane === 'pdf' && pdfPreviewable ? 'hidden' : ''}>
           <WorkspaceViewer
             error={error}
             frames={frames}
@@ -485,6 +503,8 @@ export default function RadiologistWorkspace() {
             selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
             onAnnotateCommit={onAnnotateCommit}
           />
+            </div>
+          </div>
         )}
 
         <div className={`space-y-3 ${showDicom ? '' : 'mx-auto w-full max-w-[920px]'}`}>
@@ -547,6 +567,20 @@ export default function RadiologistWorkspace() {
                 })
             }}
           />
+
+          {spineMr ? (
+            <SpineMapCard
+              figureSpecs={figureSpecs}
+              texts={spineTexts}
+              region={caseRow.anatomicalRegion}
+              onJump={(slice, level) => {
+                setShowDicom(true)
+                setLeftPane('images')
+                setEvidenceFocus({ evidenceId: `spine-${level}`, sop: slice.sop, frameIndex: slice.frameIndex ?? null })
+                setFocusRequestId((n) => n + 1)
+              }}
+            />
+          ) : null}
 
           <SectionTitle step={2} title={t('review.workspace.sectionReport')} />
           <ReportDocumentEditor
