@@ -94,8 +94,27 @@ def _sentences(text: str) -> list[str]:
     return out
 
 
+# Lines that need no [F#]/[S#] marker: scoped pertinent negatives (from the checklist, not a
+# finding) and DICOM-header safety alerts (record checks, not imaging claims).
+_NEEDS_NO_CITATION_RE = re.compile(
+    r"^(?:güvenlik(?: uyarısı)?|safety(?: alert)?)\s*:"
+    r"|\bDICOM\b[^.]{0,80}\b(?:kilo|weight|tür|species)"
+    r"|\b(?:izlenmedi|izlenmemektedir|saptanmadı|saptanmamıştır|görülmedi|gözlenmedi)\b"
+    r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
+    re.IGNORECASE,
+)
+
+
+def needs_no_citation(sentence: str) -> bool:
+    return bool(_NEEDS_NO_CITATION_RE.search(sentence))
+
+
 def _is_claim(sentence: str) -> bool:
-    return len(sentence) >= MIN_CLAIM_CHARS and not sentence.endswith(":")
+    return (
+        len(sentence) >= MIN_CLAIM_CHARS
+        and not sentence.endswith(":")
+        and not needs_no_citation(sentence)
+    )
 
 
 def cited_claims(text: str) -> list[tuple[str, list[str]]]:

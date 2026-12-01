@@ -1,4 +1,4 @@
-from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX
+from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX, SAFETY_PREFIX
 from app.imaging.systematic_checklist import STATUS_LABEL_TR as REVIEW_STATUS_LABEL_TR
 from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.clinical_notes import clinical_notes_text, history_with_notes, strip_note_stamps
@@ -205,6 +205,11 @@ def build_generation_input(
             for w in findings.warnings
             if w.strip().startswith((MISSING_PREFIX, LIMITATION_PREFIX))
         ][:12],
+        safety_notes=[
+            w.strip()[len(SAFETY_PREFIX):].strip()
+            for w in findings.warnings
+            if w.strip().startswith(SAFETY_PREFIX)
+        ][:6],
         systematic_review=[
             f"{it.region}: {REVIEW_STATUS_LABEL_TR.get(it.status, it.status)}"
             + (f" — {it.note}" if it.note else "")

@@ -116,6 +116,9 @@ Rules:
 10. Write all report text in {lang}, with standard veterinary terminology, concise and professional.
 11. Technique / descriptive-anatomy items (IMAGE-QUALITY, "structure is visible") are not abnormalities. If every finding is of that kind, the impression says plainly that the automated analysis made no focal abnormality claim in the analyzed slice(s), that this does not mean the study is normal, and that no differential list was produced. Do not invent diagnostic categories (e.g. "structural or idiopathic disorder", "metabolic causes") that no finding supports.
 12. Limitations (unknown/guessed sequence, few slices, missing history/breed/age, preclinical scanner) go in technique and recommendations. Recommendations must be concrete and tied to them — not generic "clinical follow-up". Recommend only what is actually missing for THIS region: never ask to upload series when the coverage says every series was analyzed, never ask for sequences that are already listed, and use region-appropriate advice (FLAIR / olfactory / ventricles are brain-only; for spine e.g. CSF analysis, deep pain perception check, repeat imaging).
+13. SAFETY ALERTS (record mismatches found in the DICOM header, e.g. body weight) are not findings and need no citation. Start "findings" with them under the heading "Güvenlik uyarısı:" (English: "Safety alert:") and repeat them as the last impression line. Never drop or soften them.
+14. Pertinent negatives: a structure the checklist reports as reviewed without abnormality may be stated as a negative limited to the analyzed slices (e.g. "İncelenen kesitlerde vertebral kanalda daralma izlenmedi."); such negatives need no citation. Never extend a negative beyond the analyzed slices.
+15. When a REPORT LAYOUT is given, follow its headings and order. A heading line ends with ":" and the lines under it start with "- ". Use levels, lengths and ratios only when a finding, the checklist or the history states them; never estimate them yourself.
 
 Sections:
 - technique: species, modality, region, MR sequence(s) from the header when given, number of slices analyzed, and analysis status in one to three sentences.
@@ -195,6 +198,54 @@ def _systematic_review_block(gen: LLMGenerationInput) -> str | None:
         "(e.g. 'İncelenen kesitte orta hat şifti izlenmedi'); never turn them into 'normal study'.",
     ]
     lines.extend(f"- {ln}" for ln in gen.systematic_review)
+    return "\n".join(lines)
+
+
+_SPINE_REGIONS = {"THORACOLUMBAR", "CERVICAL"}
+
+_SPINE_LAYOUT_TR = """REPORT LAYOUT (spinal MR; headings in this order, skip a heading only when no finding or checklist item relates to it)
+findings:
+Güvenlik uyarısı:            (only when SAFETY ALERTS are listed)
+Omurilik:                    lesion level(s) and extent from the finding locus, signal on each sequence (T2/STIR, T1 before/after contrast), swelling, enhancement, compression present or not
+Omurga ve disk aralıkları:   vertebral bodies, endplates, disc spaces and disc signal; protrusion / extrusion only when a finding reports it
+Vertebral kanal, meninksler ve sinir kökleri:
+Omurga dışı yapılar ve görüntü alanındaki organlar:   paraspinal muscles, aorta, and organs in the field of view (e.g. urinary bladder, kidneys, uterus)
+Irka özgü tarama:            only when the breed is known and a breed-linked condition fits this region (e.g. syringomyelia in brachycephalic toy breeds, disc disease in chondrodystrophic breeds); scoped to the analyzed slices
+impression ("Sonuç"), one "- " line each:
+- the main abnormality and its most likely interpretation, with level and sequence
+- the reasoning for the ranking: why the leading cause fits and why each important alternative is less likely (e.g. "Bası izlenmediğinden disk ekstrüzyonu daha az olasıdır")
+- clinical significance or prognosis warnings only when a finding or measurement supports them (e.g. a long intramedullary lesion → risk of progressive myelomalacia)
+- incidental findings in the field of view
+- the safety alert, when any"""
+
+_SPINE_LAYOUT_EN = """REPORT LAYOUT (spinal MR; headings in this order, skip a heading only when no finding or checklist item relates to it)
+findings:
+Safety alert:                (only when SAFETY ALERTS are listed)
+Spinal cord:                 lesion level(s) and extent from the finding locus, signal on each sequence (T2/STIR, T1 before/after contrast), swelling, enhancement, compression present or not
+Vertebrae and disc spaces:   vertebral bodies, endplates, disc spaces and disc signal; protrusion / extrusion only when a finding reports it
+Vertebral canal, meninges and nerve roots:
+Extraspinal structures and organs in the field of view:   paraspinal muscles, aorta, organs in the field of view
+Breed-specific screening:    only when the breed is known and a breed-linked condition fits this region; scoped to the analyzed slices
+impression ("Conclusion"), one "- " line each:
+- the main abnormality and its most likely interpretation, with level and sequence
+- the reasoning for the ranking: why the leading cause fits and why each important alternative is less likely
+- clinical significance or prognosis warnings only when a finding or measurement supports them
+- incidental findings in the field of view
+- the safety alert, when any"""
+
+
+def _layout_block(gen: LLMGenerationInput) -> str | None:
+    if gen.anatomical_region.value not in _SPINE_REGIONS or gen.modality.value not in {"MR", "MRI"}:
+        return None
+    return _SPINE_LAYOUT_EN if gen.language == "en" else _SPINE_LAYOUT_TR
+
+
+def _safety_block(gen: LLMGenerationInput) -> str | None:
+    notes = [n.strip() for n in gen.safety_notes if n and n.strip()]
+    if not notes:
+        return None
+    lines = ["SAFETY ALERTS (from the DICOM header; state them first in findings and last in impression, no citation):"]
+    lines.extend(f"- {n}" for n in notes)
     return "\n".join(lines)
 
 
@@ -297,8 +348,11 @@ def build_user_prompt(
             "- LIMITED SAMPLING: only 1–2 slices of a cross-sectional study were analyzed. "
             "Say so in technique and impression; do not describe the whole brain/region."
         )
-    parts = [
-        "\n".join(context),
+    parts = ["\n".join(context)]
+    safety = _safety_block(gen)
+    if safety:
+        parts.append(safety)
+    parts += [
         _history_block(gen),
         _findings_block(gen, aliases),
     ]
@@ -312,6 +366,9 @@ def build_user_prompt(
     if conflicts:
         parts.append(conflicts)
     parts.append(_passages_block(gen, aliases))
+    layout = _layout_block(gen)
+    if layout:
+        parts.append(layout)
     lessons = _lessons_block(gen)
     if lessons:
         parts.append(lessons)

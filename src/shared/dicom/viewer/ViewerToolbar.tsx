@@ -26,6 +26,7 @@ export function ViewerToolbar({
   annotateEnabled,
   vhsEnabled,
   onSelectVhs,
+  cordEnabled = false,
   invert,
   onToggleInvert,
   onRotate,
@@ -50,6 +51,7 @@ export function ViewerToolbar({
   annotateEnabled: boolean
   vhsEnabled: boolean
   onSelectVhs: () => void
+  cordEnabled?: boolean
   invert: boolean
   onToggleInvert: () => void
   onRotate: () => void
@@ -101,6 +103,11 @@ export function ViewerToolbar({
       {vhsEnabled ? (
         <ToolButton active={tool === 'vhs'} title={`${t('vhs.toolTitle')} (H)`} onClick={onSelectVhs}>
           <HeartPulse className="h-3.5 w-3.5" /> VHS
+        </ToolButton>
+      ) : null}
+      {cordEnabled ? (
+        <ToolButton active={tool === 'cord'} title={`${t('cord.toolTitle')} (L)`} onClick={() => onTool('cord')}>
+          <Ruler className="h-3.5 w-3.5" /> {t('cord.toolShort')}
         </ToolButton>
       ) : null}
       <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />

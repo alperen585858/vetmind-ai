@@ -3001,5 +3001,27 @@
     "draftCount": "{pdf} PDF’e hazır · {count} görsel",
     "noneYet": "Henüz görsel kanıt yok",
     "emptyDraft": "Onaydan önce burada F1 / F2 gibi AI kanıt görselleri görünür. Sol panelden “Kabul et” + “PDF’e ekle” işaretleyin."
+  },
+  "cord": {
+    "toolTitle": "Omurilik lezyonu uzunluğu ve L2 oranı",
+    "toolShort": "Lezyon/L2",
+    "step": {
+      "lesionStart": "Lezyonun kranial ucu (sagittal T2/STIR)",
+      "lesionEnd": "Lezyonun kaudal ucu",
+      "l2Start": "L2 omur cisminin kranial son plağı",
+      "l2End": "L2 omur cisminin kaudal son plağı"
+    },
+    "lesion": "Lezyon {v} {unit}",
+    "ratio": "L2'nin {r} katı (L2 = {l2} {unit})",
+    "risk": "Uzun segment: ilerleyici miyelomalazi riski",
+    "uncalibrated": "piksel aralığı yok; oran yine de geçerli",
+    "levels": "Düzey",
+    "cranialLevel": "Kranial düzey",
+    "caudalLevel": "Kaudal düzey",
+    "reportSlice": "kesit {n}",
+    "reportLevels": "{levels} düzeyleri arasında ({span} segment),",
+    "reportLine": "- Omurilik ölçümü: {levels} yaklaşık {length} {unit} uzunluğunda intramedüller sinyal değişikliği; L2 omur cismi uzunluğunun {ratio} katı{where}.",
+    "reportRisk": "- Güvenlik uyarısı: Lezyon/L2 oranı {ratio} (≥{limit}); literatürde bu uzunluk ilerleyici miyelomalazi riskiyle ilişkilendirilmiştir. Yakın nörolojik takip önerilir.",
+    "addedBody": "Ölçüm Bulgular bölümünün sonuna eklendi; kaydetmeden önce düzenleyebilirsiniz."
   }
 }

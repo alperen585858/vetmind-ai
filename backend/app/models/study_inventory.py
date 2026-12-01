@@ -16,6 +16,7 @@ from pydicom import dcmread
 from pydicom.errors import InvalidDicomError
 
 from app.imaging.display_png import is_localizer_label
+from app.imaging.header_checks import parse_weight_kg
 from app.imaging.mr_sequence import MrSequenceInfo, mr_sequence_from_dataset
 from app.schemas.analysis_coverage import AnalysisCoverage, SeriesCoverage, SkippedFile
 from app.schemas.case import CaseRecord
@@ -48,6 +49,10 @@ class StudyInventory:
     skipped: list[SkippedFile] = field(default_factory=list)
     dicom_files: set[str] = field(default_factory=set)
     undecodable_files: set[str] = field(default_factory=set)
+    # Patient-level header facts for safety checks (app.imaging.header_checks).
+    patient_weights_kg: set[float] = field(default_factory=set)
+    header_species: set[str] = field(default_factory=set)
+    contrast_agents: set[str] = field(default_factory=set)
 
     @property
     def frames_detected(self) -> int:
@@ -150,6 +155,9 @@ def _dicom_meta_from_bytes(data: bytes) -> dict[str, Any]:
         "series_number": _int("SeriesNumber"),
         "sop": str(getattr(ds, "SOPInstanceUID", "") or "") or None,
         "instance_number": _int("InstanceNumber"),
+        "patient_weight_kg": parse_weight_kg(getattr(ds, "PatientWeight", None)),
+        "species": str(getattr(ds, "PatientSpeciesDescription", "") or "").strip() or None,
+        "contrast_agent": str(getattr(ds, "ContrastBolusAgent", "") or "").strip() or None,
     }
 
 
@@ -213,6 +221,12 @@ def build_study_inventory(case: CaseRecord, quarantine: QuarantineStore) -> Stud
         # quarantine-only walks still group series correctly.
         # Always read the header: sequence tags (ProtocolName, TR/TE) are not in the study tree.
         meta = _dicom_meta_from_bytes(data)
+        if meta.get("patient_weight_kg"):
+            inv.patient_weights_kg.add(meta["patient_weight_kg"])
+        if meta.get("species"):
+            inv.header_species.add(meta["species"])
+        if meta.get("contrast_agent"):
+            inv.contrast_agents.add(meta["contrast_agent"])
         series_uid = series_uid or meta.get("series_uid")
         sop = sop or meta.get("sop")
         instance_number = instance_number if instance_number is not None else meta.get("instance_number")

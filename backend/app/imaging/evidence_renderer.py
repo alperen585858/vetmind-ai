@@ -116,6 +116,69 @@ def _blend_mask(
         rgb[..., c] = np.clip(channel, 0, 255).astype(np.uint8)
 
 
+SCALE_BAR_MM = 10.0
+_WHITE = (255, 255, 255)
+_SHADOW = (0, 0, 0)
+
+
+def _font(size: int):  # noqa: ANN202 — Pillow font object
+    from PIL import ImageFont
+
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # very old Pillow: fixed-size bitmap font
+        return ImageFont.load_default()
+
+
+def annotate_figure(
+    rgb: np.ndarray,
+    *,
+    pixel_spacing_mm: tuple[float, float] | None = None,
+    label: str | None = None,
+    anchor: tuple[int, int] | None = None,
+    color: tuple[int, int, int] = (220, 40, 40),
+) -> np.ndarray:
+    """Report-figure furniture: a 1 cm scale bar (only when pixel spacing is known, never
+    guessed) and a short text label next to the marked region. Returns a new RGB array."""
+    from PIL import Image, ImageDraw
+
+    h, w, _ = rgb.shape
+    img = Image.fromarray(rgb)
+    draw = ImageDraw.Draw(img)
+    unit = max(1, round(min(h, w) / 256))
+    font = _font(max(10, 11 * unit))
+
+    if pixel_spacing_mm:
+        col_mm = float(pixel_spacing_mm[1] if len(pixel_spacing_mm) > 1 else pixel_spacing_mm[0])
+        if col_mm > 0:
+            bar_px = int(round(SCALE_BAR_MM / col_mm))
+            if 4 <= bar_px <= int(w * 0.6):
+                margin = 8 * unit
+                x1 = w - margin
+                x0 = x1 - bar_px
+                y = h - margin
+                t = 2 * unit
+                draw.rectangle([x0 - 1, y - t - 1, x1 + 1, y + 1], fill=_SHADOW)
+                draw.rectangle([x0, y - t, x1, y], fill=_WHITE)
+                for x in (x0, x1):  # end ticks
+                    draw.rectangle([x - 1, y - 4 * unit, x + 1, y], fill=_WHITE)
+                text = "1 cm"
+                tw = draw.textlength(text, font=font)
+                tx, ty = x0 + (bar_px - tw) / 2, y - 6 * unit - font.size
+                draw.text((tx, ty), text, fill=_WHITE, font=font, stroke_width=1, stroke_fill=_SHADOW)
+
+    if label and anchor is not None:
+        text = label.strip()[:40]
+        ax, ay = anchor
+        tw = draw.textlength(text, font=font)
+        tx = int(min(max(2, ax), max(2, w - tw - 2)))
+        ty = int(ay - font.size - 4 * unit)
+        if ty < 2:  # no room above the box: write below its top edge instead
+            ty = int(ay + 4 * unit)
+        draw.text((tx, ty), text, fill=color, font=font, stroke_width=max(1, unit), stroke_fill=_SHADOW)
+    return np.asarray(img, dtype=np.uint8).copy()
+
+
 def native_bbox_from_evidence(bbox: BoundingBoxEvidence) -> tuple[float, float, float, float]:
     """Return bbox in pixel_2d_native for drawing on original slice."""
     steps = steps_from_dicts(bbox.transform_chain)
@@ -133,6 +196,8 @@ def render_bbox_overlay(
     *,
     label: str = "AI-suspected",
     origin: str = "ai_proposed",
+    pixel_spacing_mm: tuple[float, float] | None = None,
+    figure_label: str | None = None,
 ) -> RenderedOverlay:
     rgb = _to_display_rgb(slice_2d)
     x0, y0, x1, y1 = native_bbox_from_evidence(bbox)
@@ -149,8 +214,19 @@ def render_bbox_overlay(
     # Simple label bar (top-left of box)
     lx = max(0, int(round(x0)))
     ly = max(0, int(round(y0)) - 6)
-    if ly < rgb.shape[0] and lx < rgb.shape[1]:
-        rgb[ly : min(ly + 4, rgb.shape[0]), lx : min(lx + 40, rgb.shape[1])] = color
+    if figure_label:
+        rgb = annotate_figure(
+            rgb,
+            pixel_spacing_mm=pixel_spacing_mm,
+            label=figure_label,
+            anchor=(lx, int(round(y0))),
+            color=color,
+        )
+    else:
+        if ly < rgb.shape[0] and lx < rgb.shape[1]:
+            rgb[ly : min(ly + 4, rgb.shape[0]), lx : min(lx + 40, rgb.shape[1])] = color
+        if pixel_spacing_mm:
+            rgb = annotate_figure(rgb, pixel_spacing_mm=pixel_spacing_mm)
     return RenderedOverlay(
         png_bytes=_png_rgb(rgb),
         width=int(rgb.shape[1]),
@@ -167,6 +243,8 @@ def render_mask_overlay(
     label: str = "AI-suspected",
     origin: str = "ai_proposed",
     also_bbox: BoundingBoxEvidence | None = None,
+    pixel_spacing_mm: tuple[float, float] | None = None,
+    figure_label: str | None = None,
 ) -> RenderedOverlay:
     rgb = _to_display_rgb(slice_2d)
     color = (220, 40, 40) if origin == "ai_proposed" else (30, 120, 200)
@@ -180,6 +258,15 @@ def render_mask_overlay(
             x_max=int(round(x1)),
             y_max=int(round(y1)),
             color=color,
+        )
+    if pixel_spacing_mm or figure_label:
+        anchor = None
+        if figure_label:
+            ys, xs = np.nonzero(np.asarray(mask_2d)[..., 0] if np.asarray(mask_2d).ndim == 3 else np.asarray(mask_2d))
+            if xs.size:
+                anchor = (int(xs.min()), int(ys.min()))
+        rgb = annotate_figure(
+            rgb, pixel_spacing_mm=pixel_spacing_mm, label=figure_label, anchor=anchor, color=color
         )
     return RenderedOverlay(
         png_bytes=_png_rgb(rgb),
