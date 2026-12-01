@@ -10,9 +10,9 @@ export function sectionDiff(
   b: BackendDraftReport | null,
 ): { label: string; left: string; right: string; changed: boolean }[] {
   const pairs: [string, string, string][] = [
-    ['Teknik / Klinik özet', a?.technique?.text ?? '', b?.technique?.text ?? ''],
+    ['Teknik', a?.technique?.text ?? '', b?.technique?.text ?? ''],
     ['Bulgular', a?.findings?.text ?? '', b?.findings?.text ?? ''],
-    ['Yorum / İzlenim', a?.impression?.text ?? '', b?.impression?.text ?? ''],
+    ['Sonuç / Yorum', a?.impression?.text ?? '', b?.impression?.text ?? ''],
     ['Öneriler', a?.recommendations?.text ?? '', b?.recommendations?.text ?? ''],
   ]
   return pairs.map(([label, left, right]) => ({

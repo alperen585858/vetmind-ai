@@ -1261,10 +1261,10 @@
     "filterVet": "Vet"
   },
   "sections": {
-    "klinikOzet": "Technical / Clinical summary",
+    "klinikOzet": "Technique",
     "bulgular": "Findings",
-    "degerlendirme": "Interpretation & Impression",
-    "ayiriciTanilar": "Differentials (optional)",
+    "degerlendirme": "Impression",
+    "ayiriciTanilar": "Differentials",
     "oneriler": "Recommendations"
   },
   "review": {

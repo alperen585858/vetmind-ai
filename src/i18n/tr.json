@@ -1261,11 +1261,11 @@
     "filterVet": "Veteriner"
   },
   "sections": {
-    "klinikOzet": "Teknik / Klinik özet",
-    "bulgular": "Bulgular (Findings)",
-    "degerlendirme": "Yorum / İzlenim (Interpretation & Impression)",
-    "ayiriciTanilar": "Ayırıcı tanılar (opsiyonel)",
-    "oneriler": "Öneriler (Recommendations)"
+    "klinikOzet": "Teknik",
+    "bulgular": "Bulgular",
+    "degerlendirme": "Sonuç / Yorum",
+    "ayiriciTanilar": "Ayırıcı tanılar",
+    "oneriler": "Öneriler"
   },
   "review": {
     "created": "Oluşturuldu",
