@@ -118,7 +118,7 @@ Rules:
 12. Limitations (unknown/guessed sequence, few slices, missing history/breed/age, preclinical scanner) go in technique and recommendations. Recommendations must be concrete and tied to them — not generic "clinical follow-up". Recommend only what is actually missing for THIS region: never ask to upload series when the coverage says every series was analyzed, never ask for sequences that are already listed, and use region-appropriate advice (FLAIR / olfactory / ventricles are brain-only; for spine e.g. CSF analysis, deep pain perception check, repeat imaging).
 13. SAFETY ALERTS (record mismatches found in the DICOM header, e.g. body weight) are not findings and need no citation. Start "findings" with them under the heading "Güvenlik uyarısı:" (English: "Safety alert:") and repeat them as the last impression line. Never drop or soften them.
 14. Pertinent negatives: a structure the checklist reports as reviewed without abnormality may be stated as a negative limited to the analyzed slices (e.g. "İncelenen kesitlerde vertebral kanalda daralma izlenmedi."); such negatives need no citation. Never extend a negative beyond the analyzed slices.
-15. When a REPORT LAYOUT is given, follow its headings and order. A heading line ends with ":" and the lines under it start with "- ". Use levels, lengths and ratios only when a finding, the checklist or the history states them; never estimate them yourself.
+15. When a REPORT LAYOUT is given, follow its headings, order and line format exactly; it replaces the one-line-per-finding format and asks for an expert's level of detail, so write every listed structure. Use levels, lengths, sizes and ratios only when a finding, the checklist or the history states them; never estimate them yourself.
 
 Sections:
 - technique: species, modality, region, MR sequence(s) from the header when given, number of slices analyzed, and analysis status in one to three sentences.
@@ -203,35 +203,53 @@ def _systematic_review_block(gen: LLMGenerationInput) -> str | None:
 
 _SPINE_REGIONS = {"THORACOLUMBAR", "CERVICAL"}
 
-_SPINE_LAYOUT_TR = """REPORT LAYOUT (spinal MR; headings in this order, skip a heading only when no finding or checklist item relates to it)
-findings:
-Güvenlik uyarısı:            (only when SAFETY ALERTS are listed)
-Omurilik:                    lesion level(s) and extent from the finding locus, signal on each sequence (T2/STIR, T1 before/after contrast), swelling, enhancement, compression present or not
-Omurga ve disk aralıkları:   vertebral bodies, endplates, disc spaces and disc signal; protrusion / extrusion only when a finding reports it
-Vertebral kanal, meninksler ve sinir kökleri:
-Omurga dışı yapılar ve görüntü alanındaki organlar:   paraspinal muscles, aorta, and organs in the field of view (e.g. urinary bladder, kidneys, uterus)
-Irka özgü tarama:            only when the breed is known and a breed-linked condition fits this region (e.g. syringomyelia in brachycephalic toy breeds, disc disease in chondrodystrophic breeds); scoped to the analyzed slices
+_SPINE_LAYOUT_TR = """REPORT LAYOUT (spinal MR, written like an expert radiologist's report: detailed, structure by structure)
+findings — UPPERCASE heading lines in this order, then one "Etiket: cümleler." paragraph per structure under each:
+Güvenlik uyarısı: ...         (first line, only when SAFETY ALERTS are listed)
+OMURİLİK:
+Omurilik: cranial and caudal level of the lesion, length (and L2 ratio) when given, signal on each sequence (T2A, STIR, T1A before / after contrast), cord diameter and swelling, CSF ring kept or effaced, transverse distribution, enhancement levels; or the scoped negative
+OMURGA VE DİSK ARALIKLARI:
+Görüntü alanı ve seviye sayımı: / Hizalanma ve eğrilik: / Omur gövdeleri, arkuslar ve uç plaklar: / Eklem çıkıntıları: / Disk aralıkları: (height, nucleus pulposus signal)
+DİSK DÜZEYLERİ:
+one line per group of neighbouring disc levels, e.g. "T10–T11, T11–T12 ve T12–T13: olağan; vertebral kanala taşma ve omurilik basısı izlenmemiştir." — levels with a finding get their own line (material, side, degree of compression)
+VERTEBRAL KANAL, OMURİLİK VE SİNİR KÖKLERİ:
+Vertebral kanal ve epidural alan: / Kompresyon ve omurilik hasarı: / Sinir kökleri ve foramenler: (right and left) / Meninksler ve subaraknoid alan: / Lumbosakral bileşke ve kauda ekina: (lumbar studies) / Kontrast sonrası tutulum:
+OMURGA DIŞI YAPILAR VE GÖRÜNTÜ ALANININ KENARI:
+Paraspinal kaslar ve deri altı: / Aort ve büyük damarlar: / Kemik iliği sinyali: / Görüntü alanındaki organlar: (bladder, kidneys, uterus, bowel — with size when given; say they were only partly in view)
+IRKA ÖZGÜ TARAMA:
+only when the breed is known and a breed-linked condition fits this region (e.g. syringomyelia in toy breeds, disc disease in chondrodystrophic breeds); scoped to the analyzed slices
+Write every structure from the SYSTEMATIC REVIEW: an abnormal one with its finding [F#]; a reviewed one without abnormality as a short scoped negative ("izlenmemiştir"); one that was not in view or not assessable as such ("değerlendirilememiştir"). Use full sentences and the checklist notes' concrete details (levels, sequences, sides, sizes). Never write a structure as normal that the checklist did not review.
 impression ("Sonuç"), one "- " line each:
-- the main abnormality and its most likely interpretation, with level and sequence
-- the reasoning for the ranking: why the leading cause fits and why each important alternative is less likely (e.g. "Bası izlenmediğinden disk ekstrüzyonu daha az olasıdır")
+- the overall answer to the clinical question first (e.g. whether a compressive disc herniation is present)
+- the main abnormality with levels, extent and sequences, then the ranked differential diagnosis with the reasoning: why the leading cause fits and why each important alternative is less likely (e.g. "Bası izlenmediğinden disk ekstrüzyonu daha az olasıdır"); say when imaging alone cannot separate them
 - clinical significance or prognosis warnings only when a finding or measurement supports them (e.g. a long intramedullary lesion → risk of progressive myelomalacia)
-- incidental findings in the field of view
-- the safety alert, when any"""
+- each incidental finding in the field of view
+- the safety alert, when any
+- last: "Görüntü alanının sınırları ..." when the checklist gives the cranial / caudal limit"""
 
-_SPINE_LAYOUT_EN = """REPORT LAYOUT (spinal MR; headings in this order, skip a heading only when no finding or checklist item relates to it)
-findings:
-Safety alert:                (only when SAFETY ALERTS are listed)
-Spinal cord:                 lesion level(s) and extent from the finding locus, signal on each sequence (T2/STIR, T1 before/after contrast), swelling, enhancement, compression present or not
-Vertebrae and disc spaces:   vertebral bodies, endplates, disc spaces and disc signal; protrusion / extrusion only when a finding reports it
-Vertebral canal, meninges and nerve roots:
-Extraspinal structures and organs in the field of view:   paraspinal muscles, aorta, organs in the field of view
-Breed-specific screening:    only when the breed is known and a breed-linked condition fits this region; scoped to the analyzed slices
+_SPINE_LAYOUT_EN = """REPORT LAYOUT (spinal MR, written like an expert radiologist's report: detailed, structure by structure)
+findings — UPPERCASE heading lines in this order, then one "Label: sentences." paragraph per structure under each:
+Safety alert: ...             (first line, only when SAFETY ALERTS are listed)
+SPINAL CORD:
+Spinal cord: cranial and caudal level, length (and L2 ratio) when given, signal on each sequence, diameter and swelling, CSF ring, transverse distribution, enhancement; or the scoped negative
+VERTEBRAE AND DISC SPACES:
+Field of view and level count: / Alignment: / Vertebral bodies, arches and endplates: / Articular processes: / Disc spaces: (height, nucleus signal)
+DISC LEVELS:
+one line per group of neighbouring disc levels; levels with a finding get their own line
+VERTEBRAL CANAL, SPINAL CORD AND NERVE ROOTS:
+Vertebral canal and epidural space: / Compression and cord injury: / Nerve roots and foramina: / Meninges and subarachnoid space: / Lumbosacral junction and cauda equina: / Post-contrast enhancement:
+EXTRASPINAL STRUCTURES AND EDGE OF THE FIELD OF VIEW:
+Paraspinal muscles and subcutis: / Aorta and great vessels: / Bone marrow signal: / Organs in the field of view:
+BREED-SPECIFIC SCREENING:
+only when the breed is known and a breed-linked condition fits this region; scoped to the analyzed slices
+Write every structure from the SYSTEMATIC REVIEW: abnormal with its finding [F#]; reviewed without abnormality as a short scoped negative; not in view / not assessable as such. Use the checklist notes' concrete details. Never call a structure normal that the checklist did not review.
 impression ("Conclusion"), one "- " line each:
-- the main abnormality and its most likely interpretation, with level and sequence
-- the reasoning for the ranking: why the leading cause fits and why each important alternative is less likely
+- the overall answer to the clinical question first
+- the main abnormality with levels, extent and sequences, then the ranked differential diagnosis with the reasoning for the ranking; say when imaging alone cannot separate them
 - clinical significance or prognosis warnings only when a finding or measurement supports them
-- incidental findings in the field of view
-- the safety alert, when any"""
+- each incidental finding in the field of view
+- the safety alert, when any
+- last: the cranial / caudal limit of the field of view when the checklist gives it"""
 
 
 def _layout_block(gen: LLMGenerationInput) -> str | None:
