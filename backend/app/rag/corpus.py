@@ -235,4 +235,55 @@ SEED_CORPUS: tuple[CorpusDoc, ...] = (
         keywords=("rapor", "review", "uzman", "draft", "validation", "mock"),
         regions=("META",),
     ),
+    # Non-compressive intramedullary cord disease (#spine-mr-quality): without these the spine
+    # corpus was mostly disc disease and drafts leaned to IVDD for any cord signal change.
+    CorpusDoc(
+        source_id="kb-spine-mue",
+        title="Spinal Kord Hastalıkları Derlemesi (örnek)",
+        section="İnflamatuvar miyelopatiler — MUE / GME",
+        passage=(
+            "Meningomiyelit (MUE, granülomatöz meningoensefalomiyelit dahil) MR'da çoğu zaman T2 ve "
+            "STIR'de uzun segmentli, basısız intramedüller hiperintensite ve değişken kontrast "
+            "tutulumu ile görülür. Bası yokluğu disk ekstrüzyonundan ayırımda önemlidir; BOS analizi "
+            "ayırıcı tanıyı destekler."
+        ),
+        keywords=("miyelit", "mue", "gme", "intramedüller", "hiperintensite", "stir", "basısız", "bos"),
+        regions=("SPINE",),
+    ),
+    CorpusDoc(
+        source_id="kb-spine-neoplasia",
+        title="Spinal Neoplaziler Atlası (örnek)",
+        section="İntramedüller neoplaziler",
+        passage=(
+            "İntramedüller neoplazilerde (lenfoma, gliom) kordda fokal genişleme, T2 hiperintensite ve "
+            "kontrast tutulumu görülebilir. Görüntüleme bulguları inflamatuvar miyelopatilerle "
+            "örtüşebilir; ayırım için klinik seyir ve ek tetkikler gerekir."
+        ),
+        keywords=("neoplazi", "lenfoma", "gliom", "intramedüller", "genişleme", "kontrast", "kord"),
+        regions=("SPINE",),
+    ),
+    CorpusDoc(
+        source_id="kb-spine-fce-mr",
+        title="Fibrokartilaginöz Emboli Vaka Serisi (örnek)",
+        section="MR bulguları",
+        passage=(
+            "İskemik miyelopatide (FKE) akut dönemde T2'de çoğunlukla gri cevhere odaklı, basısız ve "
+            "genellikle lateralize intramedüller hiperintensite görülür; ilk saatlerde MR normal "
+            "olabilir. Kontrast tutulumu subakut dönemde ortaya çıkabilir."
+        ),
+        keywords=("fke", "iskemik", "miyelopati", "intramedüller", "basısız", "t2", "subakut"),
+        regions=("SPINE",),
+    ),
+    CorpusDoc(
+        source_id="kb-spine-myelomalacia",
+        title="Spinal Kord Hastalıkları Derlemesi (örnek)",
+        section="Progresif miyelomalazi riski",
+        passage=(
+            "T2 hiperintensitenin uzunluğu L2 vertebra gövdesi uzunluğunun yaklaşık 5–6 katını "
+            "aştığında progresif miyelomalazi riski artmış olarak bildirilmiştir; derin ağrı algısı "
+            "kaybı ile birlikte bu durum zamana duyarlıdır ve hızlı klinik değerlendirme gerektirir."
+        ),
+        keywords=("miyelomalazi", "derin ağrı", "t2", "uzunluk", "l2", "acil", "pleji"),
+        regions=("SPINE_TL",),
+    ),
 )

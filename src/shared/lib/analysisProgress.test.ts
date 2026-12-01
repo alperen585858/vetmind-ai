@@ -39,4 +39,26 @@ describe('analysisProgress', () => {
     })
     expect(pct).toBeGreaterThanOrEqual(72)
   })
+
+  it('shows the real backend progress on a slow run, whatever the clock says', () => {
+    const pct = displayAnalysisProgress({
+      backendPct: 36,
+      startedAtMs: Date.now() - 600_000,
+      estimatedMs: 300_000,
+      status: 'running',
+      nowMs: Date.now(),
+    })
+    expect(pct).toBe(36)
+  })
+
+  it('stays low before the first checkpoint', () => {
+    const pct = displayAnalysisProgress({
+      backendPct: 0,
+      startedAtMs: Date.now() - 600_000,
+      estimatedMs: 60_000,
+      status: 'running',
+      nowMs: Date.now(),
+    })
+    expect(pct).toBeLessThanOrEqual(25)
+  })
 })

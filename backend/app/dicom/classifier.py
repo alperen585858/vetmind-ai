@@ -81,7 +81,14 @@ _THORACOLUMBAR_TOKENS = (
     "LUMBOSACRAL",
     "TORAKOLOMBER",
     "LOMBER",
+    "LUMBAL",  # Turkish clinics often write "TORAKAL LUMBAL"
+    "TORAKOLUMBAL",
     "LUMBOSAKRAL",
+    # DICOM BodyPartExamined defined terms for the thoracic / lumbar / lumbosacral spine.
+    "TSPINE",
+    "LSPINE",
+    "LSSPINE",
+    "TLSPINE",
 )
 # Vertebral levels as whole words only: T10-T13 and L1-L7. Never T1/T2 (MR sequence names)
 # and never inside other words ("AXIAL1" must not read as L1).
@@ -90,7 +97,20 @@ _TL_LEVEL = re.compile(r"(?<![A-Z0-9])(?:T1[0-3]|L[1-7])(?![0-9])")
 # "THORACIC SPINE" contains "C SPINE", so plain substring tokens would cross-match.
 _TL_SHORT = re.compile(r"(?<![A-Z0-9])(?:TL|T|L)[ -]?SPINE")
 _TL_PHRASES = re.compile(r"THORACO-?LUMBAR|THORACIC SPINE|(?<![A-Z0-9])(?:TL|T)[ -]?SPINE")
-_STRONG_THORACOLUMBAR = ("THORACOLUMBAR", "THORACO-LUMBAR", "THORACIC SPINE", "LUMBAR", "TORAKOLOMBER", "LOMBER")
+_STRONG_THORACOLUMBAR = (
+    "THORACOLUMBAR",
+    "THORACO-LUMBAR",
+    "THORACIC SPINE",
+    "LUMBAR",
+    "TORAKOLOMBER",
+    "LOMBER",
+    "LUMBAL",
+    "TORAKOLUMBAL",
+    "TSPINE",
+    "LSPINE",
+    "LSSPINE",
+    "TLSPINE",
+)
 
 
 def _thoracolumbar_hits(text: str) -> list[str]:

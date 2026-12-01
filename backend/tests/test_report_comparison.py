@@ -139,3 +139,33 @@ def test_format_study_date() -> None:
     assert format_study_date("20260803", "en") == "2026-08-03"
     assert format_study_date("2026-08", "tr") is None
     assert format_study_date(None, "tr") is None
+
+
+def test_same_study_uploaded_again_is_not_a_prior(client: TestClient, container: AppContainer) -> None:
+    """A re-read of the very same DICOM study (same StudyInstanceUID) is not an earlier exam."""
+    pid = _patient(client)
+    old = _analyzed(client, patient_id=pid)
+    _approve(client, old["case_id"])
+    new_id = _analyzed(client, patient_id=pid)["case_id"]
+    old_case = container.repo.get_case(old["case_id"])
+    new_case = container.repo.get_case(new_id)
+    assert container.patients.prior_for_report(new_case) is not None
+    uid = "1.2.826.0.1.3680043.8.498.1"
+    for c in (old_case, new_case):
+        c.study.study_instance_uid = uid
+        container.repo.save_case(c)
+    assert container.patients.prior_for_report(container.repo.get_case(new_id)) is None
+
+
+def test_technique_notes_are_not_compared(client: TestClient, container: AppContainer) -> None:
+    pid = _patient(client)
+    old = _analyzed(client, patient_id=pid)
+    _approve(client, old["case_id"])
+    prior = container.repo.get_case(old["case_id"])
+    first = prior.structured_findings.findings[0]
+    prior.structured_findings.findings.append(
+        first.model_copy(update={"finding_id": "q1", "finding_code": "IMAGE-QUALITY", "description": "Artefakt izlenmedi"})
+    )
+    case = container.repo.get_case(_analyzed(client, patient_id=pid)["case_id"])
+    comp = build_comparison(case, case.draft_report, prior, language="tr")
+    assert "Artefakt izlenmedi" not in comp.text

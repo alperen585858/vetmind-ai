@@ -1,5 +1,7 @@
 /** Display progress for the Processing page: backend checkpoint % + time-based ETA. */
 
+const MAX_BEFORE_FIRST_CHECKPOINT = 25
+
 export function estimateAnalysisDurationMs(instanceCount: number | null | undefined): number {
   const n = Math.max(1, instanceCount ?? 1)
   const batches = Math.max(1, Math.ceil(n / 8))
@@ -41,8 +43,12 @@ export function displayAnalysisProgress(input: {
     timeBased = Math.min(97, (1 - Math.exp(-2.2 * raw)) * 100)
   }
 
-  // Prefer the higher of checkpoint progress and ETA curve; stay under 97 until done.
-  const blended = Math.max(backend, timeBased)
+  // Once the backend reports a real percentage, that is the number everywhere (header pill and
+  // processing page start their clocks at different moments, so any time-based lead made them
+  // disagree, e.g. 95% vs 36% on a slow run). The time curve only fills the wait before the
+  // first checkpoint.
+  const lead = backend > 0 ? backend : MAX_BEFORE_FIRST_CHECKPOINT
+  const blended = Math.max(backend, Math.min(timeBased, lead))
   if (status === 'queued' || status === 'running' || status === 'cancel_requested') {
     return Math.min(97, Math.max(backend, blended))
   }

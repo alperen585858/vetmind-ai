@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from app.llm.privacy import redact_personal_data
+from app.models.vlm_grounding import is_technique_finding_code
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
 from app.schemas.findings import Finding
@@ -70,8 +71,11 @@ def _approved_snapshot(case: CaseRecord):
 
 
 def _by_code(findings: list[Finding]) -> dict[str, Finding]:
+    # Image-quality / technique notes describe the scan, not the patient: never "new" or "resolved".
     out: dict[str, Finding] = {}
     for f in findings:
+        if is_technique_finding_code(f.finding_code):
+            continue
         out.setdefault(f.finding_code, f)
     return out
 

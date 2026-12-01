@@ -44,7 +44,8 @@ def _normalize_vlm_code(raw: str) -> tuple[str, bool]:
     upper = (raw or "").strip().upper().replace("_", "-")
     if re.search(
         r"(MASS|LESION|TUMOR|TUMOUR|HEMOR|EDEMA|INFARCT|HERNIA|FRACTURE|NODULE|CYST|"
-        r"VENTRICLE|HYDROCEPHAL|PARENCHYM|IVDD|MENINGIOMA)",
+        r"VENTRICLE|HYDROCEPHAL|PARENCHYM|IVDD|MENINGIOMA|CORD|MYEL|INTRAMEDULL|COMPRESS|"
+        r"STENOSIS|SWELL|ENHANC|BLADDER|EXTRUSION|DISC)",
         upper,
     ):
         return canonicalize_finding_code(raw) if raw.strip() else "VLM-UNSPECIFIED", False

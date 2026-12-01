@@ -53,8 +53,9 @@ _LESION_CODES = re.compile(
 )
 
 _TECHNIQUE_CODES = re.compile(
-    r"^(IMAGE-QUALITY|REGION-APPEARANCE|ANATOMIC-STRUCTURE|SIGNAL-UNSPECIFIED|"
-    r"VLM-UNSPECIFIED|VLM-FINDING|TECHNIQUE)",
+    # Models also invent their own spellings for the quality note (TECH_QUALITY, IMAGE_QUALITY).
+    r"^(IMAGE[-_ ]?QUALITY|QUALITY|TECH|REGION-APPEARANCE|ANATOMIC-STRUCTURE|SIGNAL-UNSPECIFIED|"
+    r"VLM-UNSPECIFIED|VLM-FINDING)",
     re.IGNORECASE,
 )
 
@@ -195,6 +196,23 @@ def study_inventory_metadata(
         "vlm_localizer_candidates": str(localizer_candidates),
         "vlm_non_localizer_candidates": str(non_localizer_candidates),
     }
+
+
+def box_2d_to_bbox_norm(raw: Any) -> list[float] | None:
+    """Gemini-style box_2d [y_min, x_min, y_max, x_max] on a 0–1000 scale -> [x0, y0, x1, y1] in 0–1.
+
+    Gemini answers boxes in this order natively, even when asked for x-first; reading them as
+    x-first put a bladder box on the epaxial muscles (Mia spine MR, 2026-12-01).
+    """
+    if not isinstance(raw, (list, tuple)) or len(raw) != 4:
+        return None
+    try:
+        y0, x0, y1, x1 = (float(v) for v in raw)
+    except (TypeError, ValueError):
+        return None
+    if not all(0.0 <= v <= 1000.0 for v in (y0, x0, y1, x1)):
+        return None
+    return [min(x0, x1) / 1000.0, min(y0, y1) / 1000.0, max(x0, x1) / 1000.0, max(y0, y1) / 1000.0]
 
 
 def is_technique_finding_code(code: str) -> bool:
@@ -340,11 +358,12 @@ def evidence_for_frame(
             note="Ungrounded VLM claim: no verified IMG index.",
         )
     code = finding_code or str(item.get("finding_code") or "")
-    reject_near_full = not is_technique_finding_code(code)
-    raw_bbox = item.get("bbox_norm") or item.get("bbox")
-    near_full = reject_near_full and bbox_is_near_full_frame(
-        raw_bbox, width=frame.width, height=frame.height
-    )
+    # A box only means something when it marks a focal place: technique / image-quality notes
+    # never get one, and a box covering (nearly) the whole frame is dropped for every finding.
+    # Otherwise it is drawn in the viewer, embedded in the PDF and offered for training.
+    reject_near_full = True
+    raw_bbox = None if is_technique_finding_code(code) else (item.get("bbox_norm") or item.get("bbox"))
+    near_full = bbox_is_near_full_frame(raw_bbox, width=frame.width, height=frame.height)
     bbox = _parse_bbox_norm(
         raw_bbox,
         width=frame.width,

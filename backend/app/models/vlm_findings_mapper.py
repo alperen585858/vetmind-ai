@@ -8,6 +8,7 @@ from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
 from app.models.vlm_grounding import (
     SentFrame,
+    box_2d_to_bbox_norm,
     catalog_metadata,
     evidence_for_frame,
     harden_finding_fields,
@@ -137,6 +138,9 @@ class VlmFindingsMapperMixin:
     ) -> StructuredFindings:
         image_count = len(sent)
         warnings = [str(w) for w in (parsed.get("warnings") or []) if str(w).strip()]
+        tech = parsed.get("technical_notes") or []
+        if isinstance(tech, list):
+            warnings.extend(f"Teknik: {str(t).strip()}" for t in tech if str(t).strip())
         warnings.append(
             "VLM çıktısı eğitilmemiş genel modelden gelir; klinik doğrulama yoktur. "
             "Her bulgunun IMG/SOP/kesit bağını radyolog doğrulamalıdır."
@@ -160,6 +164,8 @@ class VlmFindingsMapperMixin:
             if not isinstance(item, dict):
                 continue
             frame = resolve_source_frame(item, sent)
+            if item.get("box_2d") is not None:
+                item = {**item, "bbox_norm": box_2d_to_bbox_norm(item.get("box_2d"))}
             item = harden_finding_fields(
                 item,
                 frame=frame,

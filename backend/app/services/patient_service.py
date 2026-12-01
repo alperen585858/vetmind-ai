@@ -221,10 +221,13 @@ class PatientService:
         if not case.patient_id:
             return None
         current_key = self._sort_key(case)
+        current_uid = _study_uid(case)
         best: CaseRecord | None = None
         for other in self._cases.list_cases():
             if (
                 other.case_id == case.case_id
+                # The same study uploaded again (a re-read, a test) is not an earlier exam.
+                or (current_uid is not None and _study_uid(other) == current_uid)
                 or other.patient_id != case.patient_id
                 or other.clinic_id != case.clinic_id
                 or other.modality != case.modality
@@ -332,3 +335,12 @@ class PatientService:
             self._store.save(dup.model_copy(update={"merged_into": keep_id, "updated_at": _now()}))
         self._record("patient.merge", principal, keep_id, detail=f"{duplicate_id} ({moved} cases)")
         return keep
+
+
+def _study_uid(case: CaseRecord) -> str | None:
+    """StudyInstanceUID of the case's DICOM study, if any."""
+    for holder in (case.dicom_study, case.study):
+        uid = getattr(holder, "study_instance_uid", None) if holder is not None else None
+        if uid:
+            return str(uid)
+    return None
