@@ -18,11 +18,14 @@ export function PdfPreviewPanel({
   caseId,
   sections,
   figuresKey,
+  bare = false,
 }: {
   caseId: string
   sections: ReportSections | undefined
   /** Changes when the level map / panels change, so the preview follows them too. */
   figuresKey: string
+  /** Inside a workspace section: fixed height, no card frame. */
+  bare?: boolean
 }) {
   const { t } = useLocale()
   const [url, setUrl] = useState<string | null>(null)
@@ -68,11 +71,17 @@ export function PdfPreviewPanel({
   )
 
   return (
-    <section className="flex h-[calc(100dvh-9rem)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft xl:sticky xl:top-4">
+    <section
+      className={
+        bare
+          ? 'flex h-[min(82vh,1100px)] min-h-[480px] flex-col overflow-hidden rounded-xl ring-1 ring-slate-200'
+          : 'flex h-[calc(100dvh-9rem)] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft xl:sticky xl:top-4'
+      }
+    >
       <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
         <FileText className="h-4 w-4 text-teal-600" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-sm font-semibold text-navy-900">{t('pdfPreview.title')}</h3>
+          {bare ? null : <h3 className="font-display text-sm font-semibold text-navy-900">{t('pdfPreview.title')}</h3>}
           <p className="truncate text-[11px] text-slate-500">
             {busy ? t('pdfPreview.updating') : error ? t('pdfPreview.failed') : t('pdfPreview.hint')}
           </p>

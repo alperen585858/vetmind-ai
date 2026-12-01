@@ -5,16 +5,19 @@ import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { localizePath } from '../../i18n/paths'
 import {
   AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
+  FileDown,
   FileSearch,
+  FileText,
   GraduationCap,
   History,
+  Image as ImageIcon,
   Info,
+  ListOrdered,
   Loader2,
-  Send,
-  XCircle,
+  MessageCircleQuestion,
+  Sparkles,
+  Spline,
+  Stethoscope,
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -27,14 +30,12 @@ import type { FigureItem } from '../../shared/types/report'
 import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
 import { canonicalizeCaseId, isBackendCaseId } from '../../shared/lib/caseId'
 import { AIFindingsPanel, type EvidenceFocus } from './AIFindingsPanel'
-import { LeftPaneTabs } from './workspace/LeftPaneTabs'
 import { PdfPreviewPanel } from './workspace/PdfPreviewPanel'
 import { SpineMapCard } from './workspace/SpineMapCard'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
-import { Breadcrumbs } from '../../shared/ui/Breadcrumbs'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
 import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
@@ -53,7 +54,9 @@ import {
   eligibleOverlaysForFrame,
 } from '../../shared/lib/overlayEligibility'
 import type { BackendCaseSummary, ReportSections } from '../../shared/types'
-import { SectionTitle, WorkspaceHero } from './workspace/WorkspaceHero'
+import { WorkspaceTopBar } from './workspace/WorkspaceTopBar'
+import { WorkspaceSection, useWorkspaceSections, type SectionId } from './workspace/WorkspaceSection'
+import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
@@ -78,13 +81,21 @@ export default function RadiologistWorkspace() {
   const [reason, setReason] = useState('')
   const [reasonCodes, setReasonCodes] = useState<string[]>([])
   const [rememberLesson, setRememberLesson] = useState(true)
-  const [showDicom, setShowDicom] = useState(true)
   const [regenerating, setRegenerating] = useState(false)
   const [resendingAi, setResendingAi] = useState(false)
   const [evidenceFocus, setEvidenceFocus] = useState<EvidenceFocus | null>(null)
   const [focusRequestId, setFocusRequestId] = useState(0)
-  // Left column: the DICOM viewer or the live PDF of the report being edited.
-  const [leftPane, setLeftPane] = useState<'images' | 'pdf'>('images')
+  // Single column of collapsible sections; which ones are open is remembered between cases.
+  const { open: sectionOpen, setOpen: setSectionOpen } = useWorkspaceSections({
+    clinical: false,
+    images: true,
+    spine: true,
+    findings: false,
+    report: true,
+    pdf: false,
+    figures: false,
+    history: false,
+  })
   const [overlaysVisible, setOverlaysVisible] = useState(true)
   const [activeViewerFrame, setActiveViewerFrame] = useState<DicomFramePreview | null>(null)
   const cropGetterRef = useRef<(() => FigureItem | null) | null>(null)
@@ -137,6 +148,17 @@ export default function RadiologistWorkspace() {
       },
     ]
   }, [c, t])
+
+  const subline = c
+    ? [
+        c.patient.species,
+        c.patient.breed && !['—', '-'].includes(c.patient.breed.trim()) ? c.patient.breed : '',
+        c.patient.age ? t('review.workspace.ageYears', { age: c.patient.age }) : '',
+        displayClinic(c.clinic),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
 
   const provSource = c?.backendFindings?.source_kind || c?.backendDraft?.generation?.source_kind
   const provKind = provenanceKindFromSource(provSource, { analysisMode: (provSource || '').toString().toLowerCase() })
@@ -407,68 +429,89 @@ export default function RadiologistWorkspace() {
       .finally(() => setDeleting(false))
   }
 
+  const findingsCount = c.backendFindings?.findings?.length ?? 0
+  const spineMarked = spineMr
+    ? buildSpineMap({ figureSpecs, texts: spineTexts, region: caseRow.anatomicalRegion }).segments.filter(
+        (s) => s.kind === 'body' && s.state !== 'none',
+      ).length
+    : 0
+  const levelMapSlices = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items.length ?? 0
+  const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
+  const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
+  const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
+  const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
+
+  function showInViewer(focus: EvidenceFocus) {
+    setSectionOpen('images', true)
+    setEvidenceFocus(focus)
+    setFocusRequestId((n) => n + 1)
+    window.requestAnimationFrame(() =>
+      document.getElementById('section-images')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    )
+  }
+
   return (
     <>
-      <div className="mb-2">
-        <Breadcrumbs
-          items={[
-            { label: t('review.queue'), to: '/kuyruk' },
-            { label: c.no, to: `/vakalar/${c.id}` },
-            { label: t('review.workspace.crumbWorkspace') },
-          ]}
-        />
-      </div>
-      <WorkspaceHero
+      <WorkspaceTopBar
         c={c}
-        facts={heroFacts}
-        clinicalText={clinicalText}
+        subline={subline}
         hasPrev={Boolean(worklistNav.prev)}
         hasNext={Boolean(worklistNav.next)}
         onPrev={() => void goAssigned(worklistNav.prev)}
         onNext={() => void goAssigned(worklistNav.next)}
-        showDicom={showDicom}
-        onToggleDicom={() => setShowDicom((v) => !v)}
         saving={saving}
         immutable={immutable}
+        approveBlocked={approveBlocked}
+        validationFailed={validationFailed}
         onSave={() => void onSaveDraft()}
+        onApprove={() => setModal('approve')}
+        onRevise={() => setModal('revizyon')}
+        onReject={() => setModal('reddedildi')}
       />
 
-      <div className="mb-4 mt-5 space-y-2">
+      <div className="mx-auto max-w-[1080px] space-y-3">
         {c.radiologistQuestions ? (
-          <div className="rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
-            <p className="text-xs font-semibold">{t('newCase.radiologistQuestions')}</p>
-            <p className="mt-0.5 whitespace-pre-line">{c.radiologistQuestions}</p>
+          <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+            <p className="flex items-center gap-1.5 text-xs font-semibold">
+              <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />
+              {t('newCase.radiologistQuestions')}
+            </p>
+            <p className="mt-1 whitespace-pre-line">{c.radiologistQuestions}</p>
           </div>
         ) : null}
-        {(c.backendCaseId || isBackendCaseId(c.id)) && (
-          <details className="group rounded-xl bg-white ring-1 ring-slate-200">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-navy-900 marker:hidden hover:bg-slate-50">
-              <span className="flex items-center gap-2">
-                <History className="h-4 w-4 text-slate-400" aria-hidden />
-                {t('patients.priorTitle')}
-              </span>
-              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <div className="border-t border-slate-100 p-3">
-              {/* Issue #108: radiologists read prior studies; linking is the referring vet's job. */}
-              <PriorStudiesPanel caseId={canonicalizeCaseId(c.backendCaseId || c.id)} canLink={false} />
-            </div>
-          </details>
-        )}
-      </div>
 
-      <div className={`grid gap-4 ${showDicom ? 'xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]' : ''}`}>
-        {showDicom && (
-          <div className="min-w-0 space-y-2">
-            {pdfPreviewable ? <LeftPaneTabs value={leftPane} onChange={setLeftPane} /> : null}
-            {leftPane === 'pdf' && pdfPreviewable && c.backendCaseId ? (
-              <PdfPreviewPanel
-                caseId={c.backendCaseId}
-                sections={text}
-                figuresKey={JSON.stringify(figureSpecs)}
-              />
-            ) : null}
-            <div className={leftPane === 'pdf' && pdfPreviewable ? 'hidden' : ''}>
+        <WorkspaceSection
+          id="clinical"
+          icon={<Stethoscope className="h-4 w-4" aria-hidden />}
+          title={t('wsSections.clinical')}
+          summary={clinicalText || t('review.workspace.noClinicalHistory')}
+          open={sectionOpen.clinical}
+          onToggle={toggle('clinical')}
+        >
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {heroFacts.map((f) => (
+              <div key={f.label} className="rounded-xl bg-slate-50 px-3 py-2">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{f.label}</dt>
+                <dd className="mt-0.5 truncate text-sm font-semibold text-slate-800" title={f.value}>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+            {clinicalText || <span className="text-slate-400">{t('review.workspace.noClinicalHistory')}</span>}
+          </p>
+          {c.handoffNotes ? <p className="mt-2 text-xs text-teal-800">Handoff: {c.handoffNotes}</p> : null}
+        </WorkspaceSection>
+
+        <WorkspaceSection
+          id="images"
+          icon={<ImageIcon className="h-4 w-4" aria-hidden />}
+          title={t('wsSections.images')}
+          badge={frames.length || null}
+          summary={loadingFrames ? t('wsSections.imagesLoading') : frames.length ? t('wsSections.imagesSummary') : t('wsSections.noImages')}
+          open={sectionOpen.images}
+          onToggle={toggle('images')}
+          keepMounted
+        >
           <WorkspaceViewer
             error={error}
             frames={frames}
@@ -486,185 +529,198 @@ export default function RadiologistWorkspace() {
             onCordCommit={immutable ? undefined : appendCordToReport}
             onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
             cropGetterRef={cropGetterRef}
-            footer={
-              spineMr && c.backendCaseId && (caseRow.backendDraft || figureSpecs.length) ? (
-                <ReportFiguresCard
-                  caseId={c.backendCaseId}
-                  specs={figureSpecs}
-                  immutable={immutable}
-                  getCurrentItem={() => cropGetterRef.current?.() ?? null}
-                  onSaved={(draft) => updateCase(caseRow.id, { backendDraft: draft })}
-                  onError={(msg) => pushToast({ tone: 'error', title: t('figures.saveFailed'), body: msg })}
-                />
-              ) : null
-            }
             annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
             annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
             onAnnotateCommit={onAnnotateCommit}
           />
-            </div>
-          </div>
-        )}
+        </WorkspaceSection>
 
-        <div className={`space-y-3 ${showDicom ? '' : 'mx-auto w-full max-w-[920px]'}`}>
-          <SectionTitle step={1} title={t('ai.findings')} />
-          {provKind !== 'real' ? <ProvenanceBanner kind={provKind} detail={provModel} compact /> : null}
-          {c.backendDraft?.generation?.applied_lesson_ids?.length ? (
-            <p className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900">
-              <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-              {t('review.workspace.appliedLessons', { count: c.backendDraft.generation.applied_lesson_ids.length })}
-              <button type="button" className="font-semibold underline" onClick={() => nav('/ai-dersleri')}>
-                {t('review.workspace.viewLessons')}
-              </button>
-            </p>
-          ) : null}
-          <AIFindingsPanel
-            headerExtra={
-              provKind === 'real' ? (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200"
-                  title={`${t('ai.provRealText')}${provModel ? ` · ${provModel}` : ''}`}
-                >
-                  <Info className="h-3 w-3" aria-hidden />
-                  {provModel || t('ai.provRealLabel')}
-                </span>
-              ) : null
-            }
-            findings={c.backendFindings}
-            analysisMode={
-              (c.backendFindings?.source_kind || c.backendDraft?.generation?.source_kind || '')
-                .toString()
-                .toLowerCase() || undefined
-            }
-            selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
-            canVerify={role === 'expert' || role === 'admin'}
-            onFocusEvidence={(focus) => {
-              setEvidenceFocus(focus)
-              setFocusRequestId((n) => n + 1)
-            }}
-            onReviewEvidence={(evidenceId, action, includeInReport) => {
-              if (!c.backendCaseId) return
-              void reviewCaseEvidence(c.backendCaseId, evidenceId, {
-                action,
-                include_in_report: includeInReport,
-              })
-                .then((sf) => {
-                  updateCase(c.id, { backendFindings: sf })
-                })
-                .catch((err: unknown) => {
-                  setError(err instanceof Error ? err.message : t('review.workspace.evidenceReviewFailed'))
-                })
-            }}
-            onVerifyEvidence={(evidenceId, action) => {
-              if (!c.backendCaseId) return
-              void reviewCaseEvidence(c.backendCaseId, evidenceId, { action })
-                .then((sf) => {
-                  updateCase(c.id, { backendFindings: sf })
-                })
-                .catch((err: unknown) => {
-                  setError(err instanceof Error ? err.message : t('review.workspace.verificationFailed'))
-                })
-            }}
-          />
-
-          {spineMr ? (
+        {spineMr ? (
+          <WorkspaceSection
+            id="spine"
+            icon={<Spline className="h-4 w-4" aria-hidden />}
+            title={t('spineMap.title')}
+            badge={spineMarked || null}
+            summary={spineMarked ? t('wsSections.spineSummary', { n: spineMarked }) : t('wsSections.spineEmpty')}
+            open={sectionOpen.spine}
+            onToggle={toggle('spine')}
+          >
             <SpineMapCard
+              bare
               figureSpecs={figureSpecs}
               texts={spineTexts}
               region={caseRow.anatomicalRegion}
-              onJump={(slice, level) => {
-                setShowDicom(true)
-                setLeftPane('images')
-                setEvidenceFocus({ evidenceId: `spine-${level}`, sop: slice.sop, frameIndex: slice.frameIndex ?? null })
-                setFocusRequestId((n) => n + 1)
+              onJump={(slice, level) =>
+                showInViewer({ evidenceId: `spine-${level}`, sop: slice.sop, frameIndex: slice.frameIndex ?? null })
+              }
+            />
+          </WorkspaceSection>
+        ) : null}
+
+        <WorkspaceSection
+          id="findings"
+          icon={<Sparkles className="h-4 w-4" aria-hidden />}
+          title={t('wsSections.findings')}
+          badge={findingsCount || null}
+          summary={findingsCount ? t('wsSections.findingsSummary') : t('wsSections.noFindings')}
+          open={sectionOpen.findings}
+          onToggle={toggle('findings')}
+        >
+          <div className="space-y-3">
+            {provKind !== 'real' ? <ProvenanceBanner kind={provKind} detail={provModel} compact /> : null}
+            {c.backendDraft?.generation?.applied_lesson_ids?.length ? (
+              <p className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900">
+                <GraduationCap className="h-3.5 w-3.5" aria-hidden />
+                {t('review.workspace.appliedLessons', { count: c.backendDraft.generation.applied_lesson_ids.length })}
+                <button type="button" className="font-semibold underline" onClick={() => nav('/ai-dersleri')}>
+                  {t('review.workspace.viewLessons')}
+                </button>
+              </p>
+            ) : null}
+            <AIFindingsPanel
+              headerExtra={
+                provKind === 'real' ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200"
+                    title={`${t('ai.provRealText')}${provModel ? ` · ${provModel}` : ''}`}
+                  >
+                    <Info className="h-3 w-3" aria-hidden />
+                    {provModel || t('ai.provRealLabel')}
+                  </span>
+                ) : null
+              }
+              findings={c.backendFindings}
+              analysisMode={
+                (c.backendFindings?.source_kind || c.backendDraft?.generation?.source_kind || '')
+                  .toString()
+                  .toLowerCase() || undefined
+              }
+              selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
+              canVerify={role === 'expert' || role === 'admin'}
+              onFocusEvidence={showInViewer}
+              onReviewEvidence={(evidenceId, action, includeInReport) => {
+                if (!c.backendCaseId) return
+                void reviewCaseEvidence(c.backendCaseId, evidenceId, {
+                  action,
+                  include_in_report: includeInReport,
+                })
+                  .then((sf) => {
+                    updateCase(c.id, { backendFindings: sf })
+                  })
+                  .catch((err: unknown) => {
+                    setError(err instanceof Error ? err.message : t('review.workspace.evidenceReviewFailed'))
+                  })
+              }}
+              onVerifyEvidence={(evidenceId, action) => {
+                if (!c.backendCaseId) return
+                void reviewCaseEvidence(c.backendCaseId, evidenceId, { action })
+                  .then((sf) => {
+                    updateCase(c.id, { backendFindings: sf })
+                  })
+                  .catch((err: unknown) => {
+                    setError(err instanceof Error ? err.message : t('review.workspace.verificationFailed'))
+                  })
               }}
             />
-          ) : null}
+          </div>
+        </WorkspaceSection>
 
-          <SectionTitle step={2} title={t('review.workspace.sectionReport')} />
-          <ReportDocumentEditor
-            caseData={c}
-            value={text}
-            onChange={setText}
-            disabled={immutable}
-            aiDraft={c.aiDraft ?? null}
-            findings={c.backendFindings}
-            frames={frames}
-          />
-
-          {c.backendDraft?.comparison && c.backendCaseId && (
-            <ComparisonSection
-              caseId={c.backendCaseId}
-              comparison={c.backendDraft.comparison}
-              editable={!immutable}
-              onSaved={(draft) => updateCase(c.id, { backendDraft: draft })}
+        <WorkspaceSection
+          id="report"
+          icon={<FileText className="h-4 w-4" aria-hidden />}
+          title={t('wsSections.report')}
+          badge={immutable ? t('wsSections.approved') : t('wsSections.draft')}
+          summary={impressionLine || t('wsSections.reportEmpty')}
+          open={sectionOpen.report}
+          onToggle={toggle('report')}
+        >
+          <div className="space-y-4">
+            <ReportDocumentEditor
+              caseData={c}
+              value={text}
+              onChange={setText}
+              disabled={immutable}
+              aiDraft={c.aiDraft ?? null}
+              findings={c.backendFindings}
+              frames={frames}
             />
-          )}
-
-          <SectionTitle step={3} title={t('review.workspace.sectionDecision')} />
-          <Card className="sticky bottom-3 z-20 p-4 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35)] ring-1 ring-teal-100 backdrop-blur supports-[backdrop-filter]:bg-white/90">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                icon={<CheckCircle2 className="h-4 w-4" />}
-                disabled={approveBlocked}
-                onClick={() => setModal('approve')}
-                title={
-                  validationFailed
-                    ? t('review.approveBlockedValidation')
-                    : undefined
-                }
-              >
-                {t('review.approve')}
-              </Button>
-              {worklistNav.next ? (
-                <Button
-                  variant="secondary"
-                  icon={<ChevronRight className="h-4 w-4" />}
-                  onClick={() => void goAssigned(worklistNav.next)}
-                >
-                  {t('review.workspace.nextCaseCta')}
-                </Button>
-              ) : null}
-              <Button
-                variant="secondary"
-                icon={<Send className="h-4 w-4" />}
-                onClick={() => setModal('revizyon')}
-              >
-                {immutable ? t('review.workspace.reviseBtn') : t('review.workspace.revisionBtn')}
-              </Button>
-              <Button
-                variant="danger"
-                icon={<XCircle className="h-4 w-4" />}
-                disabled={immutable}
-                onClick={() => setModal('reddedildi')}
-              >
-                {t('review.reject')}
-              </Button>
-            </div>
-            {validationFailed && (
-              <p className="mt-2 text-xs text-amber-800">
-                validation_failed: yapısal doğrulama geçmeden onaylanamaz (409).
-              </p>
+            {c.backendDraft?.comparison && c.backendCaseId && (
+              <ComparisonSection
+                caseId={c.backendCaseId}
+                comparison={c.backendDraft.comparison}
+                editable={!immutable}
+                onSaved={(draft) => updateCase(c.id, { backendDraft: draft })}
+              />
             )}
-            {immutable && (
-              <p className="mt-2 text-xs text-emerald-800">
-                {t('review.workspace.immutableHint')}
-              </p>
-            )}
-          </Card>
+          </div>
+        </WorkspaceSection>
 
-          <TechToolsPanel
-            caseKey={caseKey}
-            immutable={immutable}
-            saving={saving}
-            resendingAi={resendingAi}
-            onResend={() => void resendFullPipelineToAI()}
-            onStopResend={() => resendAbortRef.current?.abort()}
-            onDelete={() => setModal('sil')}
-            versions={versions}
-          />
-        </div>
+        {pdfPreviewable && c.backendCaseId ? (
+          <WorkspaceSection
+            id="pdf"
+            icon={<FileDown className="h-4 w-4" aria-hidden />}
+            title={t('pdfPreview.title')}
+            summary={t('wsSections.pdfSummary')}
+            open={sectionOpen.pdf}
+            onToggle={toggle('pdf')}
+          >
+            <PdfPreviewPanel bare caseId={c.backendCaseId} sections={text} figuresKey={JSON.stringify(figureSpecs)} />
+          </WorkspaceSection>
+        ) : null}
+
+        {showFigures && c.backendCaseId ? (
+          <WorkspaceSection
+            id="figures"
+            icon={<ListOrdered className="h-4 w-4" aria-hidden />}
+            title={t('figures.title')}
+            badge={levelMapSlices || null}
+            summary={levelMapSlices ? t('wsSections.figuresSummary', { n: levelMapSlices }) : t('wsSections.figuresEmpty')}
+            open={sectionOpen.figures}
+            onToggle={toggle('figures')}
+          >
+            <ReportFiguresCard
+              bare
+              caseId={c.backendCaseId}
+              specs={figureSpecs}
+              immutable={immutable}
+              getCurrentItem={() => cropGetterRef.current?.() ?? null}
+              onSaved={(draft) => updateCase(caseRow.id, { backendDraft: draft })}
+              onError={(msg) => pushToast({ tone: 'error', title: t('figures.saveFailed'), body: msg })}
+            />
+          </WorkspaceSection>
+        ) : null}
+
+        <WorkspaceSection
+          id="history"
+          icon={<History className="h-4 w-4" aria-hidden />}
+          title={t('wsSections.history')}
+          badge={versions.length || null}
+          summary={t('wsSections.historySummary')}
+          open={sectionOpen.history}
+          onToggle={toggle('history')}
+        >
+          <div className="space-y-5">
+            {isBackend ? (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t('patients.priorTitle')}</p>
+                {/* Issue #108: radiologists read prior studies; linking is the referring vet's job. */}
+                <PriorStudiesPanel caseId={canonicalizeCaseId(c.backendCaseId || c.id)} canLink={false} />
+              </div>
+            ) : null}
+            <TechToolsPanel
+              bare
+              caseKey={caseKey}
+              immutable={immutable}
+              saving={saving}
+              resendingAi={resendingAi}
+              onResend={() => void resendFullPipelineToAI()}
+              onStopResend={() => resendAbortRef.current?.abort()}
+              onDelete={() => setModal('sil')}
+              versions={versions}
+            />
+          </div>
+        </WorkspaceSection>
       </div>
 
       <DeleteCaseModal

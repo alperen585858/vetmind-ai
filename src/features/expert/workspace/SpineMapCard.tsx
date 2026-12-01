@@ -23,6 +23,7 @@ export function SpineMapCard({
   texts,
   region,
   onJump,
+  bare = false,
 }: {
   figureSpecs: ReportFigureSpec[]
   /** Findings and impression as they stand in the editor. */
@@ -30,6 +31,8 @@ export function SpineMapCard({
   region?: string
   /** Show a level-map slice in the viewer. */
   onJump?: (slice: { sop: string; frameIndex?: number | null }, level: string) => void
+  /** Inside a workspace section: no card frame, no title. */
+  bare?: boolean
 }) {
   const { t } = useLocale()
   // Keyed on the text itself: the parent passes a new array on every render.
@@ -50,12 +53,14 @@ export function SpineMapCard({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
+    <section className={bare ? 'space-y-3' : 'space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft'}>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h3 className="flex items-center gap-1.5 font-display text-sm font-semibold text-navy-900">
-          <Spline className="h-4 w-4 text-teal-600" aria-hidden />
-          {t('spineMap.title')}
-        </h3>
+        {bare ? null : (
+          <h3 className="flex items-center gap-1.5 font-display text-sm font-semibold text-navy-900">
+            <Spline className="h-4 w-4 text-teal-600" aria-hidden />
+            {t('spineMap.title')}
+          </h3>
+        )}
         <ul className="ml-auto flex flex-wrap gap-3 text-[11px] text-slate-500">
           {(['lesion', 'mentioned', 'normal'] as const).map((st) => (
             <li key={st} className="flex items-center gap-1">

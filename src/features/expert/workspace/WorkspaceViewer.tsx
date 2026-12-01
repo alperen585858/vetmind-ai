@@ -56,7 +56,7 @@ export function WorkspaceViewer({
 }) {
   const { t } = useLocale()
   return (
-    <div className="min-h-[420px] space-y-3 xl:min-h-[560px] xl:sticky xl:top-20 xl:self-start">
+    <div className="min-h-[420px] space-y-3 xl:min-h-[560px]">
       {error && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="alert">
           {error}

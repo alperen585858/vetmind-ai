@@ -1267,9 +1267,29 @@
     "failed": "Preview could not be created",
     "loading": "Preparing the PDF…",
     "refresh": "Refresh",
-    "open": "Open in a new tab",
-    "tabImages": "Images",
-    "tabPdf": "PDF preview"
+    "open": "Open in a new tab"
+  },
+  "wsSections": {
+    "clinical": "Clinical information",
+    "images": "Images",
+    "imagesSummary": "Viewer, measurement and marking tools",
+    "imagesLoading": "Loading images…",
+    "noImages": "No images in this case",
+    "spineSummary": "{n} levels marked or named in the report",
+    "spineEmpty": "No levels yet · mark them in the viewer or name them in the report",
+    "findings": "AI findings",
+    "findingsSummary": "Review, confirm or reject",
+    "noFindings": "No AI findings",
+    "report": "Report",
+    "reportEmpty": "Report is still empty",
+    "draft": "Draft",
+    "approved": "Approved",
+    "pdfSummary": "Draft PDF that updates as you type",
+    "figuresSummary": "Level map: {n} slices",
+    "figuresEmpty": "No figures added to the report yet",
+    "history": "History and tools",
+    "historySummary": "Prior studies, versions, resend to AI, delete",
+    "save": "Save"
   },
   "spineMap": {
     "title": "Spine map",

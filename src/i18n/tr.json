@@ -1267,9 +1267,29 @@
     "failed": "Önizleme oluşturulamadı",
     "loading": "PDF hazırlanıyor…",
     "refresh": "Yenile",
-    "open": "Yeni sekmede aç",
-    "tabImages": "Görüntüler",
-    "tabPdf": "PDF önizleme"
+    "open": "Yeni sekmede aç"
+  },
+  "wsSections": {
+    "clinical": "Klinik bilgi",
+    "images": "Görüntüler",
+    "imagesSummary": "Görüntüleyici, ölçüm ve işaretleme araçları",
+    "imagesLoading": "Görüntüler yükleniyor…",
+    "noImages": "Bu vakada görüntü yok",
+    "spineSummary": "{n} düzey işaretli ya da raporda geçiyor",
+    "spineEmpty": "Henüz düzey yok · görüntüleyicide işaretleyin ya da raporda düzey yazın",
+    "findings": "AI bulguları",
+    "findingsSummary": "İnceleyin, onaylayın ya da reddedin",
+    "noFindings": "AI bulgusu yok",
+    "report": "Rapor",
+    "reportEmpty": "Rapor henüz boş",
+    "draft": "Taslak",
+    "approved": "Onaylandı",
+    "pdfSummary": "Yazdıkça güncellenen taslak PDF",
+    "figuresSummary": "Seviye haritası: {n} kesit",
+    "figuresEmpty": "Rapora henüz görsel eklenmedi",
+    "history": "Geçmiş ve araçlar",
+    "historySummary": "Önceki çalışmalar, sürümler, AI'ya yeniden gönder, sil",
+    "save": "Kaydet"
   },
   "spineMap": {
     "title": "Omurga haritası",
