@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "reference-example (SENTETİK)",
+  "note": "Uydurma örnek vakalar: biçimi göstermek ve boru hattını denemek için. Klinik veri değildir, sonuçları klinik doğruluk olarak kullanılamaz. Gerçek set eval/vrm/ altına konur (git'e girmez) — bkz. docs/VRM_TEST_SETI.md.",
+  "synthetic": true,
+  "source": "VetMind ekibi tarafından yazılmış örnek",
+  "deidentified_by": "gerekmiyor (kimlik içermez)",
+  "cases": [
+    {
+      "id": "example-tl-ivdd-01",
+      "title": "Sentetik — T13-L1 disk herniasyonu",
+      "species": "canine",
+      "breed": "Dachshund",
+      "age_years": 6,
+      "modality": "MR",
+      "region": "THORACOLUMBAR",
+      "clinical_history": "Akut başlangıçlı arka bacak parezisi, sırt ağrısı.",
+      "findings": [
+        {
+          "code": "TL-DISC-EXTRUSION",
+          "description": "Ventral extradural T2-hypointense material at T13-L1, left-lateralised, compressing the spinal cord by about 50%.",
+          "location": "T13-L1 intervertebral disc space, left",
+          "status": "suspected"
+        },
+        {
+          "code": "TL-CORD-HYPERINTENSITY",
+          "description": "Faint intramedullary T2 hyperintensity over the T13 vertebral body.",
+          "location": "spinal cord at T13",
+          "status": "possible"
+        }
+      ],
+      "reference_report": {
+        "findings": "T13-L1 düzeyinde sol lateralize, ventral ekstradural T2 hipointens materyal izlenmekte olup spinal kordu yaklaşık %50 oranında bası altında bırakmaktadır. T13 vertebra korpusu düzeyinde silik intramedüller T2 hiperintensite mevcuttur.",
+        "impression": "T13-L1 sol lateralize disk ekstrüzyonu (Hansen tip I) ile uyumlu. Eşlik eden kord ödemi/miyelopati olası."
+      }
+    },
+    {
+      "id": "example-cervical-01",
+      "title": "Sentetik — C2-C3 disk protrüzyonu, aday rapor ve uzman notu ile",
+      "species": "canine",
+      "breed": "Beagle",
+      "age_years": 8,
+      "modality": "MR",
+      "region": "CERVICAL",
+      "clinical_history": "Boyun ağrısı, ön bacaklarda hafif ataksi.",
+      "findings": [
+        {
+          "code": "CERV-DISC-PROTRUSION",
+          "description": "Mild broad-based disc protrusion at C2-C3 with slight ventral cord indentation.",
+          "location": "C2-C3 intervertebral disc space, midline",
+          "status": "suspected"
+        }
+      ],
+      "reference_report": {
+        "findings": "C2-C3 düzeyinde orta hatta hafif geniş tabanlı disk protrüzyonu ve spinal kordda hafif ventral çentiklenme izlenmektedir. Diğer servikal disklerde belirgin patoloji izlenmemiştir.",
+        "impression": "C2-C3 hafif disk protrüzyonu."
+      },
+      "candidate_report": {
+        "findings": "C3-C4 düzeyinde orta hatta belirgin disk ekstrüzyonu ve spinal kord kompresyonu mevcuttur. C5-C6 düzeyinde ek bir disk protrüzyonu izlenmektedir.",
+        "impression": "C3-C4 disk ekstrüzyonu; cerrahi değerlendirme önerilir."
+      },
+      "expert_judgement": {
+        "matched": 1,
+        "significant": { "wrong_location": 1, "wrong_severity": 1, "false_finding": 1 },
+        "minor": {}
+      }
+    },
+    {
+      "id": "example-brain-normal-01",
+      "title": "Sentetik — normal beyin MR",
+      "species": "feline",
+      "age_years": 4,
+      "modality": "MR",
+      "region": "BRAIN",
+      "clinical_history": "Tek nöbet öyküsü, nörolojik muayene normal.",
+      "no_findings_returned": true,
+      "findings": [],
+      "reference_report": {
+        "findings": "Beyin parankimi, ventriküler sistem ve meninksler normal görünümdedir. Kontrast tutulumu izlenmemiştir.",
+        "impression": "Yapısal intrakraniyal patoloji saptanmamıştır."
+      },
+      "candidate_report": {
+        "findings": "Beyin parankimi ve ventriküller normal görünümdedir. Patolojik kontrast tutulumu yoktur.",
+        "impression": "Belirgin yapısal patoloji izlenmemiştir."
+      },
+      "expert_judgement": { "matched": 0, "significant": {}, "minor": {} }
+    }
+  ]
+}

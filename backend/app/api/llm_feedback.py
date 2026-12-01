@@ -46,11 +46,9 @@ def latest_eval(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Newest offline evaluation (scripts/llm_eval.py), without report texts."""
-    files = (
-        sorted(p for p in EVAL_RESULTS_DIR.glob("*.json") if not p.name.startswith("cls-"))
-        if EVAL_RESULTS_DIR.is_dir()
-        else []
-    )
+    # llm_eval.py writes bare timestamps; other evals use a prefix (cls-, rag-, ref-) and must
+    # not be picked up here — "rag-…" sorts after "2026…" and used to win.
+    files = _result_files("[0-9]*.json")
     if not files:
         raise HTTPException(status_code=404, detail="No evaluation results yet. Run scripts/llm_eval.py.")
     data = json.loads(files[-1].read_text(encoding="utf-8"))
@@ -58,6 +56,29 @@ def latest_eval(
         for case in run.get("cases", []):
             case.pop("sections", None)
     return {"file": files[-1].name, **data}
+
+
+@router.get("/eval/reference/latest")
+def latest_reference_eval(
+    _auth=Depends(require_capability(CAP_ADMIN)),
+) -> dict:
+    """Newest reference-report evaluation (scripts/reference_eval.py, #130), summaries only."""
+    files = _result_files("ref-*.json")
+    if not files:
+        raise HTTPException(
+            status_code=404, detail="No reference evaluation yet. Run scripts/reference_eval.py."
+        )
+    data = json.loads(files[-1].read_text(encoding="utf-8"))
+    for run in data.get("runs", []):
+        for case in run.get("cases", []):
+            # Judge explanations / finding names may quote report fragments.
+            case.pop("errors", None)
+            case.pop("matched_findings", None)
+    return {"file": files[-1].name, **data}
+
+
+def _result_files(pattern: str) -> list[Path]:
+    return sorted(EVAL_RESULTS_DIR.glob(pattern)) if EVAL_RESULTS_DIR.is_dir() else []
 
 
 @router.get("/feedback")

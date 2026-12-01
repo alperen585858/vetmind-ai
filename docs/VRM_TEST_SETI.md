@@ -1,0 +1,133 @@
+# VRM referans raporlu test seti ve klinik doğruluk değerlendirmesi (#130)
+
+Uzmanların raporladığı gerçek (anonim) vakalar, sistemin ürettiği raporla karşılaştırılır. Bu belge
+verinin biçimini, sisteme girmeden önceki kontrolleri ve değerlendirmenin nasıl çalıştırılacağını anlatır.
+
+| Ne | Nerede |
+|----|--------|
+| Referanslı değerlendirme (GREEN tarzı) | `backend/app/evaluation/reference_eval.py`, `scripts/reference_eval.py` |
+| Hakem ↔ uzman uyumu | aynı script, `--mode given` |
+| Anonimleştirme kontrolü | `scripts/check_deid.py` |
+| Model Performansı sayfası | "Uzman raporuna göre klinik doğruluk" kartı (en yeni `ref-*.json`) |
+
+## 1. Vaka başına gereken veri
+
+- DICOM çalışması + uzman raporu (bulgular ve sonuç bölümü). Varsa yapılandırılmış bulgu listesi
+  (bulgu, konum/seviye, ciddiyet).
+- Bölge/modalite: sistemin en olgun yolu nöro MR — servikal ve torakolumbar (#49).
+- Bulgu içermeyen (normal) vakalar da değerlidir: sistemin bulgu uydurup uydurmadığı ancak böyle ölçülür.
+- Hakem uyumu için birkaç vakada uzmanın, sistemin ürettiği bir raporu da notlaması gerekir
+  (bkz. §3 `expert_judgement`).
+- Vaka sayısı: hakem uyumu ve anlamlı oranlar için 20–30 vaka gerekir; daha az vakayla sonuçlar
+  pilot / hata analizi olarak okunur.
+- Sistemi geliştirirken bakılan vakalar geliştirme setidir; ölçüm, sonradan eklenen ve hiç bakılmamış
+  vakalarla ayrı raporlanır.
+- `dicom/anonymize.py` sertifikalı anonimleştirme değildir (TD-12); veri anonim gelmeli, bizim kontrol ikinci kontroldür.
+
+## 2. Anonimleştirme kontrol listesi (veri repoya veya sunucuya girmeden önce)
+
+1. Veri yalnızca yetkili sunucuda / şifreli diskte tutulur. **Git'e girmez:** `backend/eval/vrm/` git'e eklenmez (`.gitignore`).
+2. DICOM'lar anonimleştirilmiş olarak gelir (hasta adı, sahip, kurum, hekim, erişim numarası).
+3. Teslim klasöründe kontrol çalıştırılır:
+
+   ```bash
+   cd backend
+   python scripts/check_deid.py /veri/vrm_teslim_1 --json /veri/vrm_teslim_1_deid.json
+   ```
+
+   - **Hata** (çıkış kodu 1) varsa veri kullanılmaz, veriyi sağlayana geri bildirilir. Hata türleri: dolu kimlik etiketi
+     (`PatientName`, `ResponsiblePerson` = sahip, `InstitutionName`, `AccessionNumber` …),
+     `BurnedInAnnotation = YES`, raporda e-posta / telefon / TC kimlik no.
+   - **Uyarı** varsa bir kişi bakar: özel (private) DICOM etiketleri, 15 haneli mikroçip benzeri numaralar
+     (mikroçip sahibine götürür).
+   - Script bulduğu değeri yazdırmaz, yalnızca ilk iki karakterini gösterir.
+4. Görüntülerin üstüne yazılmış metin (burned-in) için birkaç görüntüye gözle bakılır; script bunu yalnızca etiketten anlar.
+5. Rapor metinlerinde hasta/sahip adı, klinik adı, tarih elle de taranır.
+6. Kontrolü kimin, ne zaman yaptığı `deidentified_by` alanına yazılır.
+
+Kontrolden geçmek verinin anonim olduğunu kanıtlamaz; yalnızca gözden kaçanları yakalamak içindir.
+
+## 3. Veri biçimi
+
+Bir set tek bir JSON dosyasıdır (`backend/eval/vrm/<ad>.json`). Örnek: [`backend/eval/reference_eval_set.example.json`](../backend/eval/reference_eval_set.example.json) (sentetik).
+
+```jsonc
+{
+  "version": 1,
+  "name": "vrm-noro-v1",
+  "synthetic": false,                        // zorunlu; true ise sonuçlar "sentetik" diye işaretlenir
+  "source": "veri kaynağı",
+  "deidentified_by": "anonimleştiren + check_deid.py kontrolü (kim, ne zaman)",
+  "cases": [
+    {
+      "id": "vrm-001",                       // kimlik içermeyen, set içinde tekil
+      "species": "canine",                   // canine | feline | other
+      "breed": "Dachshund", "age_years": 6,
+      "modality": "MR",                      // MR | CT | XR | OTHER
+      "region": "THORACOLUMBAR",             // BRAIN | CERVICAL | THORAX | THORACOLUMBAR | OTHER
+      "clinical_history": "…",
+      "findings": [                          // yazar modele verilen sabit bulgular (aşağıya bakın)
+        {"code": "TL-DISC-EXTRUSION", "description": "…", "location": "T13-L1, left", "status": "suspected"}
+      ],
+      "no_findings_returned": false,         // normal vaka için true ve findings: []
+      "reference_report": {"findings": "uzman bulgular metni", "impression": "uzman sonuç metni"},
+
+      // isteğe bağlı — hakem uyumu için:
+      "candidate_report": {"findings": "sistemin ürettiği rapor", "impression": "…"},
+      "expert_judgement": {
+        "matched": 1,                        // iki raporda ortak bulgu sayısı
+        "significant": {"wrong_location": 1},// klinik olarak önemli hatalar, türüne göre sayı
+        "minor": {}                          // önemsiz hatalar
+      }
+    }
+  ]
+}
+```
+
+**`findings` nereden gelir?** Görüntü modeli henüz gerçek bulgu üretmiyor (#99 eğitimi GPU sunucusunu bekliyor).
+Bu yüzden ilk değerlendirmede bulgular uzman raporundan çıkarılır ve yazar modele sabit girdi olarak verilir
+(mevcut `llm_eval.py` ile aynı yöntem). Bu ölçüm **rapor yazma katmanının** doğruluğudur; görüntüden
+bulgu çıkarma ayrıca (#99, SPIDER) ölçülür. İki sonuç ayrı raporlanır.
+
+**Hata türleri** (GREEN, Ostmeier vd. 2024'ten uyarlandı):
+
+| Tür | Anlamı |
+|-----|--------|
+| `false_finding` | Üretilen raporda, uzman raporunda olmayan bulgu (uydurma) |
+| `missed_finding` | Uzman raporundaki bulgu üretilen raporda yok |
+| `wrong_location` | Aynı bulgu, farklı konum / taraf / vertebra seviyesi |
+| `wrong_severity` | Aynı bulgu, farklı ciddiyet / yaygınlık / kesinlik ("şüpheli" → "kesin") |
+
+Her hata **ciddi** (tanıyı, tedaviyi veya aciliyeti değiştirebilir) ya da **küçük** olarak işaretlenir.
+
+## 4. Çalıştırma
+
+```bash
+cd backend
+
+# 1) Yazar model raporu üretir, (daha güçlü) hakem model uzman raporuyla karşılaştırır
+python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json \
+    --provider ollama --models llama3.2:3b,qwen2.5:7b --judge-model qwen2.5:14b
+
+# 2) Hakem doğruluğu: dosyadaki candidate_report'ları notlar, uzman notlarıyla karşılaştırır
+python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json --mode given \
+    --provider ollama --judge-model qwen2.5:14b
+
+# Önce boru hattını denemek için (sonuç klinik değildir):
+python scripts/reference_eval.py --set eval/reference_eval_set.example.json --provider ollama
+```
+
+**KVKK:** gerçek VRM vakalarıyla yalnızca yerel modeller (okul sunucusunda Ollama / vLLM) kullanılır.
+Gemini, Claude, OpenAI gibi dış API'lere vaka metni göndermek, veri sahibi açıkça izin vermedikçe yasaktır.
+Bu kural hem yazar hem hakem model için geçerlidir; script, gerçek sette `gemini` / `anthropic` sağlayıcısını `--allow-external` verilmeden çalıştırmaz. Sentetik örnek set her sağlayıcıyla çalıştırılabilir.
+
+Çıktı: `eval/results/ref-<zaman>.md` ve `.json`. Model Performansı sayfası en yeni `ref-*.json`'u gösterir.
+JSON'da rapor metinleri yoktur, ancak hakemin kısa açıklamaları rapordan parça içerebilir. API bu alanları
+göndermez; dosyayı commit'lemeden önce gözden geçirin.
+
+**Ölçütler**
+
+- **GREEN** = eşleşen / (eşleşen + ciddi hata), vaka başına; set ortalaması ± sapma. İki raporda da bulgu yoksa ve hata da yoksa 1.0.
+- Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
+- **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
+  "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.

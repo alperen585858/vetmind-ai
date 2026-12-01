@@ -2293,7 +2293,26 @@
       "admin": "Saved from this screen.",
       "env": "Currently from the server setting (VETMIND_MFA_REQUIRED_ROLES). Saving makes this screen's choice apply.",
       "default": "Not required for any role yet."
-    }
+    },
+    "refEvalTitle": "Clinical accuracy against expert reports",
+    "refEvalEmpty": "No expert reference test set yet",
+    "refEvalEmptyText": "Will be measured once anonymised cases and expert reports arrive from VRM. Data format and steps: docs/VRM_TEST_SETI.md.",
+    "refEvalSynthetic": "Synthetic set: a pipeline check only, not a clinical accuracy result.",
+    "refEvalJudge": "Judge model",
+    "refEvalScored": "Cases scored",
+    "refEvalGreen": "GREEN score (0–1, higher is better)",
+    "refEvalSigCases": "Cases with a significant error",
+    "refEvalCategory": {
+      "false_finding": "Invented finding / case (significant · minor)",
+      "missed_finding": "Missed finding / case (significant · minor)",
+      "wrong_location": "Wrong location / case (significant · minor)",
+      "wrong_severity": "Wrong severity / case (significant · minor)"
+    },
+    "refEvalAgreement": "Judge ↔ expert agreement — {judge} ({n} cases)",
+    "refEvalAgreementLine": "GREEN absolute difference: {mae} · Pearson r: {r}",
+    "refEvalErrorType": "Error type (significant yes/no)",
+    "refEvalAgree": "Agreement",
+    "refEvalFooter": "GREEN = matched findings / (matched + significant errors). A judge model compares the generated report with the expert report; the judge's reliability is measured against expert grades."
   },
   "notifications": {
     "title": "Notifications",
