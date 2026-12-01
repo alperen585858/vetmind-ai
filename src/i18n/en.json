@@ -3210,5 +3210,32 @@
     "approveWarnConflict": "{n} sentences contradict a finding.",
     "approveWarnCheck": "{n} sentences need a look.",
     "approveWarnTail": "You can check the underlined sentences in the Report tab before approving."
+  },
+  "historyTab": {
+    "askTitle": "Ask the vet",
+    "askHint": "Missing something? Write a short question and it goes to the vet.",
+    "askPlaceholder": "E.g. Has the animal vomited in the last week?",
+    "askSend": "Send",
+    "noteTitle": "Note to self",
+    "noteHint": "Only radiologists see this; it is not part of the report.",
+    "notePlaceholder": "Write a note…",
+    "noteSave": "Save note",
+    "versionsTitle": "Report versions",
+    "versionsEmpty": "No saved versions yet.",
+    "version": "Version {n}",
+    "locked": "Approved, can no longer be changed",
+    "status": {
+      "draft": "Draft",
+      "validation_failed": "Something is missing",
+      "awaiting_review": "Waiting for you",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "revision_requested": "Changes requested"
+    },
+    "moreTitle": "Other actions",
+    "rerun": "Have the AI redo it",
+    "rerunHint": "The AI looks at the images again and rewrites the report. Your edits will be lost.",
+    "rerunHintLocked": "The report is approved. A new version opens and the AI rewrites it; the approved report stays in history.",
+    "hideHint": "The case is not deleted, only removed from your list."
   }
 }

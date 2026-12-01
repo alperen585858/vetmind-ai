@@ -3210,5 +3210,32 @@
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
     "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın."
+  },
+  "historyTab": {
+    "askTitle": "Veterinere soru sor",
+    "askHint": "Eksik bir bilgi mi var? Kısa bir soru yazın, veterinere gitsin.",
+    "askPlaceholder": "Örn. Hayvan son 1 haftada kustu mu?",
+    "askSend": "Gönder",
+    "noteTitle": "Kendime not",
+    "noteHint": "Sadece radyologlar görür, rapora girmez.",
+    "notePlaceholder": "Not yazın…",
+    "noteSave": "Notu kaydet",
+    "versionsTitle": "Rapor sürümleri",
+    "versionsEmpty": "Henüz kayıtlı sürüm yok.",
+    "version": "Sürüm {n}",
+    "locked": "Onaylandı, artık değiştirilemez",
+    "status": {
+      "draft": "Taslak",
+      "validation_failed": "Eksik var",
+      "awaiting_review": "İncelemenizi bekliyor",
+      "approved": "Onaylandı",
+      "rejected": "Reddedildi",
+      "revision_requested": "Düzeltme istendi"
+    },
+    "moreTitle": "Diğer işlemler",
+    "rerun": "AI'ya baştan yaptır",
+    "rerunHint": "AI görüntülere yeniden bakar ve raporu baştan yazar. Yaptığınız değişiklikler gider.",
+    "rerunHintLocked": "Rapor onaylı. Yeni bir sürüm açılır, AI raporu baştan yazar; onaylı rapor geçmişte kalır.",
+    "hideHint": "Vaka silinmez, sadece sizin listenizden kalkar."
   }
 }

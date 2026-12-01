@@ -744,7 +744,6 @@ export default function RadiologistWorkspace() {
 
   const techTools = (
     <TechToolsPanel
-      bare
       caseKey={caseKey}
       immutable={immutable}
       saving={saving}
