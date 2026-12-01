@@ -233,7 +233,7 @@ def report_type_label(version: int) -> str:
     return "Kesin Rapor" if int(version) <= 1 else f"Ek Rapor (sürüm {int(version)})"
 
 
-def _numbered_canvas(header: str, footer: str, font: str) -> type:
+def _numbered_canvas(header: str, footer: str, font: str, *, watermark: str = "") -> type:
     """Canvas that draws a running header (from page 2) and "Sayfa X / Y" on every page."""
 
     class _NumberedCanvas(rl_canvas.Canvas):
@@ -267,6 +267,12 @@ def _numbered_canvas(header: str, footer: str, font: str) -> type:
             if footer:
                 self.drawString(16 * mm, 7 * mm, footer)
             self.drawRightString(width - 16 * mm, 7 * mm, f"Sayfa {self._pageNumber} / {total}")
+            if watermark:
+                self.setFont(font, 54)
+                self.setFillColor(colors.HexColor("#0f766e"), alpha=0.08)
+                self.translate(width / 2, A4[1] / 2)
+                self.rotate(35)
+                self.drawCentredString(0, 0, watermark)
             self.restoreState()
 
     return _NumberedCanvas
@@ -600,8 +606,12 @@ def build_approved_report_pdf(
     *,
     quarantine: Any | None = None,
     evidence_root: Path | None = None,
+    preview: bool = False,
 ) -> bytes:
-    """Build a PDF that mirrors the ApprovedReport page (same sections + rapor görselleri)."""
+    """Build a PDF that mirrors the ApprovedReport page (same sections + rapor görselleri).
+
+    ``preview``: an unapproved draft shown while editing — watermarked, no approval data.
+    """
     # quarantine retained for API compatibility; study mosaic is intentionally omitted
     # so downloaded PDF matches the on-screen approved report.
     _ = quarantine
@@ -704,6 +714,8 @@ def build_approved_report_pdf(
     breed = (case.breed or "").strip() or "—"
     species_breed = f"{_species_label(case)} · {breed}"
     review_status = f"Onaylandı · {approver}" if reviewed_by else "Onaylandı"
+    if preview:
+        review_status, approver, approved_at = "Taslak · onaylanmadı", "—", None
 
     story: list = [
         Paragraph("Veteriner Radyoloji Değerlendirme Raporu", title),
@@ -865,7 +877,10 @@ def build_approved_report_pdf(
     header = " · ".join(
         bit for bit in (case.patient_name or "", _study_name(case) or "", f"Rapor No: {report_no}") if bit
     )
-    doc.build(story, canvasmaker=_numbered_canvas(header, _PARTNER_TR, font))
+    doc.build(
+        story,
+        canvasmaker=_numbered_canvas(header, _PARTNER_TR, font, watermark="TASLAK ÖNİZLEME" if preview else ""),
+    )
     return buf.getvalue()
 
 

@@ -50,6 +50,7 @@ export function ReportFiguresCard({
   getCurrentItem,
   onSaved,
   onError,
+  bare = false,
 }: {
   caseId: string
   specs: ReportFigureSpec[]
@@ -57,6 +58,8 @@ export function ReportFiguresCard({
   getCurrentItem: () => FigureItem | null
   onSaved: (draft: BackendDraftReport) => void
   onError: (message: string) => void
+  /** Inside a workspace section: no card frame, no title. */
+  bare?: boolean
 }) {
   const { t } = useLocale()
   const [busy, setBusy] = useState(false)
@@ -102,9 +105,9 @@ export function ReportFiguresCard({
   const lock = immutable || busy
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
+    <section className={bare ? 'space-y-3' : 'space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft'}>
       <header>
-        <h3 className="font-display text-sm font-semibold text-navy-900">{t('figures.title')}</h3>
+        {bare ? null : <h3 className="font-display text-sm font-semibold text-navy-900">{t('figures.title')}</h3>}
         <p className="text-xs text-slate-500">{t('figures.hint')}</p>
       </header>
 

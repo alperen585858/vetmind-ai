@@ -18,6 +18,7 @@ export function TechToolsPanel({
   onStopResend,
   onDelete,
   versions,
+  bare = false,
 }: {
   caseKey: string
   immutable: boolean
@@ -27,6 +28,8 @@ export function TechToolsPanel({
   onStopResend: () => void
   onDelete: () => void
   versions: ReportVersionRow[]
+  /** Inside a workspace section: just the tools, no own open/close. */
+  bare?: boolean
 }) {
   const { pushToast } = useApp()
   const { t } = useLocale()
@@ -34,18 +37,8 @@ export function TechToolsPanel({
   const [infoAsk, setInfoAsk] = useState('')
   const isBackendCase = caseKey.startsWith('case-')
 
-  return (
-    <details className="group rounded-vm border border-slate-200/80 bg-surface-elevated">
-      <summary className="cursor-pointer list-none px-4 py-3 marker:hidden">
-        <span className="flex items-center justify-between gap-3">
-          <span>
-            <span className="block text-sm font-semibold text-navy-900">{t('review.workspace.techTools')}</span>
-            <span className="mt-0.5 block text-xs font-normal text-slate-500">{t('review.workspace.techToolsHint')}</span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden />
-        </span>
-      </summary>
-      <div className="space-y-4 border-t border-slate-100 px-4 py-4">
+  const body = (
+      <div className={bare ? 'space-y-4' : 'space-y-4 border-t border-slate-100 px-4 py-4'}>
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <Sparkles className="h-3.5 w-3.5" /> {t('review.workspace.resendSection')}
@@ -175,6 +168,21 @@ export function TechToolsPanel({
           </div>
         )}
       </div>
+  )
+  if (bare) return body
+
+  return (
+    <details className="group rounded-vm border border-slate-200/80 bg-surface-elevated">
+      <summary className="cursor-pointer list-none px-4 py-3 marker:hidden">
+        <span className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm font-semibold text-navy-900">{t('review.workspace.techTools')}</span>
+            <span className="mt-0.5 block text-xs font-normal text-slate-500">{t('review.workspace.techToolsHint')}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden />
+        </span>
+      </summary>
+      {body}
     </details>
   )
 }

@@ -1260,6 +1260,50 @@
     "colDue": "Time left",
     "filterVet": "Vet"
   },
+  "pdfPreview": {
+    "title": "PDF preview",
+    "hint": "Updates as you type · unsaved edits included",
+    "updating": "Updating…",
+    "failed": "Preview could not be created",
+    "loading": "Preparing the PDF…",
+    "refresh": "Refresh",
+    "open": "Open in a new tab"
+  },
+  "wsSections": {
+    "clinical": "Clinical information",
+    "images": "Images",
+    "imagesSummary": "Viewer, measurement and marking tools",
+    "imagesLoading": "Loading images…",
+    "noImages": "No images in this case",
+    "spineSummary": "{n} levels marked or named in the report",
+    "spineEmpty": "No levels yet · mark them in the viewer or name them in the report",
+    "findings": "AI findings",
+    "findingsSummary": "Review, confirm or reject",
+    "noFindings": "No AI findings",
+    "report": "Report",
+    "reportEmpty": "Report is still empty",
+    "draft": "Draft",
+    "approved": "Approved",
+    "pdfSummary": "Draft PDF that updates as you type",
+    "figuresSummary": "Level map: {n} slices",
+    "figuresEmpty": "No figures added to the report yet",
+    "history": "History and tools",
+    "historySummary": "Prior studies, versions, resend to AI, delete",
+    "save": "Save"
+  },
+  "spineMap": {
+    "title": "Spine map",
+    "state": {
+      "lesion": "Lesion (radiologist mark)",
+      "mentioned": "Finding in report",
+      "normal": "Normal",
+      "none": "Not mentioned"
+    },
+    "showSlice": "Show in viewer",
+    "noSentence": "The report does not mention this level.",
+    "hint": "Click a level to see its report sentences and jump to the marked slice.",
+    "empty": "No levels to show yet. Mark levels with the viewer's 'Levels' tool (K) or name them in the report (e.g. T12–L1); the map fills in as you type."
+  },
   "quota": {
     "blockedTitle": "Image analysis is unavailable right now",
     "blockedBody": "The model's daily quota is spent; it resets around {until}. Analyse after that; slices already read are not paid for again.",
@@ -2448,7 +2492,22 @@
       "sumFindings": "Findings",
       "sumPending": "Pending marks",
       "sumAccepted": "Accepted",
-      "sumRejected": "Rejected"
+      "sumRejected": "Rejected",
+      "headline": "AI suggested {n} findings",
+      "pendingLine": "{n} marks await your decision",
+      "allDone": "Every mark has a decision",
+      "intro": "For each finding the AI marked a spot on the image. If the mark is in the right place, choose “Correct”: that slice goes into the report PDF as a figure. Findings are suggestions only, not a diagnosis.",
+      "showOnImage": "Show on image",
+      "markCorrect": "Correct",
+      "markWrong": "Wrong",
+      "markQuestion": "Is the mark in the right place?",
+      "markN": "Mark {n}",
+      "inPdf": "Show as a figure in the PDF",
+      "details": "Details",
+      "noMark": "No image mark for this finding",
+      "vetMark": "Your mark",
+      "slice": "Slice",
+      "position": "Position"
     }
   },
   "empty": {

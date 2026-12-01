@@ -1260,6 +1260,50 @@
     "colDue": "Süre",
     "filterVet": "Veteriner"
   },
+  "pdfPreview": {
+    "title": "PDF önizleme",
+    "hint": "Yazdıkça güncellenir · kaydedilmemiş değişiklikler dahil",
+    "updating": "Güncelleniyor…",
+    "failed": "Önizleme oluşturulamadı",
+    "loading": "PDF hazırlanıyor…",
+    "refresh": "Yenile",
+    "open": "Yeni sekmede aç"
+  },
+  "wsSections": {
+    "clinical": "Klinik bilgi",
+    "images": "Görüntüler",
+    "imagesSummary": "Görüntüleyici, ölçüm ve işaretleme araçları",
+    "imagesLoading": "Görüntüler yükleniyor…",
+    "noImages": "Bu vakada görüntü yok",
+    "spineSummary": "{n} düzey işaretli ya da raporda geçiyor",
+    "spineEmpty": "Henüz düzey yok · görüntüleyicide işaretleyin ya da raporda düzey yazın",
+    "findings": "AI bulguları",
+    "findingsSummary": "İnceleyin, onaylayın ya da reddedin",
+    "noFindings": "AI bulgusu yok",
+    "report": "Rapor",
+    "reportEmpty": "Rapor henüz boş",
+    "draft": "Taslak",
+    "approved": "Onaylandı",
+    "pdfSummary": "Yazdıkça güncellenen taslak PDF",
+    "figuresSummary": "Seviye haritası: {n} kesit",
+    "figuresEmpty": "Rapora henüz görsel eklenmedi",
+    "history": "Geçmiş ve araçlar",
+    "historySummary": "Önceki çalışmalar, sürümler, AI'ya yeniden gönder, sil",
+    "save": "Kaydet"
+  },
+  "spineMap": {
+    "title": "Omurga haritası",
+    "state": {
+      "lesion": "Lezyon (radyolog işareti)",
+      "mentioned": "Raporda bulgu",
+      "normal": "Olağan",
+      "none": "Belirtilmemiş"
+    },
+    "showSlice": "Görüntüde göster",
+    "noSentence": "Raporda bu düzeyden söz edilmiyor.",
+    "hint": "Bir düzeye tıklayın: rapordaki cümleleri görün, işaretli kesite gidin.",
+    "empty": "Henüz gösterilecek düzey yok. Görüntüleyicide 'Seviye' aracıyla (K) düzeyleri işaretleyin ya da raporda düzey adı yazın (ör. T12–L1); harita yazdıkça dolar."
+  },
   "quota": {
     "blockedTitle": "Görüntü analizi şu an yapılamıyor",
     "blockedBody": "Modelin günlük hakkı doldu, yaklaşık {until} yenilenir. Sonra analiz edin; incelenmiş kesitler tekrar harcanmaz.",
@@ -2448,7 +2492,22 @@
       "sumFindings": "Bulgu",
       "sumPending": "Bekleyen işaret",
       "sumAccepted": "Kabul",
-      "sumRejected": "Ret"
+      "sumRejected": "Ret",
+      "headline": "AI {n} bulgu önerdi",
+      "pendingLine": "{n} işaret kararınızı bekliyor",
+      "allDone": "Tüm işaretlere karar verildi",
+      "intro": "AI her bulgu için görüntüde bir yer işaretledi. İşaret doğru yerdeyse “Doğru” deyin: o kesit rapor PDF'ine görsel olarak girer. Bulgular yalnızca öneridir, kesin tanı değildir.",
+      "showOnImage": "Görüntüde göster",
+      "markCorrect": "Doğru",
+      "markWrong": "Yanlış",
+      "markQuestion": "İşaret doğru yerde mi?",
+      "markN": "İşaret {n}",
+      "inPdf": "PDF'te görsel olarak yer alsın",
+      "details": "Ayrıntılar",
+      "noMark": "Bu bulgu için görüntü işareti yok",
+      "vetMark": "Sizin işaretiniz",
+      "slice": "Kesit",
+      "position": "Konum"
     }
   },
   "empty": {

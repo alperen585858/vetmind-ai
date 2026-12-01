@@ -83,6 +83,23 @@ export async function previewReportFigure(caseId: string, spec: ReportFigureSpec
   return res.blob()
 }
 
+/** The report PDF as it would print with the editor's current (unsaved) text; draft-watermarked. */
+export async function previewReportPdf(caseId: string, sections: ReportSections, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetchWithAuth(`/cases/${caseId}/report/preview.pdf`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      technique: sections.klinikOzet ?? '',
+      findings: sections.bulgular ?? '',
+      impression: sections.degerlendirme ?? '',
+      recommendations: sections.oneriler ?? '',
+    }),
+  })
+  await throwIfNotOk(res, 'PDF preview failed')
+  return res.blob()
+}
+
 /** Bootstrap blank radiologist draft for failed / unsupported cases (no AI draft). */
 export async function initManualReport(caseId: string): Promise<BackendDraftReport> {
   return request(`/cases/${caseId}/report/manual-init`, { method: 'POST' })
