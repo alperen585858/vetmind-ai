@@ -32,6 +32,11 @@ export async function markReportDelivered(caseId: string): Promise<BackendCaseRe
   return request(`/cases/${caseId}/report/deliver`, { method: 'POST' })
 }
 
+/** Mark an approved report as training data (or take the mark back). */
+export async function setReportTrainingOptIn(caseId: string, optIn: boolean): Promise<BackendCaseRecord> {
+  return request(`/cases/${caseId}/report/training`, { method: 'PUT', body: JSON.stringify({ opt_in: optIn }) })
+}
+
 export async function markReportViewed(caseId: string): Promise<BackendCaseRecord> {
   return request(`/cases/${caseId}/report/viewed`, { method: 'POST' })
 }

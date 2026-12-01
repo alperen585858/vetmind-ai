@@ -1706,7 +1706,13 @@
       "fullscreenHint": "A4 rapor · tam ekran · Esc ile çık",
       "afterApproval": "— (onay sonrası)"
     },
-    "radiologyReportTitle": "Radyoloji Değerlendirme Raporu"
+    "radiologyReportTitle": "Radyoloji Değerlendirme Raporu",
+    "training": {
+      "title": "Eğitim verisine gönder",
+      "off": "Kapalı: bu rapor modeli eğitmek için kullanılmaz. Yalnızca doğru ve gerçek vaka raporlarını açın; test raporlarını açmayın.",
+      "on": "Açık: bu rapor ve sizin düzeltmeleriniz model eğitimi ve uzman rapor örnekleri için kullanılabilir. İstediğiniz zaman kapatabilirsiniz.",
+      "failed": "Eğitim işareti kaydedilemedi"
+    }
   },
   "messages": {
     "title": "İletişim",

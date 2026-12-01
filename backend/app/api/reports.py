@@ -74,6 +74,21 @@ class FigureSpecsBody(BaseModel):
     specs: list[ReportFigureSpec] = Field(default_factory=list, max_length=6)
 
 
+class TrainingOptInBody(BaseModel):
+    opt_in: bool
+
+
+@router.put("/cases/{case_id}/report/training", response_model=CaseRecord)
+def set_report_training_opt_in(
+    case_id: str,
+    body: TrainingOptInBody,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> CaseRecord:
+    """Radiologist marks an approved report as usable for training (off by default)."""
+    return service.set_training_opt_in(case_id, body.opt_in, principal=principal)
+
+
 @router.put("/cases/{case_id}/report/figures", response_model=DraftReport)
 def save_report_figures(
     case_id: str,

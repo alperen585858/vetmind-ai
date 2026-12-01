@@ -60,6 +60,7 @@ def _case(pid: str, *, verified: bool, accepted: bool = True) -> CaseRecord:
         modality=Modality.MR,
         anatomical_region=AnatomicalRegion.BRAIN,
         structured_findings=sf,
+        training_opt_in=True,
     )
 
 
@@ -86,3 +87,8 @@ def test_patient_split_no_leakage() -> None:
     assert train_ids.isdisjoint(test_ids)
     blob = export_jsonl(cases, dataset_version="ds-1.0.0")
     assert "ds-1.0.0" in blob
+
+
+def test_export_skips_cases_not_marked_for_training() -> None:
+    case = _case("p-unmarked", verified=True).model_copy(update={"training_opt_in": False})
+    assert iter_export_rows([case], dataset_version="ds-1.0.0") == []

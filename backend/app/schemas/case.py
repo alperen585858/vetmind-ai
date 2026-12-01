@@ -329,6 +329,11 @@ class CaseRecord(BaseModel):
     demo_seed: bool = False
     # Issue #113: plain-language summary for the owner (None until the vet makes one).
     owner_summary: Optional[OwnerSummary] = None
+    # Radiologist's explicit "use for training" mark. Off by default, so test or practice
+    # approvals never reach fine-tuning / feedback exports or the expert report library.
+    training_opt_in: bool = False
+    training_marked_by: Optional[str] = None
+    training_marked_at: Optional[datetime] = None
 
 
 class CaseSummary(BaseModel):

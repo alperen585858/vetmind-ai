@@ -245,6 +245,8 @@ export interface BackendCaseRecord {
   report_available_at?: string | null
   report_delivered_at?: string | null
   report_viewed_at?: string | null
+  /** Radiologist marked this approved report for training (off by default). */
+  training_opt_in?: boolean
   dicom_study?: DicomStudyMeta | null
   /** Documents attached to the case (PDF / image / text), with extracted text (#70). */
   document_context?: {
@@ -323,6 +325,8 @@ export interface VetCase {
   reportAvailableAt?: string
   reportDeliveredAt?: string
   reportViewedAt?: string
+  /** Approved report marked by the radiologist as training data. */
+  trainingOptIn?: boolean
   /** True when this row was loaded/synced from FastAPI (SQLite). */
   fromBackend?: boolean
   /** Status at the time the full backend record (not a list summary) was mapped (#116). */

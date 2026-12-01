@@ -71,5 +71,8 @@ def test_approval_turns_own_marks_into_training_labels(tmp_path: Path) -> None:
                 assert e["expert_verification_status"] == ai_states[e["evidence_id"]]
 
     container = c.app.state.container
+    # Verified labels still stay out until the radiologist marks the report for training.
+    assert not iter_export_rows(list(container.repo.list_cases()), dataset_version="t1", policy="verified_only")
+    assert c.put(f"/api/v1/cases/{cid}/report/training", json={"opt_in": True}, headers=_hdr(exp)).status_code == 200
     rows = iter_export_rows(list(container.repo.list_cases()), dataset_version="t1", policy="verified_only")
     assert any(r.finding_code == "FRACTURE" and r.bbox and r.bbox["x_max"] == 60 for r in rows)

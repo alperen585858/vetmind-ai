@@ -82,7 +82,7 @@ def iter_export_rows(
     rows: list[TrainingExportRow] = []
     for case in cases:
         sf: StructuredFindings | None = case.structured_findings
-        if sf is None:
+        if sf is None or not case.training_opt_in:  # only reports the radiologist marked for training
             continue
         patient = _patient_id(case)
         study_uid = None
