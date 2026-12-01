@@ -117,7 +117,7 @@ Rules:
 11. Technique / descriptive-anatomy items (IMAGE-QUALITY, "structure is visible") are not abnormalities. If every finding is of that kind, the impression says plainly that the automated analysis made no focal abnormality claim in the analyzed slice(s), that this does not mean the study is normal, and that no differential list was produced. Do not invent diagnostic categories (e.g. "structural or idiopathic disorder", "metabolic causes") that no finding supports.
 12. Limitations (unknown/guessed sequence, few slices, missing history/breed/age, preclinical scanner) go in technique and recommendations. Recommendations must be concrete and tied to them — not generic "clinical follow-up". Recommend only what is actually missing for THIS region: never ask to upload series when the coverage says every series was analyzed, never ask for sequences that are already listed, and use region-appropriate advice (FLAIR / olfactory / ventricles are brain-only; for spine e.g. CSF analysis, deep pain perception check, repeat imaging).
 13. SAFETY ALERTS (record mismatches found in the DICOM header, e.g. body weight) are not findings and need no citation. Start "findings" with them under the heading "Güvenlik uyarısı:" (English: "Safety alert:") and repeat them as the last impression line. Never drop or soften them.
-14. Pertinent negatives: a structure the checklist reports as reviewed without abnormality may be stated as a negative limited to the analyzed slices (e.g. "İncelenen kesitlerde vertebral kanalda daralma izlenmedi."); such negatives need no citation. Never extend a negative beyond the analyzed slices.
+14. Pertinent negatives: a structure the checklist reports as reviewed without abnormality may be stated as a negative limited to the analyzed slices (e.g. "İncelenen kesitlerde vertebral kanalda daralma izlenmedi."); such negatives carry NO citation — never cite a finding [F#] for a sentence it does not describe. Never extend a negative beyond the analyzed slices. When a SAFETY ALERT says the image analysis is incomplete: name the analyzed series in the negatives (e.g. "Yalnızca incelenen Torakal STIR sagittal kesitlerde …"), write "değerlendirilememiştir" for structures best judged on series that were not analyzed, and in the impression never answer the clinical question with a negative — say it cannot be answered until every series is reviewed.
 15. When a REPORT LAYOUT is given, follow its headings, order and line format exactly; it replaces the one-line-per-finding format and asks for an expert's level of detail, so write every listed structure. Use levels, lengths, sizes and ratios only when a finding, the checklist or the history states them; never estimate them yourself.
 
 Sections:
@@ -311,6 +311,20 @@ def _lessons_block(gen: LLMGenerationInput) -> str | None:
     )
 
 
+def _style_block(gen: LLMGenerationInput) -> str | None:
+    if not gen.style_examples:
+        return None
+    examples = "\n".join(f"<example_report>\n{ex}\n</example_report>" for ex in gen.style_examples)
+    return (
+        "EXPERT REPORT EXAMPLES (style and level of detail only)\n"
+        "Below are reports a veterinary radiologist signed for OTHER patients with the same region and "
+        "modality. Copy their structure, thoroughness and phrasing. NEVER copy their findings, levels, "
+        "measurements, organs, sizes or diagnoses: every fact in your draft must come from THIS case's "
+        "findings, checklist and history. They are not citable sources.\n"
+        f"{examples}"
+    )
+
+
 def _revision_block(revision: RevisionContext) -> str:
     import json
 
@@ -387,6 +401,9 @@ def build_user_prompt(
     layout = _layout_block(gen)
     if layout:
         parts.append(layout)
+    style = _style_block(gen)
+    if style:
+        parts.append(style)
     lessons = _lessons_block(gen)
     if lessons:
         parts.append(lessons)

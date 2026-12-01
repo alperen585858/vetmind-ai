@@ -41,3 +41,38 @@ def test_turkish_scoped_negatives_need_no_citation() -> None:
     ):
         assert needs_no_citation(text), text
     assert not needs_no_citation("T12–L5 arasında omurilik içinde T2 sinyal artışı izlenmektedir.")
+
+
+def _coverage(analyzed: list[bool], failed: int):
+    from app.schemas.analysis_coverage import AnalysisCoverage, SeriesCoverage
+
+    series = [
+        SeriesCoverage(series_instance_uid=f"1.{i}", series_description=f"Seri {i}", is_localizer=False,
+                       frames_detected=9, frames_planned=9, frames_decoded=9,
+                       frames_visually_analyzed=9 if ok else 0, analyzed=ok)
+        for i, ok in enumerate(analyzed)
+    ]
+    return AnalysisCoverage(
+        dicom_files_total=9 * len(series), series_total=len(series), series_analyzed=sum(analyzed),
+        frames_detected=9 * len(series), frames_detected_non_localizer=9 * len(series),
+        frames_visually_analyzed=9 * sum(analyzed), batches_total=len(series), batches_failed=failed,
+        batches_succeeded=len(series) - failed, series=series,
+    )
+
+
+def test_incomplete_analysis_becomes_a_safety_note() -> None:
+    from app.imaging.analysis_limitations import SAFETY_PREFIX, incomplete_analysis_note
+
+    note = incomplete_analysis_note(_coverage([True, False, False], failed=2))
+    assert note is not None and note.startswith(SAFETY_PREFIX)
+    assert "3 serinin 1'i" in note and "27 kesitin 9'i" in note and "2 parti" in note
+    assert "Seri 1, Seri 2" in note and "dışlamaz" in note
+    assert incomplete_analysis_note(_coverage([True, True], failed=0)) is None
+
+
+def test_prompt_forbids_citing_findings_for_negatives() -> None:
+    from app.llm.prompts import build_system_prompt
+
+    text = build_system_prompt("tr")
+    assert "never cite a finding [F#] for a sentence it does not describe" in text
+    assert "cannot be answered until every series is reviewed" in text
