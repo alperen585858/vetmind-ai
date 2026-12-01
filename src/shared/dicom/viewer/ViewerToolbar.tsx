@@ -4,6 +4,7 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   HeartPulse,
+  ListOrdered,
   Maximize2,
   Minimize2,
   Move,
@@ -108,6 +109,11 @@ export function ViewerToolbar({
       {cordEnabled ? (
         <ToolButton active={tool === 'cord'} title={`${t('cord.toolTitle')} (L)`} onClick={() => onTool('cord')}>
           <Ruler className="h-3.5 w-3.5" /> {t('cord.toolShort')}
+        </ToolButton>
+      ) : null}
+      {cordEnabled ? (
+        <ToolButton active={tool === 'levels'} title={`${t('levels.toolTitle')} (K)`} onClick={() => onTool('levels')}>
+          <ListOrdered className="h-3.5 w-3.5" /> {t('levels.toolShort')}
         </ToolButton>
       ) : null}
       <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.enums import ExpertReviewStatus, ReportStatus, SourceKind
 from app.schemas.rag import RagPassage
@@ -139,6 +139,61 @@ class ReportEvidenceFigure(BaseModel):
     frame_index: Optional[int] = None
 
 
+class FigureMark(BaseModel):
+    """One labelled point on a level map (native pixels), e.g. the L1–L2 disc."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = Field(ge=0)
+    y: float = Field(ge=0)
+    label: str = Field(min_length=1, max_length=24)
+    lesion: bool = False
+
+
+class FigureCrop(BaseModel):
+    """Visible part of the slice (native pixels) when the radiologist added it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x_min: float = Field(ge=0)
+    y_min: float = Field(ge=0)
+    x_max: float = Field(gt=0)
+    y_max: float = Field(gt=0)
+
+
+class FigureItem(BaseModel):
+    """One slice of a report figure."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sop_instance_uid: str = Field(min_length=1, max_length=128)
+    frame_index: Optional[int] = Field(default=None, ge=0)
+    label: str = Field(default="", max_length=40)  # e.g. "L2" (panel caption)
+    crop: Optional[FigureCrop] = None
+    marks: list[FigureMark] = Field(default_factory=list, max_length=40)
+
+
+class ReportFigureSpec(BaseModel):
+    """A radiologist-composed report figure, rendered from DICOM at approval (and on preview).
+
+    ``level_map``: up to two sagittal slices side by side with disc / body labels (lesion levels red).
+    ``panel``: up to four slices (usually transverse) lettered A–D with a level caption each.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    figure_id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    kind: Literal["level_map", "panel"]
+    caption: str = Field(default="", max_length=300)
+    items: list[FigureItem] = Field(min_length=1, max_length=4)
+
+    @model_validator(mode="after")
+    def _limits(self) -> "ReportFigureSpec":
+        if self.kind == "level_map" and len(self.items) > 2:
+            raise ValueError("a level map holds at most two slices")
+        return self
+
+
 class ReportComparison(BaseModel):
     """"Change since the prior study" section (issue #108).
 
@@ -199,6 +254,8 @@ class DraftReport(BaseModel):
     ai_sections: dict[str, str] = Field(default_factory=dict)
     # Frozen at approve: selected vet-approved evidence overlays (durable paths).
     evidence_figures: list[ReportEvidenceFigure] = Field(default_factory=list)
+    # Radiologist-composed figures (level map, transverse panel); rendered into evidence_figures at approve.
+    figure_specs: list[ReportFigureSpec] = Field(default_factory=list, max_length=6)
     # Issue #108: change since the prior study (None = case has no patient record).
     comparison: Optional[ReportComparison] = None
     rag_note: str = (

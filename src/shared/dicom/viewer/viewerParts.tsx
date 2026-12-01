@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
 
-export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord'
+export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord' | 'levels'
 
 /** Which finding a new box belongs to: an existing finding, or a new one of a catalog type. */
 export type AnnotateLabelChoice = { findingId: string } | { code: string; text?: string }
@@ -143,6 +143,45 @@ export function CordOverlay({ points, stroke }: { points: VhsPoint[]; stroke: nu
           </text>
         </g>
       ))}
+    </g>
+  )
+}
+
+/** Level map marks on the live image: discs as dots with names, lesion levels in red. */
+export function LevelOverlay({
+  items,
+  lesion,
+  stroke,
+}: {
+  items: { label: string; kind: 'disc' | 'body'; x: number; y: number }[]
+  lesion: ReadonlySet<string>
+  stroke: number
+}) {
+  return (
+    <g>
+      {items.map((it) => {
+        const red = lesion.has(it.label)
+        if (it.kind === 'body' && !red) return null
+        const color = red ? '#e5484d' : '#2dd4bf'
+        return (
+          <g key={it.label}>
+            <circle data-level-point={it.label} cx={it.x} cy={it.y} r={stroke * 2.2} fill={color} stroke="#0b1727" strokeWidth={stroke / 2} />
+            <text
+              x={it.x - stroke * 4}
+              y={it.y + stroke * 3}
+              textAnchor="end"
+              fill={red ? '#fecaca' : '#e2e8f0'}
+              fontSize={stroke * 8}
+              fontFamily="sans-serif"
+              paintOrder="stroke"
+              stroke="#0b1727"
+              strokeWidth={stroke * 1.5}
+            >
+              {it.label}
+            </text>
+          </g>
+        )
+      })}
     </g>
   )
 }

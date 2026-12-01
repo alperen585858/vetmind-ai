@@ -24,6 +24,9 @@ export function WorkspaceViewer({
   onVhsCommit,
   cordEnabled = false,
   onCordCommit,
+  onLevelMapAdd,
+  cropGetterRef,
+  footer,
   annotateEnabled,
   annotateLabelOptions,
   selectedEvidenceId,
@@ -43,6 +46,9 @@ export function WorkspaceViewer({
   onVhsCommit?: (r: VhsResult) => void
   cordEnabled?: boolean
   onCordCommit?: ViewerProps['onCordCommit']
+  onLevelMapAdd?: ViewerProps['onLevelMapAdd']
+  cropGetterRef?: ViewerProps['cropGetterRef']
+  footer?: React.ReactNode
   annotateEnabled: boolean
   annotateLabelOptions: ViewerProps['annotateLabelOptions']
   selectedEvidenceId: string | null
@@ -87,6 +93,8 @@ export function WorkspaceViewer({
             onVhsCommit={onVhsCommit}
             cordEnabled={cordEnabled}
             onCordCommit={onCordCommit}
+            onLevelMapAdd={onLevelMapAdd}
+            cropGetterRef={cropGetterRef}
             annotateEnabled={annotateEnabled}
             annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={selectedEvidenceId}
@@ -100,6 +108,7 @@ export function WorkspaceViewer({
             </summary>
             <p className="mt-1 px-1.5 leading-relaxed">{t('review.workspace.shortcutsHelp')}</p>
           </details>
+          {footer}
         </>
       )}
     </div>

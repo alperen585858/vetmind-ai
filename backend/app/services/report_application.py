@@ -29,6 +29,7 @@ from app.schemas.enums import (
 from app.schemas.report import (
     DraftReport,
     GenerationMetadata,
+    ReportFigureSpec,
     ReportSection,
     ReportVersionSnapshot,
     ReportVersionSummary,
@@ -47,6 +48,13 @@ from app.services.report_versioning import (
     snapshot_from_draft,
     upsert_version_snapshot,
 )
+
+
+def _case_sops(case: CaseRecord) -> set[str]:
+    mi = case.model_input
+    if mi is None:
+        return set()
+    return {fr.sop_instance_uid for s in mi.series for fr in s.frames if fr.sop_instance_uid}
 
 
 def _now() -> datetime:
@@ -259,6 +267,58 @@ class ReportApplication(HostBound):
         self._repo.save_case(case)
         self._emit_audit("report.draft_save", principal=principal, resource=case_id)
         return report
+
+    def save_figure_specs(
+        self,
+        case_id: str,
+        specs: list[ReportFigureSpec],
+        *,
+        principal: AuthPrincipal | None = None,
+    ) -> DraftReport:
+        """Store the radiologist's level map / panel figures on the draft (rendered at approval)."""
+        with self._lock:
+            case = self.get_case(case_id, principal=principal)
+            report = case.draft_report
+            if report is None:
+                raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to save."))
+            if report.immutable or report.status == ReportStatus.APPROVED:
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("report_immutable", "Approved reports are immutable."),
+                )
+            known = _case_sops(case)
+            unknown = [it.sop_instance_uid for sp in specs for it in sp.items if it.sop_instance_uid not in known]
+            if unknown:
+                raise HTTPException(status_code=422, detail=f"Unknown slice(s): {', '.join(unknown[:3])}")
+            ids = [sp.figure_id for sp in specs]
+            if len(set(ids)) != len(ids):
+                raise HTTPException(status_code=422, detail="figure_id values must be unique.")
+            report = report.model_copy(deep=True)
+            report.figure_specs = list(specs)
+            report.updated_at = _now()
+            case.draft_report = report
+            case.updated_at = _now()
+            self._repo.save_case(case)
+        self._emit_audit("report.figures.save", principal=principal, resource=case_id)
+        return report
+
+    def preview_figure(
+        self,
+        case_id: str,
+        spec: ReportFigureSpec,
+        *,
+        principal: AuthPrincipal | None = None,
+    ) -> bytes:
+        from app.services.report_figures import FigureRenderError, render_figure_spec
+
+        case = self.get_case(case_id, principal=principal)
+        known = _case_sops(case)
+        if any(it.sop_instance_uid not in known for it in spec.items):
+            raise HTTPException(status_code=422, detail="Unknown slice in figure.")
+        try:
+            return render_figure_spec(case, spec)
+        except FigureRenderError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     def append_report_figures(
         self,
@@ -623,6 +683,12 @@ class ReportApplication(HostBound):
                 report.validation_warnings = list(report.validation_warnings) + [
                     "Evidence snapshot incomplete; PDF may omit AI evidence figures."
                 ]
+        if self._evidence_store is not None and report.figure_specs:
+            from app.models.evidence_store import EvidenceArtifactStore
+            from app.services.report_figures import freeze_figure_specs
+
+            if isinstance(self._evidence_store, EvidenceArtifactStore):
+                freeze_figure_specs(case, report, store=self._evidence_store)
         freeze_approved(
             case,
             report,

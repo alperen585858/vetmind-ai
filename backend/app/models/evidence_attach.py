@@ -35,6 +35,14 @@ def _load_slice_and_spacing(
     case: CaseRecord, sop: str | None, frame_index: int | None = None
 ) -> tuple[np.ndarray, tuple[float, float] | None] | None:
     """Slice pixels plus PixelSpacing (mm) so report figures can carry a true scale bar."""
+    loaded = load_slice_with_header(case, sop, frame_index)
+    return (loaded[0], loaded[1]) if loaded is not None else None
+
+
+def load_slice_with_header(
+    case: CaseRecord, sop: str | None, frame_index: int | None = None
+) -> tuple[np.ndarray, tuple[float, float] | None, dict[str, str]] | None:
+    """Slice pixels, PixelSpacing and the header bits a figure caption needs (series, date)."""
     if not sop or case.model_input is None:
         return None
     from io import BytesIO
@@ -78,7 +86,11 @@ def _load_slice_and_spacing(
             samples_per_pixel=int(getattr(ds, "SamplesPerPixel", 1) or 1),
             frame_index=frame_index,
         )
-        return (arr, _pixel_spacing(ds)) if arr is not None else None
+        header = {
+            "series": str(getattr(ds, "SeriesDescription", "") or "").strip(),
+            "date": str(getattr(ds, "StudyDate", "") or getattr(ds, "SeriesDate", "") or "").strip(),
+        }
+        return (arr, _pixel_spacing(ds), header) if arr is not None else None
     except Exception:
         _log.warning("_load_slice_for_sop: ignored error", exc_info=True)
         return None

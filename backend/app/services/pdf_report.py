@@ -519,7 +519,8 @@ def build_approved_report_pdf(
         )
     else:
         root = evidence_root
-        for fig in figures:
+        for fig_no, fig in enumerate(figures, 1):
+            composed = fig.evidence_id.startswith("fig-")  # radiologist level map / panel
             fig_bits: list = []
             png: bytes | None = None
             if root is not None and fig.overlay_ref:
@@ -544,10 +545,11 @@ def build_approved_report_pdf(
                     )
                 )
             if png:
-                img = _image_flowable(png)
+                img = _image_flowable(png, max_edge_mm=170) if composed else _image_flowable(png)
                 if img is not None:
                     fig_bits.append(img)
-            fig_bits.append(Paragraph(_esc(fig.caption or fig.evidence_id), caption))
+            label = f"Şekil {fig_no}. " if composed else ""
+            fig_bits.append(Paragraph(_esc(label + (fig.caption or fig.evidence_id)), caption))
             if fig.disclaimer:
                 fig_bits.append(Paragraph(_esc(fig.disclaimer), caption))
             fig_bits.append(Spacer(1, 4))
