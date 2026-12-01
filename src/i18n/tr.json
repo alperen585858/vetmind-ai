@@ -1289,7 +1289,12 @@
     "figuresEmpty": "Rapora henüz görsel eklenmedi",
     "history": "Geçmiş ve araçlar",
     "historySummary": "Önceki çalışmalar, sürümler, AI'ya yeniden gönder, sil",
-    "save": "Kaydet"
+    "save": "Kaydet",
+    "levelFigures": "Omurga seviye görseli",
+    "todoTitle": "Yapılacaklar:",
+    "todoMarks": "{n} AI işaretine karar ver",
+    "todoReport": "Raporu kontrol et",
+    "todoApprove": "Onayla"
   },
   "spineMap": {
     "title": "Omurga haritası",
@@ -1326,11 +1331,12 @@
     "approve": "Onayla",
     "reject": "Reddet",
     "requestRevision": "Revizyon iste",
+    "overlayToggle": "AI işaretlerini görüntüde göster",
     "overlayOn": "Overlay: açık",
     "overlayOff": "Overlay: kapalı",
     "overlayBoxes": "{count} doğrulanmış kutu",
     "overlayHidden": "İşaretlemeler gizli",
-    "approveBlockedValidation": "Taslak validation_failed — onay kapalı; alıntıları düzeltin.",
+    "approveBlockedValidation": "Raporda kaynağı bulunamayan atıflar var; düzeltilmeden onaylanamaz.",
     "queue": "İş listesi",
     "queueEmpty": "Kuyrukta vaka yok",
     "slaOk": "SLA içinde",
@@ -3090,7 +3096,11 @@
     "emptyApprovedAdd": "“Foto ekle” ile bu sayfadan da ekleyebilirsiniz.",
     "draftCount": "{pdf} PDF’e hazır · {count} görsel",
     "noneYet": "Henüz görsel kanıt yok",
-    "emptyDraft": "Onaydan önce burada F1 / F2 gibi AI kanıt görselleri görünür. Sol panelden “Kabul et” + “PDF’e ekle” işaretleyin."
+    "emptyDraft": "AI bulgularında “Doğru” dediğiniz işaretlerin görüntüleri burada, PDF'te çıkacağı gibi görünür.",
+    "editHint": "Raporu doğrudan sayfanın üzerinde düzenleyin; PDF bu sayfadaki gibi çıkar.",
+    "loadFailed": "Görsel yüklenemedi",
+    "noImage": "Görsel yok",
+    "slice": "kesit"
   },
   "cord": {
     "toolTitle": "Omurilik lezyonu uzunluğu ve L2 oranı",

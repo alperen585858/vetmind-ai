@@ -188,4 +188,6 @@ def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
     build_approved_report_pdf(case, _draft(comparison=comparison))
     titles = [s for s in seen if s in ("SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER")]
     assert titles == ["SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER"]
-    assert any("Devam eden bulgu [P1]." in s for s in seen)
+    # Citation marks have no legend in the PDF, so [P1] is dropped like [F1].
+    assert any("Devam eden bulgu." in s for s in seen)
+    assert not any("[P1]" in s for s in seen)

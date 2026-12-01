@@ -16,6 +16,13 @@ function priorDateLabel(value: string | null | undefined, locale: string): strin
   return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeZone: 'UTC' }).format(d)
 }
 
+/** "[P1]", "[F2]", "[F1, F2]" are source tags for the checker; the reader doesn't need them. */
+export function withoutCitationTags(text: string): string {
+  return text
+    .replace(/\s*\[\s*[A-Z]+\d+(?:\s*[,;]\s*[A-Z]+\d+)*\s*\]/g, '')
+    .replace(/[ \t]+([.,;:])/g, '$1')
+}
+
 /**
  * Issue #108: "Change since the prior study" report section. Read-only once the report is
  * approved; otherwise the radiologist can rewrite it (saved with the draft).
@@ -33,11 +40,12 @@ export function ComparisonSection({
 }) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
-  const [text, setText] = useState(comparison.text)
+  const shown = withoutCitationTags(comparison.text)
+  const [text, setText] = useState(shown)
   const [saving, setSaving] = useState(false)
-  useEffect(() => setText(comparison.text), [comparison.text])
+  useEffect(() => setText(shown), [shown])
 
-  const dirty = text.trim() !== comparison.text.trim()
+  const dirty = text.trim() !== shown.trim()
   const date = priorDateLabel(comparison.prior_study_date, locale)
 
   const save = async () => {
@@ -61,7 +69,7 @@ export function ComparisonSection({
         subtitle={
           comparison.prior_case_id ? (
             <span>
-              [P1] {t('patients.comparisonPrior', { date: date ?? '—', version: comparison.prior_report_version ?? '—' })}{' '}
+              {t('patients.comparisonPrior', { date: date ?? '—', version: comparison.prior_report_version ?? '—' })}{' '}
               <LocalizedLink to={`/vakalar/${comparison.prior_case_id}`} className="font-medium text-teal-700 hover:underline">
                 {t('patients.openCase')}
               </LocalizedLink>
@@ -86,10 +94,7 @@ export function ComparisonSection({
           </div>
         </>
       ) : (
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{comparison.text}</p>
-      )}
-      {comparison.prior_case_id && (
-        <p className="mt-3 text-xs text-slate-500">{t('patients.comparisonNote')}</p>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{shown}</p>
       )}
     </Card>
   )

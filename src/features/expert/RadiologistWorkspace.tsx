@@ -430,6 +430,13 @@ export default function RadiologistWorkspace() {
   }
 
   const findingsCount = c.backendFindings?.findings?.length ?? 0
+  const pendingMarks = (c.backendFindings?.findings ?? [])
+    .flatMap((f) => f.evidence_references ?? [])
+    .filter(
+      (e) =>
+        (e.origin || 'ai_proposed') === 'ai_proposed' &&
+        !['accepted', 'edited', 'rejected'].includes(e.review_status || 'pending'),
+    ).length
   const spineMarked = spineMr
     ? buildSpineMap({ figureSpecs, texts: spineTexts, region: caseRow.anatomicalRegion }).segments.filter(
         (s) => s.kind === 'body' && s.state !== 'none',
@@ -440,6 +447,13 @@ export default function RadiologistWorkspace() {
   const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
+
+  function openSection(sid: SectionId) {
+    setSectionOpen(sid, true)
+    window.requestAnimationFrame(() =>
+      document.getElementById(`section-${sid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    )
+  }
 
   function showInViewer(focus: EvidenceFocus) {
     setSectionOpen('images', true)
@@ -470,6 +484,36 @@ export default function RadiologistWorkspace() {
       />
 
       <div className="mx-auto max-w-[1080px] space-y-3">
+        {immutable ? null : (
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-600" aria-label={t('wsSections.todoTitle')}>
+            <li className="mr-1 font-semibold text-navy-900">{t('wsSections.todoTitle')}</li>
+            {pendingMarks ? (
+              <li>
+                <button type="button" onClick={() => openSection('findings')} className={TODO_STEP}>
+                  <span className={TODO_NUM}>1</span>
+                  {t('wsSections.todoMarks', { n: pendingMarks })}
+                </button>
+              </li>
+            ) : null}
+            <li>
+              <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
+                <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
+                {t('wsSections.todoReport')}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                disabled={approveBlocked}
+                onClick={() => setModal('approve')}
+                className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
+                {t('wsSections.todoApprove')}
+              </button>
+            </li>
+          </ol>
+        )}
         {c.radiologistQuestions ? (
           <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
             <p className="flex items-center gap-1.5 text-xs font-semibold">
@@ -673,7 +717,7 @@ export default function RadiologistWorkspace() {
           <WorkspaceSection
             id="figures"
             icon={<ListOrdered className="h-4 w-4" aria-hidden />}
-            title={t('figures.title')}
+            title={t('wsSections.levelFigures')}
             badge={levelMapSlices || null}
             summary={levelMapSlices ? t('wsSections.figuresSummary', { n: levelMapSlices }) : t('wsSections.figuresEmpty')}
             open={sectionOpen.figures}
@@ -752,3 +796,7 @@ export default function RadiologistWorkspace() {
     </>
   )
 }
+
+const TODO_STEP =
+  'inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-teal-50 hover:text-teal-800 hover:ring-teal-200'
+const TODO_NUM = 'flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white'
