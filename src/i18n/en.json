@@ -1282,7 +1282,7 @@
     "showSlice": "Show in viewer",
     "noSentence": "The report does not mention this level.",
     "hint": "Click a level to see its report sentences and jump to the marked slice.",
-    "empty": "No level-map marks and no levels named in the report yet."
+    "empty": "No levels to show yet. Mark levels with the viewer's 'Levels' tool (K) or name them in the report (e.g. T12–L1); the map fills in as you type."
   },
   "quota": {
     "blockedTitle": "Image analysis is unavailable right now",

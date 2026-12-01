@@ -1282,7 +1282,7 @@
     "showSlice": "Görüntüde göster",
     "noSentence": "Raporda bu düzeyden söz edilmiyor.",
     "hint": "Bir düzeye tıklayın: rapordaki cümleleri görün, işaretli kesite gidin.",
-    "empty": "Düzey haritasında işaret yok ve raporda düzey adı geçmiyor."
+    "empty": "Henüz gösterilecek düzey yok. Görüntüleyicide 'Seviye' aracıyla (K) düzeyleri işaretleyin ya da raporda düzey adı yazın (ör. T12–L1); harita yazdıkça dolar."
   },
   "quota": {
     "blockedTitle": "Görüntü analizi şu an yapılamıyor",

@@ -66,8 +66,8 @@ export function SpineMapCard({
         </ul>
       </header>
 
-      <div className="overflow-x-auto pb-1">
-        <div className="min-w-[560px]">
+      <div>
+        <div>
           {/* Lesion ranges named in the report, above the column. */}
           <div className="grid h-5 items-center" style={{ gridTemplateColumns: template }}>
             {map.spans.map((sp, i) => (
@@ -137,7 +137,13 @@ export function SpineMapCard({
           )}
         </div>
       ) : (
-        <p className="text-[11px] text-slate-500">{marked ? t('spineMap.hint') : t('spineMap.empty')}</p>
+        marked ? (
+          <p className="text-[11px] text-slate-500">{t('spineMap.hint')}</p>
+        ) : (
+          <p className="rounded-xl bg-teal-50/70 px-3 py-2 text-xs leading-snug text-teal-900 ring-1 ring-inset ring-teal-100">
+            {t('spineMap.empty')}
+          </p>
+        )
       )}
     </section>
   )
