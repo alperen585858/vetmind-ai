@@ -22,11 +22,11 @@ export async function analyzeCaseAsyncAndWait(
     cancelBackendOnAbort?: boolean
   },
 ): Promise<BackendPipelineResult> {
-  // Real LLM drafts (draft + repair + differentials + verifier) take ~1 min on a laptop;
-  // the backend job keeps running regardless, so wait long and poll gently.
-  const timeoutMs = opts?.timeoutMs ?? 300_000
+  // A full MR study (many VLM batches, provider back-off and a cooldown round) takes tens of
+  // minutes; the backend job keeps running regardless, so wait long and poll gently.
+  const timeoutMs = opts?.timeoutMs ?? 90 * 60_000
   let intervalMs = opts?.intervalMs ?? 120
-  const maxIntervalMs = Math.max(intervalMs, 1_500)
+  const maxIntervalMs = Math.max(intervalMs, 5_000)
   const signal = opts?.signal
   let jobId: string | undefined
   const cancelBackendIfNeeded = async () => {
@@ -235,4 +235,17 @@ export async function resendCaseToAI(
     cancelBackendOnAbort: opts?.cancelBackendOnAbort,
     onJobEnqueued: opts?.onJobEnqueued,
   })
+}
+
+export type AnalysisQuota = {
+  /** ok · fallback (primary model spent, a fallback answers) · blocked (every image model spent). */
+  state: 'ok' | 'fallback' | 'blocked'
+  model: string | null
+  blocked_until: string | null
+  fallback_model: string | null
+}
+
+/** Image-analysis model quota, read before starting an analysis. */
+export async function getAnalysisQuota(signal?: AbortSignal): Promise<AnalysisQuota> {
+  return request<AnalysisQuota>('/analysis/quota', { signal })
 }

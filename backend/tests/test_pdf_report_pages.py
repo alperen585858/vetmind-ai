@@ -47,3 +47,28 @@ def test_every_page_numbered_and_later_pages_carry_header() -> None:
 def test_addendum_is_labelled() -> None:
     joined = " ".join(_pages(build_approved_report_pdf(_case(), _draft(version=2))))
     assert "Ek Rapor (sürüm 2)" in joined
+
+
+def _level_map(**kw):  # noqa: ANN003, ANN202
+    from app.schemas.report import ReportFigureSpec
+
+    return ReportFigureSpec.model_validate(
+        {"figure_id": "levelmap", "kind": "level_map", "items": [{"sop_instance_uid": "1.2"}], **kw}
+    )
+
+
+def test_field_of_view_line_needs_both_limits() -> None:
+    from app.services.pdf_report import field_of_view_line
+
+    assert field_of_view_line(_draft(figure_specs=[_level_map(field_cranial="T2")])) == ""
+    assert field_of_view_line(_draft(figure_specs=[_level_map(field_cranial="T2", field_caudal="Cd3")])) == (
+        "Görüntü alanının sınırları kranialde T2, kaudalde Cd3 düzeyidir."
+    )
+
+
+def test_pdf_prints_field_of_view_and_report_types() -> None:
+    draft = _draft(figure_specs=[_level_map(field_cranial="T2", field_caudal="L7")])
+    joined = " ".join(_pages(build_approved_report_pdf(_case(), draft)))
+    assert "Görüntü alanının sınırları kranialde T2, kaudalde L7 düzeyidir." in joined
+    for name in ("Kesin Rapor:", "Ek Rapor:", "Konsültasyon:"):
+        assert name in joined

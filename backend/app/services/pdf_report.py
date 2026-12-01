@@ -200,6 +200,34 @@ _REPORT_TYPE_NOTE_TR = (
 )
 
 
+# Report types, as the expert report lists them at the end (our wording).
+REPORT_TYPES_TR: tuple[tuple[str, str], ...] = (
+    ("Kesin Rapor", "İncelemenin onaylanmış nihai raporudur; metni sonradan değiştirilmez."),
+    (
+        "Ek Rapor",
+        "Kesin rapor iletildikten sonra yeni klinik bilgi veya düzeltme gerektiğinde verilir; önceki "
+        "sürüm saklanır.",
+    ),
+    (
+        "Ön / Geçici Rapor",
+        "Acil durumlarda kesin rapordan önce verilen bilgilendirmedir; kesin raporun yerine geçmez.",
+    ),
+    ("Konsültasyon", "Hekimin belirli bir klinik sorusunun yanıtlandığı değerlendirmedir."),
+)
+
+
+def field_of_view_line(content: Any) -> str:
+    """"Görüntü alanının sınırları …" from the level map, when the radiologist set both limits."""
+    for spec in getattr(content, "figure_specs", None) or []:
+        if getattr(spec, "kind", "") != "level_map":
+            continue
+        cranial = (getattr(spec, "field_cranial", "") or "").strip()
+        caudal = (getattr(spec, "field_caudal", "") or "").strip()
+        if cranial and caudal:
+            return f"Görüntü alanının sınırları kranialde {cranial}, kaudalde {caudal} düzeyidir."
+    return ""
+
+
 def report_type_label(version: int) -> str:
     """First approved version is the final report; every later one is an addendum."""
     return "Kesin Rapor" if int(version) <= 1 else f"Ek Rapor (sürüm {int(version)})"
@@ -774,6 +802,9 @@ def build_approved_report_pdf(
         story.append(Paragraph(_esc("Rapor gövdesi boş."), body))
     else:
         story.append(Paragraph(_esc(CLOSING_TR), ParagraphStyle("Close", parent=para, spaceBefore=6)))
+        fov = field_of_view_line(content)
+        if fov:
+            story.append(Paragraph(_esc(fov), para))
     if composed and not figures_placed:  # no findings text: still show them, before the rest
         for no, fig in enumerate(composed, 1):
             story.extend(figure_block(fig, no))
@@ -826,7 +857,10 @@ def build_approved_report_pdf(
     )
     story.append(Spacer(1, 6))
     story.append(Paragraph(_esc(_DISCLAIMER_TR), footer))
-    story.append(Paragraph(_esc(f"{report_type_label(version)}: {_REPORT_TYPE_NOTE_TR}"), footer))
+    story.append(Paragraph(_esc(f"Bu belge: {report_type_label(version)}. {_REPORT_TYPE_NOTE_TR}"), footer))
+    story.append(Spacer(1, 4))
+    for name, text in REPORT_TYPES_TR:
+        story.append(Paragraph(f"<b>{_esc(name)}:</b> {_esc(text)}", footer))
 
     header = " · ".join(
         bit for bit in (case.patient_name or "", _study_name(case) or "", f"Rapor No: {report_no}") if bit

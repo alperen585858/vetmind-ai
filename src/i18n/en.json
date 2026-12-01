@@ -1260,6 +1260,12 @@
     "colDue": "Time left",
     "filterVet": "Vet"
   },
+  "quota": {
+    "blockedTitle": "Image analysis is unavailable right now",
+    "blockedBody": "The model's daily quota is spent; it resets around {until}. Analyse after that; slices already read are not paid for again.",
+    "fallbackTitle": "Image analysis will use the fallback model",
+    "fallbackBody": "The main model's daily quota is spent (resets {until}); slices will be read by {model}, noted in the report warnings."
+  },
   "sections": {
     "klinikOzet": "Technique",
     "bulgular": "Findings",
@@ -3064,6 +3070,9 @@
     "panelN": "Panel {k} ({n}/{max} slices)",
     "panelTitle": "Panel title (e.g. T2W transverse images)",
     "panelNote": "What this slice shows (e.g. normal cord and CSF ring)",
+    "fieldOfView": "Imaged field",
+    "fieldCranial": "Cranial limit",
+    "fieldCaudal": "Caudal limit",
     "arrowHint": "To add arrows, pick the 'Arrow' tool (Y) in the viewer and click the slice, then add the slice."
   },
   "arrows": {

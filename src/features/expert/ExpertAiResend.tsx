@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { Button } from '../../shared/ui/Button'
 import { STATUS_META, statusLabel } from '../../shared/ui/StatusBadge'
 import type { CaseStatus } from '../../shared/types'
@@ -319,6 +320,7 @@ export default function ExpertAiResend() {
               {t('ai.resend.title')}
             </h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-500">{t('ai.resend.subtitle')}</p>
+            <AiQuotaNotice className="mt-3" />
 
             <div className="mt-4 space-y-2">
               <label className="relative block">

@@ -201,6 +201,10 @@ class ReportFigureSpec(BaseModel):
     title: str = Field(default="", max_length=160)
     caption: str = Field(default="", max_length=300)
     items: list[FigureItem] = Field(min_length=1, max_length=4)
+    # Level map only: cranial / caudal limit of the imaged field ("T2", "Cd3"), set by the radiologist;
+    # printed as "Görüntü alanının sınırları kranialde …, kaudalde … düzeyidir."
+    field_cranial: str = Field(default="", max_length=20)
+    field_caudal: str = Field(default="", max_length=20)
 
     @model_validator(mode="after")
     def _limits(self) -> "ReportFigureSpec":

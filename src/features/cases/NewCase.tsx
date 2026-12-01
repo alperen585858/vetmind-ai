@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Card } from '../../shared/ui/Card'
+import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { StepIndicator } from '../../shared/ui/StepIndicator'
@@ -501,6 +502,7 @@ export default function NewCase() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-300/90">{t('cases.newCaseTitle')}</p>
         <p className="mt-1 text-sm text-slate-300">{t('cases.newCaseSubtitle')}</p>
       </div>
+      <AiQuotaNotice className="mb-5" />
       {DEMO_FIXTURES_ENABLED && (
         <DemoQuickFill onBrain={fillBrainBackend} onCervical={fillCervicalBackend} onDicomDemo={fillDicomDemo} />
       )}

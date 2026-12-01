@@ -18,6 +18,7 @@ import {
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Card } from '../../shared/ui/Card'
+import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
@@ -347,6 +348,7 @@ export default function Processing() {
       <div className="mb-4">
         <CaseWorkflowStepper currentStep={2} status={failed || cancelled ? 'error' : undefined} />
       </div>
+      <AiQuotaNotice className="mb-4" />
 
       {loadError && (
         <div className="mb-4 flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between">
