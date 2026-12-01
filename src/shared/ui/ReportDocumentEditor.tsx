@@ -113,12 +113,7 @@ export function ReportDocumentEditor({
   return (
     <div className={className}>
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          A4 rapor belgesi · yazarken son hali
-          <span className="ml-2 font-normal normal-case tracking-normal text-slate-400">
-            (gri alana çift tık → tam ekran)
-          </span>
-        </p>
+        <p className="text-xs text-slate-500">{t('reportFigures.editHint')}</p>
         <div className="flex flex-wrap items-center gap-2">
           {aiDraft ? (
             <button

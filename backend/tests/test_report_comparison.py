@@ -169,3 +169,19 @@ def test_technique_notes_are_not_compared(client: TestClient, container: AppCont
     case = container.repo.get_case(_analyzed(client, patient_id=pid)["case_id"])
     comp = build_comparison(case, case.draft_report, prior, language="tr")
     assert "Artefakt izlenmedi" not in comp.text
+
+
+def test_scan_description_under_a_finding_code_is_not_compared() -> None:
+    from app.llm.comparison import _TECHNIQUE_TEXT
+
+    assert _TECHNIQUE_TEXT.search("0.55 Tesla MR cihazında, t1_tse ve t2_tse sekanslarında alınmış kesitler")
+    assert _TECHNIQUE_TEXT.search("matris 416x412, kesit kalınlığı 3 mm")
+    assert not _TECHNIQUE_TEXT.search("Spinal kordda intramedüller hiperintens sinyal artışı")
+
+
+def test_prior_impression_citation_groups_are_removed() -> None:
+    from app.llm.comparison import _ALIAS_GROUP_RE
+
+    assert _ALIAS_GROUP_RE.sub("", "kanal kompresyonu şüphesi [F1, F2]; disk hastalığı [S1]") == (
+        "kanal kompresyonu şüphesi; disk hastalığı"
+    )

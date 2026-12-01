@@ -4,12 +4,15 @@ import { fetchEvidenceOverlayObjectUrl } from '../api'
 import { useLocale } from '../shell/LocaleContext'
 import type { DicomFramePreview } from '../lib/dicomPreview'
 import { findingOverlayLabel } from '../lib/overlayEligibility'
+import { displayFindingDescription } from '../lib/displayClean'
 import type { BackendEvidenceReference, BackendFindings } from '../types'
 
 export type ReportFigureItem = {
   findingId: string
   findingIndex: number
   label: string
+  /** The finding sentence (what the figure shows). */
+  findingText: string
   evidence: BackendEvidenceReference
   /** Matches PDF freeze rule: include + accepted/edited + overlay. */
   inPdf: boolean
@@ -30,6 +33,7 @@ export function collectReportFigures(findings: BackendFindings | null | undefine
         findingId: f.finding_id,
         findingIndex,
         label: findingOverlayLabel(findingIndex, f.finding_id),
+        findingText: displayFindingDescription(f.description),
         evidence: ev,
         inPdf,
       })
@@ -37,6 +41,15 @@ export function collectReportFigures(findings: BackendFindings | null | undefine
   })
   // Prefer PDF-bound first, then the rest (still shown so expert sees what they approve).
   return out.sort((a, b) => Number(b.inPdf) - Number(a.inPdf) || a.findingIndex - b.findingIndex)
+}
+
+/** "Torakal t2_tse_sag · kesit 4" from the loaded frame, else from the evidence note. */
+export function figureWhere(ev: BackendEvidenceReference, frames: DicomFramePreview[], sliceWord: string): string {
+  const frame = frames.find((f) => f.sopInstanceUid && f.sopInstanceUid === ev.sop_instance_uid)
+  const note = ev.description || ''
+  const series = frame?.seriesDescription || note.match(/seri=([^;]+)/)?.[1]?.trim() || ''
+  const inst = frame?.instanceNumber ?? note.match(/instance=#?(\d+)/)?.[1]
+  return [series, inst != null && inst !== '' ? `${sliceWord} ${inst}` : ''].filter(Boolean).join(' · ')
 }
 
 function compositeThumbWithBbox(
@@ -82,6 +95,8 @@ function FigureCard({
   caseId: string
   frames: DicomFramePreview[]
 }) {
+  const { t } = useLocale()
+  const where = figureWhere(item.evidence, frames, t('reportFigures.slice'))
   const [src, setSrc] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState(false)
@@ -152,27 +167,20 @@ function FigureCard({
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-3 text-center text-[11px] text-slate-400">
             <ImageIcon className="h-5 w-5" aria-hidden />
-            {err ? 'Görsel yüklenemedi' : 'Görsel yok'}
+            {err ? t('reportFigures.loadFailed') : t('reportFigures.noImage')}
           </div>
         )}
         <span
           className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-            item.inPdf ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'
+            'bg-teal-600 text-white'
           }`}
         >
           {item.label}
-          {item.inPdf ? ' · PDF' : ''}
         </span>
       </div>
       <figcaption className="space-y-0.5 px-2.5 py-2 text-[11px] leading-snug text-slate-600">
-        <p className="font-medium text-navy-900">{ev.description || item.findingId}</p>
-        <p className="text-slate-400">
-          {item.inPdf
-            ? 'Onayda PDF’e gömülür'
-            : ev.include_in_report
-              ? 'PDF’e ekle açık — kabul edilince PDF’e girer'
-              : 'PDF dışı · sol panelden “PDF’e ekle”'}
-        </p>
+        <p className="line-clamp-2 font-medium text-navy-900">{item.findingText}</p>
+        {where ? <p className="text-slate-400">{where}</p> : null}
       </figcaption>
     </figure>
   )
@@ -188,8 +196,8 @@ export function ReportEvidenceFigures({
   frames?: DicomFramePreview[]
 }) {
   const { t } = useLocale()
-  const items = useMemo(() => collectReportFigures(findings), [findings])
-  const pdfCount = items.filter((i) => i.inPdf).length
+  // The sheet shows what the PDF will show: figures of marks marked correct and kept in the PDF.
+  const items = useMemo(() => collectReportFigures(findings).filter((i) => i.inPdf), [findings])
 
   if (!caseId) return null
 
@@ -197,11 +205,6 @@ export function ReportEvidenceFigures({
     <section className="border-t border-slate-100 px-8 py-6">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{t('reportFigures.title')}</h3>
-        <p className="text-[11px] text-slate-400">
-          {items.length
-            ? t('reportFigures.draftCount', { pdf: pdfCount, count: items.length })
-            : t('reportFigures.noneYet')}
-        </p>
       </div>
       {!items.length ? (
         <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">

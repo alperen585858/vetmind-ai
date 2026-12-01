@@ -8,6 +8,7 @@ import {
   ListOrdered,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   Move,
   Pause,
   PenLine,
@@ -74,32 +75,27 @@ export function ViewerToolbar({
   status: string
 }) {
   const { t } = useLocale()
+  const sep = <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />
+  // Less-used tools live in one menu so the bar shows only what a radiologist reaches for.
+  const moreActive = invert || cine || compare || flipH || flipV || tool === 'angle' || tool === 'roi'
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-white/10 bg-[#0b1727] px-2 py-1.5">
-      <span className="mr-2 hidden text-[10px] font-semibold uppercase tracking-wider text-[#0D827B] sm:inline">
-        Viewer
-      </span>
-      <ToolButton active={tool === 'wwwl'} title="Window / Level (W)" onClick={() => onTool('wwwl')}>
-        <Contrast className="h-3.5 w-3.5" /> W/L
+      <ToolButton active={tool === 'wwwl'} title={`${t('viewer.wl')} (W)`} onClick={() => onTool('wwwl')}>
+        <Contrast className="h-3.5 w-3.5" /> {t('viewer.wl')}
       </ToolButton>
-      <ToolButton active={tool === 'pan'} title="Pan (P)" onClick={() => onTool('pan')}>
-        <Move className="h-3.5 w-3.5" /> Pan
+      <ToolButton active={tool === 'pan'} title={`${t('viewer.pan')} (P)`} onClick={() => onTool('pan')}>
+        <Move className="h-3.5 w-3.5" /> {t('viewer.pan')}
       </ToolButton>
-      <ToolButton active={tool === 'zoom'} title="Zoom (Z)" onClick={() => onTool('zoom')}>
-        <ZoomIn className="h-3.5 w-3.5" /> Zoom
+      <ToolButton active={tool === 'zoom'} title={`${t('viewer.zoom')} (Z)`} onClick={() => onTool('zoom')}>
+        <ZoomIn className="h-3.5 w-3.5" /> {t('viewer.zoom')}
       </ToolButton>
       <ToolButton active={tool === 'measure'} title={`${t('viewer.measure')} (M)`} onClick={() => onTool('measure')}>
         <Ruler className="h-3.5 w-3.5" /> {t('viewer.measure')}
       </ToolButton>
-      <ToolButton active={tool === 'angle'} title={`${t('viewer.angle')} (A)`} onClick={() => onTool('angle')}>
-        <Triangle className="h-3.5 w-3.5" /> {t('viewer.angle')}
-      </ToolButton>
-      <ToolButton active={tool === 'roi'} title="ROI (O)" onClick={() => onTool('roi')}>
-        <Square className="h-3.5 w-3.5" /> ROI
-      </ToolButton>
+      {annotateEnabled || vhsEnabled || cordEnabled ? sep : null}
       {annotateEnabled ? (
         <ToolButton active={tool === 'annotate'} title={`${t('viewer.bbox')} (B)`} onClick={() => onTool('annotate')}>
-          <PenLine className="h-3.5 w-3.5" /> BBox
+          <PenLine className="h-3.5 w-3.5" /> {t('viewer.annotate')}
         </ToolButton>
       ) : null}
       {vhsEnabled ? (
@@ -108,13 +104,13 @@ export function ViewerToolbar({
         </ToolButton>
       ) : null}
       {cordEnabled ? (
-        <ToolButton active={tool === 'cord'} title={`${t('cord.toolTitle')} (L)`} onClick={() => onTool('cord')}>
-          <Ruler className="h-3.5 w-3.5" /> {t('cord.toolShort')}
+        <ToolButton active={tool === 'levels'} title={`${t('levels.toolTitle')} (K)`} onClick={() => onTool('levels')}>
+          <ListOrdered className="h-3.5 w-3.5" /> {t('levels.toolShort')}
         </ToolButton>
       ) : null}
       {cordEnabled ? (
-        <ToolButton active={tool === 'levels'} title={`${t('levels.toolTitle')} (K)`} onClick={() => onTool('levels')}>
-          <ListOrdered className="h-3.5 w-3.5" /> {t('levels.toolShort')}
+        <ToolButton active={tool === 'cord'} title={`${t('cord.toolTitle')} (L)`} onClick={() => onTool('cord')}>
+          <Ruler className="h-3.5 w-3.5" /> {t('cord.toolShort')}
         </ToolButton>
       ) : null}
       {cordEnabled ? (
@@ -122,57 +118,80 @@ export function ViewerToolbar({
           <ArrowDownRight className="h-3.5 w-3.5" /> {t('arrows.toolShort')}
         </ToolButton>
       ) : null}
-      <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />
-      <ToolButton active={invert} title="Invert (I)" onClick={onToggleInvert}>
-        Invert
+      {sep}
+      <ToolButton title={`${t('viewer.reset')} (R)`} onClick={onReset}>
+        <RotateCcw className="h-3.5 w-3.5" /> {t('viewer.reset')}
       </ToolButton>
-      <ToolButton title={t('viewer.rotate')} onClick={onRotate}>
-        <RotateCw className="h-3.5 w-3.5" />
-      </ToolButton>
-      <ToolButton active={flipH} title={t('viewer.flipH')} onClick={onToggleFlipH}>
-        <FlipHorizontal2 className="h-3.5 w-3.5" />
-      </ToolButton>
-      <ToolButton active={flipV} title={t('viewer.flipV')} onClick={onToggleFlipV}>
-        <FlipVertical2 className="h-3.5 w-3.5" />
-      </ToolButton>
-      <ToolButton title="Reset (R)" onClick={onReset}>
-        <RotateCcw className="h-3.5 w-3.5" /> Reset
-      </ToolButton>
-      <ToolButton active={cine} title="Cine (Space)" onClick={onToggleCine}>
-        {cine ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} Cine
-      </ToolButton>
-      {cine && (
-        <label className="flex items-center gap-1 text-[10px] text-slate-400">
-          fps
-          <input
-            type="number"
-            min={1}
-            max={30}
-            value={cineFps}
-            onChange={(e) => onCineFps(Math.max(1, Math.min(30, Number(e.target.value) || 8)))}
-            className="w-10 rounded border border-white/10 bg-black/40 px-1 py-0.5 text-white"
-          />
-        </label>
-      )}
-      <ToolButton active={compare} title={`${t('viewer.compare')} (C)`} onClick={onToggleCompare}>
-        <Columns2 className="h-3.5 w-3.5" /> Compare
-      </ToolButton>
+      <details className="relative">
+        <summary
+          className={`inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium marker:hidden ${
+            moreActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+          }`}
+        >
+          <MoreHorizontal className="h-3.5 w-3.5" /> {t('viewer.more')}
+        </summary>
+        <div className="absolute left-0 top-full z-30 mt-1 grid w-56 gap-0.5 rounded-lg bg-[#0b1727] p-1.5 shadow-xl ring-1 ring-white/15">
+          <ToolButton active={tool === 'angle'} title={`${t('viewer.angle')} (A)`} onClick={() => onTool('angle')}>
+            <Triangle className="h-3.5 w-3.5" /> {t('viewer.angle')}
+          </ToolButton>
+          <ToolButton active={tool === 'roi'} title={`${t('viewer.roi')} (O)`} onClick={() => onTool('roi')}>
+            <Square className="h-3.5 w-3.5" /> {t('viewer.roi')}
+          </ToolButton>
+          <ToolButton active={invert} title={`${t('viewer.invert')} (I)`} onClick={onToggleInvert}>
+            <Contrast className="h-3.5 w-3.5" /> {t('viewer.invert')}
+          </ToolButton>
+          <ToolButton title={t('viewer.rotate')} onClick={onRotate}>
+            <RotateCw className="h-3.5 w-3.5" /> {t('viewer.rotate')}
+          </ToolButton>
+          <ToolButton active={flipH} title={t('viewer.flipH')} onClick={onToggleFlipH}>
+            <FlipHorizontal2 className="h-3.5 w-3.5" /> {t('viewer.flipH')}
+          </ToolButton>
+          <ToolButton active={flipV} title={t('viewer.flipV')} onClick={onToggleFlipV}>
+            <FlipVertical2 className="h-3.5 w-3.5" /> {t('viewer.flipV')}
+          </ToolButton>
+          <ToolButton active={cine} title={`${t('viewer.cine')} (Space)`} onClick={onToggleCine}>
+            {cine ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} {t('viewer.cine')}
+          </ToolButton>
+          {cine && (
+            <label className="flex items-center gap-1 px-2 text-[10px] text-slate-400">
+              {t('viewer.cineSpeed')}
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={cineFps}
+                onChange={(e) => onCineFps(Math.max(1, Math.min(30, Number(e.target.value) || 8)))}
+                className="w-12 rounded border border-white/10 bg-black/40 px-1 py-0.5 text-white"
+              />
+            </label>
+          )}
+          <ToolButton active={compare} title={`${t('viewer.compare')} (C)`} onClick={onToggleCompare}>
+            <Columns2 className="h-3.5 w-3.5" /> {t('viewer.compare')}
+          </ToolButton>
+        </div>
+      </details>
+      <label className="ml-1 inline-flex items-center gap-1 text-[11px] text-slate-400">
+        <span className="hidden sm:inline">{t('viewer.preset')}</span>
+        <select
+          defaultValue=""
+          onChange={(e) => {
+            if (e.target.value) onPreset(e.target.value)
+            e.target.value = ''
+          }}
+          className="rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-[11px] text-slate-200"
+        >
+          <option value="">—</option>
+          {PRESET_DEFS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {t(p.labelKey)}
+            </option>
+          ))}
+        </select>
+      </label>
       <ToolButton title={`${t('viewer.fullscreen')} (F)`} onClick={onToggleFullscreen}>
         {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
       </ToolButton>
-      <div className="mx-1 hidden h-4 w-px bg-white/10 sm:block" aria-hidden />
-      {PRESET_DEFS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          title={t(p.labelKey)}
-          onClick={() => onPreset(p.id)}
-          className="rounded-md px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5 hover:text-white"
-        >
-          {t(p.labelKey)}
-        </button>
-      ))}
-      <span className="ml-auto max-w-[50%] truncate font-mono text-[10px] tabular-nums text-slate-400">{status}</span>
+      {status ? <span className="ml-auto max-w-[50%] truncate text-[10px] tabular-nums text-slate-400">{status}</span> : null}
     </div>
   )
 }

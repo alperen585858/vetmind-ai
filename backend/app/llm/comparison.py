@@ -20,6 +20,14 @@ from app.schemas.report import DraftReport, ReportComparison
 PRIOR_ALIAS = "P1"
 _EXCERPT = 220
 _ALIAS_RE = re.compile(r"\[([A-Z]+\d+)\]")
+# "[F1, F2]" / "[S1; F3]" groups in the prior report's own text.
+_ALIAS_GROUP_RE = re.compile(r"\s*\[\s*[A-Z]+\d+(?:\s*[,;]\s*[A-Z]+\d+)*\s*\]")
+# Scan descriptions (field strength, sequences, slice thickness, matrix, artefacts) that a model
+# filed under an ordinary finding code: they describe the study, not the patient.
+_TECHNIQUE_TEXT = re.compile(
+    r"\b(?:tesla|sekans|kesit kalınlığı|matris|artefakt|sequence|slice thickness|matrix|artefact|artifact)",
+    re.IGNORECASE,
+)
 
 _TEXT = {
     "tr": {
@@ -74,7 +82,7 @@ def _by_code(findings: list[Finding]) -> dict[str, Finding]:
     # Image-quality / technique notes describe the scan, not the patient: never "new" or "resolved".
     out: dict[str, Finding] = {}
     for f in findings:
-        if is_technique_finding_code(f.finding_code):
+        if is_technique_finding_code(f.finding_code) or _TECHNIQUE_TEXT.search(f.description or ""):
             continue
         out.setdefault(f.finding_code, f)
     return out
@@ -126,7 +134,7 @@ def build_comparison(
         # The prior text goes through the same personal-data scrub as report prompts.
         known = [(prior.patient_name, "[HASTA]"), (prior.owner_contact_name, "[SAHİP]")]
         scrubbed = redact_personal_data(impression, known=known).text
-        scrubbed = _ALIAS_RE.sub("", scrubbed).strip()  # the prior's own [F1]/[S1] mean nothing here
+        scrubbed = _ALIAS_GROUP_RE.sub("", scrubbed).strip()  # the prior's own [F1, F2] mean nothing here
         if len(scrubbed) > _EXCERPT:
             scrubbed = scrubbed[:_EXCERPT].rsplit(" ", 1)[0] + "…"
         lines.append(t["prior_impression"].format(text=scrubbed))

@@ -1,6 +1,5 @@
 import { ChevronDown, ImageOff, Keyboard } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
-import { Button } from '../../../shared/ui/Button'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
 import type { DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import type { VhsResult } from '../../../shared/lib/vhs'
@@ -72,14 +71,15 @@ export function WorkspaceViewer({
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" aria-pressed={overlaysVisible} onClick={onToggleOverlays}>
-              {overlaysVisible ? t('review.overlayOn') : t('review.overlayOff')}
-            </Button>
-            <span className="text-[11px] text-slate-500">
-              {overlaysVisible ? t('review.overlayBoxes', { count: overlays.length }) : t('review.overlayHidden')}
-            </span>
-          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              checked={overlaysVisible}
+              onChange={onToggleOverlays}
+            />
+            {t('review.overlayToggle')}
+          </label>
           <DicomViewer
             frames={frames}
             loading={loadingFrames}

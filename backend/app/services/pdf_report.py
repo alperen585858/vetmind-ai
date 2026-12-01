@@ -46,7 +46,7 @@ _MAX_REPORT_IMAGES = 4
 _IMAGE_MAX_EDGE_PX = 512
 _CITATION_ALIAS_RE = re.compile(r"\b([FS]\d+)\b")
 # "[F1]", "[F1, S2]" markers: traceability for the on-screen report, noise in the printed letter.
-_CITATION_MARK_RE = re.compile(r"\s*\[\s*[FS]\d+(?:\s*[,;]\s*[FS]\d+)*\s*\]")
+_CITATION_MARK_RE = re.compile(r"\s*\[\s*[FSP]\d+(?:\s*[,;]\s*[FSP]\d+)*\s*\]")
 
 _T = TypeVar("_T")
 

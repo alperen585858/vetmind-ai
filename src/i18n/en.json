@@ -1289,7 +1289,12 @@
     "figuresEmpty": "No figures added to the report yet",
     "history": "History and tools",
     "historySummary": "Prior studies, versions, resend to AI, delete",
-    "save": "Save"
+    "save": "Save",
+    "levelFigures": "Spine level figure",
+    "todoTitle": "To do:",
+    "todoMarks": "Decide on {n} AI marks",
+    "todoReport": "Check the report",
+    "todoApprove": "Approve"
   },
   "spineMap": {
     "title": "Spine map",
@@ -1326,11 +1331,12 @@
     "approve": "Approve",
     "reject": "Reject",
     "requestRevision": "Request revision",
+    "overlayToggle": "Show AI marks on the image",
     "overlayOn": "Overlay: on",
     "overlayOff": "Overlay: off",
     "overlayBoxes": "{count} verified boxes",
     "overlayHidden": "Markings hidden",
-    "approveBlockedValidation": "Draft validation_failed — approval blocked; fix citations.",
+    "approveBlockedValidation": "The report has citations without a source; fix them before approving.",
     "queue": "Worklist",
     "queueEmpty": "No cases in queue",
     "slaOk": "Within SLA",
@@ -3061,7 +3067,24 @@
     "flipV": "Flip vertical",
     "compare": "Compare",
     "fullscreen": "Full screen",
-    "noSpacing": "no pixel spacing"
+    "noSpacing": "no scale in this image, measurements in pixels",
+    "wl": "Brightness/Contrast",
+    "pan": "Pan",
+    "zoom": "Zoom",
+    "roi": "Area measurement",
+    "annotate": "Mark",
+    "invert": "Invert",
+    "reset": "Reset",
+    "cine": "Play slices",
+    "cineSpeed": "Speed (fps)",
+    "more": "More tools",
+    "preset": "Preset",
+    "brightness": "Brightness",
+    "contrast": "Contrast",
+    "sliceOf": "Slice {n} / {total}",
+    "prevSlice": "Previous slice",
+    "nextSlice": "Next slice",
+    "sliceSlider": "Slice slider"
   },
   "reportFigures": {
     "title": "Report images",
@@ -3073,11 +3096,15 @@
     "emptyApprovedAdd": "You can also add them from this page with “Add photo”.",
     "draftCount": "{pdf} ready for PDF · {count} images",
     "noneYet": "No image evidence yet",
-    "emptyDraft": "AI evidence images such as F1 / F2 appear here before approval. Mark them “Accept” + “Add to PDF” in the left panel."
+    "emptyDraft": "Images of the marks you called “Correct” in AI findings appear here, as they will in the PDF.",
+    "editHint": "Edit the report right on the page; the PDF comes out as shown here.",
+    "loadFailed": "Image could not be loaded",
+    "noImage": "No image",
+    "slice": "slice"
   },
   "cord": {
     "toolTitle": "Spinal cord lesion length and L2 ratio",
-    "toolShort": "Lesion/L2",
+    "toolShort": "Lesion length",
     "step": {
       "lesionStart": "Cranial end of the lesion (sagittal T2/STIR)",
       "lesionEnd": "Caudal end of the lesion",
