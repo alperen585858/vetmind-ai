@@ -1651,6 +1651,8 @@
     "reportDocTitle": "Veteriner Radyoloji Değerlendirme Raporu",
     "reportNo": "Rapor No:",
     "caseNo": "Vaka No:",
+    "typeFinal": "Kesin Rapor",
+    "typeAddendum": "Ek Rapor (sürüm {version})",
     "patientSection": "Hasta bilgileri",
     "clinicalSection": "İnceleme / klinik",
     "referral": "Başvuru",

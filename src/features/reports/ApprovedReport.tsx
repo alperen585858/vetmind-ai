@@ -617,13 +617,12 @@ export default function ApprovedReport() {
               {t('reports.reportNo')} <span className="font-mono font-medium text-navy-800">{c.reportNo ?? t('common.dash')}</span>
             </p>
             <p className="text-slate-500">
-              {t('reports.caseNo')} <span className="font-mono">{c.no}</span>
-              {hasRevisionHistory ? (
-                <>
-                  {' '}
-                  · <span className="font-semibold text-navy-800">v{currentVer}</span>
-                </>
-              ) : null}
+              {t('reports.caseNo')} <span className="font-mono">{c.no}</span> ·{' '}
+              <span className="font-semibold text-navy-800">
+                {currentVer > 1
+                  ? t('reports.typeAddendum', { version: String(currentVer) })
+                  : t('reports.typeFinal')}
+              </span>
             </p>
           </div>
         </header>
