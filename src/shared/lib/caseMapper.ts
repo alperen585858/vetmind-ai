@@ -448,6 +448,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
       !r.attachment_refs?.some(a => a.kind === 'dicom') && r.status === 'created' && !r.latest_job_id &&
       !r.structured_findings && !r.draft_report && !r.report_versions?.length),
     studyInstanceUid: r.study?.study_instance_uid ?? r.dicom_study?.study_instance_uid ?? undefined,
+    dicomStudy: r.dicom_study ?? undefined,
     seriesCount: r.study?.series_count ?? r.dicom_study?.series?.length ?? undefined,
     instanceCount:
       r.study?.instance_count ??

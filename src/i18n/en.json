@@ -1490,7 +1490,7 @@
       "toastRegeneratedBody": "The AI rewrote the draft using your reason. The previous version stays in the history.",
       "toastRegenerateFailed": "Rewrite failed",
       "slaTitle": "{hours}-hour specialist response SLA",
-      "shortcutsHelp": "Shortcuts: W/L · P pan · Z zoom · M distance · A angle · O ROI · Space cine · F full screen · C compare series · R reset · arrow keys slice. AI box: dashed red; vet: blue.",
+      "shortcutsHelp": "Shortcuts: W/L · P pan · Z zoom · M distance · A angle · O ROI · Space cine · F full screen · C compare series · R reset · arrow keys slice · N / Shift+N marked slices · ⌘↵ approve. AI box: dashed red; vet: blue.",
       "deleteConfirmBody": "will be hidden from your list only. The case is not deleted; only an administrator can delete permanently.",
       "rememberLesson": "Remember this correction for similar cases",
       "rememberLessonHint": "Your reason is saved as a lesson and reminded to the model in later drafts with the same region and species. You can switch it off on the AI Lessons page.",
@@ -3084,7 +3084,13 @@
     "sliceOf": "Slice {n} / {total}",
     "prevSlice": "Previous slice",
     "nextSlice": "Next slice",
-    "sliceSlider": "Slice slider"
+    "sliceSlider": "Slice slider",
+    "sliceMark": "{label} · {kind} · slice {n}",
+    "sliceMarkKind": {
+      "ai": "AI mark, waiting for you",
+      "done": "AI mark you accepted",
+      "vet": "your mark"
+    }
   },
   "reportFigures": {
     "title": "Report images",
@@ -3169,5 +3175,40 @@
     "yellow": "Yellow",
     "cyan": "Cyan",
     "red": "Red"
+  },
+  "readingRoom": {
+    "tabReport": "Report",
+    "tabFindings": "AI findings",
+    "tabPatient": "Patient",
+    "tabHistory": "History",
+    "reportHint": "Click the text to edit · click an F tag to open the image",
+    "reportLocked": "Approved report · press Revise to change it",
+    "backToAi": "Back to AI draft",
+    "writeHere": "Write here…",
+    "checkLine": "{ok} of {total} sentences match the image findings",
+    "checkSoft": "Look at {n} sentences",
+    "checkConflict": "{n} sentences contradict a finding",
+    "checkClean": "Nothing to fix",
+    "verdict": {
+      "supported": "Matches the finding",
+      "partial": "Partly matches, please check",
+      "unsupported": "No finding backs this, please check",
+      "contradicted": "Contradicts a finding"
+    },
+    "findingChip": "Show finding {alias} on the image",
+    "sourceChip": "Source {alias}",
+    "sourceUnknown": "Source",
+    "sourceHint": "A knowledge-base reference, not something seen in this patient.",
+    "confidence": "AI confidence {n}%",
+    "slice": "slice {n}",
+    "clickToOpen": "Click to open this slice",
+    "noSlice": "No marked slice for this finding",
+    "findingMissing": "This finding is no longer in the list.",
+    "noSliceToast": "No marked slice for {alias}",
+    "shortcutsShort": "Shortcuts · N: next marked slice",
+    "notLoadedToast": "The slice for {alias} isn't loaded in the viewer",
+    "approveWarnConflict": "{n} sentences contradict a finding.",
+    "approveWarnCheck": "{n} sentences need a look.",
+    "approveWarnTail": "You can check the underlined sentences in the Report tab before approving."
   }
 }

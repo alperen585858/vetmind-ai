@@ -6,6 +6,7 @@ import { toastErrorBody } from '../../../shared/lib/apiErrors'
 import { canonicalizeCaseId, isBackendCaseId } from '../../../shared/lib/caseId'
 import { buildDicomPreviews, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import { MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
+import { needsSmartPick, pickViewerFiles } from '../../../shared/lib/viewerFilePick'
 import {
   BackendUnavailableError,
   PollingCancelledError,
@@ -21,9 +22,17 @@ export interface ReportVersionRow {
   status: string
 }
 
+function markedSops(c: VetCase): string[] {
+  return (c.backendFindings?.findings ?? []).flatMap((f) =>
+    (f.evidence_references ?? []).flatMap((e) => (e.sop_instance_uid && e.review_status !== 'rejected' ? [e.sop_instance_uid] : [])),
+  )
+}
+
 /** DICOM frames of the case, with one retry for the brief 404 during analyze handoff. */
 export function useCaseFrames(c: VetCase | undefined) {
   const { t } = useLocale()
+  // Flips once when the full record (study + marks) arrives for a study too big to load whole.
+  const smart = needsSmartPick(c?.dicomStudy, c ? markedSops(c) : [], MAX_VIEWER_FRAMES)
   const [frames, setFrames] = useState<DicomFramePreview[]>([])
   const [loadingFrames, setLoadingFrames] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +47,12 @@ export function useCaseFrames(c: VetCase | undefined) {
       const caseKey = canonicalizeCaseId(c.backendCaseId || c.id)
       const load = async () => {
         // Fetches all linked DICOM ingests (primary + attachment_refs); decode yields for large studies.
-        const files = await fetchCaseDicomFiles(caseKey, MAX_VIEWER_FRAMES)
+        // Big studies: series the AI marked are loaded first so every report chip can open its slice.
+        const study = c.dicomStudy
+        const sops = markedSops(c)
+        const files = await fetchCaseDicomFiles(caseKey, MAX_VIEWER_FRAMES, (list) =>
+          pickViewerFiles(list, study, sops, MAX_VIEWER_FRAMES),
+        )
         if (cancelled) return
         const decoded = await buildDicomPreviews(files, { signal: ac.signal })
         if (cancelled) return
@@ -75,7 +89,7 @@ export function useCaseFrames(c: VetCase | undefined) {
       ac.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the case identity changes
-  }, [c?.id, c?.backendCaseId, t])
+  }, [c?.id, c?.backendCaseId, t, smart])
 
   return { frames, loadingFrames, error, setError }
 }

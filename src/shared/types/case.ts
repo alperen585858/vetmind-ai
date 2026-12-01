@@ -340,6 +340,8 @@ export interface VetCase {
   documentClassificationEditable?: boolean
   classificationConfirmed?: boolean
   studyInstanceUid?: string
+  /** Study → series → instance metadata (full record only); lets the viewer load marked series first. */
+  dicomStudy?: DicomStudyMeta | null
   seriesCount?: number
   instanceCount?: number
   /** Phase 14 — pet owner subject (email) for ACL / Sahip display. */

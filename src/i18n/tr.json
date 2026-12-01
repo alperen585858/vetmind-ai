@@ -1490,7 +1490,7 @@
       "toastRegeneratedBody": "Yapay zekâ gerekçenizi dikkate alarak yeniden yazdı. Önceki sürüm geçmişte duruyor.",
       "toastRegenerateFailed": "Yeniden yazma başarısız",
       "slaTitle": "{hours} saat uzman yanıt SLA",
-      "shortcutsHelp": "Kısayollar: W/L · P pan · Z zoom · M mesafe · A açı · O ROI · Space cine · F tam ekran · C seri karşılaştır · R reset · ok tuşları dilim. AI kutusu: kesikli kırmızı; vet: mavi.",
+      "shortcutsHelp": "Kısayollar: W/L · P pan · Z zoom · M mesafe · A açı · O ROI · Space cine · F tam ekran · C seri karşılaştır · R reset · ok tuşları dilim · N / Shift+N işaretli kesitler · ⌘↵ onayla. AI kutusu: kesikli kırmızı; vet: mavi.",
       "deleteConfirmBody": "vakası yalnızca sizin listenizden gizlenecek. Vaka silinmez; kalıcı silme yalnızca yöneticidedir.",
       "rememberLesson": "Bu düzeltmeyi benzer vakalar için hatırla",
       "rememberLessonHint": "Gerekçeniz bir ders olarak kaydedilir; aynı bölge ve türdeki sonraki taslaklarda modele hatırlatılır. AI Dersleri sayfasından kapatabilirsiniz.",
@@ -3084,7 +3084,13 @@
     "sliceOf": "Kesit {n} / {total}",
     "prevSlice": "Önceki kesit",
     "nextSlice": "Sonraki kesit",
-    "sliceSlider": "Kesit kaydırıcı"
+    "sliceSlider": "Kesit kaydırıcı",
+    "sliceMark": "{label} · {kind} · kesit {n}",
+    "sliceMarkKind": {
+      "ai": "AI işareti, kararınızı bekliyor",
+      "done": "onayladığınız AI işareti",
+      "vet": "sizin işaretiniz"
+    }
   },
   "reportFigures": {
     "title": "Rapor görselleri",
@@ -3169,5 +3175,40 @@
     "yellow": "Sarı",
     "cyan": "Camgöbeği",
     "red": "Kırmızı"
+  },
+  "readingRoom": {
+    "tabReport": "Rapor",
+    "tabFindings": "AI bulguları",
+    "tabPatient": "Hasta",
+    "tabHistory": "Geçmiş",
+    "reportHint": "Düzenlemek için yazıya tıklayın · F etiketine tıklayınca görüntü açılır",
+    "reportLocked": "Onaylı rapor · değiştirmek için Revize et'e basın",
+    "backToAi": "AI taslağına dön",
+    "writeHere": "Bu bölüme yazın…",
+    "checkLine": "{ok} / {total} cümle görüntüdeki bulgularla uyumlu",
+    "checkSoft": "{n} cümleye bakın",
+    "checkConflict": "{n} cümle bulguyla çelişiyor",
+    "checkClean": "Sorun görünmüyor",
+    "verdict": {
+      "supported": "Bulguyla uyumlu",
+      "partial": "Kısmen uyumlu, kontrol edin",
+      "unsupported": "Bulgularda karşılığı yok, kontrol edin",
+      "contradicted": "Bulguyla çelişiyor"
+    },
+    "findingChip": "{alias} bulgusunu görüntüde göster",
+    "sourceChip": "{alias} kaynağı",
+    "sourceUnknown": "Kaynak",
+    "sourceHint": "Bilgi tabanından bir kaynak; bu hastada görülen bir bulgu değil.",
+    "confidence": "AI'nın eminliği %{n}",
+    "slice": "kesit {n}",
+    "clickToOpen": "Tıklayın, bu kesit açılsın",
+    "noSlice": "Bu bulgu için işaretli kesit yok",
+    "findingMissing": "Bu bulgu artık listede yok.",
+    "noSliceToast": "{alias} için işaretli kesit yok",
+    "shortcutsShort": "Kısayollar · N: sonraki işaretli kesit",
+    "notLoadedToast": "{alias} kesiti görüntüleyicide yüklü değil",
+    "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
+    "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
+    "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın."
   }
 }

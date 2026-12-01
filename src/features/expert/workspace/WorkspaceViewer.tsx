@@ -3,6 +3,7 @@ import { useLocale } from '../../../shared/shell/LocaleContext'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
 import type { DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import type { VhsResult } from '../../../shared/lib/vhs'
+import type { SliceMark } from '../../../shared/lib/sliceMarks'
 import type { ComponentProps } from 'react'
 
 type ViewerProps = ComponentProps<typeof DicomViewer>
@@ -30,6 +31,9 @@ export function WorkspaceViewer({
   annotateLabelOptions,
   selectedEvidenceId,
   onAnnotateCommit,
+  fill = false,
+  sliceMarks,
+  flashKey = 0,
 }: {
   error: string | null
   frames: DicomFramePreview[]
@@ -52,17 +56,22 @@ export function WorkspaceViewer({
   annotateLabelOptions: ViewerProps['annotateLabelOptions']
   selectedEvidenceId: string | null
   onAnnotateCommit: ViewerProps['onAnnotateCommit']
+  /** Reading room: fill the column height; tips move into a hover hint. */
+  fill?: boolean
+  sliceMarks?: SliceMark[]
+  /** Changes when a report chip asks for a slice: the viewer frame glows once. */
+  flashKey?: number
 }) {
   const { t } = useLocale()
   return (
-    <div className="min-h-[420px] space-y-3 xl:min-h-[560px]">
+    <div className={fill ? 'flex h-full flex-col gap-2' : 'min-h-[420px] space-y-3 xl:min-h-[560px]'}>
       {error && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="alert">
           {error}
         </p>
       )}
       {!loadingFrames && frames.length === 0 ? (
-        <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-slate-900 to-[#102a43] px-6 text-center xl:min-h-[560px]">
+        <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-slate-900 to-[#102a43] px-6 text-center ${fill ? 'h-full' : 'min-h-[420px] xl:min-h-[560px]'}`}>
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-slate-300 ring-1 ring-white/15">
             <ImageOff className="h-7 w-7" aria-hidden />
           </span>
@@ -71,19 +80,31 @@ export function WorkspaceViewer({
         </div>
       ) : (
         <>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-            <input
-              type="checkbox"
-              className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-              checked={overlaysVisible}
-              onChange={onToggleOverlays}
-            />
-            {t('review.overlayToggle')}
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                checked={overlaysVisible}
+                onChange={onToggleOverlays}
+              />
+              {t('review.overlayToggle')}
+            </label>
+            {fill ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400" title={t('review.workspace.shortcutsHelp')}>
+                <Keyboard className="h-3.5 w-3.5" aria-hidden />
+                {t('readingRoom.shortcutsShort')}
+              </span>
+            ) : null}
+          </div>
+          <div className={`relative ${fill ? 'min-h-0 flex-1' : ''}`}>
+          {flashKey ? <span key={flashKey} className="vm-viewer-flash pointer-events-none absolute inset-0 z-20 rounded-xl" aria-hidden /> : null}
           <DicomViewer
             frames={frames}
             loading={loadingFrames}
-            className="min-h-[420px] xl:min-h-[560px]"
+            className={fill ? '' : 'min-h-[420px] xl:min-h-[560px]'}
+            fill={fill}
+            sliceMarks={sliceMarks}
             focusSopUid={focusSopUid}
             focusRequestId={focusRequestId}
             overlays={overlays}
@@ -100,6 +121,8 @@ export function WorkspaceViewer({
             selectedEvidenceId={selectedEvidenceId}
             onAnnotateCommit={onAnnotateCommit}
           />
+          </div>
+          {fill ? null : (
           <details className="group text-[11px] text-slate-500">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 font-semibold text-slate-600 marker:hidden hover:bg-slate-100">
               <Keyboard className="h-3.5 w-3.5" aria-hidden />
@@ -108,6 +131,7 @@ export function WorkspaceViewer({
             </summary>
             <p className="mt-1 px-1.5 leading-relaxed">{t('review.workspace.shortcutsHelp')}</p>
           </details>
+          )}
           {footer}
         </>
       )}
