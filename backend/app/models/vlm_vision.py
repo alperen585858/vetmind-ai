@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -88,6 +89,25 @@ def _quota_is_zero(text: str | None) -> bool:
     return bool(_ZERO_QUOTA.search(text or ""))
 
 
+_RETRY_DELAY = re.compile(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"')
+# A wait longer than this is a spent daily quota, not a busy minute: retrying cannot help.
+_QUOTA_WAIT_LIMIT_S = 300.0
+
+
+class VlmQuotaExhaustedError(ImagingAdapterError):
+    """The provider refuses this model until its quota resets (daily limit, or none on the plan)."""
+
+
+def _quota_exhausted(response: httpx.Response) -> bool:
+    if response.status_code != 429:
+        return False
+    text = response.text or ""
+    if _quota_is_zero(text) or "PerDay" in text:
+        return True
+    m = _RETRY_DELAY.search(text)
+    return bool(m) and float(m.group(1)) > _QUOTA_WAIT_LIMIT_S
+
+
 def _retry_after_s(response: httpx.Response) -> float | None:
     raw = (response.headers.get("retry-after") or "").strip()
     try:
@@ -99,6 +119,23 @@ def _retry_after_s(response: httpx.Response) -> float | None:
 
 class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperMixin):
     """Vision adapter that POSTs study images to an OpenAI-compatible multimodal chat API."""
+
+    @property
+    def progress_callback(self) -> Callable[[dict[str, Any]], None] | None:
+        """Orchestrator hook streaming batch progress onto the current thread's job."""
+        return getattr(self._tls, "progress_callback", None)
+
+    @progress_callback.setter
+    def progress_callback(self, value: Callable[[dict[str, Any]], None] | None) -> None:
+        self._tls.progress_callback = value
+
+    @property
+    def _last_inventory(self) -> dict[str, str]:
+        return getattr(self._tls, "last_inventory", {})
+
+    @_last_inventory.setter
+    def _last_inventory(self, value: dict[str, str]) -> None:
+        self._tls.last_inventory = value
 
     def __init__(
         self,
@@ -116,6 +153,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         language: str = "tr",
         cache_root: Path | str | None = None,
         retry_cooldown_s: float = 60.0,
+        fallback_chat_model_ids: tuple[str, ...] | list[str] = (),
     ) -> None:
         self.model_id = model_id
         self.version = version
@@ -130,10 +168,13 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         self._max_total_frames = max(self._max_images, min(total, 1000))
         self._include_localizers = bool(include_localizers)
         self._retry_cooldown_s = max(0.0, float(retry_cooldown_s))
+        self._fallback_chat_model_ids = tuple(
+            m for m in dict.fromkeys(x.strip() for x in fallback_chat_model_ids) if m and m != chat_model_id
+        )
         self._language = (language or "tr").strip().lower() or "tr"
-        self._last_inventory: dict[str, str] = {}
-        # Optional: orchestrator sets this to stream batch progress onto AnalysisJob.
-        self.progress_callback: Callable[[dict[str, Any]], None] | None = None
+        # One adapter serves every analysis thread: per-run state lives in thread-local storage so
+        # two cases analysed at once never see each other's inventory or progress callback.
+        self._tls = threading.local()
         cache_path = Path(cache_root) if cache_root else (Path(quarantine.root) / "_vlm_batch_cache")
         self._batch_cache = VlmBatchResultCache(cache_path)
 
@@ -242,7 +283,46 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         # their own retries get one more round after a cooldown instead of being dropped.
         pending = list(enumerate(plan.batches))
         deferred: list[tuple[int, Any]] = []
+        # Model chain: when the primary's quota is spent, the rest of the study goes to the next model
+        # (said in the warnings) instead of hours of retries against a closed quota.
+        models = [self._chat_model_id, *self._fallback_chat_model_ids]
+        model_i = 0
+        models_used: list[str] = []
+        quota_out = False
+
+        def call(sent: list[SentFrame], *, insist: bool, batch_i: int) -> dict[str, Any]:
+            nonlocal model_i
+            while True:
+                model = models[model_i]
+                try:
+                    parsed = self._call_vlm(
+                        case, sent, insist=insist, batch_index=batch_i,
+                        batch_total=len(plan.batches), model=model,
+                    )
+                except VlmQuotaExhaustedError:
+                    if model_i + 1 >= len(models):
+                        raise
+                    model_i += 1
+                    all_warnings.append(
+                        f"Görüntü analizi: '{model}' modelinin kotası doldu; kalan kesitler "
+                        f"'{models[model_i]}' ile incelendi (görüntü yorumu daha sınırlı olabilir)."
+                    )
+                    continue
+                if model not in models_used:
+                    models_used.append(model)
+                return parsed
+
+        def key_for(frame_keys: list[str]) -> str:
+            return batch_cache_key(
+                case_id=case.case_id,
+                chat_model_id=models[model_i],
+                frame_keys=frame_keys,
+                prompt_fingerprint=prompt_fp,
+            )
+
         for round_i in range(2):
+            if quota_out:
+                break
             if round_i == 1:
                 if not deferred:
                     break
@@ -251,7 +331,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 )
                 time.sleep(self._retry_cooldown_s)
                 pending, deferred = deferred, []
-            for batch_i, batch_frames in pending:
+            for pos, (batch_i, batch_frames) in enumerate(pending):
+                if quota_out:
+                    break
                 sent = self._decode_inventory_batch(batch_frames)
                 if round_i == 0:
                     decode_attempted += len(batch_frames)
@@ -268,42 +350,43 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 frame_keys = [
                     f"{s.sop_instance_uid or s.quarantine_rel}#f{s.frame_index}" for s in sent
                 ]
-                cache_key = batch_cache_key(
-                    case_id=case.case_id,
-                    chat_model_id=self._chat_model_id,
-                    frame_keys=frame_keys,
-                    prompt_fingerprint=prompt_fp,
-                )
+                cache_key = key_for(frame_keys)
                 cached = self._batch_cache.get(cache_key)
                 try:
                     if cached is not None:
                         parsed = cached
                         cache_hits += 1
                     else:
-                        parsed = self._call_vlm(
-                            case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
-                        )
+                        parsed = call(sent, insist=False, batch_i=batch_i)
+                        cache_key = key_for(frame_keys)  # the model that answered
                         self._batch_cache.put(cache_key, parsed)
                     mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
                     # Retry only a reply that answered nothing: an empty findings[] with a filled
                     # systematic_review is a valid "no abnormality in these slices" answer.
                     if not mapped.findings and not parsed.get("systematic_review"):
-                        parsed = self._call_vlm(
-                            case, sent, insist=True, batch_index=batch_i, batch_total=len(plan.batches)
-                        )
+                        parsed = call(sent, insist=True, batch_i=batch_i)
+                        cache_key = key_for(frame_keys)
                         self._batch_cache.put(cache_key, parsed)
                         mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
                     last_parsed = parsed
                     last_mapped = mapped
                     batch_ok += 1
+                except VlmQuotaExhaustedError as exc:
+                    quota_out = True
+                    left = len(pending) - pos + (len(deferred) if round_i == 0 else 0)
+                    batch_fail += left
+                    all_warnings.append(
+                        f"Görüntü analizi durduruldu: {exc} İncelenmeyen {left} parti için yeni istek gönderilmedi."
+                    )
+                    _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
+                    break
                 except ImagingAdapterError as exc:
                     all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)} failed: {exc}")
                     # One retry for transient failures
                     try:
                         time.sleep(1.0)
-                        parsed = self._call_vlm(
-                            case, sent, insist=False, batch_index=batch_i, batch_total=len(plan.batches)
-                        )
+                        parsed = call(sent, insist=False, batch_i=batch_i)
+                        cache_key = key_for(frame_keys)
                         self._batch_cache.put(cache_key, parsed)
                         mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
                         last_parsed = parsed
@@ -312,6 +395,15 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         all_warnings.append(f"Batch {batch_i + 1} succeeded on retry.")
                     except ImagingAdapterError as exc2:
                         all_warnings.append(f"Batch {batch_i + 1} retry failed: {exc2}")
+                        if isinstance(exc2, VlmQuotaExhaustedError):
+                            quota_out = True
+                            left = len(pending) - pos + (len(deferred) if round_i == 0 else 0)
+                            batch_fail += left
+                            all_warnings.append(
+                                f"Görüntü analizi durduruldu: {exc2} İncelenmeyen {left} parti için yeni istek gönderilmedi."
+                            )
+                            _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
+                            break
                         if round_i == 0:
                             deferred.append((batch_i, batch_frames))  # one more try after a cooldown
                         else:
@@ -475,6 +567,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             meta["empty_findings_synthesized"] = "true"
         if cache_hits:
             meta["vlm_batch_cache_hits"] = str(cache_hits)
+        if models_used:
+            meta["vlm_models_used"] = ", ".join(models_used)
         status = ModelExecutionStatus.SUCCESS
         if batch_fail and batch_ok:
             status = ModelExecutionStatus.PARTIAL
@@ -522,7 +616,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         insist: bool,
         batch_index: int = 0,
         batch_total: int = 1,
+        model: str | None = None,
     ) -> dict[str, Any]:
+        model = model or self._chat_model_id
         content: list[dict[str, Any]] = [
             {
                 "type": "text",
@@ -548,7 +644,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             )
 
         payload: dict[str, Any] = {
-            "model": self._chat_model_id,
+            "model": model,
             "messages": [
                 {"role": "system", "content": _SYSTEM_PROMPT},
                 {"role": "user", "content": content},
@@ -581,12 +677,12 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     if attempt >= attempts - 1:
                         raise ImagingAdapterError(f"VLM Vision HTTP error: {exc}") from exc
                     continue
-                if response.status_code == 429 and _quota_is_zero(response.text):
-                    # No quota at all for this model on this plan: waiting cannot help.
-                    raise ImagingAdapterError(
-                        f"VLM Vision: '{self._chat_model_id}' modelinin bu API anahtarında kotası yok "
-                        "(ücretsiz katmanda kullanılamıyor). Faturalandırmayı açın veya "
-                        "VETMIND_VLM_MODEL_ID ile başka bir model seçin."
+                if _quota_exhausted(response):
+                    # Daily limit spent, or no quota at all on this plan: waiting cannot help.
+                    raise VlmQuotaExhaustedError(
+                        f"'{model}' modelinin bu API anahtarındaki kotası doldu (günlük sınır veya "
+                        "ücretsiz katmanda kapalı). Faturalandırmayı açın, VETMIND_VLM_FALLBACK_MODELS "
+                        "ile yedek model tanımlayın ya da kotanın yenilenmesini bekleyin."
                     )
                 if response.status_code in {429, 503} and attempt < attempts - 1:
                     # Provider busy or per-minute limit: wait (Retry-After when given) and try again.
@@ -612,7 +708,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             record_call(
                 kind="vision",
                 provider="gemini" if "generativelanguage" in self._base_url else "openai-compatible",
-                model=self._chat_model_id,
+                model=model,
                 input_tokens=inp,
                 output_tokens=out,
                 duration_ms=int((time.monotonic() - started) * 1000),
@@ -706,6 +802,7 @@ def build_optional_vlm_vision(
     max_total_frames: int | None = None,
     include_localizers: bool = False,
     language: str = "tr",
+    fallback_chat_model_ids: tuple[str, ...] | list[str] = (),
 ) -> ImagingModel | None:
     """Build VLM adapter when enabled. Reuses LLM credentials by default."""
     if not enabled:
@@ -747,6 +844,7 @@ def build_optional_vlm_vision(
         max_total_frames=max_total_frames,
         include_localizers=include_localizers,
         language=language,
+        fallback_chat_model_ids=fallback_chat_model_ids,
     )
 
 

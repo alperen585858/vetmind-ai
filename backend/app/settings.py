@@ -87,6 +87,7 @@ class Settings:
     llm_model_id: str = "generic-http-llm"
     # Comma-separated alternates tried after primary hits 503/429 (Gemini capacity).
     llm_fallback_model_ids: tuple[str, ...] = ()
+    vlm_fallback_model_ids: tuple[str, ...] = ()
     llm_model_version: str = "0.1.0"
     llm_api_key: str | None = None
     llm_timeout_s: float = 30.0
@@ -410,6 +411,7 @@ def load_settings() -> Settings:
     llm_provider_id = os.getenv("VETMIND_LLM_PROVIDER_ID", "http-llm").strip() or "http-llm"
     llm_model_id = os.getenv("VETMIND_LLM_MODEL_ID", "generic-http-llm").strip() or "generic-http-llm"
     llm_fallback_model_ids = _csv_tuple("VETMIND_LLM_FALLBACK_MODELS")
+    vlm_fallback_model_ids = _csv_tuple("VETMIND_VLM_FALLBACK_MODELS")
     llm_model_version = os.getenv("VETMIND_LLM_MODEL_VERSION", "0.1.0").strip() or "0.1.0"
     llm_api_key = os.getenv("VETMIND_LLM_API_KEY") or None
     try:
@@ -621,6 +623,7 @@ def load_settings() -> Settings:
         llm_provider_id=llm_provider_id,
         llm_model_id=llm_model_id,
         llm_fallback_model_ids=llm_fallback_model_ids,
+        vlm_fallback_model_ids=vlm_fallback_model_ids,
         llm_model_version=llm_model_version,
         llm_api_key=llm_api_key,
         llm_timeout_s=llm_timeout_s,

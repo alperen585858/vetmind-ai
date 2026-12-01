@@ -156,3 +156,53 @@ def test_batch_still_failing_after_cooldown_counts_once(tmp_path: Path, monkeypa
     monkeypatch.setattr("app.models.vlm_vision.time.sleep", lambda s: None)
     out = adapter.analyze(case)
     assert out.analysis_coverage is not None and out.analysis_coverage.batches_failed == 1
+
+
+def test_daily_quota_is_recognised() -> None:
+    import httpx
+
+    from app.models.vlm_vision import _quota_exhausted
+
+    day = httpx.Response(429, text='{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}')
+    long_wait = httpx.Response(429, text='{"retryDelay": "55821s"}')
+    minute = httpx.Response(429, text='{"retryDelay": "20s"}')
+    busy = httpx.Response(503, text="high demand")
+    assert _quota_exhausted(day) and _quota_exhausted(long_wait)
+    assert not _quota_exhausted(minute) and not _quota_exhausted(busy)
+
+
+def _quota_by_model(adapter, monkeypatch, closed: set[str]) -> list[str]:  # noqa: ANN001
+    from app.models.vlm_vision import VlmQuotaExhaustedError
+
+    seen: list[str] = []
+
+    def fake_call(case, sent, **kw):  # noqa: ANN001, ANN003
+        seen.append(kw["model"])
+        if kw["model"] in closed:
+            raise VlmQuotaExhaustedError("kota doldu.")
+        return dict(_REPLY)
+
+    monkeypatch.setattr(adapter, "_call_vlm", fake_call)
+    monkeypatch.setattr("app.models.vlm_vision.time.sleep", lambda s: None)
+    return seen
+
+
+def test_spent_quota_switches_to_fallback_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    adapter, case = _adapter_and_case(tmp_path)
+    adapter._fallback_chat_model_ids = ("gemini-lite",)
+    seen = _quota_by_model(adapter, monkeypatch, {"gemini-test"})
+    out = adapter.analyze(case)
+    assert seen == ["gemini-test", "gemini-lite", "gemini-lite"]  # primary tried once, then the rest
+    assert out.analysis_coverage.batches_failed == 0
+    assert out.processing_metadata["vlm_models_used"] == "gemini-lite"
+    assert any("kotası doldu" in w and "gemini-lite" in w for w in out.warnings)
+
+
+def test_spent_quota_without_fallback_stops_sending(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.models.interfaces import ImagingAdapterError
+
+    adapter, case = _adapter_and_case(tmp_path)
+    seen = _quota_by_model(adapter, monkeypatch, {"gemini-test"})
+    with pytest.raises(ImagingAdapterError, match="kota"):
+        adapter.analyze(case)
+    assert seen == ["gemini-test"]  # one request, no retries, no cooldown round
