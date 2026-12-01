@@ -1,0 +1,77 @@
+"""Expert report style examples: approved reports the radiologist marked for training.
+
+They show the model how an expert writes (structure, level of detail, phrasing) for the same
+region and modality. They come from OTHER patients, so they are never evidence: the prompt says
+so, they are not citable, and the same patient / study is always excluded.
+"""
+
+from __future__ import annotations
+
+from typing import Iterable
+
+from app.llm.privacy import redact_personal_data
+from app.schemas.case import CaseRecord
+from app.schemas.report import ReportStatus
+
+MAX_EXAMPLES = 1
+MAX_EXAMPLE_CHARS = 3500
+
+
+def _value(raw: object) -> str:
+    return str(getattr(raw, "value", raw) or "")
+
+
+def _study_uid(case: CaseRecord) -> str:
+    return case.dicom_study.study_instance_uid if case.dicom_study is not None else ""
+
+
+def _same_patient(a: CaseRecord, b: CaseRecord) -> bool:
+    if a.patient_id and a.patient_id == b.patient_id:
+        return True
+    if _study_uid(a) and _study_uid(a) == _study_uid(b):
+        return True
+    name = (a.patient_name or "").strip().lower()
+    return bool(name) and name == (b.patient_name or "").strip().lower() and (a.breed or "") == (b.breed or "")
+
+
+def _eligible(candidate: CaseRecord, case: CaseRecord) -> bool:
+    draft = candidate.draft_report
+    return (
+        candidate.case_id != case.case_id
+        and candidate.training_opt_in
+        and not candidate.demo_seed
+        and draft is not None
+        and draft.status == ReportStatus.APPROVED
+        and _value(candidate.anatomical_region) == _value(case.anatomical_region)
+        and _value(candidate.modality) == _value(case.modality)
+        and not _same_patient(candidate, case)
+    )
+
+
+def example_text(case: CaseRecord) -> str:
+    """Findings + impression of an approved report, with names redacted, capped in length."""
+    draft = case.draft_report
+    assert draft is not None
+    known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+    parts = []
+    for label, section in (("findings", draft.findings), ("impression", draft.impression)):
+        text = (section.text or "").strip()
+        if text:
+            parts.append(f"{label}:\n{redact_personal_data(text, known=known).text}")
+    text = "\n\n".join(parts)
+    return text if len(text) <= MAX_EXAMPLE_CHARS else text[:MAX_EXAMPLE_CHARS].rsplit("\n", 1)[0] + "\n…"
+
+
+def select_style_examples(
+    cases: Iterable[CaseRecord], case: CaseRecord, *, limit: int = MAX_EXAMPLES,
+) -> list[tuple[str, str]]:
+    """``[(case_id, text)]`` — same region and modality, same species first, newest first."""
+    pool = [c for c in cases if _eligible(c, case)]
+    pool.sort(
+        key=lambda c: (
+            _value(c.species) == _value(case.species),
+            c.training_marked_at or c.updated_at,
+        ),
+        reverse=True,
+    )
+    return [(c.case_id, example_text(c)) for c in pool[:limit]]
