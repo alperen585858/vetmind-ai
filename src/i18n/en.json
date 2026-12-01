@@ -2492,7 +2492,22 @@
       "sumFindings": "Findings",
       "sumPending": "Pending marks",
       "sumAccepted": "Accepted",
-      "sumRejected": "Rejected"
+      "sumRejected": "Rejected",
+      "headline": "AI suggested {n} findings",
+      "pendingLine": "{n} marks await your decision",
+      "allDone": "Every mark has a decision",
+      "intro": "For each finding the AI marked a spot on the image. If the mark is in the right place, choose “Correct”: that slice goes into the report PDF as a figure. Findings are suggestions only, not a diagnosis.",
+      "showOnImage": "Show on image",
+      "markCorrect": "Correct",
+      "markWrong": "Wrong",
+      "markQuestion": "Is the mark in the right place?",
+      "markN": "Mark {n}",
+      "inPdf": "Show as a figure in the PDF",
+      "details": "Details",
+      "noMark": "No image mark for this finding",
+      "vetMark": "Your mark",
+      "slice": "Slice",
+      "position": "Position"
     }
   },
   "empty": {

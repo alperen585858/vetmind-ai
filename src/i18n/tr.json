@@ -2492,7 +2492,22 @@
       "sumFindings": "Bulgu",
       "sumPending": "Bekleyen işaret",
       "sumAccepted": "Kabul",
-      "sumRejected": "Ret"
+      "sumRejected": "Ret",
+      "headline": "AI {n} bulgu önerdi",
+      "pendingLine": "{n} işaret kararınızı bekliyor",
+      "allDone": "Tüm işaretlere karar verildi",
+      "intro": "AI her bulgu için görüntüde bir yer işaretledi. İşaret doğru yerdeyse “Doğru” deyin: o kesit rapor PDF'ine görsel olarak girer. Bulgular yalnızca öneridir, kesin tanı değildir.",
+      "showOnImage": "Görüntüde göster",
+      "markCorrect": "Doğru",
+      "markWrong": "Yanlış",
+      "markQuestion": "İşaret doğru yerde mi?",
+      "markN": "İşaret {n}",
+      "inPdf": "PDF'te görsel olarak yer alsın",
+      "details": "Ayrıntılar",
+      "noMark": "Bu bulgu için görüntü işareti yok",
+      "vetMark": "Sizin işaretiniz",
+      "slice": "Kesit",
+      "position": "Konum"
     }
   },
   "empty": {
