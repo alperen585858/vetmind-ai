@@ -47,11 +47,23 @@ def test_backend_normalizes_batches_and_caches() -> None:
     assert len(calls) == 1 and backend.signature == "ollama-bge-m3"
 
 
+def test_large_call_is_split_into_batches_and_survives_a_small_cache() -> None:
+    calls: list = []
+    backend = OllamaEmbeddingBackend(transport=_fake_ollama(calls), cache_size=5)
+    texts = [f"toraks metin {i}" for i in range(70)]
+    vectors = backend.embed_many(texts)
+    assert len(vectors) == 70
+    assert [len(c["input"]) for c in calls] == [32, 32, 6]
+
+
 def test_store_batches_corpus_and_retriever_uses_backend_floors() -> None:
     calls: list = []
     store = JsonVectorStore(path=None, backend=OllamaEmbeddingBackend(transport=_fake_ollama(calls)))
     store.reindex_seed(persist=False)
-    assert len(calls) == 1 and len(calls[0]["input"]) == len(store)  # one batch for the whole corpus
+    # Whole corpus in a few calls of at most BATCH_SIZE texts each (no per-doc round trips).
+    size = OllamaEmbeddingBackend.BATCH_SIZE
+    assert len(calls) == -(-len(store) // size) and all(len(c["input"]) <= size for c in calls)
+    assert sum(len(c["input"]) for c in calls) == len(store)
     retriever = EmbeddingRagRetriever(store=store)
     assert retriever._min_cosine == OllamaEmbeddingBackend.case_min_cosine
     hits = retriever.retrieve("toraks akciğer öksürük", filters=RagFilter(region="THORAX", modality="XR"))

@@ -11,7 +11,17 @@ export async function searchRag(query: string, topK = 5): Promise<{
 }
 
 /** Region tags a knowledge-base source can be scoped to (backend app/rag/source_cards.py). */
-export const RAG_DOC_REGIONS = ['BRAIN', 'SKULL', 'CERVICAL', 'SPINE', 'SPINE_TL', 'THORAX'] as const
+export const RAG_DOC_REGIONS = [
+  'BRAIN',
+  'SKULL',
+  'CERVICAL',
+  'SPINE',
+  'SPINE_TL',
+  'THORAX',
+  'HEAD_NECK',
+  'ABDOMEN',
+  'MSK',
+] as const
 export type RagDocRegion = (typeof RAG_DOC_REGIONS)[number]
 export const RAG_DOC_SPECIES = ['canine', 'feline'] as const
 export type RagDocSpecies = (typeof RAG_DOC_SPECIES)[number]

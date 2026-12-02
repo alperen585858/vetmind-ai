@@ -3,6 +3,8 @@
 Gold labels live in ``eval/rag_relevance_set.json`` (synthetic cases, team-labelled).
 A gold entry is a source_id or a prefix pattern ending in ``*`` (``suture-*``).
 Cases with an empty gold list should retrieve nothing (abstain).
+``relevant_extra`` holds gold entries for an optional extra source set (e.g. the CT/MRI atlas,
+``atlas-ctmri-3.5-*``); it only counts when that set is loaded (``--extra-sources``).
 
 Metrics (micro-averaged over cases):
 - precision: retrieved docs that match some gold entry / all retrieved docs
@@ -44,6 +46,7 @@ class RagEvalCase:
     history: str
     findings: tuple[RagEvalFinding, ...]
     relevant: tuple[str, ...]
+    relevant_extra: tuple[str, ...] = ()
 
     @property
     def history_text(self) -> str:
@@ -65,6 +68,9 @@ class RetrievalConfig:
     # "hash" or "ollama:<model>" (e.g. "ollama:bge-m3").
     embedding: str = "hash"
     top_k: int = 4
+    # Reference-book passages added after the main ranking (None = backend default).
+    supplementary_min_cosine: float | None = None
+    supplementary_top_k: int | None = None
 
 
 @dataclass
@@ -138,6 +144,7 @@ def load_rag_eval_set(path: Path) -> list[RagEvalCase]:
                     for f in c.get("findings", [])
                 ),
                 relevant=tuple(c.get("relevant", [])),
+                relevant_extra=tuple(c.get("relevant_extra", [])),
             )
         )
     return cases
@@ -182,7 +189,9 @@ def _backend_for(config: RetrievalConfig):  # noqa: ANN202
     return HashEmbeddingBackend(dim=config.dim, stem_prefix=config.stem_prefix, stopwords=config.stopwords)
 
 
-def build_retriever(config: RetrievalConfig, store_kind: str = "memory") -> EmbeddingRagRetriever:
+def build_retriever(
+    config: RetrievalConfig, store_kind: str = "memory", extra_rows: list[dict] | None = None
+) -> EmbeddingRagRetriever:
     """``store_kind`` "memory" (JSON store, no file), "chroma" (in-memory Chroma collection) or
     "pgvector" (a throwaway PostgreSQL database named by VETMIND_RAG_EVAL_DATABASE_URL)."""
     if store_kind == "chroma":
@@ -204,16 +213,27 @@ def build_retriever(config: RetrievalConfig, store_kind: str = "memory") -> Embe
     else:
         store = JsonVectorStore(path=None, backend=_backend_for(config))
     store.reindex_seed(persist=store_kind in {"chroma", "pgvector"})
+    if extra_rows:
+        from app.rag.source_cards import SourceCardTagger
+
+        store.add_documents_bulk(extra_rows, tagger=SourceCardTagger())
     return EmbeddingRagRetriever(
         store=store,
         min_cosine=config.min_cosine,
         relative_floor=config.relative_floor,
         broad_min_cosine=config.broad_min_cosine,
+        supplementary_min_cosine=config.supplementary_min_cosine,
+        supplementary_top_k=config.supplementary_top_k,
     )
 
 
-def run_config(cases: list[RagEvalCase], config: RetrievalConfig, store_kind: str = "memory") -> ConfigResult:
-    retriever = build_retriever(config, store_kind)
+def run_config(
+    cases: list[RagEvalCase],
+    config: RetrievalConfig,
+    store_kind: str = "memory",
+    extra_rows: list[dict] | None = None,
+) -> ConfigResult:
+    retriever = build_retriever(config, store_kind, extra_rows)
     result = ConfigResult(config=config)
     for case in cases:
         filters = (
@@ -229,15 +249,16 @@ def run_config(cases: list[RagEvalCase], config: RetrievalConfig, store_kind: st
             filters = RagFilter()
         hits = retriever.retrieve(case_query(case, clean=config.clean_query), top_k=config.top_k, filters=filters)
         ids = [(h.source_id, h.score) for h in hits]
-        relevant_hits = sum(1 for sid, _ in ids if any(gold_matches(g, sid) for g in case.relevant))
-        gold_matched = sum(1 for g in case.relevant if any(gold_matches(g, sid) for sid, _ in ids))
+        gold = case.relevant + (case.relevant_extra if extra_rows else ())
+        relevant_hits = sum(1 for sid, _ in ids if any(gold_matches(g, sid) for g in gold))
+        gold_matched = sum(1 for g in gold if any(gold_matches(g, sid) for sid, _ in ids))
         result.outcomes.append(
             CaseOutcome(
                 case_id=case.id,
                 retrieved=ids,
                 relevant_hits=relevant_hits,
                 gold_matched=gold_matched,
-                gold_total=len(case.relevant),
+                gold_total=len(gold),
             )
         )
     return result

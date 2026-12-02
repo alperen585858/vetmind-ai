@@ -36,7 +36,11 @@ _log = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from app.settings import Settings
 
-DOC_REGIONS: tuple[str, ...] = ("BRAIN", "SKULL", "CERVICAL", "SPINE", "SPINE_TL", "THORAX")
+# HEAD_NECK / ABDOMEN / MSK have no case region yet: only "other / unknown" cases (no region
+# filter) draw them. Rules never set them (no stems); they come from manual / imported cards.
+DOC_REGIONS: tuple[str, ...] = (
+    "BRAIN", "SKULL", "CERVICAL", "SPINE", "SPINE_TL", "THORAX", "HEAD_NECK", "ABDOMEN", "MSK",
+)
 DOC_SPECIES: tuple[str, ...] = ("canine", "feline")
 TAG_SOURCES = ("seed", "manual", "rules", "llm", "none")
 
@@ -122,7 +126,7 @@ def rule_card(title: str, section: str, passage: str, keywords: Iterable[str] = 
     head = _normalize(" ".join([title, section, *keywords]))
     body = _normalize(passage)
     head_hits, body_hits = _region_hits(head), _region_hits(body)
-    found = {r for r in DOC_REGIONS if head_hits[r] >= 1 or body_hits[r] >= 2}
+    found = {r for r in _REGION_STEMS if head_hits[r] >= 1 or body_hits[r] >= 2}
 
     # Spinal level wins over the generic spine tag: SPINE is drawn by cervical AND
     # thoracolumbar cases, so a TL-only source tagged SPINE would leak into neck cases.
@@ -193,6 +197,9 @@ regions (zero or more):
 - SPINE_TL: thoracolumbar / lumbar spine (T3-L7, lumbosacral).
 - SPINE: spine or spinal cord in general, no specific level.
 - THORAX: chest, lungs, heart, pleura, mediastinum, trachea, oesophagus.
+- HEAD_NECK: nose, sinuses, ear, eye/orbit, mouth, salivary glands, larynx, thyroid (not brain, not skull bone).
+- ABDOMEN: abdominal organs (liver, gut, pancreas, kidney, bladder, spleen, adrenal, reproductive).
+- MSK: limbs, joints, long bones, muscles (not the spine).
 Use [] when the source is general (e.g. reporting style) or you are unsure.
 species: ["canine"] or ["feline"] only when the text is specific to that species; [] when it applies to both or is unclear.
 summary: one or two Turkish sentences (max 240 characters) saying what the source covers.

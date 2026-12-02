@@ -110,7 +110,7 @@ def test_llm_fills_region_only_when_rules_found_none():
 
 
 def test_llm_output_is_validated_and_errors_fall_back():
-    bad = FakeLLM({"regions": ["ABDOMEN", "brain"], "species": ["horse"], "summary": "", "evidence": ""})
+    bad = FakeLLM({"regions": ["PELVIS", "brain"], "species": ["horse"], "summary": "", "evidence": ""})
     card = SourceCardTagger(bad).card(title="Not", section="Genel", passage="Kısa bir klinik not.")
     assert card.regions == ("BRAIN",) and card.species == ()
 
@@ -210,7 +210,7 @@ def test_api_manual_tags_on_upload_and_validation(tmp_path: Path):
     res = client.post("/api/v1/rag/documents", json={
         "title": "Genel", "section": "S", "passage": THORAX_TEXT, "regions": [], "species": []})
     assert res.status_code == 201 and res.json()["regions"] == [] and res.json()["tag_source"] == "manual"
-    bad = client.post("/api/v1/rag/documents", json={"title": "x", "passage": "y", "regions": ["ABDOMEN"]})
+    bad = client.post("/api/v1/rag/documents", json={"title": "x", "passage": "y", "regions": ["PELVIS"]})
     assert bad.status_code == 422
     missing = client.put("/api/v1/rag/documents/kb-1/card", json={"regions": [], "species": []})
     assert missing.status_code == 404  # seed sources are not editable here
@@ -225,3 +225,33 @@ def test_api_bulk_upload_tags_each_source(tmp_path: Path):
     assert res.status_code == 201, res.text
     docs = {d["title"]: d for d in client.get("/api/v1/rag/documents").json()}
     assert docs["Toraks"]["regions"] == ["THORAX"] and docs["Disk"]["regions"] == ["SPINE_TL"]
+
+
+def test_api_lists_imported_atlas_sources_and_admin_can_rescope_them(tmp_path: Path):
+    client = _client(tmp_path)
+    res = client.post(
+        "/api/v1/rag/documents/bulk",
+        json={"documents": [{
+            "source_id": "atlas-ctmri-5.4-t01",
+            "title": "CT/MRI Atlas 5.4 · Gastric foreign body",
+            "section": "5.4 Gastrointestinal tract",
+            "passage": "Gastric foreign bodies distend the stomach. " * 5,
+            "regions": ["ABDOMEN"],
+        }]},
+    )
+    assert res.status_code == 201
+    rows = {d["source_id"]: d for d in client.get("/api/v1/rag/documents").json()}
+    assert rows["atlas-ctmri-5.4-t01"]["regions"] == ["ABDOMEN"]
+    assert not any(sid.startswith("kb-") for sid in rows)  # seed corpus stays out of the list
+    res = client.put("/api/v1/rag/documents/atlas-ctmri-5.4-t01/card", json={"regions": ["MSK"], "species": []})
+    assert res.status_code == 200 and res.json()["regions"] == ["MSK"]
+    assert client.put("/api/v1/rag/documents/kb-1/card", json={"regions": [], "species": []}).status_code == 404
+
+
+def test_doc_region_literal_matches_vocabulary():
+    from typing import get_args
+
+    from app.api.rag import DocRegion
+    from app.rag.source_cards import DOC_REGIONS
+
+    assert get_args(DocRegion) == DOC_REGIONS

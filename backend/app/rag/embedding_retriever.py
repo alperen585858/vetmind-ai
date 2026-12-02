@@ -1,7 +1,16 @@
-"""Cosine-similarity RAG over seeded / persisted vector store."""
+"""Cosine-similarity RAG over seeded / persisted vector store.
+
+Reference-book sources (ids starting with ``SUPPLEMENTARY_PREFIXES``, e.g. the English CT/MRI
+atlas) are kept apart in case searches: the curated / clinic sources are ranked exactly as
+before, and at most ``supplementary_top_k`` book passages are added after them, found with an
+English query (the English equivalents of the case's Turkish terms, app/rag/query_terms.py)
+and their own score floor. A large English book therefore never
+pushes a precise Turkish source out of the draft's context.
+"""
 
 from __future__ import annotations
 
+from app.rag.query_terms import english_terms
 from app.rag.relevance import RagFilter
 from app.rag.vector_store import JsonVectorStore, VectorStore
 from app.schemas.rag import RagPassage
@@ -18,6 +27,12 @@ class EmbeddingRagRetriever:
     CASE_RELATIVE_FLOOR = 0.7
     # Chunked uploads (#100): cap how many chunks of one source a single search returns.
     MAX_CHUNKS_PER_SOURCE = 2
+    # Reference-book sources (see module docstring).
+    SUPPLEMENTARY_PREFIXES: tuple[str, ...] = ("atlas-ctmri-",)
+    SUPPLEMENTARY_TOP_K = 2
+    # Hash vectors can't match Turkish queries to English text: book passages need a
+    # dense multilingual backend, which sets its own floor (case_supplementary_min_cosine).
+    SUPPLEMENTARY_MIN_COSINE = 1.0
 
     def __init__(
         self,
@@ -26,6 +41,8 @@ class EmbeddingRagRetriever:
         min_cosine: float | None = None,
         relative_floor: float | None = None,
         broad_min_cosine: float | None = None,
+        supplementary_min_cosine: float | None = None,
+        supplementary_top_k: int | None = None,
     ) -> None:
         if store is None:
             store = JsonVectorStore(path=None)
@@ -44,6 +61,12 @@ class EmbeddingRagRetriever:
         self._broad_min_cosine = max(min_cosine, broad_min_cosine)
         # Filtered calls also drop hits far below the best one (cos < ratio * best).
         self._relative_floor = relative_floor
+        if supplementary_min_cosine is None:
+            supplementary_min_cosine = float(
+                getattr(backend, "case_supplementary_min_cosine", self.SUPPLEMENTARY_MIN_COSINE)
+            )
+        self._supp_min_cosine = supplementary_min_cosine
+        self._supp_top_k = self.SUPPLEMENTARY_TOP_K if supplementary_top_k is None else supplementary_top_k
 
     @property
     def store(self) -> VectorStore:
@@ -68,6 +91,39 @@ class EmbeddingRagRetriever:
         qv = self._store.backend.embed(q)
         # Enough candidates for the floors and the per-source cap; the store applies the filter.
         candidates = self._store.search(qv, filters=filters, limit=max(100, top_k * 20))
+        if filters is None:
+            # Free search (knowledge-base page): one ranking over every source.
+            return self._select(candidates, floor=floor, relative=False, top_k=top_k)
+        main = [(c, d) for c, d in candidates if not self._is_supplementary(d)]
+        hits = self._select(main, floor=floor, relative=True, top_k=top_k)
+        if self._supp_top_k > 0 and self._supp_min_cosine < 1.0:
+            hits += self._supplementary(q, filters, max(floor, self._supp_min_cosine))
+        return hits
+
+    def _is_supplementary(self, doc: object) -> bool:
+        return str(getattr(doc, "source_key", "")).startswith(self.SUPPLEMENTARY_PREFIXES)
+
+    def _supplementary(self, query: str, filters: RagFilter, floor: float) -> list[RagPassage]:
+        """Book passages for a case: English query, own floor, one passage per source.
+        A Turkish query matches English text weakly (all scores bunch together); the English
+        terms alone separate the right chapter far better (scripts/rag_eval.py, config 8)."""
+        terms = english_terms(query)
+        qv = self._store.backend.embed(" ".join(terms) if len(terms) >= 2 else f"{query} {' '.join(terms)}")
+        pool = [
+            (c, d) for c, d in self._store.search(qv, filters=filters, limit=200) if self._is_supplementary(d)
+        ]
+        return self._select(pool, floor=floor, relative=True, top_k=self._supp_top_k, per_source=1)
+
+    def _select(
+        self,
+        candidates: list[tuple[float, object]],
+        *,
+        floor: float,
+        relative: bool,
+        top_k: int,
+        per_source: int | None = None,
+    ) -> list[RagPassage]:
+        limit = self.MAX_CHUNKS_PER_SOURCE if per_source is None else per_source
         scored: list[tuple[float, object]] = []
         for score, doc in candidates:
             if score <= floor:
@@ -75,19 +131,19 @@ class EmbeddingRagRetriever:
             display = min(0.97, max(0.0, (score + 1) / 2))
             scored.append((display, doc))
         scored.sort(key=lambda x: x[0], reverse=True)
-        if filters is not None and scored and self._relative_floor > 0:
+        if relative and scored and self._relative_floor > 0:
             best_cos = scored[0][0] * 2 - 1
             scored = [(d, doc) for d, doc in scored if d * 2 - 1 >= self._relative_floor * best_cos]
         hits: list[RagPassage] = []
-        per_source: dict[str, int] = {}
+        counts: dict[str, int] = {}
         for score, doc in scored:
             if len(hits) >= max(1, top_k):
                 break
             # One long source must not fill every slot (#100): at most N chunks per source.
             key = doc.source_key  # type: ignore[attr-defined]
-            if per_source.get(key, 0) >= self.MAX_CHUNKS_PER_SOURCE:
+            if counts.get(key, 0) >= limit:
                 continue
-            per_source[key] = per_source.get(key, 0) + 1
+            counts[key] = counts.get(key, 0) + 1
             section = doc.section  # type: ignore[attr-defined]
             if doc.chunk_count > 1:  # type: ignore[attr-defined]
                 section = f"{section} · parça {doc.chunk_index + 1}/{doc.chunk_count}"  # type: ignore[attr-defined]

@@ -8,11 +8,15 @@ from app.api.deps import get_container
 from app.auth.deps import require_auth, require_capability
 from app.auth.rbac import CAP_RAG_ADMIN, CAP_RAG_SEARCH
 from app.container import AppContainer
+from app.rag.atlas_import import SOURCE_PREFIX as ATLAS_SOURCE_PREFIX
 from app.rag.source_cards import DOC_REGIONS, SourceCardTagger
 from app.rag.vector_store import IndexedDoc, VectorStore
 from app.schemas.rag import RagSearchResponse
 
-DocRegion = Literal["BRAIN", "SKULL", "CERVICAL", "SPINE", "SPINE_TL", "THORAX"]
+# Must match app.rag.source_cards.DOC_REGIONS (test_doc_region_literal_matches_vocabulary).
+DocRegion = Literal[
+    "BRAIN", "SKULL", "CERVICAL", "SPINE", "SPINE_TL", "THORAX", "HEAD_NECK", "ABDOMEN", "MSK",
+]
 DocSpecies = Literal["canine", "feline"]
 
 router = APIRouter(
@@ -94,6 +98,11 @@ class RagRetagResponse(BaseModel):
     retagged: int
     skipped_manual: int
     uses_llm: bool
+
+
+# Sources the admin can list and re-scope: clinic uploads and the imported CT/MRI atlas
+# (scripts/import_atlas_pdf.py). The seed corpus is managed in code.
+_ADMIN_SOURCE_PREFIXES = ("custom-", ATLAS_SOURCE_PREFIX)
 
 
 def _store(container: AppContainer) -> VectorStore:
@@ -188,10 +197,15 @@ def list_custom_rag_documents(
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_RAG_ADMIN)),
 ) -> list[RagCustomDocument]:
-    """Sources added through POST /documents (seed corpus excluded), so the UI can list them."""
+    """Sources added through POST /documents or an imported book (seed corpus excluded),
+    so the UI can list them and fix their scope."""
     if container.vector_store is None:
         return []
-    return [_custom(chunks) for chunks in container.vector_store.sources(prefix="custom-")]
+    return [
+        _custom(chunks)
+        for chunks in container.vector_store.sources()
+        if chunks[0].source_key.startswith(_ADMIN_SOURCE_PREFIXES)
+    ]
 
 
 @router.post("/documents", response_model=RagDocumentResponse, status_code=201)
@@ -246,7 +260,7 @@ def update_rag_document_card(
     """Admin correction of an uploaded source's region / species tags (wins over inferred tags)."""
     store = _store(container)
     chunks = store.source_chunks(source_id)
-    if not chunks or not source_id.startswith("custom-"):
+    if not chunks or not source_id.startswith(_ADMIN_SOURCE_PREFIXES):
         raise HTTPException(status_code=404, detail="Custom knowledge-base source not found.")
     store.set_card(
         source_id,
