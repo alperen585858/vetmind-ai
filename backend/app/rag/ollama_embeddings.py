@@ -39,6 +39,9 @@ class OllamaEmbeddingBackend:
     case_min_cosine = 0.50
     case_relative_floor = 0.90
     case_broad_min_cosine = 0.60
+    # Reference-book passages (CT/MRI atlas) on the English query: 0.64 keeps ~3 in 4 on the
+    # right chapter (scripts/rag_eval.py --extra-sources, 2 Dec 2026).
+    case_supplementary_min_cosine = 0.64
 
     def __init__(
         self,
@@ -65,14 +68,22 @@ class OllamaEmbeddingBackend:
     def embed(self, text: str) -> list[float]:
         return self.embed_many([text])[0]
 
+    # Texts per /api/embed call. One call with a whole index (1,500+ chunks once the CT/MRI
+    # atlas is in) runs past the timeout; small batches keep every call to a few seconds.
+    BATCH_SIZE = 32
+
     def embed_many(self, texts: list[str]) -> list[list[float]]:
-        missing = [t for t in dict.fromkeys(texts) if t not in self._cache]
-        if missing:
-            for text, vector in zip(missing, self._request(missing)):
+        found = {t: self._cache[t] for t in dict.fromkeys(texts) if t in self._cache}
+        missing = [t for t in dict.fromkeys(texts) if t not in found]
+        for i in range(0, len(missing), self.BATCH_SIZE):
+            batch = missing[i : i + self.BATCH_SIZE]
+            for text, vector in zip(batch, self._request(batch)):
+                found[text] = vector
                 self._cache[text] = vector
                 if len(self._cache) > self._cache_size:
                     self._cache.popitem(last=False)
-        return [self._cache[t] for t in texts]
+        # From ``found``, not the cache: a large call may already have evicted its first texts.
+        return [found[t] for t in texts]
 
     def _request(self, texts: list[str]) -> list[list[float]]:
         try:

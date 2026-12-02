@@ -59,6 +59,10 @@ CONFIGS = [
                     min_cosine=0.0, relative_floor=0.0, broad_min_cosine=0.0),
     RetrievalConfig("7 bge-m3 + floors (VETMIND_RAG_EMBEDDING=ollama)", embedding="ollama:bge-m3",
                     case_filter=True, clean_query=True, min_cosine=0.50, relative_floor=0.90, broad_min_cosine=0.60),
+    # Same as 7 but without book passages: shows what --extra-sources (atlas) adds on top.
+    RetrievalConfig("7b bge-m3 + floors, no book passages", embedding="ollama:bge-m3",
+                    case_filter=True, clean_query=True, min_cosine=0.50, relative_floor=0.90, broad_min_cosine=0.60,
+                    supplementary_top_k=0),
 ]
 
 
@@ -71,17 +75,23 @@ def main() -> int:
     parser.add_argument("--no-ollama", action="store_true", help="skip the bge-m3 rows")
     parser.add_argument("--store", choices=["memory", "chroma", "pgvector"], default="memory",
                         help="vector store to search (results must match; only storage differs)")
+    parser.add_argument("--extra-sources", type=Path,
+                        help="JSON list of extra sources to index too (e.g. import_atlas_pdf.py --out); "
+                        "cases' relevant_extra gold then counts")
     args = parser.parse_args()
 
     cases = load_rag_eval_set(args.set)
     configs = [c for c in CONFIGS if not (args.no_ollama and c.embedding.startswith("ollama"))]
-    results = [run_config(cases, c, args.store) for c in configs]
+    extra = json.loads(args.extra_sources.read_text(encoding="utf-8")) if args.extra_sources else None
+    results = [run_config(cases, c, args.store, extra) for c in configs]
     md = render_markdown(results, cases)
+    if extra:
+        md = f"Extra sources: {args.extra_sources.name} ({len(extra)} sources, relevant_extra gold on)\n\n" + md
     print(md if args.details else md.split("\n## ")[0])
 
     if not args.no_write:
         args.out.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S") + ("-extra" if extra else "")
         (args.out / f"rag-{stamp}.md").write_text(md, encoding="utf-8")
         payload = [
             {

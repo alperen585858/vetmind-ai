@@ -312,6 +312,19 @@ class VectorStore:
         self.save()
         return chunks[0]
 
+    @_locked
+    def remove_sources(self, prefix: str) -> int:
+        """Drop every source whose id starts with ``prefix`` (e.g. a re-imported book).
+        Returns the number of sources removed. The seed corpus can't be removed this way."""
+        if not prefix:
+            raise ValueError("A prefix is required")
+        removed = {d.source_key for d in self._docs if d.source_key.startswith(prefix)}
+        if not removed:
+            return 0
+        self._docs = [d for d in self._docs if d.source_key not in removed]
+        self.save()
+        return len(removed)
+
     def get(self, source_id: str) -> IndexedDoc | None:
         return next((d for d in self._docs if d.source_id == source_id), None)
 

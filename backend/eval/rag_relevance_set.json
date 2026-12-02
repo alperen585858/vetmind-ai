@@ -1,7 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "name": "VetMind RAG relevance set",
-  "note": "Sentetik vakalar; ilgili kaynaklar ekip tarafından işaretlendi (yazarların yargısını yansıtır). Kafatası/ırk kaynakları (suture-*, breed-*) yalnızca kafa travması veya kafatası morfolojisi sorularında ilgili sayılır; kb-10 (raporlama güvenlik notu) klinik kaynak değildir. 'relevant' boşsa doğru davranış hiç kaynak getirmemektir. Klinik validasyon değildir.",
+  "note": "Sentetik vakalar; ilgili kaynaklar ekip tarafından işaretlendi (yazarların yargısını yansıtır). Kafatası/ırk kaynakları (suture-*, breed-*) yalnızca kafa travması veya kafatası morfolojisi sorularında ilgili sayılır; kb-10 (raporlama güvenlik notu) klinik kaynak değildir. 'relevant' boşsa doğru davranış hiç kaynak getirmemektir. Klinik validasyon değildir. 'relevant_extra': CT/MRI atlası (Wisner & Zwingenberger 2015) için bölüm düzeyinde altın etiketler (atlas-ctmri-<bölüm>-*); yalnızca --extra-sources ile atlas yüklendiğinde sayılır. Atlasla birlikte iki 'boş' vaka (karın, kırık) artık ilgili kaynağı olan vakadır.",
   "cases": [
     {
       "id": "brain-mri-seizure-cat",
@@ -21,6 +21,9 @@
       "relevant": [
         "kb-6",
         "kb-5"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-2.8-*"
       ]
     },
     {
@@ -40,6 +43,9 @@
       ],
       "relevant": [
         "kb-5"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-2.8-*"
       ]
     },
     {
@@ -53,6 +59,9 @@
       "findings": [],
       "relevant": [
         "kb-6"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-2.5-*"
       ]
     },
     {
@@ -73,6 +82,10 @@
       "relevant": [
         "kb-9",
         "kb-5"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-2.8-*",
+        "atlas-ctmri-2.10-*"
       ]
     },
     {
@@ -94,6 +107,10 @@
         "kb-9",
         "suture-*",
         "breed-pitfall-*"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-1.4-*",
+        "atlas-ctmri-2.4-*"
       ]
     },
     {
@@ -116,6 +133,10 @@
         "suture-*",
         "breed-pitfall-001",
         "breed-pitfall-007"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-1.4-*",
+        "atlas-ctmri-2.3-*"
       ]
     },
     {
@@ -136,6 +157,10 @@
       "relevant": [
         "kb-7",
         "kb-2"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.5-*",
+        "atlas-ctmri-3.1-*"
       ]
     },
     {
@@ -157,6 +182,9 @@
         "kb-2",
         "kb-7",
         "kb-4"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.5-*"
       ]
     },
     {
@@ -171,6 +199,10 @@
       "relevant": [
         "kb-7",
         "kb-2"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.5-*",
+        "atlas-ctmri-3.3-*"
       ]
     },
     {
@@ -192,6 +224,11 @@
         "kb-8",
         "kb-11",
         "kb-13"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.5-*",
+        "atlas-ctmri-4.6-*",
+        "atlas-ctmri-4.4-*"
       ]
     },
     {
@@ -211,6 +248,9 @@
       ],
       "relevant": [
         "kb-12"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.2-*"
       ]
     },
     {
@@ -230,6 +270,9 @@
       ],
       "relevant": [
         "kb-11"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.5-*"
       ]
     },
     {
@@ -249,6 +292,10 @@
       ],
       "relevant": [
         "kb-14"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.2-*",
+        "atlas-ctmri-4.1-*"
       ]
     },
     {
@@ -269,6 +316,9 @@
       "relevant": [
         "kb-15",
         "kb-11"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.6-*"
       ]
     },
     {
@@ -288,6 +338,9 @@
       ],
       "relevant": [
         "kb-16"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-4.5-*"
       ]
     },
     {
@@ -310,6 +363,9 @@
         "kb-2",
         "kb-3",
         "kb-4"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.5-*"
       ]
     },
     {
@@ -330,6 +386,9 @@
       "relevant": [
         "kb-4",
         "kb-1"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.2-*"
       ]
     },
     {
@@ -341,7 +400,12 @@
       "complaint": "Kusma ve karın ağrısı",
       "history": "7 yaşında. İştahsızlık.",
       "findings": [],
-      "relevant": []
+      "relevant": [],
+      "relevant_extra": [
+        "atlas-ctmri-5.4-*",
+        "atlas-ctmri-5.5-*",
+        "atlas-ctmri-5.1-*"
+      ]
     },
     {
       "id": "empty-limb-fracture",
@@ -358,7 +422,10 @@
           "location": "sol ön bacak / radius"
         }
       ],
-      "relevant": []
+      "relevant": [],
+      "relevant_extra": [
+        "atlas-ctmri-6.2-*"
+      ]
     }
   ]
 }

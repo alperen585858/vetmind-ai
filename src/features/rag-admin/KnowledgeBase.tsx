@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Loader2, Pencil, Plus, Search, Sparkles } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Library, Loader2, Pencil, Plus, Search, Sparkles } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../shared/ui/Card'
@@ -35,13 +35,26 @@ const TAG_SOURCE_KEY: Record<string, string> = {
 
 type ScopeDraft = { source: KbSource; regions: RagDocRegion[]; species: RagDocSpecies[] }
 
+/** Sources imported from the CT/MRI atlas (backend scripts/import_atlas_pdf.py): shown as one book row. */
+const ATLAS_PREFIX = 'atlas-ctmri-'
+
 export default function KnowledgeBase() {
   const { t, intlLocale, locale } = useLocale()
   const { kbSources: seedSources, pushToast, openSource } = useApp()
   const [custom, setCustom] = useState<KbSource[]>([])
   const [saving, setSaving] = useState(false)
-  const localizedSeeds = useMemo(() => getKbSources(locale, seedSources), [locale, seedSources])
+  // The shared list also merges in the backend's custom sources (ids from 20 000); this page
+  // loads those itself (with scope data), so take only the built-in ones here, or every
+  // upload would be listed twice.
+  const localizedSeeds = useMemo(
+    () => getKbSources(locale, seedSources.filter((s) => s.id < 20_000)),
+    [locale, seedSources],
+  )
   const kbSources = [...custom, ...localizedSeeds]
+  const atlasSources = custom.filter((s) => s.backendId?.startsWith(ATLAS_PREFIX))
+  const listedSources = kbSources.filter((s) => !s.backendId?.startsWith(ATLAS_PREFIX))
+  const atlasChunks = atlasSources.reduce((n, s) => n + s.chunks, 0)
+  const [atlasOpen, setAtlasOpen] = useState(false)
 
   useEffect(() => {
     void listCustomRagDocuments()
@@ -135,6 +148,35 @@ export default function KnowledgeBase() {
       </div>
     )
   }
+
+  // ``book``: a topic of the atlas, shown indented under its book row.
+  const sourceRow = (s: KbSource, book = false) => (
+    <tr key={s.id} className={book ? 'bg-slate-50/40 hover:bg-slate-50' : 'hover:bg-slate-50/60'}>
+      <td className="td font-mono text-xs text-slate-500">{s.id}</td>
+      <td className={book ? 'td pl-10' : 'td'}>
+        <button
+          onClick={() => openSource(s.id)}
+          className={`text-left font-medium text-navy-900 hover:text-teal-700 ${book ? 'text-sm' : ''}`}
+        >
+          {kbSourceText(s, locale).title}
+        </button>
+        {!book && s.id >= 20_000 && s.ragApproved !== true && (
+          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 ring-1 ring-inset ring-slate-200">
+            {t('admin.notApprovedKb')}
+          </span>
+        )}
+      </td>
+      <td className="td">{kbTypeLabel(book ? 'Kitap' : s.type, locale)}</td>
+      <td className="td">{scopeCell(s)}</td>
+      <td className="td">
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.license === 'İzinli' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{kbLicenseLabel(s.license, locale)}</span>
+      </td>
+      <td className="td text-right font-mono">{s.indexing ? t('common.dash') : s.chunks.toLocaleString(intlLocale)}</td>
+      <td className="td">
+        {s.indexing ? <span className="flex items-center gap-1.5 text-teal-700"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('admin.indexing')}</span> : <span className="text-slate-500">{fmtDate(s.indexedAt)}</span>}
+      </td>
+    </tr>
+  )
 
   const run = (query = q) => {
     if (!query.trim()) return
@@ -352,30 +394,39 @@ export default function KnowledgeBase() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {kbSources.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50/60">
-                  <td className="td font-mono text-xs text-slate-500">{s.id}</td>
+              {atlasSources.length > 0 && (
+                <tr className="bg-teal-50/40">
                   <td className="td">
-                    <button onClick={() => openSource(s.id)} className="text-left font-medium text-navy-900 hover:text-teal-700">
-                      {kbSourceText(s, locale).title}
-                    </button>
-                    {s.id >= 20_000 && s.ragApproved !== true && (
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 ring-1 ring-inset ring-slate-200">
-                        {t('admin.notApprovedKb')}
+                    <Library className="h-4 w-4 text-teal-700" />
+                  </td>
+                  <td className="td">
+                    <button
+                      type="button"
+                      onClick={() => setAtlasOpen((v) => !v)}
+                      aria-expanded={atlasOpen}
+                      className="flex items-start gap-1.5 text-left font-medium text-navy-900 hover:text-teal-700"
+                    >
+                      {atlasOpen ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" />}
+                      <span>
+                        {t('admin.atlasTitle')}
+                        <span className="block text-xs font-normal text-slate-500">
+                          {t('admin.atlasTopics', { count: atlasSources.length.toLocaleString(intlLocale) })} ·{' '}
+                          {atlasOpen ? t('admin.atlasHide') : t('admin.atlasShow')}
+                        </span>
                       </span>
-                    )}
+                    </button>
                   </td>
-                  <td className="td">{kbTypeLabel(s.type, locale)}</td>
-                  <td className="td">{scopeCell(s)}</td>
+                  <td className="td">{kbTypeLabel('Kitap', locale)}</td>
+                  <td className="td text-xs text-slate-600">{t('admin.atlasScope')}</td>
                   <td className="td">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.license === 'İzinli' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{kbLicenseLabel(s.license, locale)}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">{kbLicenseLabel('Beklemede', locale)}</span>
                   </td>
-                  <td className="td text-right font-mono">{s.indexing ? t('common.dash') : s.chunks.toLocaleString(intlLocale)}</td>
-                  <td className="td">
-                    {s.indexing ? <span className="flex items-center gap-1.5 text-teal-700"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('admin.indexing')}</span> : <span className="text-slate-500">{fmtDate(s.indexedAt)}</span>}
-                  </td>
+                  <td className="td text-right font-mono">{atlasChunks.toLocaleString(intlLocale)}</td>
+                  <td className="td text-slate-500">{fmtDate(atlasSources[0].indexedAt)}</td>
                 </tr>
-              ))}
+              )}
+              {atlasOpen && atlasSources.map((s) => sourceRow(s, true))}
+              {listedSources.map((s) => sourceRow(s))}
             </tbody>
           </table>
         </div>
