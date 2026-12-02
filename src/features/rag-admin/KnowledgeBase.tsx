@@ -419,7 +419,7 @@ export default function KnowledgeBase() {
                   <td className="td">{kbTypeLabel('Kitap', locale)}</td>
                   <td className="td text-xs text-slate-600">{t('admin.atlasScope')}</td>
                   <td className="td">
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">{kbLicenseLabel('Beklemede', locale)}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">{kbLicenseLabel('İzinli', locale)}</span>
                   </td>
                   <td className="td text-right font-mono">{atlasChunks.toLocaleString(intlLocale)}</td>
                   <td className="td text-slate-500">{fmtDate(atlasSources[0].indexedAt)}</td>
