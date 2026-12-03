@@ -160,8 +160,10 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         cache_root: Path | str | None = None,
         retry_cooldown_s: float = 60.0,
         fallback_chat_model_ids: tuple[str, ...] | list[str] = (),
+        reasoning_effort: str | None = None,
     ) -> None:
         self.model_id = model_id
+        self._reasoning_effort = reasoning_effort
         self.version = version
         self._chat_model_id = chat_model_id
         self._base_url = base_url.rstrip("/")
@@ -658,6 +660,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             "temperature": 0.15,
             "response_format": {"type": "json_object"},
         }
+        if self._reasoning_effort:
+            payload["reasoning_effort"] = self._reasoning_effort
         headers = {"Content-Type": "application/json"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
@@ -811,6 +815,7 @@ def build_optional_vlm_vision(
     include_localizers: bool = False,
     language: str = "tr",
     fallback_chat_model_ids: tuple[str, ...] | list[str] = (),
+    reasoning_effort: str | None = None,
 ) -> ImagingModel | None:
     """Build VLM adapter when enabled. Reuses LLM credentials by default."""
     if not enabled:
@@ -853,6 +858,7 @@ def build_optional_vlm_vision(
         include_localizers=include_localizers,
         language=language,
         fallback_chat_model_ids=fallback_chat_model_ids,
+        reasoning_effort=reasoning_effort,
     )
 
 
