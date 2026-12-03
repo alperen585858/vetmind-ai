@@ -1,0 +1,109 @@
+"""Repeated runs: one run of a small model says little, so report mean ± sd per case."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+from app.evaluation.reference_eval import (
+    load_reference_set,
+    merged_case_list,
+    render_markdown,
+    repeat_stability,
+    results_payload,
+    run_reference_eval,
+)
+from tests.test_reference_eval import EXAMPLE, FakeJudge, _err
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _graded(matched: int, missed: int) -> dict:
+    return {"matched_findings": [f"f{i}" for i in range(matched)], "errors": [_err("missed_finding")] * missed}
+
+
+def _given_runs(*answers: tuple[dict, dict], group: str = "given · fake-judge") -> list:
+    s = load_reference_set(EXAMPLE)  # 2 cases carry a candidate
+    runs = []
+    for k, pair in enumerate(answers, start=1):
+        run = run_reference_eval(s, FakeJudge(*pair), mode="given", label=f"{group} #{k}")
+        run.group = group
+        runs.append(run)
+    return runs
+
+
+def test_stability_per_case_and_over_run_means() -> None:
+    # cervical: 1/2 then 3/4 → 0.5, 0.75; brain: 1.0 both times
+    runs = _given_runs((_graded(1, 1), _graded(0, 0)), (_graded(3, 1), _graded(0, 0)))
+    (st,) = repeat_stability(runs)
+    assert st["n_runs"] == 2 and st["group"] == "given · fake-judge"
+    cerv = st["cases"]["example-cervical-01"]
+    assert (cerv["n"], cerv["mean"], cerv["std"], cerv["min"], cerv["max"]) == (2, 0.625, 0.125, 0.5, 0.75)
+    assert st["cases"]["example-brain-normal-01"]["std"] == 0.0
+    assert st["green_mean"] == round((0.75 + 0.875) / 2, 3) and st["green_std"] == 0.062
+
+    md = render_markdown(runs, load_reference_set(EXAMPLE))
+    assert "## Tekrar tutarlılığı — `given · fake-judge` (2 çalıştırma)" in md
+    assert "| example-cervical-01 | 2 | 0.62 | 0.12 | 0.50 | 0.75 |" in md
+    assert results_payload(runs, load_reference_set(EXAMPLE))["stability"] == [st]
+
+
+def test_single_runs_and_failed_cases_are_not_counted_as_repeats() -> None:
+    (one,) = _given_runs((_graded(1, 0), _graded(0, 0)))
+    assert repeat_stability([one]) == []
+    assert "Tekrar tutarlılığı" not in render_markdown([one], load_reference_set(EXAMPLE))
+    # different groups (e.g. two writer models) are kept apart
+    a = _given_runs((_graded(1, 0), _graded(0, 0)), (_graded(1, 0), _graded(0, 0)), group="m1")
+    b = _given_runs((_graded(1, 0), _graded(0, 0)), group="m2")
+    assert [s["group"] for s in repeat_stability(a + b)] == ["m1"]
+    # a failed case in one run leaves n=1 for that case
+    s = load_reference_set(EXAMPLE)
+    ok = run_reference_eval(s, FakeJudge(_graded(1, 0), _graded(0, 0)), mode="given", label="g")
+    bad = run_reference_eval(s, FakeJudge({"bad": 1}, _graded(0, 0)), mode="given", label="g")
+    (st,) = repeat_stability([ok, bad])
+    assert st["cases"]["example-cervical-01"]["n"] == 1 and st["cases"]["example-cervical-01"]["std"] is None
+
+
+def test_merged_case_list_keeps_every_case_once() -> None:
+    full = load_reference_set(EXAMPLE)
+    first, second = full.model_copy(deep=True), full.model_copy(deep=True)
+    first.cases = full.cases[1:]  # e.g. case 0's analysis failed in run 1
+    second.cases = full.cases[:2]
+    merged = merged_case_list([first, second])
+    assert [c.id for c in merged.cases] == [c.id for c in full.cases[1:]] + [full.cases[0].id]
+    assert merged.name == first.name and first.cases == full.cases[1:]  # inputs untouched
+    second.synthetic = False
+    assert merged_case_list([first, second]).synthetic is False
+
+
+def _cli():
+    spec = importlib.util.spec_from_file_location("reference_eval_cli", ROOT / "scripts" / "reference_eval.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_cli_expands_globs_in_natural_order_without_the_run_log(tmp_path: Path) -> None:
+    for name in ["s.app.1.json", "s.app.2.json", "s.app.10.json", "s.app-runs.json", "s.json"]:
+        (tmp_path / name).write_text("{}")
+    cli = _cli()
+    got = cli.expand_set_paths([tmp_path / "s.app.*.json"])
+    assert [p.name for p in got] == ["s.app.1.json", "s.app.2.json", "s.app.10.json"]
+    plain = tmp_path / "s.json"
+    assert cli.expand_set_paths([plain]) == [plain]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--repeat", "0"],
+        ["--mode", "generate", "--set", str(EXAMPLE), str(EXAMPLE)],  # several sets need --mode given
+    ],
+)
+def test_cli_rejects_bad_repeat_and_several_sets_outside_given(
+    extra: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.argv", ["reference_eval.py", "--set", str(EXAMPLE), *extra])
+    assert _cli().main() == 2

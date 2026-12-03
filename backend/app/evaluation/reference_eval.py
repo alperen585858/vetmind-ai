@@ -327,6 +327,7 @@ class RefRunResult:
     judge_model: str
     prompt_version: str
     cases: list[RefCaseResult]
+    group: str = ""  # repeats of the same configuration share a group (see repeat_stability)
 
     def summary(self) -> dict[str, Any]:
         ok = [c for c in self.cases if c.ok]
@@ -357,6 +358,7 @@ class RefRunResult:
     def to_json(self) -> dict[str, Any]:
         return {
             "label": self.label,
+            "group": self.group or self.label,
             "mode": self.mode,
             "writer_model": self.writer_model,
             "judge_model": self.judge_model,
@@ -429,6 +431,61 @@ def run_reference_eval(
     )
 
 
+def merged_case_list(sets: list[ReferenceSet]) -> ReferenceSet:
+    """First set's metadata with every case id seen in any set (in first-seen order).
+
+    Candidate sets from repeated app runs drop the cases whose analysis failed, so each may
+    hold a different subset; the report rows must still cover all of them."""
+    out = sets[0].model_copy(deep=True)
+    seen = {c.id for c in out.cases}
+    for other in sets[1:]:
+        for c in other.cases:
+            if c.id not in seen:
+                out.cases.append(c.model_copy(deep=True))
+                seen.add(c.id)
+    out.synthetic = all(s.synthetic for s in sets)
+    return out
+
+
+def repeat_stability(runs: list[RefRunResult]) -> list[dict[str, Any]]:
+    """Spread of GREEN over repeated runs of one configuration (same ``group``, ≥2 runs).
+
+    A small writer or judge model can grade the same case 0.6 one run and 0.3 the next, so a
+    single run says little; this gives the mean ± population sd per case and of the run means."""
+    groups: dict[str, list[RefRunResult]] = {}
+    for r in runs:
+        groups.setdefault(r.group or r.label, []).append(r)
+    out = []
+    for name, members in groups.items():
+        if len(members) < 2:
+            continue
+        run_means = [s["green"] for s in (m.summary() for m in members) if s["green"] is not None]
+        per_case: dict[str, list[float]] = {}
+        for m in members:
+            for c in m.cases:
+                if c.ok and c.green is not None:
+                    per_case.setdefault(c.case_id, []).append(c.green)
+        out.append(
+            {
+                "group": name,
+                "n_runs": len(members),
+                "green_mean": round(mean(run_means), 3) if run_means else None,
+                "green_std": _std(run_means),
+                "cases": {
+                    cid: {
+                        "n": len(g),
+                        "mean": round(mean(g), 3),
+                        "std": _std(g),
+                        "min": round(min(g), 3),
+                        "max": round(max(g), 3),
+                    }
+                    for cid, g in per_case.items()
+                },
+            }
+        )
+    return out
+
+
 # ── output ─────────────────────────────────────────────────────────────────────
 
 
@@ -476,6 +533,18 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
                 f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['agreement'], '{:.0%}')} | {_f(v['kappa'])} | {_f(v['count_mae'])} |"
             )
 
+    for st in repeat_stability(runs):
+        lines += ["", f"## Tekrar tutarlılığı — `{st['group']}` ({st['n_runs']} çalıştırma)", ""]
+        lines.append(
+            f"Çalıştırma ortalamalarının GREEN'i: {_f(st['green_mean'])} ± {_f(st['green_std'])} "
+            "(tek bir çalıştırmanın skoru bu aralıkta oynayabilir)"
+        )
+        lines += ["", "| Vaka | n | Ortalama | SD | En düşük | En yüksek |", "|---|---|---|---|---|---|"]
+        for cid, v in st["cases"].items():
+            lines.append(
+                f"| {cid} | {v['n']} | {_f(v['mean'])} | {_f(v['std'])} | {_f(v['min'])} | {_f(v['max'])} |"
+            )
+
     lines += ["", "## Vaka bazında GREEN", "", "| Vaka | " + " | ".join(f"`{r.label}`" for r in runs) + " |"]
     lines.append("|---|" + "---|" * len(runs))
     for rc in ref_set.cases:
@@ -504,4 +573,5 @@ def results_payload(runs: list[RefRunResult], ref_set: ReferenceSet) -> dict[str
         "synthetic": ref_set.synthetic,
         "n_cases": len(ref_set.cases),
         "runs": [r.to_json() for r in runs],
+        "stability": repeat_stability(runs),
     }

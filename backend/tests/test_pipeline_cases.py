@@ -115,3 +115,33 @@ def test_study_dir_is_required_and_resolved(tmp_path: Path) -> None:
         study_files(_set().cases[0], None)
     with pytest.raises(PipelineCaseError, match="no DICOM"):
         study_files(_set().cases[0], tmp_path)
+
+
+def test_runner_repeat_writes_one_numbered_set_per_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("run_reference_cases_cli", root / "scripts" / "run_reference_cases.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    set_path = tmp_path / "dev.json"
+    set_path.write_text(_set().model_dump_json(), encoding="utf-8")
+    calls = {"n": 0}
+
+    def fake_run(client, case, files, **_kw):  # 2nd run fails → that set has no candidate
+        calls["n"] += 1
+        ok = calls["n"] != 2
+        draft = pipeline_cases.ReportText(findings="f", impression=f"run {calls['n']}") if ok else None
+        return pipeline_cases.PipelineRun(case_id=case.id, status="completed" if ok else "failed", draft=draft)
+
+    monkeypatch.setattr(cli, "study_files", lambda case, root: [])
+    monkeypatch.setattr(cli, "run_case", fake_run)
+    monkeypatch.setattr(sys, "argv", ["x", "--set", str(set_path), "--repeat", "3", "--label", "q"])
+    assert cli.main() == 1  # one run failed
+    assert not (tmp_path / "dev.app.json").exists()
+    names = [json.loads((tmp_path / f"dev.app.{k}.json").read_text(encoding="utf-8"))["name"] for k in (1, 2, 3)]
+    assert names == ["dev · q #1", "dev · q #2", "dev · q #3"]
+    assert json.loads((tmp_path / "dev.app.2.json").read_text(encoding="utf-8"))["cases"] == []
+    log = json.loads((tmp_path / "dev.app-runs.json").read_text(encoding="utf-8"))
+    assert [(e["repeat"], e["status"]) for e in log] == [(1, "completed"), (2, "failed"), (3, "completed")]
