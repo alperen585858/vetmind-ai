@@ -243,6 +243,10 @@ export interface CaseDicomFileList {
     content_kind: string
     ingest_id?: string | null
     ingest_file_index?: number | null
+    /** Series of the file (from the case study); absent on older backends or unmatched files. */
+    series_instance_uid?: string | null
+    series_description?: string | null
+    instance_number?: number | null
   }[]
   note: string
 }
@@ -297,12 +301,22 @@ export async function fetchCaseDicomFiles(
   const id = canonicalizeCaseId(caseId)
   const listing = await listCaseDicomFiles(id)
   if (!listing.files.length) return []
-  const out: File[] = []
   const positions = (pick ? pick(listing.files) : listing.files.map((_, i) => i)).slice(0, maxFiles)
-  for (let i = 0; i < positions.length; i++) {
-    const meta = listing.files[positions[i]!]
-    if (!meta) continue
-    const res = await fetchWithAuth(`/cases/${id}/dicom/files/${meta.index}`)
+  return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined))
+}
+
+/** Download the listed files of a case, in the given order (one series, for example). */
+export async function downloadCaseDicomFiles(
+  caseId: string,
+  files: CaseDicomFileList['files'],
+  opts?: { signal?: AbortSignal },
+): Promise<File[]> {
+  const id = canonicalizeCaseId(caseId)
+  const out: File[] = []
+  for (let i = 0; i < files.length; i++) {
+    if (opts?.signal?.aborted) break
+    const meta = files[i]!
+    const res = await fetchWithAuth(`/cases/${id}/dicom/files/${meta.index}`, { signal: opts?.signal })
     await throwIfNotOk(res, `Case DICOM download failed (#${meta.index})`)
     const blob = await res.blob()
     out.push(new File([blob], meta.filename || `instance_${i + 1}.dcm`, { type: 'application/dicom' }))
