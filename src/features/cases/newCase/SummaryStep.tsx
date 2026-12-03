@@ -75,14 +75,14 @@ export function SummaryStep({
         <Summary title="Hasta Bilgileri" onEdit={() => goToStep(0)} rows={[
           ['Hasta', `${patient.name || '—'} (${patient.species})`],
           ['Irk', patient.breed || '—'],
-          ['Cinsiyet', `${patient.sex}, ${patient.neutered ? 'kısırlaştırılmış' : 'kısırlaştırılmamış'}`],
+          ['Cinsiyet', [patient.sex, patient.neutered == null ? '' : patient.neutered ? 'kısırlaştırılmış' : 'kısırlaştırılmamış'].filter(Boolean).join(', ') || 'Belirtilmedi'],
           ['Yaş / Kilo', `${patient.age} yaş · ${patient.weight} kg`],
           ['Sahip', patient.ownerName.trim() || '—'],
         ]} />
         <Summary title="Klinik Bilgiler" onEdit={() => goToStep(1)} rows={[
           ['Şikâyet', clinical.complaint || '—'],
           ['Radyoloğa sorular', radiologistQuestions.trim() || '—'],
-          ['Başlangıç / Seyir', `${clinical.onset} · ${clinical.course}`],
+          ['Başlangıç / Seyir', [clinical.onset, clinical.course].filter(Boolean).join(' · ') || 'Belirtilmedi'],
           ['Klinik geçmiş', clinical.history || '—'],
           ['İlaçlar', clinical.medications || '—'],
         ]} />

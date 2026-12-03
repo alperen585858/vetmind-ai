@@ -51,6 +51,11 @@ class CaseDicomFileInfo(BaseModel):
     # Phase 19: multi-ingest — global index spans primary + attachment DICOM ingests.
     ingest_id: str | None = None
     ingest_file_index: int | None = None
+    # Which series the file belongs to (from the case study), so the viewer can load one
+    # series at a time. None when the file is not matched to a study instance.
+    series_instance_uid: str | None = None
+    series_description: str | None = None
+    instance_number: int | None = None
 
 
 class CaseDicomFileList(BaseModel):
@@ -75,6 +80,37 @@ def _case_dicom_ingest_ids(case) -> list[str]:
             ordered.append(att.ingest_id)
             seen.add(att.ingest_id)
     return ordered
+
+
+def _series_of_files(case) -> tuple[dict[str, tuple], dict[str, tuple]]:
+    """(by quarantine path, by filename) -> (series uid, series description, instance number).
+
+    The path is exact (set at ingest); the filename is a fallback and is dropped when two
+    instances share a name, so a file is never shown under the wrong series.
+    """
+    by_path: dict[str, tuple] = {}
+    by_name: dict[str, tuple] = {}
+    clashing: set[str] = set()
+    study = getattr(case, "dicom_study", None)
+    for series in (study.series if study is not None else []):
+        for inst in series.instances:
+            info = (series.series_instance_uid, series.series_description, inst.instance_number)
+            if inst.quarantine_relative_path:
+                by_path[inst.quarantine_relative_path] = info
+            if inst.filename:
+                if inst.filename in by_name and by_name[inst.filename] != info:
+                    clashing.add(inst.filename)
+                by_name[inst.filename] = info
+    for name in clashing:
+        by_name.pop(name, None)
+    return by_path, by_name
+
+
+def _series_fields(info: tuple | None) -> dict:
+    if info is None:
+        return {}
+    uid, desc, number = info
+    return {"series_instance_uid": uid, "series_description": desc, "instance_number": number}
 
 
 def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, object]]:
@@ -447,6 +483,7 @@ def list_case_dicom_files(
         return CaseDicomFileList(case_id=case_id, ingest_id=None, ingest_ids=[], files=[])
     container = get_container(request)
     flat = _flatten_case_dicom_files(container, case)
+    by_path, by_name = _series_of_files(case)
     if container.audit is not None:
         container.audit.record(
             event_type="dicom.list",
@@ -467,6 +504,7 @@ def list_case_dicom_files(
                 content_kind=ref.content_kind,
                 ingest_id=ingest_id,
                 ingest_file_index=local_i,
+                **_series_fields(by_path.get(ref.relative_path) or by_name.get(ref.original_filename or "")),
             )
             for i, (ingest_id, local_i, ref) in enumerate(flat)
         ],

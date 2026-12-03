@@ -21,6 +21,12 @@ export function neuteredLabel(neutered: boolean, t: TranslateFn): string {
   return neutered ? t('patient.neutered') : t('patient.intact')
 }
 
+/** "Male, neutered" from the parts that were recorded; '' when neither was (never a default). */
+export function sexNeuteredLabel(sex: string | undefined | null, neutered: boolean | undefined | null, t: TranslateFn): string {
+  const parts = [sexLabel(sex, t), neutered == null ? '' : neuteredLabel(neutered, t)]
+  return parts.filter(Boolean).join(', ')
+}
+
 export function moduleLabel(module: string | undefined | null, t: TranslateFn): string {
   if (module === 'Nöroloji') return t('modules.noroloji')
   return module ?? ''

@@ -56,6 +56,61 @@ _MRI_SEQUENCE_HINTS: tuple[tuple[str, int], ...] = (
 )
 
 
+_DIFFUSION_DESC_TOKENS: tuple[str, ...] = ("diff", "dwi", "trace", "adc")
+
+
+def _is_diffusion(series: ModelInputSeriesRef) -> bool:
+    """DWI/TRACE/ADC series: from ImageType or b-value when the files state them, else the name."""
+    for fr in series.frames:
+        if fr.diffusion_b_value is not None or "DIFFUSION" in (fr.image_type or "").upper():
+            return True
+    desc = (series.series_description or "").lower()
+    return any(token in desc for token in _DIFFUSION_DESC_TOKENS)
+
+
+def _position_key(fr: ModelInputFrameRef) -> tuple[float, float, float] | None:
+    ipp = parse_image_position(fr.image_position_patient)
+    return None if ipp is None else (round(ipp[0], 2), round(ipp[1], 2), round(ipp[2], 2))
+
+
+def _distinct_positions(frames: Sequence[ModelInputFrameRef]) -> int:
+    return len({k for k in (_position_key(f) for f in frames) if k is not None})
+
+
+def _is_stacked(series: ModelInputSeriesRef) -> bool:
+    """Several images at the same slice position (b-values, echoes, phases): not one clean volume."""
+    spatial = sum(1 for f in series.frames if _frame_has_spatial(f))
+    return spatial > _distinct_positions(series.frames)
+
+
+def _clean_volume(frames: list[ModelInputFrameRef]) -> tuple[list[ModelInputFrameRef], str]:
+    """One image per slice position. Mixed b-values keep the highest b (the diffusion-weighted
+    image); other duplicates keep the lowest InstanceNumber per position. Returns (frames, note)."""
+    b_values = sorted({f.diffusion_b_value for f in frames if f.diffusion_b_value is not None})
+    if len(b_values) > 1:
+        top = b_values[-1]
+        kept = [f for f in frames if f.diffusion_b_value == top]
+        listed = ", ".join(f"{b:g}" for b in b_values)
+        return kept, f" b-values {listed} found; kept b={top:g} ({len(kept)} of {len(frames)} frames);"
+    distinct = _distinct_positions(frames)
+    spatial = sum(1 for f in frames if _frame_has_spatial(f))
+    if spatial <= distinct:
+        return frames, ""
+    seen: set[tuple[float, float, float]] = set()
+    kept = []
+    for fr in sorted(frames, key=lambda f: (f.instance_number is None, f.instance_number or 0, f.sop_instance_uid)):
+        key = _position_key(fr)
+        if key is not None and key in seen:
+            continue
+        if key is not None:
+            seen.add(key)
+        kept.append(fr)
+    return _sort_frames(kept), (
+        f" {spatial} frames at {distinct} positions; kept one per position "
+        f"({len(kept)} frames, lowest InstanceNumber);"
+    )
+
+
 def _mri_sequence_bonus(series: ModelInputSeriesRef) -> int:
     """Soft preference for common neuro sequences from SeriesDescription (metadata only)."""
     desc = (series.series_description or "").lower()
@@ -78,8 +133,13 @@ def _series_score(
     spatial = sum(1 for f in frames if _frame_has_spatial(f))
     pixels = sum(1 for f in frames if f.has_pixel_data)
     if prefer_3d:
-        seq = _mri_sequence_bonus(series) if modality == Modality.MR else 0
-        return (spatial, n, pixels, seq, series.series_instance_uid)
+        is_mr = modality == Modality.MR
+        seq = _mri_sequence_bonus(series) if is_mr else 0
+        # A clean anatomical stack beats a bigger one that repeats positions (DWI b0+b1000)
+        # or is a diffusion map; among clean stacks, more distinct slices win as before.
+        anatomical = 0 if (is_mr and _is_diffusion(series)) else 1
+        clean = 0 if _is_stacked(series) else 1
+        return (anatomical, clean, _distinct_positions(frames), spatial, n, pixels, seq, series.series_instance_uid)
     # 2D: prefer single-frame with pixels
     single_bonus = 1 if n == 1 else 0
     return (pixels, single_bonus, -n, series.series_instance_uid)
@@ -127,12 +187,12 @@ def select_series_for_modality(
             candidates,
             key=lambda s: _series_score(s, prefer_3d=True, modality=modality),
         )
-        ordered = _sort_frames(best.frames)
+        ordered, clean_note = _clean_volume(_sort_frames(best.frames))
         hint = "mri_volume" if modality == Modality.MR else "ct_volume"
         spatial_n = sum(1 for f in ordered if _frame_has_spatial(f))
-        seq_note = ""
+        seq_note = clean_note
         if modality == Modality.MR:
-            seq_note = f" sequence_bonus={_mri_sequence_bonus(best)};"
+            seq_note += f" sequence_bonus={_mri_sequence_bonus(best)};"
         return SeriesSelection(
             mode="volume_stack",
             series_instance_uids=(best.series_instance_uid,),

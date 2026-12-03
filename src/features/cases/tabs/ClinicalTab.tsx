@@ -1,5 +1,5 @@
 import { DocumentClassificationFields } from '../DocumentClassificationFields'
-import { ageWeightLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
+import { ageWeightLabel, sexNeuteredLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import { useEffect, useState } from 'react'
 import {
   Brain,
@@ -174,7 +174,7 @@ export function Overview({ c }: { c: VetCase }) {
   const canMessage = (isVet || isExpert) && c.fromBackend && caseKey.startsWith('case-')
   const patientRows: [string, ReactNode][] = [
     [t('cases.detail.rowSpeciesBreed'), [speciesLabel(p.species, t), p.breed].filter((x) => filled(x)).join(' · ')],
-    [t('cases.detail.rowSex'), `${sexLabel(p.sex, t)}, ${p.neutered ? t('cases.detail.neutered') : t('cases.detail.intact')}`],
+    [t('cases.detail.rowSex'), sexNeuteredLabel(p.sex, p.neutered, t)],
     [t('cases.detail.rowAgeWeight'), p.age || p.weight ? ageWeightLabel(p.age, p.weight, t) : ''],
     [t('reports.doc.owner'), savedOwnerName],
     [t('cases.detail.rowClinicVet'), [displayClinic(c.clinic), c.vetName].filter(Boolean).join(' · ')],

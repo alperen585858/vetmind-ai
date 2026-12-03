@@ -421,8 +421,8 @@ export default function DicomUpload() {
       name: patientName,
       species,
       breed,
-      sex: 'Erkek',
-      neutered: true,
+      sex: '',
+      neutered: null,
       age: Number.isFinite(parsedAge) ? parsedAge : 0,
       weight: 0,
       ownerName: ownerName.trim(),
@@ -430,8 +430,8 @@ export default function DicomUpload() {
     }
     const clinical: ClinicalInfo = {
       complaint: history.split('\n')[0] || 'DICOM inceleme',
-      onset: 'Akut',
-      course: 'Progresif',
+      onset: '',
+      course: '',
       history,
       medications: '',
     }

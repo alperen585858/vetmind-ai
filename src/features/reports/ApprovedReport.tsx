@@ -646,7 +646,7 @@ export default function ApprovedReport() {
                   <div className="flex gap-2">
                     <dt className="w-28 text-slate-500">{t('reports.doc.sex')}</dt>
                     <dd className="text-navy-900">
-                      {p.sex}, {p.neutered ? t('reports.doc.neutered') : t('reports.doc.intact')}
+                      {[p.sex, p.neutered == null ? '' : p.neutered ? t('reports.doc.neutered') : t('reports.doc.intact')].filter(Boolean).join(', ') || '—'}
                     </dd>
                   </div>
                   <div className="flex gap-2">

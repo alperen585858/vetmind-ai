@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.dicom.classifier import classify_study
 from app.dicom.fixtures import (
+    brain_mri_multisequence_files,
     brain_mri_study_files,
     cervical_mri_study_files,
     inconsistent_study_files,
@@ -383,6 +384,31 @@ def test_api_upload_rejects_total_budget(client: TestClient, monkeypatch) -> Non
     )
     assert res.status_code == 413
     assert "Total upload exceeds" in res.json()["detail"]["message"]
+
+
+def test_case_dicom_listing_names_each_files_series(client: TestClient) -> None:
+    """The viewer loads one series at a time, so every listed file says which series it is."""
+    files = brain_mri_multisequence_files(t2_instances=3, flair_instances=2)
+    upload = client.post(
+        "/api/v1/dicom/upload",
+        data={"patient_name": "Series Pax", "species": "canine"},
+        files=[("files", (name, data, "application/dicom")) for name, data in files],
+    )
+    assert upload.status_code == 201, upload.text
+    confirmed = client.post(
+        f"/api/v1/dicom/ingestions/{upload.json()['ingest_id']}/confirm",
+        json=_owner_confirm(accept_suggestion=True),
+    )
+    case_id = confirmed.json()["case_id"]
+    listed = client.get(f"/api/v1/cases/{case_id}/dicom/files").json()["files"]
+    assert len(listed) == 5
+    assert all(f["series_instance_uid"] for f in listed)
+    by_series: dict[str, list] = {}
+    for f in listed:
+        by_series.setdefault(f["series_description"], []).append(f)
+    assert sorted(len(v) for v in by_series.values()) == [2, 3]
+    assert {f["instance_number"] for f in by_series["SYNTHETIC AXIAL T2 BRAIN"]} == {1, 2, 3}
+    assert len({f["series_instance_uid"] for f in by_series["SYNTHETIC AXIAL T2 BRAIN"]}) == 1
 
 
 def test_case_dicom_files_from_quarantine(client: TestClient) -> None:

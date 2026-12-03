@@ -1001,6 +1001,7 @@
       "noSeries": "No series",
       "filesFailed": "Files could not be processed.",
       "imageLoadFailed": "Could not load the image",
+      "otherFiles": "Other files",
       "dicomNotShownYet": "This case's DICOM cannot be shown yet",
       "dicomNotShownBody": "No DICOM study is linked to this case. Images are uploaded when the case is created.",
       "viewerHelp": "Window/level, zoom, pan, cine, distance/angle/ROI and full-screen tools work on the image. Only this case's own images are shown here.",

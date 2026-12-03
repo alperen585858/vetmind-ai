@@ -65,6 +65,8 @@ def build_imaging_model_input(
                     slice_thickness=inst.slice_thickness,
                     image_orientation_patient=inst.image_orientation_patient,
                     image_position_patient=inst.image_position_patient,
+                    image_type=inst.image_type,
+                    diffusion_b_value=inst.diffusion_b_value,
                     ingest_id=inst.ingest_id or case.dicom_ingest_id,
                 )
                 for inst in series.instances

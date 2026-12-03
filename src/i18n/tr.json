@@ -1001,6 +1001,7 @@
       "noSeries": "Seri yok",
       "filesFailed": "Dosyalar işlenemedi.",
       "imageLoadFailed": "Görüntü yüklenemedi",
+      "otherFiles": "Diğer dosyalar",
       "dicomNotShownYet": "Bu vakaya ait DICOM henüz görüntülenemiyor",
       "dicomNotShownBody": "Bu vakaya bağlı bir DICOM çalışması bulunamadı. Görüntüler vaka oluşturulurken yüklenir.",
       "viewerHelp": "Pencere/seviye, yakınlaştırma, pan, cine, mesafe/açı/ROI ve tam ekran araçları görüntü üzerinde kullanılabilir. Burada yalnızca bu vakaya ait görüntüler gösterilir.",

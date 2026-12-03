@@ -41,8 +41,10 @@ export interface Patient {
   name: string
   species: Species
   breed: string
-  sex: 'Erkek' | 'Dişi'
-  neutered: boolean
+  /** '' = not recorded (never shown as a default). */
+  sex: 'Erkek' | 'Dişi' | ''
+  /** null = not recorded. */
+  neutered: boolean | null
   age: number
   weight: number
   ownerName: string
@@ -51,8 +53,9 @@ export interface Patient {
 
 export interface ClinicalInfo {
   complaint: string
-  onset: 'Akut' | 'Kronik'
-  course: 'Progresif' | 'Stabil' | 'İyileşen'
+  /** '' = not recorded: the vet did not say, so nothing is shown or assumed. */
+  onset: 'Akut' | 'Kronik' | ''
+  course: 'Progresif' | 'Stabil' | 'İyileşen' | ''
   history: string
   medications: string
 }
