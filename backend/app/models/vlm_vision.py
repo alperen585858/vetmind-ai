@@ -31,6 +31,7 @@ from app.imaging.analysis_limitations import (
     sequence_limitations,
     sequence_summary_lines,
 )
+from app.imaging.burned_in_text import REASON_TR, endpoint_is_local
 from app.imaging.display_png import (
     maybe_image_bytes,
 )
@@ -167,6 +168,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         self.version = version
         self._chat_model_id = chat_model_id
         self._base_url = base_url.rstrip("/")
+        # Privacy: frames that may carry burned-in text never go to an endpoint off this machine.
+        self._gate_external = not endpoint_is_local(self._base_url)
         self._api_key = api_key
         self._quarantine = quarantine
         self._timeout_s = float(timeout_s)
@@ -189,6 +192,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
     def analyze(self, case: CaseRecord) -> StructuredFindings:
         """Stage A inventory → Stage B batched visual analysis → Stage C merge."""
         require_model_input(case)
+        self._tls.text_held = {}
         inventory = build_study_inventory(case, self._quarantine)
         self._last_inventory = study_inventory_metadata(
             candidate_count=len({f.quarantine_rel for f in inventory.frames}),
@@ -351,7 +355,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         series_decoded_counts[sk] = series_decoded_counts.get(sk, 0) + 1
                 if not sent:
                     batch_fail += 1
-                    all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)}: decode produced 0 PNGs.")
+                    if not self._text_held_counts():
+                        all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)}: decode produced 0 PNGs.")
                     _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
                     continue
 
@@ -441,6 +446,21 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     sk = fr.series_instance_uid or ""
                     series_analyzed_counts[sk] = series_analyzed_counts.get(sk, 0) + 1
                 _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
+
+        held = self._text_held_counts()
+        if held:
+            held_n = sum(held.values())
+            why = "; ".join(f"{REASON_TR.get(k, k)}: {n}" for k, n in sorted(held.items()))
+            if not all_sent:
+                raise ImagingAdapterError(
+                    f"Gizlilik: {held_n} karenin hiçbiri dış görüntü modeline gönderilmedi, çünkü "
+                    f"görüntüde yazı (hasta/klinik adı gibi) olabilir ({why}). Görüntüleri uzman "
+                    "inceleyebilir; otomatik görüntü yorumu için yerel bir model kullanın."
+                )
+            all_warnings.append(
+                f"Gizlilik: {held_n} kare görüntüde yazı olabileceği için dış görüntü modeline "
+                f"gönderilmedi ({why}). Bu kareler AI tarafından yorumlanmadı."
+            )
 
         synthesized_empty = False
         if not all_findings and last_mapped is not None and all_sent:

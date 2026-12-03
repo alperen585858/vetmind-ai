@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+from pydicom import dcmread
+
+from app.imaging.burned_in_text import assess_frame
 from app.imaging.display_png import (
     dicom_bytes_to_png,
     evenly_sample,
@@ -32,6 +37,55 @@ _log = logging.getLogger(__name__)
 
 class VlmImageCollectionMixin:
     """Image gathering / decoding for OpenAiCompatibleVlmVisionModel."""
+
+    # Set by the adapter: True when the VLM endpoint is outside this machine / deployment.
+    _gate_external: bool = False
+
+    def _text_held_counts(self) -> dict[str, int]:
+        """Per-analysis tally of frames held back by the burned-in text gate (reason → count)."""
+        counts = getattr(self._tls, "text_held", None)
+        if counts is None:
+            counts = {}
+            self._tls.text_held = counts
+        return counts
+
+    def _hold_back_text_frames(
+        self, sent: list[SentFrame], raw_by_rel: dict[str, bytes] | None = None
+    ) -> list[SentFrame]:
+        """Drop frames that may carry burned-in text before they go to an external endpoint.
+
+        No-op for local endpoints. Kept frames are renumbered 1..n so IMG-n labels stay dense.
+        """
+        if not self._gate_external or not sent:
+            return sent
+        held = self._text_held_counts()
+        headers: dict[str, Any] = {}
+        kept: list[SentFrame] = []
+        for fr in sent:
+            ds = None
+            rel = fr.quarantine_rel
+            if rel:
+                if rel not in headers:
+                    data = (raw_by_rel or {}).get(rel)
+                    if data is None:
+                        try:
+                            _name, data = self._quarantine.read_file(rel)
+                        except Exception:
+                            _log.warning("_hold_back_text_frames: header read failed", exc_info=True)
+                            data = None
+                    headers[rel] = None
+                    if data and _looks_like_dicom(rel, data):
+                        try:
+                            headers[rel] = dcmread(BytesIO(data), stop_before_pixels=True, force=True)
+                        except Exception:
+                            _log.warning("_hold_back_text_frames: header parse failed", exc_info=True)
+                ds = headers[rel]
+            verdict = assess_frame(fr.png, dicom_dataset=ds)
+            if verdict.risky:
+                held[verdict.reason or "unknown"] = held.get(verdict.reason or "unknown", 0) + 1
+                continue
+            kept.append(fr)
+        return [dataclasses.replace(fr, index=i + 1) for i, fr in enumerate(kept)]
 
     def _decode_inventory_batch(self, frames: list[InventoryFrame]) -> list[SentFrame]:
         sent: list[SentFrame] = []
@@ -93,7 +147,7 @@ class VlmImageCollectionMixin:
                     mr_sequence=inv.mr_sequence,
                 )
             )
-        return sent
+        return self._hold_back_text_frames(sent, file_cache)
 
     def _gather_candidates(self, case: CaseRecord) -> list[_ImageCandidate]:
         by_rel: dict[str, _ImageCandidate] = {}
@@ -252,7 +306,7 @@ class VlmImageCollectionMixin:
                     continue
                 partials.extend(self._expand_candidate(cand, remaining))
         partials = partials[: self._max_images]
-        return [
+        frames = [
             SentFrame(
                 index=i + 1,
                 png=p["png"],
@@ -268,3 +322,4 @@ class VlmImageCollectionMixin:
             )
             for i, p in enumerate(partials)
         ]
+        return self._hold_back_text_frames(frames)
