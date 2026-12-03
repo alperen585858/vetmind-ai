@@ -19,6 +19,8 @@ from app.llm.feedback import collect_feedback, export_chat_jsonl, export_jsonl, 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"], dependencies=[Depends(require_auth)])
 
 EVAL_RESULTS_DIR = Path(__file__).resolve().parents[2] / "eval" / "results"
+# Real-case reference runs (scripts/reference_eval.py --out eval/vrm/runs) stay out of git.
+REFERENCE_RUNS_DIR = Path(__file__).resolve().parents[2] / "eval" / "vrm" / "runs"
 PROMPT_PROVIDERS = OPENAI_KINDS | OLLAMA_KINDS | ANTHROPIC_KINDS
 
 
@@ -63,7 +65,11 @@ def latest_reference_eval(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Newest reference-report evaluation (scripts/reference_eval.py, #130), summaries only."""
-    files = _result_files("ref-*.json")
+    # Newest across both folders; names carry the timestamp (ref-YYYYMMDD-HHMMSS.json).
+    files = sorted(
+        _result_files("ref-*.json") + _result_files("ref-*.json", REFERENCE_RUNS_DIR),
+        key=lambda p: p.name,
+    )
     if not files:
         raise HTTPException(
             status_code=404, detail="No reference evaluation yet. Run scripts/reference_eval.py."
@@ -77,8 +83,9 @@ def latest_reference_eval(
     return {"file": files[-1].name, **data}
 
 
-def _result_files(pattern: str) -> list[Path]:
-    return sorted(EVAL_RESULTS_DIR.glob(pattern)) if EVAL_RESULTS_DIR.is_dir() else []
+def _result_files(pattern: str, folder: Path | None = None) -> list[Path]:
+    folder = folder or EVAL_RESULTS_DIR
+    return sorted(folder.glob(pattern)) if folder.is_dir() else []
 
 
 @router.get("/feedback")

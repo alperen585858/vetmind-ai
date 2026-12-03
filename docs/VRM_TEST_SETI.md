@@ -130,6 +130,22 @@ python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json --mode given \
 python scripts/reference_eval.py --set eval/reference_eval_set.example.json --provider ollama
 ```
 
+**Uçtan uca (uygulamanın kendi raporu).** Yukarıdaki 1. yol yazar modele sabit bulgu verir, yani yalnızca
+rapor yazma katmanını ölçer. Uygulamanın tamamını — DICOM yükleme, seri seçimi, VLM ile görüntü okuma, RAG,
+rapor taslağı — ölçmek için vakaya `study_dir` (anonim DICOM klasörü) yazılır ve vaka çalışan uygulamadan geçirilir:
+
+```bash
+# Uygulama demo modunda, denenecek modellerle açık olmalı (ör. Docker + kök .env'de VETMIND_LLM_* / VETMIND_VLM_*)
+python scripts/run_reference_cases.py --set eval/vrm/vrm_dev_v1.json --data-root /veri/vrm_anon_1
+# → eval/vrm/vrm_dev_v1.app.json (taslaklar candidate_report olarak) + .app-runs.json (süre, hata)
+python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
+```
+
+Gerçek vaka sonuçları `--out eval/vrm/runs` ile git dışında tutulur; Model Performansı sayfası en yeni
+`ref-*.json`'u hem `eval/results` hem `eval/vrm/runs` içinden okur. `eval/vrm` Docker imajına da girmez.
+Ollama'da düşünen modeller (Qwen3.5 …) için `VETMIND_LLM_REASONING_EFFORT` varsayılan olarak `none`'dır;
+açılırsa görüntü grubu başına süre 4–5 katına çıkar ve rapor çağrısı boş dönebilir.
+
 **KVKK:** gerçek VRM vakalarıyla yalnızca yerel modeller (okul sunucusunda Ollama / vLLM) kullanılır.
 Gemini, Claude, OpenAI gibi dış API'lere vaka metni göndermek, veri sahibi açıkça izin vermedikçe yasaktır.
 Bu kural hem yazar hem hakem model için geçerlidir; script, gerçek sette `gemini` / `anthropic` sağlayıcısını `--allow-external` verilmeden çalıştırmaz. Sentetik örnek set her sağlayıcıyla çalıştırılabilir.

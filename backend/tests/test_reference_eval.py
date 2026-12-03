@@ -158,6 +158,8 @@ def test_reference_endpoint_and_llm_eval_ignores_prefixed_files(tmp_path: Path, 
     results = tmp_path / "results"
     results.mkdir()
     monkeypatch.setattr(api, "EVAL_RESULTS_DIR", results)
+    runs = tmp_path / "vrm_runs"
+    monkeypatch.setattr(api, "REFERENCE_RUNS_DIR", runs)
     assert client.get("/api/v1/llm/eval/reference/latest").status_code == 404
 
     (results / "20260102-000000.json").write_text(json.dumps({"set": "llm", "runs": []}))
@@ -172,6 +174,11 @@ def test_reference_endpoint_and_llm_eval_ignores_prefixed_files(tmp_path: Path, 
     ref = client.get("/api/v1/llm/eval/reference/latest").json()
     assert ref["set"] == "ref" and ref["file"] == "ref-20261201-000000.json"
     assert ref["runs"][0]["cases"][0] == {"case_id": "c"}
+
+    # Real-case runs live in the git-ignored folder; the newest file wins across both.
+    runs.mkdir()
+    (runs / "ref-20261203-120000.json").write_text(json.dumps({"set": "vrm", "runs": []}))
+    assert client.get("/api/v1/llm/eval/reference/latest").json()["set"] == "vrm"
 
 
 # ── de-identification check ──
