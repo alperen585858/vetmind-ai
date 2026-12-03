@@ -68,7 +68,8 @@ test.describe('VHS measurement tool (radiologist workspace)', () => {
 
     await result.getByRole('button', { name: 'Rapora ekle' }).click()
     await expect(page.getByText('VHS rapora eklendi')).toBeVisible()
-    await expect(page.locator('textarea').filter({ hasText: /VHS \(vertebral kalp skoru\): \d+\.\d v/ }).first()).toBeVisible()
+    // The live report editor shows sections as text (a textarea opens only while editing one).
+    await expect(page.getByText(/VHS \(vertebral kalp skoru\): \d+\.\d v/).first()).toBeVisible()
 
     // Undo removes the last point; the guide is back to step 6.
     await result.getByRole('button', { name: /Geri al/ }).click()
@@ -93,14 +94,14 @@ test.describe('VHS measurement tool (radiologist workspace)', () => {
     // Plain OK → shown again next time.
     await dialog.getByRole('button', { name: 'Tamam' }).click()
     await expect(dialog).toBeHidden()
-    await viewer.getByRole('button', { name: /Window \/ Level/ }).click()
+    await viewer.getByRole('button', { name: /Parlaklık\/Kontrast/ }).click()
     await vhs.click()
     await expect(dialog).toBeVisible()
 
     // Ticked "don't show again" + OK → not shown on the next VHS click.
     await dialog.getByRole('checkbox', { name: /bir daha gösterme/ }).check()
     await dialog.getByRole('button', { name: 'Tamam' }).click()
-    await viewer.getByRole('button', { name: /Window \/ Level/ }).click()
+    await viewer.getByRole('button', { name: /Parlaklık\/Kontrast/ }).click()
     await vhs.click()
     await expect(viewer.getByRole('status').filter({ hasText: /1\/6/ })).toBeVisible()
     await expect(dialog).toBeHidden()

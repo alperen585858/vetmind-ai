@@ -51,10 +51,12 @@ test('vet creates, edits, approves and downloads the owner summary', async ({ pa
   expect((await download).suggestedFilename()).toBe(`sahip-bilgilendirme-${caseId}.pdf`)
 })
 
-test('before approval the card explains the summary comes after the report is approved', async ({ page, request }) => {
+test('before approval the case page shows no owner summary card', async ({ page, request }) => {
+  // The simpler case page (Dec 2026) shows the card only once the report is approved.
   const caseId = await scenarioCase(request, false)
   await loginAsVet(page)
   await page.goto(`/vakalar/${caseId}`)
-  await expect(page.getByText('Rapor onaylandıktan sonra burada hayvan sahibi için')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'Klinik Bilgiler' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'Sahip için özet' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Sahip için özet oluştur' })).toHaveCount(0)
 })

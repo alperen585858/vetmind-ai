@@ -53,7 +53,9 @@ test.describe('Full clinical workflow (synthetic)', () => {
     // 11. Authorized expert review
     await switchRole(page, 'Uzman Veteriner Radyolog')
     await openExpertReviewForCase(page, caseId)
-    // Demo provenance banner (wording: "Demo çıktı. Klinik tanı veya sertifikasyon iddiası yoktur.")
+    // Demo provenance banner (wording: "Demo çıktı. Klinik tanı veya sertifikasyon iddiası yoktur.").
+    // The reading room shows it on the "AI bulguları" tab.
+    await page.getByRole('tab', { name: /AI bulguları/ }).click()
     await expect(page.getByText(/Demo çıktı|sertifikasyon iddiası|source_kind=mock/i).first()).toBeVisible()
     await approveReport(page)
 

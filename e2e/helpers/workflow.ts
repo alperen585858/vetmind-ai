@@ -11,12 +11,12 @@ export async function loadBrainMriDemo(page: Page) {
   const viewer = page.getByRole('application', { name: 'DICOM görüntüleyici' })
   await expect(viewer).toBeVisible({ timeout: 30_000 })
   await expect(viewer.locator('canvas').first()).toBeVisible({ timeout: 30_000 })
-  await expect(viewer.getByText(/Im:\s*\d+/).first()).toBeVisible({ timeout: 15_000 })
+  await expect(viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/).first()).toBeVisible({ timeout: 15_000 })
 }
 
 export async function navigateSlices(page: Page) {
   const viewer = page.getByRole('application', { name: 'DICOM görüntüleyici' })
-  const overlay = viewer.getByText(/Im:\s*\d+/)
+  const overlay = viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/)
   await expect(overlay.first()).toBeVisible({ timeout: 15_000 })
   const before = (await overlay.first().textContent()) ?? ''
   await page.getByRole('button', { name: 'Sonraki dilim' }).first().click()
