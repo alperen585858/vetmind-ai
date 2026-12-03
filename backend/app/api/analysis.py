@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, Header, status
 
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
-from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ
+from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_REVIEW
 from app.container import AppContainer
 from app.llm import quota_status
 from app.schemas.jobs import AnalysisJob, PipelineResult
+from app.schemas.model_runs import CaseModelRuns
 from app.services.case_service import CaseService
 
 router = APIRouter(prefix="/api/v1", tags=["analysis"], dependencies=[Depends(require_auth)])
@@ -14,6 +15,7 @@ router = APIRouter(prefix="/api/v1", tags=["analysis"], dependencies=[Depends(re
 @router.post(
     "/cases/{case_id}/analyze",
     response_model=PipelineResult,
+    response_model_exclude={"job": {"model_runs"}},
     status_code=status.HTTP_200_OK,
     summary="Run analysis synchronously (mock or configured adapters)",
 )
@@ -28,6 +30,7 @@ def analyze_case(
 @router.post(
     "/cases/{case_id}/analyze/async",
     response_model=AnalysisJob,
+    response_model_exclude={"model_runs"},
     status_code=status.HTTP_202_ACCEPTED,
     summary="Enqueue analysis (thread or RQ); idempotent while in-flight",
 )
@@ -43,6 +46,7 @@ def analyze_case_async(
 @router.get(
     "/jobs/{job_id}",
     response_model=AnalysisJob,
+    response_model_exclude={"model_runs"},
     summary="Get analysis job status",
 )
 def get_job(
@@ -53,9 +57,23 @@ def get_job(
     return service.get_job(job_id, principal=principal)
 
 
+@router.get(
+    "/cases/{case_id}/model-runs",
+    response_model=list[CaseModelRuns],
+    summary="Original output and status of each model, per analysis (radiologist / admin)",
+)
+def list_model_runs(
+    case_id: str,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> list[CaseModelRuns]:
+    return service.list_model_runs(case_id, principal=principal)
+
+
 @router.post(
     "/jobs/{job_id}/cancel",
     response_model=AnalysisJob,
+    response_model_exclude={"model_runs"},
     summary="Request cooperative job cancel (does not kill in-flight adapters immediately)",
 )
 def cancel_job(

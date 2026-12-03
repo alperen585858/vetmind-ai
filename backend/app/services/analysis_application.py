@@ -23,6 +23,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
+from app.schemas.model_runs import CaseModelRuns
 from app.security.audit import AuditOutcome
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
@@ -479,6 +480,25 @@ class AnalysisApplication(HostBound):
         # Enforce case-level access for job status (prevents cross-tenant job polling).
         self.get_case(job.case_id, principal=principal)
         return job
+
+    def list_model_runs(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> list[CaseModelRuns]:
+        """Original per-model outputs of every analysis of the case, newest first."""
+        case = self.get_case(case_id, principal=principal)
+        jobs = [j for j in self._repo.list_jobs(case_id) if j.model_runs]
+        jobs.sort(key=lambda j: (j.started_at.timestamp() if j.started_at else 0.0, j.job_id), reverse=True)
+        return [
+            CaseModelRuns(
+                job_id=j.job_id,
+                started_at=j.started_at,
+                completed_at=j.completed_at,
+                job_status=j.status.value,
+                is_latest=j.job_id == case.latest_job_id,
+                runs=j.model_runs,
+            )
+            for j in jobs
+        ]
 
     def get_findings(self, case_id: str, *, principal: AuthPrincipal | None = None) -> StructuredFindings:
         case = self.get_case(case_id, principal=principal)

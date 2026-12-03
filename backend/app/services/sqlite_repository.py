@@ -89,6 +89,14 @@ class SqlCaseRepository:
                 return None
             return AnalysisJob.model_validate_json(row["payload"])
 
+    def list_jobs(self, case_id: str) -> list[AnalysisJob]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload FROM jobs WHERE case_id = ?",
+                (case_id,),
+            ).fetchall()
+            return [AnalysisJob.model_validate_json(r["payload"]) for r in rows]
+
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         with self._lock:
             payload = record.model_dump_json()

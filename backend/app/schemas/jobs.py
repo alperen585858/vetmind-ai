@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.enums import JobStatus, PipelineOutcome
 from app.schemas.findings import StructuredFindings
+from app.schemas.model_runs import ModelRun
 from app.schemas.report import DraftReport
 
 
@@ -44,6 +45,8 @@ class AnalysisJob(BaseModel):
     vision_series_done: Optional[int] = None
     vision_analysis_scope: Optional[str] = None
     vision_detail: Optional[str] = None
+    # One record per model; radiologist/admin only, so job responses leave it out.
+    model_runs: list[ModelRun] = Field(default_factory=list)
 
 
 class PipelineResult(BaseModel):

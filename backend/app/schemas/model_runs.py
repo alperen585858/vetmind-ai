@@ -1,0 +1,110 @@
+"""One record per model per analysis: what that model returned, untouched.
+
+Kept on the analysis job, apart from the fused ``StructuredFindings`` that fusion, evidence
+rendering and expert review work on. Intended later use: model comparison, evaluation against
+expert-reviewed findings, feedback and training data selection.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.enums import ModelExecutionStatus, SourceKind
+from app.schemas.findings import StructuredFindings
+
+MODEL_RUN_SCHEMA_VERSION = "1.0.0"
+
+
+class ModelRunOutcome(str, Enum):
+    """``no_findings`` means the model ran and returned none. It never means "normal"."""
+
+    FINDINGS = "findings"
+    NO_FINDINGS = "no_findings"
+    INCONCLUSIVE = "inconclusive"  # ran only partly and returned none
+    UNSUPPORTED = "unsupported"  # the model itself declined the study
+    FAILED = "failed"
+    TIMED_OUT = "timed_out"
+    NOT_RUN = "not_run"
+
+
+class NotRunReason(str, Enum):
+    INPUT_INCOMPATIBLE = "input_incompatible"
+    EXCLUDED_BY_POLICY = "excluded_by_policy"
+    ADAPTER_MISSING = "adapter_missing"
+    CANCELLED = "cancelled"
+
+
+class ModelRunError(BaseModel):
+    """Error class only. Raw messages can carry paths or patient text, so they are not kept here."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    code: str  # adapter_error | unexpected_error | timeout | reported_failed
+    error_type: Optional[str] = None
+
+
+class ModelRun(BaseModel):
+    """Frozen: later pipeline steps get copies, never this record."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: str = MODEL_RUN_SCHEMA_VERSION
+    run_id: str
+    job_id: str
+    case_id: str
+    model_id: str
+    model_version: Optional[str] = None
+    # What the registry says the model is, and what the output said (None when it returned none).
+    declared_source_kind: Optional[SourceKind] = None
+    source_kind: Optional[SourceKind] = None
+    outcome: ModelRunOutcome
+    execution_status: Optional[ModelExecutionStatus] = None
+    not_run_reason: Optional[NotRunReason] = None
+    error: Optional[ModelRunError] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    duration_ms: Optional[int] = None
+    # Input the pipeline prepared. Adapters may use other frames: see output.analysis_coverage.
+    input_schema_version: Optional[str] = None
+    input_series_uids: tuple[str, ...] = ()
+    pixel_analysis_authorized: bool = False
+    output: Optional[StructuredFindings] = None
+    output_sha256: Optional[str] = None
+
+
+class CaseModelRuns(BaseModel):
+    """All runs of one analysis, for the radiologist / admin view."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: str
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    job_status: str
+    is_latest: bool = False
+    runs: list[ModelRun] = Field(default_factory=list)
+
+
+def output_digest(output: StructuredFindings) -> str:
+    """SHA-256 of the canonical JSON, to show later that a stored output was not altered."""
+    blob = json.dumps(output.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def outcome_of(output: StructuredFindings) -> ModelRunOutcome:
+    status = output.execution_status
+    if status == ModelExecutionStatus.FAILED:
+        return ModelRunOutcome.FAILED
+    if status == ModelExecutionStatus.UNSUPPORTED:
+        return ModelRunOutcome.UNSUPPORTED
+    if output.findings:
+        return ModelRunOutcome.FINDINGS
+    if status == ModelExecutionStatus.PARTIAL:
+        return ModelRunOutcome.INCONCLUSIVE
+    return ModelRunOutcome.NO_FINDINGS

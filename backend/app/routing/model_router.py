@@ -116,6 +116,24 @@ def list_routable_capabilities(
     ]
 
 
+def list_candidate_model_ids(
+    case: CaseRecord,
+    capabilities: list[ModelCapability],
+    *,
+    pixel_analysis_opt_in: bool = False,
+) -> dict[str, bool]:
+    """Every configured model for this anatomy → whether its input needs are met.
+
+    Read-only view of the router's filters, used to record which models did not run.
+    """
+    runnable = set(
+        list_routable_model_ids(case, capabilities, pixel_analysis_opt_in=pixel_analysis_opt_in)
+    )
+    matched = [c for c in capabilities if ModelRouter._matches_anatomy(c, case)]  # noqa: SLF001
+    matched.sort(key=lambda c: (c.priority, c.model_id))
+    return {c.model_id: c.model_id in runnable for c in matched}
+
+
 def list_routable_model_ids(
     case: CaseRecord,
     capabilities: list[ModelCapability],

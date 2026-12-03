@@ -7,12 +7,14 @@ from uuid import uuid4
 from app.imaging.metadata_prep import MetadataOnlyPreparationPipeline
 from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProviderError
+from app.models.errors import InferenceTimeoutError
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.normalizer import normalize_outputs
+from app.orchestration.model_runs import ModelRunRecorder
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import apply_review_sla
 from app.routing.execution_policy import ModelExecutionPolicy
-from app.routing.model_router import ModelRouter
+from app.routing.model_router import ModelRouter, list_candidate_model_ids
 from app.routing.scenario_policy import ScenarioRoutingPolicy
 from app.schemas.case import CaseRecord
 from app.schemas.enums import (
@@ -24,6 +26,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
+from app.schemas.model_runs import NotRunReason
 from app.schemas.report import DraftReport
 from app.validation.report_validator import ReportValidator
 
@@ -233,7 +236,21 @@ class AIOrchestrator:
                 )
             messages.append(f"analysis_mode={job.analysis_mode}")
 
+            recorder = ModelRunRecorder(job, cap_by_id, model_input)
+            model_ids = list(decision.model_ids)
+            candidates = list_candidate_model_ids(
+                case, list(caps), pixel_analysis_opt_in=self._pixel_analysis_opt_in
+            )
+            for mid, runnable in candidates.items():
+                if mid not in model_ids:
+                    recorder.not_run(
+                        mid,
+                        NotRunReason.EXCLUDED_BY_POLICY if runnable else NotRunReason.INPUT_INCOMPATIBLE,
+                    )
+
             if _cancelled():
+                for mid in model_ids:
+                    recorder.not_run(mid, NotRunReason.CANCELLED)
                 job.status = JobStatus.CANCELLED
                 job.outcome = PipelineOutcome.FAILED
                 job.error_message = "Cancelled after routing (before adapters)."
@@ -248,7 +265,7 @@ class AIOrchestrator:
 
             outputs: list[StructuredFindings] = []
             failures: list[str] = []
-            model_ids = list(decision.model_ids)
+            any_timeout = False
             vision_total = len(model_ids)
             for idx, model_id in enumerate(model_ids):
                 _checkpoint(
@@ -257,6 +274,8 @@ class AIOrchestrator:
                     vision_adapter_total=max(vision_total, 1),
                 )
                 if _cancelled():
+                    for mid in model_ids[idx:]:
+                        recorder.not_run(mid, NotRunReason.CANCELLED)
                     job.status = JobStatus.CANCELLED
                     job.outcome = PipelineOutcome.FAILED
                     job.error_message = "Cancelled during adapter loop."
@@ -271,6 +290,7 @@ class AIOrchestrator:
                 adapter = self._models.get(model_id)
                 if adapter is None:
                     failures.append(f"Unknown model id '{model_id}'.")
+                    recorder.not_run(model_id, NotRunReason.ADAPTER_MISSING)
                     continue
                 # Stream VLM batch coverage onto the job without changing ImagingModel Protocol.
                 if hasattr(adapter, "progress_callback"):
@@ -297,17 +317,29 @@ class AIOrchestrator:
                         adapter.progress_callback = _vlm_progress  # type: ignore[attr-defined]
                     except Exception:  # noqa: BLE001
                         _log.warning("run: ignored error", exc_info=True)
+                recorder.start()
+                adapter_version = getattr(adapter, "version", None)
                 try:
-                    outputs.append(adapter.analyze(case))
+                    output = adapter.analyze(case)
+                    recorder.returned(model_id, output)
+                    outputs.append(output)
+                    if output.execution_status == ModelExecutionStatus.FAILED:
+                        failures.append(f"Model {model_id} reported execution_status=failed.")
                 except ImagingAdapterError as exc:
                     msg = str(exc)
                     failures.append(msg)
-                    from app.models.errors import InferenceTimeoutError
-
-                    if isinstance(exc, InferenceTimeoutError) or "timed out" in msg.lower():
-                        job.status = JobStatus.TIMED_OUT
+                    timed_out = isinstance(exc, InferenceTimeoutError) or "timed out" in msg.lower()
+                    # Only the whole job is TIMED_OUT, and only when no model produced output (below):
+                    # setting it here made progress saves mark a still-running job as finished.
+                    any_timeout = any_timeout or timed_out
+                    recorder.raised(
+                        model_id, exc, code="adapter_error", timed_out=timed_out, version=adapter_version
+                    )
                 except Exception as exc:  # noqa: BLE001 — convert unexpected adapter crashes
                     failures.append(f"Adapter {model_id} raised {type(exc).__name__}.")
+                    recorder.raised(
+                        model_id, exc, code="unexpected_error", timed_out=False, version=adapter_version
+                    )
                 finally:
                     if hasattr(adapter, "progress_callback"):
                         try:
@@ -316,8 +348,7 @@ class AIOrchestrator:
                             _log.warning("run: ignored error", exc_info=True)
 
             if not outputs:
-                if job.status != JobStatus.TIMED_OUT:
-                    job.status = JobStatus.FAILED
+                job.status = JobStatus.TIMED_OUT if any_timeout else JobStatus.FAILED
                 job.outcome = PipelineOutcome.FAILED
                 job.error_message = "; ".join(failures) or "No imaging adapter produced output."
                 job.completed_at = _now()

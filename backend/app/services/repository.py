@@ -20,6 +20,8 @@ class CaseRepository(Protocol):
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]: ...
 
+    def list_jobs(self, case_id: str) -> list[AnalysisJob]: ...
+
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord: ...
 
     def get_ingestion(self, ingest_id: str) -> Optional[DicomIngestionRecord]: ...
@@ -60,6 +62,9 @@ class InMemoryCaseRepository:
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         return self._jobs.get(job_id)
+
+    def list_jobs(self, case_id: str) -> list[AnalysisJob]:
+        return [j for j in self._jobs.values() if j.case_id == case_id]
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         self._ingestions[record.ingest_id] = record

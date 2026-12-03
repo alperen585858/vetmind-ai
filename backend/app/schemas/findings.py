@@ -240,5 +240,7 @@ class StructuredFindings(BaseModel):
     processing_metadata: dict[str, str] = Field(default_factory=dict)
     # Honest visual-analysis coverage (inventory vs pixels actually sent to a VLM).
     analysis_coverage: Optional[AnalysisCoverage] = None
+    # Coverage each model reported; analysis_coverage is the narrowest when several did.
+    coverage_by_model: dict[str, AnalysisCoverage] = Field(default_factory=dict)
     # Region-by-region checklist incl. scoped negatives (VLM adapters only; empty otherwise).
     systematic_review: list[SystematicReviewItem] = Field(default_factory=list)
