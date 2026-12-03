@@ -7,7 +7,8 @@ verinin biçimini, sisteme girmeden önceki kontrolleri ve değerlendirmenin nas
 |----|--------|
 | Referanslı değerlendirme (GREEN tarzı) | `backend/app/evaluation/reference_eval.py`, `scripts/reference_eval.py` |
 | Hakem ↔ uzman uyumu | aynı script, `--mode given` |
-| Anonimleştirme kontrolü | `scripts/check_deid.py` |
+| Anonimleştirme kontrolü | `scripts/check_deid.py` (`--summary`: klasör başına tek satır) |
+| Anonim kopya üretme | `scripts/deid_scrub.py` |
 | Model Performansı sayfası | "Uzman raporuna göre klinik doğruluk" kartı (en yeni `ref-*.json`) |
 
 ## 1. Vaka başına gereken veri
@@ -41,6 +42,18 @@ verinin biçimini, sisteme girmeden önceki kontrolleri ve değerlendirmenin nas
    - **Uyarı** varsa bir kişi bakar: özel (private) DICOM etiketleri, 15 haneli mikroçip benzeri numaralar
      (mikroçip sahibine götürür).
    - Script bulduğu değeri yazdırmaz, yalnızca ilk iki karakterini gösterir.
+   - Büyük teslimatta `--summary` her vaka klasörü için tek satır yazar.
+   - DICOM'lar anonim gelmediyse ve veri sahibi kendi tarafımızda temizlenmesini kabul ettiyse anonim kopya üretilir
+     (orijinallere dokunulmaz; kopya ayrı klasöre, teslim klasörünün dışına yazılır):
+
+     ```bash
+     python scripts/deid_scrub.py /veri/vrm_teslim_1 /veri/vrm_anon_1
+     ```
+
+     Kimlik etiketleri ve private etiketler silinir, `PatientName` / `PatientID` = `ANON`; yaş, doğum tarihi
+     silinmeden önce `PatientAge`'e yazılır. Vaka klasörleri `vaka_01`, `vaka_02` … olur; kod eşlemesi
+     (`vaka_kodlari.json`) kopyaya değil teslim klasörüne yazılır. Yalnız DICOM kopyalanır: raporlar (PDF)
+     "kopyalanmadı" diye listelenir ve elle temizlenir. Betik sonunda kopyayı `check_deid` ile kontrol eder.
 4. Görüntülerin üstüne yazılmış metin (burned-in) için birkaç görüntüye gözle bakılır; script bunu yalnızca etiketten anlar.
 5. Rapor metinlerinde hasta/sahip adı, klinik adı, tarih elle de taranır.
 6. Kontrolü kimin, ne zaman yaptığı `deidentified_by` alanına yazılır.

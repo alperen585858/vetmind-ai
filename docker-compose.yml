@@ -68,6 +68,23 @@ services:
       # Reset links in emails / the server log point at the web container.
       VETMIND_PUBLIC_BASE_URL: ${VETMIND_PUBLIC_BASE_URL:-http://localhost:8080}
       VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-mock}
+      # Real models, set in the root .env (empty = the backend's own defaults). For models
+      # served by Ollama on this machine: VETMIND_LLM_PROVIDER=ollama,
+      # VETMIND_LLM_ENDPOINT=http://host.docker.internal:11434/v1; for a GPU server, its URL.
+      VETMIND_LLM_ENDPOINT: ${VETMIND_LLM_ENDPOINT:-}
+      VETMIND_LLM_MODEL_ID: ${VETMIND_LLM_MODEL_ID:-}
+      VETMIND_LLM_FALLBACK_MODELS: ${VETMIND_LLM_FALLBACK_MODELS:-}
+      VETMIND_LLM_API_KEY: ${VETMIND_LLM_API_KEY:-}
+      VETMIND_LLM_JSON_MODE: ${VETMIND_LLM_JSON_MODE:-}
+      VETMIND_LLM_TIMEOUT_S: ${VETMIND_LLM_TIMEOUT_S:-30}
+      VETMIND_LLM_CONTEXT_TOKENS: ${VETMIND_LLM_CONTEXT_TOKENS:-0}
+      VETMIND_LLM_REPORT_LANGUAGE: ${VETMIND_LLM_REPORT_LANGUAGE:-tr}
+      # Image reading (VLM). Pixels go to VETMIND_LLM_ENDPOINT, so keep it local for real cases.
+      VETMIND_VLM_ENABLED: ${VETMIND_VLM_ENABLED:-0}
+      VETMIND_VLM_MODEL_ID: ${VETMIND_VLM_MODEL_ID:-}
+      VETMIND_VLM_FALLBACK_MODELS: ${VETMIND_VLM_FALLBACK_MODELS:-}
+      VETMIND_VLM_TIMEOUT_S: ${VETMIND_VLM_TIMEOUT_S:-180}
+      VETMIND_PIXEL_ANALYSIS_OPT_IN: ${VETMIND_PIXEL_ANALYSIS_OPT_IN:-0}
       # Semantic RAG (#101): bge-m3 from the host's Ollama (`ollama pull bge-m3`).
       # Without it the backend starts anyway on hash embeddings; System Status shows a warning.
       VETMIND_RAG_EMBEDDING: ${VETMIND_RAG_EMBEDDING:-ollama}
