@@ -448,14 +448,10 @@ def normalize_outputs(
     # Preserve coverage / adapter metadata (previously dropped — UI could not show scope).
     merged_meta = _merge_metadata(outputs)
     # Re-finalize so inventory/decode alone cannot claim visual completion.
-    coverage_by_model = {
-        out.source_model_id: out.analysis_coverage.finalize()
-        for out in outputs
-        if out.analysis_coverage is not None
-    }
     # One headline figure for reports and UI: the narrowest, so it never overstates any model.
+    # Each model's own coverage stays in its ModelRun.
     coverage = min(
-        coverage_by_model.values(),
+        (out.analysis_coverage.finalize() for out in outputs if out.analysis_coverage is not None),
         key=lambda c: (_SCOPE_ORDER[c.analysis_scope], c.frames_visually_analyzed),
         default=None,
     )
@@ -481,6 +477,5 @@ def normalize_outputs(
         potential_conflicts=conflicts,
         processing_metadata=merged_meta,
         analysis_coverage=coverage,
-        coverage_by_model=coverage_by_model if len(outputs) > 1 else {},
         systematic_review=[item for out in outputs for item in (out.systematic_review or [])][:24],
     )

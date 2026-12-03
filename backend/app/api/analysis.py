@@ -15,7 +15,6 @@ router = APIRouter(prefix="/api/v1", tags=["analysis"], dependencies=[Depends(re
 @router.post(
     "/cases/{case_id}/analyze",
     response_model=PipelineResult,
-    response_model_exclude={"job": {"model_runs"}},
     status_code=status.HTTP_200_OK,
     summary="Run analysis synchronously (mock or configured adapters)",
 )
@@ -30,7 +29,6 @@ def analyze_case(
 @router.post(
     "/cases/{case_id}/analyze/async",
     response_model=AnalysisJob,
-    response_model_exclude={"model_runs"},
     status_code=status.HTTP_202_ACCEPTED,
     summary="Enqueue analysis (thread or RQ); idempotent while in-flight",
 )
@@ -46,7 +44,6 @@ def analyze_case_async(
 @router.get(
     "/jobs/{job_id}",
     response_model=AnalysisJob,
-    response_model_exclude={"model_runs"},
     summary="Get analysis job status",
 )
 def get_job(
@@ -73,7 +70,6 @@ def list_model_runs(
 @router.post(
     "/jobs/{job_id}/cancel",
     response_model=AnalysisJob,
-    response_model_exclude={"model_runs"},
     summary="Request cooperative job cancel (does not kill in-flight adapters immediately)",
 )
 def cancel_job(

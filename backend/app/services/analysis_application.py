@@ -486,19 +486,23 @@ class AnalysisApplication(HostBound):
     ) -> list[CaseModelRuns]:
         """Original per-model outputs of every analysis of the case, newest first."""
         case = self.get_case(case_id, principal=principal)
-        jobs = [j for j in self._repo.list_jobs(case_id) if j.model_runs]
-        jobs.sort(key=lambda j: (j.started_at.timestamp() if j.started_at else 0.0, j.job_id), reverse=True)
-        return [
-            CaseModelRuns(
-                job_id=j.job_id,
-                started_at=j.started_at,
-                completed_at=j.completed_at,
-                job_status=j.status.value,
-                is_latest=j.job_id == case.latest_job_id,
-                runs=j.model_runs,
+        entries: list[CaseModelRuns] = []
+        for job_id, runs in self._repo.list_model_runs(case_id).items():
+            job = self._repo.get_job(job_id)
+            entries.append(
+                CaseModelRuns(
+                    job_id=job_id,
+                    started_at=job.started_at if job else None,
+                    completed_at=job.completed_at if job else None,
+                    job_status=job.status.value if job else "unknown",
+                    is_latest=job_id == case.latest_job_id,
+                    runs=runs,
+                )
             )
-            for j in jobs
-        ]
+        entries.sort(
+            key=lambda e: (e.started_at.timestamp() if e.started_at else 0.0, e.job_id), reverse=True
+        )
+        return entries
 
     def get_findings(self, case_id: str, *, principal: AuthPrincipal | None = None) -> StructuredFindings:
         case = self.get_case(case_id, principal=principal)

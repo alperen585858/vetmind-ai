@@ -11,7 +11,14 @@ from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
+from app.schemas.model_runs import ModelRun, StoredModelRuns
 from app.storage.sql import Database, SqlConnection
+
+# Model runs live in their own row of ``jobs`` ("runs:<job_id>") instead of a new table or a new
+# job field: code from before model runs can open the same database. It would stop at an unknown
+# Alembic revision and reject an unknown job field, but never asks for this row. Deleting a case
+# deletes it too (same case_id).
+_RUNS_ROW_PREFIX = "runs:"
 
 
 class SqlCaseRepository:
@@ -65,21 +72,27 @@ class SqlCaseRepository:
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         with self._lock:
-            payload = job.model_dump_json()
-            self._conn.execute(
-                """
-                INSERT INTO jobs (job_id, case_id, payload)
-                VALUES (?, ?, ?)
-                ON CONFLICT(job_id) DO UPDATE SET
-                    case_id = excluded.case_id,
-                    payload = excluded.payload
-                """,
-                (job.job_id, job.case_id, payload),
-            )
+            rows = [(job.job_id, job.case_id, job.model_dump_json())]
+            if job.model_runs:
+                stored = StoredModelRuns(job_id=job.job_id, runs=job.model_runs)
+                rows.append((_RUNS_ROW_PREFIX + job.job_id, job.case_id, stored.model_dump_json()))
+            for row in rows:
+                self._conn.execute(
+                    """
+                    INSERT INTO jobs (job_id, case_id, payload)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(job_id) DO UPDATE SET
+                        case_id = excluded.case_id,
+                        payload = excluded.payload
+                    """,
+                    row,
+                )
             self._conn.commit()
             return job
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
+        if job_id.startswith(_RUNS_ROW_PREFIX):
+            return None
         with self._lock:
             row = self._conn.execute(
                 "SELECT payload FROM jobs WHERE job_id = ?",
@@ -89,13 +102,14 @@ class SqlCaseRepository:
                 return None
             return AnalysisJob.model_validate_json(row["payload"])
 
-    def list_jobs(self, case_id: str) -> list[AnalysisJob]:
+    def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT payload FROM jobs WHERE case_id = ?",
-                (case_id,),
+                "SELECT payload FROM jobs WHERE case_id = ? AND SUBSTR(job_id, 1, ?) = ?",
+                (case_id, len(_RUNS_ROW_PREFIX), _RUNS_ROW_PREFIX),
             ).fetchall()
-            return [AnalysisJob.model_validate_json(r["payload"]) for r in rows]
+        stored = [StoredModelRuns.model_validate_json(r["payload"]) for r in rows]
+        return {s.job_id: list(s.runs) for s in stored}
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         with self._lock:

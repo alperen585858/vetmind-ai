@@ -78,6 +78,15 @@ class ModelRun(BaseModel):
     output_sha256: Optional[str] = None
 
 
+class StoredModelRuns(BaseModel):
+    """Storage envelope: the runs of one job."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    job_id: str
+    runs: list[ModelRun] = Field(default_factory=list)
+
+
 class CaseModelRuns(BaseModel):
     """All runs of one analysis, for the radiologist / admin view."""
 

@@ -164,13 +164,23 @@ def test_runs_survive_in_the_database_and_old_jobs_still_load(tmp_path: Path) ->
 
     case_id, _ = _analyze(TestClient(create_app(build())))
     again = build()
-    jobs = again.repo.list_jobs(case_id)
-    assert {r.model_id for r in jobs[0].model_runs} == {A, B}
+    stored = again.repo.list_model_runs(case_id)
+    (job_id, runs), = stored.items()
+    assert {r.model_id for r in runs} == {A, B}
     from app.schemas.model_runs import output_digest
 
-    assert all(r.output_sha256 == output_digest(r.output) for r in jobs[0].model_runs)
+    assert all(r.output_sha256 == output_digest(r.output) for r in runs)
     assert AnalysisJob.model_validate_json('{"job_id": "job-old", "case_id": "case-old"}').model_runs == []
-    assert again.repo.list_jobs("case-other") == []
+    assert again.repo.list_model_runs("case-other") == {}
+    # A job loaded without its runs and saved again (cancel, recovery) must not lose them.
+    again.repo.save_job(again.repo.get_job(job_id))
+    assert again.repo.list_model_runs(case_id) == stored
+    # What older code reads must not contain anything new.
+    rows = again.repo._conn.execute("SELECT job_id, payload FROM jobs", ()).fetchall()
+    job_rows = [r for r in rows if not r["job_id"].startswith("runs:")]
+    assert len(rows) == 2 and "model_runs" not in job_rows[0]["payload"]
+    assert again.repo.get_job("runs:" + job_id) is None
+    assert again.repo.delete_case(case_id) and again.repo.list_model_runs(case_id) == {}
 
 
 def test_only_reviewers_can_read_runs_and_job_responses_leave_them_out(tmp_path: Path) -> None:
@@ -241,8 +251,8 @@ def test_input_incompatible_and_cancelled_models_are_recorded(client, container)
 def _outputs(container: AppContainer) -> list[StructuredFindings]:
     client = TestClient(create_app(container))
     case_id, _ = _analyze(client)
-    job = container.repo.list_jobs(case_id)[0]
-    return [r.output.model_copy(deep=True) for r in job.model_runs]
+    (runs,) = container.repo.list_model_runs(case_id).values()
+    return [r.output.model_copy(deep=True) for r in runs]
 
 
 def test_fusion_keeps_metadata_coverage_and_ids_of_every_model(container) -> None:
@@ -259,7 +269,6 @@ def test_fusion_keeps_metadata_coverage_and_ids_of_every_model(container) -> Non
     assert merged.processing_metadata == {
         "adapter": "x", f"{A}::adapter": "x", f"{B}::adapter": "y", "only_a": "1",
     }
-    assert set(merged.coverage_by_model) == {A, B}
     assert merged.analysis_coverage.frames_visually_analyzed == 2  # never overstated
     ids = [f.finding_id for f in merged.findings]
     assert len(ids) == len(set(ids)) == 2
