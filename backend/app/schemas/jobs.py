@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.enums import JobStatus, PipelineOutcome
 from app.schemas.findings import StructuredFindings
+from app.schemas.model_runs import ModelRun
 from app.schemas.report import DraftReport
 
 
@@ -44,6 +45,10 @@ class AnalysisJob(BaseModel):
     vision_series_done: Optional[int] = None
     vision_analysis_scope: Optional[str] = None
     vision_detail: Optional[str] = None
+    # One record per model. Never serialized with the job: not in API responses, and not in the
+    # stored job, which must stay readable by code that does not know the field (extra=forbid).
+    # Repositories keep it beside the job.
+    model_runs: list[ModelRun] = Field(default_factory=list, exclude=True)
 
 
 class PipelineResult(BaseModel):

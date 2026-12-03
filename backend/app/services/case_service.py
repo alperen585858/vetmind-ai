@@ -33,6 +33,7 @@ from app.schemas.enums import (
 from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_input import ImagingModelInput
+from app.schemas.model_runs import CaseModelRuns
 from app.schemas.report import (
     DraftReport,
     ReportVersionSnapshot,
@@ -541,6 +542,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
 
     def get_job(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisJob:
         return self.analysis.get_job(job_id, principal=principal)
+
+    def list_model_runs(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> list[CaseModelRuns]:
+        return self.analysis.list_model_runs(case_id, principal=principal)
 
     def get_findings(self, case_id: str, *, principal: AuthPrincipal | None = None) -> StructuredFindings:
         return self.analysis.get_findings(case_id, principal=principal)

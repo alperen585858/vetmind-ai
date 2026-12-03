@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, Header, status
 
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
-from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ
+from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_REVIEW
 from app.container import AppContainer
 from app.llm import quota_status
 from app.schemas.jobs import AnalysisJob, PipelineResult
+from app.schemas.model_runs import CaseModelRuns
 from app.services.case_service import CaseService
 
 router = APIRouter(prefix="/api/v1", tags=["analysis"], dependencies=[Depends(require_auth)])
@@ -51,6 +52,19 @@ def get_job(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> AnalysisJob:
     return service.get_job(job_id, principal=principal)
+
+
+@router.get(
+    "/cases/{case_id}/model-runs",
+    response_model=list[CaseModelRuns],
+    summary="Original output and status of each model, per analysis (radiologist / admin)",
+)
+def list_model_runs(
+    case_id: str,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> list[CaseModelRuns]:
+    return service.list_model_runs(case_id, principal=principal)
 
 
 @router.post(

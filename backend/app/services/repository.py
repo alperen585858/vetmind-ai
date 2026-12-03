@@ -4,6 +4,7 @@ from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
+from app.schemas.model_runs import ModelRun
 from app.settings import Settings, load_settings
 
 
@@ -19,6 +20,10 @@ class CaseRepository(Protocol):
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]: ...
+
+    def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
+        """job_id → per-model records of every analysis of the case (saved with ``save_job``)."""
+        ...
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord: ...
 
@@ -41,6 +46,7 @@ class InMemoryCaseRepository:
     def __init__(self) -> None:
         self._cases: dict[str, CaseRecord] = {}
         self._jobs: dict[str, AnalysisJob] = {}
+        self._model_runs: dict[str, list[ModelRun]] = {}
         self._ingestions: dict[str, DicomIngestionRecord] = {}
         self._document_ingestions: dict[str, DocumentIngestionRecord] = {}
 
@@ -56,10 +62,15 @@ class InMemoryCaseRepository:
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         self._jobs[job.job_id] = job
+        if job.model_runs:
+            self._model_runs[job.job_id] = list(job.model_runs)
         return job
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         return self._jobs.get(job_id)
+
+    def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
+        return {jid: list(r) for jid, r in self._model_runs.items() if r and r[0].case_id == case_id}
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         self._ingestions[record.ingest_id] = record
@@ -79,6 +90,7 @@ class InMemoryCaseRepository:
         existed = self._cases.pop(case_id, None) is not None
         for job_id in [j.job_id for j in self._jobs.values() if j.case_id == case_id]:
             del self._jobs[job_id]
+            self._model_runs.pop(job_id, None)
         return existed
 
     def delete_ingestion(self, ingest_id: str) -> None:

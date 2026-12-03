@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import type { BackendCaseModelRuns, BackendFinding, BackendModelRun } from '../../../shared/types'
+import en from '../../../i18n/en.json'
+import tr from '../../../i18n/tr.json'
+import { compareRows, durationText, overallSource, sourceBadge } from './modelRuns'
+
+const f = (model: string, id: string, code: string, over: Partial<BackendFinding> = {}): BackendFinding => ({
+  finding_id: id, finding_code: code, description: code, anatomical_location: 'Beyin', finding_status: 'suspected',
+  source_model: model, requires_review: true, synthetic: true, ...over,
+})
+const run = (model: string, findings: BackendFinding[], over: Partial<BackendModelRun> = {}): BackendModelRun => ({
+  run_id: `run-${model}`, model_id: model, declared_source_kind: 'mock', source_kind: 'mock',
+  outcome: findings.length ? 'findings' : 'no_findings',
+  output: { findings, warnings: [] } as unknown as BackendModelRun['output'], ...over,
+})
+const entry = (runs: BackendModelRun[], conflicts: BackendCaseModelRuns['conflicts'] = []): BackendCaseModelRuns => ({
+  job_id: 'j', job_status: 'completed', is_latest: true, runs, conflicts,
+})
+
+describe('source labels', () => {
+  it('never calls an output real unless the registry says so too', () => {
+    expect(sourceBadge(run('a', [], { declared_source_kind: 'real', source_kind: 'real' }))).toBe('real')
+    expect(sourceBadge(run('a', [], { declared_source_kind: 'mock', source_kind: 'real' }))).toBe('mismatch')
+    expect(sourceBadge(run('a', [], { declared_source_kind: null, source_kind: 'real' }))).toBe('unknown')
+    expect(sourceBadge(run('a', [], { declared_source_kind: null, source_kind: 'mock' }))).toBe('mock')
+  })
+  it('shows the real heading only when every model that ran is real', () => {
+    const real = run('a', [], { declared_source_kind: 'real', source_kind: 'real' })
+    expect(overallSource([real])).toBe('real')
+    expect(overallSource([real, run('b', [])])).toBe('mixed')
+    expect(overallSource([run('b', [])])).toBe('mock')
+    expect(overallSource([real, run('b', [], { outcome: 'not_run' })])).toBe('real')
+    expect(overallSource([run('b', [], { outcome: 'not_run' })])).toBe('unknown')
+    expect(overallSource([run('a', [], { declared_source_kind: null, source_kind: 'real' })])).toBe('unknown')
+  })
+})
+
+describe('compareRows', () => {
+  it('puts conflicting findings in one row, first, with both models kept', () => {
+    const rows = compareRows(entry(
+      [run('a', [f('a', '1', 'X'), f('a', '2', 'MASS')]), run('b', [f('b', '2', 'NO-MASS')])],
+      [{ conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '2' }, { model_id: 'b', finding_id: '2' }], reason_codes: ['multi_model', 'opposing_codes'] }],
+    ))
+    expect(rows.map((r) => r.kind)).toEqual(['conflict', 'single'])
+    expect(rows[0]!.cells.a!.map((x) => x.finding_code)).toEqual(['MASS'])
+    expect(rows[0]!.cells.b!.map((x) => x.finding_code)).toEqual(['NO-MASS'])
+    expect(rows[1]!.cells.b).toEqual([])
+  })
+  it('merges conflicts that share a finding and loses none', () => {
+    const rows = compareRows(entry(
+      [run('a', [f('a', '1', 'A')]), run('b', [f('b', '1', 'B')]), run('c', [f('c', '1', 'C')])],
+      [
+        { conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '1' }, { model_id: 'b', finding_id: '1' }], reason_codes: ['cross_family'] },
+        { conflict_id: 'c2', members: [{ model_id: 'c', finding_id: '1' }, { model_id: 'b', finding_id: '1' }], reason_codes: ['opposing_codes'] },
+      ],
+    ))
+    expect(rows).toHaveLength(1)
+    expect(Object.values(rows[0]!.cells).flat()).toHaveLength(3)
+    expect(rows[0]!.reasonCodes.sort()).toEqual(['cross_family', 'opposing_codes'])
+  })
+  it('same needs the same status and side; otherwise it differs', () => {
+    const one = (over: Partial<BackendFinding>) => compareRows(entry([run('a', [f('a', '1', 'X')]), run('b', [f('b', '1', 'X', over)])]))[0]!.kind
+    expect(one({ anatomical_location: ' beyin ' })).toBe('same')
+    expect(one({ finding_status: 'uncertain' })).toBe('differs')
+    expect(one({ laterality: 'LEFT' })).toBe('differs')
+  })
+  it('a failed or not-run model is not shown as having said nothing', () => {
+    const failed = run('b', [], { outcome: 'failed', output: null })
+    const rows = compareRows(entry([run('a', [f('a', '1', 'X')]), failed]))
+    expect(rows[0]!.kind).toBe('only_model')
+    expect(Object.keys(rows[0]!.cells)).toEqual(['a'])
+  })
+})
+
+it('formats durations and leaves a missing one out', () => {
+  expect([durationText(0), durationText(840), durationText(12340), durationText(null)]).toEqual(['0 ms', '840 ms', '12.3 s', null])
+})
+
+it('has a text in both languages for every code the backend can send', () => {
+  const codes = {
+    outcome: ['findings', 'no_findings', 'inconclusive', 'unsupported', 'failed', 'timed_out', 'not_run'],
+    notRun: ['input_incompatible', 'excluded_by_policy', 'adapter_missing', 'cancelled'],
+    error: ['adapter_error', 'unexpected_error', 'timeout', 'reported_failed'],
+    status: ['suspected', 'possible', 'uncertain', 'not_assessed'],
+    reason: ['opposing_codes', 'cross_family', 'distinct_codes', 'opposing_status', 'opposing_laterality', 'same_sop_divergent'],
+  }
+  for (const lang of [tr, en] as unknown as { modelRuns: Record<string, Record<string, string>> }[])
+    for (const [group, keys] of Object.entries(codes)) for (const k of keys) expect(lang.modelRuns[group]![k], `${group}.${k}`).toBeTruthy()
+})

@@ -272,6 +272,54 @@ def detect_potential_conflicts(findings: list[Finding]) -> list[PotentialConflic
     return conflicts
 
 
+_SCOPE_ORDER = {"none": 0, "partial": 1, "full": 2}
+
+
+def _with_unique_ids(outputs: list[StructuredFindings]) -> list[StructuredFindings]:
+    """Two models may use the same finding / evidence id. The first keeps it, later ones get the
+    model id appended, so review and conflicts point at the right one. Copies; inputs unchanged."""
+    if len(outputs) < 2:
+        return outputs
+    seen_f: set[str] = set()
+    seen_e: set[str] = set()
+    result: list[StructuredFindings] = []
+    for out in outputs:
+        own_f: set[str] = set()
+        own_e: set[str] = set()
+        findings: list[Finding] = []
+        for finding in out.findings:
+            refs = []
+            for ref in finding.evidence_references:
+                own_e.add(ref.evidence_id)
+                if ref.evidence_id in seen_e:
+                    ref = ref.model_copy(update={"evidence_id": f"{ref.evidence_id}--{out.source_model_id}"})
+                refs.append(ref)
+            own_f.add(finding.finding_id)
+            update: dict[str, object] = {"evidence_references": refs}
+            if finding.finding_id in seen_f:
+                update["finding_id"] = f"{finding.finding_id}--{out.source_model_id}"
+            findings.append(finding.model_copy(update=update))
+        seen_f |= own_f
+        seen_e |= own_e
+        result.append(out.model_copy(update={"findings": findings}))
+    return result
+
+
+def _merge_metadata(outputs: list[StructuredFindings]) -> dict[str, str]:
+    """Flat keys as before. When models disagree on a key, the first model keeps the plain key and
+    every model's value is also kept as ``model_id::key``."""
+    values: dict[str, dict[str, str]] = defaultdict(dict)
+    for out in outputs:
+        for key, value in (out.processing_metadata or {}).items():
+            values[key][out.source_model_id] = value
+    merged: dict[str, str] = {}
+    for key, by_model in values.items():
+        merged[key] = next(iter(by_model.values()))
+        if len(set(by_model.values())) > 1:
+            merged.update({f"{model}::{key}": value for model, value in by_model.items()})
+    return merged
+
+
 def normalize_outputs(
     outputs: list[StructuredFindings],
     *,
@@ -285,6 +333,20 @@ def normalize_outputs(
     """
     if not outputs:
         raise ValueError("No model outputs to normalize.")
+
+    # A failed model adds no findings and no provenance, but must not sink the others. Its own
+    # record stays in the job's model_runs.
+    failed_n = sum(out.execution_status == ModelExecutionStatus.FAILED for out in outputs)
+    failed_warnings: list[str] = []
+    if 0 < failed_n < len(outputs):
+        for out in outputs:
+            if out.execution_status == ModelExecutionStatus.FAILED:
+                failed_warnings.append(
+                    f"'{out.source_model_id}' modeli başarısız oldu; sonucu birleştirmeye katılmadı."
+                )
+                failed_warnings.extend(out.warnings)
+        outputs = [out for out in outputs if out.execution_status != ModelExecutionStatus.FAILED]
+    outputs = _with_unique_ids(outputs)
 
     primary = outputs[0]
     merged_findings: list[Finding] = []
@@ -326,13 +388,15 @@ def normalize_outputs(
     if any(len(models) >= 2 for models in loc_code_models.values()):
         warnings.append(AGREEMENT_NOTE)
 
+    warnings.extend(failed_warnings)
+
     if ModelExecutionStatus.FAILED in statuses:
-        status = ModelExecutionStatus.FAILED
+        status = ModelExecutionStatus.FAILED  # only reached when every model failed
     elif ModelExecutionStatus.UNSUPPORTED in statuses and all(
         s in {ModelExecutionStatus.UNSUPPORTED, ModelExecutionStatus.FAILED} for s in statuses
     ):
         status = ModelExecutionStatus.UNSUPPORTED
-    elif len(set(statuses)) > 1 or ModelExecutionStatus.PARTIAL in statuses:
+    elif failed_warnings or len(set(statuses)) > 1 or ModelExecutionStatus.PARTIAL in statuses:
         status = ModelExecutionStatus.PARTIAL
     else:
         status = statuses[0]
@@ -382,14 +446,15 @@ def normalize_outputs(
         version = "0.2.0"
 
     # Preserve coverage / adapter metadata (previously dropped — UI could not show scope).
-    merged_meta: dict[str, str] = {}
-    coverage = None
-    for out in outputs:
-        if out.processing_metadata:
-            merged_meta.update(out.processing_metadata)
-        if out.analysis_coverage is not None:
-            # Re-finalize so inventory/decode alone cannot claim visual completion.
-            coverage = out.analysis_coverage.finalize()
+    merged_meta = _merge_metadata(outputs)
+    # Re-finalize so inventory/decode alone cannot claim visual completion.
+    # One headline figure for reports and UI: the narrowest, so it never overstates any model.
+    # Each model's own coverage stays in its ModelRun.
+    coverage = min(
+        (out.analysis_coverage.finalize() for out in outputs if out.analysis_coverage is not None),
+        key=lambda c: (_SCOPE_ORDER[c.analysis_scope], c.frames_visually_analyzed),
+        default=None,
+    )
 
     return StructuredFindings(
         schema_version=primary.schema_version if primary.schema_version else "1.2.0",

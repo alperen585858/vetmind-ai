@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.http_errors import api_error
+from app.orchestration.model_runs import conflicts_between_runs
 from app.orchestration.orchestrator import AIOrchestrator
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import (
@@ -23,6 +24,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
+from app.schemas.model_runs import CaseModelRuns
 from app.security.audit import AuditOutcome
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
@@ -479,6 +481,30 @@ class AnalysisApplication(HostBound):
         # Enforce case-level access for job status (prevents cross-tenant job polling).
         self.get_case(job.case_id, principal=principal)
         return job
+
+    def list_model_runs(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> list[CaseModelRuns]:
+        """Original per-model outputs of every analysis of the case, newest first."""
+        case = self.get_case(case_id, principal=principal)
+        entries: list[CaseModelRuns] = []
+        for job_id, runs in self._repo.list_model_runs(case_id).items():
+            job = self._repo.get_job(job_id)
+            entries.append(
+                CaseModelRuns(
+                    job_id=job_id,
+                    started_at=job.started_at if job else None,
+                    completed_at=job.completed_at if job else None,
+                    job_status=job.status.value if job else "unknown",
+                    is_latest=job_id == case.latest_job_id,
+                    runs=runs,
+                    conflicts=conflicts_between_runs(runs),
+                )
+            )
+        entries.sort(
+            key=lambda e: (e.started_at.timestamp() if e.started_at else 0.0, e.job_id), reverse=True
+        )
+        return entries
 
     def get_findings(self, case_id: str, *, principal: AuthPrincipal | None = None) -> StructuredFindings:
         case = self.get_case(case_id, principal=principal)

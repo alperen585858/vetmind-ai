@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 
-export type SectionId = 'clinical' | 'images' | 'spine' | 'findings' | 'report' | 'pdf' | 'figures' | 'history'
+export type SectionId = 'clinical' | 'images' | 'spine' | 'findings' | 'models' | 'report' | 'pdf' | 'figures' | 'history'
 
 const STORAGE_KEY = 'vm.workspace.sections'
 

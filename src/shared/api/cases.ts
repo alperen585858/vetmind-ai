@@ -2,6 +2,7 @@ import { canonicalizeCaseId } from '../lib/caseId'
 import type { Species } from '../types'
 import type {
   BackendAnatomicalRegion,
+  BackendCaseModelRuns,
   BackendCaseRecord,
   BackendCaseSummary,
   BackendModality,
@@ -182,4 +183,9 @@ export function updateDocumentClassification(caseId: string, modality: BackendMo
   return request(`/cases/${encodeURIComponent(caseId)}/classification`, {
     method: 'PATCH', body: JSON.stringify({ modality, anatomical_region: region }),
   })
+}
+
+/** Original output of every model per analysis, newest first (radiologist / admin only). */
+export async function fetchCaseModelRuns(caseId: string, signal?: AbortSignal): Promise<BackendCaseModelRuns[]> {
+  return request<BackendCaseModelRuns[]>(`/cases/${encodeURIComponent(canonicalizeCaseId(caseId))}/model-runs`, { signal })
 }

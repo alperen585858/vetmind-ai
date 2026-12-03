@@ -56,3 +56,24 @@ def test_case_survives_restart_and_no_sqlite_files(tmp_path: Path) -> None:
     assert client2.get(f"/api/v1/cases/{case_id}").json()["patient_name"] == "Zeytin"
     assert any(e["event_type"] == "test.event" for e in container2.audit.list_events())
     assert not list(tmp_path.rglob("*.sqlite3"))
+
+
+def test_model_runs_roundtrip_in_jsonb(tmp_path: Path) -> None:
+    """Per-model records survive a restart with the same digest, and the stored job has no new field."""
+    from app.schemas.model_runs import output_digest
+    from tests.conftest import make_payload
+
+    client, _ = _app(tmp_path)
+    case_id = client.post("/api/v1/cases", json=make_payload(scenario="conflicting").model_dump(mode="json")).json()["case_id"]
+    assert client.post(f"/api/v1/cases/{case_id}/analyze").status_code == 200
+
+    client, container = _app(tmp_path)
+    ((job_id, runs),) = container.repo.list_model_runs(case_id).items()
+    assert len(runs) == 2 and all(r.output_sha256 == output_digest(r.output) for r in runs)
+    container.repo.save_job(container.repo.get_job(job_id))
+    assert container.repo.list_model_runs(case_id) == {job_id: runs}
+    row = container.repo._conn.execute("SELECT payload FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+    assert "model_runs" not in row["payload"]
+    entry = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]
+    assert len(entry["runs"]) == 2 and len(entry["conflicts"]) == 1
+    assert container.repo.delete_case(case_id) and container.repo.list_model_runs(case_id) == {}
