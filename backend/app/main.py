@@ -23,6 +23,7 @@ from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
 from app.api.messaging import live_router
 from app.api.messaging import router as messaging_router
+from app.api.model_decisions import router as model_decisions_router
 from app.api.models import router as models_router
 from app.api.notifications import router as notifications_router
 from app.api.owner_summary import router as owner_summary_router
@@ -144,6 +145,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(dicom_router)
     app.include_router(documents_router)
     app.include_router(models_router)
+    app.include_router(model_decisions_router)
     app.include_router(rag_router)
     app.include_router(workflow_router)
     app.include_router(radiologist_payouts_router)

@@ -20,7 +20,8 @@ test.describe('Messaging smoke', () => {
     await loginAsVet(page)
     await page.goto('/')
     await page.getByRole('button', { name: 'Yardım ve destek' }).click()
-    await expect(page).toHaveURL(/\/mesajlar\?new=support/)
+    // The page drops ?new=support as soon as it opens the dialog, so only the result is checked.
     await expect(page.getByRole('dialog')).toContainText('Destek ekibi')
+    await expect(page).toHaveURL(/\/mesajlar$/)
   })
 })

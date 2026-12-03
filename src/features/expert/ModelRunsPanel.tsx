@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
-import { fetchCaseModelRuns } from '../../shared/api'
+import { addModelDecision, fetchCaseModelRuns, fetchModelDecisions } from '../../shared/api'
+import { durationText } from '../../shared/lib/durationText'
 import { displayFindingDescription } from '../../shared/lib/displayClean'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { ProvenanceBanner } from '../../shared/ui/ProvenanceBanner'
-import type { BackendCaseModelRuns, BackendModelRun, ModelRunOutcome } from '../../shared/types'
-import { comparableRuns, compareRows, durationText, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
+import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, ModelRunOutcome } from '../../shared/types'
+import { FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
+import { findingThread } from './lib/modelDecisions'
+import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
 const OUTCOME_CLS: Record<ModelRunOutcome, string> = {
   findings: 'bg-sky-50 text-sky-800 ring-sky-200',
@@ -38,22 +41,29 @@ function Chip({ cls, children }: { cls: string; children: React.ReactNode }) {
   return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${cls}`}>{children}</span>
 }
 
-/** What each model said on its own, side by side. Read-only: nothing here can change a run. */
+/** What each model said on its own, side by side. The radiologist's decisions are stored apart:
+ *  nothing here can change a run. */
 export function ModelRunsPanel({ caseId }: { caseId: string }) {
   const { t, locale } = useLocale()
   const [entries, setEntries] = useState<BackendCaseModelRuns[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [decisions, setDecisions] = useState<BackendModelDecision[]>([])
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
     const ac = new AbortController()
     setEntries(null)
     setFailed(false)
     setJobId(null)
-    fetchCaseModelRuns(caseId, ac.signal)
-      .then((list) => {
-        if (!ac.signal.aborted) setEntries(list)
+    setDecisions([])
+    setSaveError(false)
+    Promise.all([fetchCaseModelRuns(caseId, ac.signal), fetchModelDecisions(caseId, ac.signal)])
+      .then(([list, made]) => {
+        if (ac.signal.aborted) return
+        setEntries(list)
+        setDecisions(made)
       })
       .catch(() => {
         if (!ac.signal.aborted) setFailed(true)
@@ -83,6 +93,17 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
   if (!entry) return <p className="text-sm text-slate-500">{t('modelRuns.empty')}</p>
 
   const source = overallSource(entry.runs)
+  const save: SaveDecision = async (input) => {
+    setSaveError(false)
+    try {
+      const made = await addModelDecision(caseId, { ...input, job_id: entry.job_id })
+      setDecisions((prev) => [...prev, made])
+      return true
+    } catch {
+      setSaveError(true)
+      return false
+    }
+  }
   const conflicts = rows.filter((r) => r.kind === 'conflict').length
   return (
     <div className="space-y-4">
@@ -152,6 +173,20 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
                                   : ''}
                               </p>
                               {f.uncertainty_note ? <p className="text-[11px] italic text-amber-800">{f.uncertainty_note}</p> : null}
+                              {(() => {
+                                const index = run.output?.findings.indexOf(f) ?? -1
+                                if (index < 0) return null
+                                const thread = findingThread(run.run_id, index)
+                                return (
+                                  <FindingDecision
+                                    key={thread}
+                                    run={run}
+                                    index={index}
+                                    history={decisions.filter((d) => d.thread_id === thread)}
+                                    save={save}
+                                  />
+                                )
+                              })()}
                             </div>
                           ))
                         ) : (
@@ -166,6 +201,19 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
           </ol>
           <p className="text-[11px] text-slate-500">{t('modelRuns.compareNote')}</p>
         </section>
+      ) : null}
+
+      <MissedFindings
+        key={entry.job_id}
+        runs={columns}
+        history={decisions.filter((d) => d.kind === 'missed' && d.job_id === entry.job_id)}
+        save={save}
+      />
+      <p className="text-[11px] text-slate-500">{t('modelDecisions.noTraining')}</p>
+      {saveError ? (
+        <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-900 ring-1 ring-inset ring-rose-200">
+          {t('modelDecisions.saveFailed')}
+        </p>
       ) : null}
     </div>
   )

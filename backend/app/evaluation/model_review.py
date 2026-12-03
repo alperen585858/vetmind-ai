@@ -1,0 +1,163 @@
+"""Per-model counts from radiologist decisions. Counts first: rates only when there is enough data.
+
+Not a ranking and not a clinical validation. Mock, real and unverified outputs are never pooled.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from itertools import combinations
+from math import sqrt
+from statistics import median
+from typing import Any
+
+from app.schemas.enums import SourceKind
+from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
+from app.schemas.model_runs import ModelRun, ModelRunOutcome
+
+# Defaults; VETMIND_REVIEW_MIN_DECISIONS / VETMIND_REVIEW_MIN_CASES change them.
+MIN_DECIDED_FOR_RATE = 30
+MIN_CASES_FOR_RATE = 10
+_ANSWERED = {ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, ModelRunOutcome.INCONCLUSIVE}
+_RATED = (DecisionVerdict.CORRECT, DecisionVerdict.PARTIALLY_CORRECT, DecisionVerdict.INCORRECT)
+
+
+def source_label(declared: SourceKind | None, reported: SourceKind | None) -> str:
+    """"real" only when the registry and the output agree (same rule as the Models tab)."""
+    if declared and reported and declared != reported:
+        return "mismatch"
+    if reported == SourceKind.REAL and declared is None:
+        return "unknown"
+    kind = reported or declared
+    return kind.value if kind else "unknown"
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    p = k / n
+    d = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / d
+    half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+@dataclass
+class CaseReview:
+    case_id: str
+    runs_by_job: dict[str, list[ModelRun]]
+    decisions: list[ModelDecision]
+
+
+@dataclass
+class _Tally:
+    counts: Counter
+    missed: int
+    complete: bool  # every finding of the run has an agreed or disputed decision
+
+
+def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
+    counts: Counter = Counter()
+    n = len(run.output.findings) if run.output else 0
+    for i in range(n):
+        verdicts = {d.verdict for d in decisions if d.kind == "finding" and d.thread_id == f"{run.run_id}#{i}"}
+        if not verdicts:
+            counts["undecided"] += 1
+        elif len(verdicts) > 1:
+            counts["disputed"] += 1  # reviewers disagree: not counted for either side
+        else:
+            counts[next(iter(verdicts)).value] += 1
+    missed = sum(d.kind == "missed" and any(r.run_id == run.run_id for r in d.runs) for d in decisions)
+    return _Tally(counts, missed, counts["undecided"] == 0)
+
+
+def summarize_reviews(
+    reviews: list[CaseReview],
+    *,
+    min_decisions: int = MIN_DECIDED_FOR_RATE,
+    min_cases: int = MIN_CASES_FOR_RATE,
+) -> dict[str, Any]:
+    """Passing the minimums only means a share is shown. It is not evidence of clinical accuracy."""
+    groups: dict[tuple[str, str, str], dict[str, Any]] = {}
+    paired: dict[tuple, dict[str, Any]] = {}
+
+    for review in reviews:
+        current = current_decisions(review.decisions)
+        by_run: dict[str, list[ModelDecision]] = defaultdict(list)
+        for d in current:
+            for r in d.runs:
+                by_run[r.run_id].append(d)
+        # A re-analysed case counts once per model: the newest run that was reviewed.
+        newest: dict[tuple[str, str, str], ModelRun] = {}
+        for runs in review.runs_by_job.values():
+            for run in runs:
+                key = (run.model_id, run.model_version or "", source_label(run.declared_source_kind, run.source_kind))
+                g = groups.setdefault(key, {
+                    "outcomes": Counter(), "durations": [], "verdicts": Counter(), "missed": 0,
+                    "cases": set(), "complete_cases": 0, "reviewers": set(),
+                })
+                g["outcomes"][run.outcome.value] += 1
+                if run.duration_ms is not None:
+                    g["durations"].append(run.duration_ms)
+                if by_run.get(run.run_id) and run.outcome in _ANSWERED:
+                    old = newest.get(key)
+                    if old is None or (run.started_at and old.started_at and run.started_at > old.started_at):
+                        newest[key] = run
+        tallies: dict[tuple[str, str, str], tuple[ModelRun, _Tally]] = {}
+        for key, run in newest.items():
+            tally = _run_tally(run, by_run[run.run_id])
+            tallies[key] = (run, tally)
+            g = groups[key]
+            g["verdicts"].update(tally.counts)
+            g["missed"] += tally.missed
+            g["cases"].add(review.case_id)
+            g["complete_cases"] += tally.complete
+            g["reviewers"].update(d.reviewer_id for d in by_run[run.run_id])
+        for a, b in combinations(sorted(tallies), 2):
+            (run_a, tally_a), (run_b, tally_b) = tallies[a], tallies[b]
+            # Same analysis, same kind of source, and both fully reviewed: otherwise not comparable.
+            if a[2] != b[2] or run_a.job_id != run_b.job_id or not (tally_a.complete and tally_b.complete):
+                continue
+            pair = paired.setdefault((a, b), {"cases": 0, "a": Counter(), "b": Counter(), "a_missed": 0, "b_missed": 0})
+            pair["cases"] += 1
+            pair["a"].update(tally_a.counts)
+            pair["b"].update(tally_b.counts)
+            pair["a_missed"] += tally_a.missed
+            pair["b_missed"] += tally_b.missed
+
+    models = []
+    for (model_id, version, label), g in sorted(groups.items()):
+        verdicts = g["verdicts"]
+        rated = sum(verdicts[v.value] for v in _RATED)
+        enough = label == "real" and rated >= min_decisions and len(g["cases"]) >= min_cases
+        correct = verdicts[DecisionVerdict.CORRECT.value]
+        models.append({
+            "model_id": model_id,
+            "model_version": version or None,
+            "source": label,
+            "outcomes": {o.value: g["outcomes"][o.value] for o in ModelRunOutcome if g["outcomes"][o.value]},
+            "median_duration_ms": round(median(g["durations"])) if g["durations"] else None,
+            "reviewed_cases": len(g["cases"]),
+            "fully_reviewed_cases": g["complete_cases"],
+            "reviewers": len(g["reviewers"]),
+            "verdicts": {k: verdicts[k] for k in (*(v.value for v in DecisionVerdict), "disputed", "undecided")},
+            "missed_records": g["missed"],
+            # Share of rated findings called correct. Needs enough real data; says nothing about misses.
+            "correct_share": round(correct / rated, 3) if enough else None,
+            "correct_share_ci95": [round(x, 3) for x in wilson(correct, rated)] if enough else None,
+        })
+    pairs = [
+        {
+            "a": {"model_id": a[0], "model_version": a[1] or None, "verdicts": dict(p["a"]), "missed_records": p["a_missed"]},
+            "b": {"model_id": b[0], "model_version": b[1] or None, "verdicts": dict(p["b"]), "missed_records": p["b_missed"]},
+            "source": a[2],
+            "shared_cases": p["cases"],
+        }
+        for (a, b), p in sorted(paired.items())
+    ]
+    return {
+        "min_decided_for_rate": min_decisions,
+        "min_cases_for_rate": min_cases,
+        "clinical_evidence": False,
+        "models": models,
+        "pairs": pairs,
+    }
