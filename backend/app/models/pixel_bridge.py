@@ -240,6 +240,8 @@ def _collect_frame_refs(case: CaseRecord) -> list[dict[str, Any]]:
                     has_pixel_data=inst.has_pixel_data,
                     quarantine_relative_path=inst.quarantine_relative_path,
                     image_position_patient=inst.image_position_patient,
+                    image_type=inst.image_type,
+                    diffusion_b_value=inst.diffusion_b_value,
                     ingest_id=inst.ingest_id,
                 )
                 for inst in series.instances
@@ -248,6 +250,7 @@ def _collect_frame_refs(case: CaseRecord) -> list[dict[str, Any]]:
                 ModelInputSeriesRef(
                     series_instance_uid=series.series_instance_uid,
                     modality=series.modality,
+                    series_description=series.series_description,
                     frame_count=len(frames),
                     frames=frames,
                 )

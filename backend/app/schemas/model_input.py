@@ -48,6 +48,8 @@ class ModelInputFrameRef(BaseModel):
     slice_thickness: Optional[str] = None
     image_orientation_patient: Optional[str] = None
     image_position_patient: Optional[str] = None
+    image_type: Optional[str] = None
+    diffusion_b_value: Optional[float] = None
     ingest_id: Optional[str] = None
     note: str = "Frame reference only. Real adapters may load pixels via quarantine/secure store."
 

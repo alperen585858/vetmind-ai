@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 from typing import Any, Optional
@@ -39,6 +40,8 @@ class ParsedInstance:
     slice_thickness: Optional[str] = None
     image_orientation_patient: Optional[str] = None
     image_position_patient: Optional[str] = None
+    image_type: Optional[str] = None
+    diffusion_b_value: Optional[float] = None
     has_pixel_data: bool = False
     malformed: bool = False
     error_message: Optional[str] = None
@@ -89,6 +92,45 @@ def _tag_multi_number_str(ds: Any, name: str) -> Optional[str]:
         text = str(value).strip()
         return text or None
     return "\\".join(parts) if parts else None
+
+
+# Siemens names diffusion sequences "*ep_b0", "*ep_b1000t"; the ADC map is "*ep_b0_1000" (no match).
+_SEQUENCE_B_VALUE = re.compile(r"_b(\d{1,5})t?$")
+_SIEMENS_B_VALUE_TAG = (0x0019, 0x100C)
+
+
+def _values(raw: Any) -> list[Any]:
+    """A DICOM value as a list (pydicom MultiValue, list, or a single value)."""
+    if raw is None:
+        return []
+    if isinstance(raw, (str, bytes)) or not hasattr(raw, "__iter__"):
+        return [raw]
+    return list(raw)
+
+
+def _image_type(ds: Any) -> Optional[str]:
+    """ImageType values joined with backslash, e.g. ``DERIVED\\PRIMARY\\DIFFUSION\\TRACEW``."""
+    text = "\\".join(str(v).strip() for v in _values(getattr(ds, "ImageType", None)) if str(v).strip())
+    return text or None
+
+
+def _diffusion_b_value(ds: Any) -> Optional[float]:
+    """Diffusion b-value: the standard tag, then Siemens' private tag, then the sequence name.
+
+    De-identified copies lose private tags, so the sequence name is the last fallback.
+    Returns None when the file says nothing — never guessed.
+    """
+    candidates = _values(getattr(ds, "DiffusionBValue", None))
+    if not candidates and "SIEMENS" in str(getattr(ds, "Manufacturer", "") or "").upper():
+        elem = ds.get(_SIEMENS_B_VALUE_TAG)
+        candidates = _values(elem.value if elem is not None else None)
+    for raw in candidates[:1]:
+        try:
+            return float(raw.decode("ascii").strip("\x00 ") if isinstance(raw, bytes) else raw)
+        except (TypeError, ValueError, UnicodeDecodeError):
+            pass
+    match = _SEQUENCE_B_VALUE.search(str(getattr(ds, "SequenceName", "") or "").strip())
+    return float(match.group(1)) if match else None
 
 
 def _looks_like_dicom(data: bytes) -> bool:
@@ -161,5 +203,7 @@ def parse_dicom_bytes(data: bytes, filename: str) -> ParsedInstance:
         slice_thickness=_tag_str(ds, "SliceThickness"),
         image_orientation_patient=_tag_multi_number_str(ds, "ImageOrientationPatient"),
         image_position_patient=_tag_multi_number_str(ds, "ImagePositionPatient"),
+        image_type=_image_type(ds),
+        diffusion_b_value=_diffusion_b_value(ds),
         has_pixel_data=has_pixel,
     )
