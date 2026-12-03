@@ -11,6 +11,7 @@ from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
+from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun, StoredModelRuns
 from app.storage.sql import Database, SqlConnection
 
@@ -19,6 +20,8 @@ from app.storage.sql import Database, SqlConnection
 # Alembic revision and reject an unknown job field, but never asks for this row. Deleting a case
 # deletes it too (same case_id).
 _RUNS_ROW_PREFIX = "runs:"
+# One row per radiologist decision, for the same reason.
+_DECISION_ROW_PREFIX = "decision:"
 
 
 class SqlCaseRepository:
@@ -91,7 +94,7 @@ class SqlCaseRepository:
             return job
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
-        if job_id.startswith(_RUNS_ROW_PREFIX):
+        if job_id.startswith((_RUNS_ROW_PREFIX, _DECISION_ROW_PREFIX)):
             return None
         with self._lock:
             row = self._conn.execute(
@@ -110,6 +113,28 @@ class SqlCaseRepository:
             ).fetchall()
         stored = [StoredModelRuns.model_validate_json(r["payload"]) for r in rows]
         return {s.job_id: list(s.runs) for s in stored}
+
+    def add_model_decision(self, decision: ModelDecision) -> None:
+        # Plain INSERT: an existing decision can never be overwritten.
+        with self._lock:
+            try:
+                self._conn.execute(
+                    "INSERT INTO jobs (job_id, case_id, payload) VALUES (?, ?, ?)",
+                    (_DECISION_ROW_PREFIX + decision.decision_id, decision.case_id, decision.model_dump_json()),
+                )
+            except Exception:
+                self._conn.rollback()  # a refused insert must not keep the database locked
+                raise
+            self._conn.commit()
+
+    def list_model_decisions(self, case_id: str) -> list[ModelDecision]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload FROM jobs WHERE case_id = ? AND SUBSTR(job_id, 1, ?) = ?",
+                (case_id, len(_DECISION_ROW_PREFIX), _DECISION_ROW_PREFIX),
+            ).fetchall()
+        found = [ModelDecision.model_validate_json(r["payload"]) for r in rows]
+        return sorted(found, key=lambda d: (d.created_at, d.decision_id))
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         with self._lock:

@@ -6,9 +6,12 @@ import type {
   BackendCaseRecord,
   BackendCaseSummary,
   BackendModality,
+  BackendModelDecision,
   BackendPipelineResult,
   BackendScenario,
   BackendSpecies,
+  ModelDecisionInput,
+  ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
 import { request } from './client'
@@ -188,4 +191,20 @@ export function updateDocumentClassification(caseId: string, modality: BackendMo
 /** Original output of every model per analysis, newest first (radiologist / admin only). */
 export async function fetchCaseModelRuns(caseId: string, signal?: AbortSignal): Promise<BackendCaseModelRuns[]> {
   return request<BackendCaseModelRuns[]>(`/cases/${encodeURIComponent(canonicalizeCaseId(caseId))}/model-runs`, { signal })
+}
+
+const decisionsPath = (caseId: string) => `/cases/${encodeURIComponent(canonicalizeCaseId(caseId))}/model-decisions`
+
+/** Full history of radiologist decisions, oldest first (radiologist / admin only). */
+export async function fetchModelDecisions(caseId: string, signal?: AbortSignal): Promise<BackendModelDecision[]> {
+  return request<BackendModelDecision[]>(decisionsPath(caseId), { signal })
+}
+
+export async function addModelDecision(caseId: string, body: ModelDecisionInput): Promise<BackendModelDecision> {
+  return request<BackendModelDecision>(decisionsPath(caseId), { method: 'POST', body: JSON.stringify(body) })
+}
+
+/** Per-model counts from radiologist decisions (admin only). */
+export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<ModelReviewSummary> {
+  return request<ModelReviewSummary>('/models/review-summary', { signal })
 }

@@ -23,6 +23,7 @@ import {
   type TrainingExportPolicy,
   type TrainingExportResult,
 } from '../../shared/api'
+import { ModelReviewCard } from './ModelReviewCard'
 import { ReferenceEvalCard } from './ReferenceEvalCard'
 
 const EVAL_ROW_KEYS: { key: string; fmt: 'pct' | 'num' | 'sec' | 'score'; better: 'high' | 'low' }[] = [
@@ -434,6 +435,8 @@ export default function ModelPerformance() {
         </Card>
       </div>
 
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('modelReview.section')}</h2>
+      <ModelReviewCard />
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.refEvalTitle')}</h2>
       <ReferenceEvalCard result={refEval} />
 

@@ -47,3 +47,39 @@ test('expert edits leave the model records as they were; a vet cannot read them'
   const asVet = await request.get(`${API}/cases/${id}/model-runs`, { headers: { 'X-VetMind-Demo-Role': 'vet' } })
   expect(asVet.status()).toBe(403)
 })
+
+test('radiologist decides on findings, adds a missed one, and the summary counts them', async ({ page, request }) => {
+  const id = await conflictingCase(request)
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, id)
+  await page.getByRole('tab', { name: /^Modeller/ }).click()
+
+  const group = page.getByRole('group', { name: 'mock-brain-mri-v1 bulgusu için kararınız' })
+  await group.getByRole('button', { name: 'Yanlış', exact: true }).click()
+  await expect(group.getByRole('button', { name: 'Yanlış', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await group.getByRole('button', { name: 'Not ekle' }).click()
+  await page.getByRole('textbox', { name: 'Not', exact: true }).fill('E2E notu')
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).last().click()
+  await expect(page.getByText('E2E notu').first()).toBeVisible()
+  await group.getByRole('button', { name: 'Kısmen doğru' }).click()
+  await expect(group.getByRole('button', { name: 'Kısmen doğru' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Geçmiş (3)')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Kaçırılan bulgu ekle' }).click()
+  await page.getByRole('textbox', { name: 'Gördüğünüz bulgu' }).fill('Ventrikül genişlemesi')
+  await page.getByRole('checkbox', { name: 'mock-brain-mri-alt-v1' }).uncheck()
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).last().click()
+  await expect(page.getByText(/Bildirmeyen: mock-brain-mri-v1 ·/)).toBeVisible()
+
+  // Still there after a reload.
+  await openExpertReviewForCase(page, id)
+  await page.getByRole('tab', { name: /^Modeller/ }).click()
+  await expect(page.getByText('Ventrikül genişlemesi')).toBeVisible()
+  await expect(page.getByText('Geçmiş (3)')).toBeVisible()
+
+  const summary = await (await request.get(`${API}/models/review-summary`, { headers: { 'X-VetMind-Demo-Role': 'admin' } })).json()
+  const row = summary.models.find((m: { model_id: string }) => m.model_id === 'mock-brain-mri-v1')
+  expect(row.source).toBe('mock')
+  expect(row.verdicts.partially_correct).toBeGreaterThanOrEqual(1)
+  expect(row.correct_share).toBeNull()
+})

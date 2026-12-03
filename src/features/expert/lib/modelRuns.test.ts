@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BackendCaseModelRuns, BackendFinding, BackendModelRun } from '../../../shared/types'
 import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
-import { compareRows, durationText, overallSource, sourceBadge } from './modelRuns'
+import { durationText } from '../../../shared/lib/durationText'
+import { compareRows, overallSource, sourceBadge } from './modelRuns'
 
 const f = (model: string, id: string, code: string, over: Partial<BackendFinding> = {}): BackendFinding => ({
   finding_id: id, finding_code: code, description: code, anatomical_location: 'Beyin', finding_status: 'suspected',

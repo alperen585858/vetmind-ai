@@ -4,6 +4,7 @@ from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
+from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
 from app.settings import Settings, load_settings
 
@@ -24,6 +25,12 @@ class CaseRepository(Protocol):
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         """job_id → per-model records of every analysis of the case (saved with ``save_job``)."""
         ...
+
+    def add_model_decision(self, decision: ModelDecision) -> None:
+        """Append only: a decision is never updated."""
+        ...
+
+    def list_model_decisions(self, case_id: str) -> list[ModelDecision]: ...
 
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord: ...
 
@@ -47,6 +54,7 @@ class InMemoryCaseRepository:
         self._cases: dict[str, CaseRecord] = {}
         self._jobs: dict[str, AnalysisJob] = {}
         self._model_runs: dict[str, list[ModelRun]] = {}
+        self._model_decisions: list[ModelDecision] = []
         self._ingestions: dict[str, DicomIngestionRecord] = {}
         self._document_ingestions: dict[str, DocumentIngestionRecord] = {}
 
@@ -72,6 +80,12 @@ class InMemoryCaseRepository:
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         return {jid: list(r) for jid, r in self._model_runs.items() if r and r[0].case_id == case_id}
 
+    def add_model_decision(self, decision: ModelDecision) -> None:
+        self._model_decisions.append(decision)
+
+    def list_model_decisions(self, case_id: str) -> list[ModelDecision]:
+        return [d for d in self._model_decisions if d.case_id == case_id]
+
     def save_ingestion(self, record: DicomIngestionRecord) -> DicomIngestionRecord:
         self._ingestions[record.ingest_id] = record
         return record
@@ -91,6 +105,7 @@ class InMemoryCaseRepository:
         for job_id in [j.job_id for j in self._jobs.values() if j.case_id == case_id]:
             del self._jobs[job_id]
             self._model_runs.pop(job_id, None)
+        self._model_decisions = [d for d in self._model_decisions if d.case_id != case_id]
         return existed
 
     def delete_ingestion(self, ingest_id: str) -> None:

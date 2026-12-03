@@ -77,3 +77,23 @@ def test_model_runs_roundtrip_in_jsonb(tmp_path: Path) -> None:
     entry = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]
     assert len(entry["runs"]) == 2 and len(entry["conflicts"]) == 1
     assert container.repo.delete_case(case_id) and container.repo.list_model_runs(case_id) == {}
+
+
+def test_model_decisions_roundtrip_in_jsonb(tmp_path: Path) -> None:
+    from tests.conftest import make_payload
+
+    client, _ = _app(tmp_path)
+    case_id = client.post("/api/v1/cases", json=make_payload(scenario="conflicting").model_dump(mode="json")).json()["case_id"]
+    client.post(f"/api/v1/cases/{case_id}/analyze")
+    run = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]["runs"][0]
+    body = dict(job_id=run["job_id"], kind="finding", run_id=run["run_id"], finding_index=0, verdict="correct")
+    for verdict in ("correct", "incorrect"):
+        assert client.post(f"/api/v1/cases/{case_id}/model-decisions", json={**body, "verdict": verdict}).status_code == 201
+    client, container = _app(tmp_path)
+    stored = container.repo.list_model_decisions(case_id)
+    assert [d.verdict.value for d in stored] == ["correct", "incorrect"]
+    assert stored[1].replaces == stored[0].decision_id
+    with pytest.raises(Exception):  # noqa: B017 — append only
+        container.repo.add_model_decision(stored[0])
+    assert container.repo.list_model_decisions(case_id) == stored
+    assert container.repo.delete_case(case_id)
