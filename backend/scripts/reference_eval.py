@@ -11,6 +11,11 @@ Run (from backend/, venv active):
   python scripts/reference_eval.py --set eval/vrm/vrm_neuro_v1.json --mode given \
       --provider ollama --judge-model qwen2.5:14b
 
+  # Run-to-run spread: 3 writer runs per model, or several app-pipeline candidate sets
+  python scripts/reference_eval.py --set eval/vrm/vrm_neuro_v1.json --repeat 3 --provider ollama
+  python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' \
+      --mode given --provider ollama --judge-model qwen3.5:9b
+
   # Pipeline check on the synthetic example set (not a clinical result)
   python scripts/reference_eval.py --set eval/reference_eval_set.example.json --provider ollama
 
@@ -24,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import replace
 from datetime import datetime
@@ -35,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 from app.evaluation.reference_eval import (  # noqa: E402
     RefCaseResult,
     load_reference_set,
+    merged_case_list,
     render_markdown,
     results_payload,
     run_reference_eval,
@@ -45,15 +52,39 @@ from app.rag.retriever import LexicalRagRetriever  # noqa: E402
 from app.settings import load_settings  # noqa: E402
 
 
+def expand_set_paths(given: list[Path]) -> list[Path]:
+    """Expand glob patterns (Windows shells pass them through unexpanded); keep plain paths."""
+    out: list[Path] = []
+    for p in given:
+        if any(ch in str(p) for ch in "*?["):
+            out += sorted(p.parent.glob(p.name), key=_natural)
+        else:
+            out.append(p)
+    return out
+
+
+def _natural(p: Path) -> list:
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", p.name)]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--set", type=Path, required=True)
+    parser.add_argument(
+        "--set",
+        type=Path,
+        nargs="+",
+        required=True,
+        help="reference set(s); globs allowed. In --mode given several candidate sets are graded as repeats",
+    )
     parser.add_argument("--mode", choices=["generate", "given"], default="generate")
     parser.add_argument("--provider", help="openai | ollama | anthropic … (default: VETMIND_LLM_PROVIDER)")
     parser.add_argument("--models", default="", help="writer model ids, comma-separated (generate mode)")
     parser.add_argument("--judge-model", default="", help="judge model id (default: first writer model)")
     parser.add_argument("--cases", default="", help="comma-separated case ids (default: all)")
     parser.add_argument("--rag", choices=["lexical", "none"], default="lexical")
+    parser.add_argument(
+        "--repeat", type=int, default=1, help="run each configuration N times; reports mean ± sd per case"
+    )
     parser.add_argument(
         "--allow-external",
         action="store_true",
@@ -62,13 +93,25 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "eval" / "results")
     args = parser.parse_args()
 
-    ref_set = load_reference_set(args.set)
+    if args.repeat < 1:
+        print("--repeat must be at least 1", file=sys.stderr)
+        return 2
+    paths = expand_set_paths(args.set)
+    if not paths:
+        print(f"No set file matches {' '.join(map(str, args.set))}", file=sys.stderr)
+        return 2
+    if len(paths) > 1 and args.mode != "given":
+        print("Several --set files only make sense with --mode given (candidate sets).", file=sys.stderr)
+        return 2
+    sets = [load_reference_set(p) for p in paths]
     if args.cases:
         wanted = {c.strip() for c in args.cases.split(",") if c.strip()}
-        ref_set.cases = [c for c in ref_set.cases if c.id in wanted]
-        if not ref_set.cases:
+        for one in sets:
+            one.cases = [c for c in one.cases if c.id in wanted]
+        if not any(one.cases for one in sets):
             print(f"No cases match --cases={args.cases}", file=sys.stderr)
             return 2
+    ref_set = merged_case_list(sets)
 
     base = load_settings()
     if args.provider:
@@ -76,7 +119,7 @@ def main() -> int:
     if base.llm_provider in {"mock", "stub", "http"}:
         print("Choose a real provider: --provider ollama|openai|anthropic", file=sys.stderr)
         return 2
-    if not ref_set.synthetic and (base.llm_provider or "").lower() in GEMINI_KINDS | ANTHROPIC_KINDS and not args.allow_external:
+    if not all(one.synthetic for one in sets) and (base.llm_provider or "").lower() in GEMINI_KINDS | ANTHROPIC_KINDS and not args.allow_external:
         print(
             f"Refusing to send real cases to {base.llm_provider}: use a local model, or pass --allow-external "
             "if the data owner allows cloud processing (docs/VRM_TEST_SETI.md).",
@@ -103,10 +146,21 @@ def main() -> int:
         else:
             print(f"  ✗ {res.case_id:<24} {res.error}")
 
+    def numbered(label: str, k: int, total: int) -> str:
+        return f"{label} #{k}" if total > 1 else label
+
     runs = []
     if args.mode == "given":
-        print(f"\n▶ given candidates — judge {judge_id}")
-        runs.append(run_reference_eval(ref_set, judge, mode="given", on_case=progress))
+        group = f"given · {judge_id}"
+        total = len(sets) * args.repeat
+        k = 0
+        for one in sets:
+            for _ in range(args.repeat):
+                k += 1
+                print(f"\n▶ given candidates ({one.name}) — judge {judge_id}" + (f" — {k}/{total}" if total > 1 else ""))
+                run = run_reference_eval(one, judge, mode="given", label=numbered(group, k, total), on_case=progress)
+                run.group = group
+                runs.append(run)
     else:
         rag = LexicalRagRetriever() if args.rag == "lexical" else None
         for model in models:
@@ -115,8 +169,16 @@ def main() -> int:
             except LLMConfigError as exc:
                 print(f"Config error for {model}: {exc}", file=sys.stderr)
                 return 2
-            print(f"\n▶ {writer.provider_id} / {writer.model_id} — {len(ref_set.cases)} case(s), judge {judge_id}")
-            runs.append(run_reference_eval(ref_set, judge, writer=writer, rag=rag, on_case=progress))
+            for k in range(1, args.repeat + 1):
+                print(
+                    f"\n▶ {writer.provider_id} / {writer.model_id} — {len(ref_set.cases)} case(s), judge {judge_id}"
+                    + (f" — {k}/{args.repeat}" if args.repeat > 1 else "")
+                )
+                run = run_reference_eval(
+                    ref_set, judge, writer=writer, rag=rag, label=numbered(model, k, args.repeat), on_case=progress
+                )
+                run.group = model
+                runs.append(run)
 
     args.out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

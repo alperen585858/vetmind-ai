@@ -138,7 +138,23 @@ rapor taslağı — ölçmek için vakaya `study_dir` (anonim DICOM klasörü) y
 # Uygulama demo modunda, denenecek modellerle açık olmalı (ör. Docker + kök .env'de VETMIND_LLM_* / VETMIND_VLM_*)
 python scripts/run_reference_cases.py --set eval/vrm/vrm_dev_v1.json --data-root /veri/vrm_anon_1
 # → eval/vrm/vrm_dev_v1.app.json (taslaklar candidate_report olarak) + .app-runs.json (süre, hata)
-python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
+python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given \
+    --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
+```
+
+**Tekrarlı çalıştırma.** Küçük modellerde aynı vaka bir çalıştırmada 0,6, bir sonrakinde 0,3 alabilir; tek
+çalıştırmanın skoru tek başına yorumlanmaz. `--repeat N` her vakayı N kez çalıştırır ve rapora
+"Tekrar tutarlılığı" bölümü (vaka başına ortalama ± SD, en düşük/en yüksek) ekler:
+
+```bash
+# Uygulama tekrarları → vrm_dev_v1.app.1.json … app.3.json, sonra hepsi birlikte notlanır
+python scripts/run_reference_cases.py --set eval/vrm/vrm_dev_v1.json --data-root /veri/vrm_anon_1 --repeat 3
+python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode given \
+    --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
+# Hakemin kendi oynaklığı: aynı aday raporlar 3 kez notlanır
+python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given --repeat 3 …
+# Yazar modelin oynaklığı (generate modu): model başına 3 çalıştırma
+python scripts/reference_eval.py --set eval/vrm/vrm_neuro_v1.json --repeat 3 --provider ollama --models qwen3.5:9b
 ```
 
 Gerçek vaka sonuçları `--out eval/vrm/runs` ile git dışında tutulur; Model Performansı sayfası en yeni
