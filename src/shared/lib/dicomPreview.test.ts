@@ -1,5 +1,7 @@
+import { parseDicom } from 'dicom-parser'
 import { describe, expect, it } from 'vitest'
 import {
+  decodeJpegLosslessFrame,
   frameSortKey,
   groupFramesBySeries,
   roiStats,
@@ -77,5 +79,41 @@ describe('roiStats', () => {
     expect(stats!.min).toBe(1)
     expect(stats!.max).toBe(5)
     expect(stats!.mean).toBeCloseTo(3)
+  })
+})
+
+// Synthetic 6x5 16-bit MR, JPEG Lossless SV1 (made by backend/tests/jpeg_lossless_fixture.py).
+const JPEG_LOSSLESS_DICOM =
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABESUNNAgAAAFVMBADQAAAA' +
+  'AgABAE9CAAACAAAAAAECAAIAVUkaADEuMi44NDAuMTAwMDguNS4xLjQuMS4xLjQAAgADAFVJQAAxLjIuODI2LjAuMS4zNjgw' +
+  'MDQzLjguNDk4LjY3NjkwOTg3MjQwNzA0ODU4NTAyNjM2MzAwODYxODY5MTMyMDgzAgAQAFVJFgAxLjIuODQwLjEwMDA4LjEu' +
+  'Mi40LjcwAgASAFVJHAAxLjIuODI2LjAuMS4zNjgwMDQzLjguNDk4LjEAAgATAFNIDgBQWURJQ09NIDMuMC4yIAgAFgBVSRoA' +
+  'MS4yLjg0MC4xMDAwOC41LjEuNC4xLjEuNAAIABgAVUlAADEuMi44MjYuMC4xLjM2ODAwNDMuOC40OTguNjc2OTA5ODcyNDA3' +
+  'MDQ4NTg1MDI2MzYzMDA4NjE4NjkxMzIwODMIAGAAQ1MCAE1SEAAQAFBOBABBTk9OEAAgAExPBABBTk9OKAACAFVTAgABACgA' +
+  'BABDUwwATU9OT0NIUk9NRTIgKAAQAFVTAgAGACgAEQBVUwIABQAoAAABVVMCABAAKAABAVVTAgAQACgAAgFVUwIADwAoAAMB' +
+  'VVMCAAAA4H8QAE9CAAD//////v8A4AQAAAAAAAAA/v8A4HIAAAD/2P/DAAsQAAYABQEBEQD/xAAkAAAAAAARAAAAAAAAAAAA' +
+  'AAAAAQIDBAUGBwgJCgsMDQ4PEP/aAAgBAQABAAB4BjNKaU0ppUXJpTSmlNKi5NKaVmwDCyUXJpTSmlNKi5UW6uSNKaVFyaU0' +
+  'ppTS/wD/2QD+/93gAAAAAA=='
+const JPEG_LOSSLESS_PIXELS = [
+  100, 137, 174, 211, 248, 285, 322, 359, 396, 433, 470, 507, 544, 4000, 618, 655, 692, 729, 766, 803,
+  840, 0, 914, 951, 988, 1025, 1062, 1099, 1136, 1173,
+]
+
+describe('decodeJpegLosslessFrame', () => {
+  it('decodes JPEG Lossless PixelData to the original samples', async () => {
+    const bytes = Uint8Array.from(atob(JPEG_LOSSLESS_DICOM), (c) => c.charCodeAt(0))
+    const decoded = await decodeJpegLosslessFrame(parseDicom(bytes))
+    expect(decoded).toBeDefined()
+    const samples = new Uint16Array(decoded!.buffer, decoded!.byteOffset, decoded!.byteLength / 2)
+    expect(Array.from(samples)).toEqual(JPEG_LOSSLESS_PIXELS)
+  })
+
+  it('leaves uncompressed files to the raw path', async () => {
+    const explicitLe = {
+      string: (t: string) => (t === 'x00020010' ? '1.2.840.10008.1.2.1' : undefined),
+      elements: { x7fe00010: { dataOffset: 0, length: 60 } },
+    } as unknown as ReturnType<typeof parseDicom>
+    await expect(decodeJpegLosslessFrame(explicitLe)).resolves.toBeUndefined()
   })
 })

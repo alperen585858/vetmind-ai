@@ -1,0 +1,29 @@
+"""Compressed DICOM (JPEG Lossless, as GE MR exports it) decodes on every pixel path."""
+
+from __future__ import annotations
+
+from io import BytesIO
+
+import numpy as np
+from PIL import Image
+
+from app.imaging.decoder import AuthorizedDicomDecoder
+from app.imaging.display_png import dicom_bytes_to_png
+from app.imaging.profiles import mri_volume_profile
+from tests.jpeg_lossless_fixture import jpeg_lossless_dicom, sample_image
+
+
+def test_jpeg_lossless_pixels_match_the_original() -> None:
+    img = sample_image()
+    out = AuthorizedDicomDecoder().decode_bytes(
+        jpeg_lossless_dicom(img), contract=mri_volume_profile("mri-test")
+    )
+    assert out["rows"] == 6 and out["columns"] == 5
+    assert np.array_equal(np.asarray(out["pixels"]).reshape(img.shape), img.astype(np.float32))
+
+
+def test_jpeg_lossless_renders_a_display_png() -> None:
+    res = dicom_bytes_to_png(jpeg_lossless_dicom(sample_image()))
+    assert res is not None
+    with Image.open(BytesIO(res.png_bytes)) as im:
+        assert im.size == (5, 6)

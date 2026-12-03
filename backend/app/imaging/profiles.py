@@ -23,6 +23,15 @@ from app.schemas.enums import AnatomicalRegion, Modality, Species
 # Common uncompressed / little-endian transfer syntaxes (explicit allow-list when set).
 _EXPLICIT_LE = "1.2.840.10008.1.2.1"
 _IMPLICIT_LE = "1.2.840.10008.1.2"
+# Lossless compressed syntaxes decoded by pylibjpeg-libjpeg (GE MR exports use JPEG Lossless).
+# Decoded pixels equal the original, so models see the same input. Lossy JPEG stays out.
+_JPEG_LOSSLESS = "1.2.840.10008.1.2.4.57"
+_JPEG_LOSSLESS_SV1 = "1.2.840.10008.1.2.4.70"
+_JPEG_LS_LOSSLESS = "1.2.840.10008.1.2.4.80"
+_RLE_LOSSLESS = "1.2.840.10008.1.2.5"
+_PIXEL_SYNTAXES = frozenset(
+    {_EXPLICIT_LE, _IMPLICIT_LE, _JPEG_LOSSLESS, _JPEG_LOSSLESS_SV1, _JPEG_LS_LOSSLESS, _RLE_LOSSLESS}
+)
 
 
 def mri_volume_profile(
@@ -39,7 +48,7 @@ def mri_volume_profile(
         modalities=frozenset({Modality.MR}),
         regions=regions,
         species=species,
-        transfer_syntaxes=frozenset({_EXPLICIT_LE, _IMPLICIT_LE}),
+        transfer_syntaxes=_PIXEL_SYNTAXES,
     )
     return PreprocessingContract(
         contract_id=f"profile.mri_volume:{model_id}",
@@ -83,7 +92,7 @@ def ct_volume_profile(
         regions=regions or frozenset(),
         species=species,
         requires_pixels=True,
-        allowed_transfer_syntaxes=frozenset({_EXPLICIT_LE, _IMPLICIT_LE}),
+        allowed_transfer_syntaxes=_PIXEL_SYNTAXES,
         allowed_transforms=(
             TRANSFORM_EXTRACT_PIXELS,
             TRANSFORM_MONOCHROME_INVERT,
@@ -117,7 +126,7 @@ def xray_2d_profile(
         modalities=frozenset({Modality.XR}),
         regions=regions,
         species=species,
-        transfer_syntaxes=frozenset({_EXPLICIT_LE, _IMPLICIT_LE}),
+        transfer_syntaxes=_PIXEL_SYNTAXES,
     )
     # Radiographs have no Hounsfield units: drop hu_window, which would otherwise demand a
     # CT-style WW/WC. Then extend with optional resize + quality (still contract-gated).

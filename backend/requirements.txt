@@ -8,6 +8,9 @@ pydantic==2.14.4
 python-dotenv==1.2.4
 httpx==0.28.1
 pydicom==3.0.2
+# Decoders for compressed DICOM (JPEG Lossless / JPEG-LS; GE MR exports).
+pylibjpeg==2.1.0
+pylibjpeg-libjpeg==2.5.0
 numpy==2.5.4
 python-multipart==0.0.32
 pypdf==6.21.4

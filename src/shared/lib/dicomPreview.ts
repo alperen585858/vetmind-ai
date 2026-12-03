@@ -4,7 +4,11 @@
  * NOT pixel-based AI diagnosis. Not clinical/PACS-grade validation.
  */
 
-import { parseDicom } from 'dicom-parser'
+import {
+  parseDicom,
+  readEncapsulatedImageFrame,
+  readEncapsulatedPixelDataFromFragments,
+} from 'dicom-parser'
 
 export interface DicomFramePreview {
   fileName: string
@@ -195,11 +199,37 @@ function rgbToLuma(r: number, g: number, b: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b
 }
 
+/** JPEG Lossless (Process 14 and its SV1 variant), common in veterinary MR exports. */
+const JPEG_LOSSLESS_SYNTAXES = new Set(['1.2.840.10008.1.2.4.57', '1.2.840.10008.1.2.4.70'])
+
+/**
+ * Decompress the first frame of encapsulated JPEG Lossless PixelData to raw little-endian
+ * samples. Returns undefined when the file is not JPEG Lossless (caller keeps the raw path).
+ * The decoder is loaded on demand so uncompressed studies do not pay for it.
+ */
+export async function decodeJpegLosslessFrame(
+  dataSet: ReturnType<typeof parseDicom>,
+): Promise<Uint8Array | undefined> {
+  const transferSyntax = tag(dataSet, 'x00020010') || ''
+  const pixelElement = dataSet.elements.x7fe00010
+  if (!JPEG_LOSSLESS_SYNTAXES.has(transferSyntax) || !pixelElement?.fragments?.length) {
+    return undefined
+  }
+  const frame = pixelElement.basicOffsetTable?.length
+    ? readEncapsulatedImageFrame(dataSet, pixelElement, 0)
+    : readEncapsulatedPixelDataFromFragments(dataSet, pixelElement, 0, pixelElement.fragments.length)
+  const { Decoder } = await import('jpeg-lossless-decoder-js')
+  const copy = frame.slice() // own buffer: decoder reads from offset 0
+  return new Uint8Array(new Decoder().decompress(copy.buffer, 0, copy.byteLength))
+}
+
 function extractPixels(
   byteArray: Uint8Array,
   dataSet: ReturnType<typeof parseDicom>,
   rows: number,
   cols: number,
+  /** byteArray already holds decoded samples from offset 0 (decompressed frame). */
+  decodedPixels = false,
 ): Float32Array {
   const pixelElement = dataSet.elements.x7fe00010
   if (!pixelElement) throw new Error('PixelData etiketi yok')
@@ -217,6 +247,7 @@ function extractPixels(
   const transferSyntax = tag(dataSet, 'x00020010') || ''
   // Encapsulated / JPEG / RLE etc. — dicom-parser raw PixelData often unusable without a codec.
   if (
+    !decodedPixels &&
     transferSyntax &&
     transferSyntax !== '1.2.840.10008.1.2' &&
     transferSyntax !== '1.2.840.10008.1.2.1' &&
@@ -229,8 +260,8 @@ function extractPixels(
     }
   }
 
-  const offset = pixelElement.dataOffset
-  const length = pixelElement.length
+  const offset = decodedPixels ? 0 : pixelElement.dataOffset
+  const length = decodedPixels ? byteArray.length : pixelElement.length
   const count = rows * cols
   const out = new Float32Array(count)
 
@@ -332,7 +363,10 @@ export async function buildDicomPreview(file: File): Promise<DicomFramePreview> 
     const photometric = (tag(dataSet, 'x00280004') || 'MONOCHROME2').toUpperCase()
     let pixels: Float32Array
     try {
-      pixels = extractPixels(byteArray, dataSet, rows, cols)
+      const decoded = await decodeJpegLosslessFrame(dataSet)
+      pixels = decoded
+        ? extractPixels(decoded, dataSet, rows, cols, true)
+        : extractPixels(byteArray, dataSet, rows, cols)
     } catch (err) {
       return {
         ...metaBase,
