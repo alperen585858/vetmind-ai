@@ -3186,6 +3186,83 @@
     "cyan": "Camgöbeği",
     "red": "Kırmızı"
   },
+  "modelRuns": {
+    "tab": "Modeller",
+    "summary": "Her modelin kendi çıktısı ve aralarındaki farklar",
+    "loading": "Model çıktıları yükleniyor…",
+    "loadFailed": "Model çıktıları alınamadı.",
+    "retry": "Tekrar dene",
+    "empty": "Bu vaka için saklanmış model çıktısı yok. Eski analizlerde bu kayıt tutulmuyordu.",
+    "intro": "Her modelin ilk çıktısı, değiştirilmeden. Rapordaki ve bulgulardaki düzenlemeleriniz bu kayıtları değiştirmez.",
+    "analysis": "Analiz",
+    "latest": "son",
+    "models": "Modeller",
+    "compare": "Karşılaştırma",
+    "conflictCount": "{n} olası çelişki",
+    "notReported": "Bu konuda bulgu bildirmedi (yok demek değildir)",
+    "compareNote": "Bulgular yalnızca kod ve konum aynı yazıldığında yan yana gelir. Modellerin aynı şeyi söylemesi doğru olduğunu göstermez; karar uzmanındır.",
+    "findingCount": "{n} bulgu",
+    "duration": "Süre: {d}",
+    "coverage": "İncelenen kare: {seen} / {total}",
+    "confidence": "model güveni %{pct}",
+    "notNormal": "Bulgu dönmedi. Bu, incelemenin normal olduğu anlamına gelmez.",
+    "original": "Orijinal çıktı",
+    "row": {
+      "conflict": "Olası çelişki",
+      "differs": "Farklı durum",
+      "single": "Tek model bildirdi",
+      "same": "Aynı bulgu",
+      "only_model": "Karşılaştıracak başka model yok"
+    },
+    "source": {
+      "mock": "DEMO (mock)",
+      "real": "Gerçek model",
+      "mixed": "Karma kaynak",
+      "manual": "Manuel",
+      "unknown": "Kaynak doğrulanmadı",
+      "mismatch": "Kaynak bilgisi çelişkili"
+    },
+    "outcome": {
+      "findings": "Bulgu bildirdi",
+      "no_findings": "Bulgu bildirmedi",
+      "inconclusive": "Kısmi, sonuçsuz",
+      "unsupported": "Desteklemiyor",
+      "failed": "Başarısız",
+      "timed_out": "Zaman aşımı",
+      "not_run": "Çalıştırılmadı"
+    },
+    "notRun": {
+      "input_incompatible": "Girdi veya izin koşulları uygun değil",
+      "excluded_by_policy": "Çalıştırma kuralı gereği dışarıda bırakıldı",
+      "adapter_missing": "Model kurulu değil",
+      "cancelled": "Analiz iptal edildi"
+    },
+    "error": {
+      "adapter_error": "Model hatası",
+      "unexpected_error": "Beklenmeyen hata",
+      "timeout": "Süre doldu",
+      "reported_failed": "Model başarısız bildirdi"
+    },
+    "reason": {
+      "opposing_codes": "zıt bulgular",
+      "cross_family": "farklı bulgu türleri",
+      "distinct_codes": "farklı bulgu kodları",
+      "opposing_status": "farklı durumlar",
+      "opposing_laterality": "zıt taraf",
+      "same_sop_divergent": "aynı kesitte farklı yorum"
+    },
+    "status": {
+      "suspected": "şüpheli",
+      "uncertain": "belirsiz",
+      "possible": "olası",
+      "not_assessed": "değerlendirilmedi"
+    },
+    "side": {
+      "LEFT": "sol",
+      "RIGHT": "sağ",
+      "MIDLINE": "orta hat"
+    }
+  },
   "readingRoom": {
     "tabReport": "Rapor",
     "tabFindings": "AI bulguları",

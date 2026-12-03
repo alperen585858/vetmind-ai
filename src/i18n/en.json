@@ -3186,6 +3186,83 @@
     "cyan": "Cyan",
     "red": "Red"
   },
+  "modelRuns": {
+    "tab": "Models",
+    "summary": "Each model's own output and how they differ",
+    "loading": "Loading model outputs…",
+    "loadFailed": "Could not load the model outputs.",
+    "retry": "Try again",
+    "empty": "No stored model output for this case. Older analyses did not keep it.",
+    "intro": "Each model's first output, unchanged. Your edits to the report and findings do not change these records.",
+    "analysis": "Analysis",
+    "latest": "latest",
+    "models": "Models",
+    "compare": "Comparison",
+    "conflictCount": "{n} possible conflicts",
+    "notReported": "Reported nothing here (does not mean absent)",
+    "compareNote": "Findings are put side by side only when code and location are written the same. Models agreeing does not make it correct; the radiologist decides.",
+    "findingCount": "{n} findings",
+    "duration": "Time: {d}",
+    "coverage": "Frames viewed: {seen} / {total}",
+    "confidence": "model confidence {pct}%",
+    "notNormal": "No findings returned. This does not mean the study is normal.",
+    "original": "Original output",
+    "row": {
+      "conflict": "Possible conflict",
+      "differs": "Different status",
+      "single": "One model only",
+      "same": "Same finding",
+      "only_model": "No other model to compare"
+    },
+    "source": {
+      "mock": "DEMO (mock)",
+      "real": "Real model",
+      "mixed": "Mixed source",
+      "manual": "Manual",
+      "unknown": "Source not verified",
+      "mismatch": "Source information conflicts"
+    },
+    "outcome": {
+      "findings": "Reported findings",
+      "no_findings": "Reported no findings",
+      "inconclusive": "Partial, inconclusive",
+      "unsupported": "Not supported",
+      "failed": "Failed",
+      "timed_out": "Timed out",
+      "not_run": "Not run"
+    },
+    "notRun": {
+      "input_incompatible": "Input or permission requirements not met",
+      "excluded_by_policy": "Left out by the execution rule",
+      "adapter_missing": "Model not installed",
+      "cancelled": "Analysis cancelled"
+    },
+    "error": {
+      "adapter_error": "Model error",
+      "unexpected_error": "Unexpected error",
+      "timeout": "Time ran out",
+      "reported_failed": "The model reported failure"
+    },
+    "reason": {
+      "opposing_codes": "opposing findings",
+      "cross_family": "different finding types",
+      "distinct_codes": "different finding codes",
+      "opposing_status": "different statuses",
+      "opposing_laterality": "opposite sides",
+      "same_sop_divergent": "different reading of the same slice"
+    },
+    "status": {
+      "suspected": "suspected",
+      "uncertain": "uncertain",
+      "possible": "possible",
+      "not_assessed": "not assessed"
+    },
+    "side": {
+      "LEFT": "left",
+      "RIGHT": "right",
+      "MIDLINE": "midline"
+    }
+  },
   "readingRoom": {
     "tabReport": "Report",
     "tabFindings": "AI findings",

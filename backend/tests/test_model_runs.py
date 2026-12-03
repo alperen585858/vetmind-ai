@@ -284,3 +284,20 @@ def test_failed_real_model_does_not_make_mock_result_look_mixed(container) -> No
     assert merged.execution_status == ModelExecutionStatus.PARTIAL
     assert merged.contributing_model_ids == [A]
     assert any(B in w for w in merged.warnings)
+
+
+def test_conflicts_are_computed_from_the_originals_even_after_expert_review(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]
+    (conflict,) = entry["conflicts"]
+    assert {m["model_id"] for m in conflict["members"]} == {A, B}
+    by_model = {r["model_id"]: r for r in entry["runs"]}
+    for m in conflict["members"]:
+        assert m["finding_id"] in [f["finding_id"] for f in by_model[m["model_id"]]["output"]["findings"]]
+    assert all(f["conflict_group_id"] is None for r in entry["runs"] for f in r["output"]["findings"])
+
+
+def test_no_conflict_is_reported_for_a_model_that_failed(client, container) -> None:
+    _wrap(container, B, status=ModelExecutionStatus.FAILED)
+    case_id, _ = _analyze(client)
+    assert client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]["conflicts"] == []

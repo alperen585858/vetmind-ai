@@ -7,14 +7,17 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
+from app.models.normalizer import detect_potential_conflicts
 from app.routing.capabilities import ModelCapability
 from app.schemas.enums import SourceKind
-from app.schemas.findings import StructuredFindings
+from app.schemas.findings import Finding, StructuredFindings
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_runs import (
     ModelRun,
+    ModelRunConflict,
     ModelRunError,
+    ModelRunFindingRef,
     ModelRunOutcome,
     NotRunReason,
     outcome_of,
@@ -95,3 +98,29 @@ class ModelRunRecorder:
 
     def not_run(self, model_id: str, reason: NotRunReason) -> None:
         self._add(model_id, outcome=ModelRunOutcome.NOT_RUN, not_run_reason=reason)
+
+
+def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
+    """Conflicts among the original findings, with the same rules as fusion.
+
+    Computed from the stored originals on each read, so it also works for older analyses and does
+    not depend on the fused record. Findings get run-scoped ids: models may reuse each other's ids.
+    """
+    findings: list[Finding] = []
+    origin: dict[str, ModelRunFindingRef] = {}
+    for run in runs:
+        if run.output is None or run.outcome == ModelRunOutcome.FAILED:
+            continue
+        for i, finding in enumerate(run.output.findings):
+            key = f"{run.run_id}#{i}"
+            origin[key] = ModelRunFindingRef(model_id=run.model_id, finding_id=finding.finding_id)
+            # detect_potential_conflicts marks the findings it is given: give it copies.
+            findings.append(finding.model_copy(update={"finding_id": key}))
+    return [
+        ModelRunConflict(
+            conflict_id=c.conflict_id,
+            members=[origin[fid] for fid in c.finding_ids],
+            reason_codes=c.reason_codes,
+        )
+        for c in detect_potential_conflicts(findings)
+    ]

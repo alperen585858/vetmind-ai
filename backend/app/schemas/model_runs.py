@@ -87,6 +87,23 @@ class StoredModelRuns(BaseModel):
     runs: list[ModelRun] = Field(default_factory=list)
 
 
+class ModelRunFindingRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model_id: str
+    finding_id: str  # as the model gave it
+
+
+class ModelRunConflict(BaseModel):
+    """Possible conflict between original findings. Nothing is resolved or scored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    conflict_id: str
+    members: list[ModelRunFindingRef]
+    reason_codes: list[str] = Field(default_factory=list)
+
+
 class CaseModelRuns(BaseModel):
     """All runs of one analysis, for the radiologist / admin view."""
 
@@ -98,6 +115,7 @@ class CaseModelRuns(BaseModel):
     job_status: str
     is_latest: bool = False
     runs: list[ModelRun] = Field(default_factory=list)
+    conflicts: list[ModelRunConflict] = Field(default_factory=list)
 
 
 def output_digest(output: StructuredFindings) -> str:

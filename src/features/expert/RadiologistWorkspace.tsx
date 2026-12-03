@@ -18,6 +18,7 @@ import {
   Sparkles,
   Spline,
   Stethoscope,
+  Layers,
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -36,6 +37,7 @@ import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
+import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
 import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
@@ -95,6 +97,7 @@ export default function RadiologistWorkspace() {
     images: true,
     spine: true,
     findings: false,
+    models: false,
     report: true,
     pdf: false,
     figures: false,
@@ -687,6 +690,8 @@ export default function RadiologistWorkspace() {
     </div>
   )
 
+  const modelsBody = c.backendCaseId ? <ModelRunsPanel caseId={c.backendCaseId} /> : null
+
   const comparisonBlock =
     c.backendDraft?.comparison && c.backendCaseId ? (
       <ComparisonSection
@@ -852,6 +857,9 @@ export default function RadiologistWorkspace() {
                 </div>
               ),
             },
+            ...(modelsBody
+              ? [{ id: 'models', label: t('modelRuns.tab'), icon: <Layers className="h-4 w-4" aria-hidden />, content: modelsBody }]
+              : []),
             {
               id: 'patient',
               label: t('readingRoom.tabPatient'),
@@ -935,6 +943,19 @@ export default function RadiologistWorkspace() {
         >
           {findingsBody}
         </WorkspaceSection>
+
+        {modelsBody ? (
+          <WorkspaceSection
+            id="models"
+            icon={<Layers className="h-4 w-4" aria-hidden />}
+            title={t('modelRuns.tab')}
+            summary={t('modelRuns.summary')}
+            open={sectionOpen.models}
+            onToggle={toggle('models')}
+          >
+            {modelsBody}
+          </WorkspaceSection>
+        ) : null}
 
         <WorkspaceSection
           id="report"
