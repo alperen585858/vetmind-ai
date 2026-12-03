@@ -90,6 +90,8 @@ export async function seedAnnotatedCase(
 export async function openAnnotationWorkspace(page: Page, caseId: string) {
   await loginAsExpert(page)
   await openExpertReviewForCase(page, caseId)
+  // The reading room keeps the findings panel (labels, marks, verify) on its own tab.
+  await page.getByRole('tab', { name: /AI bulguları/ }).click()
   await expect(page.getByText(/F1|Bulgular|AI findings/i).first()).toBeVisible({ timeout: 25_000 })
 }
 
@@ -102,6 +104,18 @@ export async function verifyEvidenceViaApi(
     data: { action: 'verify' },
   })
   expect(res.ok(), await res.text()).toBeTruthy()
+}
+
+/** Training export only takes approved reports the radiologist marked for training (Dec 2026). */
+export async function approveAndMarkForTraining(request: APIRequestContext, caseId: string) {
+  const headers = { 'X-VetMind-Demo-Role': 'admin' }
+  const approve = await request.post(`${API}/cases/${caseId}/review`, {
+    headers,
+    data: { reviewer_id: 'expert-demo', action: 'approve' },
+  })
+  expect(approve.ok(), await approve.text()).toBeTruthy()
+  const mark = await request.put(`${API}/cases/${caseId}/report/training`, { headers, data: { opt_in: true } })
+  expect(mark.ok(), await mark.text()).toBeTruthy()
 }
 
 export async function exportTraining(request: APIRequestContext, caseId: string) {

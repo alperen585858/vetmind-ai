@@ -63,7 +63,9 @@ test('prior study is listed, compared side by side and summarised in the report'
 
   await page.getByRole('tab', { name: 'Rapor', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Önceki tetkike göre değişim' })).toBeVisible()
-  await expect(page.getByText(/önceki tetkik ile karşılaştırıldı \[P1\]/)).toBeVisible()
+  // Citation tags such as [P1] are kept in the data but hidden on screen (plain language, Dec 2026).
+  await expect(page.getByText(/önceki tetkik ile karşılaştırıldı\./)).toBeVisible()
+  await expect(page.getByText(/\[P1\]/)).toHaveCount(0)
 })
 
 test('case without a patient offers the matching record and links it', async ({ page, request }) => {
