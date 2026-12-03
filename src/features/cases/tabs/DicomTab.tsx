@@ -1,15 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ImageOff, Info, RotateCw } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
-import { fetchCaseDicomFiles, fetchDemoDicomFiles } from '../../../shared/api'
+import {
+  downloadCaseDicomFiles,
+  fetchCaseDicomFiles,
+  fetchDemoDicomFiles,
+  listCaseDicomFiles,
+  type CaseDicomFileList,
+} from '../../../shared/api'
 import { buildDicomPreviews, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import { MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
 import { cacheCaseDicomFiles, loadCachedCaseDicomFiles } from '../../../shared/lib/dicomCaseCache'
 import type { VetCase } from '../../../shared/types'
 import { loadCaseStudy, type CaseStudySource } from '../lib/caseStudy'
+import { groupListingBySeries, type ListedSeries } from '../lib/seriesListing'
 
 const caseStudyDeps = {
   loadCached: loadCachedCaseDicomFiles,
@@ -17,6 +24,9 @@ const caseStudyDeps = {
   fetchDemo: fetchDemoDicomFiles,
   cache: cacheCaseDicomFiles,
 }
+
+const frameSeriesKey = (f: DicomFramePreview) =>
+  f.seriesInstanceUid || (f.seriesDescription ? `desc:${f.seriesDescription}` : 'default')
 
 /** The case's imaging tab: shows only the case's own study, never local or sample files. */
 export function Imaging({ c }: { c: VetCase }) {
@@ -27,40 +37,62 @@ export function Imaging({ c }: { c: VetCase }) {
   const [error, setError] = useState<string | null>(null)
   const [seriesKey, setSeriesKey] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // Backend cases: every series is listed up front and downloaded only when opened,
+  // so large studies (hundreds of files) show all their series, not just the first files.
+  const [listing, setListing] = useState<CaseDicomFileList['files'] | null>(null)
+  const [seriesList, setSeriesList] = useState<ListedSeries[] | null>(null)
+  const loadedSeries = useRef(new Map<string, DicomFramePreview[]>())
 
   const caseKey = c.backendCaseId || c.id
   const onBackend = Boolean(c.fromBackend) || caseKey.startsWith('case-')
   const demoKind = c.dicomDemoKind
 
   const seriesOptions = useMemo(() => {
+    if (seriesList) {
+      return seriesList.map((s) => ({ key: s.key, label: s.label || t('cases.detail.otherFiles'), count: s.positions.length }))
+    }
     const map = new Map<string, { key: string; label: string; count: number }>()
     for (const f of frames) {
       if (!f.ok) continue
-      const key = f.seriesInstanceUid || (f.seriesDescription ? `desc:${f.seriesDescription}` : 'default')
+      const key = frameSeriesKey(f)
       const label = f.seriesDescription || f.modality || 'Series'
       const prev = map.get(key)
       if (prev) prev.count += 1
       else map.set(key, { key, label, count: 1 })
     }
     return Array.from(map.values())
-  }, [frames])
+  }, [frames, seriesList, t])
 
   const activeSeriesKey = seriesKey && seriesOptions.some((s) => s.key === seriesKey) ? seriesKey : seriesOptions[0]?.key ?? null
 
   const viewFrames = useMemo(() => {
-    if (!activeSeriesKey) return frames
-    return frames.filter((f) => {
-      const key = f.seriesInstanceUid || (f.seriesDescription ? `desc:${f.seriesDescription}` : 'default')
-      return key === activeSeriesKey
-    })
-  }, [frames, activeSeriesKey])
+    if (seriesList || !activeSeriesKey) return frames
+    return frames.filter((f) => frameSeriesKey(f) === activeSeriesKey)
+  }, [frames, activeSeriesKey, seriesList])
 
+  // Which study does the case have, and how is it shown (per series, or the first files)?
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
+    setFrames([])
+    setSeriesKey(null)
+    setListing(null)
+    setSeriesList(null)
+    loadedSeries.current = new Map()
     void (async () => {
       try {
+        if (onBackend) {
+          const listed = await listCaseDicomFiles(caseKey).catch(() => null)
+          if (cancelled) return
+          const groups = listed ? groupListingBySeries(listed.files) : null
+          if (listed && groups?.length) {
+            setSource({ kind: 'backend', files: [] })
+            setListing(listed.files)
+            setSeriesList(groups)
+            return // the series effect downloads the open series
+          }
+        }
         const next = await loadCaseStudy({ caseKey, onBackend, demoKind }, caseStudyDeps)
         if (cancelled) return
         const capped = next.files.slice(0, MAX_VIEWER_FRAMES)
@@ -68,14 +100,13 @@ export function Imaging({ c }: { c: VetCase }) {
         if (cancelled) return
         setSource({ ...next, files: capped } as CaseStudySource)
         setFrames(previews)
-        setSeriesKey(null)
+        setLoading(false)
       } catch (err) {
         if (cancelled) return
         setSource(null)
         setFrames([])
         setError(err instanceof Error && err.message ? err.message : t('cases.detail.dicomLoadFailed'))
-      } finally {
-        if (!cancelled) setLoading(false)
+        setLoading(false)
       }
     })()
     return () => {
@@ -83,15 +114,51 @@ export function Imaging({ c }: { c: VetCase }) {
     }
   }, [caseKey, onBackend, demoKind, attempt])
 
-  const sourceLabel = !source
-    ? ''
-    : source.kind === 'none'
-      ? t('cases.detail.noDicom')
-      : source.kind === 'demoCase'
-        ? t('cases.detail.sampleLabel', { kind: source.demoKind.replace(/_/g, ' ') })
-        : source.kind === 'cached'
-          ? t('cases.detail.uploadedStudy', { n: source.files.length })
-          : t('cases.detail.caseStudy', { n: source.files.length })
+  // Per-series mode: download the open series once, then keep it for switching back.
+  useEffect(() => {
+    if (!seriesList || !listing || !activeSeriesKey) return
+    const series = seriesList.find((s) => s.key === activeSeriesKey)
+    if (!series) return
+    const ready = loadedSeries.current.get(series.key)
+    if (ready) {
+      setFrames(ready)
+      setLoading(false)
+      return
+    }
+    const ac = new AbortController()
+    setLoading(true)
+    setError(null)
+    setFrames([])
+    void (async () => {
+      try {
+        const metas = series.positions.slice(0, MAX_VIEWER_FRAMES).map((p) => listing[p]!)
+        const files = await downloadCaseDicomFiles(caseKey, metas, { signal: ac.signal })
+        if (ac.signal.aborted) return
+        const previews = await buildDicomPreviews(files, { signal: ac.signal })
+        if (ac.signal.aborted) return
+        loadedSeries.current.set(series.key, previews)
+        setFrames(previews)
+      } catch (err) {
+        if (ac.signal.aborted) return
+        setError(err instanceof Error && err.message ? err.message : t('cases.detail.dicomLoadFailed'))
+      } finally {
+        if (!ac.signal.aborted) setLoading(false)
+      }
+    })()
+    return () => ac.abort()
+  }, [seriesList, listing, activeSeriesKey, caseKey, t])
+
+  const sourceLabel = listing
+    ? t('cases.detail.caseStudy', { n: listing.length })
+    : !source
+      ? ''
+      : source.kind === 'none'
+        ? t('cases.detail.noDicom')
+        : source.kind === 'demoCase'
+          ? t('cases.detail.sampleLabel', { kind: source.demoKind.replace(/_/g, ' ') })
+          : source.kind === 'cached'
+            ? t('cases.detail.uploadedStudy', { n: source.files.length })
+            : t('cases.detail.caseStudy', { n: source.files.length })
 
   const retry = () => setAttempt((n) => n + 1)
 

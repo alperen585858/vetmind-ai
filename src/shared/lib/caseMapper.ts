@@ -133,8 +133,8 @@ function emptyClinical(history?: string | null): ClinicalInfo {
   const cleaned = cleanClinicalHistory(history)
   return {
     complaint: cleaned.split('\n')[0] || '',
-    onset: 'Akut',
-    course: 'Progresif',
+    onset: '',
+    course: '',
     history: cleaned,
     medications: '',
   }
@@ -151,8 +151,8 @@ function basePatient(
     species,
     breed: breed || '—',
     // Unknown until structured history provides demographics — do not invent.
-    sex: 'Erkek',
-    neutered: false,
+    sex: '',
+    neutered: null,
     age: 0,
     weight: 0,
     ownerName: ownerLabel?.trim() || '—',

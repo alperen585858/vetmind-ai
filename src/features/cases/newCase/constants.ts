@@ -13,8 +13,8 @@ export const LIMBS = ['Sol ön', 'Sağ ön', 'Sol arka', 'Sağ arka']
 export const NOT_ENTERED = 'Girilmedi'
 export const CN = ['Baş eğikliği', 'Nistagmus', 'Anizokori', 'Fasiyal paralizi', 'Tehdit refleksi kaybı']
 
-export const EMPTY_PATIENT: Patient = { name: '', species: 'Köpek', breed: '', sex: 'Erkek', neutered: false, age: 0, weight: 0, ownerName: '', ownerPhone: '' }
-export const EMPTY_CLINICAL: ClinicalInfo = { complaint: '', onset: 'Akut', course: 'Progresif', history: '', medications: '' }
+export const EMPTY_PATIENT: Patient = { name: '', species: 'Köpek', breed: '', sex: '', neutered: null, age: 0, weight: 0, ownerName: '', ownerPhone: '' }
+export const EMPTY_CLINICAL: ClinicalInfo = { complaint: '', onset: '', course: '', history: '', medications: '' }
 
 export type PipelineMode = BackendScenario | 'dicom_metadata'
 

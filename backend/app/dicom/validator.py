@@ -333,6 +333,8 @@ def _build_study(instances: list[ParsedInstance]) -> DicomStudyMeta:
                 slice_thickness=item.slice_thickness,
                 image_orientation_patient=item.image_orientation_patient,
                 image_position_patient=item.image_position_patient,
+                image_type=item.image_type,
+                diffusion_b_value=item.diffusion_b_value,
                 has_pixel_data=item.has_pixel_data,
                 pixel_data_analyzed=False,
             )

@@ -58,6 +58,9 @@ class DicomInstanceMeta(BaseModel):
     slice_thickness: Optional[str] = None
     image_orientation_patient: Optional[str] = None
     image_position_patient: Optional[str] = None
+    # ImageType (backslash-joined) and diffusion b-value, when the file states them.
+    image_type: Optional[str] = None
+    diffusion_b_value: Optional[float] = None
     has_pixel_data: bool = False
     pixel_data_analyzed: bool = False
     quarantine_relative_path: Optional[str] = None
