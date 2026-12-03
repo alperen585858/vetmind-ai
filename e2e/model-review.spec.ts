@@ -62,6 +62,9 @@ test('a real model below the minimums shows no share; above them a share with it
   await page.screenshot({ path: info.outputPath('real.png') })
   await page.setViewportSize({ width: 390, height: 800 })
   await table.scrollIntoViewIfNeeded()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
+  // The charts on this page resize a moment after the window does.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+    .toBeTruthy()
   await page.screenshot({ path: info.outputPath('narrow.png') })
 })
