@@ -10,3 +10,5 @@ scripts
 .env
 .env.*
 *.sqlite3
+# Real-case reference sets and their results (git-ignored too): never bake them into an image.
+eval/vrm

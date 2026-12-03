@@ -1,0 +1,117 @@
+"""Reference cases run through the app API: upload → confirm → analyse → draft as candidate."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+
+from app.evaluation import pipeline_cases
+from app.evaluation.pipeline_cases import PipelineCaseError, run_case, study_files, with_candidates
+from app.evaluation.reference_eval import ReferenceSet
+
+
+def _set(study_dir: str | None = "vaka_01") -> ReferenceSet:
+    return ReferenceSet.model_validate(
+        {
+            "name": "dev",
+            "synthetic": True,
+            "cases": [
+                {
+                    "id": "c1",
+                    "species": "canine",
+                    "breed": "Chihuahua",
+                    "modality": "MR",
+                    "region": "THORACOLUMBAR",
+                    "clinical_history": "Arka bacaklarda güçsüzlük.",
+                    "reference_report": {"findings": "uzman", "impression": "uzman sonuç"},
+                    "study_dir": study_dir,
+                },
+                {
+                    "id": "c2",
+                    "species": "canine",
+                    "modality": "MR",
+                    "region": "BRAIN",
+                    "reference_report": {"findings": "x"},
+                },
+            ],
+        }
+    )
+
+
+def _api(seen: list[tuple[str, str]], *, job_status: str = "completed") -> httpx.MockTransport:
+    polls = {"n": 0}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append((req.method, req.url.path))
+        assert req.headers.get("X-VetMind-Demo-Role") == "vet"
+        path = req.url.path
+        if path == "/api/v1/dicom/upload":
+            assert b'name="clinical_history"' in req.content and b"Chihuahua" in req.content
+            return httpx.Response(201, json={"ingest_id": "ing-1", "blocked": False})
+        if path == "/api/v1/dicom/ingestions/ing-1/confirm":
+            body = json.loads(req.content)
+            assert body["anatomical_region"] == "THORACOLUMBAR" and body["modality"] == "MR"
+            assert body["accept_suggestion"] is False
+            return httpx.Response(200, json={"case_id": "case-9"})
+        if path == "/api/v1/cases/case-9/analyze/async":
+            return httpx.Response(202, json={"job_id": "job-1", "status": "queued"})
+        if path == "/api/v1/jobs/job-1":
+            polls["n"] += 1
+            return httpx.Response(200, json={"job_id": "job-1", "status": "running" if polls["n"] < 2 else job_status})
+        if path == "/api/v1/cases/case-9":
+            draft = {
+                "findings": {"text": "AI bulgular"},
+                "impression": {"text": "AI sonuç"},
+                "validation_warnings": ["uzman incelemesi gerekli"],
+            }
+            return httpx.Response(200, json={"draft_report": draft if job_status == "completed" else None})
+        return httpx.Response(404)
+
+    return httpx.MockTransport(handler)
+
+
+def _client(transport: httpx.MockTransport) -> httpx.Client:
+    return httpx.Client(base_url="http://app", headers=pipeline_cases.DEMO_ROLE_HEADER, transport=transport)
+
+
+def _study(tmp_path: Path) -> list[Path]:
+    (tmp_path / "vaka_01" / "s1").mkdir(parents=True)
+    (tmp_path / "vaka_01" / "s1" / "IM1.dcm").write_bytes(b"\0" * 132)
+    (tmp_path / "vaka_01" / "notes.txt").write_text("not dicom")
+    return study_files(_set().cases[0], tmp_path)
+
+
+def test_run_case_drives_the_api_and_keeps_the_draft(tmp_path: Path) -> None:
+    seen: list[tuple[str, str]] = []
+    files = _study(tmp_path)
+    assert [f.name for f in files] == ["IM1.dcm"]
+    with _client(_api(seen)) as client:
+        run = run_case(client, _set().cases[0], files, poll_s=0)
+    assert run.status == "completed" and run.app_case_id == "case-9" and run.files == 1
+    assert run.draft is not None and run.draft.findings == "AI bulgular"
+    assert run.warnings == ["uzman incelemesi gerekli"]
+    assert seen[0] == ("POST", "/api/v1/dicom/upload") and seen[-1] == ("GET", "/api/v1/cases/case-9")
+
+    out = with_candidates(_set(), [run], label="qwen3.5:9b")
+    assert [c.id for c in out.cases] == ["c1"]  # c2 had no run
+    assert out.cases[0].candidate_report.impression == "AI sonuç"
+    assert out.name == "dev · qwen3.5:9b"
+
+
+def test_failed_analysis_gives_no_candidate(tmp_path: Path) -> None:
+    with _client(_api([], job_status="failed")) as client:
+        run = run_case(client, _set().cases[0], _study(tmp_path), poll_s=0)
+    assert run.status == "failed" and run.draft is None
+    assert with_candidates(_set(), [run], label="x").cases == []
+
+
+def test_study_dir_is_required_and_resolved(tmp_path: Path) -> None:
+    with pytest.raises(PipelineCaseError, match="no study_dir"):
+        study_files(_set(study_dir=None).cases[0], tmp_path)
+    with pytest.raises(PipelineCaseError, match="--data-root"):
+        study_files(_set().cases[0], None)
+    with pytest.raises(PipelineCaseError, match="no DICOM"):
+        study_files(_set().cases[0], tmp_path)

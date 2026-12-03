@@ -100,11 +100,15 @@ class ReferenceCase(EvalCase):
 
     ``candidate_report``: judge this text instead of generating one (``mode="given"``).
     ``expert_judgement``: the expert's error counts for ``candidate_report`` (judge accuracy).
+    ``study_dir``: folder of the case's de-identified DICOM files, absolute or relative to the
+    ``--data-root`` of ``scripts/run_reference_cases.py``, which runs it through the app and
+    stores the draft as ``candidate_report``. Data never lives in the repository.
     """
 
     reference_report: ReportText
     candidate_report: Optional[ReportText] = None
     expert_judgement: Optional[Judgement] = None
+    study_dir: Optional[str] = None
 
     @model_validator(mode="after")
     def _judgement_needs_candidate(self) -> "ReferenceCase":

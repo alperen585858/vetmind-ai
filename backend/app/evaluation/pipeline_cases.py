@@ -1,0 +1,130 @@
+"""Run reference cases through the running app and keep each draft as ``candidate_report``.
+
+``reference_eval`` generate mode feeds fixed findings to the writer model; that measures the
+report-writing layer only. This drives the whole pipeline instead — DICOM upload, series
+selection, VLM image reading, RAG, report draft — over the app's HTTP API, so the judge can then
+grade what a vet would actually see (``reference_eval --mode given``).
+
+Talks to a demo-mode deployment (auth off) as the ``vet`` role. Study folders come from
+``ReferenceCase.study_dir`` and must already be de-identified (``scripts/deid_scrub.py``).
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+import httpx
+
+from app.evaluation.reference_eval import ReferenceCase, ReferenceSet, ReportText
+
+DEMO_ROLE_HEADER = {"X-VetMind-Demo-Role": "vet"}
+_DONE = {"completed", "failed", "cancelled", "timed_out"}
+
+
+class PipelineCaseError(RuntimeError):
+    """Upload refused, analysis failed, or no draft came back."""
+
+
+@dataclass
+class PipelineRun:
+    case_id: str  # reference case id
+    app_case_id: str = ""
+    status: str = ""
+    seconds: float = 0.0
+    files: int = 0
+    error: Optional[str] = None
+    draft: Optional[ReportText] = None
+    warnings: list[str] = field(default_factory=list)
+
+
+def study_files(case: ReferenceCase, data_root: Path | None) -> list[Path]:
+    if not case.study_dir:
+        raise PipelineCaseError(f"{case.id}: no study_dir")
+    folder = Path(case.study_dir)
+    if not folder.is_absolute():
+        if data_root is None:
+            raise PipelineCaseError(f"{case.id}: study_dir is relative; pass --data-root")
+        folder = data_root / folder
+    files = sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".dcm", ""})
+    if not files:
+        raise PipelineCaseError(f"{case.id}: no DICOM files under {folder}")
+    return files
+
+
+def run_case(
+    client: httpx.Client,
+    case: ReferenceCase,
+    files: list[Path],
+    *,
+    poll_s: float = 10.0,
+    timeout_s: float = 3 * 3600,
+    on_status: Callable[[str], None] | None = None,
+) -> PipelineRun:
+    """Upload → confirm (region from the set) → analyse → read the draft. ``client`` has base_url."""
+    started = time.monotonic()
+    run = PipelineRun(case_id=case.id, files=len(files))
+    handles = [("files", (f.name, f.open("rb"), "application/dicom")) for f in files]
+    data = {"patient_name": case.id, "species": case.species.value, "clinical_history": case.clinical_history}
+    if case.breed:
+        data["breed"] = case.breed
+    try:
+        r = client.post("/api/v1/dicom/upload", files=handles, data=data)
+    finally:
+        for _, (_, fh, _) in handles:
+            fh.close()
+    _raise_for(r, case.id, "upload")
+    up = r.json()
+    if up.get("blocked"):
+        raise PipelineCaseError(f"{case.id}: upload blocked: {up.get('block_reason')}")
+    confirm = {
+        "accept_suggestion": False,
+        "modality": case.modality.value,
+        "anatomical_region": case.region.value,
+        "imaging_source_permission_verified": True,
+        "imaging_analysis_consent_verified": True,
+    }
+    r = client.post(f"/api/v1/dicom/ingestions/{up['ingest_id']}/confirm", json=confirm)
+    _raise_for(r, case.id, "confirm")
+    run.app_case_id = r.json()["case_id"]
+    r = client.post(f"/api/v1/cases/{run.app_case_id}/analyze/async")
+    _raise_for(r, case.id, "analyze")
+    job = r.json()
+    while job["status"] not in _DONE:
+        if time.monotonic() - started > timeout_s:
+            raise PipelineCaseError(f"{case.id}: analysis still {job['status']} after {timeout_s:.0f}s")
+        time.sleep(poll_s)
+        r = client.get(f"/api/v1/jobs/{job['job_id']}")
+        _raise_for(r, case.id, "job status")
+        job = r.json()
+        if on_status:
+            on_status(f"{int(time.monotonic() - started)}s {job['status']}")
+    run.status = job["status"]
+    run.error = job.get("error_message")
+    r = client.get(f"/api/v1/cases/{run.app_case_id}")
+    _raise_for(r, case.id, "case")
+    draft = r.json().get("draft_report") or {}
+    run.seconds = round(time.monotonic() - started, 1)
+    if run.status == "completed" and draft:
+        run.draft = ReportText(
+            findings=(draft.get("findings") or {}).get("text", ""),
+            impression=(draft.get("impression") or {}).get("text", ""),
+        )
+        run.warnings = list(draft.get("validation_warnings") or [])
+    return run
+
+
+def with_candidates(ref_set: ReferenceSet, runs: list[PipelineRun], *, label: str) -> ReferenceSet:
+    """Copy of the set holding each successful draft as ``candidate_report`` (others dropped)."""
+    drafts = {r.case_id: r.draft for r in runs if r.draft is not None}
+    out = ref_set.model_copy(deep=True)
+    out.cases = [c.model_copy(update={"candidate_report": drafts[c.id]}) for c in out.cases if c.id in drafts]
+    out.name = f"{ref_set.name} · {label}"
+    return out
+
+
+def _raise_for(r: httpx.Response, case_id: str, step: str) -> None:
+    if r.status_code >= 400:
+        raise PipelineCaseError(f"{case_id}: {step} HTTP {r.status_code}: {r.text[:300]}")

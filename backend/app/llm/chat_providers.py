@@ -397,8 +397,16 @@ class _ChatProviderBase:
 class OpenAICompatibleProvider(_ChatProviderBase):
     """POST {base_url}/chat/completions with JSON output enforcement."""
 
-    def __init__(self, *, json_mode: str = "schema", context_tokens: int = 0, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        *,
+        json_mode: str = "schema",
+        context_tokens: int = 0,
+        reasoning_effort: str | None = None,
+        **kwargs: Any,
+    ) -> None:
         kwargs.setdefault("provider_id", "openai-compatible")
+        self._reasoning_effort = reasoning_effort
         self._context_tokens = max(0, int(context_tokens or 0))
         # Set after each call: None, "too_long" (estimate does not fit) or "truncated" (server cut it).
         self.last_context_warning: str | None = None
@@ -425,6 +433,8 @@ class OpenAICompatibleProvider(_ChatProviderBase):
             ],
             "max_tokens": self._max_tokens,
         }
+        if self._reasoning_effort:
+            payload["reasoning_effort"] = self._reasoning_effort
         if self._temperature is not None:
             payload["temperature"] = self._temperature
         if self._json_mode == "schema":

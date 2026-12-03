@@ -97,6 +97,10 @@ class Settings:
     llm_temperature: float | None = 0.2
     llm_max_tokens: int = 2048
     llm_json_mode: str = "schema"  # schema | object | none (OpenAI-compatible only)
+    # OpenAI-compatible "reasoning_effort" (none | low | medium | high); None = not sent.
+    # Ollama defaults to "none": thinking models (Qwen3.5 …) otherwise spend the output budget
+    # on hidden reasoning and the JSON answer comes back empty or late.
+    llm_reasoning_effort: str | None = None
     # Model context window in tokens (#129). Ollama silently drops the start of a longer prompt;
     # with a value set, VetMind logs a warning when a prompt will not fit or was cut.
     # 0 = no check. Ollama default when unset: 4096 (its server default).
@@ -222,6 +226,9 @@ def _default_feedback_log_path() -> Path:
 def _default_lessons_path() -> Path:
     return _backend_root() / "data" / "revision_lessons.json"
 
+
+# Values the OpenAI-compatible "reasoning_effort" field accepts; anything else is not sent.
+REASONING_EFFORTS = frozenset({"none", "low", "medium", "high"})
 
 def _env_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
@@ -431,6 +438,12 @@ def load_settings() -> Settings:
     except ValueError:
         llm_max_tokens = 2048
     llm_json_mode = os.getenv("VETMIND_LLM_JSON_MODE", "schema").strip().lower() or "schema"
+    reasoning_raw = os.getenv("VETMIND_LLM_REASONING_EFFORT")
+    if reasoning_raw is None:
+        llm_reasoning_effort = "none" if llm_provider == "ollama" else None
+    else:
+        reasoning_raw = reasoning_raw.strip().lower()
+        llm_reasoning_effort = reasoning_raw if reasoning_raw in REASONING_EFFORTS else None
     try:
         llm_context_tokens = max(0, int(os.getenv("VETMIND_LLM_CONTEXT_TOKENS", "0") or 0))
     except ValueError:
@@ -633,6 +646,7 @@ def load_settings() -> Settings:
         llm_temperature=llm_temperature,
         llm_max_tokens=max(256, llm_max_tokens),
         llm_json_mode=llm_json_mode,
+        llm_reasoning_effort=llm_reasoning_effort,
         llm_context_tokens=llm_context_tokens,
         llm_prompt_version=llm_prompt_version,
         llm_verify=llm_verify,
