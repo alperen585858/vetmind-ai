@@ -153,6 +153,25 @@ describe('caseMapper list/detail helpers', () => {
     expect(mapped.neuro.consciousness).toBe('Depresif')
     expect(mapped.neuro.limbs).toEqual(['Sol arka'])
   })
+  it('leaves sex, neuter status, onset and course empty when the vet did not record them', () => {
+    const mapped = recordToVetCase({
+      case_id: 'case-dicom-only',
+      patient_name: 'Test vaka_01',
+      study: { dicom_available: true },
+      species: 'canine',
+      modality: 'MR',
+      anatomical_region: 'BRAIN',
+      status: 'awaiting_review',
+      clinical_history: 'Anonim test verisi.',
+      created_at: '2026-12-03T10:00:00Z',
+      updated_at: '2026-12-03T10:00:00Z',
+      classification_confirmed: true,
+    } as BackendCaseRecord)
+    expect(mapped.patient.sex).toBe('')
+    expect(mapped.patient.neutered).toBeNull()
+    expect(mapped.clinical.onset).toBe('')
+    expect(mapped.clinical.course).toBe('')
+  })
 })
 
 describe('attached documents (#70)', () => {

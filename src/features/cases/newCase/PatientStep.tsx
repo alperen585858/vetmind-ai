@@ -45,7 +45,7 @@ export function PatientStep({
         <Field label={t('newCase.neutered')}>
           <Pills
             options={['Kısırlaştırılmış', 'Kısırlaştırılmamış'] as const}
-            value={patient.neutered ? 'Kısırlaştırılmış' : 'Kısırlaştırılmamış'}
+            value={patient.neutered == null ? '' : patient.neutered ? 'Kısırlaştırılmış' : 'Kısırlaştırılmamış'}
             onChange={(v) => P('neutered', v === 'Kısırlaştırılmış')}
             label={(v) => neuteredLabel(v === 'Kısırlaştırılmış', t)}
           />

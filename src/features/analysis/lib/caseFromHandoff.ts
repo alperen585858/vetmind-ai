@@ -25,8 +25,8 @@ export function buildCaseFromHandoff(
     name: handoff.patientName,
     species: handoff.species,
     breed: handoff.breed,
-    sex: 'Erkek',
-    neutered: true,
+    sex: '',
+    neutered: null,
     age: Number.isFinite(parsedAge) ? parsedAge : 0,
     weight: 0,
     ownerName: handoff.ownerName || t('reports.doc.owner'),
@@ -34,8 +34,8 @@ export function buildCaseFromHandoff(
   }
   const clinical: ClinicalInfo = {
     complaint: handoff.history.split('\n')[0] || t('dicom.title'),
-    onset: 'Akut',
-    course: 'Progresif',
+    onset: '',
+    course: '',
     history: handoff.history,
     medications: '',
   }
