@@ -2752,6 +2752,12 @@
     "groundingMarkedWrong": "Yanlış uyarı olarak işaretlendi",
     "groundingMarkedUseful": "Yerinde olarak işaretlendi",
     "groundingAllJudged": "Tüm uyarılara karar verildi",
+    "groundingFix": "Düzelt",
+    "groundingFixed": "Cümle düzeltildi",
+    "groundingFixedBody": "Değişikliği kontrol edip taslağı kaydedin.",
+    "groundingSentenceGone": "Bu cümle rapor metninde artık yok.",
+    "groundingShowSentence": "Cümleyi göster",
+    "groundingMinor": "Diğer uyarılar ({count})",
     "groundingUndo": "Geri al",
     "groundingVerdictFailed": "İşaret kaydedilemedi"
   },

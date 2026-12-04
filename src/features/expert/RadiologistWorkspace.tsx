@@ -64,7 +64,8 @@ import { WorkspaceSection, useWorkspaceSections, type SectionId } from './worksp
 import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
-import { LiveReportEditor } from './workspace/LiveReportEditor'
+import { LiveReportEditor, type ReportHighlight } from './workspace/LiveReportEditor'
+import { locateQuote, proposeFix } from '../../shared/lib/warningFix'
 import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
@@ -115,6 +116,12 @@ export default function RadiologistWorkspace() {
   const wide = useMediaQuery('(min-width: 1280px)')
   const [roomTab, setRoomTab] = useState('report')
   const onWarningVerdict = useWarningVerdict(c)
+  const [highlight, setHighlight] = useState<ReportHighlight | null>(null)
+  useEffect(() => {
+    if (!highlight) return
+    const id = window.setTimeout(() => setHighlight(null), 6000)
+    return () => window.clearTimeout(id)
+  }, [highlight])
   const sliceMarks = useMemo(() => buildSliceMarks(c?.backendFindings), [c?.backendFindings])
 
   const viewerOverlays = useMemo(() => {
@@ -309,6 +316,26 @@ export default function RadiologistWorkspace() {
     caseRow.backendDraft?.status === 'validation_failed' ||
     String(caseRow.backendDraft?.status || '').toLowerCase() === 'validation_failed'
   const approveBlocked = immutable || validationFailed
+
+  /** Warning → its sentence in the report: switch to the report and mark it in yellow. */
+  const showSentence = (at: { key: ReportHighlight['key']; start: number; end: number }) => {
+    setRoomTab('report')
+    setHighlight({ ...at, nonce: Date.now() })
+  }
+  const jumpToSentence = (quote: string) => {
+    const at = text ? locateQuote(text, quote) : null
+    if (at) showSentence(at)
+    else pushToast({ tone: 'info', title: t('kb.groundingSentenceGone') })
+  }
+  const canFixWarning = (raw: string) => !immutable && proposeFix(raw, text) !== null
+  /** One-click fix for a side / level mix-up: edits the editor text; the radiologist still saves. */
+  const fixWarning = (raw: string) => {
+    const fix = proposeFix(raw, text)
+    if (!fix) return
+    setText(fix.next)
+    pushToast({ tone: 'success', title: t('kb.groundingFixed'), body: t('kb.groundingFixedBody') })
+    showSentence(fix)
+  }
 
   async function onSaveDraft(opts?: { silent?: boolean }) {
     if (!text || immutable) return false
@@ -658,6 +685,9 @@ export default function RadiologistWorkspace() {
           checked={Boolean(c.backendDraft.generation?.prompt_version)}
           verdicts={c.backendDraft.warning_verdicts}
           onVerdict={onWarningVerdict}
+          onJump={text ? jumpToSentence : undefined}
+          canFix={canFixWarning}
+          onFix={fixWarning}
         />
       ) : null}
       <AIFindingsPanel
@@ -847,6 +877,7 @@ export default function RadiologistWorkspace() {
                     findings={c.backendFindings}
                     frames={frames}
                     onShowFinding={showFindingAlias}
+                    highlight={highlight}
                   />
                   {comparisonBlock}
                   {pdfSection}

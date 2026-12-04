@@ -2752,6 +2752,12 @@
     "groundingMarkedWrong": "Marked as a wrong warning",
     "groundingMarkedUseful": "Marked as useful",
     "groundingAllJudged": "Every warning has been judged",
+    "groundingFix": "Fix",
+    "groundingFixed": "Sentence fixed",
+    "groundingFixedBody": "Check the change, then save the draft.",
+    "groundingSentenceGone": "This sentence is no longer in the report text.",
+    "groundingShowSentence": "Show the sentence",
+    "groundingMinor": "Other warnings ({count})",
     "groundingUndo": "Undo",
     "groundingVerdictFailed": "Could not save the mark"
   },
