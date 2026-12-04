@@ -1564,6 +1564,8 @@
     }
   },
   "dicom": {
+    "loadMore": "Daha fazla yükle",
+    "loadedFiles": "{loaded} / {total} dosya yüklendi",
     "title": "DICOM Yükle",
     "dropHint": "DICOM klasörünü veya dosyaları sürükleyin",
     "selectFolder": "Klasör seç",

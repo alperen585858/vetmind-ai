@@ -1564,6 +1564,8 @@
     }
   },
   "dicom": {
+    "loadMore": "Load more",
+    "loadedFiles": "{loaded} / {total} files loaded",
     "title": "Upload DICOM",
     "dropHint": "Drag a DICOM folder or files here",
     "selectFolder": "Select folder",

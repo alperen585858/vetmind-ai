@@ -313,12 +313,13 @@ export async function fetchCaseDicomFiles(
   maxFiles = MAX_VIEWER_FRAMES,
   /** Positions in the listing to download (default: the first `maxFiles`). */
   pick?: (files: CaseDicomFileList['files']) => number[],
+  opts?: { signal?: AbortSignal },
 ): Promise<File[]> {
   const id = canonicalizeCaseId(caseId)
   const listing = await listCaseDicomFiles(id)
   if (!listing.files.length) return []
   const positions = (pick ? pick(listing.files) : listing.files.map((_, i) => i)).slice(0, maxFiles)
-  return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined))
+  return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined), opts)
 }
 
 /** Download the listed files of a case, in the given order (one series, for example). */

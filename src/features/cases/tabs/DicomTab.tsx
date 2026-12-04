@@ -20,7 +20,7 @@ import { groupListingBySeries, type ListedSeries } from '../lib/seriesListing'
 
 const caseStudyDeps = {
   loadCached: loadCachedCaseDicomFiles,
-  fetchBackend: (caseKey: string) => fetchCaseDicomFiles(caseKey),
+  fetchBackend: (caseKey: string) => fetchCaseDicomFiles(caseKey, Number.MAX_SAFE_INTEGER),
   fetchDemo: fetchDemoDicomFiles,
   cache: cacheCaseDicomFiles,
 }
@@ -37,6 +37,7 @@ export function Imaging({ c }: { c: VetCase }) {
   const [error, setError] = useState<string | null>(null)
   const [seriesKey, setSeriesKey] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [seriesBudget, setSeriesBudget] = useState(MAX_VIEWER_FRAMES)
   // Backend cases: every series is listed up front and downloaded only when opened,
   // so large studies (hundreds of files) show all their series, not just the first files.
   const [listing, setListing] = useState<CaseDicomFileList['files'] | null>(null)
@@ -77,6 +78,7 @@ export function Imaging({ c }: { c: VetCase }) {
     setError(null)
     setFrames([])
     setSeriesKey(null)
+    setSeriesBudget(MAX_VIEWER_FRAMES)
     setListing(null)
     setSeriesList(null)
     loadedSeries.current = new Map()
@@ -95,7 +97,7 @@ export function Imaging({ c }: { c: VetCase }) {
         }
         const next = await loadCaseStudy({ caseKey, onBackend, demoKind }, caseStudyDeps)
         if (cancelled) return
-        const capped = next.files.slice(0, MAX_VIEWER_FRAMES)
+        const capped = next.files
         const previews = capped.length ? await buildDicomPreviews(capped) : []
         if (cancelled) return
         setSource({ ...next, files: capped } as CaseStudySource)
@@ -112,14 +114,15 @@ export function Imaging({ c }: { c: VetCase }) {
     return () => {
       cancelled = true
     }
-  }, [caseKey, onBackend, demoKind, attempt])
+  }, [caseKey, onBackend, demoKind, attempt, t])
 
   // Per-series mode: download the open series once, then keep it for switching back.
   useEffect(() => {
     if (!seriesList || !listing || !activeSeriesKey) return
     const series = seriesList.find((s) => s.key === activeSeriesKey)
     if (!series) return
-    const ready = loadedSeries.current.get(series.key)
+    const cacheKey = `${series.key}:${seriesBudget}`
+    const ready = loadedSeries.current.get(cacheKey)
     if (ready) {
       setError(null)
       setFrames(ready)
@@ -132,12 +135,12 @@ export function Imaging({ c }: { c: VetCase }) {
     setFrames([])
     void (async () => {
       try {
-        const metas = series.positions.slice(0, MAX_VIEWER_FRAMES).map((p) => listing[p]!)
+        const metas = series.positions.slice(0, seriesBudget).map((p) => listing[p]!)
         const files = await downloadCaseDicomFiles(caseKey, metas, { signal: ac.signal })
         if (ac.signal.aborted) return
         const previews = await buildDicomPreviews(files, { signal: ac.signal })
         if (ac.signal.aborted) return
-        loadedSeries.current.set(series.key, previews)
+        loadedSeries.current.set(cacheKey, previews)
         setFrames(previews)
       } catch (err) {
         if (ac.signal.aborted) return
@@ -147,7 +150,7 @@ export function Imaging({ c }: { c: VetCase }) {
       }
     })()
     return () => ac.abort()
-  }, [seriesList, listing, activeSeriesKey, caseKey, t])
+  }, [seriesList, listing, activeSeriesKey, caseKey, t, seriesBudget])
 
   const sourceLabel = listing
     ? t('cases.detail.caseStudy', { n: listing.length })
@@ -172,7 +175,7 @@ export function Imaging({ c }: { c: VetCase }) {
             <button
               key={s.key}
               type="button"
-              onClick={() => setSeriesKey(s.key)}
+              onClick={() => { setSeriesKey(s.key); setSeriesBudget(MAX_VIEWER_FRAMES) }}
               className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${
                 activeSeriesKey === s.key
                   ? 'bg-navy-900 text-white ring-navy-900'
@@ -194,6 +197,13 @@ export function Imaging({ c }: { c: VetCase }) {
       </div>
 
       <div className="p-4">
+        {seriesList && activeSeriesKey && (() => {
+          const total = seriesList.find((s) => s.key === activeSeriesKey)?.positions.length ?? 0
+          return <div className="mb-3 flex items-center gap-3 text-sm">
+            <span>{t('dicom.loadedFiles', { loaded: loading ? 0 : Math.min(seriesBudget, total), total })}</span>
+            {seriesBudget < total && <Button disabled={loading} onClick={() => setSeriesBudget((n) => n + MAX_VIEWER_FRAMES)}>{t('dicom.loadMore')}</Button>}
+          </div>
+        })()}
         {error ? (
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-6 text-center">
             <AlertCircle className="h-8 w-8 text-rose-500" />
