@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from app.evaluation.reference_eval import (
@@ -11,11 +13,12 @@ from app.evaluation.reference_eval import (
     repeat_stability,
     results_payload,
     run_reference_eval,
+    scorable_cases,
     writer_share_sd,
 )
 from app.llm.interfaces import LLMTimeoutError
 from tests.test_reference_eval import EXAMPLE, FakeJudge
-from tests.test_reference_eval_repeats import _graded
+from tests.test_reference_eval_repeats import _cli, _graded
 
 
 def _given(judge: FakeJudge, repeats: int, label: str = "given · fake-judge"):
@@ -104,3 +107,33 @@ def test_stability_splits_run_spread_into_judge_and_writer() -> None:
     payload = results_payload([r1, r2], load_reference_set(EXAMPLE))
     assert payload["runs"][0]["summary"]["judge_noise"]["green_sd"] == 0.0
     assert payload["stability"][0]["writer_sd"] == 0.125
+
+
+# ── pipeline-only cases (no expert report) are never scored ─────────────────────
+
+
+def _pipeline_only_set(tmp_path):
+    data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    for case in data["cases"]:
+        case["reference_report"] = None
+        case.pop("expert_judgement", None)
+    path = tmp_path / "pipeline.app.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def test_cases_without_a_reference_are_skipped_not_scored_zero(tmp_path) -> None:
+    s = load_reference_set(_pipeline_only_set(tmp_path))
+    assert scorable_cases(s, "given") == []
+    run = run_reference_eval(s, FakeJudge(), mode="given")  # judge never called
+    assert run.cases == [] and run.summary()["green"] is None
+
+
+def test_cli_writes_no_result_when_nothing_can_be_scored(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = tmp_path / "out"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["reference_eval.py", "--set", str(_pipeline_only_set(tmp_path)), "--mode", "given", "--out", str(out)],
+    )
+    assert _cli().main() == 2
+    assert not out.exists()

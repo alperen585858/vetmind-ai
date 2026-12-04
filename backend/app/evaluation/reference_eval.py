@@ -111,9 +111,11 @@ class ReferenceCase(EvalCase):
     stores the draft as ``candidate_report``. Data never lives in the repository.
     ``used_for_tuning``: the case was looked at while writing prompts or report templates, so it
     is not an independent test; its score is kept apart from the held-out GREEN.
+    ``reference_report`` may be null for a pipeline-only case (no expert report yet): the app
+    can still run it, but it is never scored — grading against nothing reads as GREEN 0.
     """
 
-    reference_report: ReportText
+    reference_report: Optional[ReportText] = None
     candidate_report: Optional[ReportText] = None
     expert_judgement: Optional[Judgement] = None
     study_dir: Optional[str] = None
@@ -124,6 +126,20 @@ class ReferenceCase(EvalCase):
         if self.expert_judgement is not None and self.candidate_report is None:
             raise ValueError(f"{self.id}: expert_judgement needs the candidate_report it grades")
         return self
+
+
+def _reference_of(case: ReferenceCase) -> ReportText:
+    if case.reference_report is None:
+        raise ValueError(f"{case.id}: no reference report to grade against")
+    return case.reference_report
+
+
+def scorable_cases(ref_set: "ReferenceSet", mode: str = "generate") -> list[ReferenceCase]:
+    """Cases the judge can grade: a reference report, and in ``given`` mode a candidate."""
+    return [
+        c for c in ref_set.cases
+        if c.reference_report is not None and (mode != "given" or c.candidate_report is not None)
+    ]
 
 
 class ReferenceSet(BaseModel):
@@ -197,7 +213,7 @@ Respond with one JSON object: {"matched_findings": [...], "errors": [{"category"
 def build_judge_user_prompt(case: ReferenceCase, candidate: ReportText) -> str:
     return (
         f"Species: {case.species.value}; modality: {case.modality.value}; region: {case.region.value}.\n\n"
-        f"<reference>\n{case.reference_report.as_text()}\n</reference>\n\n"
+        f"<reference>\n{_reference_of(case).as_text()}\n</reference>\n\n"
         f"<candidate>\n{candidate.as_text()}\n</candidate>"
     )
 
@@ -478,9 +494,7 @@ def run_reference_eval(
     gateway = LLMGateway(writer, rag=rag, auto_revise=auto_revise) if writer is not None else None
     results: list[RefCaseResult] = []
     prompt_version = ""
-    for rc in ref_set.cases:
-        if mode == "given" and rc.candidate_report is None:
-            continue
+    for rc in scorable_cases(ref_set, mode):
         started = time.perf_counter()
         try:
             if mode == "given":

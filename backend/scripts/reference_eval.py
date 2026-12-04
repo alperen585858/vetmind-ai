@@ -48,6 +48,7 @@ from app.evaluation.reference_eval import (  # noqa: E402
     render_markdown,
     results_payload,
     run_reference_eval,
+    scorable_cases,
 )
 from app.llm.factory import ANTHROPIC_KINDS, GEMINI_KINDS, build_llm_provider  # noqa: E402
 from app.llm.interfaces import LLMConfigError  # noqa: E402
@@ -137,6 +138,13 @@ def main() -> int:
             print(f"No cases match --cases={args.cases}", file=sys.stderr)
             return 2
     ref_set = merged_case_list(sets)
+    unscored = [c.id for c in ref_set.cases if c.reference_report is None]
+    if unscored:
+        print(f"No expert report, not scored (pipeline-only): {', '.join(unscored)}")
+    if not any(scorable_cases(one, args.mode) for one in sets):
+        # Writing a result here would put an empty or meaningless score on Model Performance.
+        print("Nothing to score: no case has both a reference report and a candidate.", file=sys.stderr)
+        return 2
 
     base = load_settings()
     if args.provider:
