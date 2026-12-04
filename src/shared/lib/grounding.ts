@@ -96,6 +96,15 @@ export function parseWarning(raw: string): ReviewWarning {
       raw,
     }
   }
+  m = raw.match(/^Image check: finding (\S+) says (left|right) but its marked region is on the patient's (left|right) side/)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Görüntüde taraf uyuşmuyor',
+      detail: `${m[1]} bulgusu ${SIDE_TR[m[2]]} tarafta deniyor, ama işaretlediği bölge görüntüde hastanın ${SIDE_TR[m[3]]} tarafında. Görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) says (left|right) \("(.+?)"\) but the cited finding is on the (\w+) side/s)
   if (m) {
     return {

@@ -13,7 +13,7 @@ from collections import defaultdict
 from app.schemas.case import CaseRecord
 
 # (check id, pattern on the warning text) — first match wins. Texts: app/llm/grounding.py,
-# app/llm/consistency.py.
+# app/llm/consistency.py, app/validation/image_side.py.
 _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("side", re.compile(r"^Consistency: \w+ says (?:left|right) ")),
     ("level", re.compile(r"^Consistency: \w+ names level ")),
@@ -31,6 +31,7 @@ _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("invented_safety", re.compile(r"^Grounding: \w+ has a safety alert line")),
     ("omitted_finding", re.compile(r"^Grounding: imaging finding\(s\) not mentioned")),
     ("empty_section", re.compile(r"^Grounding: model left section")),
+    ("image_side", re.compile(r"^Image check: finding \S+ says (?:left|right) ")),
     ("verifier", re.compile(r"^Verification: ")),
 )
 CHECK_KINDS = tuple(k for k, _ in _KINDS)

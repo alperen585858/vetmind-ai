@@ -101,6 +101,21 @@ Yalnızca `prompt_version` taşıyan raporlara uygulanır (mock şablonlara değ
 | Dışlama | "ekarte edildi", "dışlandı", "ruled out" (ama "ekarte edilemez" serbest) |
 | Hastalık yokluğu | "patoloji saptanmadı", "normal sınırlarda", "no evidence of abnormality" |
 
+### Görüntüde taraf kontrolü
+
+Yukarıdaki kontroller taslağı bulgu listesiyle karşılaştırır; bulgunun kendisi yanlışsa göremez. Görüntü modeli
+bir bulguya "sol" deyip kutusunu hastanın sağına çizdiyse `validation/image_side.py` bunu yakalar:
+
+- Kutunun yeri ve DICOM yönelim etiketi (ImageOrientationPatient) birlikte hastanın hangi tarafını gösterdiğini
+  söyler (`imaging/laterality.py`). DICOM'da +x her zaman hastanın solu; dört ayaklılarda da.
+- **Model çağrısı yok, piksel okunmaz**, yalnızca etiketler kullanılır; analize ölçülebilir süre eklemez.
+- Hasta görüntü alanının ortasında kabul edilir. Orta çizgiye değen kutular (ortadaki ±%5), sagital kesitler
+  ve yönelim etiketi olmayan görüntüler (çoğu röntgen) için cevap verilmez: tahmin yerine sessiz kalır.
+- Bulgunun tarafı `laterality` alanından, yoksa açıklamasından okunur ("Sağ frontal lobda…"). "Bilateral"
+  bulgulara bakılmaz; reddedilmiş kutular sayılmaz.
+- Çelişki varsa uyarı kartında ciddi uyarı olarak çıkar ("Görüntüde taraf uyuşmuyor"), yanında
+  **Görüntüde göster** bağlantısıyla. Bulgu değiştirilmez; karar radyoloğun.
+
 ### Otomatik düzeltme turu
 
 Taslak yazıldıktan sonra `llm/self_check.py` taslağı kontrol eder. Kontrol edilen sorunlar:

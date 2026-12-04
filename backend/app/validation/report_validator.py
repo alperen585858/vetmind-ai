@@ -5,6 +5,7 @@ from app.llm.grounding import check_grounding
 from app.schemas.enums import ModelExecutionStatus, ReportStatus, SourceKind
 from app.schemas.findings import FINDINGS_SCHEMA_VERSION, StructuredFindings
 from app.schemas.report import REPORT_SCHEMA_VERSION, DraftReport
+from app.validation.image_side import check_image_sides
 
 _SECTION_TR = {
     "technique": "Teknik",
@@ -67,6 +68,8 @@ class ReportValidator:
             result.add_error(f"Geçersiz bulgu atıfları: {', '.join(unknown)}.")
 
         for warning in check_grounding(report) + check_consistency(report, findings, case):
+            result.add_warning(warning)
+        for warning in check_image_sides(findings, case, report.citation_map):
             result.add_warning(warning)
 
         if findings:

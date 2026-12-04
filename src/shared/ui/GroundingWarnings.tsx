@@ -26,18 +26,22 @@ function Item({
   onVerdict,
   onJump,
   onFix,
+  onShowFinding,
 }: {
   w: ReviewWarning
   verdict?: WarningVerdict
   onVerdict?: (raw: string, verdict: WarningVerdict | null) => void
   onJump?: (sentence: string) => void
   onFix?: (raw: string) => void
+  onShowFinding?: (alias: string) => void
 }) {
   const { t } = useLocale()
   const Icon = w.kind === 'overclaim' || w.kind === 'unknown_ref' ? AlertOctagon : AlertTriangle
   // A warning marked wrong fades: the radiologist has dealt with it.
   const style = verdict === 'wrong' ? 'bg-slate-50 text-slate-500' : STYLE[w.kind]
   const quote = quotedSentence(w)
+  // Image-check warnings name a finding, not a sentence: open its slice instead.
+  const findingAlias = w.raw.match(/^Image check: finding (F\d+) /)?.[1]
   return (
     <li className={`flex gap-2 rounded-lg p-3 text-sm ${style}`}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
@@ -49,7 +53,7 @@ function Item({
         <p className={`mt-0.5 break-words text-[13px] leading-relaxed ${verdict === 'wrong' ? 'line-through' : ''}`}>
           {w.detail}
         </p>
-        {(onVerdict || onFix || (onJump && quote)) && (
+        {(onVerdict || onFix || (onJump && quote) || (onShowFinding && findingAlias)) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs">
             {onFix && verdict !== 'wrong' && (
               <button
@@ -59,6 +63,15 @@ function Item({
               >
                 <Wand2 className="h-3 w-3" aria-hidden />
                 {t('kb.groundingFix')}
+              </button>
+            )}
+            {onShowFinding && findingAlias && (
+              <button
+                type="button"
+                className="font-semibold underline opacity-90 hover:opacity-100"
+                onClick={() => onShowFinding(findingAlias)}
+              >
+                {t('kb.groundingShowOnImage')}
               </button>
             )}
             {onJump && quote && (
@@ -110,6 +123,7 @@ export function GroundingWarnings({
   onJump,
   canFix,
   onFix,
+  onShowFinding,
 }: {
   warnings?: string[] | null
   checked: boolean
@@ -120,6 +134,8 @@ export function GroundingWarnings({
   /** Whether a warning has a safe one-click fix in the current text (side / level mix-ups). */
   canFix?: (raw: string) => boolean
   onFix?: (raw: string) => void
+  /** Open a finding's slice in the viewer (image-check warnings). */
+  onShowFinding?: (alias: string) => void
 }) {
   const { t } = useLocale()
   const items = parseWarnings(warnings).filter((w) => !isDisclaimerNote(w))
@@ -139,6 +155,7 @@ export function GroundingWarnings({
       onVerdict={onVerdict}
       onJump={onJump}
       onFix={onFix && canFix?.(w.raw) ? onFix : undefined}
+      onShowFinding={onShowFinding}
     />
   )
   if (!items.length) return null
