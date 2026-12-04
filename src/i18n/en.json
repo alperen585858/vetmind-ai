@@ -2393,6 +2393,10 @@
     },
     "refEvalAgreement": "Judge ↔ expert agreement — {judge} ({n} cases)",
     "refEvalAgreementLine": "GREEN absolute difference: {mae} · Pearson r: {r}",
+    "refEvalJudgeNoise": "Judge consistency (same report, {k} gradings)",
+    "refEvalJudgeNoiseValue": "SD {sd} · verdict flips {flip}",
+    "refEvalSplit": "{group}: {n} runs · per-case SD {total} = judge {judge} + writer ≈ {writer}",
+    "refEvalSplitHint": "GREEN differences smaller than the judge SD cannot be told apart from judge noise.",
     "refEvalErrorType": "Error type (significant yes/no)",
     "refEvalAgree": "Agreement",
     "refEvalFooter": "GREEN = matched findings / (matched + significant errors). A judge model compares the generated report with the expert report; the judge's reliability is measured against expert grades."

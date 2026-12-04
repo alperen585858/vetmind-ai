@@ -16,6 +16,9 @@ Run (from backend/, venv active):
   python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' \
       --mode given --provider ollama --judge-model qwen3.5:9b
 
+  # Judge self-agreement: grade every candidate 3 times; splits run spread into judge vs writer
+  python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json'       --mode given --provider ollama --judge-model qwen3.5:9b --judge-repeats 3
+
   # Pipeline check on the synthetic example set (not a clinical result)
   python scripts/reference_eval.py --set eval/reference_eval_set.example.json --provider ollama
 
@@ -99,6 +102,12 @@ def main() -> int:
         "--repeat", type=int, default=1, help="run each configuration N times; reports mean ± sd per case"
     )
     parser.add_argument(
+        "--judge-repeats",
+        type=int,
+        default=1,
+        help="judge each candidate N times; reports judge self-agreement and splits run spread into judge vs writer",
+    )
+    parser.add_argument(
         "--allow-external",
         action="store_true",
         help="allow a cloud API (Gemini, Anthropic) on a non-synthetic set — only if the data owner permits",
@@ -106,6 +115,9 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "eval" / "results")
     args = parser.parse_args()
 
+    if args.judge_repeats < 1:
+        print("--judge-repeats must be at least 1", file=sys.stderr)
+        return 2
     if args.repeat < 1:
         print("--repeat must be at least 1", file=sys.stderr)
         return 2
@@ -173,7 +185,10 @@ def main() -> int:
             for _ in range(args.repeat):
                 k += 1
                 print(f"\n▶ given candidates ({one.name}) — judge {judge_id}" + (f" — {k}/{total}" if total > 1 else ""))
-                run = run_reference_eval(one, judge, mode="given", label=numbered(group, k, total), on_case=progress)
+                run = run_reference_eval(
+                    one, judge, mode="given", label=numbered(group, k, total), on_case=progress,
+                    judge_repeats=args.judge_repeats,
+                )
                 run.group = group
                 runs.append(run)
     else:
@@ -191,7 +206,7 @@ def main() -> int:
                 )
                 run = run_reference_eval(
                     ref_set, judge, writer=writer, rag=rag, label=numbered(model, k, args.repeat), on_case=progress,
-                    auto_revise=not args.no_auto_revise,
+                    auto_revise=not args.no_auto_revise, judge_repeats=args.judge_repeats,
                 )
                 run.group = model
                 runs.append(run)

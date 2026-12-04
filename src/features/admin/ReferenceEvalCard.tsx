@@ -26,6 +26,8 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
   }
 
   const agreements = runs.filter((r) => r.summary.judge_agreement)
+  const noisy = runs.find((r) => r.summary.judge_noise)?.summary.judge_noise
+  const splits = (result.stability ?? []).filter((s) => s.judge_sd != null)
   const tuning = Math.max(0, ...runs.map((r) => r.summary.n_tuning ?? 0))
 
   return (
@@ -85,6 +87,19 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
               <td className="px-5 py-2 text-slate-600">{t('admin.refEvalSigCases')}</td>
               {runs.map((r, i) => <td key={i} className="px-3 py-2">{pct(r.summary.cases_with_significant_error)}</td>)}
             </tr>
+            {noisy && (
+              <tr>
+                <td className="px-5 py-2 text-slate-600">{t('admin.refEvalJudgeNoise', { k: noisy.judge_repeats })}</td>
+                {runs.map((r, i) => {
+                  const n = r.summary.judge_noise
+                  return (
+                    <td key={i} className="px-3 py-2">
+                      {n ? t('admin.refEvalJudgeNoiseValue', { sd: num(n.green_sd), flip: pct(n.verdict_flip_rate) }) : '—'}
+                    </td>
+                  )
+                })}
+              </tr>
+            )}
             {REFERENCE_ERROR_CATEGORIES.map((cat) => (
               <tr key={cat}>
                 <td className="px-5 py-2 text-slate-600">{t(`admin.refEvalCategory.${cat}`)}</td>
@@ -100,6 +115,22 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
         </table>
       </div>
 
+      {splits.length > 0 && (
+        <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-600">
+          {splits.map((s) => (
+            <p key={s.group} className="font-mono">
+              {t('admin.refEvalSplit', {
+                group: s.group,
+                n: s.n_runs,
+                total: num(s.case_sd),
+                judge: num(s.judge_sd),
+                writer: num(s.writer_sd),
+              })}
+            </p>
+          ))}
+          <p className="mt-1 text-slate-500">{t('admin.refEvalSplitHint')}</p>
+        </div>
+      )}
       {agreements.map((r) => {
         const a = r.summary.judge_agreement!
         return (

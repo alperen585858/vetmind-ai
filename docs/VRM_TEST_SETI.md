@@ -153,8 +153,8 @@ python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given
 python scripts/run_reference_cases.py --set eval/vrm/vrm_dev_v1.json --data-root /veri/vrm_anon_1 --repeat 3
 python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode given \
     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
-# Hakemin kendi oynaklığı: aynı aday raporlar 3 kez notlanır
-python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given --repeat 3 …
+# Hakemin kendi oynaklığı: her aday rapor 3 kez notlanır (vaka skoru = ortanca notlama)
+python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode given --judge-repeats 3 …
 # Yazar modelin oynaklığı (generate modu): model başına 3 çalıştırma
 python scripts/reference_eval.py --set eval/vrm/vrm_neuro_v1.json --repeat 3 --provider ollama --models qwen3.5:9b
 ```
@@ -179,6 +179,12 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
   hazırlanırken bakılan bir vaka bağımsız test değildir (ör. ilk omurga vakası); asıl ölçüm bu satırdır.
 - Hakem model varsayılan olarak **sıcaklık 0** ile çalışır (`--judge-temperature`), aynı taslak aynı puanı
   almalı. Yine de küçük bir hakem oynayabilir; `--repeat` ile tekrarların ortalamasına bakın.
+- **Hakem tutarlılığı** (`--judge-repeats N`): her aday rapor N kez notlanır, vaka skoru ortanca
+  notlamadır. Rapor: aynı rapora verilen GREEN'in vaka içi SD'si, en geniş aralık ve "ciddi hata var/yok"
+  kararı değişen vaka oranı (hata türü başına da). `--repeat` ile birlikte kullanılınca tekrar farkı
+  ikiye ayrılır: vaka içi SD² = hakem SD² + yazıcı SD² (bağımsız kaynaklar varsayımı). Hakem SD'sinden
+  küçük GREEN farkları (ör. iki yazar model ya da iki istem sürümü arasında) hakem gürültüsünden ayırt
+  edilemez; daha büyük bir hakem modelin gerekip gerekmediğine bu sayıyla karar verilir.
 - Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
 - **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
   "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.

@@ -221,7 +221,31 @@ export interface ReferenceEvalRun {
     cases_with_significant_error: number | null
     latency_s: number | null
     judge_agreement: ReferenceJudgeAgreement | null
+    /** Present when each candidate was judged several times (--judge-repeats). */
+    judge_noise?: ReferenceJudgeNoise | null
   }
+}
+
+export interface ReferenceJudgeNoise {
+  n_cases: number
+  judge_repeats: number
+  /** Mean per-case sd of GREEN when the same report is judged again. */
+  green_sd: number
+  green_range_max: number
+  /** Share of cases where "has a significant error" changes between judge calls. */
+  verdict_flip_rate: number
+  categories: Record<ReferenceErrorCategory, { flip_rate: number }>
+}
+
+export interface ReferenceStability {
+  group: string
+  n_runs: number
+  green_mean: number | null
+  green_std: number | null
+  /** Older result files lack these. */
+  case_sd?: number | null
+  judge_sd?: number | null
+  writer_sd?: number | null
 }
 
 export interface ReferenceEvalResult {
@@ -232,6 +256,7 @@ export interface ReferenceEvalResult {
   synthetic: boolean
   n_cases: number
   runs: ReferenceEvalRun[]
+  stability?: ReferenceStability[]
 }
 
 export interface WarningCheckFeedback {

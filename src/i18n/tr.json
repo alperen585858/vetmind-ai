@@ -2393,6 +2393,10 @@
     },
     "refEvalAgreement": "Hakem ↔ uzman uyumu — {judge} ({n} vaka)",
     "refEvalAgreementLine": "GREEN mutlak fark: {mae} · Pearson r: {r}",
+    "refEvalJudgeNoise": "Hakem tutarlılığı (aynı rapor, {k} değerlendirme)",
+    "refEvalJudgeNoiseValue": "SD {sd} · karar değişen vaka {flip}",
+    "refEvalSplit": "{group}: {n} çalıştırma · vaka içi SD {total} = hakem {judge} + yazıcı ≈ {writer}",
+    "refEvalSplitHint": "Hakem SD'sinden küçük GREEN farkları hakem gürültüsünden ayırt edilemez.",
     "refEvalErrorType": "Hata türü (ciddi var/yok)",
     "refEvalAgree": "Uyum",
     "refEvalFooter": "GREEN = eşleşen bulgu / (eşleşen + ciddi hata). Üretilen rapor, uzman raporuyla hakem model tarafından karşılaştırılır; hakemin güvenilirliği uzman notlarıyla ölçülür."
