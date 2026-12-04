@@ -162,7 +162,7 @@ Gerçek vaka sonuçları `--out eval/vrm/runs` ile git dışında tutulur; Model
 Ollama'da düşünen modeller (Qwen3.5 …) için `VETMIND_LLM_REASONING_EFFORT` varsayılan olarak `none`'dır;
 açılırsa görüntü grubu başına süre 4–5 katına çıkar ve rapor çağrısı boş dönebilir.
 
-**KVKK:** gerçek VRM vakalarıyla yalnızca yerel modeller (okul sunucusunda Ollama / vLLM) kullanılır.
+**KVKK:** gerçek VRM vakalarıyla yalnızca yerel modeller (okul sunucusunda Ollama / vLLM) kullanılır. Uygulama bunu artık kendisi denetler: okul sunucusunun adresi `VETMIND_TRUSTED_MODEL_ORIGINS` ile verilmeli, Ollama `OLLAMA_NO_CLOUD=1` ile açılmalı ve modeller önceden indirilmiş olmalı; gerçek vakada `VETMIND_LOCAL_MODELS_ONLY=1` önerilir (README §4.4, "Yerel model doğrulaması").
 Gemini, Claude, OpenAI gibi dış API'lere vaka metni göndermek, veri sahibi açıkça izin vermedikçe yasaktır.
 Bu kural hem yazar hem hakem model için geçerlidir; script, gerçek sette `gemini` / `anthropic` sağlayıcısını `--allow-external` verilmeden çalıştırmaz. Sentetik örnek set her sağlayıcıyla çalıştırılabilir.
 

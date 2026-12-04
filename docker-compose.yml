@@ -85,6 +85,11 @@ services:
       VETMIND_VLM_FALLBACK_MODELS: ${VETMIND_VLM_FALLBACK_MODELS:-}
       VETMIND_VLM_TIMEOUT_S: ${VETMIND_VLM_TIMEOUT_S:-180}
       VETMIND_PIXEL_ANALYSIS_OPT_IN: ${VETMIND_PIXEL_ANALYSIS_OPT_IN:-0}
+      # Model privacy (Dec 2026): a model off this machine is used only when listed here; the Ollama
+      # on the host (host.docker.internal) needs nothing. Start it with OLLAMA_NO_CLOUD=1 for images.
+      VETMIND_TRUSTED_MODEL_ORIGINS: ${VETMIND_TRUSTED_MODEL_ORIGINS:-}
+      VETMIND_LOCAL_MODELS_ONLY: ${VETMIND_LOCAL_MODELS_ONLY:-0}
+      VETMIND_OLLAMA_REQUIRE_NO_CLOUD: ${VETMIND_OLLAMA_REQUIRE_NO_CLOUD:-}
       # Semantic RAG (#101): bge-m3 from the host's Ollama (`ollama pull bge-m3`).
       # Without it the backend starts anyway on hash embeddings; System Status shows a warning.
       VETMIND_RAG_EMBEDDING: ${VETMIND_RAG_EMBEDDING:-ollama}

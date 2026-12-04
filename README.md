@@ -246,6 +246,30 @@ OLLAMA_CONTEXT_LENGTH=16384 ollama serve          # Windows: setx OLLAMA_CONTEXT
 export VETMIND_LLM_CONTEXT_TOKENS=16384           # sığmayan / kesilen prompt'ta backend loguna uyarı düşer
 ```
 
+**Yerel model doğrulaması (Aralık 2026).** Backend her istekten önce Ollama'ya modelin gerçekten bu
+bilgisayarda çalıştığını sorar; doğrulayamazsa hiçbir vaka verisi göndermez ve nedenini Türkçe yazar.
+Ekip için pratikte:
+
+- **Modeli önceden indirin** (`ollama pull qwen2.5:7b`, `ollama pull bge-m3`). İndirilmemiş bir model
+  adı Ollama'da buluta gidebileceği için reddedilir.
+- **Bulut modelleri** (`ad:cloud`, `…-cloud`) ve onların başka adla kopyaları hiçbir zaman kullanılmaz.
+- **Görüntü okuma (VLM) için** Ollama bulut özellikleri kapalı başlatılmalı; Ollama ≥ 0.12 bunu `/api/status`
+  ile bildirir:
+
+  ```bash
+  OLLAMA_NO_CLOUD=1 OLLAMA_CONTEXT_LENGTH=16384 ollama serve
+  # macOS uygulaması: launchctl setenv OLLAMA_NO_CLOUD 1, ardından Ollama'yı yeniden başlatın
+  # ya da ~/.ollama/server.json → {"disable_ollama_cloud": true}
+  ```
+
+  Metin modelleri (rapor, sohbet, RAG) için bu şart varsayılan olarak aranmaz; model düzeyinde doğrulama
+  yeterlidir (`VETMIND_OLLAMA_REQUIRE_NO_CLOUD=all` ile metne de uygulanır).
+- **Başka bir bilgisayardaki** model sunucusu (okul GPU sunucusu, Docker Compose servis adı, `192.168…`)
+  artık kendiliğinden güvenilir sayılmaz: adresini `VETMIND_TRUSTED_MODEL_ORIGINS` ile verin.
+  Bilgisayarınızdaki Ollama (`localhost`, `127.0.0.1`, Docker'dan `host.docker.internal`) ek ayar istemez.
+- Hata mesajı "Gizlilik: …" ile başlar ve hangi şartın sağlanmadığını söyler (ör. "OLLAMA_NO_CLOUD=1 ile
+  yeniden başlatın", "Model bu Ollama sunucusunda kurulu değil").
+
 Uygulamayı **http://localhost:5173** adresinden kullanın. `http://127.0.0.1:8000` bir web sayfası değildir;
 tarayıcıda açınca `404 Not Found` görmeniz normaldir.
 
@@ -1065,6 +1089,9 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_VISION_EXECUTION_POLICY` | `exclusive_real` | `exclusive_real` \| `mixed` |
 | `VETMIND_LLM_PROVIDER` | `mock` | `mock` \| `stub` \| `http` \| `ollama` \| `openai` \| `anthropic` (+ `vllm`, `openrouter`, `groq`, `lmstudio`) |
 | `VETMIND_LLM_MODEL_ID` | — | Model adı, ör. `qwen2.5:7b` (`anthropic` boşsa varsayılan model) |
+| `VETMIND_TRUSTED_MODEL_ORIGINS` | — | Virgülle ayrılmış `şema://host:port` listesi (ör. `http://10.0.0.5:11434`). Bu bilgisayar dışındaki bir model sunucusu yalnızca burada yazıyorsa kullanılır. Ollama ise yine modelin yerel olduğu doğrulanır; Ollama değilse (vLLM) operatörün sözüne güvenilir |
+| `VETMIND_LOCAL_MODELS_ONLY` | `0` | `1`: dış model servisleri (Gemini, OpenAI, Anthropic, özel HTTP servisleri) kapanır; yalnızca doğrulanmış yerel ve güvenilir sunucular kalır. Gerçek vaka verisinde önerilir |
+| `VETMIND_OLLAMA_REQUIRE_NO_CLOUD` | görüntü için zorunlu | `all`: Ollama bulut özelliklerinin kapalı olması şartı metin modellerine de uygulanır. Görüntü (VLM) için her zaman şarttır; gevşetilemez |
 | `VETMIND_LLM_CONTEXT_TOKENS` | Ollama: `4096`, diğerleri: kontrol yok | Modelin bağlam penceresi. Prompt + çıktı sığmayacaksa veya sunucu prompt'u kestiyse (`usage.prompt_tokens` çok düşük) uyarı loglanır. Ollama'da `OLLAMA_CONTEXT_LENGTH` ile aynı yapın |
 | `VETMIND_LLM_ENDPOINT` | sağlayıcıya göre | Temel URL (Ollama: `http://localhost:11434/v1`) |
 | `VETMIND_LLM_API_KEY` | — | OpenAI / Anthropic için |
