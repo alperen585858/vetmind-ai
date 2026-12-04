@@ -24,3 +24,38 @@ def test_longest_term_wins_and_results_are_unique() -> None:
 def test_hedging_words_and_empty_input_add_nothing() -> None:
     assert "suspected" not in english_terms("şüpheli kitle")
     assert english_terms("") == []
+
+
+def test_how_vets_write_disc_disease_finds_the_disc_terms() -> None:
+    # #186: "disk hernisi" / "disk fıtığı" added no disc term, so book passages came from other chapters.
+    assert "intervertebral disk herniation" in english_terms("köpek omurilik disk hernisi")
+    assert english_terms("disk fıtığı") == ["intervertebral disk herniation"]
+    assert english_terms("bel fıtığı") == ["thoracolumbar intervertebral disk herniation"]
+
+
+def test_final_consonant_softening_still_matches() -> None:
+    # fıtık -> fıtığı, kontrast tutulum -> tutulumu; softening needs a suffix after it.
+    assert english_terms("fıtığı") == ["hernia"]
+    assert english_terms("fıtık") == ["hernia"]
+
+
+def test_brain_herniation_and_intracranial_pressure_are_not_disc_or_cord_terms() -> None:
+    assert english_terms("serebellar herniasyon") == ["cerebellar herniation"]
+    assert english_terms("kafa içi basınç artışı") == ["intracranial pressure"]
+    assert english_terms("diyafram hernisi") == ["diaphragmatic hernia"]
+
+
+def test_longer_spelling_wins_over_a_word_it_starts_with() -> None:
+    assert english_terms("beyincik") == ["cerebellum"]  # not "brain"
+    assert english_terms("hematomiyeli") == ["hematomyelia"]  # not "hematoma"
+
+
+def test_stones_keep_both_organ_and_stone() -> None:
+    assert english_terms("idrar kesesi taşı") == ["urinary calculi"]
+    assert english_terms("böbrek taşı") == ["nephrolithiasis"]
+
+
+def test_terms_spelled_the_same_in_both_languages_are_kept() -> None:
+    # The book query is English only: dropping these lost the topic entirely.
+    assert english_terms("otitis media") == ["otitis media"]
+    assert "intervertebral disk" in english_terms("intervertebral disk dejenerasyonu")

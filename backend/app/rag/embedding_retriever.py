@@ -6,6 +6,8 @@ before, and at most ``supplementary_top_k`` book passages are added after them, 
 English query (the English equivalents of the case's Turkish terms, app/rag/query_terms.py)
 and their own score floor. A large English book therefore never
 pushes a precise Turkish source out of the draft's context.
+
+Free search (the knowledge-base page, no case filter) is ``search`` (#187).
 """
 
 from __future__ import annotations
@@ -42,8 +44,9 @@ def _concept_share(concepts: list[list[str]], doc: object) -> float:
 class EmbeddingRagRetriever:
     method = "hash_embedding_cosine"
 
-    # Raw-cosine floor. Unfiltered calls keep the legacy 0.05; case-filtered calls
-    # use ``min_cosine`` so weak matches are dropped instead of padding the top-k.
+    # Raw-cosine floor of the old free search (before #187); the eval ladder's early rows still
+    # pass it as ``min_cosine``. Every call now uses ``min_cosine`` so weak matches are dropped
+    # instead of padding the top-k.
     LEGACY_MIN_COSINE = 0.05
     # Tuned with scripts/rag_eval.py on the default hash backend (synthetic set).
     CASE_MIN_COSINE = 0.10
@@ -110,7 +113,7 @@ class EmbeddingRagRetriever:
         if not q:
             return []
         if filters is None:
-            floor = self.LEGACY_MIN_COSINE
+            floor = self._min_cosine
         elif filters.region and filters.allowed_regions() is None:
             floor = self._broad_min_cosine
         else:
@@ -160,6 +163,12 @@ class EmbeddingRagRetriever:
         candidates.sort(key=lambda c: c[0], reverse=True)
         return self._select(candidates, floor=-1.0, relative=True, top_k=top_k)
 
+    @staticmethod
+    def _english_query(query: str, terms: list[str]) -> str:
+        """The English terms alone separate English book chapters best; with fewer than two,
+        the original query keeps its own words."""
+        return " ".join(terms) if len(terms) >= 2 else f"{query} {' '.join(terms)}"
+
     def _is_supplementary(self, doc: object) -> bool:
         return str(getattr(doc, "source_key", "")).startswith(self.SUPPLEMENTARY_PREFIXES)
 
@@ -167,8 +176,7 @@ class EmbeddingRagRetriever:
         """Book passages for a case: English query, own floor, one passage per source.
         A Turkish query matches English text weakly (all scores bunch together); the English
         terms alone separate the right chapter far better (scripts/rag_eval.py, config 8)."""
-        terms = english_terms(query)
-        qv = self._store.backend.embed(" ".join(terms) if len(terms) >= 2 else f"{query} {' '.join(terms)}")
+        qv = self._store.backend.embed(self._english_query(query, english_terms(query)))
         pool = [
             (c, d) for c, d in self._store.search(qv, filters=filters, limit=200) if self._is_supplementary(d)
         ]
@@ -184,16 +192,13 @@ class EmbeddingRagRetriever:
         per_source: int | None = None,
     ) -> list[RagPassage]:
         limit = self.MAX_CHUNKS_PER_SOURCE if per_source is None else per_source
-        scored: list[tuple[float, object]] = []
-        for score, doc in candidates:
-            if score <= floor:
-                continue
-            display = min(0.97, max(0.0, (score + 1) / 2))
-            scored.append((display, doc))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        if relative and scored and self._relative_floor > 0:
-            best_cos = scored[0][0] * 2 - 1
-            scored = [(d, doc) for d, doc in scored if d * 2 - 1 >= self._relative_floor * best_cos]
+        passing = [(cos, doc) for cos, doc in candidates if cos > floor]
+        if relative and passing and self._relative_floor > 0:
+            best_cos = max(cos for cos, _ in passing)
+            passing = [(cos, doc) for cos, doc in passing if cos >= self._relative_floor * best_cos]
+        scored = [
+            (min(0.97, max(0.0, (cos + 1) / 2)), doc) for cos, doc in sorted(passing, key=lambda x: x[0], reverse=True)
+        ]
         hits: list[RagPassage] = []
         counts: dict[str, int] = {}
         for score, doc in scored:

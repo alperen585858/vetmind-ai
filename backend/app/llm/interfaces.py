@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import ClassVar, Optional, Protocol, runtime_checkable
+from typing import ClassVar, Literal, Optional, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -160,6 +160,8 @@ class RevisionContext(BaseModel):
 
     previous_sections: dict[str, str] = Field(default_factory=dict)
     expert_note: str
+    # "automatic": the gateway's own self-check (app/llm/self_check.py), not a radiologist.
+    source: Literal["expert", "automatic"] = "expert"
 
 
 class LLMRequest(BaseModel):

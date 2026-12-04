@@ -4,8 +4,11 @@ Case queries are Turkish; English sources (the CT/MRI atlas) are found more reli
 query also carries their words. Terms come from the team's Turkish-English search dictionary
 (``app/llm/data/VetMind_AI_Search_Dictionary.json``, 1,179 terms): every Turkish term found in
 the query adds its English term. Matching is on folded tokens with suffix tolerance
-("omurilikte" matches "omurilik"), longest term first, so "lomber omurilik" wins over
-"omurilik". Deterministic, no model call.
+("omurilikte" matches "omurilik", and a final k/t/p/ç may soften before a vowel: "fıtığı"
+matches "fıtık"). The term with the most words wins, then the longest word, so "lomber
+omurilik" wins over "omurilik" and "beyincik" over "beyin". Terms spelled the same in both
+languages ("intervertebral disk", "otitis media") are kept: the book query is English only.
+Deterministic, no model call.
 
 The dictionary is anatomy- and imaging-heavy, so a short list of clinical signs and body
 regions that case histories use ("kusma", "felç", "baş eğikliği") is added below.
@@ -45,25 +48,55 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     ("brakisefal", "brachycephalic"), ("kondrodistrofik", "chondrodystrophic"),
     ("köpek", "dog"), ("kedi", "cat"), ("servikal", "cervical"), ("röntgen", "radiograph"),
     ("bt", "CT"), ("beyin", "brain"),
-    # Everyday words vets write in histories (#186): disk hernia, stones, signs.
+    # #186: how vets write disc disease, and hernias that are not discs. "herniasyon" alone
+    # stays "disk herniation" (spine reports), but brain herniations must not become discs.
     ("disk hernisi", "intervertebral disk herniation"), ("disk fıtığı", "intervertebral disk herniation"),
-    ("disk herniasyonu", "intervertebral disk herniation"), ("fıtık", "hernia"), ("fıtığı", "hernia"),
-    ("herni", "hernia"), ("diyafram hernisi", "diaphragmatic hernia"), ("perineal herni", "perineal hernia"),
-    ("taş", "calculi"), ("mesane taşı", "urinary calculi"), ("idrar kesesi taşı", "urinary calculi"),
-    ("üriner taş", "urolithiasis"), ("idrar taşı", "urolithiasis"), ("ürolit", "urolith"),
-    ("böbrek taşı", "nephrolithiasis"), ("üreter taşı", "ureterolithiasis"), ("safra taşı", "cholelithiasis"),
-    ("havale", "seizure"), ("kasılma", "muscle spasm"), ("titreme", "tremor"),
-    ("çıkık", "luxation"), ("çıkığı", "luxation"), ("çapraz bağ", "cranial cruciate ligament"),
-    ("diz bağı", "cranial cruciate ligament"), ("bağ kopması", "ligament rupture"),
-    ("idrar yapamıyor", "urinary retention"), ("idrar yapamama", "urinary retention"),
-    ("kanlı idrar", "hematuria"), ("karında sıvı", "peritoneal effusion"), ("assit", "peritoneal effusion"),
-    ("zatürre", "pneumonia"), ("kalp büyümesi", "cardiomegaly"), ("yürüyemiyor", "non-ambulatory"),
-    ("şişlik", "swelling"), ("iltihap", "inflammation"), ("enfeksiyon", "infection"), ("ateş", "fever"),
-    ("tiroid", "thyroid"), ("kulak iltihabı", "otitis"), ("orta kulak", "middle ear"),
-    ("burun akıntısı", "nasal discharge"), ("diş", "tooth"), ("göz", "eye"),
-    ("spondiloz", "spondylosis"), ("yutma güçlüğü", "dysphagia"),
-    ("mide dönmesi", "gastric dilatation-volvulus"), ("bağırsak tıkanması", "intestinal obstruction"),
-    ("tıkanma", "obstruction"),
+    ("disk herniasyonu", "intervertebral disk herniation"), ("disk ekstrüzyonu", "intervertebral disk extrusion"),
+    ("disk protrüzyonu", "intervertebral disk protrusion"), ("disk materyali", "intervertebral disk material"),
+    ("disk dejenerasyonu", "intervertebral disk degeneration"), ("disk aralığı", "intervertebral disk space"),
+    ("bel fıtığı", "thoracolumbar intervertebral disk herniation"),
+    ("boyun fıtığı", "cervical intervertebral disk herniation"), ("fıtık", "hernia"), ("herni", "hernia"),
+    ("diyafram hernisi", "diaphragmatic hernia"), ("diyafragma hernisi", "diaphragmatic hernia"),
+    ("perineal herni", "perineal hernia"), ("inguinal herni", "inguinal hernia"),
+    ("umbilikal herni", "umbilical hernia"), ("serebellar herniasyon", "cerebellar herniation"),
+    ("beyin herniasyonu", "brain herniation"), ("transtentoryal herniasyon", "transtentorial herniation"),
+    ("kafa içi basınç", "intracranial pressure"), ("basınç", "pressure"),
+    # Stones: "taş" is too short for prefix matching; "taşı" alone would match "taşınmış" (moved).
+    ("taş", "calculi"), ("taşları", "calculi"), ("üriner taş", "urolithiasis"),
+    ("idrar taşı", "urolithiasis"), ("mesane taşı", "urinary calculi"), ("idrar kesesi taşı", "urinary calculi"),
+    ("böbrek taşı", "nephrolithiasis"), ("üreter taşı", "ureterolithiasis"), ("üretra taşı", "urethral calculi"),
+    # Spine and neuro terms the case histories and reports use.
+    ("fibrokartilaj emboli", "fibrocartilaginous embolism"),
+    ("fibrokartilajinöz emboli", "fibrocartilaginous embolism"), ("fke", "fibrocartilaginous embolism"),
+    ("atlantoaksiyel instabilite", "atlantoaxial instability"), ("atlantoaksiyel", "atlantoaxial"),
+    ("kontrast tutulumu", "contrast enhancement"), ("kontrast tutulum", "contrast enhancement"),
+    ("sinyal artışı", "signal increase hyperintensity"), ("çıkık", "luxation"),
+    ("inme", "stroke infarction"), ("spondiloz", "spondylosis deformans"), ("spondilit", "spondylitis"),
+    ("kauda ekina", "cauda equina"), ("kauda ekina sendromu", "cauda equina syndrome"),
+    ("sinir kökü", "nerve root"), ("sinir kökleri", "nerve roots"), ("epidural yağ", "epidural fat"),
+    ("subaraknoid boşluk", "subarachnoid space"), ("omur kırığı", "vertebral fracture"),
+    ("kompresyon kırığı", "compression fracture"), ("beyincik", "cerebellum"),
+    ("hematomiyeli", "hematomyelia"), ("miyelomalazi", "myelomalacia"), ("miyelopati", "myelopathy"),
+    ("radikülopati", "radiculopathy"), ("kist", "cyst"), ("araknoid kist", "arachnoid diverticulum"),
+    ("araknoid divertikül", "arachnoid diverticulum"), ("nekrotizan ensefalit", "necrotizing encephalitis"),
+    ("kardiyomiyopati", "cardiomyopathy"), ("lenf nodu", "lymph node"), ("lenf nodları", "lymph nodes"),
+    ("burun akıntısı", "nasal discharge"), ("difüzyon kısıtlılığı", "restricted diffusion"),
+    ("difüzyon kısıtlanması", "restricted diffusion"),
+    # Possessive forms that drop a vowel ("karın" -> "karnı") escape prefix matching.
+    ("karnı", "abdomen"), ("burun", "nose nasal"), ("burnu", "nose nasal"), ("ağız", "oral cavity"),
+    ("ağzı", "oral cavity"), ("boynu", "neck"), ("göğsü", "chest"),
+    # Everyday words vets write in histories (#186, merged from main): signs, joints, abdomen.
+    ("fıtığı", "hernia"), ("ürolit", "urolith"), ("safra taşı", "cholelithiasis"), ("havale", "seizure"),
+    ("kasılma", "muscle spasm"), ("titreme", "tremor"), ("çıkığı", "luxation"),
+    ("çapraz bağ", "cranial cruciate ligament"), ("diz bağı", "cranial cruciate ligament"),
+    ("bağ kopması", "ligament rupture"), ("idrar yapamıyor", "urinary retention"),
+    ("idrar yapamama", "urinary retention"), ("kanlı idrar", "hematuria"),
+    ("karında sıvı", "peritoneal effusion"), ("assit", "peritoneal effusion"), ("zatürre", "pneumonia"),
+    ("kalp büyümesi", "cardiomegaly"), ("yürüyemiyor", "non-ambulatory"), ("şişlik", "swelling"),
+    ("iltihap", "inflammation"), ("enfeksiyon", "infection"), ("ateş", "fever"), ("tiroid", "thyroid"),
+    ("kulak iltihabı", "otitis"), ("orta kulak", "middle ear"), ("diş", "tooth"), ("göz", "eye"),
+    ("yutma güçlüğü", "dysphagia"), ("mide dönmesi", "gastric dilatation-volvulus"),
+    ("bağırsak tıkanması", "intestinal obstruction"), ("tıkanma", "obstruction"),
 )
 
 
@@ -87,7 +120,8 @@ def _index(path: Path = _DICTIONARY) -> dict[str, list[tuple[tuple[str, ...], st
     data = json.loads(path.read_text(encoding="utf-8"))
     index: dict[str, list[tuple[tuple[str, ...], str]]] = {}
     extra = [{"Turkish_Term": tr, "English_Term": en} for tr, en in _EXTRA_TERMS]
-    for term in [*data.get("terms", []), *extra]:
+    # Extra terms first: on the same Turkish label they win over the dictionary entry.
+    for term in [*extra, *data.get("terms", [])]:
         english = " ".join(str(term.get("English_Term") or "").split())
         if not english or english.lower() in _SKIP_ENGLISH:
             continue
@@ -95,21 +129,31 @@ def _index(path: Path = _DICTIONARY) -> dict[str, list[tuple[tuple[str, ...], st
         labels += [a.get("text", "") for a in term.get("Aliases", []) if a.get("language") == "tr"]
         for label in labels:
             toks = tuple(_tokens(label))
-            if not toks or " ".join(toks) == " ".join(_tokens(english)):
-                continue  # same word in both languages: adds nothing
+            if not toks:
+                continue
             index.setdefault(toks[0][:_MIN_STEM], []).append((toks, english))
     for entries in index.values():
-        entries.sort(key=lambda e: -len(e[0]))
+        entries.sort(key=lambda e: (-len(e[0]), -sum(map(len, e[0]))))
     return index
+
+
+# Final consonants that soften before a vowel suffix (folded): fıtık -> fıtığı, kanat -> kanadı.
+_SOFTENED = {"k": "g", "t": "d", "p": "b", "c": "c"}
+
+
+def _token_matches(q: str, t: str) -> bool:
+    if len(t) < _MIN_STEM:
+        return q == t
+    if q.startswith(t):
+        return True
+    soft = _SOFTENED.get(t[-1])
+    return soft is not None and len(q) > len(t) and q.startswith(t[:-1] + soft)
 
 
 def _match_at(query: list[str], start: int, term: tuple[str, ...]) -> bool:
     if start + len(term) > len(query):
         return False
-    for q, t in zip(query[start:], term):
-        if not (q.startswith(t) if len(t) >= _MIN_STEM else q == t):
-            return False
-    return True
+    return all(_token_matches(q, t) for q, t in zip(query[start:], term))
 
 
 def english_terms(text: str, *, limit: int = 24) -> list[str]:
@@ -119,12 +163,13 @@ def english_terms(text: str, *, limit: int = 24) -> list[str]:
     covered: set[int] = set()
     found: list[tuple[int, str]] = []
     # Longest matches claim their tokens first; a shorter term inside them is skipped.
-    candidates: list[tuple[int, int, str]] = []
+    candidates: list[tuple[int, int, int, str]] = []
     for i, tok in enumerate(query):
         for term, english in index.get(tok[:_MIN_STEM], ()):
             if _match_at(query, i, term):
-                candidates.append((len(term), i, english))
-    for length, i, english in sorted(candidates, key=lambda c: (-c[0], c[1])):
+                candidates.append((len(term), sum(map(len, term)), i, english))
+    # Most words first, then the longest spelling ("beyincik" over "beyin"), then query order.
+    for length, _, i, english in sorted(candidates, key=lambda c: (-c[0], -c[1], c[2])):
         span = set(range(i, i + length))
         if span <= covered:
             continue
@@ -135,3 +180,4 @@ def english_terms(text: str, *, limit: int = 24) -> list[str]:
         if english.lower() not in (e.lower() for e in out):
             out.append(english)
     return out[:limit]
+

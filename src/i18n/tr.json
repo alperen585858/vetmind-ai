@@ -1500,6 +1500,7 @@
       "lessonSavedBody": "Benzer vakaların taslaklarında modele hatırlatılacak.",
       "lessonFailed": "Ders kaydedilemedi",
       "appliedLessons": "Bu taslakta {count} kayıtlı uzman dersi uygulandı.",
+      "autoRevised": "Otomatik kontrol ilk taslakta {count} sorun buldu; model taslağı bir kez düzeltti. Kalan uyarılar aşağıda.",
       "viewLessons": "Dersleri gör",
       "versionsLoadFailed": "Rapor sürümleri yüklenemedi",
       "worklistLoadFailed": "Yan iş listesi yüklenemedi",
@@ -2382,6 +2383,7 @@
     "refEvalJudge": "Hakem model",
     "refEvalScored": "Değerlendirilen vaka",
     "refEvalGreen": "GREEN skoru (0–1, yüksek iyi)",
+    "refEvalGreenHeldOut": "GREEN — yalnız test vakaları ({{n}} vaka şablon hazırlarken kullanıldı, hariç)",
     "refEvalSigCases": "Ciddi hata içeren vaka oranı",
     "refEvalCategory": {
       "false_finding": "Uydurma bulgu / vaka (ciddi · küçük)",

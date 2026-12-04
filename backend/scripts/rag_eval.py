@@ -5,6 +5,8 @@ Run (from backend/):
   python scripts/rag_eval.py            # ablation ladder: baseline -> production config
   python scripts/rag_eval.py --details  # also print per-case retrieved docs
   python scripts/rag_eval.py --store chroma  # same ladder searched through ChromaDB
+  python scripts/rag_eval.py --free-search --extra-sources data/atlas_ctmri_preview.json
+                                             # knowledge-base page search, before/after #187
   VETMIND_RAG_EVAL_DATABASE_URL=postgresql://... python scripts/rag_eval.py --store pgvector
 
 Writes eval/results/rag-<timestamp>.md and .json. Synthetic set — not clinical validation.
@@ -24,9 +26,12 @@ sys.path.insert(0, str(ROOT))
 
 from app.evaluation.rag_eval import (  # noqa: E402
     RetrievalConfig,
+    load_free_search_set,
     load_rag_eval_set,
+    render_free_search_markdown,
     render_markdown,
     run_config,
+    run_free_search,
 )
 from app.rag.embedding_retriever import EmbeddingRagRetriever  # noqa: E402
 
@@ -65,6 +70,20 @@ CONFIGS = [
                     supplementary_top_k=0),
 ]
 
+# Knowledge-base page search (no case filter): the old behaviour vs #187.
+FREE_SEARCH_CONFIGS = [
+    RetrievalConfig("F0 hash, legacy floor 0.05, no relative floor (before #187)", **{**PRODUCTION, "case_filter": False,
+                    "min_cosine": EmbeddingRagRetriever.LEGACY_MIN_COSINE, "relative_floor": 0.0}, top_k=5),
+    RetrievalConfig("F1 hash, case floors + English terms", **{**PRODUCTION, "case_filter": False},
+                    free_search_expand=True, top_k=5),
+    RetrievalConfig("F2 bge-m3, legacy floor 0.05, no relative floor (before #187)", embedding="ollama:bge-m3",
+                    min_cosine=EmbeddingRagRetriever.LEGACY_MIN_COSINE, relative_floor=0.0, top_k=5),
+    RetrievalConfig("F3 bge-m3, case floors, no English terms", embedding="ollama:bge-m3",
+                    min_cosine=0.50, relative_floor=0.90, top_k=5),
+    RetrievalConfig("F4 bge-m3, case floors + English terms (#187)", embedding="ollama:bge-m3",
+                    min_cosine=0.50, relative_floor=0.90, free_search_expand=True, top_k=5),
+]
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -78,13 +97,52 @@ def main() -> int:
     parser.add_argument("--extra-sources", type=Path,
                         help="JSON list of extra sources to index too (e.g. import_atlas_pdf.py --out); "
                         "cases' relevant_extra gold then counts")
+    parser.add_argument("--embed-cache", type=Path,
+                        help="JSON file of bge-m3 vectors kept between runs (created if missing); "
+                        "skips re-embedding the atlas, ~10 min on a laptop")
+    parser.add_argument("--free-search", action="store_true",
+                        help="measure the knowledge-base page search (eval/rag_free_search_set.json) instead")
+    parser.add_argument("--free-set", type=Path, default=ROOT / "eval" / "rag_free_search_set.json")
     args = parser.parse_args()
 
+    if args.embed_cache:
+        _load_embed_cache(args.embed_cache)
+    try:
+        if args.free_search:
+            return _free_search(args)
+        return _case_search(args)
+    finally:
+        if args.embed_cache:
+            _save_embed_cache(args.embed_cache)
+
+
+def _ollama_backend():  # noqa: ANN202
+    from app.evaluation import rag_eval
+    from app.rag.ollama_embeddings import OllamaEmbeddingBackend
+
+    # Same instance rag_eval would create, with a cache large enough for the whole atlas.
+    return rag_eval._OLLAMA_BACKENDS.setdefault("bge-m3", OllamaEmbeddingBackend("bge-m3", cache_size=100_000))  # noqa: SLF001
+
+
+def _load_embed_cache(path: Path) -> None:
+    if path.exists():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        _ollama_backend()._cache.update({t: v for t, v in data.items()})  # noqa: SLF001
+        print(f"Embedding cache: {len(data)} vectors from {path}")
+
+
+def _save_embed_cache(path: Path) -> None:
+    cache = _ollama_backend()._cache  # noqa: SLF001
+    if cache:
+        path.write_text(json.dumps(dict(cache)), encoding="utf-8")
+
+
+def _case_search(args: argparse.Namespace) -> int:
     cases = load_rag_eval_set(args.set)
     configs = [c for c in CONFIGS if not (args.no_ollama and c.embedding.startswith("ollama"))]
     extra = json.loads(args.extra_sources.read_text(encoding="utf-8")) if args.extra_sources else None
     results = [run_config(cases, c, args.store, extra) for c in configs]
-    md = render_markdown(results, cases)
+    md = render_markdown(results, cases, with_extra=bool(extra))
     if extra:
         md = f"Extra sources: {args.extra_sources.name} ({len(extra)} sources, relevant_extra gold on)\n\n" + md
     print(md if args.details else md.split("\n## ")[0])
@@ -107,6 +165,23 @@ def main() -> int:
         ]
         (args.out / f"rag-{stamp}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"\nWrote {args.out / f'rag-{stamp}.md'}")
+    return 0
+
+
+def _free_search(args: argparse.Namespace) -> int:
+    queries = load_free_search_set(args.free_set)
+    configs = [c for c in FREE_SEARCH_CONFIGS if not (args.no_ollama and c.embedding.startswith("ollama"))]
+    extra = json.loads(args.extra_sources.read_text(encoding="utf-8")) if args.extra_sources else None
+    results = [run_free_search(queries, c, args.store, extra) for c in configs]
+    md = render_free_search_markdown(results, queries, with_extra=bool(extra))
+    if extra:
+        md = f"Extra sources: {args.extra_sources.name} ({len(extra)} sources, relevant_extra gold on)\n\n" + md
+    print(md if args.details else md.split("\n## ")[0])
+    if not args.no_write:
+        args.out.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S") + ("-extra" if extra else "")
+        (args.out / f"rag-free-{stamp}.md").write_text(md, encoding="utf-8")
+        print(f"\nWrote {args.out / f'rag-free-{stamp}.md'}")
     return 0
 
 

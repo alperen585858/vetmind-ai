@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from app.llm.consistency import check_consistency
 from app.llm.grounding import check_grounding
 from app.schemas.enums import ModelExecutionStatus, ReportStatus, SourceKind
 from app.schemas.findings import FINDINGS_SCHEMA_VERSION, StructuredFindings
@@ -62,7 +63,7 @@ class ReportValidator:
         if unknown:
             result.add_error(f"Geçersiz bulgu atıfları: {', '.join(unknown)}.")
 
-        for warning in check_grounding(report):
+        for warning in check_grounding(report) + check_consistency(report, findings):
             result.add_warning(warning)
 
         if findings:

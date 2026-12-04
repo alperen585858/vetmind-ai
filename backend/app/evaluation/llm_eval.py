@@ -337,9 +337,11 @@ def run_eval(
     label: str | None = None,
     repeats: int = 1,
     on_case=None,
+    auto_revise: bool = True,
 ) -> RunResult:
-    """Run every case ``repeats`` times (full passes, so drift over time spreads evenly)."""
-    gateway = LLMGateway(provider, rag=rag)
+    """Run every case ``repeats`` times (full passes, so drift over time spreads evenly).
+    ``auto_revise`` as in production; False scores the writer's first draft."""
+    gateway = LLMGateway(provider, rag=rag, auto_revise=auto_revise)
     results: list[CaseResult] = []
     prompt_version = ""
     for attempt in range(1, max(1, repeats) + 1):

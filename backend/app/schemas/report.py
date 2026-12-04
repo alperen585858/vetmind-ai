@@ -65,6 +65,22 @@ class GenerationMetadata(BaseModel):
     # #183: finding ids behind each of two opposite readings, per conflict, so grounding can flag
     # a sentence that states one reading alone.
     opposing_readings: Optional[list[list[list[str]]]] = None
+    # Automatic self-check revision round (app/llm/self_check.py); None = not run.
+    auto_revision: Optional["AutoRevision"] = None
+
+
+class AutoRevision(BaseModel):
+    """What the gateway's self-check found, and whether the revised draft was kept."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    issues_before: list[str] = Field(default_factory=list)  # issue kinds of the first draft
+    issues_after: list[str] = Field(default_factory=list)  # of the revised draft ([] if not kept/failed)
+    kept: Literal["revised", "original"] = "original"
+    error: str = ""  # the revision call failed; the first draft was kept
+
+
+GenerationMetadata.model_rebuild()
 
 
 class DifferentialDiagnosis(BaseModel):

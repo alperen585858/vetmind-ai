@@ -109,12 +109,15 @@ class ReferenceCase(EvalCase):
     ``study_dir``: folder of the case's de-identified DICOM files, absolute or relative to the
     ``--data-root`` of ``scripts/run_reference_cases.py``, which runs it through the app and
     stores the draft as ``candidate_report``. Data never lives in the repository.
+    ``used_for_tuning``: the case was looked at while writing prompts or report templates, so it
+    is not an independent test; its score is kept apart from the held-out GREEN.
     """
 
     reference_report: ReportText
     candidate_report: Optional[ReportText] = None
     expert_judgement: Optional[Judgement] = None
     study_dir: Optional[str] = None
+    used_for_tuning: bool = False
 
     @model_validator(mode="after")
     def _judgement_needs_candidate(self) -> "ReferenceCase":
@@ -269,6 +272,7 @@ class RefCaseResult:
     matched_findings: list[str] = field(default_factory=list)
     errors: list[dict[str, Any]] = field(default_factory=list)
     expert: Optional[dict[str, Any]] = None  # expert judgement of the same candidate, when given
+    used_for_tuning: bool = False  # see ReferenceCase.used_for_tuning
 
 
 def _std(values: list[float]) -> Optional[float]:
@@ -338,6 +342,7 @@ class RefRunResult:
     def summary(self) -> dict[str, Any]:
         ok = [c for c in self.cases if c.ok]
         greens = [c.green for c in ok if c.green is not None]
+        held_out = [c.green for c in ok if c.green is not None and not c.used_for_tuning]
         n = len(ok)
 
         def per_case(bucket: str) -> dict[str, Optional[float]]:
@@ -351,6 +356,10 @@ class RefRunResult:
             "n_ok": n,
             "green": round(mean(greens), 3) if greens else None,
             "green_std": _std(greens),
+            # Only cases never looked at while tuning prompts/templates: the honest number.
+            "green_held_out": round(mean(held_out), 3) if held_out else None,
+            "green_held_out_std": _std(held_out),
+            "n_tuning": sum(c.used_for_tuning for c in ok),
             "matched_per_case": round(mean(c.matched for c in ok), 2) if ok else None,
             "significant_per_case": per_case("significant"),
             "minor_per_case": per_case("minor"),
@@ -383,12 +392,13 @@ def run_reference_eval(
     rag: RagRetriever | None = None,
     label: str | None = None,
     on_case: Callable[[RefCaseResult], None] | None = None,
+    auto_revise: bool = True,
 ) -> RefRunResult:
     """``generate``: the writer drafts each case from its fixed findings, then the judge compares.
     ``given``: the judge grades each case's ``candidate_report`` (cases without one are skipped)."""
     if mode == "generate" and writer is None:
         raise ValueError("mode='generate' needs a writer provider")
-    gateway = LLMGateway(writer, rag=rag) if writer is not None else None
+    gateway = LLMGateway(writer, rag=rag, auto_revise=auto_revise) if writer is not None else None
     results: list[RefCaseResult] = []
     prompt_version = ""
     for rc in ref_set.cases:
@@ -407,6 +417,7 @@ def run_reference_eval(
             res = RefCaseResult(
                 case_id=rc.id,
                 ok=True,
+                used_for_tuning=rc.used_for_tuning,
                 latency_s=round(time.perf_counter() - started, 2),
                 green=round(judgement.green, 3),
                 matched=judgement.matched,
@@ -421,7 +432,7 @@ def run_reference_eval(
         except (LLMProviderError, ValueError) as exc:
             kind = getattr(getattr(exc, "kind", None), "value", "invalid")
             res = RefCaseResult(
-                case_id=rc.id, ok=False, latency_s=round(time.perf_counter() - started, 2), error=f"{kind}: {exc}"
+                case_id=rc.id, ok=False, used_for_tuning=rc.used_for_tuning, latency_s=round(time.perf_counter() - started, 2), error=f"{kind}: {exc}"
             )
         results.append(res)
         if on_case:
@@ -504,12 +515,28 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
     lines.append(f"Set: **{ref_set.name}** (v{ref_set.version}, {len(ref_set.cases)} vaka)")
     if ref_set.synthetic:
         lines += ["", "> ⚠️ **Sentetik set** — boru hattı denemesidir, klinik doğruluk sonucu değildir."]
+    tuning = [c.id for c in ref_set.cases if c.used_for_tuning]
+    if tuning:
+        lines += [
+            "",
+            f"> ⚠️ **{len(tuning)} vaka şablon/istem hazırlanırken kullanıldı** ({', '.join(tuning)}): "
+            "bağımsız test sayılmaz. Asıl ölçüm \"GREEN — yalnız test vakaları\" satırıdır.",
+        ]
     lines += ["", "| Metrik | " + " | ".join(f"`{r.label}`" for r in runs) + " |", "|---|" + "---|" * len(runs)]
     sums = [r.summary() for r in runs]
     rows: list[tuple[str, Callable[[dict], str]]] = [
         ("Hakem modeli", lambda s: ""),
         ("Değerlendirilen vaka", lambda s: f"{s['n_ok']}/{s['n_cases']}"),
         ("GREEN (0–1, yüksek iyi)", lambda s: _f(s["green"]) + (f" ± {s['green_std']:.2f}" if s["green_std"] else "")),
+        *(
+            [(
+                "GREEN — yalnız test vakaları",
+                lambda s: _f(s["green_held_out"])
+                + (f" ± {s['green_held_out_std']:.2f}" if s["green_held_out_std"] else ""),
+            )]
+            if tuning
+            else []
+        ),
         ("Eşleşen bulgu / vaka", lambda s: _f(s["matched_per_case"])),
         ("Ciddi hatalı vaka oranı", lambda s: _f(s["cases_with_significant_error"], "{:.0%}")),
     ]
@@ -564,7 +591,8 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             else:
                 sig = sum(c.significant.values())
                 cells.append(f"{c.green:.2f}" + (f" ({sig} ciddi)" if sig else ""))
-        lines.append(f"| {rc.id} | " + " | ".join(cells) + " |")
+        name = f"{rc.id} (şablon)" if rc.used_for_tuning else rc.id
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
     failures = [(r.label, c) for r in runs for c in r.cases if not c.ok]
     if failures:
         lines += ["", "## Hatalar", ""] + [f"- `{label}` · {c.case_id}: {c.error}" for label, c in failures]

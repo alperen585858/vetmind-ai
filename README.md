@@ -294,7 +294,7 @@ $env:VETMIND_LLM_PROVIDER="ollama"; $env:VETMIND_LLM_MODEL_ID="qwen2.5:7b"; $env
 | Analiz "LLM hatası" ile başarısız | Model indirilmemiş (`ollama list` ile bakın) ya da Ollama kapalı. Sahte rapora düşülmez; bilinçli. |
 | "timed out" | Eski bir sürüm (15 sn bekliyordu). `git pull` yapın; şimdi 5 dk bekler. |
 | Onayla / Reddet düğmeleri görünmüyor (beyaz) | Uzun süredir açık eski `npm run dev`; `Ctrl+C` ile kapatıp yeniden başlatın. |
-| Çok yavaş | RAM yetersiz ya da başka model de yüklü. `ollama ps` ile bakın; hakemi kapatmak için `VETMIND_LLM_VERIFY=false`. |
+| Çok yavaş | RAM yetersiz ya da başka model de yüklü. `ollama ps` ile bakın; hakemi kapatmak için `VETMIND_LLM_VERIFY=false`, otomatik düzeltmeyi kapatmak için `VETMIND_LLM_AUTO_REVISE=false`. |
 
 Modelsiz çalışmak (arkadaşınızda Ollama yoksa) için eskisi gibi `npm run backend:dev`.
 
@@ -686,6 +686,10 @@ Vaka + bulgular (+ RAG pasajları)
  → 2) ONARIM (gerekirse, 1 kez): boş bölüm, atıfsız cümle, geçersiz atıf → model kendi taslağını düzeltir;
        yalnızca daha az sorunlu ise kullanılır
  → 3) AYIRICI TANILAR: ayrı çağrı; 2–5 tanı, Yüksek/Orta/Düşük (yüzde değil), lehine/aleyhine, atıflı
+ → 3b) OTOMATİK DÜZELTME (VETMIND_LLM_AUTO_REVISE, 1 kez): bulgularda olmayan disk basısı, kendisiyle
+       çelişki (asimetrik/simetrik), görüntüden çıkarılamayan muayene/prognoz iddiası, kesin tanı dili,
+       uydurma güvenlik satırı, atlanan bulgu → ilgili cümlelerle modele geri gönderilir; yalnızca daha az
+       sorunlu ise kullanılır (app/llm/self_check.py)
  → 4) HAKEM (VETMIND_LLM_VERIFY): her atıflı cümle yalnızca gösterdiği kanıtla karşılaştırılır →
        destekleniyor / kısmen / desteklenmiyor / çelişiyor (uydurma bulgu, abartılmış kesinlik, yanlış konum, alakasız kaynak)
  → Doğrulama katmanı (ReportValidator + grounding): uyarılar uzman ekranında Türkçe
@@ -1098,6 +1102,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_LLM_TIMEOUT_S` | `30` | Gerçek modelde **180** önerilir |
 | `VETMIND_LLM_PROMPT_VERSION` | `vetmind-report-v5` | `v2` metin · `v3` tek çağrı + tanılar · `v4` iki adım + onarım · `v5` v4 + atıf örneği |
 | `VETMIND_LLM_VERIFY` | `false` | Hakem (atıf doğrulama) çağrısı |
+| `VETMIND_LLM_AUTO_REVISE` | `true` | Kontroller sorun bulursa bir otomatik düzeltme çağrısı (yalnız sorun varsa) |
 | `VETMIND_LLM_VERIFIER_MODEL_ID` | yazar model | Farklı hakem modeli (aynı sunucu) |
 | `VETMIND_LLM_REPORT_LANGUAGE` | `tr` | `tr` \| `en` |
 | `VETMIND_LLM_TEMPERATURE` / `_MAX_TOKENS` / `_JSON_MODE` | `0.2` / `2048` / `schema` | Bkz. [docs/LLM_KATMANI.md](docs/LLM_KATMANI.md) |

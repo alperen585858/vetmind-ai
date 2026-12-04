@@ -34,6 +34,19 @@ describe('parseWarning', () => {
     })
   })
 
+  it('maps consistency warnings', () => {
+    expect(
+      parseWarning(
+        'Consistency: impression reports a disc herniation or cord compression ("L4–L5 disk herniasyonu [F1].") but no imaging finding describes one — verify on the images.',
+      ),
+    ).toMatchObject({ kind: 'overclaim', title: 'Bulgularda olmayan disk basısı', section: 'Değerlendirme' })
+    const w = parseWarning(
+      'Consistency: the draft calls the ventricles both asymmetric ("Ventriküller asimetrik [F1].") and symmetric ("Ventriküller simetrik.").',
+    )
+    expect(w).toMatchObject({ kind: 'overclaim', title: 'Taslak kendisiyle çelişiyor' })
+    expect(w.detail).toContain('ventriküller bir yerde asimetrik')
+  })
+
   it('maps verifier verdicts', () => {
     expect(
       parseWarning('Verification: impression sentence is contradicted (overstated_certainty): "Kesin meningiom [F1]." — Bulgu şüpheli.'),

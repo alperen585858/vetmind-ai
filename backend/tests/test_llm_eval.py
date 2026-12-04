@@ -122,7 +122,8 @@ def test_repeats_report_mean_and_spread() -> None:
     blank = dict(GOOD, findings="", impression="")
     # pass 1: GOOD, GOOD · pass 2: BAD, GOOD · pass 3: blank, GOOD
     provider = _provider(GOOD, GOOD, BAD, GOOD, blank, GOOD)
-    run = run_eval(s, provider, rag=LexicalRagRetriever(), label="m", repeats=3)
+    # First drafts as written: the revision round would take the next pass's answer.
+    run = run_eval(s, provider, rag=LexicalRagRetriever(), label="m", repeats=3, auto_revise=False)
 
     assert run.repeats == 3 and len(run.cases) == 6
     assert [c.attempt for c in run.cases] == [1, 1, 2, 2, 3, 3]

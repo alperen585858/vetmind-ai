@@ -71,6 +71,9 @@ class RetrievalConfig:
     # Reference-book passages added after the main ranking (None = backend default).
     supplementary_min_cosine: float | None = None
     supplementary_top_k: int | None = None
+    # Free search: run the knowledge-base page's ``search`` (English terms, title bonus, floors;
+    # #187) instead of the plain ``retrieve`` ranking.
+    free_search_expand: bool = False
 
 
 @dataclass
@@ -264,7 +267,7 @@ def run_config(
     return result
 
 
-def render_markdown(results: list[ConfigResult], cases: list[RagEvalCase]) -> str:
+def render_markdown(results: list[ConfigResult], cases: list[RagEvalCase], *, with_extra: bool = False) -> str:
     lines = [
         "# RAG relevance eval",
         "",
@@ -285,10 +288,102 @@ def render_markdown(results: list[ConfigResult], cases: list[RagEvalCase]) -> st
         lines += [f"## {r.config.name}", "", "| case | gold | retrieved (✓ = relevant) |", "|---|---|---|"]
         for o in r.outcomes:
             case = by_id[o.case_id]
+            # Same gold as the metrics: book entries count when the book was loaded.
+            gold = case.relevant + (case.relevant_extra if with_extra else ())
             shown = ", ".join(
-                f"{'✓' if any(gold_matches(g, sid) for g in case.relevant) else '✗'} {sid} ({score:.2f})"
+                f"{'✓' if any(gold_matches(g, sid) for g in gold) else '✗'} {sid} ({score:.2f})"
                 for sid, score in o.retrieved
             ) or "— (none)"
             lines.append(f"| {o.case_id} | {', '.join(case.relevant) or '— (none)'} | {shown} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
+# ── free search (knowledge-base page, no case filter; #186/#187) ─────────────────
+
+
+@dataclass(frozen=True)
+class FreeSearchQuery:
+    id: str
+    query: str
+    relevant: tuple[str, ...]
+    relevant_extra: tuple[str, ...] = ()
+
+
+def load_free_search_set(path: Path) -> list[FreeSearchQuery]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        FreeSearchQuery(
+            id=q["id"],
+            query=q["query"],
+            relevant=tuple(q.get("relevant", [])),
+            relevant_extra=tuple(q.get("relevant_extra", [])),
+        )
+        for q in raw["queries"]
+    ]
+
+
+def free_search_gold(q: FreeSearchQuery, with_extra: bool) -> tuple[str, ...]:
+    return q.relevant + (q.relevant_extra if with_extra else ())
+
+
+def run_free_search(
+    queries: list[FreeSearchQuery],
+    config: RetrievalConfig,
+    store_kind: str = "memory",
+    extra_rows: list[dict] | None = None,
+) -> ConfigResult:
+    """Each query exactly as the knowledge-base page sends it: ``filters=None``."""
+    retriever = build_retriever(config, store_kind, extra_rows)
+    result = ConfigResult(config=config)
+    for q in queries:
+        hits = (
+            retriever.search(q.query, top_k=config.top_k)
+            if config.free_search_expand
+            else retriever.retrieve(q.query, top_k=config.top_k, filters=None)
+        )
+        ids = [(h.source_id, h.score) for h in hits]
+        gold = free_search_gold(q, bool(extra_rows))
+        result.outcomes.append(
+            CaseOutcome(
+                case_id=q.id,
+                retrieved=ids,
+                relevant_hits=sum(1 for sid, _ in ids if any(gold_matches(g, sid) for g in gold)),
+                gold_matched=sum(1 for g in gold if any(gold_matches(g, sid) for sid, _ in ids)),
+                gold_total=len(gold),
+            )
+        )
+    return result
+
+
+def render_free_search_markdown(
+    results: list[ConfigResult], queries: list[FreeSearchQuery], *, with_extra: bool
+) -> str:
+    lines = [
+        "# Free search eval (knowledge-base page)",
+        "",
+        f"Queries: {len(queries)} ({sum(1 for q in queries if not free_search_gold(q, with_extra))} expect "
+        "no docs). Synthetic set — not clinical validation.",
+        "",
+        "| config | precision | hit rate | gold recall | abstain (empty) | irrelevant / query | docs / query |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in results:
+        lines.append(
+            f"| {r.config.name} | {r.precision:.2f} | {r.hit_rate:.2f} | {r.gold_recall:.2f} | "
+            f"{r.abstain_rate:.2f} | {r.irrelevant_per_case:.2f} | {r.retrieved_per_case:.2f} |"
+        )
+    lines.append("")
+    by_id = {q.id: q for q in queries}
+    for r in results:
+        lines += [f"## {r.config.name}", "", "| query | retrieved (✓ = relevant) |", "|---|---|"]
+        for o in r.outcomes:
+            q = by_id[o.case_id]
+            gold = free_search_gold(q, with_extra)
+            shown = ", ".join(
+                f"{'✓' if any(gold_matches(g, sid) for g in gold) else '✗'} {sid} ({score:.2f})"
+                for sid, score in o.retrieved
+            ) or "— (none)"
+            lines.append(f"| {q.query} | {shown} |")
         lines.append("")
     return "\n".join(lines)

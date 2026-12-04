@@ -82,8 +82,19 @@ def main() -> int:
     parser.add_argument("--provider", help="openai | ollama | anthropic … (default: VETMIND_LLM_PROVIDER)")
     parser.add_argument("--models", default="", help="writer model ids, comma-separated (generate mode)")
     parser.add_argument("--judge-model", default="", help="judge model id (default: first writer model)")
+    parser.add_argument(
+        "--judge-temperature",
+        type=float,
+        default=0.0,
+        help="judge sampling temperature (default 0: the same draft should get the same score)",
+    )
     parser.add_argument("--cases", default="", help="comma-separated case ids (default: all)")
     parser.add_argument("--rag", choices=["lexical", "none"], default="lexical")
+    parser.add_argument(
+        "--no-auto-revise",
+        action="store_true",
+        help="score the writer's first draft, without the automatic self-check revision round",
+    )
     parser.add_argument(
         "--repeat", type=int, default=1, help="run each configuration N times; reports mean ± sd per case"
     )
@@ -131,7 +142,9 @@ def main() -> int:
     models = [m.strip() for m in args.models.split(",") if m.strip()] or [base.llm_model_id]
     judge_id = args.judge_model.strip() or models[0]
     try:
-        judge = build_llm_provider(replace(base, llm_model_id=judge_id, llm_verify=False))
+        judge = build_llm_provider(
+            replace(base, llm_model_id=judge_id, llm_verify=False, llm_temperature=args.judge_temperature)
+        )
     except LLMConfigError as exc:
         print(f"Config error for judge {judge_id}: {exc}", file=sys.stderr)
         return 2
@@ -177,7 +190,8 @@ def main() -> int:
                     + (f" — {k}/{args.repeat}" if args.repeat > 1 else "")
                 )
                 run = run_reference_eval(
-                    ref_set, judge, writer=writer, rag=rag, label=numbered(model, k, args.repeat), on_case=progress
+                    ref_set, judge, writer=writer, rag=rag, label=numbered(model, k, args.repeat), on_case=progress,
+                    auto_revise=not args.no_auto_revise,
                 )
                 run.group = model
                 runs.append(run)

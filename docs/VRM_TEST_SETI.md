@@ -84,6 +84,8 @@ Bir set tek bir JSON dosyasıdır (`backend/eval/vrm/<ad>.json`). Örnek: [`back
       ],
       "no_findings_returned": false,         // normal vaka için true ve findings: []
       "reference_report": {"findings": "uzman bulgular metni", "impression": "uzman sonuç metni"},
+      "used_for_tuning": false,              // istem/şablon yazılırken bu vakaya bakıldıysa true:
+                                             // skoru "yalnız test vakaları" GREEN'ine girmez
 
       // isteğe bağlı — hakem uyumu için:
       "candidate_report": {"findings": "sistemin ürettiği rapor", "impression": "…"},
@@ -173,6 +175,10 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
 **Ölçütler**
 
 - **GREEN** = eşleşen / (eşleşen + ciddi hata), vaka başına; set ortalaması ± sapma. İki raporda da bulgu yoksa ve hata da yoksa 1.0.
+- **GREEN — yalnız test vakaları**: `used_for_tuning: true` olan vakalar hariç ortalama. Şablon ya da istem
+  hazırlanırken bakılan bir vaka bağımsız test değildir (ör. ilk omurga vakası); asıl ölçüm bu satırdır.
+- Hakem model varsayılan olarak **sıcaklık 0** ile çalışır (`--judge-temperature`), aynı taslak aynı puanı
+  almalı. Yine de küçük bir hakem oynayabilir; `--repeat` ile tekrarların ortalamasına bakın.
 - Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
 - **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
   "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.
