@@ -15,7 +15,7 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { validateDicomSelectionAsync, filterDicomFiles, rejectReasonLabel } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync, validateDicomSelectionSync, rejectReasonLabel } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { patientFormFromRecord } from '../patients/patientLib'
 import {
@@ -85,7 +85,12 @@ export default function NewCase() {
   const [neuro, setNeuro] = useState<NeuroExam>(EMPTY_NEURO)
   const [files, setFiles] = useState<UploadFile[]>([])
   const [intakeMode, setIntakeMode] = useState<IntakeMode>('dicom')
-  const [dicomFiles, setDicomFiles] = useState<File[]>([])
+  const [dicomFiles, setDicomFilesState] = useState<File[]>([])
+  const dicomFilesRef = useRef<File[]>([])
+  const setDicomFiles = (value: File[] | ((previous: File[]) => File[])) => {
+    dicomFilesRef.current = typeof value === 'function' ? value(dicomFilesRef.current) : value
+    setDicomFilesState(dicomFilesRef.current)
+  }
   const dicomSelectionVersion = useRef(0)
   const [pendingDicomChecks, setPendingDicomChecks] = useState(0)
   const [dicomPreview, setDicomPreview] = useState<DicomUploadResponse | null>(null)
@@ -244,12 +249,15 @@ export default function NewCase() {
       // Clearing/resetting the form must not resurrect a pending selection.
       if (version !== dicomSelectionVersion.current) return
       setDicomPreview(null)
-      setDicomFiles((prev) => filterDicomFiles([...prev, ...result.accepted]))
-      if (result.rejected.length) {
+      // Recheck aggregate limits against the latest state after asynchronous sniffing.
+      const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
+      setDicomFiles(merged.accepted)
+      const rejected = [...result.rejected, ...merged.rejected]
+      if (rejected.length) {
         pushToast({
           tone: 'warning',
-          title: `${result.rejected.length} dosya reddedildi`,
-          body: result.rejected.slice(0, 3)
+          title: `${rejected.length} dosya reddedildi`,
+          body: rejected.slice(0, 3)
             .map((r) => `${r.name}: ${rejectReasonLabel(r.reason)}${r.detail ? ` — ${r.detail}` : ''}`)
             .join('; '),
         })
