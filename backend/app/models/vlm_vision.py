@@ -857,11 +857,11 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
     ) -> str:
         # Same composition + PII redaction as the report LLM (structured history, neuro exam).
         from app.llm.gateway import compose_history
-        from app.llm.privacy import redact_personal_data
+        from app.llm.privacy import case_known_values, redact_personal_data
 
         history = redact_personal_data(
             compose_history(case),
-            known=[(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")],
+            known=case_known_values(case),
         ).text.strip()[:2000]
         lang = "Turkish" if self._language.startswith("tr") else "English"
         insist_line = (

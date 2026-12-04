@@ -27,7 +27,7 @@ from app.llm.chat_providers import (
     OPENAI_DEFAULT_BASE_URL,
 )
 from app.llm.interfaces import LLMConfigError
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Modality
 from app.settings import Settings
@@ -194,7 +194,7 @@ def unsafe_reasons(text: str) -> list[str]:
 
 def _scrub(case: CaseRecord, text: str) -> str:
     """Same masking as report prompts; the summary never needs a name."""
-    known = [(case.patient_name, "hayvanınız"), (case.owner_contact_name, ""), (case.referring_clinic, "")]
+    known = case_known_values(case, patient="hayvanınız", owner="", clinic="", email="")
     return redact_personal_data(text or "", known=known).text
 
 

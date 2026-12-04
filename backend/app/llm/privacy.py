@@ -15,7 +15,17 @@ from dataclasses import dataclass, field
 
 _UPPER = "A-ZÇĞİÖŞÜ"
 _LOWER = "a-zçğıöşü"
-_NAME = rf"[{_UPPER}][{_LOWER}]+(?:[ \t]+[{_UPPER}][{_LOWER}]+){{0,2}}"
+_WORD = rf"[{_UPPER}][{_LOWER}]+(?:-[{_UPPER}][{_LOWER}]+)?"  # Kaya, Kaya-Demir
+_NAME = rf"{_WORD}(?:[ \t]+{_WORD}){{0,2}}"
+# Titles before a name are not the name: "Sahibi Dr. Elif Kaya" must mask "Elif Kaya" too.
+_TITLE = r"(?:(?:Prof|Doç|Dr|Uzm|Op|Av|Sn|Vet)\.?[ \t]+)*"
+_LOWER_NAME = rf"[{_LOWER}]+(?:[ \t]+[{_LOWER}]+){{0,2}}"
+_OWNER_LABEL = r"\b(?:[Hh]ayvan sahibi|[Ss]ahibi|[Ss]ahip|[Oo]wner)(?:nin adı|'nin adı)?"
+_STREET = (
+    r"(?:Caddesi|Cadde|Cad\.|Cd\.|Sokağı|Sokak|Sok\.|Sk\.|Mahallesi|Mahalle|Mah\.|Mh\.|"
+    r"Bulvarı|Bulvar|Blv\.|Apartmanı|Apt\.|Sitesi)"
+)
+_STREET_UNIT = rf"(?:{_WORD}[ \t]+){{1,3}}{_STREET}"
 
 # (label, placeholder, pattern). Order matters: specific identifiers before phones.
 _PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
@@ -30,15 +40,30 @@ _PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?![\w-])"
         ),
     ),
+    ("owner", "[SAHİP]", re.compile(rf"({_OWNER_LABEL}\s*[:\-–]?\s*){_TITLE}{_NAME}")),
+    # "Sahibi: elif kaya": a lower-case name only right after a colon label, ending the phrase.
+    ("owner", "[SAHİP]", re.compile(rf"({_OWNER_LABEL}\s*:\s*){_TITLE}{_LOWER_NAME}(?=\s*(?:[,.;\n]|$))")),
     (
-        "owner",
-        "[SAHİP]",
+        "person",
+        "[KİŞİ]",
+        re.compile(rf"\b(?:Sayın|Bay|Bayan)\s+{_TITLE}{_NAME}|\b{_NAME}\s+(?:Bey|Hanım|bey|hanım)\b"),
+    ),
+    # Street / district: "Bağdat Caddesi 120/4 Kadıköy", "Moda Mah. Bahariye Cad. No:5".
+    (
+        "address",
+        "[ADRES]",
         re.compile(
-            rf"(\b(?:[Hh]ayvan sahibi|[Ss]ahibi|[Ss]ahip|[Oo]wner)(?:nin adı|'nin adı)?"
-            rf"\s*[:\-–]?\s*){_NAME}"
+            rf"{_STREET_UNIT}(?:[ \t,]+{_STREET_UNIT})*"
+            rf"(?:[ \t,]+(?:No[:.]?[ \t]*)?\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?)?"
+            rf"(?:[ \t,]+{_WORD}(?:/{_WORD})?){{0,2}}"
         ),
     ),
-    ("person", "[KİŞİ]", re.compile(rf"\b(?:Sayın|Bay|Bayan)\s+{_NAME}|\b{_NAME}\s+(?:Bey|Hanım)\b")),
+    # Whatever follows an "Adres:" label, up to the end of the sentence or line.
+    (
+        "address",
+        "[ADRES]",
+        re.compile(r"(\b(?:[Ee]v |[Aa]çık )?[Aa]dres(?:i)?\s*:\s*)(?!\[ADRES\])[^\n]+?(?=\.\s|\.?$|\n)", re.M),
+    ),
 )
 
 
@@ -53,6 +78,26 @@ _INSTRUCTION = re.compile(
     r"[^.!?\n]*[.!?]?",
     re.IGNORECASE,
 )
+
+
+def case_known_values(
+    case: object,
+    *,
+    patient: str = "[HASTA]",
+    owner: str = "[SAHİP]",
+    clinic: str = "[KLİNİK]",
+    email: str = "[E-POSTA]",
+) -> list[tuple[str | None, str]]:
+    """The case's own personal values for ``redact_personal_data(known=...)``.
+
+    One list for every text that leaves the backend (report, image reading, chat, lessons,
+    style examples ...), so the owner's name is masked even without a "Sahibi" cue before it."""
+    return [
+        (getattr(case, "patient_name", None), patient),
+        (getattr(case, "owner_contact_name", None), owner),
+        (getattr(case, "owner_contact_email", None), email),
+        (getattr(case, "referring_clinic", None), clinic),
+    ]
 
 
 @dataclass(frozen=True)
@@ -70,7 +115,8 @@ def redact_personal_data(
         return RedactionResult(text or "")
     counts: Counter[str] = Counter()
     out = text
-    for value, placeholder in known:
+    # Longest first, so "Elif Kaya-Demir" is masked whole before a shorter value inside it.
+    for value, placeholder in sorted(known, key=lambda kv: -len((kv[0] or "").strip())):
         value = (value or "").strip()
         if len(value) < 3:
             continue
@@ -83,7 +129,7 @@ def redact_personal_data(
         counts["instruction"] += n
         out = re.sub(r"\s{2,}", " ", out).strip()
     for label, placeholder, pattern in _PATTERNS:
-        if label == "owner":
+        if pattern.groups:  # keeps its label prefix ("Sahibi: ", "Adres: ")
             out, n = pattern.subn(lambda m, ph=placeholder: f"{m.group(1)}{ph}", out)
         else:
             out, n = pattern.subn(placeholder, out)
