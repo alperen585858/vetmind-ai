@@ -500,6 +500,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
     def set_training_opt_in(self, case_id: str, opt_in: bool, *, principal: AuthPrincipal | None = None) -> CaseRecord:
         return self.reports.set_training_opt_in(case_id, opt_in, principal=principal)
 
+    def set_warning_verdict(
+        self, case_id: str, warning: str, verdict: str | None, *, principal: AuthPrincipal | None = None
+    ) -> DraftReport:
+        return self.reports.set_warning_verdict(case_id, warning, verdict, principal=principal)
+
     def save_figure_specs(self, case_id: str, specs, *, principal: AuthPrincipal | None = None) -> DraftReport:  # noqa: ANN001
         return self.reports.save_figure_specs(case_id, specs, principal=principal)
 

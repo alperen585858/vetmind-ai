@@ -234,6 +234,19 @@ export interface ReferenceEvalResult {
   runs: ReferenceEvalRun[]
 }
 
+export interface WarningCheckFeedback {
+  check: string
+  shown: number
+  wrong: number
+  useful: number
+  wrong_rate: number | null
+}
+
+/** Per validation check: warnings shown and radiologists' wrong / useful marks. */
+export async function fetchWarningFeedback(signal?: AbortSignal): Promise<{ checks: WarningCheckFeedback[]; judged: number }> {
+  return request('/llm/warning-feedback', { signal })
+}
+
 /** Latest scripts/reference_eval.py result (expert reference reports, #130), or null. */
 export async function fetchLatestReferenceEval(): Promise<ReferenceEvalResult | null> {
   try {

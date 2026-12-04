@@ -182,3 +182,29 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
 - Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
 - **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
   "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.
+
+## 5. Otomatik düzeltme turu işe yarıyor mu?
+
+Taslak yazıldıktan sonra sistem kendi hatalarını bir kez düzeltmeye çalışır (`docs/LLM_KATMANI.md`, "Otomatik
+düzeltme turu"). Bunun gerçekten hatayı azaltıp azaltmadığı ve ne kadar yavaşlattığı ölçülmelidir. **Bu ölçüm
+ağırdır** (vaka başına bir ya da iki tam rapor üretimi): GPU'lu makinede ya da okul sunucusunda çalıştırın,
+küçük bir dizüstünde çalıştırmayın.
+
+**Gerçek vakalar** (yerel model, aynı seti iki kez; GREEN ve süre karşılaştırılır):
+
+```bash
+python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json --provider ollama \
+    --models qwen3.5:9b --judge-model qwen3.5:9b --repeat 3 --out eval/vrm/runs
+python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json --provider ollama \
+    --models qwen3.5:9b --judge-model qwen3.5:9b --repeat 3 --out eval/vrm/runs --no-auto-revise
+```
+
+**Sentetik vakalar + hata tuzakları** (ilk taslak ile son taslak aynı üretimden; tekrarlar arası oynama karışmaz):
+
+```bash
+python scripts/auto_revision_check.py --provider ollama --model qwen3.5:9b --context-tokens 16384 --repeat 3
+```
+
+Tuzak vakalar `eval/llm_eval_traps.json` dosyasındadır (bası olmayan omurilik sinyali, asimetrik ventrikül,
+paraparezi + disk, ölçülü sol frontal kitle). Çıktı `eval/results/autorev-<zaman>.md`: ağırlıklı sorun sayısı ve
+skor (ilk → son), düzeltmenin kaç taslakta kullanıldığı, tur çalıştığında süre.

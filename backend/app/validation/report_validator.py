@@ -31,7 +31,10 @@ class ValidationResult:
 class ReportValidator:
     """Structural checks only. Passing validation is not clinical accuracy."""
 
-    def validate(self, report: DraftReport, findings: StructuredFindings | None) -> ValidationResult:
+    def validate(
+        self, report: DraftReport, findings: StructuredFindings | None, case: object | None = None
+    ) -> ValidationResult:
+        """``case`` (optional) lets the consistency checks compare species and sex with the record."""
         result = ValidationResult(ok=True)
         result.add_warning(
             "Yapısal doğrulama klinik doğruluğu kanıtlamaz. Uzman incelemesi gereklidir."
@@ -63,7 +66,7 @@ class ReportValidator:
         if unknown:
             result.add_error(f"Geçersiz bulgu atıfları: {', '.join(unknown)}.")
 
-        for warning in check_grounding(report) + check_consistency(report, findings):
+        for warning in check_grounding(report) + check_consistency(report, findings, case):
             result.add_warning(warning)
 
         if findings:

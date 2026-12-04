@@ -47,6 +47,39 @@ describe('parseWarning', () => {
     expect(w.detail).toContain('ventriküller bir yerde asimetrik')
   })
 
+  it('maps side and level mix-ups', () => {
+    const side = parseWarning(
+      'Consistency: impression says right ("Sağ frontal lobda kitle [F1].") but the cited finding is on the left side — verify on the images.',
+    )
+    expect(side).toMatchObject({ kind: 'overclaim', title: 'Taraf karışıklığı', section: 'Değerlendirme' })
+    expect(side.detail).toContain('cümlede sağ yazıyor, dayandığı bulgu sol tarafta')
+    const level = parseWarning(
+      'Consistency: findings names level L4–L5 ("L4–L5 disk ekstrüzyonu [F1].") that no finding reports (findings: T13-L1) — verify on the images.',
+    )
+    expect(level).toMatchObject({ kind: 'overclaim', title: 'Bulgularda olmayan seviye', section: 'Bulgular' })
+    expect(level.detail).toContain('L4–L5 seviyesi bulgularda yok (bulgular: T13-L1)')
+  })
+
+  it('maps an English sentence left in a Turkish draft', () => {
+    expect(
+      parseWarning('Consistency: findings has an English sentence ("There is mild edema.") in a Turkish draft.'),
+    ).toMatchObject({ kind: 'uncited', title: 'İngilizce kalmış cümle', section: 'Bulgular' })
+  })
+
+  it('maps size, species and sex mix-ups', () => {
+    const size = parseWarning(
+      'Consistency: impression gives a size of 2 cm ("2 cm kitle [F1].") that no finding measures (findings: 12 x 8 mm) — verify on the images.',
+    )
+    expect(size).toMatchObject({ title: 'Bulgularda olmayan ölçü', section: 'Değerlendirme' })
+    expect(size.detail).toContain('2 cm ölçüsü bulgularda yok (bulgular: 12 x 8 mm)')
+    const species = parseWarning('Consistency: technique names another species ("Kedi, beyin MR.") but the patient is a dog.')
+    expect(species).toMatchObject({ title: 'Yanlış tür', section: 'Teknik' })
+    expect(species.detail).toContain('hasta bir köpek')
+    const sex = parseWarning('Consistency: impression gives another sex ("Erkek köpekte kitle.") but the case record says female.')
+    expect(sex).toMatchObject({ title: 'Yanlış cinsiyet' })
+    expect(sex.detail).toContain('vaka kaydında hasta dişi')
+  })
+
   it('maps verifier verdicts', () => {
     expect(
       parseWarning('Verification: impression sentence is contradicted (overstated_certainty): "Kesin meningiom [F1]." — Bulgu şüpheli.'),

@@ -35,6 +35,9 @@ const TONE_CLASS: Record<CheckTone, string> = {
  * become chips (hover: what the AI saw, click: go to that slice), and sentences the claim check
  * questioned are underlined. Click the text to edit it; leave the box to go back to reading.
  */
+export type ReportHighlight = { key: SectionKey; start: number; end: number; nonce: number }
+type EditorMark = SentenceMark & { highlight?: boolean }
+
 export function LiveReportEditor({
   value,
   onChange,
@@ -44,6 +47,7 @@ export function LiveReportEditor({
   findings,
   frames,
   onShowFinding,
+  highlight,
 }: {
   value: ReportSections
   onChange: (next: ReportSections) => void
@@ -53,6 +57,8 @@ export function LiveReportEditor({
   findings?: BackendFindings | null
   frames: DicomFramePreview[]
   onShowFinding: (alias: string) => void
+  /** A sentence to mark in yellow and scroll to (from a warning's "show sentence"); ``nonce`` re-triggers. */
+  highlight?: ReportHighlight | null
 }) {
   const { t } = useLocale()
   const labels = getSectionLabels(t)
@@ -61,10 +67,25 @@ export function LiveReportEditor({
   const verdicts = useMemo(() => draft?.verification?.verdicts ?? [], [draft?.verification])
   const summary = useMemo(() => checkSummary(value, verdicts), [value, verdicts])
 
-  const marksFor = (key: SectionKey): SentenceMark[] => {
+  const marksFor = (key: SectionKey): EditorMark[] => {
     const own = verdicts.filter((v) => VERDICT_SECTION[v.section] === key)
-    return own.length ? sentenceMarks(value[key] ?? '', own) : []
+    const marks: EditorMark[] = own.length ? sentenceMarks(value[key] ?? '', own) : []
+    if (highlight?.key !== key) return marks
+    const hl = { start: highlight.start, end: highlight.end }
+    return [
+      ...marks.filter((m) => m.end <= hl.start || hl.end <= m.start),
+      { ...hl, tone: 'check' as const, label: 'unsupported' as const, highlight: true },
+    ].sort((a, b) => a.start - b.start)
   }
+
+  useEffect(() => {
+    if (!highlight) return
+    setEditing(null)
+    const id = window.requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-report-highlight]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    )
+    return () => window.cancelAnimationFrame(id)
+  }, [highlight])
 
   /** Scroll to the first sentence with this tone and make it blink once. */
   const jumpTo = (tone: CheckTone) => {
@@ -238,7 +259,7 @@ function RichText({
   onShowFinding,
 }: {
   text: string
-  marks: SentenceMark[]
+  marks: EditorMark[]
   flashId: string | null
   sectionKey: SectionKey
   findings?: BackendFindings | null
@@ -270,6 +291,15 @@ function RichText({
     )
   marks.forEach((m, i) => {
     if (m.start > pos) out.push(...cites(text.slice(pos, m.start), `t${i}`))
+    if (m.highlight) {
+      out.push(
+        <mark key={`m${i}`} data-report-highlight className="vm-flash rounded bg-yellow-200 px-0.5 text-inherit">
+          {cites(text.slice(m.start, m.end), `m${i}`)}
+        </mark>,
+      )
+      pos = m.end
+      return
+    }
     const id = `${sectionKey}-${i}`
     const label = t(VERDICT_TEXT[m.label] ?? 'readingRoom.verdict.partial')
     out.push(

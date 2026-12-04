@@ -15,7 +15,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.llm.consistency import clinical_predictions, symmetry_contradictions, unsupported_compression
+from app.llm.consistency import (
+    clinical_predictions,
+    english_sentences,
+    level_mismatches,
+    patient_mismatches,
+    side_mismatches,
+    size_mismatches,
+    symmetry_contradictions,
+    unsupported_compression,
+)
 from app.llm.grounding import SECTIONS, _short, analyze_grounding
 from app.schemas.findings import StructuredFindings
 from app.schemas.report import DraftReport
@@ -25,17 +34,44 @@ MAX_LISTED = 12
 
 @dataclass(frozen=True)
 class DraftIssue:
-    kind: str  # compression | contradiction | clinical_prediction | overclaim | invented_safety
+    kind: str  # english | patient | side | level | size | compression | contradiction | clinical_prediction | overclaim | invented_safety
     #            | unknown_reference | omitted_finding
     instruction: str  # English, for the writer; quoted sentences stay in the draft's language
 
 
-def draft_issues(report: DraftReport, findings: StructuredFindings | None) -> list[DraftIssue]:
+def draft_issues(
+    report: DraftReport, findings: StructuredFindings | None, case: object | None = None
+) -> list[DraftIssue]:
     """Fixable problems of a prompt-generated draft (empty for template drafts)."""
     if not report.generation.prompt_version:
         return []
     issues: list[DraftIssue] = []
+    if case is not None:
+        for section, sentence, kind, record in patient_mismatches(report, case):
+            issues.append(DraftIssue(
+                "patient",
+                f'{section}: "{_short(sentence, 160)}" gives another {kind} than the case record: the patient is '
+                f"{'a ' if kind == 'species' else ''}{record}. Correct it.",
+            ))
     if findings is not None:
+        for section, sentence, said, theirs in side_mismatches(report, findings):
+            issues.append(DraftIssue(
+                "side",
+                f'{section}: "{_short(sentence, 160)}" says {said}, but the finding it cites is on the {theirs} '
+                "side. Use the side the finding gives.",
+            ))
+        for section, sentence, level, known in level_mismatches(report, findings):
+            issues.append(DraftIssue(
+                "level",
+                f'{section}: "{_short(sentence, 160)}" names level {level}, but the findings report {known}. '
+                "Use the level the finding gives.",
+            ))
+        for section, sentence, size, known in size_mismatches(report, findings):
+            issues.append(DraftIssue(
+                "size",
+                f'{section}: "{_short(sentence, 160)}" gives {size}, but the findings measure {known}. '
+                "Use the finding's measurement.",
+            ))
         for section, sentence in unsupported_compression(report, findings):
             issues.append(DraftIssue(
                 "compression",
@@ -47,6 +83,11 @@ def draft_issues(report: DraftReport, findings: StructuredFindings | None) -> li
             "contradiction",
             f'The {structure} are called asymmetric ("{_short(asym, 120)}") and symmetric '
             f'("{_short(sym, 120)}"). Keep the one the findings support and remove the other.',
+        ))
+    for section, sentence in english_sentences(report):
+        issues.append(DraftIssue(
+            "english",
+            f'{section}: "{_short(sentence, 160)}" is in English. Write it in Turkish, keeping its markers.',
         ))
     for section, sentence in clinical_predictions(report):
         issues.append(DraftIssue(
@@ -98,5 +139,8 @@ def revision_note(issues: list[DraftIssue]) -> str:
 
 def issue_score(issues: list[DraftIssue]) -> int:
     """Lower is better; statements a radiologist could act on wrongly weigh more than omissions."""
-    weights = {"compression": 3, "contradiction": 3, "clinical_prediction": 2, "overclaim": 2}
+    weights = {
+        "patient": 3, "side": 3, "level": 3, "compression": 3, "contradiction": 3,
+        "size": 2, "clinical_prediction": 2, "overclaim": 2,
+    }
     return sum(weights.get(i.kind, 1) for i in issues)

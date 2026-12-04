@@ -69,6 +69,17 @@ class GenerationMetadata(BaseModel):
     auto_revision: Optional["AutoRevision"] = None
 
 
+class WarningVerdict(BaseModel):
+    """A radiologist's verdict on one validation warning of a draft."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    warning: str = Field(max_length=2000)  # the warning exactly as in validation_warnings
+    verdict: Literal["wrong", "useful"]
+    by: str = ""
+    at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class AutoRevision(BaseModel):
     """What the gateway's self-check found, and whether the revised draft was kept."""
 
@@ -277,6 +288,9 @@ class DraftReport(BaseModel):
     impression: ReportSection
     recommendations: ReportSection
     validation_warnings: list[str] = Field(default_factory=list)
+    # Radiologist verdicts on single warnings ("this warning is wrong"): how often each check
+    # misfires (GET /api/v1/llm/warning-feedback). Never changes the report text.
+    warning_verdicts: list["WarningVerdict"] = Field(default_factory=list, max_length=100)
     expert_review_status: ExpertReviewStatus = ExpertReviewStatus.PENDING
     synthetic: bool = True
     clinically_validated: bool = False

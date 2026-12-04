@@ -105,7 +105,14 @@ Yalnızca `prompt_version` taşıyan raporlara uygulanır (mock şablonlara değ
 
 Taslak yazıldıktan sonra `llm/self_check.py` taslağı kontrol eder. Kontrol edilen sorunlar:
 
-- görüntü bulgularında olmayan disk hernisi / omurilik basısı (`llm/consistency.py`),
+- cümlenin dayandığı bulguyla ters taraf: bulgu "sol" derken cümle "sağ" diyor (`llm/consistency.py`),
+- bulgularda olmayan omur seviyesi: bulgu T13–L1 derken cümle L4–L5 diyor ("T2/STIR", "T1 ağırlıklı" gibi
+  sekans adları seviye sayılmaz; "izlenmedi", "olağan" gibi olumsuz cümlelere bakılmaz),
+- bulgularda olmayan ölçü: bulgu "12 x 8 mm" derken cümle "2 cm" diyor (1,2 cm aynı ölçü sayılır; kesit
+  kalınlığı gibi teknik sayılara bakılmaz),
+- vaka kaydıyla çelişen tür ya da cinsiyet: köpek vakasında "kedi", kayıtta dişi iken "erkek köpek"
+  ("dişi kırık" gibi diş anlamındaki kullanım sayılmaz),
+- görüntü bulgularında olmayan disk hernisi / omurilik basısı,
 - aynı yapıya hem asimetrik hem simetrik denmesi,
 - görüntüden çıkarılamayan muayene sonucu ya da prognoz ("derin ağrı algısı kaybı beklenmektedir"),
 - kesin tanı / dışlama dili, DICOM kontrolü uyarı vermediği hâlde yazılmış güvenlik satırı,
@@ -117,6 +124,14 @@ başarısız olursa ya da düzeltme daha iyi değilse ilk taslak kalır. Sonuç 
 (bulunan / kalan sorun türleri, hangi taslağın tutulduğu); uzman ekranında kısa bir not olarak görünür. Kalan
 sorunlar her zamanki gibi uyarı olarak hekime gider. Atıfsız cümleler bu tura girmez (model yanlış bulguya atıf
 uydurmaya meyillidir); onları hekim görür. Kapatmak için `VETMIND_LLM_AUTO_REVISE=false`.
+
+Turun etkisini ölçmek için `scripts/auto_revision_check.py` (ilk taslak / son taslak, aynı üretim) ve gerçek vakalarda
+`reference_eval.py` ile `--no-auto-revise` karşılaştırması kullanılır: `docs/VRM_TEST_SETI.md` §5.
+
+**Yanlış uyarı işareti.** Radyolog her uyarıyı "Yerinde" ya da "Yanlış uyarı" diye işaretleyebilir (rapor sekmesi ve
+uzman inceleme ekranı; rapor metni değişmez). İşaretler `DraftReport.warning_verdicts`'te durur; yönetici
+`GET /api/v1/llm/warning-feedback` ile her kontrolün kaç kez gösterildiğini ve ne oranda yanlış bulunduğunu görür.
+Sık yanlış alarm veren kontrol gevşetilmeli ya da kaldırılmalı: çok uyarı, radyoloğun hepsini atlamasına yol açar.
 
 ### Atıf doğrulayıcı (hakem)
 

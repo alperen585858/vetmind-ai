@@ -33,6 +33,7 @@ from app.schemas.report import (
     ReportSection,
     ReportVersionSnapshot,
     ReportVersionSummary,
+    WarningVerdict,
 )
 from app.services.activity import append_activity
 from app.services.evidence_review import verify_radiologist_marks
@@ -295,6 +296,38 @@ class ReportApplication(HostBound):
             saved = self._repo.save_case(case)
         self._emit_audit("report.training_opt_in" if opt_in else "report.training_opt_out", principal=principal, resource=case_id)
         return saved
+
+    def set_warning_verdict(
+        self,
+        case_id: str,
+        warning: str,
+        verdict: str | None,
+        *,
+        principal: AuthPrincipal | None = None,
+    ) -> DraftReport:
+        """Record (or clear, ``verdict=None``) a radiologist's verdict on one draft warning."""
+        with self._lock:
+            case = self.get_case(case_id, principal=principal)
+            report = case.draft_report
+            if report is None:
+                raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report."))
+            if report.immutable or report.status == ReportStatus.APPROVED:
+                raise HTTPException(
+                    status_code=409,
+                    detail=api_error("report_immutable", "Approved reports are immutable."),
+                )
+            if warning not in report.validation_warnings:
+                raise HTTPException(status_code=422, detail="Unknown warning for this draft.")
+            report = report.model_copy(deep=True)
+            kept = [v for v in report.warning_verdicts if v.warning != warning]
+            if verdict is not None:
+                kept.append(WarningVerdict(warning=warning, verdict=verdict, by=principal.subject if principal else ""))
+            report.warning_verdicts = kept[-100:]
+            case.draft_report = report
+            case.updated_at = _now()
+            self._repo.save_case(case)
+        self._emit_audit("report.warning_verdict", principal=principal, resource=case_id)
+        return report
 
     def save_figure_specs(
         self,
@@ -671,7 +704,7 @@ class ReportApplication(HostBound):
         self._apply_edits(report, feedback)
         report.reviewer_comment = feedback.comment
 
-        validation = self._validator.validate(report, case.structured_findings)
+        validation = self._validator.validate(report, case.structured_findings, case)
         if not validation.ok or report.status == ReportStatus.VALIDATION_FAILED:
             case.updated_at = _now()
             self._repo.save_case(case)

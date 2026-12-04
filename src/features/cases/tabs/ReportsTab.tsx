@@ -7,6 +7,7 @@ import { Button } from '../../../shared/ui/Button'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { CitedText } from '../../../shared/ui/CitedText'
 import { GroundingWarnings } from '../../../shared/ui/GroundingWarnings'
+import { useWarningVerdict } from '../../../shared/hooks/useWarningVerdict'
 import type { VetCase } from '../../../shared/types'
 import { ComparisonSection } from '../../patients/ComparisonSection'
 
@@ -15,6 +16,7 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
   const { role } = useApp()
   const nav = useLocalizedNavigate()
   const draft = c.backendDraft
+  const onVerdict = useWarningVerdict(c)
   const prov = draft
     ? `${draft.generation?.model_id ?? '—'} · v${draft.version ?? c.currentReportVersion ?? '—'}${draft.immutable ? ' · immutable' : ''}`
     : null
@@ -64,7 +66,12 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
           </div>
         </div>
       </Card>
-      <GroundingWarnings warnings={draft?.validation_warnings} checked={Boolean(draft?.generation.prompt_version)} />
+      <GroundingWarnings
+        warnings={draft?.validation_warnings}
+        checked={Boolean(draft?.generation.prompt_version)}
+        verdicts={draft?.warning_verdicts}
+        onVerdict={onVerdict}
+      />
       {(draft || c.report || c.aiDraft) && (
         <Card className="p-5">
           <dl className="space-y-4 text-sm">
