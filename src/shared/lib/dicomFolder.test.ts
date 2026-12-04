@@ -7,6 +7,9 @@ import {
   isLikelyDicomFile,
   sniffDicomPart10,
   validateDicomSelectionSync,
+  validateDicomSelectionAsync,
+  collectFilesFromFileList,
+  collectFilesFromDataTransfer,
 } from './dicomFolder'
 
 function makeFile(name: string, size: number, opts?: { lastModified?: number; type?: string }): File {
@@ -69,5 +72,37 @@ describe('dicomFolder heuristics', () => {
     const bad = makeFile('bad.dcm', 200)
     expect(await sniffDicomPart10(good)).toBe(true)
     expect(await sniffDicomPart10(bad)).toBe(false)
+  })
+})
+
+
+describe('PACS filename selection (#202)', () => {
+  it.each(['scan.dcm', 'scan.IMA', 'scan.ima', '1.2.840.10008.12345', '12345'])(
+    'accepts identical Part-10 content named %s through both collectors and validation', async (name) => {
+      const file = makePart10File(name)
+      const list = [file] as unknown as FileList
+      expect(collectFilesFromFileList(list)).toEqual([file])
+      expect(await collectFilesFromDataTransfer({ files: list, items: [] } as unknown as DataTransfer)).toEqual([file])
+      const result = await validateDicomSelectionAsync([file])
+      expect(result.accepted).toEqual([file])
+      expect(result.rejected).toEqual([])
+    },
+  )
+
+  it.each(['fake.IMA', '1.2.840.123', 'fake.dcm'])(
+    'rejects arbitrary content named %s with an explicit reason', async (name) => {
+      const result = await validateDicomSelectionAsync([makeFile(name, 200)])
+      expect(result.accepted).toEqual([])
+      expect(result.rejected).toEqual([expect.objectContaining({ name, reason: 'not_dicom' })])
+    },
+  )
+
+  it('retains existing files and rejects unreadable candidates', async () => {
+    const existing = makePart10File('keep.dcm')
+    const unreadable = makePart10File('broken.IMA')
+    Object.defineProperty(unreadable, 'slice', { value: () => { throw new Error('read failed') } })
+    const result = await validateDicomSelectionAsync([unreadable], [existing])
+    expect(result.accepted).toEqual([existing])
+    expect(result.rejected[0].reason).toBe('not_dicom')
   })
 })
