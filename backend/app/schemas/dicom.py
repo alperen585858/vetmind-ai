@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
+from app.schemas.clinical import CasePriority, StructuredClinicalHistory
+
 from app.schemas.enums import (
     AnatomicalRegion,
     ClassificationConfidence,
@@ -194,6 +196,11 @@ class DicomUploadResponse(BaseModel):
 class ConfirmClassificationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    species: Optional[Species] = None
+    breed: Optional[str] = None
+    patient_age_years: Optional[float] = Field(default=None, ge=0, le=80)
+    clinical_history_structured: Optional[StructuredClinicalHistory] = None
+    priority: CasePriority = "normal"
     accept_suggestion: bool = True
     modality: Optional[Modality] = None
     anatomical_region: Optional[AnatomicalRegion] = None
