@@ -91,6 +91,8 @@ class Settings:
     # Comma-separated alternates tried after primary hits 503/429 (Gemini capacity).
     llm_fallback_model_ids: tuple[str, ...] = ()
     vlm_fallback_model_ids: tuple[str, ...] = ()
+    # VETMIND_VLM_MODELS (JSON list): several VLMs; empty = the single-model settings above.
+    vlm_models_json: str = ""
     llm_model_version: str = "0.1.0"
     llm_api_key: str | None = None
     llm_timeout_s: float = 30.0
@@ -673,6 +675,7 @@ def load_settings() -> Settings:
         llm_model_id=llm_model_id,
         llm_fallback_model_ids=llm_fallback_model_ids,
         vlm_fallback_model_ids=vlm_fallback_model_ids,
+        vlm_models_json=os.getenv("VETMIND_VLM_MODELS", ""),
         llm_model_version=llm_model_version,
         llm_api_key=llm_api_key,
         llm_timeout_s=llm_timeout_s,
