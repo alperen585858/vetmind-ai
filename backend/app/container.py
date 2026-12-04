@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from typing import Any
 
 from app.auth.email_verification import EmailVerificationService, build_email_verification_store
 from app.auth.mailer import build_mailer
@@ -24,6 +25,7 @@ from app.models.http_vision import build_optional_http_vision
 from app.models.local_torch import LocalTorchConfig, LocalTorchVisionAdapter, build_optional_local_torch
 from app.models.mock_vision import default_model_registry
 from app.models.registry import ModelRegistry
+from app.models.vlm_registry import parse_vlm_models
 from app.models.vlm_vision import build_optional_vlm_vision
 from app.orchestration.orchestrator import AIOrchestrator
 from app.rag.embedding_retriever import EmbeddingRagRetriever
@@ -81,6 +83,38 @@ def _dicom_api_limits():
     import app.api.dicom as dicom_api  # late: the API module imports the container's deps
 
     return dicom_api
+
+
+def _vlm_capability(vlm: Any, *, priority: int, timeout_s: float) -> ModelCapability:
+    """One VLM as a routable REAL capability (same for the single and the multi-model setting)."""
+    return ModelCapability(
+        model_id=vlm.model_id,
+        modalities=frozenset({Modality.MR, Modality.CT, Modality.XR, Modality.OTHER}),
+        regions=frozenset(
+            {
+                AnatomicalRegion.BRAIN,
+                AnatomicalRegion.CERVICAL,
+                AnatomicalRegion.THORAX,
+                AnatomicalRegion.THORACOLUMBAR,
+                AnatomicalRegion.OTHER,
+                AnatomicalRegion.UNKNOWN,
+            }
+        ),
+        species=None,
+        priority=int(priority),
+        enabled=True,
+        description="OpenAI-compatible multimodal VLM (reads study images)",
+        source_kind=SourceKind.REAL,
+        allows_pixel_analysis=True,
+        model_version=getattr(vlm, "version", "0.1.0-vlm"),
+        timeout_s=float(timeout_s),
+        resource_hint="remote",
+        task_capabilities=frozenset({TASK_STRUCTURED_FINDINGS}),
+        # Route on metadata; adapter loads quarantine pixels itself.
+        input_requirements=frozenset({INPUT_METADATA_ONLY}),
+        availability=AVAILABILITY_CONFIGURED,
+        adapter_kind="vlm",
+    )
 
 
 class AppContainer:
@@ -155,59 +189,9 @@ class AppContainer:
         # Multimodal VLM (Gemini etc.): REAL adapter that looks at uploaded pixels.
         # exclusive_real execution drops overlapping mocks when this matches.
         if self.settings.vlm_enabled:
-            vlm = build_optional_vlm_vision(
-                enabled=True,
-                quarantine=self.quarantine,
-                llm_provider=self.settings.llm_provider,
-                llm_endpoint=self.settings.llm_endpoint,
-                llm_api_key=self.settings.llm_api_key,
-                llm_model_id=self.settings.llm_model_id,
-                model_id=self.settings.vlm_model_id,
-                chat_model_id=self.settings.vlm_chat_model_id,
-                timeout_s=self.settings.vlm_timeout_s,
-                max_images=self.settings.vlm_max_images,
-                max_total_frames=self.settings.vlm_max_total_frames,
-                include_localizers=self.settings.vlm_include_localizers,
-                language=self.settings.llm_report_language,
-                fallback_chat_model_ids=self.settings.vlm_fallback_model_ids,
-                reasoning_effort=self.settings.llm_reasoning_effort,
-            )
-            if vlm is None:
-                raise RuntimeError("VETMIND_VLM_ENABLED=1 but VLM adapter was not built.")
-            self.models[vlm.model_id] = vlm
-            capabilities.insert(
-                0,
-                ModelCapability(
-                    model_id=vlm.model_id,
-                    modalities=frozenset(
-                        {Modality.MR, Modality.CT, Modality.XR, Modality.OTHER}
-                    ),
-                    regions=frozenset(
-                        {
-                            AnatomicalRegion.BRAIN,
-                            AnatomicalRegion.CERVICAL,
-                            AnatomicalRegion.THORAX,
-                            AnatomicalRegion.THORACOLUMBAR,
-                            AnatomicalRegion.OTHER,
-                            AnatomicalRegion.UNKNOWN,
-                        }
-                    ),
-                    species=None,
-                    priority=int(self.settings.vlm_priority),
-                    enabled=True,
-                    description="OpenAI-compatible multimodal VLM (reads study images)",
-                    source_kind=SourceKind.REAL,
-                    allows_pixel_analysis=True,
-                    model_version=getattr(vlm, "version", "0.1.0-vlm"),
-                    timeout_s=float(self.settings.vlm_timeout_s),
-                    resource_hint="remote",
-                    task_capabilities=frozenset({TASK_STRUCTURED_FINDINGS}),
-                    # Route on metadata; adapter loads quarantine pixels itself.
-                    input_requirements=frozenset({INPUT_METADATA_ONLY}),
-                    availability=AVAILABILITY_CONFIGURED,
-                    adapter_kind="vlm",
-                ),
-            )
+            for vlm, priority, timeout_s in self._build_vlms():
+                self.models[vlm.model_id] = vlm
+                capabilities.insert(0, _vlm_capability(vlm, priority=priority, timeout_s=timeout_s))
 
         remote_cap = remote_capability_from_settings(self.settings)
         if remote_cap is not None:
@@ -492,3 +476,53 @@ class AppContainer:
             enabled=self.settings.auth_rate_limit_enabled,
             redis_url=self.settings.redis_url,
         )
+
+    def _build_vlms(self) -> list[tuple[Any, int, float]]:
+        """VETMIND_VLM_MODELS when set (several VLMs), else the single-model settings as before."""
+        s = self.settings
+        configs = parse_vlm_models(s.vlm_models_json, reserved_ids=frozenset(self.models))
+        if not configs:
+            vlm = build_optional_vlm_vision(
+                enabled=True,
+                quarantine=self.quarantine,
+                llm_provider=s.llm_provider,
+                llm_endpoint=s.llm_endpoint,
+                llm_api_key=s.llm_api_key,
+                llm_model_id=s.llm_model_id,
+                model_id=s.vlm_model_id,
+                chat_model_id=s.vlm_chat_model_id,
+                timeout_s=s.vlm_timeout_s,
+                max_images=s.vlm_max_images,
+                max_total_frames=s.vlm_max_total_frames,
+                include_localizers=s.vlm_include_localizers,
+                language=s.llm_report_language,
+                fallback_chat_model_ids=s.vlm_fallback_model_ids,
+                reasoning_effort=s.llm_reasoning_effort,
+            )
+            if vlm is None:
+                raise RuntimeError("VETMIND_VLM_ENABLED=1 but VLM adapter was not built.")
+            return [(vlm, s.vlm_priority, s.vlm_timeout_s)]
+        out = []
+        for cfg in configs:
+            vlm = build_optional_vlm_vision(
+                enabled=True,
+                quarantine=self.quarantine,
+                llm_provider=cfg.provider,
+                llm_endpoint=cfg.endpoint,
+                llm_api_key=cfg.api_key(),
+                llm_model_id=cfg.model,
+                model_id=cfg.id,
+                chat_model_id=cfg.model,
+                timeout_s=cfg.timeout_s,
+                max_images=cfg.max_images,
+                max_total_frames=cfg.max_total_frames,
+                include_localizers=s.vlm_include_localizers,
+                language=s.llm_report_language,
+                fallback_chat_model_ids=cfg.fallbacks,
+                # The report LLM's reasoning setting is an Ollama setting.
+                reasoning_effort=s.llm_reasoning_effort if cfg.provider == "ollama" else None,
+            )
+            if vlm is None:
+                raise RuntimeError(f"VLM {cfg.id} was not built.")
+            out.append((vlm, cfg.priority, cfg.timeout_s))
+        return out
