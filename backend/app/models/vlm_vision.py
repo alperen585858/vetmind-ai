@@ -77,6 +77,7 @@ from app.schemas.analysis_coverage import SeriesCoverage
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ModelExecutionStatus, SourceKind
 from app.schemas.findings import Finding, StructuredFindings, StudyInfo
+from app.security.model_endpoint import ModelEndpointBlocked, ModelRoute, check_model_endpoint, client_options
 from app.storage.quarantine import QuarantineStore
 
 _log = logging.getLogger(__name__)
@@ -162,10 +163,18 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         retry_cooldown_s: float = 60.0,
         fallback_chat_model_ids: tuple[str, ...] | list[str] = (),
         reasoning_effort: str | None = None,
+        provider: str = "",
     ) -> None:
         self.model_id = model_id
         self._reasoning_effort = reasoning_effort
-        self.version = version
+        self._provider = (provider or "").strip().lower() or (
+            "gemini" if "generativelanguage" in base_url else "openai-compatible"
+        )
+        # Before an analysis has run, the version names the configured model and prompt; during and
+        # after one it names the model that actually answered (see ``version``).
+        self._configured_version = (
+            version if version != "0.1.0-vlm" else self._identity(chat_model_id, None)
+        )
         self._chat_model_id = chat_model_id
         self._base_url = base_url.rstrip("/")
         # Privacy: frames that may carry burned-in text never go to an endpoint off this machine.
@@ -189,10 +198,55 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         cache_path = Path(cache_root) if cache_root else (Path(quarantine.root) / "_vlm_batch_cache")
         self._batch_cache = VlmBatchResultCache(cache_path)
 
+    @property
+    def version(self) -> str:
+        """Model that answered, its digest, prompt version and provider. Two different models
+        (Qwen, MedGemma) or an updated model under the same tag never share a version."""
+        return getattr(self._tls, "version", None) or self._configured_version
+
+    @version.setter
+    def version(self, value: str) -> None:
+        self._configured_version = value
+
+    def _identity(self, model: str, route: ModelRoute | None) -> str:
+        name = model
+        if route is not None and route.digest:
+            name = f"{model}@{route.digest[:12]}"
+        return f"{name}|{VLM_PROMPT_VERSION}|{self._provider}"
+
+    def _route(self, model: str) -> ModelRoute:
+        """Checked before every request; nothing is sent when the route cannot be confirmed."""
+        try:
+            route = check_model_endpoint(self._base_url, model, provider=self._provider, images=True)
+        except ModelEndpointBlocked as exc:
+            raise ImagingAdapterError(str(exc)) from exc
+        known = getattr(self._tls, "routes", {}).get(model)
+        if known is not None and known.digest != route.digest:
+            # The model under this name changed during the analysis: its answers would mix.
+            raise ImagingAdapterError(str(ModelEndpointBlocked("wrong_model", model)))
+        return route
+
     def analyze(self, case: CaseRecord) -> StructuredFindings:
         """Stage A inventory → Stage B batched visual analysis → Stage C merge."""
         require_model_input(case)
         self._tls.text_held = {}
+        self._tls.version = None
+        self._tls.routes = {}
+        self._tls.reported = {}
+        # Before any file is read: the primary model must have a confirmed route; a fallback
+        # without one is dropped, never used.
+        self._tls.routes[self._chat_model_id] = self._route(self._chat_model_id)
+        route_warnings: list[str] = []
+        usable_fallbacks: list[str] = []
+        for fallback in self._fallback_chat_model_ids:
+            try:
+                self._tls.routes[fallback] = self._route(fallback)
+                usable_fallbacks.append(fallback)
+            except ImagingAdapterError as exc:
+                route_warnings.append(f"Yedek model kullanılmayacak: {exc}")
+        primary_route = self._tls.routes[self._chat_model_id]
+        # Per thread: two analyses may run at once through this one adapter.
+        self._tls.gate_external = not primary_route.stays_inside
         inventory = build_study_inventory(case, self._quarantine)
         self._last_inventory = study_inventory_metadata(
             candidate_count=len({f.quarantine_rel for f in inventory.frames}),
@@ -224,7 +278,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
 
         coverage = plan.coverage
         all_findings: list[Finding] = []
-        all_warnings: list[str] = []
+        all_warnings: list[str] = list(route_warnings)
         analyzed_keys: set[tuple] = set()
         series_analyzed_counts: dict[str, int] = {}
         series_decoded_counts: dict[str, int] = {}
@@ -297,7 +351,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         deferred: list[tuple[int, Any]] = []
         # Model chain: when the primary's quota is spent, the rest of the study goes to the next model
         # (said in the warnings) instead of hours of retries against a closed quota.
-        models = [self._chat_model_id, *self._fallback_chat_model_ids]
+        models = [self._chat_model_id, *usable_fallbacks]
         model_i = 0
         models_used: list[str] = []
         quota_out = False
@@ -322,12 +376,15 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     continue
                 if model not in models_used:
                     models_used.append(model)
+                self._tls.version = self._identity(model, self._tls.routes.get(model))
                 return parsed
 
         def key_for(frame_keys: list[str]) -> str:
+            model = models[model_i]
             return batch_cache_key(
                 case_id=case.case_id,
-                chat_model_id=models[model_i],
+                # Digest included: a re-pulled model under the same tag gets fresh answers.
+                chat_model_id=self._identity(model, self._tls.routes.get(model)),
                 frame_keys=frame_keys,
                 prompt_fingerprint=prompt_fp,
             )
@@ -369,6 +426,10 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     if cached is not None:
                         parsed = cached
                         cache_hits += 1
+                        cached_model = models[model_i]
+                        if cached_model not in models_used:
+                            models_used.append(cached_model)
+                        self._tls.version = self._identity(cached_model, self._tls.routes.get(cached_model))
                     else:
                         parsed = call(sent, insist=False, batch_i=batch_i)
                         cache_key = key_for(frame_keys)  # the model that answered
@@ -597,6 +658,23 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             meta["vlm_batch_cache_hits"] = str(cache_hits)
         if models_used:
             meta["vlm_models_used"] = ", ".join(models_used)
+        identities = [self._identity(m, self._tls.routes.get(m)) for m in models_used]
+        meta["vlm_provider"] = self._provider
+        meta["vlm_prompt_version"] = VLM_PROMPT_VERSION
+        meta["vlm_route"] = primary_route.kind
+        meta["vlm_fallback_used"] = "true" if any(m != self._chat_model_id for m in models_used) else "false"
+        digests = [f"{m}@{r.digest}" for m in models_used if (r := self._tls.routes.get(m)) and r.digest]
+        if digests:
+            meta["vlm_model_digests"] = ", ".join(digests)
+        reported = getattr(self._tls, "reported", {})
+        if reported:
+            meta["vlm_reported_models"] = ", ".join(f"{k}->{v}" for k, v in reported.items())
+        # One model: its identity. Several (fallback): a version of its own, never pooled with either.
+        self._tls.version = (
+            identities[0] if len(identities) == 1
+            else ("mixed:" + "+".join(identities)) if identities
+            else self._identity(self._chat_model_id, primary_route)
+        )
         status = ModelExecutionStatus.SUCCESS
         if batch_fail and batch_ok:
             status = ModelExecutionStatus.PARTIAL
@@ -647,6 +725,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         model: str | None = None,
     ) -> dict[str, Any]:
         model = model or self._chat_model_id
+        route = self._route(model)  # again right before sending: the server may have changed
         content: list[dict[str, Any]] = [
             {
                 "type": "text",
@@ -696,7 +775,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             attempts = len(_BUSY_BACKOFF_S) + 1
             for attempt in range(attempts):
                 try:
-                    with httpx.Client(timeout=policy.timeout_s) as client:
+                    with httpx.Client(timeout=policy.timeout_s, **client_options(route.stays_inside)) as client:
                         response = client.post(url, json=payload, headers=headers)
                 except httpx.TimeoutException as exc:
                     raise ImagingAdapterError(
@@ -739,7 +818,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             inp, out = tokens_from_body(body)
             record_call(
                 kind="vision",
-                provider="gemini" if "generativelanguage" in self._base_url else "openai-compatible",
+                provider=self._provider,
                 model=model,
                 input_tokens=inp,
                 output_tokens=out,
@@ -747,6 +826,14 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 ok=body is not None,
             )
 
+        answered = body.get("model") if isinstance(body, dict) else None
+        if isinstance(answered, str) and answered.strip() and answered.strip() != model:
+            if route.stays_inside and answered.strip().lower() not in {model.lower(), f"{model.lower()}:latest"}:
+                raise ImagingAdapterError(str(ModelEndpointBlocked("wrong_model", model)))
+            reported = getattr(self._tls, "reported", None)
+            if reported is None:
+                reported = self._tls.reported = {}
+            reported[model] = answered.strip()[:120]
         try:
             text = body["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -879,6 +966,7 @@ def build_optional_vlm_vision(
         language=language,
         fallback_chat_model_ids=fallback_chat_model_ids,
         reasoning_effort=reasoning_effort,
+        provider=kind,
     )
 
 

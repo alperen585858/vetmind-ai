@@ -64,6 +64,7 @@ from app.llm.verifier import (
 )
 from app.schemas.enums import ModelExecutionStatus
 from app.schemas.report import DraftReport
+from app.security.model_endpoint import ModelEndpointBlocked, check_model_endpoint, client_options
 
 OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
 OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434/v1"
@@ -343,12 +344,21 @@ class _ChatProviderBase:
         """POST with short retries on transient overload (429/503), then typed errors."""
         policy = llm_http_policy(self._timeout_s)
         timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
+        options: dict[str, Any] = {}
+        if self._transport is None:  # an injected transport never leaves the process (unit tests)
+            try:
+                route = check_model_endpoint(
+                    self._base_url, str(payload.get("model") or self.model_id), provider=self.provider_id
+                )
+            except ModelEndpointBlocked as exc:
+                raise LLMConfigError(str(exc)) from exc
+            options = client_options(route.stays_inside)
         res: httpx.Response | None = None
         last_http: Exception | None = None
         attempts = 3 if self._transport is None else 1
         for attempt in range(attempts):
             try:
-                with httpx.Client(timeout=timeout, transport=self._transport) as client:
+                with httpx.Client(timeout=timeout, transport=self._transport, **options) as client:
                     res = client.post(url, json=payload, headers=headers)
             except httpx.TimeoutException as exc:
                 raise LLMTimeoutError(f"LLM provider timed out after {policy.timeout_s}s.") from exc

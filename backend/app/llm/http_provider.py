@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.http_policy import llm_http_policy
 from app.llm.interfaces import (
+    LLMConfigError,
     LLMErrorKind,
     LLMMalformedResponseError,
     LLMProviderError,
@@ -27,6 +28,7 @@ from app.llm.prompts import ANATOMY_WORDING_INSTRUCTIONS
 from app.llm.rag_grounding import apply_used_passages_to_report
 from app.schemas.enums import ReportStatus, SourceKind
 from app.schemas.report import DraftReport, GenerationMetadata, ReportSection
+from app.security.model_endpoint import ModelEndpointBlocked, check_service_endpoint, client_options
 
 
 def _report_provenance_from_findings(findings_kind: SourceKind) -> tuple[SourceKind, bool]:
@@ -103,7 +105,11 @@ class HttpLLMProvider:
         # No POST retries (non-idempotent). Separate connect vs read timeouts.
         timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
         try:
-            with httpx.Client(timeout=timeout) as client:
+            inside = check_service_endpoint(self._endpoint)
+        except ModelEndpointBlocked as exc:
+            raise LLMConfigError(str(exc)) from exc
+        try:
+            with httpx.Client(timeout=timeout, **client_options(inside)) as client:
                 res = client.post(self._endpoint, json=payload, headers=headers)
         except httpx.TimeoutException as exc:
             raise LLMTimeoutError(
