@@ -42,7 +42,7 @@ from app.evaluation.llm_eval import CaseResult, load_eval_set, render_markdown, 
 from app.llm.factory import build_llm_provider  # noqa: E402
 from app.llm.interfaces import LLMConfigError  # noqa: E402
 from app.rag.retriever import LexicalRagRetriever  # noqa: E402
-from app.settings import load_settings  # noqa: E402
+from app.settings import load_settings, with_llm_provider  # noqa: E402
 
 
 def main() -> int:
@@ -71,7 +71,7 @@ def main() -> int:
 
     base = load_settings()
     if args.provider:
-        base = replace(base, llm_provider=args.provider)
+        base = with_llm_provider(base, args.provider)
     if args.verify:
         base = replace(base, llm_verify=True, llm_verifier_model_id=args.verifier_model or None)
     if base.llm_provider in {"mock", "stub", "http"}:

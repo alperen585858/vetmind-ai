@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from app.auth.security import DEFAULT_JWT_SECRET
@@ -283,6 +283,22 @@ def _load_dotenv_files() -> None:
         load_dotenv(env_path, override=False)
 
 
+def default_reasoning_effort(provider: str | None) -> str | None:
+    """Ollama thinking models spend the output budget on hidden reasoning unless told not to."""
+    return "none" if (provider or "").strip().lower() == "ollama" else None
+
+
+def with_llm_provider(settings: Settings, provider: str) -> Settings:
+    """``settings`` for another LLM provider (CLI ``--provider``), re-deriving provider defaults.
+
+    A plain ``dataclasses.replace`` keeps the reasoning default computed for the env provider,
+    so an Ollama judge picked on the command line ran with thinking on and its JSON was cut off."""
+    out = replace(settings, llm_provider=provider)
+    if os.getenv("VETMIND_LLM_REASONING_EFFORT") is None:
+        out = replace(out, llm_reasoning_effort=default_reasoning_effort(provider))
+    return out
+
+
 def load_settings() -> Settings:
     _load_dotenv_files()
     # #102: PostgreSQL is the default; sqlite = one local file (dev without Docker), memory = tests.
@@ -452,7 +468,7 @@ def load_settings() -> Settings:
     llm_json_mode = os.getenv("VETMIND_LLM_JSON_MODE", "schema").strip().lower() or "schema"
     reasoning_raw = os.getenv("VETMIND_LLM_REASONING_EFFORT")
     if reasoning_raw is None:
-        llm_reasoning_effort = "none" if llm_provider == "ollama" else None
+        llm_reasoning_effort = default_reasoning_effort(llm_provider)
     else:
         reasoning_raw = reasoning_raw.strip().lower()
         llm_reasoning_effort = reasoning_raw if reasoning_raw in REASONING_EFFORTS else None

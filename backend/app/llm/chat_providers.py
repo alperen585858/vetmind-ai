@@ -498,18 +498,46 @@ class OpenAICompatibleProvider(_ChatProviderBase):
                 "LLM server read %d prompt tokens, ~%d were sent: the prompt was truncated "
                 "(context window %d).", prompt_tokens, estimated, self._context_tokens,
             )
-        try:
-            choice = body["choices"][0]
-            content = choice["message"].get("content")
-        except (KeyError, IndexError, TypeError, AttributeError) as exc:
-            raise LLMMalformedResponseError("Chat completion has no choices[0].message.") from exc
+        choice, content = _first_choice(body)
+        bigger = _larger_output_budget(payload["max_tokens"], estimated, self._context_tokens)
+        if choice.get("finish_reason") == "length" and bigger:
+            # Long layouts (spine MR: every disc level) can outgrow the default budget; one retry
+            # with more room beats failing the whole analysis.
+            _log.warning(
+                "LLM output cut off at %d tokens; retrying once with %d.", payload["max_tokens"], bigger
+            )
+            payload["max_tokens"] = bigger
+            choice, content = _first_choice(self._post(f"{self._base_url}/chat/completions", payload, headers))
         if choice.get("finish_reason") == "length":
             raise LLMMalformedResponseError(
-                "LLM output was cut off (finish_reason=length). Increase VETMIND_LLM_MAX_TOKENS."
+                f"LLM output was cut off (finish_reason=length) at {payload['max_tokens']} tokens. "
+                "Increase VETMIND_LLM_MAX_TOKENS (and the context window)."
             )
         if not isinstance(content, str) or not content.strip():
             raise LLMMalformedResponseError("Chat completion returned empty content (refusal?).")
         return content, content
+
+
+MAX_OUTPUT_RETRY_TOKENS = 8192
+
+
+def _first_choice(body: Any) -> tuple[dict[str, Any], Any]:
+    try:
+        choice = body["choices"][0]
+        return choice, choice["message"].get("content")
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise LLMMalformedResponseError("Chat completion has no choices[0].message.") from exc
+
+
+def _larger_output_budget(current: int, prompt_tokens: int, context_tokens: int | None) -> int | None:
+    """Doubled output budget for one retry after a cut-off, or None when there is no room.
+
+    Capped at MAX_OUTPUT_RETRY_TOKENS and, when the context window is known, at what is left
+    of it after the prompt (a bigger budget would make the server drop the prompt's start)."""
+    bigger = min(current * 2, MAX_OUTPUT_RETRY_TOKENS)
+    if context_tokens:
+        bigger = min(bigger, context_tokens - prompt_tokens)
+    return bigger if bigger > current else None
 
 
 class AnthropicProvider(_ChatProviderBase):

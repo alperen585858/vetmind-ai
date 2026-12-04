@@ -28,7 +28,14 @@ MAX_LISTED_PER_SECTION = 3
 OVERCLAIM_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("definitive diagnosis", re.compile(r"\bkesin\s+tan[ıi]|\bdefinitive(ly)?\b|\bdefinite diagnosis", re.I)),
     ("certainty", re.compile(r"\bkesinlikle\b|\bwithout (any )?doubt\b|\bşüphesiz\b", re.I)),
-    ("confirmed diagnosis", re.compile(r"\btan[ıi]\w*\s+(doğrulan|kesinleş)\w*|\bconfirm(s|ed)? the diagnosis\b", re.I)),
+    # (?![ae]?m[ae](?!k)) skips negated forms ("kesinleşmemiştir", "doğrulanamaz") while
+    # "kesinleşmiştir" and "doğrulanmaktadır" still match.
+    (
+        "confirmed diagnosis",
+        re.compile(
+            r"\btan[ıi]\w*\s+(doğrulan|kesinleş)(?![ae]?m[ae](?!k))\w*|\bconfirm(s|ed)? the diagnosis\b", re.I
+        ),
+    ),
     (
         "excluded diagnosis",
         re.compile(r"\b(ekarte edil|dışlan)(di|mıştır|miştir|ır)\b|\bruled out\b|\brules out\b", re.I),
@@ -77,7 +84,9 @@ def find_overclaim(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
     return None
 
 
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+# A full stop ends a sentence only before a word that does not start in lower case, so
+# "örn. iskemik", "vs. simetri" and "3. ve 4. ventrikül" stay one sentence (case-sensitive on purpose).
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?![a-zçğıöşü])|\n+")
 
 
 def _sentences(text: str) -> list[str]:
@@ -106,6 +115,9 @@ _NEEDS_NO_CITATION_RE = re.compile(
     r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
     re.IGNORECASE,
 )
+
+
+_SAFETY_LINE_RE = re.compile(r"^[\s\-•*]*(?:güvenlik(?: uyarısı)?|safety(?: alert)?)\s*:", re.I | re.M)
 
 
 def needs_no_citation(sentence: str) -> bool:
@@ -146,6 +158,7 @@ class GroundingStats:
     finding_aliases: list[str] = field(default_factory=list)
     omitted_findings: list[str] = field(default_factory=list)
     uncited_differentials: list[str] = field(default_factory=list)  # differential names
+    invented_safety: list[str] = field(default_factory=list)  # sections with an alert no check raised
     blank_sections: list[str] = field(default_factory=list)  # filled with placeholder text
 
     @property
@@ -187,6 +200,8 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
         unknown = [m for m in markers if m not in known]
         if unknown:
             stats.unknown_refs[name] = unknown
+        if report.generation.safety_alerts == [] and _SAFETY_LINE_RE.search(text):
+            stats.invented_safety.append(name)
         for label, pattern in OVERCLAIM_PATTERNS:
             match = find_overclaim(pattern, text)
             if match:
@@ -232,6 +247,11 @@ def check_grounding(report: DraftReport) -> list[str]:
                     f"Grounding: {name} contains a {label} statement (\"{text}\"); "
                     "drafts must keep findings hedged."
                 )
+        if name in stats.invented_safety:
+            warnings.append(
+                f"Grounding: {name} has a safety alert line, but no DICOM header check raised one — "
+                "the model wrote it; verify or remove it."
+            )
     if stats.blank_sections:
         warnings.append(
             f"Grounding: model left section(s) empty: {', '.join(stats.blank_sections)} — "

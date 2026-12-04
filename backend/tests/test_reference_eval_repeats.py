@@ -107,3 +107,25 @@ def test_cli_rejects_bad_repeat_and_several_sets_outside_given(
 ) -> None:
     monkeypatch.setattr("sys.argv", ["reference_eval.py", "--set", str(EXAMPLE), *extra])
     assert _cli().main() == 2
+
+
+def test_long_reports_keep_the_impression_for_the_judge() -> None:
+    from app.evaluation.reference_eval import MAX_REPORT_CHARS, ReportText
+
+    real_size = ReportText(findings="x" * 9000, impression="Bası yapan disk hernisi izlenmemiştir.")
+    assert "Bası yapan disk hernisi" in real_size.as_text() and "x" * 9000 in real_size.as_text()
+    huge = ReportText(findings="y" * 50_000, impression="SONUÇ")
+    text = huge.as_text()
+    assert len(text) <= MAX_REPORT_CHARS and text.endswith("Impression:\nSONUÇ") and "…" in text
+
+
+def test_cli_provider_override_rederives_the_reasoning_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.settings import load_settings, with_llm_provider
+
+    monkeypatch.setenv("VETMIND_LLM_PROVIDER", "gemini")
+    monkeypatch.delenv("VETMIND_LLM_REASONING_EFFORT", raising=False)
+    base = load_settings()
+    assert base.llm_reasoning_effort is None
+    assert with_llm_provider(base, "ollama").llm_reasoning_effort == "none"
+    monkeypatch.setenv("VETMIND_LLM_REASONING_EFFORT", "low")  # an explicit choice is kept
+    assert with_llm_provider(load_settings(), "ollama").llm_reasoning_effort == "low"
