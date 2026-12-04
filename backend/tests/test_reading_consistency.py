@@ -143,3 +143,55 @@ def test_draft_sees_the_conflict_first_with_its_own_finding_aliases() -> None:
     gen = build_generation_input(case, merged)
     block = _conflicts_block(gen)
     assert block is not None and "zıt okuma" in block and "ONE sentence" in block
+
+
+def test_findings_list_tags_each_side_of_an_opposite_reading() -> None:
+    from app.llm.prompts import _findings_block, build_aliases
+
+    case = _case()
+    out = MockBrainMriModel().analyze(case).model_copy(
+        update={
+            "findings": [
+                _f("f1", "Lateral ventriküller simetrik.", series="s1"),
+                _f("f2", "Lateral ventriküllerde hafif asimetri; sağ taraf daha geniş.", series="s2"),
+                _f("f3", "Beyin sapında T2 hiperintensite.", code="BRAINSTEM-SIGNAL", series="s3"),
+            ]
+        }
+    )
+    gen = build_generation_input(case, normalize_outputs([out]))
+    assert gen.opposing_readings == [[["f2"], ["f1"]]]
+    lines = _findings_block(gen, build_aliases(gen)).splitlines()
+    tagged = [ln for ln in lines if "OPPOSITE READING (C1)" in ln]
+    assert len(tagged) == 2 and not any("hiperintensite" in ln for ln in tagged)
+
+
+def _draft(findings: str, impression: str):
+    from tests.test_llm_grounding import _report
+
+    r = _report(findings, impression, {"F1": "f1", "F2": "f2", "F3": "f3"})
+    r.generation.opposing_readings = [[["f1"], ["f2", "f3"]]]
+    return r
+
+
+def test_grounding_flags_a_reading_stated_alone() -> None:
+    from app.llm.grounding import check_grounding
+
+    r = _draft(
+        "- Sağ lateral ventrikül daha geniş görünmektedir [F1].\n"
+        "- Lateral ventrikül simetrisi kesitler arasında farklı değerlendirilmiştir: bazı kesitlerde asimetrik [F1], "
+        "diğerlerinde simetrik [F2, F3].",
+        "Bulgular asimetrik ventrikülomegali ile uyumlu olabilir [F1].",
+    )
+    flagged = [w for w in check_grounding(r) if "opposite readings" in w]
+    assert len(flagged) == 2  # the plain findings line and the impression; the both-sides line is fine
+    assert all("F2, F3" in w for w in flagged)
+
+
+def test_grounding_is_quiet_when_both_readings_are_given() -> None:
+    from app.llm.grounding import check_grounding
+
+    r = _draft(
+        "- Lateral ventrikül simetrisi kesitler arasında farklıdır: asimetrik [F1], simetrik [F2, F3].",
+        "Ventrikül simetrisi kesitler arasında tutarsız okunmuştur; uzman kontrolü gerekir [F1, F2].",
+    )
+    assert not [w for w in check_grounding(r) if "opposite readings" in w]

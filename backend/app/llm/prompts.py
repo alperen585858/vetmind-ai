@@ -170,9 +170,15 @@ def _findings_block(gen: LLMGenerationInput, aliases: CitationAliases) -> str:
             if f.anatomy_term.definition_tr:
                 definition = " ".join(f.anatomy_term.definition_tr.split())[:400]
                 wording += f" | Turkish term definition={definition}"
+        opposite = (
+            f" | OPPOSITE READING ({f.opposite_reading}): other slices read this the other way — "
+            f"write it only inside the one {f.opposite_reading} sentence, never on its own"
+            if f.opposite_reading
+            else ""
+        )
         lines.append(
             f"[{alias}] code={f.finding_code} | status={f.finding_status.value} | "
-            f"location={f.anatomical_location}{wording}{side} | {f.description}{locus}{unc}"
+            f"location={f.anatomical_location}{wording}{side} | {f.description}{locus}{unc}{opposite}"
         )
     return "\n".join(lines)
 

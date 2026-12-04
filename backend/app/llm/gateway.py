@@ -129,6 +129,17 @@ def conflict_notes(findings: StructuredFindings, limit: int = 6) -> list[str]:
     return notes[:limit]
 
 
+def reading_marks(findings: StructuredFindings, limit: int = 6) -> dict[str, str]:
+    """finding_id -> "C#" for findings in an opposite-reading conflict the draft is told about."""
+    marks: dict[str, str] = {}
+    numbered = [c for c in (findings.potential_conflicts or []) if (c.reason or "").strip()][:limit]
+    for i, c in enumerate(numbered, 1):
+        if c.readings:
+            for fid in c.finding_ids:
+                marks.setdefault(fid, f"C{i}")
+    return marks
+
+
 def build_generation_input(
     case: CaseRecord,
     findings: StructuredFindings,
@@ -164,6 +175,7 @@ def build_generation_input(
     ):
         anatomy_dictionary = None
     cov = findings.analysis_coverage
+    marks = reading_marks(findings)
     return LLMGenerationInput(
         case_id=case.case_id,
         species=case.species,
@@ -200,6 +212,7 @@ def build_generation_input(
                     and not is_technique_code(f.finding_code)
                     else None
                 ),
+                opposite_reading=marks.get(f.finding_id),
             )
             for f in findings.findings
         ],
@@ -216,6 +229,9 @@ def build_generation_input(
         series_total=(cov.series_total if cov is not None else None),
         dicom_files_total=(cov.dicom_files_total if cov is not None else None),
         conflict_notes=conflict_notes(findings),
+        opposing_readings=[
+            list(c.readings.values()) for c in (findings.potential_conflicts or []) if c.readings
+        ],
         acquisition_notes=[
             ln.strip()
             for ln in (findings.processing_metadata or {}).get("mr_sequence_summary", "").splitlines()
@@ -315,6 +331,7 @@ class LLMGateway:
         # Template providers (mock/stub) never read the prompt, so they did not "apply" anything.
         if report.generation.prompt_version is not None:
             report.generation.safety_alerts = list(generation.safety_notes)
+            report.generation.opposing_readings = [list(sides) for sides in generation.opposing_readings]
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
