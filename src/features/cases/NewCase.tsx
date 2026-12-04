@@ -360,6 +360,11 @@ export default function NewCase() {
         const instanceCount =
           (instanceCountOf(dicomPreview) ?? dicomFiles.length) || 1
         setAnalyzeHandoff({
+          patient: { ...patient },
+          clinical: { ...clinical },
+          neuro: { ...neuro },
+          priority,
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
           pendingId,
           files: dicomFiles.slice(),
           pendingDemo: pendingDemoKind,

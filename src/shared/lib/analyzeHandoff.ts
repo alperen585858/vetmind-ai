@@ -4,10 +4,18 @@ import type {
   DicomDemoKind,
   DicomUploadResponse,
   Patient,
+  ClinicalInfo,
+  NeuroExam,
+  Priority,
 } from '../types'
 
 /** In-memory handoff so "Analize gönder" can navigate before upload/enqueue finishes. */
 export type AnalyzeHandoff = {
+  patient?: Patient
+  clinical?: ClinicalInfo
+  neuro?: NeuroExam
+  priority?: Priority
+  clinicalHistoryStructured?: import('../types').BackendCaseRecord['clinical_history_structured']
   pendingId: string
   files: File[]
   pendingDemo: DicomDemoKind | null
