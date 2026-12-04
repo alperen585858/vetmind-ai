@@ -62,6 +62,9 @@ class GenerationMetadata(BaseModel):
     # Safety alerts (DICOM header checks) the writer was given. None = not recorded (older drafts);
     # an empty list lets grounding flag a "Güvenlik uyarısı" line the model wrote on its own.
     safety_alerts: Optional[list[str]] = None
+    # #183: finding ids behind each of two opposite readings, per conflict, so grounding can flag
+    # a sentence that states one reading alone.
+    opposing_readings: Optional[list[list[list[str]]]] = None
     # Automatic self-check revision round (app/llm/self_check.py); None = not run.
     auto_revision: Optional["AutoRevision"] = None
 

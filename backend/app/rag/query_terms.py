@@ -61,9 +61,9 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     ("umbilikal herni", "umbilical hernia"), ("serebellar herniasyon", "cerebellar herniation"),
     ("beyin herniasyonu", "brain herniation"), ("transtentoryal herniasyon", "transtentorial herniation"),
     ("kafa içi basınç", "intracranial pressure"), ("basınç", "pressure"),
-    # Stones: "taş" is too short for prefix matching, so its common forms are listed.
-    ("taş", "calculi"), ("taşı", "calculi"), ("taşları", "calculi"), ("üriner taş", "urolithiasis"),
-    ("idrar taşı", "urolithiasis"), ("mesane taşı", "cystic calculi"), ("idrar kesesi taşı", "urinary bladder calculi"),
+    # Stones: "taş" is too short for prefix matching; "taşı" alone would match "taşınmış" (moved).
+    ("taş", "calculi"), ("taşları", "calculi"), ("üriner taş", "urolithiasis"),
+    ("idrar taşı", "urolithiasis"), ("mesane taşı", "urinary calculi"), ("idrar kesesi taşı", "urinary calculi"),
     ("böbrek taşı", "nephrolithiasis"), ("üreter taşı", "ureterolithiasis"), ("üretra taşı", "urethral calculi"),
     # Spine and neuro terms the case histories and reports use.
     ("fibrokartilaj emboli", "fibrocartilaginous embolism"),
@@ -85,11 +85,28 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     # Possessive forms that drop a vowel ("karın" -> "karnı") escape prefix matching.
     ("karnı", "abdomen"), ("burun", "nose nasal"), ("burnu", "nose nasal"), ("ağız", "oral cavity"),
     ("ağzı", "oral cavity"), ("boynu", "neck"), ("göğsü", "chest"),
+    # Everyday words vets write in histories (#186, merged from main): signs, joints, abdomen.
+    ("fıtığı", "hernia"), ("ürolit", "urolith"), ("safra taşı", "cholelithiasis"), ("havale", "seizure"),
+    ("kasılma", "muscle spasm"), ("titreme", "tremor"), ("çıkığı", "luxation"),
+    ("çapraz bağ", "cranial cruciate ligament"), ("diz bağı", "cranial cruciate ligament"),
+    ("bağ kopması", "ligament rupture"), ("idrar yapamıyor", "urinary retention"),
+    ("idrar yapamama", "urinary retention"), ("kanlı idrar", "hematuria"),
+    ("karında sıvı", "peritoneal effusion"), ("assit", "peritoneal effusion"), ("zatürre", "pneumonia"),
+    ("kalp büyümesi", "cardiomegaly"), ("yürüyemiyor", "non-ambulatory"), ("şişlik", "swelling"),
+    ("iltihap", "inflammation"), ("enfeksiyon", "infection"), ("ateş", "fever"), ("tiroid", "thyroid"),
+    ("kulak iltihabı", "otitis"), ("orta kulak", "middle ear"), ("diş", "tooth"), ("göz", "eye"),
+    ("yutma güçlüğü", "dysphagia"), ("mide dönmesi", "gastric dilatation-volvulus"),
+    ("bağırsak tıkanması", "intestinal obstruction"), ("tıkanma", "obstruction"),
 )
 
 
 # Hedging / filler terms that carry no topic for retrieval.
 _SKIP_ENGLISH = frozenset({"suspected", "compatible with", "consistent with", "possible", "probable", "level", "region"})
+
+
+def fold_tokens(text: str) -> list[str]:
+    """Lower-case, accent-folded word tokens ("İdrar Kesesi" -> ["idrar", "kesesi"])."""
+    return _tokens(text)
 
 
 def _tokens(text: str) -> list[str]:

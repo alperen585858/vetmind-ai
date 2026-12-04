@@ -51,7 +51,7 @@ def test_longer_spelling_wins_over_a_word_it_starts_with() -> None:
 
 
 def test_stones_keep_both_organ_and_stone() -> None:
-    assert english_terms("idrar kesesi taşı") == ["urinary bladder calculi"]
+    assert english_terms("idrar kesesi taşı") == ["urinary calculi"]
     assert english_terms("böbrek taşı") == ["nephrolithiasis"]
 
 

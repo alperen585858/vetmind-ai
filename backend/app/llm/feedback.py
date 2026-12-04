@@ -15,7 +15,7 @@ from statistics import mean
 from typing import Optional
 
 from app.llm.gateway import build_generation_input
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.llm.prompts import build_aliases, build_system_prompt, build_user_prompt
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ExpertReviewStatus
@@ -74,7 +74,7 @@ class FeedbackRecord:
 
 
 def _redact(text: str, case: CaseRecord) -> str:
-    known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+    known = case_known_values(case)
     return redact_personal_data(text, known=known).text
 
 

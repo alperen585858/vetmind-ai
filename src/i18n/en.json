@@ -3306,7 +3306,8 @@
       "distinct_codes": "different finding codes",
       "opposing_status": "different statuses",
       "opposing_laterality": "opposite sides",
-      "same_sop_divergent": "different reading of the same slice"
+      "same_sop_divergent": "different reading of the same slice",
+      "opposing_readings": "opposite readings across slices"
     },
     "status": {
       "suspected": "suspected",

@@ -11,6 +11,7 @@ from app.auth.rbac import CAP_REVIEW
 from app.container import AppContainer
 from app.llm.gateway import build_lesson_context
 from app.llm.lessons import MAX_LESSON_CHARS, RevisionLesson, clean_instruction
+from app.llm.privacy import case_known_values
 from app.services.case_service import CaseService
 
 router = APIRouter(prefix="/api/v1/lessons", tags=["lessons"], dependencies=[Depends(require_auth)])
@@ -50,7 +51,7 @@ def create_lesson(
     case = service.get_case(payload.case_id, principal=principal)
     instruction = clean_instruction(
         payload.instruction,
-        known=[(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")],
+        known=case_known_values(case),
     )
     if len(instruction) < 10:
         raise HTTPException(status_code=422, detail="Lesson text is too short after removing personal data.")

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.schemas.case import CaseRecord
 from app.schemas.report import ReportStatus
 
@@ -52,7 +52,7 @@ def example_text(case: CaseRecord) -> str:
     """Findings + impression of an approved report, with names redacted, capped in length."""
     draft = case.draft_report
     assert draft is not None
-    known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+    known = case_known_values(case)
     parts = []
     for label, section in (("findings", draft.findings), ("impression", draft.impression)):
         text = (section.text or "").strip()

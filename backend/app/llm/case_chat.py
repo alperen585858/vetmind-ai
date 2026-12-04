@@ -26,7 +26,7 @@ from app.llm.interfaces import (
     LLMTimeoutError,
     LLMUnavailableError,
 )
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.schemas.case import AiChatTurn, CaseRecord
 from app.security.model_endpoint import (
     ModelEndpointBlocked,
@@ -60,7 +60,7 @@ MOCK_CHAT_KINDS = {"mock", "mock-llm", "stub", "stub-llm", "deterministic"}
 
 def _redactor(case: CaseRecord):
     """Same masking as report generation: names, contact data, injected instructions."""
-    known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+    known = case_known_values(case)
     return lambda text: redact_personal_data(text or "", known=known).text
 
 

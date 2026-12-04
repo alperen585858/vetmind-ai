@@ -3306,7 +3306,8 @@
       "distinct_codes": "farklı bulgu kodları",
       "opposing_status": "farklı durumlar",
       "opposing_laterality": "zıt taraf",
-      "same_sop_divergent": "aynı kesitte farklı yorum"
+      "same_sop_divergent": "aynı kesitte farklı yorum",
+      "opposing_readings": "kesitler arasında zıt okuma"
     },
     "status": {
       "suspected": "şüpheli",

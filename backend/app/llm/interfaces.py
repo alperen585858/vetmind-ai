@@ -68,6 +68,8 @@ class LLMFindingRef(BaseModel):
     uncertainty_note: Optional[str] = None
     laterality: Optional[Laterality] = None
     anatomy_term: Optional[AnatomyTermMatch] = None
+    # #183: "C1" when other slices read this finding's structure the opposite way.
+    opposite_reading: Optional[str] = None
 
     _sides_tr: ClassVar[dict[str, str]] = {"LEFT": "sol", "RIGHT": "sağ", "MIDLINE": "orta hat"}
 
@@ -121,6 +123,8 @@ class LLMGenerationInput(BaseModel):
     dicom_files_total: Optional[int] = None
     # Short conflict reasons from fusion; never auto-resolved — hedge both sides.
     conflict_notes: list[str] = Field(default_factory=list, max_length=8)
+    # #183: per opposite-reading conflict, the finding ids behind each reading.
+    opposing_readings: list[list[list[str]]] = Field(default_factory=list)
     # Header-derived acquisition per series (sequence weighting, TR/TE, field strength).
     acquisition_notes: list[str] = Field(default_factory=list, max_length=8)
     # Missing inputs / technical limits ("Eksik bilgi:" / "Sınırlama:"); never differentials.

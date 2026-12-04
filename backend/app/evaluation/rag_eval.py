@@ -71,7 +71,8 @@ class RetrievalConfig:
     # Reference-book passages added after the main ranking (None = backend default).
     supplementary_min_cosine: float | None = None
     supplementary_top_k: int | None = None
-    # Free search (no case filter) also searches the English terms of the query (#187).
+    # Free search: run the knowledge-base page's ``search`` (English terms, title bonus, floors;
+    # #187) instead of the plain ``retrieve`` ranking.
     free_search_expand: bool = False
 
 
@@ -226,7 +227,6 @@ def build_retriever(
         broad_min_cosine=config.broad_min_cosine,
         supplementary_min_cosine=config.supplementary_min_cosine,
         supplementary_top_k=config.supplementary_top_k,
-        free_search_expand=config.free_search_expand,
     )
 
 
@@ -337,7 +337,11 @@ def run_free_search(
     retriever = build_retriever(config, store_kind, extra_rows)
     result = ConfigResult(config=config)
     for q in queries:
-        hits = retriever.retrieve(q.query, top_k=config.top_k, filters=None)
+        hits = (
+            retriever.search(q.query, top_k=config.top_k)
+            if config.free_search_expand
+            else retriever.retrieve(q.query, top_k=config.top_k, filters=None)
+        )
         ids = [(h.source_id, h.score) for h in hits]
         gold = free_search_gold(q, bool(extra_rows))
         result.outcomes.append(

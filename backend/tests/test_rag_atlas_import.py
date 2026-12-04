@@ -301,8 +301,8 @@ def _store_with_disc_chapter():  # noqa: ANN202
 def test_free_search_also_searches_the_english_terms_of_a_turkish_query() -> None:
     # #187: "bel fıtığı" shares no word with the English chapter; its English terms do.
     store = _store_with_disc_chapter()
-    expanded = EmbeddingRagRetriever(store=store).retrieve("bel fıtığı", top_k=5)
-    plain = EmbeddingRagRetriever(store=store, free_search_expand=False).retrieve("bel fıtığı", top_k=5)
+    expanded = EmbeddingRagRetriever(store=store).search("bel fıtığı", top_k=5)
+    plain = EmbeddingRagRetriever(store=store).retrieve("bel fıtığı", top_k=5)
     assert expanded and expanded[0].source_id == f"{SOURCE_PREFIX}3.5-t02"
     assert f"{SOURCE_PREFIX}3.5-t02" not in [h.source_id for h in plain]
 
@@ -310,7 +310,7 @@ def test_free_search_also_searches_the_english_terms_of_a_turkish_query() -> Non
 def test_free_search_drops_weak_matches_instead_of_padding() -> None:
     # Before #187 the free search kept anything above cosine 0.05, so any query filled the list.
     retriever = EmbeddingRagRetriever(store=_store_with_disc_chapter())
-    assert retriever.retrieve("yarın hava nasıl olacak", top_k=5) == []
+    assert retriever.search("yarın hava nasıl olacak", top_k=5) == []
     legacy = EmbeddingRagRetriever(
         store=_store_with_disc_chapter(), min_cosine=EmbeddingRagRetriever.LEGACY_MIN_COSINE, relative_floor=0.0
     )

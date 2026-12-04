@@ -160,6 +160,8 @@ class GroundingStats:
     uncited_differentials: list[str] = field(default_factory=list)  # differential names
     invented_safety: list[str] = field(default_factory=list)  # sections with an alert no check raised
     blank_sections: list[str] = field(default_factory=list)  # filled with placeholder text
+    # (section, sentence, aliases of the other reading): one of two opposite readings stated alone
+    one_sided: list[tuple[str, str, list[str]]] = field(default_factory=list)
 
     @property
     def uncited_count(self) -> int:
@@ -225,8 +227,35 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
         if uncited:
             stats.uncited[name] = uncited
 
+    stats.one_sided = _one_sided_readings(report, skip=set(stats.blank_sections))
     stats.omitted_findings = [a for a in stats.finding_aliases if a not in cited_anywhere]
     return stats
+
+
+def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[str, str, list[str]]]:
+    """Sentences citing findings of only one of two opposite readings (#183): slices disagree,
+    so a sentence must give both readings, not one of them as a plain fact."""
+    conflicts = report.generation.opposing_readings or []
+    if not conflicts:
+        return []
+    alias_of = {fid: alias for alias, fid in report.citation_map.items()}
+    sides_by_conflict = [
+        [{alias_of[f] for f in side if f in alias_of} for side in sides] for sides in conflicts
+    ]
+    out: list[tuple[str, str, list[str]]] = []
+    for name in CITED_SECTIONS:
+        if name in skip:
+            continue
+        for sentence, markers in cited_claims(getattr(report, name).text):
+            cited = set(markers)
+            for sides in sides_by_conflict:
+                hit = [bool(cited & side) for side in sides]
+                if sum(hit) == 1:
+                    other = sorted(a for side, h in zip(sides, hit) if not h for a in side)
+                    if other:
+                        out.append((name, sentence, other))
+                        break
+    return out
 
 
 def check_grounding(report: DraftReport) -> list[str]:
@@ -274,6 +303,11 @@ def check_grounding(report: DraftReport) -> list[str]:
             listed = "; ".join(f'"{_short(s)}"' for s in uncited[:MAX_LISTED_PER_SECTION])
             more = f" (+{len(uncited) - MAX_LISTED_PER_SECTION} more)" if len(uncited) > MAX_LISTED_PER_SECTION else ""
             warnings.append(f"Grounding: {len(uncited)} uncited statement(s) in {name}: {listed}{more}.")
+    for name, sentence, other in stats.one_sided[:MAX_LISTED_PER_SECTION]:
+        warnings.append(
+            f"Grounding: {name} states one of two opposite readings alone: \"{_short(sentence)}\" — "
+            f"other slices read it the other way ({', '.join(other)}); give both readings."
+        )
     warnings.extend(_verification_warnings(report))
     if stats.omitted_findings:
         warnings.append(
