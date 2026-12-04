@@ -10,10 +10,33 @@ pushes a precise Turkish source out of the draft's context.
 
 from __future__ import annotations
 
-from app.rag.query_terms import english_terms
+import re
+
+from app.rag.query_terms import english_terms, fold_tokens
 from app.rag.relevance import RagFilter
 from app.rag.vector_store import JsonVectorStore, VectorStore
 from app.schemas.rag import RagPassage
+
+# Species words name no topic: every passage is about a dog or a cat.
+_SPECIES_TERMS = frozenset({"dog", "cat", "canine", "feline"})
+_CONCEPT_STEM = 6  # "calculi" ~ "calculus", "herniation" ~ "hernia" … prefix match on folded words
+
+
+def _concepts(query: str, terms: list[str]) -> list[list[str]]:
+    """What a passage title should name: the English terms, else the query's longer words."""
+    if terms:
+        return [fold_tokens(t) for t in terms if fold_tokens(t)]
+    return [[w] for w in fold_tokens(query) if len(w) >= 5]
+
+
+def _concept_share(concepts: list[list[str]], doc: object) -> float:
+    if not concepts:
+        return 0.0
+    label = " ".join(
+        fold_tokens(" ".join([getattr(doc, "title", ""), getattr(doc, "section", ""), *getattr(doc, "keywords", [])]))
+    )
+    named = sum(all(re.search(rf"\b{re.escape(w[:_CONCEPT_STEM])}", label) for w in words) for words in concepts)
+    return named / len(concepts)
 
 
 class EmbeddingRagRetriever:
@@ -33,6 +56,10 @@ class EmbeddingRagRetriever:
     # Hash vectors can't match Turkish queries to English text: book passages need a
     # dense multilingual backend, which sets its own floor (case_supplementary_min_cosine).
     SUPPLEMENTARY_MIN_COSINE = 1.0
+    # Free search: score added when a passage's title / section / keywords name the query's
+    # concepts (share of concepts named). Chosen on the live atlas: lifts the right chapter
+    # above near-identical dense scores without letting a title word outrank a clear match.
+    LEXICAL_BONUS = 0.10
 
     def __init__(
         self,
@@ -92,13 +119,46 @@ class EmbeddingRagRetriever:
         # Enough candidates for the floors and the per-source cap; the store applies the filter.
         candidates = self._store.search(qv, filters=filters, limit=max(100, top_k * 20))
         if filters is None:
-            # Free search (knowledge-base page): one ranking over every source.
+            # Plain ranking over every source (scripts/rag_eval.py baseline); the knowledge-base
+            # page uses ``search`` instead.
             return self._select(candidates, floor=floor, relative=False, top_k=top_k)
         main = [(c, d) for c, d in candidates if not self._is_supplementary(d)]
         hits = self._select(main, floor=floor, relative=True, top_k=top_k)
         if self._supp_top_k > 0 and self._supp_min_cosine < 1.0:
             hits += self._supplementary(q, filters, max(floor, self._supp_min_cosine))
         return hits
+
+    def search(self, query: str, *, top_k: int = 5) -> list[RagPassage]:
+        """Knowledge-base page search (#187): one ranking over every source, Turkish and English.
+
+        Dense scores of unrelated passages bunch together (0.82 vs 0.84 for a wrong vs the right
+        atlas figure), so a score floor alone cannot separate them. Three things do:
+        - the Turkish query and its English terms (query_terms.py) are embedded separately and
+          each passage keeps its better score, so Turkish notes and the English atlas both match;
+        - a passage whose title / section / keywords name the query's concepts gets
+          ``LEXICAL_BONUS``;
+        - the backend's tuned floor and the relative floor drop what falls far behind the best.
+        """
+        query = (query or "").strip()
+        if not query:
+            return []
+        terms = [t for t in english_terms(query) if t.lower() not in _SPECIES_TERMS]
+        texts = [query] + ([" ".join(terms)] if terms else [])
+        best: dict[str, tuple[float, object]] = {}
+        for text in texts:
+            qv = self._store.backend.embed(text)
+            for cos, doc in self._store.search(qv, filters=None, limit=max(100, top_k * 20)):
+                key = str(getattr(doc, "source_id", id(doc)))
+                if key not in best or cos > best[key][0]:
+                    best[key] = (cos, doc)
+        concepts = _concepts(query, terms)
+        candidates = [
+            (cos + self.LEXICAL_BONUS * _concept_share(concepts, doc), doc)
+            for cos, doc in best.values()
+            if cos > self._min_cosine
+        ]
+        candidates.sort(key=lambda c: c[0], reverse=True)
+        return self._select(candidates, floor=-1.0, relative=True, top_k=top_k)
 
     def _is_supplementary(self, doc: object) -> bool:
         return str(getattr(doc, "source_key", "")).startswith(self.SUPPLEMENTARY_PREFIXES)
