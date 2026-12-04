@@ -1500,6 +1500,7 @@
       "lessonSavedBody": "It will be reminded to the model in drafts of similar cases.",
       "lessonFailed": "Lesson could not be saved",
       "appliedLessons": "{count} saved expert lesson(s) were applied to this draft.",
+      "autoRevised": "The automatic check found {count} problem(s) in the first draft; the model revised it once. Remaining warnings are below.",
       "viewLessons": "View lessons",
       "versionsLoadFailed": "Could not load report versions",
       "worklistLoadFailed": "Could not load side worklist",

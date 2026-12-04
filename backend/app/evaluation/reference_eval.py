@@ -392,12 +392,13 @@ def run_reference_eval(
     rag: RagRetriever | None = None,
     label: str | None = None,
     on_case: Callable[[RefCaseResult], None] | None = None,
+    auto_revise: bool = True,
 ) -> RefRunResult:
     """``generate``: the writer drafts each case from its fixed findings, then the judge compares.
     ``given``: the judge grades each case's ``candidate_report`` (cases without one are skipped)."""
     if mode == "generate" and writer is None:
         raise ValueError("mode='generate' needs a writer provider")
-    gateway = LLMGateway(writer, rag=rag) if writer is not None else None
+    gateway = LLMGateway(writer, rag=rag, auto_revise=auto_revise) if writer is not None else None
     results: list[RefCaseResult] = []
     prompt_version = ""
     for rc in ref_set.cases:

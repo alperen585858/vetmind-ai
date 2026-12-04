@@ -9,6 +9,7 @@ import {
   FileSearch,
   FileText,
   GraduationCap,
+  ShieldCheck,
   History,
   Image as ImageIcon,
   Info,
@@ -640,6 +641,12 @@ export default function RadiologistWorkspace() {
           <button type="button" className="font-semibold underline" onClick={() => nav('/ai-dersleri')}>
             {t('review.workspace.viewLessons')}
           </button>
+        </p>
+      ) : null}
+      {c.backendDraft?.generation?.auto_revision?.kept === 'revised' ? (
+        <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {t('review.workspace.autoRevised', { count: c.backendDraft.generation.auto_revision.issues_before.length })}
         </p>
       ) : null}
       <AIFindingsPanel

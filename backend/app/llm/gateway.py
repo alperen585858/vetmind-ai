@@ -17,6 +17,7 @@ from app.llm.interfaces import (
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
 from app.llm.privacy import redact_personal_data
+from app.llm.self_check import draft_issues, issue_score, revision_note
 from app.models.ontology import is_technique_code
 from app.rag.relevance import RagFilter, build_retrieval_query
 from app.rag.retriever import RagRetriever
@@ -30,7 +31,7 @@ from app.schemas.enums import (
     Species,
 )
 from app.schemas.findings import StructuredFindings
-from app.schemas.report import DraftReport, ReportAnatomyTerminology
+from app.schemas.report import AutoRevision, DraftReport, ReportAnatomyTerminology
 
 
 def build_rag_query(case: CaseRecord, findings: StructuredFindings) -> str:
@@ -242,8 +243,10 @@ class LLMGateway:
         lessons: LessonStore | None = None,
         anatomy_dictionary: AnatomyDictionary | None = None,
         style_examples: Callable[[CaseRecord], list[tuple[str, str]]] | None = None,
+        auto_revise: bool = True,
     ) -> None:
         self._provider = provider
+        self._auto_revise = auto_revise
         self._rag = rag
         self._rag_top_k = rag_top_k
         self._lessons = lessons
@@ -349,7 +352,61 @@ class LLMGateway:
         except LLMProviderError:
             # Do not fall back to a mock draft after a real provider failure.
             raise
-        return self._record_generation_metadata(response.report, lesson_ids, generation)
+        report = self._record_generation_metadata(response.report, lesson_ids, generation)
+        return self._self_revise(case, findings, report, generation)
+
+    @staticmethod
+    def _previous_sections(case: CaseRecord, report: DraftReport) -> dict[str, str]:
+        known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+        return {
+            k: redact_personal_data(getattr(report, k).text, known=known).text
+            for k in ("technique", "findings", "impression", "recommendations")
+        }
+
+    def _self_revise(
+        self,
+        case: CaseRecord,
+        findings: StructuredFindings,
+        report: DraftReport,
+        generation: LLMGenerationInput,
+    ) -> DraftReport:
+        """One automatic revision round for fixable self-check issues (app/llm/self_check.py).
+
+        The revised draft is kept only when it has fewer (weighted) issues; a failed call or a
+        revision that is no better keeps the first draft. Either way the round is recorded in
+        ``generation.auto_revision`` and the validator still warns about what remains."""
+        if not self._auto_revise:
+            return report
+        before = draft_issues(report, findings)
+        if not before:
+            return report
+        kinds_before = [i.kind for i in before]
+        revision = RevisionContext(
+            previous_sections=self._previous_sections(case, report),
+            expert_note=revision_note(before),
+            source="automatic",
+        )
+        try:
+            response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
+        except Exception as exc:  # noqa: BLE001 — optional round: the first draft must survive anything
+            _log.warning("automatic revision failed; keeping the first draft: %s", exc)
+            report.generation.auto_revision = AutoRevision(issues_before=kinds_before, error=str(exc)[:300])
+            return report
+        # Lessons were already counted for the first draft; copy them instead of counting twice.
+        revised = self._record_generation_metadata(response.report, [], generation)
+        revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
+        after = draft_issues(revised, findings)
+        kinds_after = [i.kind for i in after]
+        if issue_score(after) < issue_score(before):
+            revised.generation.pipeline_steps = [*revised.generation.pipeline_steps, "auto_revision"]
+            revised.generation.auto_revision = AutoRevision(
+                issues_before=kinds_before, issues_after=kinds_after, kept="revised"
+            )
+            return revised
+        report.generation.auto_revision = AutoRevision(
+            issues_before=kinds_before, issues_after=kinds_after, kept="original"
+        )
+        return report
 
     def revise_draft(
         self,
@@ -366,11 +423,9 @@ class LLMGateway:
         generation = self._with_style(case, generation)
         known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
         revision = RevisionContext(
-            previous_sections={
-                k: redact_personal_data(getattr(previous, k).text, known=known).text
-                for k in ("technique", "findings", "impression", "recommendations")
-            },
+            previous_sections=self._previous_sections(case, previous),
             expert_note=redact_personal_data(expert_note, known=known).text,
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
-        return self._record_generation_metadata(response.report, lesson_ids, generation)
+        report = self._record_generation_metadata(response.report, lesson_ids, generation)
+        return self._self_revise(case, findings, report, generation)

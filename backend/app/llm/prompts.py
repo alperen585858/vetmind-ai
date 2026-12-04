@@ -329,6 +329,15 @@ def _revision_block(revision: RevisionContext) -> str:
     import json
 
     previous = json.dumps(revision.previous_sections, ensure_ascii=False, indent=1)
+    if revision.source == "automatic":
+        return (
+            "AUTOMATIC CHECK — REVISE YOUR DRAFT\n"
+            "An automatic consistency check read your previous draft for this case. Rewrite the draft fixing "
+            "only the listed problems. Keep every system rule: cite markers, keep certainty hedged, use only "
+            "the given findings and passages. Do not add new findings or diagnoses.\n"
+            f"<check_results>\n{revision.expert_note}\n</check_results>\n"
+            f"PREVIOUS DRAFT:\n{previous}"
+        )
     return (
         "EXPERT REVISION REQUEST\n"
         "A board-certified veterinary radiologist reviewed your previous draft for this case and asked for changes. "

@@ -101,6 +101,23 @@ Yalnızca `prompt_version` taşıyan raporlara uygulanır (mock şablonlara değ
 | Dışlama | "ekarte edildi", "dışlandı", "ruled out" (ama "ekarte edilemez" serbest) |
 | Hastalık yokluğu | "patoloji saptanmadı", "normal sınırlarda", "no evidence of abnormality" |
 
+### Otomatik düzeltme turu
+
+Taslak yazıldıktan sonra `llm/self_check.py` taslağı kontrol eder. Kontrol edilen sorunlar:
+
+- görüntü bulgularında olmayan disk hernisi / omurilik basısı (`llm/consistency.py`),
+- aynı yapıya hem asimetrik hem simetrik denmesi,
+- görüntüden çıkarılamayan muayene sonucu ya da prognoz ("derin ağrı algısı kaybı beklenmektedir"),
+- kesin tanı / dışlama dili, DICOM kontrolü uyarı vermediği hâlde yazılmış güvenlik satırı,
+- verilmeyen atıf, taslakta hiç geçmeyen bulgu.
+
+Sorun varsa model, sorunlu cümleler tek tek yazılarak **bir kez** düzeltmeye çağrılır (uzman revizyonuyla aynı yol,
+ama "otomatik kontrol" olarak). Düzeltilmiş taslak **yalnızca ağırlıklı sorun sayısı azaldıysa** kullanılır; çağrı
+başarısız olursa ya da düzeltme daha iyi değilse ilk taslak kalır. Sonuç `generation.auto_revision`'a yazılır
+(bulunan / kalan sorun türleri, hangi taslağın tutulduğu); uzman ekranında kısa bir not olarak görünür. Kalan
+sorunlar her zamanki gibi uyarı olarak hekime gider. Atıfsız cümleler bu tura girmez (model yanlış bulguya atıf
+uydurmaya meyillidir); onları hekim görür. Kapatmak için `VETMIND_LLM_AUTO_REVISE=false`.
+
 ### Atıf doğrulayıcı (hakem)
 
 `VETMIND_LLM_VERIFY=true` ile taslaktan sonra bir hakem çağrısı daha yapılır (`llm/verifier.py`):
@@ -143,6 +160,7 @@ gerekçe kodları önce normal şekilde kaydedilir (geri bildirim verisi), sonra
 | `VETMIND_LLM_JSON_MODE` | `schema` | OpenAI-uyumlu için: `schema` \| `object` \| `none` (sunucu desteklemiyorsa düşürün) |
 | `VETMIND_LLM_TIMEOUT_S` | `30` | Gerçek modellerde **90** önerilir |
 | `VETMIND_LLM_VERIFY` | `false` | Atıf doğrulayıcı (hakem) çağrısı |
+| `VETMIND_LLM_AUTO_REVISE` | `true` | Kontroller sorun bulursa bir otomatik düzeltme çağrısı |
 | `VETMIND_LLM_VERIFIER_MODEL_ID` | yazar model | Hakem model adı (aynı sunucu) |
 | `VETMIND_LLM_PROMPT_VERSION` | `vetmind-report-v5` | `v2` yalnız metin · `v3` + ayırıcı tanılar tek çağrıda · `v4` iki adım + onarım (tam ad: `vetmind-report-vN`) |
 

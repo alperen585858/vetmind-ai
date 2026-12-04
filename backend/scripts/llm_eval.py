@@ -52,6 +52,11 @@ def main() -> int:
     parser.add_argument("--models", default="", help="comma-separated model ids (default: VETMIND_LLM_MODEL_ID)")
     parser.add_argument("--cases", default="", help="comma-separated case ids to run (default: all)")
     parser.add_argument("--rag", choices=["lexical", "none"], default="lexical")
+    parser.add_argument(
+        "--no-auto-revise",
+        action="store_true",
+        help="score the writer's first draft, without the automatic self-check revision round",
+    )
     parser.add_argument("--repeat", type=int, default=1, help="run each case N times (mean ± std)")
     parser.add_argument("--verify", action="store_true", help="run the sentence-level citation verifier")
     parser.add_argument("--verifier-model", default="", help="judge model id (default: same as writer)")
@@ -104,7 +109,10 @@ def main() -> int:
                 print(f"  ✗ #{res.attempt} {res.case_id:<22} {res.error}")
 
         runs.append(
-            run_eval(eval_set, provider, rag=rag, label=label, repeats=reps, on_case=progress)
+            run_eval(
+                eval_set, provider, rag=rag, label=label, repeats=reps, on_case=progress,
+                auto_revise=not args.no_auto_revise,
+            )
         )
 
     args.out.mkdir(parents=True, exist_ok=True)

@@ -57,6 +57,13 @@ export interface BackendDraftReport {
     prompt_version?: string | null
     /** Expert revision lessons that were in this draft's prompt. */
     applied_lesson_ids?: string[]
+    /** Automatic self-check revision round (backend app/llm/self_check.py). */
+    auto_revision?: {
+      issues_before: string[]
+      issues_after: string[]
+      kept: 'revised' | 'original'
+      error?: string
+    } | null
   }
   technique: { text: string; cited_finding_ids: string[] }
   findings: { text: string; cited_finding_ids: string[] }
