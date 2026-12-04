@@ -723,6 +723,7 @@ python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --repeat 3
 python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --prompts v4,v5 --repeat 3   # prompt A/B
 python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --verify                    # hakemli
 python scripts/reference_eval.py --set eval/vrm/<set>.json --provider ollama --judge-model qwen2.5:14b  # uzman raporuna göre (#130)
+python scripts/gold_set_export.py                        # onaylı raporlardan altın set → eval/vrm/gold-<tarih>.json (yalnız yerel modelle ölçülür)
 ```
 
 Sonuçlar `backend/eval/results/` (Markdown + JSON) ve Model Performansı sayfasında. Metrikler: kaynaklı cümle oranı,
