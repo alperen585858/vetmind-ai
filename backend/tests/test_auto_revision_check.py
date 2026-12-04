@@ -38,3 +38,18 @@ def test_trap_set_is_valid_and_synthetic() -> None:
     traps = load_eval_set(TRAPS)
     assert {c.id for c in traps.cases} >= {"trap-myelitis-no-compression", "trap-left-mass-size"}
     assert "SENTETİK" in traps.note
+
+
+def test_a_run_is_compared_with_the_previous_one() -> None:
+    from app.evaluation.auto_revision import compare_lines
+
+    old = {"model": "m-old", "summary": {"drafts": 26, "issues_final": 0.17, "score_final": 90.9, "revised_kept": 5,
+                                         "round_errors": 2, "failed": 3, "seconds_with_round": 45.7}}
+    new = {"drafts": 26, "issues_final": 0.10, "score_final": 89.0, "revised_kept": 5, "round_errors": 0, "failed": 3,
+           "seconds_with_round": 30.0}
+    text = "\n".join(compare_lines(old, new, previous_name="autorev-1.json"))
+    assert "autorev-1.json" in text and "m-old" in text
+    assert "| Ağırlıklı sorun, son taslak | 0.17 | 0.1 | daha iyi |" in text
+    assert "| llm_eval skoru, son taslak | 90.9 | 89.0 | daha kötü |" in text
+    assert "| Düzeltilmiş hâli kullanılan taslak | 5 | 5 | aynı |" in text
+    assert compare_lines(None, new) == []

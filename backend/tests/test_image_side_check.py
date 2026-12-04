@@ -90,3 +90,36 @@ def test_stays_quiet_when_it_cannot_tell():
     unknown_frame = SimpleNamespace(findings=[_finding("a", laterality="RIGHT", sop="9.9")])
     assert image_side_mismatches(unknown_frame, _case()) == []
     assert check_image_sides(None, _case()) == [] and check_image_sides(agree, None) == []
+
+
+def test_the_report_validator_runs_the_image_check_on_real_case_records() -> None:
+    """Wiring: ReportValidator → check_image_sides with the real CaseRecord / ImagingModelInput schema."""
+    from app.models.mock_vision import MockBrainMriModel
+    from app.schemas.case import CaseRecord
+    from app.schemas.enums import AnatomicalRegion, MockScenario, Modality, Species
+    from app.schemas.model_input import ImagingModelInput, ModelInputFrameRef, ModelInputSeriesRef
+    from app.validation.report_validator import ReportValidator
+    from tests.test_llm_grounding import _report
+
+    frame = ModelInputFrameRef(
+        sop_instance_uid="1.2.3", series_instance_uid="9.9", rows=256, columns=256, image_orientation_patient=AXIAL
+    )
+    case = CaseRecord(
+        case_id="c1",
+        patient_name="Pax",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+        scenario=MockScenario.BRAIN_MRI_SUSPECTED,
+        model_input=ImagingModelInput(
+            case_id="c1",
+            species=Species.CANINE,
+            modality=Modality.MR,
+            anatomical_region=AnatomicalRegion.BRAIN,
+            series=[ModelInputSeriesRef(series_instance_uid="9.9", frames=[frame])],
+        ),
+    )
+    findings = MockBrainMriModel().analyze(case).model_copy(update={"case_id": "c1"})
+    findings.findings = [_finding("find-1", laterality="RIGHT")]  # box at columns 200–240 = patient left
+    result = ReportValidator().validate(_report("Sol frontal kitle [F1].", "Kitle olası [F1]."), findings, case)
+    assert any(w.startswith("Image check: finding F1 says right") for w in result.warnings)

@@ -53,6 +53,11 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=1, help="run every case N times")
     parser.add_argument("--rag", choices=["lexical", "none"], default="lexical")
     parser.add_argument("--out", type=Path, default=ROOT / "eval" / "results")
+    parser.add_argument(
+        "--baseline",
+        default="auto",
+        help="earlier autorev-*.json to compare with; 'auto' = newest one on the same set, 'none' = no comparison",
+    )
     args = parser.parse_args()
 
     cases = []
@@ -106,7 +111,14 @@ def main() -> int:
     )
     args.out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    md = render_pairs_markdown(results, model=provider.model_id, set_name=eval_set.name)
+    previous, previous_path = _baseline(args.baseline, args.out, eval_set.name)
+    md = render_pairs_markdown(
+        results,
+        model=provider.model_id,
+        set_name=eval_set.name,
+        previous=previous,
+        previous_name=previous_path.name if previous_path else "",
+    )
     (args.out / f"autorev-{stamp}.md").write_text(md, encoding="utf-8")
     (args.out / f"autorev-{stamp}.json").write_text(
         json.dumps(to_json(results, model=provider.model_id, set_name=eval_set.name), ensure_ascii=False, indent=2),
@@ -115,6 +127,23 @@ def main() -> int:
     print("\n" + md)
     print(f"Wrote {args.out / f'autorev-{stamp}.md'}")
     return 0
+
+
+def _baseline(choice: str, out: Path, set_name: str) -> tuple[dict | None, Path | None]:
+    """The run to compare with: a given file, or the newest earlier run on the same set."""
+    if choice == "none":
+        return None, None
+    if choice != "auto":
+        path = Path(choice)
+        return json.loads(path.read_text(encoding="utf-8")), path
+    for path in sorted(out.glob("autorev-*.json"), reverse=True):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if data.get("set") == set_name:
+            return data, path
+    return None, None
 
 
 if __name__ == "__main__":
