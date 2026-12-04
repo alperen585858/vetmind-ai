@@ -17,6 +17,7 @@ export function WorkspaceViewer({
   onToggleOverlays,
   overlays,
   focusSopUid,
+  focusFrameIndex,
   focusRequestId,
   onActiveFrameChange,
   vhsEnabled,
@@ -42,6 +43,7 @@ export function WorkspaceViewer({
   onToggleOverlays: () => void
   overlays: NonNullable<ViewerProps['overlays']>
   focusSopUid: string | null | undefined
+  focusFrameIndex?: number | null
   focusRequestId: number
   onActiveFrameChange: (frame: DicomFramePreview) => void
   vhsEnabled: boolean
@@ -106,6 +108,7 @@ export function WorkspaceViewer({
             fill={fill}
             sliceMarks={sliceMarks}
             focusSopUid={focusSopUid}
+            focusFrameIndex={focusFrameIndex}
             focusRequestId={focusRequestId}
             overlays={overlays}
             onActiveFrameChange={onActiveFrameChange}

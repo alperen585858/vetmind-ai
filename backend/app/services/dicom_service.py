@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -102,12 +103,19 @@ class DicomService:
         )
         result = ingest_dicom_files(files, llm_classifier=self._metadata_classifier)
 
-        # Attach quarantine paths onto instance metadata when SOP/filename match order.
+        # Attach each instance's quarantine path. ``stored`` keeps upload order, so the upload
+        # index is exact; the file name is only a fallback and is skipped when it repeats
+        # (two series often both hold IM000001.dcm).
         if result.study is not None and stored:
-            by_name = {ref.original_filename: ref for ref in stored}
+            name_counts = Counter(ref.original_filename for ref in stored)
+            by_name = {ref.original_filename: ref for ref in stored if name_counts[ref.original_filename] == 1}
             for series in result.study.series:
                 for inst in series.instances:
-                    ref = by_name.get(inst.filename or "")
+                    idx = inst._upload_index
+                    if idx is not None and 0 <= idx < len(stored):
+                        ref = stored[idx]
+                    else:
+                        ref = by_name.get(inst.filename or "")
                     if ref is not None:
                         inst.quarantine_relative_path = ref.relative_path
 

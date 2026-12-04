@@ -132,8 +132,8 @@ export default function RadiologistWorkspace() {
     const inputs = collectOverlayInputsFromFindings(findings)
     return eligibleOverlaysForFrame(inputs, {
       activeSopUid: activeViewerFrame?.sopInstanceUid || evidenceFocus?.sop || null,
-      // Single-instance SOP → frame 0; multi-frame files keep evidence frame_index via focus.
-      activeFrameIndex: evidenceFocus?.frameIndex ?? 0,
+      // Frame shown in the viewer; single-frame files are frame 0.
+      activeFrameIndex: activeViewerFrame ? (activeViewerFrame.frameIndex ?? 0) : (evidenceFocus?.frameIndex ?? 0),
       selectedEvidenceId: evidenceFocus?.evidenceId ?? null,
       overlaysVisible,
     })
@@ -636,6 +636,7 @@ export default function RadiologistWorkspace() {
       onToggleOverlays={() => setOverlaysVisible((v) => !v)}
       overlays={viewerOverlays}
       focusSopUid={evidenceFocus?.sop}
+      focusFrameIndex={evidenceFocus?.frameIndex}
       focusRequestId={focusRequestId}
       onActiveFrameChange={(fr) => setActiveViewerFrame(fr)}
       vhsEnabled={c.modality === 'XR'}

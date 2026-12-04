@@ -321,24 +321,24 @@ def _build_study(instances: list[ParsedInstance]) -> DicomStudyMeta:
                 instances=[],
             )
             series_map[item.series_instance_uid] = series
-        series.instances.append(
-            DicomInstanceMeta(
-                sop_instance_uid=item.sop_instance_uid,
-                instance_number=item.instance_number,
-                filename=item.filename,
-                transfer_syntax_uid=item.transfer_syntax_uid,
-                rows=item.rows,
-                columns=item.columns,
-                pixel_spacing=item.pixel_spacing,
-                slice_thickness=item.slice_thickness,
-                image_orientation_patient=item.image_orientation_patient,
-                image_position_patient=item.image_position_patient,
-                image_type=item.image_type,
-                diffusion_b_value=item.diffusion_b_value,
-                has_pixel_data=item.has_pixel_data,
-                pixel_data_analyzed=False,
-            )
+        meta = DicomInstanceMeta(
+            sop_instance_uid=item.sop_instance_uid,
+            instance_number=item.instance_number,
+            filename=item.filename,
+            transfer_syntax_uid=item.transfer_syntax_uid,
+            rows=item.rows,
+            columns=item.columns,
+            pixel_spacing=item.pixel_spacing,
+            slice_thickness=item.slice_thickness,
+            image_orientation_patient=item.image_orientation_patient,
+            image_position_patient=item.image_position_patient,
+            image_type=item.image_type,
+            diffusion_b_value=item.diffusion_b_value,
+            has_pixel_data=item.has_pixel_data,
+            pixel_data_analyzed=False,
         )
+        meta._upload_index = (item.extras or {}).get("upload_index")
+        series.instances.append(meta)
 
     ordered_series: list[DicomSeriesMeta] = []
     for series in series_map.values():

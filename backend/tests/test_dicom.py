@@ -1,5 +1,8 @@
 """DICOM metadata foundation tests."""
 
+import io
+
+import pydicom
 from fastapi.testclient import TestClient
 
 from app.dicom.classifier import classify_study
@@ -7,6 +10,7 @@ from app.dicom.fixtures import (
     brain_mri_multisequence_files,
     brain_mri_study_files,
     cervical_mri_study_files,
+    colliding_sop_volume_files,
     inconsistent_study_files,
     unsupported_modality_file,
 )
@@ -436,3 +440,26 @@ def test_case_dicom_files_from_quarantine(client: TestClient) -> None:
     assert first.status_code == 200
     assert first.content[128:132] == b"DICM"
     assert "brain_mr" in (first.headers.get("content-disposition") or "").lower() or len(first.content) > 128
+
+
+def test_case_dicom_listing_gives_the_disambiguated_sop_of_colliding_slices(client: TestClient) -> None:
+    """#217: distinct slices sharing one SOP UID get new UIDs at ingest; the listing must hand
+    the viewer those UIDs, and each must point at that slice's own bytes."""
+    files = colliding_sop_volume_files(3)
+    upload = client.post(
+        "/api/v1/dicom/upload",
+        data={"patient_name": "Collide Pax", "species": "canine"},
+        files=[("files", (name, data, "application/dicom")) for name, data in files],
+    )
+    assert upload.status_code == 201, upload.text
+    confirmed = client.post(
+        f"/api/v1/dicom/ingestions/{upload.json()['ingest_id']}/confirm",
+        json=_owner_confirm(accept_suggestion=True),
+    )
+    case_id = confirmed.json()["case_id"]
+    listed = client.get(f"/api/v1/cases/{case_id}/dicom/files").json()["files"]
+    sops = [f["sop_instance_uid"] for f in listed]
+    assert len(sops) == 3 and all(sops) and len(set(sops)) == 3
+    raw = {pydicom.dcmread(io.BytesIO(data), stop_before_pixels=True).SOPInstanceUID for _n, data in files}
+    assert len(raw) == 1  # the files themselves still share one UID
+    assert sum(s in raw for s in sops) == 1  # first slice keeps it, the others are new

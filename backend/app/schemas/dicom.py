@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from app.schemas.enums import (
     AnatomicalRegion,
@@ -66,6 +66,9 @@ class DicomInstanceMeta(BaseModel):
     quarantine_relative_path: Optional[str] = None
     # Phase 20: which quarantine ingest produced this instance (multi-series AI package).
     ingest_id: Optional[str] = None
+    # Position of the source file in the upload (not stored): ties the instance to its own
+    # quarantined bytes when two series use the same file name (#204).
+    _upload_index: Optional[int] = PrivateAttr(default=None)
 
 
 class DicomSeriesMeta(BaseModel):

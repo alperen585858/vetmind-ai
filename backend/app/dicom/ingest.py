@@ -65,6 +65,9 @@ def ingest_dicom_files(
         )
 
     parsed = [parse_dicom_bytes(data, filename) for filename, data in files]
+    for upload_index, item in enumerate(parsed):
+        # Ties each instance to its own uploaded bytes; file names repeat across series.
+        item.extras["upload_index"] = upload_index
     validation = validate_parsed_instances(parsed)
 
     classification: ClassificationSuggestion | None = None
