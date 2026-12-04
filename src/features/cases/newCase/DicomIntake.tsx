@@ -1,3 +1,4 @@
+import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES } from '../../../shared/lib/dicomFolder'
 import { useRef, useState, type InputHTMLAttributes } from 'react'
 import { FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
@@ -75,12 +76,12 @@ export function DicomIntake({
       >
         <UploadCloud className="h-10 w-10 text-teal-600" />
         <p className="mt-3 font-medium text-navy-900">{t('dicom.dropHint')}</p>
-        <p className="mt-1 text-xs text-slate-500">{t('newCase.dicomLimits')}</p>
+        <p className="mt-1 text-xs text-slate-500">{t('newCase.dicomLimits', { count: MAX_DICOM_FILES, fileMiB: MAX_DICOM_FILE_BYTES / 1048576, totalMiB: MAX_DICOM_TOTAL_BYTES / 1048576 })}</p>
         <input
           ref={dicomInputRef}
           type="file"
           multiple
-          accept=".dcm,application/dicom,*/*"
+          accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
           className="hidden"
           onChange={(e) => onAddFiles(e.target.files)}
         />

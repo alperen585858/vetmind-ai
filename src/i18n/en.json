@@ -1564,6 +1564,8 @@
     }
   },
   "dicom": {
+    "loadMore": "Load more",
+    "loadedFiles": "{loaded} / {total} files loaded",
     "title": "Upload DICOM",
     "dropHint": "Drag a DICOM folder or files here",
     "selectFolder": "Select folder",
@@ -2711,7 +2713,7 @@
     "intakeDicom": "DICOM images",
     "dicomNote": "DICOM tags are read to suggest modality and region; this is not a diagnosis. You confirm the suggestion on the summary step.",
     "viewerNoPixels": "Files are selected but none can be shown in the browser (no pixel data or unsupported compression). You can continue with the metadata preview.",
-    "dicomLimits": ".dcm / DICOM Part 10 · up to 200 files · 25 MB per file",
+    "dicomLimits": "DICOM Part 10 · up to {count} files · {fileMiB} MiB per file · {totalMiB} MiB total",
     "previewMetadata": "Show modality / region suggestion",
     "consentLabel": "I understand the AI result is a preliminary assessment and approval by a specialist veterinary radiologist is required.",
     "consentRequired": "Tick the acknowledgement on the upload step.",

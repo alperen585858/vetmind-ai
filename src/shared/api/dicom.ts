@@ -154,7 +154,15 @@ export async function confirmDocumentAndAnalyze(
   })
 }
 
-export async function confirmDicomClassification(input: {
+export type DicomClinicalInput = {
+  species?: Species
+  breed?: string
+  patientAgeYears?: number
+  priority?: 'normal' | 'high' | 'urgent' | 'stat'
+  clinicalHistoryStructured?: BackendCaseRecord['clinical_history_structured']
+}
+
+export async function confirmDicomClassification(input: DicomClinicalInput & {
   ingestId: string
   acceptSuggestion: boolean
   modality?: BackendModality
@@ -174,6 +182,11 @@ export async function confirmDicomClassification(input: {
     method: 'POST',
     signal: input.signal,
     body: JSON.stringify({
+      species: input.species === undefined ? undefined : toBackendSpecies(input.species),
+      breed: input.breed,
+      patient_age_years: input.patientAgeYears,
+      priority: input.priority,
+      clinical_history_structured: input.clinicalHistoryStructured,
       accept_suggestion: input.acceptSuggestion,
       modality: input.modality ?? null,
       anatomical_region: input.anatomicalRegion ?? null,
@@ -188,7 +201,7 @@ export async function confirmDicomClassification(input: {
 }
 
 /** Confirm DICOM classification, then enqueue analyze without waiting for completion. */
-export async function confirmDicomAndEnqueueAnalyze(input: {
+export async function confirmDicomAndEnqueueAnalyze(input: DicomClinicalInput & {
   ingestId: string
   acceptSuggestion: boolean
   modality?: BackendModality
@@ -208,7 +221,7 @@ export async function confirmDicomAndEnqueueAnalyze(input: {
 }
 
 /** Confirm DICOM classification, then run async analyze (poll until done). */
-export async function confirmDicomAndAnalyze(input: {
+export async function confirmDicomAndAnalyze(input: DicomClinicalInput & {
   ingestId: string
   acceptSuggestion: boolean
   modality?: BackendModality
@@ -300,12 +313,13 @@ export async function fetchCaseDicomFiles(
   maxFiles = MAX_VIEWER_FRAMES,
   /** Positions in the listing to download (default: the first `maxFiles`). */
   pick?: (files: CaseDicomFileList['files']) => number[],
+  opts?: { signal?: AbortSignal },
 ): Promise<File[]> {
   const id = canonicalizeCaseId(caseId)
   const listing = await listCaseDicomFiles(id)
   if (!listing.files.length) return []
   const positions = (pick ? pick(listing.files) : listing.files.map((_, i) => i)).slice(0, maxFiles)
-  return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined))
+  return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined), opts)
 }
 
 /** Download the listed files of a case, in the given order (one series, for example). */

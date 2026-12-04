@@ -1,3 +1,4 @@
+from app.api.download_headers import attachment_header
 import json
 import os
 from pathlib import Path
@@ -181,7 +182,7 @@ def download_demo_fixture(
         content=data,
         media_type="application/dicom",
         headers={
-            "Content-Disposition": f'attachment; filename="{name}"',
+            "Content-Disposition": attachment_header(name),
             "X-VetMind-Fixture-Count": str(len(files)),
         },
     )
@@ -278,7 +279,7 @@ def download_ingestion_dicom_file(
         content=data,
         media_type="application/dicom",
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": attachment_header(filename),
             "X-VetMind-Ingest-Dicom-Count": str(len(refs)),
         },
     )

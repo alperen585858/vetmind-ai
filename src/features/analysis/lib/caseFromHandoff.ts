@@ -21,7 +21,7 @@ export function buildCaseFromHandoff(
   t: TranslateFn,
 ): VetCase {
   const parsedAge = handoff.ageYears.trim() === '' ? 0 : Number(handoff.ageYears)
-  const patient: Patient = {
+  const patient: Patient = handoff.patient ? { ...handoff.patient } : {
     name: handoff.patientName,
     species: handoff.species,
     breed: handoff.breed,
@@ -32,14 +32,14 @@ export function buildCaseFromHandoff(
     ownerName: handoff.ownerName || t('reports.doc.owner'),
     ownerPhone: '',
   }
-  const clinical: ClinicalInfo = {
+  const clinical: ClinicalInfo = handoff.clinical ? { ...handoff.clinical } : {
     complaint: handoff.history.split('\n')[0] || t('dicom.title'),
     onset: '',
     course: '',
     history: handoff.history,
     medications: '',
   }
-  const neuro = EMPTY_NEURO
+  const neuro = handoff.neuro ?? EMPTY_NEURO
   const stamp = nowStamp()
   const loc = localize(neuro, clinical, locale)
   const built = buildAssessment(loc?.template ?? 'ivdd', patient, neuro, stamp, locale)
@@ -48,7 +48,7 @@ export function buildCaseFromHandoff(
     uploadSnap?.study?.series.reduce((n, s) => n + s.instances.length, 0) ??
     caseRecord.dicom_study?.series?.reduce((n, s) => n + (s.instances?.length ?? 0), 0) ??
     handoff.files.length
-  const priority: Priority = 'Normal'
+  const priority: Priority = handoff.priority ?? 'Normal'
 
   return {
     id,

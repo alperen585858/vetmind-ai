@@ -1,3 +1,4 @@
+from app.api.download_headers import attachment_header
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -558,7 +559,7 @@ def download_case_dicom_file(
         content=data,
         media_type="application/dicom",
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": attachment_header(filename),
             "X-VetMind-Case-Dicom-Count": str(len(flat)),
             "X-VetMind-Dicom-Ingest-Id": ingest_id,
         },

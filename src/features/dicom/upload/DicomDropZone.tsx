@@ -86,7 +86,7 @@ export function DicomDropZone({
       ref={fileInputRef}
       type="file"
       multiple
-      accept=".dcm,.dicom,application/dicom,*/*"
+      accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
       className="hidden"
       onChange={(e) => {
         onFiles(e.target.files, 'Dosya seçimi')

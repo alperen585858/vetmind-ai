@@ -33,6 +33,10 @@ export function useCaseFrames(c: VetCase | undefined) {
   const { t } = useLocale()
   // Flips once when the full record (study + marks) arrives for a study too big to load whole.
   const smart = needsSmartPick(c?.dicomStudy, c ? markedSops(c) : [], MAX_VIEWER_FRAMES)
+  const identity = c?.backendCaseId || c?.id
+  const [budgetState, setBudgetState] = useState({ identity, limit: MAX_VIEWER_FRAMES })
+  const budget = budgetState.identity === identity ? budgetState.limit : MAX_VIEWER_FRAMES
+  const [totalFiles, setTotalFiles] = useState(0)
   const [frames, setFrames] = useState<DicomFramePreview[]>([])
   const [loadingFrames, setLoadingFrames] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,9 +54,10 @@ export function useCaseFrames(c: VetCase | undefined) {
         // Big studies: series the AI marked are loaded first so every report chip can open its slice.
         const study = c.dicomStudy
         const sops = markedSops(c)
-        const files = await fetchCaseDicomFiles(caseKey, MAX_VIEWER_FRAMES, (list) =>
-          pickViewerFiles(list, study, sops, MAX_VIEWER_FRAMES),
-        )
+        const files = await fetchCaseDicomFiles(caseKey, budget, (list) => {
+          if (!cancelled) setTotalFiles(list.length)
+          return pickViewerFiles(list, study, sops, budget)
+        }, { signal: ac.signal })
         if (cancelled) return
         const decoded = await buildDicomPreviews(files, { signal: ac.signal })
         if (cancelled) return
@@ -89,9 +94,13 @@ export function useCaseFrames(c: VetCase | undefined) {
       ac.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the case identity changes
-  }, [c?.id, c?.backendCaseId, t, smart])
+  }, [c?.id, c?.backendCaseId, t, smart, budget])
 
-  return { frames, loadingFrames, error, setError }
+  return { frames, loadingFrames, error, setError, totalFiles,
+    loadedFiles: loadingFrames ? 0 : Math.min(budget, totalFiles),
+    hasMore: budget < totalFiles,
+    loadMore: () => setBudgetState({ identity, limit: budget + MAX_VIEWER_FRAMES }),
+  }
 }
 
 /** Report version history; `refresh` re-reads it after review actions. */

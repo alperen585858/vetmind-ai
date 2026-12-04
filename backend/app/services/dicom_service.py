@@ -303,8 +303,11 @@ class DicomService:
         case = CaseRecord(
             case_id=f"case-{uuid4().hex[:12]}",
             patient_name=patient_name,
-            species=record.species,
-            breed=record.breed,
+            species=payload.species if payload.species is not None else record.species,
+            breed=payload.breed if "breed" in payload.model_fields_set else record.breed,
+            patient_age_years=payload.patient_age_years,
+            clinical_history_structured=payload.clinical_history_structured,
+            priority=payload.priority,
             modality=modality,
             anatomical_region=region,
             clinical_history=clinical_history or None,

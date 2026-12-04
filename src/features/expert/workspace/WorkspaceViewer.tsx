@@ -10,6 +10,7 @@ type ViewerProps = ComponentProps<typeof DicomViewer>
 
 /** Left column of the workspace: overlay toggle, DICOM viewer, shortcut help (or "no images"). */
 export function WorkspaceViewer({
+  totalFiles = 0, loadedFiles = 0, hasMore = false, loadMore,
   error,
   frames,
   loadingFrames,
@@ -36,6 +37,10 @@ export function WorkspaceViewer({
   sliceMarks,
   flashKey = 0,
 }: {
+  totalFiles?: number
+  loadedFiles?: number
+  hasMore?: boolean
+  loadMore?: () => void
   error: string | null
   frames: DicomFramePreview[]
   loadingFrames: boolean
@@ -67,6 +72,10 @@ export function WorkspaceViewer({
   const { t } = useLocale()
   return (
     <div className={fill ? 'flex h-full flex-col gap-2' : 'min-h-[420px] space-y-3 xl:min-h-[560px]'}>
+      {totalFiles > 0 && <div className="flex items-center gap-3 text-sm">
+        <span>{t('dicom.loadedFiles', { loaded: loadedFiles, total: totalFiles })}</span>
+        {hasMore && <button type="button" disabled={loadingFrames} onClick={loadMore} className="rounded border px-3 py-1 disabled:opacity-50">{t('dicom.loadMore')}</button>}
+      </div>}
       {error && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="alert">
           {error}
