@@ -15,7 +15,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.llm.consistency import clinical_predictions, symmetry_contradictions, unsupported_compression
+from app.llm.consistency import (
+    clinical_predictions,
+    level_mismatches,
+    side_mismatches,
+    symmetry_contradictions,
+    unsupported_compression,
+)
 from app.llm.grounding import SECTIONS, _short, analyze_grounding
 from app.schemas.findings import StructuredFindings
 from app.schemas.report import DraftReport
@@ -25,7 +31,7 @@ MAX_LISTED = 12
 
 @dataclass(frozen=True)
 class DraftIssue:
-    kind: str  # compression | contradiction | clinical_prediction | overclaim | invented_safety
+    kind: str  # side | level | compression | contradiction | clinical_prediction | overclaim | invented_safety
     #            | unknown_reference | omitted_finding
     instruction: str  # English, for the writer; quoted sentences stay in the draft's language
 
@@ -36,6 +42,18 @@ def draft_issues(report: DraftReport, findings: StructuredFindings | None) -> li
         return []
     issues: list[DraftIssue] = []
     if findings is not None:
+        for section, sentence, said, theirs in side_mismatches(report, findings):
+            issues.append(DraftIssue(
+                "side",
+                f'{section}: "{_short(sentence, 160)}" says {said}, but the finding it cites is on the {theirs} '
+                "side. Use the side the finding gives.",
+            ))
+        for section, sentence, level, known in level_mismatches(report, findings):
+            issues.append(DraftIssue(
+                "level",
+                f'{section}: "{_short(sentence, 160)}" names level {level}, but the findings report {known}. '
+                "Use the level the finding gives.",
+            ))
         for section, sentence in unsupported_compression(report, findings):
             issues.append(DraftIssue(
                 "compression",
@@ -98,5 +116,5 @@ def revision_note(issues: list[DraftIssue]) -> str:
 
 def issue_score(issues: list[DraftIssue]) -> int:
     """Lower is better; statements a radiologist could act on wrongly weigh more than omissions."""
-    weights = {"compression": 3, "contradiction": 3, "clinical_prediction": 2, "overclaim": 2}
+    weights = {"side": 3, "level": 3, "compression": 3, "contradiction": 3, "clinical_prediction": 2, "overclaim": 2}
     return sum(weights.get(i.kind, 1) for i in issues)

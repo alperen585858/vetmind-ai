@@ -21,8 +21,10 @@ from tests.test_llm_grounding import _report
 def _findings(*descriptions: str) -> SimpleNamespace:
     return SimpleNamespace(
         findings=[
-            SimpleNamespace(description=d, anatomical_location="torakolumbal omurga", uncertainty_note=None)
-            for d in descriptions
+            SimpleNamespace(
+                finding_id=f"find-{i}", description=d, anatomical_location="torakolumbal omurga", uncertainty_note=None
+            )
+            for i, d in enumerate(descriptions, 1)
         ]
     )
 
@@ -138,3 +140,100 @@ def test_clinical_prediction_is_flagged(sentence: str) -> None:
 def test_advice_and_reported_signs_are_not_flagged(sentence: str) -> None:
     r = _report("- Uzun segment intramedüller hiperintensite izlenmektedir [F1].", sentence)
     assert clinical_predictions(r) == []
+
+
+# --- side (sağ / sol) and vertebral level ---------------------------------------------------
+
+from app.llm.consistency import level_mismatches, side_mismatches  # noqa: E402
+
+
+def _located(*items: tuple[str, str]) -> SimpleNamespace:
+    """Findings find-1, find-2 … with (location, description); the report cites them as F1, F2 …"""
+    return SimpleNamespace(
+        findings=[
+            SimpleNamespace(finding_id=f"find-{i}", anatomical_location=loc, description=desc, uncertainty_note=None)
+            for i, (loc, desc) in enumerate(items, 1)
+        ]
+    )
+
+
+LEFT_MASS = _located(("left frontal lobe", "Extra-axial mass with contrast enhancement."))
+DISC_T13 = _located(("T13-L1, left", "Ventral extradural disc material compressing the spinal cord."))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Sağ frontal lobda kontrast tutan kitle izlenmektedir [F1].",
+        "Sağda ekstra-aksiyel kitle ile uyumlu olabilir [F1].",
+        "Extra-axial mass in the right frontal lobe [F1].",
+    ],
+)
+def test_wrong_side_is_flagged(sentence: str) -> None:
+    r = _report("- Sol frontal lobda kitle izlenmektedir [F1].", sentence)
+    assert side_mismatches(r, LEFT_MASS) == [("impression", sentence, "right", "left")]
+    assert any("says right" in w and "on the left side" in w for w in check_consistency(r, LEFT_MASS))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Sol frontal lobda kitle izlenmektedir [F1].",
+        "Sağ hemisferde lezyon izlenmemiştir [F1].",  # pertinent negative
+        "Kitle sola doğru ve sağa doğru yayılım gösterebilir [F1].",  # both sides: not judged
+        "Frontal lobda kitle izlenmektedir, sağlam beyin dokusu çevrede [F1].",  # "sağlam" is not a side
+        "Solunum artefaktı mevcuttur [F1].",  # "solunum" is not a side
+        "Sağ frontal lobda kitle izlenmektedir.",  # cites nothing
+    ],
+)
+def test_matching_or_unjudgeable_sides_pass(sentence: str) -> None:
+    r = _report("- Sol frontal lobda kitle izlenmektedir [F1].", sentence)
+    assert side_mismatches(r, LEFT_MASS) == []
+
+
+def test_a_finding_without_side_is_not_judged() -> None:
+    r = _report("- Kitle [F1].", "Sağ frontal lobda kitle [F1].")
+    assert side_mismatches(r, _located(("frontal lobe", "Mass."))) == []
+
+
+@pytest.mark.parametrize(
+    ("sentence", "level"),
+    [
+        ("L4–L5 düzeyinde disk ekstrüzyonu izlenmektedir [F1].", "L4–L5"),
+        ("Disk materyali L2 vertebra seviyesinde [F1].", "L2"),
+        ("T11-12 arasında omurilik basısı [F1].", "T11-12"),
+    ],
+)
+def test_level_no_finding_reports_is_flagged(sentence: str, level: str) -> None:
+    r = _report("- T13–L1 seviyesinde disk materyali [F1].", sentence)
+    assert level_mismatches(r, DISC_T13) == [("impression", sentence, level, "T13-L1")]
+    assert any(f"names level {level}" in w for w in check_consistency(r, DISC_T13))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "T13–L1 seviyesinde sol taraflı disk ekstrüzyonu ile uyumlu olabilir [F1].",
+        "L1 vertebra düzeyine uzanan bası [F1].",  # inside / touching the finding's span
+        "T2/STIR görüntülerde hiperintensite [F1].",  # T2 is a sequence, not a level
+        "T1 ağırlıklı görüntülerde izointens [F1].",
+        "L4–L5 düzeyinde bası izlenmemiştir.",  # pertinent negative
+        "Diğer seviyeler (L2–L7) olağan.",
+    ],
+)
+def test_matching_levels_sequences_and_negatives_pass(sentence: str) -> None:
+    r = _report("- T13–L1 seviyesinde disk materyali [F1].", sentence)
+    assert level_mismatches(r, DISC_T13) == []
+
+
+def test_uncited_sentence_is_checked_against_all_findings() -> None:
+    two = _located(("T13-L1", "Disc extrusion."), ("L4-L5", "Disc protrusion."))
+    ok = _report("- Bulgular [F1, F2].", "L4–L5 düzeyinde protrüzyon olası.")
+    bad = _report("- Bulgular [F1, F2].", "C2–C3 düzeyinde protrüzyon olası.")
+    assert level_mismatches(ok, two) == []
+    assert [m[2] for m in level_mismatches(bad, two)] == ["C2–C3"]
+
+
+def test_findings_without_levels_skip_the_level_check() -> None:
+    r = _report("- Kitle [F1].", "L4–L5 düzeyinde kitle [F1].")
+    assert level_mismatches(r, LEFT_MASS) == []

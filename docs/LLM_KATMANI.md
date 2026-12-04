@@ -105,7 +105,10 @@ Yalnızca `prompt_version` taşıyan raporlara uygulanır (mock şablonlara değ
 
 Taslak yazıldıktan sonra `llm/self_check.py` taslağı kontrol eder. Kontrol edilen sorunlar:
 
-- görüntü bulgularında olmayan disk hernisi / omurilik basısı (`llm/consistency.py`),
+- cümlenin dayandığı bulguyla ters taraf: bulgu "sol" derken cümle "sağ" diyor (`llm/consistency.py`),
+- bulgularda olmayan omur seviyesi: bulgu T13–L1 derken cümle L4–L5 diyor ("T2/STIR", "T1 ağırlıklı" gibi
+  sekans adları seviye sayılmaz; "izlenmedi", "olağan" gibi olumsuz cümlelere bakılmaz),
+- görüntü bulgularında olmayan disk hernisi / omurilik basısı,
 - aynı yapıya hem asimetrik hem simetrik denmesi,
 - görüntüden çıkarılamayan muayene sonucu ya da prognoz ("derin ağrı algısı kaybı beklenmektedir"),
 - kesin tanı / dışlama dili, DICOM kontrolü uyarı vermediği hâlde yazılmış güvenlik satırı,

@@ -8,6 +8,9 @@ Two errors seen on the first real MR cases (spine and brain, local 9B model):
 - the draft predicted a neurological exam result or a prognosis ("derin ağrı algısı kaybı
   beklenmektedir") that imaging cannot show and the history did not give.
 
+And the two classic report errors a radiologist checks first: a sentence that puts a lesion on
+the other side than the finding it cites, and a vertebral level no finding reports.
+
 Warnings only, never errors: a radiologist decides. Wording is matched by
 ``src/shared/lib/grounding.ts`` (``Consistency: …``).
 """
@@ -16,8 +19,13 @@ from __future__ import annotations
 
 import re
 
-from app.llm.grounding import _sentences, _short
-from app.llm.structured_output import AUTO_FINDINGS_HEADER, is_placeholder_text
+from app.llm.grounding import _sentences, _short, needs_no_citation
+from app.llm.structured_output import (
+    AUTO_FINDINGS_HEADER,
+    MARKER_GROUP_RE,
+    extract_markers,
+    is_placeholder_text,
+)
 from app.rag.negation import NEGATED_RE
 from app.schemas.findings import StructuredFindings
 from app.schemas.report import DraftReport
@@ -174,6 +182,129 @@ def clinical_predictions(report: DraftReport) -> list[tuple[str, str]]:
     return out
 
 
+# --- side (sağ / sol) and vertebral level -------------------------------------------------
+
+# "sol", "solda", "soldaki" … but not "solunum" (breathing); "sağ", "sağda" … but not "sağlam".
+_LEFT_RE = re.compile(r"\bsol(?:da|dan|daki|a|un|unda|undaki|dadır)?(?!\w)|\bleft\b|\bsinist\w*", re.I)
+_RIGHT_RE = re.compile(r"\bsağ(?:da|dan|daki|a|ın|ında|ındaki|dadır)?(?!\w)|\bright\b|\bdext(?:er|ra|ral)\b", re.I)
+_BILATERAL_RE = re.compile(
+    r"\bbilateral\w*|\biki ?taraf\w*|\bçift taraf\w*|\bher iki\b|\bboth\b|\bsimetri\w*|\bsymmetr\w*", re.I
+)
+
+
+def _sides(text: str) -> set[str]:
+    if _BILATERAL_RE.search(text):
+        return {"left", "right"}
+    out = set()
+    if _LEFT_RE.search(text):
+        out.add("left")
+    if _RIGHT_RE.search(text):
+        out.add("right")
+    return out
+
+
+# Dog / cat vertebral column in order: C1–C7, T1–T13, L1–L7, S1–S3.
+_SEGMENTS = {"C": (0, 7), "T": (7, 13), "L": (20, 7), "S": (27, 3)}
+_LEVEL = r"([CTLS])\s?(\d{1,2})"
+# "T13-L1", "L4–L5", "T12-13"; not "T2/STIR" (a slash is a sequence, not a span).
+_SPAN_RE = re.compile(rf"\b{_LEVEL}\s*[-–—]\s*([CTLS])?\s?(\d{{1,2}})\b")
+# A single level counts only next to a spine word: "T2" alone is usually an MR sequence.
+_SINGLE_RE = re.compile(
+    rf"\b{_LEVEL}\b(?=\s*(?:vertebra|omur|disk|disc|seviye|düzey|level|intervertebral|spinöz|spinous))"
+    rf"|\b(?:vertebra|seviye|düzey|level)\s+{_LEVEL}\b",
+    re.I,
+)
+
+
+def _ordinal(letter: str, number: str) -> int | None:
+    start, count = _SEGMENTS[letter.upper()]
+    n = int(number)
+    return start + n if 1 <= n <= count else None
+
+
+def _levels(text: str) -> list[tuple[str, int, int]]:
+    """(as written, first, last) vertebral spans in ``text``, markers removed."""
+    text = MARKER_GROUP_RE.sub(" ", text)
+    out: list[tuple[str, int, int]] = []
+    for m in _SPAN_RE.finditer(text):
+        a = _ordinal(m.group(1), m.group(2))
+        b = _ordinal(m.group(3) or m.group(1), m.group(4))
+        if a is not None and b is not None:
+            out.append((m.group(0), min(a, b), max(a, b)))
+    rest = _SPAN_RE.sub(" ", text)
+    for m in _SINGLE_RE.finditer(rest):
+        letter, number = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        o = _ordinal(letter, number)
+        if o is not None:
+            out.append((f"{letter.upper()}{number}", o, o))
+    return out
+
+
+def _finding_text(f: object) -> str:
+    return " ".join(filter(None, (getattr(f, "anatomical_location", ""), getattr(f, "description", ""))))
+
+
+def _positive_clauses(sentence: str) -> list[str]:
+    """Clauses that state something is there (pertinent negatives say nothing about a side/level)."""
+    return [c for c in _clauses(MARKER_GROUP_RE.sub(" ", sentence)) if not _NEGATED_RE.search(c) and not needs_no_citation(c)]
+
+
+def _cited_findings(report: DraftReport, findings: StructuredFindings, sentence: str) -> list[tuple[str, object]]:
+    by_id = {f.finding_id: f for f in findings.findings}
+    out = []
+    for alias in extract_markers(sentence):
+        f = by_id.get(report.citation_map.get(alias, ""))
+        if f is not None:
+            out.append((alias, f))
+    return out
+
+
+def side_mismatches(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str, str, str]]:
+    """(section, sentence, side said, side of the cited findings) where they disagree.
+
+    Only sentences that cite findings, and only when every cited finding names a side."""
+    out = []
+    for name, text in _section_texts(report):
+        for s in _sentences(text):
+            cited = _cited_findings(report, findings, s)
+            finding_sides = [_sides(_finding_text(f)) for _, f in cited]
+            if not cited or not all(finding_sides):
+                continue
+            allowed = set().union(*finding_sides)
+            for clause in _positive_clauses(s):
+                said = _sides(clause)
+                if len(said) == 1 and not said & allowed:
+                    # ``allowed`` has one side here: two sides would contain ``said``.
+                    out.append((name, s, next(iter(said)), next(iter(allowed))))
+                    break
+    return out
+
+
+def level_mismatches(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str, str, str]]:
+    """(section, sentence, level said, levels of the findings) for a level no finding reaches.
+
+    A sentence is checked against the findings it cites, or all findings when it cites none;
+    findings without any level make the check skip (nothing to compare)."""
+    all_levels = {id(f): _levels(_finding_text(f)) for f in findings.findings}
+    out = []
+    for name, text in _section_texts(report):
+        for s in _sentences(text):
+            cited = [f for _, f in _cited_findings(report, findings, s)] or list(findings.findings)
+            spans = [span for f in cited for span in all_levels.get(id(f), [])]
+            if not spans:
+                continue
+            for clause in _positive_clauses(s):
+                bad = [
+                    written for written, a, b in _levels(clause)
+                    if not any(a <= hi and lo <= b for _, lo, hi in spans)
+                ]
+                if bad:
+                    known = ", ".join(dict.fromkeys(w for w, _, _ in spans))
+                    out.append((name, s, bad[0], known))
+                    break
+    return out
+
+
 def check_consistency(report: DraftReport, findings: StructuredFindings | None) -> list[str]:
     if not report.generation.prompt_version:
         return []
@@ -183,6 +314,16 @@ def check_consistency(report: DraftReport, findings: StructuredFindings | None) 
             warnings.append(
                 f"Consistency: {section} reports a disc herniation or cord compression "
                 f"(\"{_short(sentence)}\") but no imaging finding describes one — verify on the images."
+            )
+        for section, sentence, said, theirs in side_mismatches(report, findings):
+            warnings.append(
+                f"Consistency: {section} says {said} (\"{_short(sentence)}\") but the cited finding is on the "
+                f"{theirs} side — verify on the images."
+            )
+        for section, sentence, level, known in level_mismatches(report, findings):
+            warnings.append(
+                f"Consistency: {section} names level {level} (\"{_short(sentence)}\") that no finding reports "
+                f"(findings: {known}) — verify on the images."
             )
     for section, sentence in clinical_predictions(report):
         warnings.append(

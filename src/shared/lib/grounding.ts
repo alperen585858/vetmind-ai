@@ -21,6 +21,8 @@ const SECTION_TR: Record<string, string> = {
   differentials: 'Ayırıcı tanılar',
 }
 
+const SIDE_TR: Record<string, string> = { left: 'sol', right: 'sağ' }
+
 const OVERCLAIM_TR: Record<string, string> = {
   'definitive diagnosis': 'Kesin tanı ifadesi',
   certainty: 'Kesinlik ifadesi',
@@ -91,6 +93,26 @@ export function parseWarning(raw: string): ReviewWarning {
       title: 'Bulgularda olmayan disk basısı',
       section: SECTION_TR[m[1]] ?? m[1],
       detail: `“${m[2]}” — görüntü modelinin bulgularında disk hernisi ya da bası yok; görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) says (left|right) \("(.+?)"\) but the cited finding is on the (\w+) side/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Taraf karışıklığı',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[3]}” — cümlede ${SIDE_TR[m[2]]} yazıyor, dayandığı bulgu ${SIDE_TR[m[4]] ?? m[4]} tarafta. Görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) names level (\S+) \("(.+?)"\) that no finding reports \(findings: (.+?)\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Bulgularda olmayan seviye',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[3]}” — ${m[2]} seviyesi bulgularda yok (bulgular: ${m[4]}). Görüntülerde kontrol edin.`,
       raw,
     }
   }

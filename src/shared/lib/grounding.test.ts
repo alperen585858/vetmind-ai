@@ -47,6 +47,19 @@ describe('parseWarning', () => {
     expect(w.detail).toContain('ventriküller bir yerde asimetrik')
   })
 
+  it('maps side and level mix-ups', () => {
+    const side = parseWarning(
+      'Consistency: impression says right ("Sağ frontal lobda kitle [F1].") but the cited finding is on the left side — verify on the images.',
+    )
+    expect(side).toMatchObject({ kind: 'overclaim', title: 'Taraf karışıklığı', section: 'Değerlendirme' })
+    expect(side.detail).toContain('cümlede sağ yazıyor, dayandığı bulgu sol tarafta')
+    const level = parseWarning(
+      'Consistency: findings names level L4–L5 ("L4–L5 disk ekstrüzyonu [F1].") that no finding reports (findings: T13-L1) — verify on the images.',
+    )
+    expect(level).toMatchObject({ kind: 'overclaim', title: 'Bulgularda olmayan seviye', section: 'Bulgular' })
+    expect(level.detail).toContain('L4–L5 seviyesi bulgularda yok (bulgular: T13-L1)')
+  })
+
   it('maps verifier verdicts', () => {
     expect(
       parseWarning('Verification: impression sentence is contradicted (overstated_certainty): "Kesin meningiom [F1]." — Bulgu şüpheli.'),
