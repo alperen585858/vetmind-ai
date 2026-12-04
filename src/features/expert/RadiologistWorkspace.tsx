@@ -85,7 +85,7 @@ export default function RadiologistWorkspace() {
   const [text, setText] = useState<ReportSections | undefined>(c?.report ?? c?.aiDraft)
   const [saving, setSaving] = useState(false)
   const [modal, setModal] = useState<ReviewModal>(null)
-  const { frames, loadingFrames, error, setError } = useCaseFrames(c)
+  const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
   const [deleting, setDeleting] = useState(false)
@@ -626,6 +626,10 @@ export default function RadiologistWorkspace() {
 
   const viewer = (
     <WorkspaceViewer
+      totalFiles={totalFiles}
+      loadedFiles={loadedFiles}
+      hasMore={hasMore}
+      loadMore={loadMore}
       fill={wide}
       sliceMarks={sliceMarks}
       flashKey={wide ? focusRequestId : 0}
