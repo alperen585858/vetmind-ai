@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
 
 from app.api.deps import get_container
@@ -62,10 +62,10 @@ def latest_eval(
     return {"file": files[-1].name, **data}
 
 
-@router.get("/eval/reference/latest")
+@router.get("/eval/reference/latest", response_model=None)
 def latest_reference_eval(
     _auth=Depends(require_capability(CAP_ADMIN)),
-) -> dict:
+) -> dict | Response:
     """Newest reference-report evaluation (scripts/reference_eval.py, #130), summaries only."""
     # Newest across both folders; names carry the timestamp (ref-YYYYMMDD-HHMMSS.json).
     files = sorted(
@@ -73,9 +73,8 @@ def latest_reference_eval(
         key=lambda p: p.name,
     )
     if not files:
-        raise HTTPException(
-            status_code=404, detail="No reference evaluation yet. Run scripts/reference_eval.py."
-        )
+        # Not an error, just nothing measured yet: 204 keeps the admin page's console clean.
+        return Response(status_code=204)
     data = json.loads(files[-1].read_text(encoding="utf-8"))
     for run in data.get("runs", []):
         for case in run.get("cases", []):

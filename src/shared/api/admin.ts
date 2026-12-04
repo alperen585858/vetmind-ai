@@ -257,7 +257,8 @@ export async function fetchWarningFeedback(signal?: AbortSignal): Promise<{ chec
 /** Latest scripts/reference_eval.py result (expert reference reports, #130), or null. */
 export async function fetchLatestReferenceEval(): Promise<ReferenceEvalResult | null> {
   try {
-    return await request<ReferenceEvalResult>('/llm/eval/reference/latest')
+    // 204 = nothing measured yet.
+    return (await request<ReferenceEvalResult | undefined>('/llm/eval/reference/latest')) ?? null
   } catch (err) {
     if (err instanceof BackendUnavailableError) throw err
     return null
