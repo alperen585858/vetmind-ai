@@ -1,11 +1,16 @@
 import { parseDicom } from 'dicom-parser'
 import { describe, expect, it } from 'vitest'
+import { asFile, rleFrame16, syntheticDicom, TS } from './__fixtures__/syntheticDicom'
 import {
+  buildDicomFramePreviews,
   decodeJpegLosslessFrame,
+  frameKey,
   frameSortKey,
   groupFramesBySeries,
+  renderFrameToCanvas,
   roiStats,
   sortFramesSpatially,
+  storedValue,
   type DicomFramePreview,
 } from './dicomPreview'
 
@@ -115,5 +120,95 @@ describe('decodeJpegLosslessFrame', () => {
       elements: { x7fe00010: { dataOffset: 0, length: 60 } },
     } as unknown as ReturnType<typeof parseDicom>
     await expect(decodeJpegLosslessFrame(explicitLe)).resolves.toBeUndefined()
+  })
+})
+
+describe('pixel decode (synthetic files)', () => {
+  const pixelsOf = async (bytes: Uint8Array, name?: string) => buildDicomFramePreviews(asFile(bytes, name))
+  const values = (f: DicomFramePreview) => Array.from(f.pixels ?? [])
+  const SAMPLES = [0, 1, 256, 1024, 2048, 4095, 100, 300]
+
+  it('reads Explicit VR Big Endian samples in the right byte order (#206)', async () => {
+    const [le] = await pixelsOf(syntheticDicom({ rows: 2, cols: 4, samples: SAMPLES }))
+    const [be] = await pixelsOf(syntheticDicom({ rows: 2, cols: 4, samples: SAMPLES, transferSyntax: TS.explicitBe }))
+    expect(values(le!)).toEqual(SAMPLES)
+    expect(be!.ok).toBe(true)
+    expect(values(be!)).toEqual(SAMPLES)
+  })
+
+  it('sign-extends signed 12-bit stored values (#207)', async () => {
+    const expected = [-2048, -1, 0, 1, 2047, -100, 100, 500]
+    const [f] = await pixelsOf(
+      syntheticDicom({ rows: 2, cols: 4, bitsStored: 12, pixelRepresentation: 1, samples: expected.map((v) => v & 0xfff) }),
+    )
+    expect(values(f!)).toEqual(expected)
+    const [s16] = await pixelsOf(syntheticDicom({ rows: 1, cols: 2, pixelRepresentation: 1, samples: [-32768, 32767] }))
+    expect(values(s16!)).toEqual([-32768, 32767])
+  })
+
+  it('ignores bits above BitsStored in unsigned data', () => {
+    expect(storedValue(0xf123, 12, 11, false)).toBe(0x123)
+    expect(storedValue(0x0800, 12, 11, true)).toBe(-2048)
+  })
+
+  it('fails a truncated PixelData instead of padding with zeros (#208)', async () => {
+    const [f] = await pixelsOf(syntheticDicom({ rows: 128, cols: 128, pixelBytes: new Array(16).fill(1) }))
+    expect(f!.ok).toBe(false)
+    expect(f!.error).toMatch(/eksik/i)
+  })
+
+  it('decodes every frame of a multi-frame file with its own index (#205)', async () => {
+    const frames = await pixelsOf(
+      syntheticDicom({ rows: 1, cols: 2, frames: 4, samples: [100, 100, 200, 200, 300, 300, 400, 400] }),
+    )
+    expect(frames).toHaveLength(4)
+    expect(frames.map((f) => f.frameIndex)).toEqual([0, 1, 2, 3])
+    expect(frames.map((f) => f.pixels![0])).toEqual([100, 200, 300, 400])
+    expect(new Set(frames.map(frameKey)).size).toBe(4)
+    expect(sortFramesSpatially([...frames].reverse()).map((f) => f.frameIndex)).toEqual([0, 1, 2, 3])
+  })
+
+  it('decodes RLE Lossless (#209)', async () => {
+    const samples = [5, 6, 7, 8, 9, 10, 11, 4095]
+    const single = await pixelsOf(syntheticDicom({ rows: 2, cols: 4, transferSyntax: TS.rle, fragments: [rleFrame16(samples)] }))
+    expect(single[0]!.ok).toBe(true)
+    expect(values(single[0]!)).toEqual(samples)
+    const flat = [7, 7, 7, 7, 7, 7, 7, 7]
+    const two = await pixelsOf(
+      syntheticDicom({ rows: 2, cols: 4, frames: 2, transferSyntax: TS.rle, fragments: [rleFrame16(flat), rleFrame16(samples)] }),
+    )
+    expect(two.map((f) => values(f))).toEqual([flat, samples])
+  })
+
+  it('keeps the server-repaired SOP UID when one is given (#217)', async () => {
+    const bytes = syntheticDicom({ rows: 1, cols: 1, samples: [1], sopInstanceUid: '1.2.3' })
+    const [f] = await buildDicomFramePreviews(asFile(bytes), { sopOverride: '1.2.3.9' })
+    expect(f!.sopInstanceUid).toBe('1.2.3.9')
+  })
+})
+
+describe('renderFrameToCanvas invert (#215)', () => {
+  const render = (photometric: string, invert: boolean) => {
+    let data: Uint8ClampedArray | undefined
+    const ctx = {
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (img: { data: Uint8ClampedArray }) => {
+        data = img.data
+      },
+    }
+    const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement
+    renderFrameToCanvas(canvas, frame({ fileName: 'm.dcm', rows: 1, cols: 2, pixels: new Float32Array([0, 100]), photometric }), {
+      windowCenter: 50,
+      windowWidth: 100,
+      invert,
+    })
+    return [data![0], data![4]]
+  }
+
+  it('lets the toggle flip both MONOCHROME1 and MONOCHROME2', () => {
+    expect(render('MONOCHROME2', false)).toEqual([0, 255])
+    expect(render('MONOCHROME2', true)).toEqual([255, 0])
+    expect(render('MONOCHROME1', false)).toEqual([255, 0])
+    expect(render('MONOCHROME1', true)).toEqual([0, 255])
   })
 })
