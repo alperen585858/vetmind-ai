@@ -305,10 +305,133 @@ def level_mismatches(report: DraftReport, findings: StructuredFindings) -> list[
     return out
 
 
-def check_consistency(report: DraftReport, findings: StructuredFindings | None) -> list[str]:
+# --- sizes (mm / cm) ----------------------------------------------------------------------
+
+_NUM = r"\d+(?:[.,]\d+)?"
+# "12 mm", "1,2 cm", "12 x 8 mm", "2.5×1.8 cm" (every number of a chain takes the unit at its end).
+_SIZE_RE = re.compile(
+    rf"(?<![\w.,])({_NUM}(?:\s*[x×*]\s*{_NUM})*)\s*(mm|cm|milimetre|santimetre|millimet(?:er|re)s?|centimet(?:er|re)s?)\b",
+    re.I,
+)
+# Technique numbers are not lesion sizes.
+_NOT_A_SIZE_RE = re.compile(r"kesit|kalınlı|slice|thickness|aralı[kğ]|gap|FOV|matris|matrix", re.I)
+_SIZE_TOLERANCE = 0.15  # 12 mm ~ 1,2 cm; 12 mm vs 14 mm is a different number
+
+
+def _sizes_mm(text: str) -> list[tuple[str, float]]:
+    out = []
+    for m in _SIZE_RE.finditer(text):
+        factor = 10.0 if m.group(2).lower().startswith(("cm", "santi", "centi")) else 1.0
+        for num in re.findall(_NUM, m.group(1)):
+            out.append((m.group(0).strip(), float(num.replace(",", ".")) * factor))
+    return out
+
+
+def _size_known(value: float, known: list[float]) -> bool:
+    return any(abs(value - k) <= max(1.0, _SIZE_TOLERANCE * k) for k in known)
+
+
+def size_mismatches(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str, str, str]]:
+    """(section, sentence, size said, sizes of the findings) for a size no finding measures.
+
+    Checked against the cited findings (all findings when the sentence cites none); skipped
+    when those findings give no size at all."""
+    all_sizes = {id(f): _sizes_mm(_finding_text(f)) for f in findings.findings}
+    out = []
+    for name, text in _section_texts(report):
+        for s in _sentences(text):
+            cited = [f for _, f in _cited_findings(report, findings, s)] or list(findings.findings)
+            sizes = [size for f in cited for size in all_sizes.get(id(f), [])]
+            if not sizes:
+                continue
+            for clause in _positive_clauses(s):
+                if _NOT_A_SIZE_RE.search(clause):
+                    continue
+                bad = [w for w, mm in _sizes_mm(clause) if not _size_known(mm, [k for _, k in sizes])]
+                if bad:
+                    known = ", ".join(dict.fromkeys(w for w, _ in sizes))
+                    out.append((name, s, bad[0], known))
+                    break
+    return out
+
+
+# --- species and sex of the patient ------------------------------------------------------
+
+_SPECIES_WORDS = {
+    "canine": re.compile(r"\bköpe[kğ]\w*|\bcanine\b|\bdogs?\b|\bpupp(?:y|ies)\b|\byavru köpe\w*", re.I),
+    "feline": re.compile(r"\bkedi\w*|\bfeline\b|\bcats?\b|\bkitten\w*", re.I),
+}
+_SPECIES_EN = {"canine": "dog", "feline": "cat"}
+# "Kedilerde nadirdir", "unlike in cats": a comparison names the other species on purpose.
+_COMPARISON_RE = re.compile(r"\bnadir\w*|\baksine\b|\bkıyasla\b|\bunlike\b|\bcompared\b|\brare\w*", re.I)
+_SEX_WORDS = {
+    "female": re.compile(r"\bdişi\b|\bfemale\b", re.I),
+    "male": re.compile(r"\berkek\b|\bmale\b", re.I),
+}
+# "dişi" is also "its tooth": count it only in a phrase about the patient.
+_SEX_PHRASE_RE = re.compile(
+    r"\b(?:dişi|erkek|female|male)\s+(?:köpe\w*|kedi\w*|hasta\w*|hayvan\w*|dog|cat|patient)"
+    r"|\b(?:yaşında|aylık|kısırlaştırılmış|kastre|intakt|spayed|neutered|castrated|intact|old|year-old)"
+    r"\s+(?:dişi|erkek|female|male)\b",
+    re.I,
+)
+
+
+def _record_sex(case: object) -> str | None:
+    history = getattr(case, "clinical_history_structured", None)
+    raw = (getattr(history, "sex", None) or "").strip().lower()
+    if not raw:
+        return None
+    female = bool(re.search(r"dişi|female|\bf\b|\bfs\b|\bfi\b|kız", raw))
+    male = bool(re.search(r"erkek|(?<!fe)male|\bm\b|\bmn\b|\bmi\b", raw))
+    return "female" if female and not male else "male" if male and not female else None
+
+
+def patient_mismatches(report: DraftReport, case: object) -> list[tuple[str, str, str, str]]:
+    """(section, sentence, kind, what the record says) — kind "species" or "sex"."""
+    species = getattr(getattr(case, "species", None), "value", getattr(case, "species", None))
+    sex = _record_sex(case)
+    out = []
+    for name in ("technique", *CHECKED_SECTIONS):
+        text = getattr(report, name).text
+        if is_placeholder_text(text):
+            continue
+        for s in _sentences(text):
+            if species in _SPECIES_WORDS:
+                other = "feline" if species == "canine" else "canine"
+                if (
+                    _SPECIES_WORDS[other].search(s)
+                    and not _SPECIES_WORDS[species].search(s)
+                    and not _COMPARISON_RE.search(s)
+                ):
+                    out.append((name, s, "species", _SPECIES_EN[species]))
+                    continue
+            if sex is not None:
+                phrase = _SEX_PHRASE_RE.search(s)
+                other = "male" if sex == "female" else "female"
+                if phrase and _SEX_WORDS[other].search(phrase.group(0)):
+                    out.append((name, s, "sex", sex))
+    return out
+
+
+def check_consistency(
+    report: DraftReport, findings: StructuredFindings | None, case: object | None = None
+) -> list[str]:
     if not report.generation.prompt_version:
         return []
     warnings: list[str] = []
+    if case is not None:
+        for section, sentence, kind, record in patient_mismatches(report, case):
+            if kind == "species":
+                warnings.append(
+                    f"Consistency: {section} names another species (\"{_short(sentence)}\") but the patient is "
+                    f"a {record}."
+                )
+            else:
+                warnings.append(
+                    f"Consistency: {section} gives another sex (\"{_short(sentence)}\") but the case record says "
+                    f"{record}."
+                )
     if findings is not None:
         for section, sentence in unsupported_compression(report, findings):
             warnings.append(
@@ -323,6 +446,11 @@ def check_consistency(report: DraftReport, findings: StructuredFindings | None) 
         for section, sentence, level, known in level_mismatches(report, findings):
             warnings.append(
                 f"Consistency: {section} names level {level} (\"{_short(sentence)}\") that no finding reports "
+                f"(findings: {known}) — verify on the images."
+            )
+        for section, sentence, size, known in size_mismatches(report, findings):
+            warnings.append(
+                f"Consistency: {section} gives a size of {size} (\"{_short(sentence)}\") that no finding measures "
                 f"(findings: {known}) — verify on the images."
             )
     for section, sentence in clinical_predictions(report):

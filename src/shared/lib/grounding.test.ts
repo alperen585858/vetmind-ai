@@ -60,6 +60,20 @@ describe('parseWarning', () => {
     expect(level.detail).toContain('L4–L5 seviyesi bulgularda yok (bulgular: T13-L1)')
   })
 
+  it('maps size, species and sex mix-ups', () => {
+    const size = parseWarning(
+      'Consistency: impression gives a size of 2 cm ("2 cm kitle [F1].") that no finding measures (findings: 12 x 8 mm) — verify on the images.',
+    )
+    expect(size).toMatchObject({ title: 'Bulgularda olmayan ölçü', section: 'Değerlendirme' })
+    expect(size.detail).toContain('2 cm ölçüsü bulgularda yok (bulgular: 12 x 8 mm)')
+    const species = parseWarning('Consistency: technique names another species ("Kedi, beyin MR.") but the patient is a dog.')
+    expect(species).toMatchObject({ title: 'Yanlış tür', section: 'Teknik' })
+    expect(species.detail).toContain('hasta bir köpek')
+    const sex = parseWarning('Consistency: impression gives another sex ("Erkek köpekte kitle.") but the case record says female.')
+    expect(sex).toMatchObject({ title: 'Yanlış cinsiyet' })
+    expect(sex.detail).toContain('vaka kaydında hasta dişi')
+  })
+
   it('maps verifier verdicts', () => {
     expect(
       parseWarning('Verification: impression sentence is contradicted (overstated_certainty): "Kesin meningiom [F1]." — Bulgu şüpheli.'),

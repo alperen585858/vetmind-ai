@@ -96,7 +96,7 @@ class AIOrchestrator:
             expert_note,
             language=report_language,
         )
-        self._validator.validate(report, case.structured_findings)
+        self._validator.validate(report, case.structured_findings, case)
         return report
 
     def run(
@@ -477,7 +477,7 @@ class AIOrchestrator:
                 )
 
             _checkpoint("validate_report")
-            validation = self._validator.validate(report, findings)
+            validation = self._validator.validate(report, findings, case)
             messages.extend(validation.warnings)
             messages.extend(validation.errors)
 

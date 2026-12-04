@@ -116,6 +116,36 @@ export function parseWarning(raw: string): ReviewWarning {
       raw,
     }
   }
+  m = raw.match(/^Consistency: (\w+) gives a size of (.+?) \("(.+?)"\) that no finding measures \(findings: (.+?)\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Bulgularda olmayan ölçü',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[3]}” — ${m[2]} ölçüsü bulgularda yok (bulgular: ${m[4]}). Görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) names another species \("(.+?)"\) but the patient is a (\w+)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Yanlış tür',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — hasta bir ${m[3] === 'cat' ? 'kedi' : 'köpek'}; cümlede başka bir tür geçiyor.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) gives another sex \("(.+?)"\) but the case record says (\w+)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Yanlış cinsiyet',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — vaka kaydında hasta ${m[3] === 'female' ? 'dişi' : 'erkek'}.`,
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) predicts a clinical exam result or prognosis \("(.+?)"\)/s)
   if (m) {
     return {

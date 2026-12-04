@@ -412,7 +412,7 @@ class LLMGateway:
         ``generation.auto_revision`` and the validator still warns about what remains."""
         if not self._auto_revise:
             return report
-        before = draft_issues(report, findings)
+        before = draft_issues(report, findings, case)
         if not before:
             return report
         kinds_before = [i.kind for i in before]
@@ -430,7 +430,7 @@ class LLMGateway:
         # Lessons were already counted for the first draft; copy them instead of counting twice.
         revised = self._record_generation_metadata(response.report, [], generation)
         revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
-        after = draft_issues(revised, findings)
+        after = draft_issues(revised, findings, case)
         kinds_after = [i.kind for i in after]
         if issue_score(after) < issue_score(before):
             revised.generation.pipeline_steps = [*revised.generation.pipeline_steps, "auto_revision"]

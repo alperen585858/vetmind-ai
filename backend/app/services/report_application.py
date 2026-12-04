@@ -671,7 +671,7 @@ class ReportApplication(HostBound):
         self._apply_edits(report, feedback)
         report.reviewer_comment = feedback.comment
 
-        validation = self._validator.validate(report, case.structured_findings)
+        validation = self._validator.validate(report, case.structured_findings, case)
         if not validation.ok or report.status == ReportStatus.VALIDATION_FAILED:
             case.updated_at = _now()
             self._repo.save_case(case)

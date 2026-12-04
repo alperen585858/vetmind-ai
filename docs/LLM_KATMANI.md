@@ -108,6 +108,10 @@ Taslak yazıldıktan sonra `llm/self_check.py` taslağı kontrol eder. Kontrol e
 - cümlenin dayandığı bulguyla ters taraf: bulgu "sol" derken cümle "sağ" diyor (`llm/consistency.py`),
 - bulgularda olmayan omur seviyesi: bulgu T13–L1 derken cümle L4–L5 diyor ("T2/STIR", "T1 ağırlıklı" gibi
   sekans adları seviye sayılmaz; "izlenmedi", "olağan" gibi olumsuz cümlelere bakılmaz),
+- bulgularda olmayan ölçü: bulgu "12 x 8 mm" derken cümle "2 cm" diyor (1,2 cm aynı ölçü sayılır; kesit
+  kalınlığı gibi teknik sayılara bakılmaz),
+- vaka kaydıyla çelişen tür ya da cinsiyet: köpek vakasında "kedi", kayıtta dişi iken "erkek köpek"
+  ("dişi kırık" gibi diş anlamındaki kullanım sayılmaz),
 - görüntü bulgularında olmayan disk hernisi / omurilik basısı,
 - aynı yapıya hem asimetrik hem simetrik denmesi,
 - görüntüden çıkarılamayan muayene sonucu ya da prognoz ("derin ağrı algısı kaybı beklenmektedir"),

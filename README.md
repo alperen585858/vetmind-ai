@@ -687,7 +687,7 @@ Vaka + bulgular (+ RAG pasajları)
        yalnızca daha az sorunlu ise kullanılır
  → 3) AYIRICI TANILAR: ayrı çağrı; 2–5 tanı, Yüksek/Orta/Düşük (yüzde değil), lehine/aleyhine, atıflı
  → 3b) OTOMATİK DÜZELTME (VETMIND_LLM_AUTO_REVISE, 1 kez): dayandığı bulguyla ters taraf (sağ/sol),
-       bulgularda olmayan omur seviyesi, bulgularda olmayan disk basısı, kendisiyle çelişki (asimetrik/simetrik), görüntüden çıkarılamayan muayene/prognoz iddiası, kesin tanı dili,
+       bulgularda olmayan omur seviyesi ya da ölçü (mm/cm), vaka kaydıyla çelişen tür/cinsiyet, bulgularda olmayan disk basısı, kendisiyle çelişki (asimetrik/simetrik), görüntüden çıkarılamayan muayene/prognoz iddiası, kesin tanı dili,
        uydurma güvenlik satırı, atlanan bulgu → ilgili cümlelerle modele geri gönderilir; yalnızca daha az
        sorunlu ise kullanılır (app/llm/self_check.py)
  → 4) HAKEM (VETMIND_LLM_VERIFY): her atıflı cümle yalnızca gösterdiği kanıtla karşılaştırılır →

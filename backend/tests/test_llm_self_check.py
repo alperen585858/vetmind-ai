@@ -153,3 +153,14 @@ def test_side_and_level_mixups_are_sent_back_and_weigh_like_compression() -> Non
     assert "says right" in issues[0].instruction and "on the left side" in issues[0].instruction
     assert "names level L4–L5" in issues[1].instruction and "T13-L1" in issues[1].instruction
     assert issue_score(issues) == 6
+
+
+def test_the_gateway_checks_the_patient_record_too() -> None:
+    # CASE is a dog: a draft that calls it a cat is sent back with the record's species.
+    cat = _report(f"- Sol lateral ventrikülde asimetri [{ALL}].", "Kedide ventrikülomegali ile uyumlu olabilir [F1].",
+                  citation_map=ALIASES)
+    provider = ScriptedProvider(cat, FIXED)
+    report = LLMGateway(provider).generate_draft(CASE, FINDINGS)
+    assert report.generation.auto_revision.issues_before == ["patient"]
+    assert "the patient is a dog" in provider.requests[1].revision.expert_note
+    assert report.generation.auto_revision.kept == "revised"

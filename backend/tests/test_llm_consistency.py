@@ -237,3 +237,89 @@ def test_uncited_sentence_is_checked_against_all_findings() -> None:
 def test_findings_without_levels_skip_the_level_check() -> None:
     r = _report("- Kitle [F1].", "L4–L5 düzeyinde kitle [F1].")
     assert level_mismatches(r, LEFT_MASS) == []
+
+
+# --- sizes, species, sex -------------------------------------------------------------------
+
+from app.llm.consistency import patient_mismatches, size_mismatches  # noqa: E402
+
+MASS_12MM = _located(("left frontal lobe", "Extra-axial mass, 12 x 8 mm, with contrast enhancement."))
+
+
+@pytest.mark.parametrize(
+    ("sentence", "size"),
+    [
+        ("Sol frontal lobda 2 cm çaplı kitle izlenmektedir [F1].", "2 cm"),
+        ("Yaklaşık 25 mm boyutunda kitle [F1].", "25 mm"),
+    ],
+)
+def test_size_no_finding_measures_is_flagged(sentence: str, size: str) -> None:
+    r = _report("- Kitle [F1].", sentence)
+    assert size_mismatches(r, MASS_12MM) == [("impression", sentence, size, "12 x 8 mm")]
+    assert any(f"gives a size of {size}" in w for w in check_consistency(r, MASS_12MM))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Sol frontal lobda 1,2 cm çaplı kitle izlenmektedir [F1].",  # same size in cm
+        "12 x 8 mm boyutunda kitle [F1].",
+        "Yaklaşık 8 mm kalınlığında perilezyonel ödem [F1].",  # the second dimension
+        "3 mm kesit kalınlığında T2 görüntüler [F1].",  # a technique number
+        "5 mm'den büyük başka lezyon izlenmemiştir [F1].",  # pertinent negative
+    ],
+)
+def test_matching_sizes_and_technique_numbers_pass(sentence: str) -> None:
+    r = _report("- Kitle [F1].", sentence)
+    assert size_mismatches(r, MASS_12MM) == []
+
+
+def test_findings_without_sizes_skip_the_size_check() -> None:
+    r = _report("- Kitle [F1].", "2 cm kitle [F1].")
+    assert size_mismatches(r, LEFT_MASS) == []
+
+
+def _case(species: str, sex: str | None = None) -> SimpleNamespace:
+    return SimpleNamespace(species=SimpleNamespace(value=species), clinical_history_structured=SimpleNamespace(sex=sex))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Kedi, beyin MR incelemesi.",
+        "Feline hipertrofik kardiyomiyopati ile uyumlu olabilir [F1].",
+    ],
+)
+def test_other_species_is_flagged(sentence: str) -> None:
+    r = _report("- Kitle [F1].", sentence)
+    assert patient_mismatches(r, _case("canine")) == [("impression", sentence, "species", "dog")]
+    assert any("but the patient is a dog" in w for w in check_consistency(r, LEFT_MASS, _case("canine")))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Köpek, beyin MR incelemesi.",
+        "Köpek ve kedilerde sık görülen bir lezyondur [F1].",  # both named
+        "Kedilerde nadir görülür [F1].",  # a comparison
+        "Kitle izlenmektedir [F1].",
+    ],
+)
+def test_right_or_comparative_species_passes(sentence: str) -> None:
+    r = _report("- Kitle [F1].", sentence)
+    assert patient_mismatches(r, _case("canine")) == []
+
+
+def test_other_sex_is_flagged_but_a_tooth_is_not_a_female() -> None:
+    wrong = _report("- Kitle [F1].", "8 yaşında erkek köpekte kitle [F1].")
+    tooth = _report("- Kitle [F1].", "Üst çenede dişi kırık izlenmektedir [F1].")
+    right = _report("- Kitle [F1].", "Kısırlaştırılmış dişi köpekte kitle [F1].")
+    case = _case("canine", "Dişi (kısır)")
+    assert [m[2:] for m in patient_mismatches(wrong, case)] == [("sex", "female")]
+    assert patient_mismatches(tooth, case) == [] and patient_mismatches(right, case) == []
+    assert patient_mismatches(wrong, _case("canine", None)) == []  # no sex on record: not judged
+
+
+def test_without_a_case_the_patient_checks_are_skipped() -> None:
+    r = _report("- Kitle [F1].", "Kedi, beyin MR.")
+    assert not any("species" in w for w in check_consistency(r, LEFT_MASS))
