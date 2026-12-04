@@ -4,6 +4,7 @@ from typing import cast
 from app.models.evidence_validation import validate_evidence_references
 from app.models.mock_vision import ABSENCE_WARNING, MOCK_DISCLAIMER
 from app.models.ontology import code_family, codes_oppose, is_technique_code
+from app.models.reading_consistency import detect_reading_conflicts
 from app.schemas.enums import FindingStatus, ModelExecutionStatus, SourceKind
 from app.schemas.findings import ConflictReasonCode, Finding, Laterality, PotentialConflict, StructuredFindings
 from app.schemas.model_input import ImagingModelInput
@@ -374,7 +375,12 @@ def normalize_outputs(
         statuses.append(out.execution_status)
         versions_by_model[out.source_model_id] = out.source_model_version
 
-    conflicts = detect_potential_conflicts(merged_findings)
+    # Opposite readings across the study first: the draft sees only the first few conflicts.
+    conflicts = detect_reading_conflicts(merged_findings)
+    reading_marks = {f.finding_id: f.conflict_group_id for f in merged_findings if f.conflict_group_id}
+    conflicts += detect_potential_conflicts(merged_findings)
+    for f in merged_findings:  # a finding keeps its study-wide reading group
+        f.conflict_group_id = reading_marks.get(f.finding_id, f.conflict_group_id)
     for conflict in conflicts:
         warnings.append(conflict.reason)
         warnings.append(conflict.note)
