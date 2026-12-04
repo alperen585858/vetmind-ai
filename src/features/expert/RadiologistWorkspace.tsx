@@ -688,6 +688,7 @@ export default function RadiologistWorkspace() {
           onJump={text ? jumpToSentence : undefined}
           canFix={canFixWarning}
           onFix={fixWarning}
+          onShowFinding={showFindingAlias}
         />
       ) : null}
       <AIFindingsPanel

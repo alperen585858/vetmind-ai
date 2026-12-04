@@ -60,6 +60,14 @@ describe('parseWarning', () => {
     expect(level.detail).toContain('L4–L5 seviyesi bulgularda yok (bulgular: T13-L1)')
   })
 
+  it('maps a finding whose box is on the other side of the image', () => {
+    const w = parseWarning(
+      "Image check: finding F2 says right but its marked region is on the patient's left side of the image (DICOM orientation) — verify on the images.",
+    )
+    expect(w).toMatchObject({ kind: 'overclaim', title: 'Görüntüde taraf uyuşmuyor' })
+    expect(w.detail).toContain('F2 bulgusu sağ tarafta deniyor, ama işaretlediği bölge görüntüde hastanın sol tarafında')
+  })
+
   it('maps an English sentence left in a Turkish draft', () => {
     expect(
       parseWarning('Consistency: findings has an English sentence ("There is mild edema.") in a Turkish draft.'),

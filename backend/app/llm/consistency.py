@@ -244,6 +244,11 @@ def _finding_text(f: object) -> str:
     return " ".join(filter(None, (getattr(f, "anatomical_location", ""), getattr(f, "description", ""))))
 
 
+def finding_sides(f: object) -> set[str]:
+    """Sides ("left" / "right") a finding's location and description name; both for bilateral."""
+    return _sides(_finding_text(f))
+
+
 def _positive_clauses(sentence: str) -> list[str]:
     """Clauses that state something is there (pertinent negatives say nothing about a side/level)."""
     return [c for c in _clauses(MARKER_GROUP_RE.sub(" ", sentence)) if not _NEGATED_RE.search(c) and not needs_no_citation(c)]
