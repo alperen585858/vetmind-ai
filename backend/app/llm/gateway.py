@@ -295,6 +295,8 @@ class LLMGateway:
         self, report: DraftReport, lesson_ids: list[str], generation: LLMGenerationInput,
     ) -> DraftReport:
         # Template providers (mock/stub) never read the prompt, so they did not "apply" anything.
+        if report.generation.prompt_version is not None:
+            report.generation.safety_alerts = list(generation.safety_notes)
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:

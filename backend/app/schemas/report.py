@@ -59,6 +59,9 @@ class GenerationMetadata(BaseModel):
     # Expert revision lessons that were put in this draft's prompt (app/llm/lessons.py).
     applied_lesson_ids: list[str] = Field(default_factory=list)
     anatomy_terminology: Optional[ReportAnatomyTerminology] = None
+    # Safety alerts (DICOM header checks) the writer was given. None = not recorded (older drafts);
+    # an empty list lets grounding flag a "Güvenlik uyarısı" line the model wrote on its own.
+    safety_alerts: Optional[list[str]] = None
 
 
 class DifferentialDiagnosis(BaseModel):
