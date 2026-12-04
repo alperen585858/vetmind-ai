@@ -26,6 +26,7 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
   }
 
   const agreements = runs.filter((r) => r.summary.judge_agreement)
+  const tuning = Math.max(0, ...runs.map((r) => r.summary.n_tuning ?? 0))
 
   return (
     <Card className="mb-8">
@@ -67,6 +68,19 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
                 </td>
               ))}
             </tr>
+            {tuning > 0 && (
+              <tr className="font-semibold">
+                <td className="px-5 py-2 text-slate-600">{t('admin.refEvalGreenHeldOut', { n: tuning })}</td>
+                {runs.map((r, i) => (
+                  <td key={i} className="px-3 py-2 text-navy-900">
+                    {num(r.summary.green_held_out)}
+                    {r.summary.green_held_out_std != null && (
+                      <span className="font-normal text-slate-500"> ± {num(r.summary.green_held_out_std)}</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )}
             <tr>
               <td className="px-5 py-2 text-slate-600">{t('admin.refEvalSigCases')}</td>
               {runs.map((r, i) => <td key={i} className="px-3 py-2">{pct(r.summary.cases_with_significant_error)}</td>)}

@@ -2382,6 +2382,7 @@
     "refEvalJudge": "Hakem model",
     "refEvalScored": "Değerlendirilen vaka",
     "refEvalGreen": "GREEN skoru (0–1, yüksek iyi)",
+    "refEvalGreenHeldOut": "GREEN — yalnız test vakaları ({{n}} vaka şablon hazırlarken kullanıldı, hariç)",
     "refEvalSigCases": "Ciddi hata içeren vaka oranı",
     "refEvalCategory": {
       "false_finding": "Uydurma bulgu / vaka (ciddi · küçük)",

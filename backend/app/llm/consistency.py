@@ -1,0 +1,197 @@
+"""Consistency checks for prompt-generated drafts, beside the grounding checks.
+
+Two errors seen on the first real MR cases (spine and brain, local 9B model):
+
+- the draft reported a disc herniation / cord compression that no imaging finding
+  described (the expert report's main message was "no compressive disc herniation");
+- the draft called the same structure asymmetric in one sentence and symmetric in another;
+- the draft predicted a neurological exam result or a prognosis ("derin ağrı algısı kaybı
+  beklenmektedir") that imaging cannot show and the history did not give.
+
+Warnings only, never errors: a radiologist decides. Wording is matched by
+``src/shared/lib/grounding.ts`` (``Consistency: …``).
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.llm.grounding import _sentences, _short
+from app.llm.structured_output import AUTO_FINDINGS_HEADER, is_placeholder_text
+from app.rag.negation import NEGATED_RE
+from app.schemas.findings import StructuredFindings
+from app.schemas.report import DraftReport
+
+CHECKED_SECTIONS = ("findings", "impression")
+
+# Disc disease in its own words, or a compression of the cord / canal.
+_DISC_RE = re.compile(
+    r"\bherni\w*|\bfıtı[kğ]\w*|\bekstrüzyon\w*|\bprotrüzyon\w*|\bIVDD\b|\bdisk\s+materyal\w*"
+    r"|\bextru(?:sion|ded)\w*|\bprotru(?:sion|ding)\w*|\bdis[ck]\s+material\b",
+    re.I,
+)
+# "bası", "basısı", "basıya" but not "basınç" (pressure) or "basit".
+_COMPRESSION_RE = re.compile(
+    r"\bbas[ıi](?:s[ıi](?:n[ae]|yla)?|y[ae]|yla)?(?![a-zçğıöşü])|\bkompres\w*|\bcompress\w*", re.I
+)
+_CORD_RE = re.compile(
+    r"\bomuril\w*|\bspinal\b|\bkord\w*|\bcord\b|\bmedulla spinalis\b|\bvertebral\s+kanal\w*"
+    r"|\bvertebral canal\b|\bkauda|\bcauda\b|\bsinir kök\w*|\bnerve root",
+    re.I,
+)
+# A sentence that states the absence, normality or lower likelihood of what it names.
+_NEGATED_RE = NEGATED_RE
+
+_ASYM_RE = re.compile(r"asimetri\w*|\basymmetr\w*", re.I)
+_SYM_RE = re.compile(r"(?<![a-zçğıöşü])simetri\w*|\bsymmetr\w*", re.I)
+
+# Structures whose symmetry a brain/spine MR report states.
+STRUCTURES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("ventricles", re.compile(r"ventrikül\w*|\bventric\w*", re.I)),
+    ("hemispheres", re.compile(r"hemisfer\w*|\bhemispher\w*", re.I)),
+    ("cerebellum", re.compile(r"serebell\w*|beyincik\w*|\bcerebell\w*", re.I)),
+    ("thalamus", re.compile(r"talamus\w*|talamik\w*|\bthalam\w*", re.I)),
+    ("caudate nuclei", re.compile(r"kaudat\w*|\bcaudate\b", re.I)),
+    ("hippocampus", re.compile(r"hipokamp\w*|\bhippocamp\w*", re.I)),
+    ("olfactory bulbs", re.compile(r"olfakt[oö]r\w*|\bolfactory\b", re.I)),
+    ("brainstem", re.compile(r"beyin sap\w*|\bbrain ?stem\b", re.I)),
+    ("tympanic bullae", re.compile(r"\bbulla\w*", re.I)),
+    ("frontal sinuses", re.compile(r"\bsinüs\w*|\bsinus\w*", re.I)),
+    ("temporal muscles", re.compile(r"temporal kas\w*|temporal(?:is)? muscle\w*|\bçiğneme kas\w*", re.I)),
+    ("spinal cord", re.compile(r"\bomuril\w*|\bspinal cord\b|\bmedulla spinalis\b", re.I)),
+)
+
+
+# Neurological exam results imaging cannot show.
+_CLINICAL_SIGN_RE = re.compile(
+    r"derin ağrı\w*|ağrı (?:algı|duyu)\w*|propriosep\w*|\brefleks\w*|\bpara(?:parez|plej)\w*"
+    r"|\btetra(?:parez|plej)\w*|\bataksi\w*|\byürü(?:yeme|me yeteneğ)\w*|\bambula\w*|\binkontinan\w*"
+    r"|\bdeep pain\b|\bnociception\b|\bproprioce\w*|\breflex\w*|\bpara(?:pares|pleg)\w*"
+    r"|\btetra(?:pares|pleg)\w*|\bataxi\w*|\bambulat\w*|\bincontinen\w*",
+    re.I,
+)
+_PREDICTION_RE = re.compile(
+    r"\bbeklen\w*|\w+(?:acak|ecek)(?:tır|tir)?\b|\bmuhtemel\w*|\bolası(?:dır)?\b"
+    r"|\bexpect\w*|\blikely\b|\bwill\b|\bprobabl\w*",
+    re.I,
+)
+_PROGNOSIS_RE = re.compile(
+    r"\bprognoz\w*\s+(?:\w+\s+){0,2}(?:iyi|kötü|zayıf|ihtiyatlı|olumlu|olumsuz|ciddi)\w*"
+    r"|\b(?:iyi|kötü|zayıf|ihtiyatlı|olumlu|olumsuz)\s+prognoz\w*"
+    r"|\bprognosis\s+(?:\w+\s+){0,2}(?:good|poor|guarded|grave|favou?rable|unfavou?rable)\b"
+    r"|\b(?:good|poor|guarded|grave|favou?rable|unfavou?rable)\s+prognosis\b",
+    re.I,
+)
+# Advice to examine, or a sign the history reported: not a prediction.
+_CLINICAL_OK_RE = re.compile(
+    r"değerlendiril\w*|\bkontrol\w*|\böneril\w*|\bmuayene\w*|\bbildiril\w*|\böykü\w*|\banamnez\w*"
+    r"|\bklinik (?:bilgi|bulgu|tablo)\w*|\bclinical (?:signs?|picture)\b|\bgerek\w*|\bassess\w*|\brecommend\w*|\bshould\b|\breported\b|\bhistory\b",
+    re.I,
+)
+
+
+def _section_texts(report: DraftReport) -> list[tuple[str, str]]:
+    out = []
+    for name in CHECKED_SECTIONS:
+        text = getattr(report, name).text
+        if is_placeholder_text(text) or text.startswith(tuple(AUTO_FINDINGS_HEADER.values())):
+            continue
+        out.append((name, text))
+    return out
+
+
+_CLAUSE_SPLIT_RE = re.compile(r"[;:]")
+
+
+def _clauses(sentence: str) -> list[str]:
+    """A negation in one clause ("…; diğer seviyeler olağan") must not cancel another."""
+    return [c for c in _CLAUSE_SPLIT_RE.split(sentence) if c.strip()]
+
+
+def _states_disc_compression(sentence: str) -> bool:
+    return any(
+        not _NEGATED_RE.search(c)
+        and bool(_DISC_RE.search(c) or (_COMPRESSION_RE.search(c) and _CORD_RE.search(c)))
+        for c in _clauses(sentence)
+    )
+
+
+def _finding_reports_compression(findings: StructuredFindings) -> bool:
+    for f in findings.findings:
+        text = " ".join(filter(None, (f.description, f.anatomical_location, f.uncertainty_note)))
+        if _DISC_RE.search(text) or _COMPRESSION_RE.search(text):
+            return True
+    return False
+
+
+def unsupported_compression(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str]]:
+    """(section, sentence) pairs stating a disc herniation / cord compression no imaging finding reports."""
+    if _finding_reports_compression(findings):
+        return []
+    return [
+        (name, s)
+        for name, text in _section_texts(report)
+        for s in _sentences(text)
+        if _states_disc_compression(s)
+    ]
+
+
+def _symmetry(sentence: str) -> str | None:
+    """"asym" / "sym" for a sentence that states one of them, None when it states neither or both."""
+    asym, sym = bool(_ASYM_RE.search(sentence)), bool(_SYM_RE.search(sentence))
+    if asym == sym:
+        return None
+    negated = bool(_NEGATED_RE.search(sentence))
+    if asym:
+        return "sym" if negated else "asym"
+    return "asym" if negated else "sym"
+
+
+def symmetry_contradictions(report: DraftReport) -> list[tuple[str, str, str]]:
+    """(structure, asymmetric sentence, symmetric sentence) for structures the draft calls both."""
+    seen: dict[str, dict[str, str]] = {}
+    for _, text in _section_texts(report):
+        for s in _sentences(text):
+            for clause in _clauses(s):
+                polarity = _symmetry(clause)
+                if polarity is None:
+                    continue
+                for key, pattern in STRUCTURES:
+                    if pattern.search(clause):
+                        seen.setdefault(key, {}).setdefault(polarity, s)
+    return [(key, p["asym"], p["sym"]) for key, p in seen.items() if "asym" in p and "sym" in p]
+
+
+def clinical_predictions(report: DraftReport) -> list[tuple[str, str]]:
+    """(section, sentence) pairs predicting an exam result or a prognosis from imaging alone."""
+    out = []
+    for name, text in _section_texts(report):
+        for s in _sentences(text):
+            if _CLINICAL_OK_RE.search(s):
+                continue
+            if (_CLINICAL_SIGN_RE.search(s) and _PREDICTION_RE.search(s)) or _PROGNOSIS_RE.search(s):
+                out.append((name, s))
+    return out
+
+
+def check_consistency(report: DraftReport, findings: StructuredFindings | None) -> list[str]:
+    if not report.generation.prompt_version:
+        return []
+    warnings: list[str] = []
+    if findings is not None:
+        for section, sentence in unsupported_compression(report, findings):
+            warnings.append(
+                f"Consistency: {section} reports a disc herniation or cord compression "
+                f"(\"{_short(sentence)}\") but no imaging finding describes one — verify on the images."
+            )
+    for section, sentence in clinical_predictions(report):
+        warnings.append(
+            f"Consistency: {section} predicts a clinical exam result or prognosis "
+            f"(\"{_short(sentence)}\") that imaging cannot show — keep it only if the history gives it."
+        )
+    for structure, asym, sym in symmetry_contradictions(report):
+        warnings.append(
+            f"Consistency: the draft calls the {structure} both asymmetric (\"{_short(asym)}\") "
+            f"and symmetric (\"{_short(sym)}\")."
+        )
+    return warnings

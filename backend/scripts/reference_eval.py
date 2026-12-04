@@ -82,6 +82,12 @@ def main() -> int:
     parser.add_argument("--provider", help="openai | ollama | anthropic … (default: VETMIND_LLM_PROVIDER)")
     parser.add_argument("--models", default="", help="writer model ids, comma-separated (generate mode)")
     parser.add_argument("--judge-model", default="", help="judge model id (default: first writer model)")
+    parser.add_argument(
+        "--judge-temperature",
+        type=float,
+        default=0.0,
+        help="judge sampling temperature (default 0: the same draft should get the same score)",
+    )
     parser.add_argument("--cases", default="", help="comma-separated case ids (default: all)")
     parser.add_argument("--rag", choices=["lexical", "none"], default="lexical")
     parser.add_argument(
@@ -131,7 +137,9 @@ def main() -> int:
     models = [m.strip() for m in args.models.split(",") if m.strip()] or [base.llm_model_id]
     judge_id = args.judge_model.strip() or models[0]
     try:
-        judge = build_llm_provider(replace(base, llm_model_id=judge_id, llm_verify=False))
+        judge = build_llm_provider(
+            replace(base, llm_model_id=judge_id, llm_verify=False, llm_temperature=args.judge_temperature)
+        )
     except LLMConfigError as exc:
         print(f"Config error for judge {judge_id}: {exc}", file=sys.stderr)
         return 2

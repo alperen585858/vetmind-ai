@@ -2382,6 +2382,7 @@
     "refEvalJudge": "Judge model",
     "refEvalScored": "Cases scored",
     "refEvalGreen": "GREEN score (0–1, higher is better)",
+    "refEvalGreenHeldOut": "GREEN — test cases only ({{n}} case(s) used while writing templates, left out)",
     "refEvalSigCases": "Cases with a significant error",
     "refEvalCategory": {
       "false_finding": "Invented finding / case (significant · minor)",

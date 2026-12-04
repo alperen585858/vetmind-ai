@@ -29,6 +29,21 @@ const OVERCLAIM_TR: Record<string, string> = {
   'absence of disease': 'Hastalık yokluğu ifadesi',
 }
 
+const STRUCTURE_TR: Record<string, string> = {
+  ventricles: 'ventriküller',
+  hemispheres: 'hemisferler',
+  cerebellum: 'serebellum',
+  thalamus: 'talamus',
+  'caudate nuclei': 'kaudat çekirdekler',
+  hippocampus: 'hipokampus',
+  'olfactory bulbs': 'olfaktör bulbuslar',
+  brainstem: 'beyin sapı',
+  'tympanic bullae': 'timpanik bullalar',
+  'frontal sinuses': 'sinüsler',
+  'temporal muscles': 'temporal kaslar',
+  'spinal cord': 'omurilik',
+}
+
 const VERDICT_TR: Record<string, string> = {
   contradicted: 'Kanıtla çelişen ifade',
   unsupported: 'Kanıtla desteklenmeyen ifade',
@@ -66,6 +81,35 @@ export function parseWarning(raw: string): ReviewWarning {
       title: OVERCLAIM_TR[m[2]] ?? m[2],
       section: SECTION_TR[m[1]] ?? m[1],
       detail: `“${m[3]}” — taslak bulguları temkinli dille ifade etmeli.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) reports a disc herniation or cord compression \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Bulgularda olmayan disk basısı',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — görüntü modelinin bulgularında disk hernisi ya da bası yok; görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) predicts a clinical exam result or prognosis \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Görüntüden çıkarılamayacak klinik iddia',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — muayene sonucu ya da prognoz görüntüden bilinemez; öyküde yoksa çıkarın.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: the draft calls the (.+?) both asymmetric \("(.+?)"\) and symmetric \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Taslak kendisiyle çelişiyor',
+      detail: `${STRUCTURE_TR[m[1]] ?? m[1]} bir yerde asimetrik (“${m[2]}”), başka bir yerde simetrik (“${m[3]}”) deniyor.`,
       raw,
     }
   }

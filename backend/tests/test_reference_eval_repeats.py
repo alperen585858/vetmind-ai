@@ -129,3 +129,76 @@ def test_cli_provider_override_rederives_the_reasoning_default(monkeypatch: pyte
     assert with_llm_provider(base, "ollama").llm_reasoning_effort == "none"
     monkeypatch.setenv("VETMIND_LLM_REASONING_EFFORT", "low")  # an explicit choice is kept
     assert with_llm_provider(load_settings(), "ollama").llm_reasoning_effort == "low"
+
+
+def test_cases_used_for_tuning_are_kept_out_of_the_held_out_green() -> None:
+    from app.evaluation.reference_eval import RefCaseResult, ReferenceSet, RefRunResult, render_markdown
+
+    run = RefRunResult(
+        label="m",
+        mode="given",
+        writer_model="",
+        judge_model="j",
+        prompt_version="",
+        cases=[
+            RefCaseResult(case_id="spine", ok=True, green=0.9, used_for_tuning=True),
+            RefCaseResult(case_id="brain-1", ok=True, green=0.5),
+            RefCaseResult(case_id="brain-2", ok=True, green=0.3),
+        ],
+    )
+    s = run.summary()
+    assert s["green"] == 0.567
+    assert s["green_held_out"] == 0.4
+    assert s["n_tuning"] == 1
+
+    ref_set = ReferenceSet.model_validate(
+        {
+            "name": "t",
+            "synthetic": True,
+            "cases": [
+                {
+                    "id": cid,
+                    "species": "canine",
+                    "modality": "MR",
+                    "region": "BRAIN",
+                    "reference_report": {"findings": "x", "impression": "y"},
+                    "used_for_tuning": cid == "spine",
+                }
+                for cid in ("spine", "brain-1", "brain-2")
+            ],
+        }
+    )
+    md = render_markdown([run], ref_set)
+    assert "GREEN — yalnız test vakaları | 0.40" in md
+    assert "| spine (şablon) |" in md
+    assert "1 vaka şablon/istem hazırlanırken kullanıldı" in md
+
+
+def test_without_tuning_cases_the_markdown_has_no_held_out_row() -> None:
+    from app.evaluation.reference_eval import RefCaseResult, RefRunResult, load_reference_set, render_markdown
+
+    ref_set = load_reference_set(EXAMPLE)
+    run = RefRunResult("m", "given", "", "j", "", [RefCaseResult(case_id=ref_set.cases[0].id, ok=True, green=0.5)])
+    assert run.summary()["green_held_out"] == 0.5
+    assert "yalnız test vakaları" not in render_markdown([run], ref_set)
+
+
+@pytest.mark.parametrize(("extra", "expected"), [([], 0.0), (["--judge-temperature", "0.3"], 0.3)])
+def test_cli_judge_runs_at_temperature_zero_by_default(
+    extra: list[str], expected: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.llm.interfaces import LLMConfigError
+
+    cli = _cli()
+    seen = []
+
+    def fake_build(settings):
+        seen.append(settings.llm_temperature)
+        raise LLMConfigError("stop here")
+
+    monkeypatch.setattr(cli, "build_llm_provider", fake_build)
+    monkeypatch.setattr(
+        "sys.argv", ["reference_eval.py", "--set", str(EXAMPLE), "--provider", "ollama", "--judge-model", "j", *extra]
+    )
+    assert cli.main() == 2
+    assert seen == [expected]

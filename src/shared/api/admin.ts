@@ -211,6 +211,10 @@ export interface ReferenceEvalRun {
     n_ok: number
     green: number | null
     green_std: number | null
+    /** Older result files lack these; cases used while tuning templates are left out. */
+    green_held_out?: number | null
+    green_held_out_std?: number | null
+    n_tuning?: number
     matched_per_case: number | null
     significant_per_case: Record<ReferenceErrorCategory, number | null>
     minor_per_case: Record<ReferenceErrorCategory, number | null>
