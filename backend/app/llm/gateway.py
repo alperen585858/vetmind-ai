@@ -16,7 +16,7 @@ from app.llm.interfaces import (
 )
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.models.ontology import is_technique_code
 from app.rag.relevance import RagFilter, build_retrieval_query
 from app.rag.retriever import RagRetriever
@@ -121,7 +121,7 @@ def build_generation_input(
         doc_count = len(case.document_context.documents)
     redacted = redact_personal_data(
         compose_history(case),
-        known=[(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")],
+        known=case_known_values(case),
     )
     lang = (language or "tr").strip().lower() or "tr"
     if lang not in {"tr", "en"}:
@@ -364,7 +364,7 @@ class LLMGateway:
         generation = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
         generation = self._with_style(case, generation)
-        known = [(case.patient_name, "[HASTA]"), (case.referring_clinic, "[KLİNİK]")]
+        known = case_known_values(case)
         revision = RevisionContext(
             previous_sections={
                 k: redact_personal_data(getattr(previous, k).text, known=known).text

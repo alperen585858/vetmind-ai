@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from app.llm.privacy import redact_personal_data
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.models.vlm_grounding import is_technique_finding_code
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
@@ -132,7 +132,7 @@ def build_comparison(
     impression = " ".join(snapshot.content.impression.text.split())
     if impression:
         # The prior text goes through the same personal-data scrub as report prompts.
-        known = [(prior.patient_name, "[HASTA]"), (prior.owner_contact_name, "[SAHİP]")]
+        known = case_known_values(prior)
         scrubbed = redact_personal_data(impression, known=known).text
         scrubbed = _ALIAS_GROUP_RE.sub("", scrubbed).strip()  # the prior's own [F1, F2] mean nothing here
         if len(scrubbed) > _EXCERPT:
