@@ -115,6 +115,20 @@ def _tagger(container: AppContainer) -> SourceCardTagger:
     return getattr(container, "rag_card_tagger", None) or SourceCardTagger()
 
 
+_SEARCH_NOTES = {
+    "ollama_embedding_cosine": (
+        "Semantic search (bge-m3 embeddings) over the knowledge base, clinic sources and the CT/MRI atlas. "
+        "Turkish clinical terms are also searched in English; weak and far-below-best matches are dropped. "
+        "Not clinically validated evidence."
+    ),
+    "hash_embedding_cosine": (
+        "Hash-embedding search over the knowledge base and clinic sources (no semantic model): "
+        "best with the words the source uses. Weak matches are dropped. Not clinical evidence."
+    ),
+    "lexical_token_overlap": "Word-overlap search over the seed knowledge base. Not clinically validated evidence.",
+}
+
+
 @router.get("/search", response_model=RagSearchResponse)
 def search_rag(
     q: str = Query(..., min_length=1, max_length=500, description="Search query"),
@@ -124,15 +138,7 @@ def search_rag(
 ) -> RagSearchResponse:
     hits = container.rag.retrieve(q, top_k=top_k)
     method = getattr(container, "rag_method", None) or getattr(container.rag, "method", "unknown")
-    note = (
-        "Demo RAG over a seeded veterinary neurology corpus. "
-        "Not clinically validated evidence."
-    )
-    if method == "hash_embedding_cosine":
-        note = (
-            "Hash-embedding cosine RAG; vectors stored in ChromaDB (or a JSON file). "
-            "Not clinical evidence."
-        )
+    note = _SEARCH_NOTES.get(method, _SEARCH_NOTES["lexical_token_overlap"])
     return RagSearchResponse(query=q, hits=hits, method=method, note=note)
 
 

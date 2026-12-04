@@ -1,0 +1,5432 @@
+[
+  {
+    "config": {
+      "name": "0 baseline (64-dim, raw query, no filter, top-4)",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": false,
+      "case_filter": false,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.05,
+    "hit_rate": 0.2,
+    "gold_recall": 0.0556,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 3.8,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.687
+          ],
+          [
+            "atlas-ctmri-3.1-fig6",
+            0.667
+          ],
+          [
+            "atlas-ctmri-2.5-t09",
+            0.665
+          ],
+          [
+            "atlas-ctmri-6.1-t09#2",
+            0.653
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-4",
+            0.655
+          ],
+          [
+            "atlas-ctmri-3.2-fig19#1",
+            0.65
+          ],
+          [
+            "atlas-ctmri-3.5-t08#2",
+            0.644
+          ],
+          [
+            "kb-9",
+            0.637
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-1.9-fig16",
+            0.687
+          ],
+          [
+            "atlas-ctmri-3.6-fig3#2",
+            0.683
+          ],
+          [
+            "atlas-ctmri-5.8-fig13#2",
+            0.681
+          ],
+          [
+            "atlas-ctmri-3.3-t04#4",
+            0.681
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.4-fig9",
+            0.658
+          ],
+          [
+            "atlas-ctmri-3.2-fig19#1",
+            0.651
+          ],
+          [
+            "atlas-ctmri-4.4-t10",
+            0.65
+          ],
+          [
+            "atlas-ctmri-1.6-fig14",
+            0.637
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "kb-spine-neoplasia",
+            0.671
+          ],
+          [
+            "atlas-ctmri-3.2-fig14#2",
+            0.644
+          ],
+          [
+            "atlas-ctmri-5.3-t05#3",
+            0.619
+          ],
+          [
+            "kb-6",
+            0.616
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.4-t13",
+            0.724
+          ],
+          [
+            "atlas-ctmri-2.4-t07#3",
+            0.676
+          ],
+          [
+            "atlas-ctmri-2.9-t08#1",
+            0.653
+          ],
+          [
+            "atlas-ctmri-6.1-t03#1",
+            0.651
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "atlas-ctmri-1.11-t04",
+            0.704
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.703
+          ],
+          [
+            "atlas-ctmri-5.1-t01#1",
+            0.701
+          ],
+          [
+            "atlas-ctmri-3.2-fig22#2",
+            0.696
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.2-t02",
+            0.691
+          ],
+          [
+            "atlas-ctmri-2.6-fig7",
+            0.684
+          ],
+          [
+            "atlas-ctmri-6.1-fig8",
+            0.678
+          ],
+          [
+            "atlas-ctmri-2.8-t06",
+            0.672
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-2",
+            0.687
+          ],
+          [
+            "kb-4",
+            0.643
+          ],
+          [
+            "atlas-ctmri-2.3-t03",
+            0.639
+          ],
+          [
+            "atlas-ctmri-5.8-fig2",
+            0.638
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "breed-pitfall-005",
+            0.677
+          ],
+          [
+            "kb-13",
+            0.672
+          ],
+          [
+            "atlas-ctmri-1.1-fig22",
+            0.67
+          ],
+          [
+            "atlas-ctmri-1.11-t05#1",
+            0.665
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.2-fig1#3",
+            0.665
+          ],
+          [
+            "kb-6",
+            0.659
+          ],
+          [
+            "atlas-ctmri-2.3-t03",
+            0.655
+          ],
+          [
+            "atlas-ctmri-2.6-t02#2",
+            0.65
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.7-fig2#2",
+            0.685
+          ],
+          [
+            "breed-pitfall-001",
+            0.683
+          ],
+          [
+            "kb-12",
+            0.678
+          ],
+          [
+            "breed-pitfall-005",
+            0.673
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "suture-sutura-lambdoidea",
+            0.686
+          ],
+          [
+            "kb-6",
+            0.685
+          ],
+          [
+            "atlas-ctmri-2.8-t02#2",
+            0.661
+          ],
+          [
+            "atlas-ctmri-5.9-fig5",
+            0.655
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-t02#2",
+            0.679
+          ],
+          [
+            "atlas-ctmri-2.3-t04",
+            0.665
+          ],
+          [
+            "atlas-ctmri-4.3-t08",
+            0.658
+          ],
+          [
+            "atlas-ctmri-5.1-t05#1",
+            0.65
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.705
+          ],
+          [
+            "atlas-ctmri-6.1-t05",
+            0.69
+          ],
+          [
+            "atlas-ctmri-6.1-fig7",
+            0.682
+          ],
+          [
+            "atlas-ctmri-4.6-fig33",
+            0.681
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.6-t21#2",
+            0.674
+          ],
+          [
+            "atlas-ctmri-6.2-fig8#2",
+            0.671
+          ],
+          [
+            "breed-pitfall-001",
+            0.663
+          ],
+          [
+            "atlas-ctmri-5.3-fig12",
+            0.661
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-5.3-t05#3",
+            0.67
+          ],
+          [
+            "atlas-ctmri-2.8-t07#3",
+            0.665
+          ],
+          [
+            "kb-8",
+            0.651
+          ],
+          [
+            "atlas-ctmri-1.1-t06",
+            0.651
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-t10#1",
+            0.695
+          ],
+          [
+            "atlas-ctmri-5.7-fig3",
+            0.681
+          ],
+          [
+            "atlas-ctmri-3.1-t08#3",
+            0.675
+          ],
+          [
+            "atlas-ctmri-3.6-fig2#2",
+            0.669
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.1-t01#3",
+            0.672
+          ],
+          [
+            "atlas-ctmri-5.7-fig7",
+            0.659
+          ],
+          [
+            "atlas-ctmri-3.1-fig6",
+            0.655
+          ],
+          [
+            "atlas-ctmri-1.9-t07#1",
+            0.654
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "atlas-ctmri-6.1-t09#3",
+            0.702
+          ],
+          [
+            "atlas-ctmri-6.1-t09#2",
+            0.667
+          ],
+          [
+            "kb-12",
+            0.656
+          ],
+          [
+            "atlas-ctmri-3.4-t13",
+            0.632
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "1a only region/species filter",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": false,
+      "case_filter": true,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.2817,
+    "hit_rate": 0.75,
+    "gold_recall": 0.2639,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.55,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.687
+          ],
+          [
+            "kb-9",
+            0.615
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-9",
+            0.637
+          ],
+          [
+            "kb-6",
+            0.606
+          ],
+          [
+            "kb-5",
+            0.588
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.6
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.634
+          ],
+          [
+            "suture-synchondrosis-sphenooccipitalis-normal-mesaticephalic",
+            0.617
+          ],
+          [
+            "breed-dogs-dolichocephalic",
+            0.588
+          ],
+          [
+            "kb-6",
+            0.583
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "kb-6",
+            0.616
+          ],
+          [
+            "breed-pitfall-002",
+            0.602
+          ],
+          [
+            "breed-pitfall-007",
+            0.59
+          ],
+          [
+            "kb-5",
+            0.579
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "kb-6",
+            0.617
+          ],
+          [
+            "breed-pitfall-002",
+            0.569
+          ],
+          [
+            "kb-5",
+            0.565
+          ],
+          [
+            "kb-9",
+            0.561
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-spine-neoplasia",
+            0.703
+          ],
+          [
+            "kb-4",
+            0.667
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.589
+          ],
+          [
+            "kb-2",
+            0.567
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-4",
+            0.666
+          ],
+          [
+            "kb-2",
+            0.591
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.568
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.551
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-2",
+            0.687
+          ],
+          [
+            "kb-4",
+            0.643
+          ],
+          [
+            "kb-spine-mue",
+            0.543
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-13",
+            0.672
+          ],
+          [
+            "kb-12",
+            0.65
+          ],
+          [
+            "kb-14",
+            0.623
+          ],
+          [
+            "kb-8",
+            0.597
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-15",
+            0.621
+          ],
+          [
+            "kb-16",
+            0.589
+          ],
+          [
+            "kb-14",
+            0.569
+          ],
+          [
+            "kb-12",
+            0.558
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.678
+          ],
+          [
+            "kb-16",
+            0.622
+          ],
+          [
+            "kb-15",
+            0.616
+          ],
+          [
+            "kb-14",
+            0.601
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.618
+          ],
+          [
+            "kb-16",
+            0.611
+          ],
+          [
+            "kb-15",
+            0.581
+          ],
+          [
+            "kb-12",
+            0.578
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.566
+          ],
+          [
+            "kb-14",
+            0.564
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.705
+          ],
+          [
+            "kb-12",
+            0.566
+          ],
+          [
+            "kb-13",
+            0.564
+          ],
+          [
+            "kb-8",
+            0.543
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.659
+          ],
+          [
+            "kb-spine-mue",
+            0.653
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.643
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.636
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.627
+          ],
+          [
+            "kb-2",
+            0.623
+          ],
+          [
+            "kb-4",
+            0.618
+          ],
+          [
+            "kb-1",
+            0.567
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-myelomalacia",
+            0.657
+          ],
+          [
+            "kb-spine-mue",
+            0.625
+          ],
+          [
+            "kb-1",
+            0.62
+          ],
+          [
+            "kb-5",
+            0.613
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-16",
+            0.613
+          ],
+          [
+            "kb-12",
+            0.603
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.598
+          ],
+          [
+            "kb-2",
+            0.586
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-12",
+            0.656
+          ],
+          [
+            "kb-16",
+            0.622
+          ],
+          [
+            "kb-14",
+            0.606
+          ],
+          [
+            "kb-13",
+            0.597
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "1b only 2048-dim hash",
+      "dim": 2048,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": false,
+      "case_filter": false,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.25,
+    "hit_rate": 0.65,
+    "gold_recall": 0.25,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 3.0,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.5-fig3#2",
+            0.56
+          ],
+          [
+            "atlas-ctmri-4.6-t23#1",
+            0.554
+          ],
+          [
+            "atlas-ctmri-2.7-fig8",
+            0.552
+          ],
+          [
+            "kb-3",
+            0.549
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.59
+          ],
+          [
+            "atlas-ctmri-2.7-fig2#2",
+            0.56
+          ],
+          [
+            "atlas-ctmri-2.4-t02#2",
+            0.554
+          ],
+          [
+            "atlas-ctmri-2.4-fig8",
+            0.554
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.579
+          ],
+          [
+            "atlas-ctmri-2.7-fig12#2",
+            0.563
+          ],
+          [
+            "atlas-ctmri-3.3-fig5",
+            0.561
+          ],
+          [
+            "atlas-ctmri-5.7-fig3",
+            0.561
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-1.1-fig5",
+            0.586
+          ],
+          [
+            "atlas-ctmri-4.6-fig16#2",
+            0.582
+          ],
+          [
+            "atlas-ctmri-4.2-fig7#1",
+            0.565
+          ],
+          [
+            "atlas-ctmri-4.6-fig16#1",
+            0.556
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.6-t07",
+            0.561
+          ],
+          [
+            "breed-cats-brachycephalic",
+            0.56
+          ],
+          [
+            "breed-pitfall-001",
+            0.56
+          ],
+          [
+            "atlas-ctmri-4.6-t12#2",
+            0.558
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-pitfall-007",
+            0.576
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.575
+          ],
+          [
+            "breed-pitfall-006",
+            0.568
+          ],
+          [
+            "breed-cats-brachycephalic",
+            0.566
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "atlas-ctmri-1.11-fig12",
+            0.575
+          ],
+          [
+            "atlas-ctmri-3.1-fig9",
+            0.563
+          ],
+          [
+            "atlas-ctmri-2.4-fig10#2",
+            0.562
+          ],
+          [
+            "kb-3",
+            0.561
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.567
+          ],
+          [
+            "atlas-ctmri-1.11-fig12",
+            0.565
+          ],
+          [
+            "atlas-ctmri-3.1-fig9",
+            0.56
+          ],
+          [
+            "kb-3",
+            0.557
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-fig16",
+            0.57
+          ],
+          [
+            "atlas-ctmri-3.6-fig5#1",
+            0.567
+          ],
+          [
+            "atlas-ctmri-5.8-fig2",
+            0.565
+          ],
+          [
+            "atlas-ctmri-3.4-fig21",
+            0.563
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.584
+          ],
+          [
+            "kb-11",
+            0.579
+          ],
+          [
+            "kb-13",
+            0.577
+          ],
+          [
+            "kb-15",
+            0.573
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.596
+          ],
+          [
+            "kb-14",
+            0.578
+          ],
+          [
+            "kb-8",
+            0.575
+          ],
+          [
+            "atlas-ctmri-4.6-fig32#2",
+            0.564
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "breed-cats-brachycephalic",
+            0.577
+          ],
+          [
+            "kb-13",
+            0.576
+          ],
+          [
+            "kb-12",
+            0.573
+          ],
+          [
+            "kb-16",
+            0.571
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.652
+          ],
+          [
+            "kb-12",
+            0.57
+          ],
+          [
+            "kb-13",
+            0.562
+          ],
+          [
+            "breed-pitfall-006",
+            0.561
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.593
+          ],
+          [
+            "kb-11",
+            0.553
+          ],
+          [
+            "kb-14",
+            0.553
+          ],
+          [
+            "atlas-ctmri-3.2-fig14#1",
+            0.548
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.586
+          ],
+          [
+            "atlas-ctmri-3.4-t14#1",
+            0.571
+          ],
+          [
+            "atlas-ctmri-2.8-t11#1",
+            0.559
+          ],
+          [
+            "atlas-ctmri-4.6-fig33",
+            0.557
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.571
+          ],
+          [
+            "atlas-ctmri-3.5-fig8",
+            0.569
+          ],
+          [
+            "atlas-ctmri-3.5-t02#1",
+            0.567
+          ],
+          [
+            "atlas-ctmri-3.5-t02#2",
+            0.566
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.5-t04#3",
+            0.573
+          ],
+          [
+            "atlas-ctmri-1.10-t04",
+            0.557
+          ],
+          [
+            "kb-13",
+            0.554
+          ],
+          [
+            "breed-pitfall-006",
+            0.554
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.568
+          ],
+          [
+            "atlas-ctmri-3.5-fig11",
+            0.561
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.558
+          ],
+          [
+            "atlas-ctmri-4.2-fig10#2",
+            0.558
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.6-t08",
+            0.565
+          ],
+          [
+            "kb-13",
+            0.563
+          ],
+          [
+            "breed-cats-dolichocephalic",
+            0.562
+          ],
+          [
+            "atlas-ctmri-3.4-t07",
+            0.562
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "atlas-ctmri-5.4-fig12",
+            0.552
+          ],
+          [
+            "atlas-ctmri-5.8-fig8",
+            0.551
+          ],
+          [
+            "atlas-ctmri-3.4-t07",
+            0.549
+          ],
+          [
+            "atlas-ctmri-5.7-fig3",
+            0.548
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "1c only cleaned query",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": false,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.1125,
+    "hit_rate": 0.4,
+    "gold_recall": 0.1111,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 3.55,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.673
+          ],
+          [
+            "kb-13",
+            0.665
+          ],
+          [
+            "atlas-ctmri-5.7-fig8",
+            0.651
+          ],
+          [
+            "atlas-ctmri-3.6-t03",
+            0.645
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.2-fig19#1",
+            0.673
+          ],
+          [
+            "atlas-ctmri-4.6-fig15#2",
+            0.659
+          ],
+          [
+            "atlas-ctmri-3.5-t08#2",
+            0.647
+          ],
+          [
+            "breed-cats-brachycephalic",
+            0.643
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-1.1-fig20#2",
+            0.706
+          ],
+          [
+            "atlas-ctmri-1.9-fig16",
+            0.691
+          ],
+          [
+            "atlas-ctmri-2.5-fig11",
+            0.688
+          ],
+          [
+            "atlas-ctmri-2.5-fig3#1",
+            0.686
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.645
+          ],
+          [
+            "atlas-ctmri-3.2-fig19#1",
+            0.645
+          ],
+          [
+            "atlas-ctmri-4.4-fig9",
+            0.641
+          ],
+          [
+            "atlas-ctmri-4.2-t04",
+            0.635
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.2-fig14#2",
+            0.653
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.651
+          ],
+          [
+            "kb-8",
+            0.617
+          ],
+          [
+            "atlas-ctmri-5.3-t06#4",
+            0.615
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.4-t07#3",
+            0.674
+          ],
+          [
+            "atlas-ctmri-2.4-t07#1",
+            0.652
+          ],
+          [
+            "kb-12",
+            0.644
+          ],
+          [
+            "atlas-ctmri-6.1-t03#1",
+            0.642
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-t06",
+            0.722
+          ],
+          [
+            "atlas-ctmri-1.1-fig22",
+            0.72
+          ],
+          [
+            "atlas-ctmri-2.8-t10#1",
+            0.715
+          ],
+          [
+            "atlas-ctmri-5.1-t01#1",
+            0.707
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-t06",
+            0.712
+          ],
+          [
+            "atlas-ctmri-2.2-t02",
+            0.694
+          ],
+          [
+            "atlas-ctmri-3.4-t03#1",
+            0.68
+          ],
+          [
+            "kb-4",
+            0.679
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-2",
+            0.669
+          ],
+          [
+            "atlas-ctmri-2.3-t03",
+            0.645
+          ],
+          [
+            "atlas-ctmri-2.8-t07#3",
+            0.639
+          ],
+          [
+            "kb-4",
+            0.632
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "breed-pitfall-005",
+            0.689
+          ],
+          [
+            "atlas-ctmri-1.1-fig22",
+            0.654
+          ],
+          [
+            "kb-8",
+            0.65
+          ],
+          [
+            "kb-14",
+            0.644
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-14",
+            0.66
+          ],
+          [
+            "kb-6",
+            0.647
+          ],
+          [
+            "suture-sutura-lambdoidea",
+            0.644
+          ],
+          [
+            "kb-15",
+            0.632
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.7-fig2#2",
+            0.673
+          ],
+          [
+            "kb-14",
+            0.668
+          ],
+          [
+            "kb-12",
+            0.667
+          ],
+          [
+            "breed-pitfall-005",
+            0.666
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "suture-sutura-lambdoidea",
+            0.707
+          ],
+          [
+            "kb-14",
+            0.68
+          ],
+          [
+            "atlas-ctmri-3.1-t01#1",
+            0.646
+          ],
+          [
+            "kb-6",
+            0.643
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-4.3-t08",
+            0.672
+          ],
+          [
+            "atlas-ctmri-1.1-t02",
+            0.636
+          ],
+          [
+            "breed-pitfall-005",
+            0.622
+          ],
+          [
+            "kb-3",
+            0.617
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-8",
+            0.673
+          ],
+          [
+            "atlas-ctmri-3.2-fig14#2",
+            0.651
+          ],
+          [
+            "atlas-ctmri-6.1-t05",
+            0.642
+          ],
+          [
+            "atlas-ctmri-4.2-t02",
+            0.633
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.699
+          ],
+          [
+            "kb-12",
+            0.691
+          ],
+          [
+            "atlas-ctmri-2.2-t01",
+            0.686
+          ],
+          [
+            "breed-pitfall-001",
+            0.678
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-8",
+            0.666
+          ],
+          [
+            "atlas-ctmri-2.8-t07#3",
+            0.664
+          ],
+          [
+            "atlas-ctmri-4.6-t22",
+            0.646
+          ],
+          [
+            "kb-13",
+            0.637
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "atlas-ctmri-2.8-t10#1",
+            0.673
+          ],
+          [
+            "atlas-ctmri-1.10-fig3",
+            0.666
+          ],
+          [
+            "atlas-ctmri-3.1-t08#3",
+            0.655
+          ],
+          [
+            "atlas-ctmri-6.1-fig17",
+            0.653
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "atlas-ctmri-3.1-fig6",
+            0.704
+          ],
+          [
+            "atlas-ctmri-6.4-t03#4",
+            0.673
+          ],
+          [
+            "atlas-ctmri-2.5-t03#1",
+            0.657
+          ],
+          [
+            "atlas-ctmri-3.3-t04#2",
+            0.648
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "atlas-ctmri-6.1-t09#2",
+            0.68
+          ],
+          [
+            "atlas-ctmri-6.1-t09#3",
+            0.672
+          ],
+          [
+            "kb-12",
+            0.646
+          ],
+          [
+            "atlas-ctmri-3.4-t13",
+            0.629
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "2 filter + 2048-dim",
+      "dim": 2048,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": false,
+      "case_filter": true,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.4,
+    "hit_rate": 0.8,
+    "gold_recall": 0.3611,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.1,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.543
+          ],
+          [
+            "kb-6",
+            0.528
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.59
+          ],
+          [
+            "kb-6",
+            0.544
+          ],
+          [
+            "kb-9",
+            0.528
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.579
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "breed-dogs-dolichocephalic",
+            0.552
+          ],
+          [
+            "kb-5",
+            0.541
+          ],
+          [
+            "kb-9",
+            0.541
+          ],
+          [
+            "breed-pitfall-005",
+            0.54
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.56
+          ],
+          [
+            "breed-pitfall-007",
+            0.554
+          ],
+          [
+            "breed-pitfall-005",
+            0.541
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.539
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-pitfall-007",
+            0.576
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.575
+          ],
+          [
+            "breed-pitfall-006",
+            0.568
+          ],
+          [
+            "breed-dogs-dolichocephalic",
+            0.564
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.557
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.549
+          ],
+          [
+            "kb-4",
+            0.547
+          ],
+          [
+            "kb-spine-mue",
+            0.527
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.567
+          ],
+          [
+            "kb-4",
+            0.535
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.532
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-spine-fce-mr",
+            0.55
+          ],
+          [
+            "kb-spine-mue",
+            0.543
+          ],
+          [
+            "kb-5",
+            0.533
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.584
+          ],
+          [
+            "kb-11",
+            0.579
+          ],
+          [
+            "kb-13",
+            0.577
+          ],
+          [
+            "kb-15",
+            0.573
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.596
+          ],
+          [
+            "kb-14",
+            0.578
+          ],
+          [
+            "kb-8",
+            0.575
+          ],
+          [
+            "kb-15",
+            0.564
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-13",
+            0.576
+          ],
+          [
+            "kb-12",
+            0.573
+          ],
+          [
+            "kb-16",
+            0.571
+          ],
+          [
+            "kb-11",
+            0.568
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.652
+          ],
+          [
+            "kb-12",
+            0.57
+          ],
+          [
+            "kb-13",
+            0.562
+          ],
+          [
+            "kb-8",
+            0.557
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.593
+          ],
+          [
+            "kb-11",
+            0.553
+          ],
+          [
+            "kb-14",
+            0.553
+          ],
+          [
+            "kb-8",
+            0.544
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.586
+          ],
+          [
+            "kb-13",
+            0.554
+          ],
+          [
+            "kb-15",
+            0.535
+          ],
+          [
+            "kb-8",
+            0.529
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.571
+          ],
+          [
+            "kb-spine-mue",
+            0.532
+          ],
+          [
+            "kb-2",
+            0.53
+          ],
+          [
+            "kb-1",
+            0.529
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.546
+          ],
+          [
+            "kb-2",
+            0.537
+          ],
+          [
+            "kb-3",
+            0.535
+          ],
+          [
+            "kb-5",
+            0.533
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.568
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.558
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.557
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.55
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-13",
+            0.563
+          ],
+          [
+            "kb-14",
+            0.548
+          ],
+          [
+            "kb-spine-mue",
+            0.545
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.543
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-13",
+            0.541
+          ],
+          [
+            "kb-14",
+            0.537
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "3 + cleaned query",
+      "dim": 2048,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.4225,
+    "hit_rate": 0.85,
+    "gold_recall": 0.3889,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.05,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.534
+          ],
+          [
+            "kb-6",
+            0.531
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.584
+          ],
+          [
+            "kb-6",
+            0.545
+          ],
+          [
+            "kb-9",
+            0.528
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.57
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.571
+          ],
+          [
+            "breed-dogs-dolichocephalic",
+            0.549
+          ],
+          [
+            "breed-pitfall-001",
+            0.54
+          ],
+          [
+            "kb-5",
+            0.536
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.573
+          ],
+          [
+            "breed-pitfall-007",
+            0.557
+          ],
+          [
+            "kb-9",
+            0.556
+          ],
+          [
+            "breed-pitfall-006",
+            0.54
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.584
+          ],
+          [
+            "kb-9",
+            0.579
+          ],
+          [
+            "breed-pitfall-006",
+            0.576
+          ],
+          [
+            "breed-pitfall-007",
+            0.57
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.592
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.537
+          ],
+          [
+            "kb-4",
+            0.534
+          ],
+          [
+            "kb-spine-mue",
+            0.527
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.592
+          ],
+          [
+            "kb-4",
+            0.527
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.577
+          ],
+          [
+            "kb-spine-mue",
+            0.542
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.538
+          ],
+          [
+            "kb-5",
+            0.532
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.606
+          ],
+          [
+            "kb-14",
+            0.596
+          ],
+          [
+            "kb-15",
+            0.581
+          ],
+          [
+            "kb-13",
+            0.576
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.615
+          ],
+          [
+            "kb-14",
+            0.609
+          ],
+          [
+            "kb-15",
+            0.574
+          ],
+          [
+            "kb-13",
+            0.573
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-13",
+            0.603
+          ],
+          [
+            "kb-11",
+            0.597
+          ],
+          [
+            "kb-14",
+            0.592
+          ],
+          [
+            "kb-12",
+            0.588
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.666
+          ],
+          [
+            "kb-12",
+            0.573
+          ],
+          [
+            "kb-11",
+            0.572
+          ],
+          [
+            "kb-15",
+            0.564
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.593
+          ],
+          [
+            "kb-11",
+            0.584
+          ],
+          [
+            "kb-14",
+            0.562
+          ],
+          [
+            "kb-12",
+            0.541
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.577
+          ],
+          [
+            "kb-11",
+            0.564
+          ],
+          [
+            "kb-13",
+            0.556
+          ],
+          [
+            "kb-8",
+            0.546
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.567
+          ],
+          [
+            "kb-spine-mue",
+            0.536
+          ],
+          [
+            "kb-1",
+            0.535
+          ],
+          [
+            "kb-2",
+            0.528
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-3",
+            0.548
+          ],
+          [
+            "kb-spine-mue",
+            0.548
+          ],
+          [
+            "kb-2",
+            0.538
+          ],
+          [
+            "kb-5",
+            0.527
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.566
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.56
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.552
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.549
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-13",
+            0.559
+          ],
+          [
+            "kb-11",
+            0.555
+          ],
+          [
+            "kb-spine-mue",
+            0.553
+          ],
+          [
+            "kb-16",
+            0.55
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-13",
+            0.542
+          ],
+          [
+            "kb-11",
+            0.541
+          ],
+          [
+            "kb-14",
+            0.532
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "4 + Turkish stem feature",
+      "dim": 2048,
+      "stem_prefix": 5,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.375,
+    "hit_rate": 0.9,
+    "gold_recall": 0.3611,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.25,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.545
+          ],
+          [
+            "kb-6",
+            0.533
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.601
+          ],
+          [
+            "kb-9",
+            0.544
+          ],
+          [
+            "kb-6",
+            0.54
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.594
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.581
+          ],
+          [
+            "breed-pitfall-001",
+            0.555
+          ],
+          [
+            "breed-pitfall-005",
+            0.554
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.543
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.572
+          ],
+          [
+            "kb-9",
+            0.568
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.566
+          ],
+          [
+            "breed-pitfall-007",
+            0.563
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.598
+          ],
+          [
+            "breed-pitfall-006",
+            0.582
+          ],
+          [
+            "kb-9",
+            0.573
+          ],
+          [
+            "breed-pitfall-001",
+            0.572
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.63
+          ],
+          [
+            "kb-4",
+            0.554
+          ],
+          [
+            "kb-spine-mue",
+            0.545
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.541
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.615
+          ],
+          [
+            "kb-4",
+            0.554
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.541
+          ],
+          [
+            "kb-spine-mue",
+            0.533
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.588
+          ],
+          [
+            "kb-spine-mue",
+            0.532
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.528
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.622
+          ],
+          [
+            "kb-11",
+            0.615
+          ],
+          [
+            "kb-15",
+            0.602
+          ],
+          [
+            "kb-13",
+            0.598
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.657
+          ],
+          [
+            "kb-14",
+            0.616
+          ],
+          [
+            "kb-15",
+            0.591
+          ],
+          [
+            "kb-11",
+            0.578
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.615
+          ],
+          [
+            "kb-13",
+            0.612
+          ],
+          [
+            "kb-11",
+            0.604
+          ],
+          [
+            "kb-14",
+            0.597
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.679
+          ],
+          [
+            "kb-12",
+            0.61
+          ],
+          [
+            "kb-15",
+            0.594
+          ],
+          [
+            "kb-11",
+            0.582
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.646
+          ],
+          [
+            "kb-11",
+            0.599
+          ],
+          [
+            "kb-14",
+            0.582
+          ],
+          [
+            "kb-12",
+            0.574
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.621
+          ],
+          [
+            "kb-13",
+            0.576
+          ],
+          [
+            "kb-11",
+            0.57
+          ],
+          [
+            "kb-15",
+            0.563
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.583
+          ],
+          [
+            "kb-1",
+            0.559
+          ],
+          [
+            "kb-spine-mue",
+            0.552
+          ],
+          [
+            "kb-5",
+            0.532
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-4",
+            0.552
+          ],
+          [
+            "kb-spine-mue",
+            0.551
+          ],
+          [
+            "kb-3",
+            0.544
+          ],
+          [
+            "kb-2",
+            0.542
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.578
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.556
+          ],
+          [
+            "kb-1",
+            0.554
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.553
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-11",
+            0.556
+          ],
+          [
+            "kb-12",
+            0.554
+          ],
+          [
+            "kb-7",
+            0.553
+          ],
+          [
+            "kb-spine-mue",
+            0.55
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-14",
+            0.537
+          ],
+          [
+            "kb-11",
+            0.537
+          ],
+          [
+            "kb-13",
+            0.535
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "4b + stopwords",
+      "dim": 2048,
+      "stem_prefix": 5,
+      "stopwords": true,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.05,
+      "relative_floor": 0.0,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.3857,
+    "hit_rate": 0.9,
+    "gold_recall": 0.3611,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.15,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.547
+          ],
+          [
+            "kb-6",
+            0.535
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.605
+          ],
+          [
+            "kb-9",
+            0.544
+          ],
+          [
+            "kb-6",
+            0.527
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.6
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.581
+          ],
+          [
+            "breed-pitfall-005",
+            0.553
+          ],
+          [
+            "breed-pitfall-001",
+            0.551
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.549
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.571
+          ],
+          [
+            "kb-9",
+            0.57
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.565
+          ],
+          [
+            "breed-pitfall-007",
+            0.565
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.588
+          ],
+          [
+            "kb-9",
+            0.57
+          ],
+          [
+            "breed-pitfall-006",
+            0.568
+          ],
+          [
+            "breed-pitfall-001",
+            0.56
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.623
+          ],
+          [
+            "kb-4",
+            0.551
+          ],
+          [
+            "kb-spine-mue",
+            0.54
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.533
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.613
+          ],
+          [
+            "kb-4",
+            0.552
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.533
+          ],
+          [
+            "kb-5",
+            0.532
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.59
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.529
+          ],
+          [
+            "kb-spine-mue",
+            0.527
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.616
+          ],
+          [
+            "kb-14",
+            0.615
+          ],
+          [
+            "kb-15",
+            0.602
+          ],
+          [
+            "kb-13",
+            0.592
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.655
+          ],
+          [
+            "kb-14",
+            0.607
+          ],
+          [
+            "kb-15",
+            0.583
+          ],
+          [
+            "kb-11",
+            0.577
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-11",
+            0.598
+          ],
+          [
+            "kb-12",
+            0.598
+          ],
+          [
+            "kb-15",
+            0.584
+          ],
+          [
+            "kb-13",
+            0.583
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.678
+          ],
+          [
+            "kb-12",
+            0.603
+          ],
+          [
+            "kb-15",
+            0.587
+          ],
+          [
+            "kb-11",
+            0.579
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.654
+          ],
+          [
+            "kb-11",
+            0.607
+          ],
+          [
+            "kb-14",
+            0.584
+          ],
+          [
+            "kb-12",
+            0.573
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.631
+          ],
+          [
+            "kb-11",
+            0.577
+          ],
+          [
+            "kb-13",
+            0.572
+          ],
+          [
+            "kb-15",
+            0.563
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.58
+          ],
+          [
+            "kb-1",
+            0.556
+          ],
+          [
+            "kb-spine-mue",
+            0.546
+          ],
+          [
+            "kb-5",
+            0.533
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-4",
+            0.555
+          ],
+          [
+            "kb-spine-mue",
+            0.551
+          ],
+          [
+            "kb-3",
+            0.546
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.532
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.573
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.558
+          ],
+          [
+            "kb-1",
+            0.549
+          ],
+          [
+            "kb-spine-neoplasia",
+            0.548
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-7",
+            0.546
+          ],
+          [
+            "kb-11",
+            0.537
+          ],
+          [
+            "kb-12",
+            0.536
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-11",
+            0.539
+          ],
+          [
+            "kb-14",
+            0.538
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "5 + score floor (production hash)",
+      "dim": 2048,
+      "stem_prefix": 5,
+      "stopwords": true,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.1,
+      "relative_floor": 0.7,
+      "broad_min_cosine": null,
+      "embedding": "hash",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.7097,
+    "hit_rate": 0.85,
+    "gold_recall": 0.2917,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 0.45,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.605
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.6
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.581
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.571
+          ],
+          [
+            "kb-9",
+            0.57
+          ],
+          [
+            "breed-dogs-brachycephalic",
+            0.565
+          ],
+          [
+            "breed-pitfall-007",
+            0.565
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.588
+          ],
+          [
+            "kb-9",
+            0.57
+          ],
+          [
+            "breed-pitfall-006",
+            0.568
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.623
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.613
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.59
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.616
+          ],
+          [
+            "kb-14",
+            0.615
+          ],
+          [
+            "kb-15",
+            0.602
+          ],
+          [
+            "kb-13",
+            0.592
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.655
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-11",
+            0.598
+          ],
+          [
+            "kb-12",
+            0.598
+          ],
+          [
+            "kb-15",
+            0.584
+          ],
+          [
+            "kb-13",
+            0.583
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.678
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.654
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.631
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-3",
+            0.58
+          ],
+          [
+            "kb-1",
+            0.556
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-4",
+            0.555
+          ],
+          [
+            "kb-spine-mue",
+            0.551
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-spine-mue",
+            0.573
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.558
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "6 bge-m3, filter, no floor",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.0,
+      "relative_floor": 0.0,
+      "broad_min_cosine": 0.0,
+      "embedding": "ollama:bge-m3",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.5294,
+    "hit_rate": 0.95,
+    "gold_recall": 0.5417,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 2.0,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.816
+          ],
+          [
+            "kb-5",
+            0.815
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.848
+          ],
+          [
+            "kb-6",
+            0.776
+          ],
+          [
+            "kb-9",
+            0.765
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.797
+          ],
+          [
+            "kb-5",
+            0.762
+          ],
+          [
+            "atlas-ctmri-2.5-fig6",
+            0.829
+          ],
+          [
+            "atlas-ctmri-2.5-t07",
+            0.82
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.813
+          ],
+          [
+            "kb-6",
+            0.798
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.797
+          ],
+          [
+            "breed-pitfall-007",
+            0.792
+          ],
+          [
+            "breed-pitfall-002",
+            0.786
+          ],
+          [
+            "kb-6",
+            0.777
+          ],
+          [
+            "atlas-ctmri-1.4-fig3",
+            0.838
+          ],
+          [
+            "atlas-ctmri-2.4-fig1#2",
+            0.833
+          ]
+        ],
+        "relevant_hits": 5,
+        "gold_matched": 3,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.838
+          ],
+          [
+            "breed-pitfall-001",
+            0.804
+          ],
+          [
+            "breed-dogs-mesaticephalic",
+            0.8
+          ],
+          [
+            "breed-dogs-dolichocephalic",
+            0.788
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.84
+          ],
+          [
+            "kb-5",
+            0.757
+          ],
+          [
+            "kb-spine-mue",
+            0.748
+          ],
+          [
+            "atlas-ctmri-3.1-t05#2",
+            0.846
+          ],
+          [
+            "atlas-ctmri-3.1-t06#1",
+            0.831
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.83
+          ],
+          [
+            "atlas-ctmri-3.1-t05#2",
+            0.842
+          ],
+          [
+            "atlas-ctmri-3.5-fig8",
+            0.828
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.809
+          ],
+          [
+            "kb-5",
+            0.74
+          ],
+          [
+            "kb-spine-mue",
+            0.735
+          ],
+          [
+            "kb-2",
+            0.722
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.819
+          ],
+          [
+            "kb-16",
+            0.811
+          ],
+          [
+            "kb-8",
+            0.8
+          ],
+          [
+            "kb-14",
+            0.794
+          ],
+          [
+            "atlas-ctmri-4.6-t18#2",
+            0.824
+          ],
+          [
+            "atlas-ctmri-4.6-fig11#1",
+            0.823
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 3,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.839
+          ],
+          [
+            "kb-11",
+            0.817
+          ],
+          [
+            "kb-16",
+            0.801
+          ],
+          [
+            "kb-13",
+            0.789
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-11",
+            0.853
+          ],
+          [
+            "kb-12",
+            0.81
+          ],
+          [
+            "kb-16",
+            0.808
+          ],
+          [
+            "kb-13",
+            0.776
+          ],
+          [
+            "atlas-ctmri-4.6-fig1#1",
+            0.821
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.85
+          ],
+          [
+            "kb-12",
+            0.821
+          ],
+          [
+            "kb-11",
+            0.813
+          ],
+          [
+            "kb-16",
+            0.797
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.809
+          ],
+          [
+            "kb-11",
+            0.807
+          ],
+          [
+            "kb-8",
+            0.777
+          ],
+          [
+            "kb-13",
+            0.77
+          ],
+          [
+            "atlas-ctmri-4.1-fig7#1",
+            0.834
+          ],
+          [
+            "atlas-ctmri-4.6-fig31",
+            0.828
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.859
+          ],
+          [
+            "kb-11",
+            0.796
+          ],
+          [
+            "kb-12",
+            0.784
+          ],
+          [
+            "kb-13",
+            0.771
+          ],
+          [
+            "atlas-ctmri-4.5-fig8#1",
+            0.823
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.809
+          ],
+          [
+            "kb-3",
+            0.777
+          ],
+          [
+            "atlas-ctmri-3.2-fig1#5",
+            0.851
+          ],
+          [
+            "atlas-ctmri-3.5-fig14#1",
+            0.841
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-spine-fce-mr",
+            0.78
+          ],
+          [
+            "kb-1",
+            0.764
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.758
+          ],
+          [
+            "kb-3",
+            0.757
+          ],
+          [
+            "atlas-ctmri-3.2-t07",
+            0.839
+          ],
+          [
+            "atlas-ctmri-3.2-t01#3",
+            0.829
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 3,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.784
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.774
+          ],
+          [
+            "kb-spine-mue",
+            0.767
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.767
+          ],
+          [
+            "atlas-ctmri-3.2-fig1#5",
+            0.849
+          ],
+          [
+            "atlas-ctmri-3.3-fig2",
+            0.846
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 4,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [
+          [
+            "kb-13",
+            0.753
+          ]
+        ],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "kb-14",
+            0.789
+          ],
+          [
+            "kb-11",
+            0.788
+          ],
+          [
+            "kb-12",
+            0.779
+          ],
+          [
+            "atlas-ctmri-6.4-fig1",
+            0.841
+          ],
+          [
+            "atlas-ctmri-6.2-fig2",
+            0.841
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "7 bge-m3 + floors (VETMIND_RAG_EMBEDDING=ollama)",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.5,
+      "relative_floor": 0.9,
+      "broad_min_cosine": 0.6,
+      "embedding": "ollama:bge-m3",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": null,
+      "free_search_expand": false
+    },
+    "precision": 0.7414,
+    "hit_rate": 0.95,
+    "gold_recall": 0.5139,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 0.75,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.816
+          ],
+          [
+            "kb-5",
+            0.815
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.848
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.797
+          ],
+          [
+            "atlas-ctmri-2.5-fig6",
+            0.829
+          ],
+          [
+            "atlas-ctmri-2.5-t07",
+            0.82
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.813
+          ],
+          [
+            "kb-6",
+            0.798
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.797
+          ],
+          [
+            "breed-pitfall-007",
+            0.792
+          ],
+          [
+            "breed-pitfall-002",
+            0.786
+          ],
+          [
+            "kb-6",
+            0.777
+          ],
+          [
+            "atlas-ctmri-1.4-fig3",
+            0.838
+          ],
+          [
+            "atlas-ctmri-2.4-fig1#2",
+            0.833
+          ]
+        ],
+        "relevant_hits": 5,
+        "gold_matched": 3,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.838
+          ],
+          [
+            "breed-pitfall-001",
+            0.804
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.84
+          ],
+          [
+            "atlas-ctmri-3.1-t05#2",
+            0.846
+          ],
+          [
+            "atlas-ctmri-3.1-t06#1",
+            0.831
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.83
+          ],
+          [
+            "atlas-ctmri-3.1-t05#2",
+            0.842
+          ],
+          [
+            "atlas-ctmri-3.5-fig8",
+            0.828
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.809
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.819
+          ],
+          [
+            "kb-16",
+            0.811
+          ],
+          [
+            "kb-8",
+            0.8
+          ],
+          [
+            "kb-14",
+            0.794
+          ],
+          [
+            "atlas-ctmri-4.6-t18#2",
+            0.824
+          ],
+          [
+            "atlas-ctmri-4.6-fig11#1",
+            0.823
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 3,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.839
+          ],
+          [
+            "kb-11",
+            0.817
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-11",
+            0.853
+          ],
+          [
+            "atlas-ctmri-4.6-fig1#1",
+            0.821
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.85
+          ],
+          [
+            "kb-12",
+            0.821
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.809
+          ],
+          [
+            "kb-11",
+            0.807
+          ],
+          [
+            "atlas-ctmri-4.1-fig7#1",
+            0.834
+          ],
+          [
+            "atlas-ctmri-4.6-fig31",
+            0.828
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.859
+          ],
+          [
+            "atlas-ctmri-4.5-fig8#1",
+            0.823
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.809
+          ],
+          [
+            "atlas-ctmri-3.2-fig1#5",
+            0.851
+          ],
+          [
+            "atlas-ctmri-3.5-fig14#1",
+            0.841
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-spine-fce-mr",
+            0.78
+          ],
+          [
+            "kb-1",
+            0.764
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.758
+          ],
+          [
+            "kb-3",
+            0.757
+          ],
+          [
+            "atlas-ctmri-3.2-t07",
+            0.839
+          ],
+          [
+            "atlas-ctmri-3.2-t01#3",
+            0.829
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 3,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.784
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.774
+          ],
+          [
+            "kb-spine-mue",
+            0.767
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.767
+          ],
+          [
+            "atlas-ctmri-3.2-fig1#5",
+            0.849
+          ],
+          [
+            "atlas-ctmri-3.3-fig2",
+            0.846
+          ]
+        ],
+        "relevant_hits": 4,
+        "gold_matched": 4,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [
+          [
+            "atlas-ctmri-6.4-fig1",
+            0.841
+          ],
+          [
+            "atlas-ctmri-6.2-fig2",
+            0.841
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 1
+      }
+    ]
+  },
+  {
+    "config": {
+      "name": "7b bge-m3 + floors, no book passages",
+      "dim": 64,
+      "stem_prefix": 0,
+      "stopwords": false,
+      "clean_query": true,
+      "case_filter": true,
+      "min_cosine": 0.5,
+      "relative_floor": 0.9,
+      "broad_min_cosine": 0.6,
+      "embedding": "ollama:bge-m3",
+      "top_k": 4,
+      "supplementary_min_cosine": null,
+      "supplementary_top_k": 0,
+      "free_search_expand": false
+    },
+    "precision": 0.75,
+    "hit_rate": 0.9,
+    "gold_recall": 0.3472,
+    "abstain_rate": 1.0,
+    "irrelevant_per_case": 0.45,
+    "cases": [
+      {
+        "case_id": "brain-mri-seizure-cat",
+        "retrieved": [
+          [
+            "kb-6",
+            0.816
+          ],
+          [
+            "kb-5",
+            0.815
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "brain-mri-meningioma-cat",
+        "retrieved": [
+          [
+            "kb-5",
+            0.848
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-mri-idiopathic-epilepsy-dog",
+        "retrieved": [
+          [
+            "kb-6",
+            0.797
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "brain-ct-vestibular-dog",
+        "retrieved": [
+          [
+            "kb-9",
+            0.813
+          ],
+          [
+            "kb-6",
+            0.798
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "skull-ct-trauma-puppy",
+        "retrieved": [
+          [
+            "breed-pitfall-001",
+            0.797
+          ],
+          [
+            "breed-pitfall-007",
+            0.792
+          ],
+          [
+            "breed-pitfall-002",
+            0.786
+          ],
+          [
+            "kb-6",
+            0.777
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "skull-brachycephalic-morphology",
+        "retrieved": [
+          [
+            "breed-dogs-brachycephalic",
+            0.838
+          ],
+          [
+            "breed-pitfall-001",
+            0.804
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "cervical-mri-neck-pain-bulldog",
+        "retrieved": [
+          [
+            "kb-7",
+            0.84
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-ivdd-dachshund",
+        "retrieved": [
+          [
+            "kb-7",
+            0.83
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "cervical-mri-cat",
+        "retrieved": [
+          [
+            "kb-7",
+            0.809
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 4
+      },
+      {
+        "case_id": "thorax-xr-cough-dog",
+        "retrieved": [
+          [
+            "kb-11",
+            0.819
+          ],
+          [
+            "kb-16",
+            0.811
+          ],
+          [
+            "kb-8",
+            0.8
+          ],
+          [
+            "kb-14",
+            0.794
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 6
+      },
+      {
+        "case_id": "thorax-xr-dyspnea-cat",
+        "retrieved": [
+          [
+            "kb-12",
+            0.839
+          ],
+          [
+            "kb-11",
+            0.817
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-asthma-cat",
+        "retrieved": [
+          [
+            "kb-11",
+            0.853
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "thorax-xr-trauma-dog",
+        "retrieved": [
+          [
+            "kb-14",
+            0.85
+          ],
+          [
+            "kb-12",
+            0.821
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-metastasis-dog",
+        "retrieved": [
+          [
+            "kb-15",
+            0.809
+          ],
+          [
+            "kb-11",
+            0.807
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 3
+      },
+      {
+        "case_id": "thorax-xr-tracheal-collapse-dog",
+        "retrieved": [
+          [
+            "kb-16",
+            0.859
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 2
+      },
+      {
+        "case_id": "tl-spine-paresis-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.809
+          ]
+        ],
+        "relevant_hits": 1,
+        "gold_matched": 1,
+        "gold_total": 5
+      },
+      {
+        "case_id": "tl-fce-cat",
+        "retrieved": [
+          [
+            "kb-spine-fce-mr",
+            0.78
+          ],
+          [
+            "kb-1",
+            0.764
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.758
+          ],
+          [
+            "kb-3",
+            0.757
+          ]
+        ],
+        "relevant_hits": 2,
+        "gold_matched": 2,
+        "gold_total": 4
+      },
+      {
+        "case_id": "tl-myelitis-no-compression-dog",
+        "retrieved": [
+          [
+            "kb-1",
+            0.784
+          ],
+          [
+            "kb-spine-myelomalacia",
+            0.774
+          ],
+          [
+            "kb-spine-mue",
+            0.767
+          ],
+          [
+            "kb-spine-fce-mr",
+            0.767
+          ]
+        ],
+        "relevant_hits": 3,
+        "gold_matched": 3,
+        "gold_total": 7
+      },
+      {
+        "case_id": "empty-abdomen",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 3
+      },
+      {
+        "case_id": "empty-limb-fracture",
+        "retrieved": [],
+        "relevant_hits": 0,
+        "gold_matched": 0,
+        "gold_total": 1
+      }
+    ]
+  }
+]

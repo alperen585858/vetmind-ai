@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "rag-free-search-v1",
+  "note": "Knowledge-base page free search (no case filter), #186/#187. Team-labelled, synthetic queries: a retrieval check, not clinical validation. relevant = seed sources; relevant_extra = CT/MRI atlas (counts only with --extra-sources). A query with no gold should return nothing.",
+  "queries": [
+    {"id": "disk-hernisi", "query": "köpek omurilik disk hernisi", "relevant": ["kb-1", "kb-2", "kb-3"], "relevant_extra": ["atlas-ctmri-3.5-*", "atlas-ctmri-3.2-fig17*"]},
+    {"id": "disk-fitigi", "query": "disk fıtığı", "relevant": ["kb-1", "kb-2", "kb-3"], "relevant_extra": ["atlas-ctmri-3.5-*", "atlas-ctmri-3.2-fig17*"]},
+    {"id": "bel-fitigi-dachshund", "query": "dachshund bel fıtığı MR", "relevant": ["kb-1", "kb-2", "kb-3"], "relevant_extra": ["atlas-ctmri-3.5-*"]},
+    {"id": "disk-ekstruzyonu", "query": "T13-L1 disk ekstrüzyonu ve omurilik basısı", "relevant": ["kb-1", "kb-2", "kb-3"], "relevant_extra": ["atlas-ctmri-3.5-*", "atlas-ctmri-3.2-fig17*"]},
+    {"id": "fke", "query": "fibrokartilaj emboli MR bulguları", "relevant": ["kb-4", "kb-spine-fce-mr"], "relevant_extra": ["atlas-ctmri-3.2-fig2*", "atlas-ctmri-3.2-t*"]},
+    {"id": "miyelit", "query": "uzun segment intramedüller hiperintensite miyelit", "relevant": ["kb-spine-mue"], "relevant_extra": ["atlas-ctmri-3.3-*"]},
+    {"id": "diskospondilit", "query": "diskospondilit", "relevant": [], "relevant_extra": ["atlas-ctmri-3.3-*"]},
+    {"id": "hcm-en", "query": "feline hypertrophic cardiomyopathy radiograph", "relevant": ["kb-13"], "relevant_extra": ["atlas-ctmri-4.4-fig10*"]},
+    {"id": "hcm-tr", "query": "kedide hipertrofik kardiyomiyopati", "relevant": ["kb-13"], "relevant_extra": ["atlas-ctmri-4.4-fig10*"]},
+    {"id": "plevral-efuzyon", "query": "plevral efüzyon", "relevant": ["kb-12"], "relevant_extra": ["atlas-ctmri-4.2-*"]},
+    {"id": "hidrosefali", "query": "köpekte hidrosefali", "relevant": [], "relevant_extra": ["atlas-ctmri-2.1-*", "atlas-ctmri-2.2-*"]},
+    {"id": "otitis", "query": "orta kulak iltihabı timpanik bulla", "relevant": [], "relevant_extra": ["atlas-ctmri-1.2-*"]},
+    {"id": "chiari", "query": "chiari benzeri malformasyon siringomiyeli", "relevant": [], "relevant_extra": ["atlas-ctmri-2.3-*", "atlas-ctmri-3.1-fig6*", "atlas-ctmri-3.1-t*"]},
+    {"id": "atlantoaksiyel", "query": "atlantoaksiyel instabilite", "relevant": ["kb-7"], "relevant_extra": ["atlas-ctmri-3.1-*", "atlas-ctmri-1.4-fig1*", "atlas-ctmri-1.4-t02*"]},
+    {"id": "mesane-tasi", "query": "idrar kesesi taşı", "relevant": [], "relevant_extra": ["atlas-ctmri-5.3-fig18*", "atlas-ctmri-5.3-fig19*", "atlas-ctmri-5.8-*"]},
+    {"id": "beyin-enfarkt", "query": "beyinde enfarkt inme", "relevant": [], "relevant_extra": ["atlas-ctmri-2.4-*"]},
+    {"id": "nonsense-billing", "query": "fatura ödeme abonelik iptali", "relevant": [], "relevant_extra": []},
+    {"id": "nonsense-weather", "query": "yarın hava nasıl olacak", "relevant": [], "relevant_extra": []}
+  ]
+}

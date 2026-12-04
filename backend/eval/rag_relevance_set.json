@@ -384,11 +384,44 @@
         }
       ],
       "relevant": [
+        "kb-spine-fce-mr",
         "kb-4",
         "kb-1"
       ],
       "relevant_extra": [
         "atlas-ctmri-3.2-*"
+      ]
+    },
+    {
+      "id": "tl-myelitis-no-compression-dog",
+      "title": "Köpek, uzun segment intramedüller sinyal, bası yok (ilk gerçek vakalardaki omurga örüntüsü, sentetik)",
+      "species": "canine",
+      "modality": "MR",
+      "region": "THORACOLUMBAR",
+      "complaint": "Birkaç gündür ilerleyen arka bacak güçsüzlüğü",
+      "history": "7 yaşında. Ateş öyküsü belirsiz.",
+      "findings": [
+        {
+          "code": "TL-INTRAMEDULLARY-LONG",
+          "description": "T12-L3 arasında uzun segment boyunca omurilik içi T2/STIR hiperintensitesi ve hafif şişme; disk kaynaklı bası izlenmedi.",
+          "location": "torakolomber omurilik / T12-L3"
+        },
+        {
+          "code": "TL-INTRAMEDULLARY-ENHANCEMENT",
+          "description": "L1-L3 arasında omurilik içi kontrast tutulumu.",
+          "location": "torakolomber omurilik / L1-L3"
+        }
+      ],
+      "relevant": [
+        "kb-spine-mue",
+        "kb-spine-fce-mr",
+        "kb-spine-myelomalacia",
+        "kb-4"
+      ],
+      "relevant_extra": [
+        "atlas-ctmri-3.3-*",
+        "atlas-ctmri-3.2-fig2*",
+        "atlas-ctmri-3.2-t*"
       ]
     },
     {

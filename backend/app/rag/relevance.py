@@ -14,6 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
+from app.rag.negation import drop_negated
+
 # Doc region tags each case region may draw from. Missing key = no region filter
 # (OTHER / UNKNOWN cases search every non-skull clinical doc and rely on the score floor).
 _REGION_ALLOW: dict[str, frozenset[str]] = {
@@ -82,15 +84,18 @@ def build_retrieval_query(
     findings: Sequence[tuple[str, str]] = (),
     document_text: str | None = None,
 ) -> str:
-    """Turkish, content-only query: no enum codes or synthetic finding codes."""
+    """Turkish, content-only query: no enum codes or synthetic finding codes.
+
+    Negated and normal statements ("bası izlenmedi", "toksin öyküsü yok") are left out: an
+    embedding model reads "no disc compression" as "disc compression" (app/rag/negation.py)."""
     parts = [
         _SPECIES_TR.get((species or "").lower(), ""),
         _MODALITY_TR.get((modality or "").upper(), ""),
         _REGION_TR.get((region or "").upper(), ""),
-        history or "",
+        drop_negated(history or ""),
     ]
     for description, location in findings:
-        parts.append(description or "")
+        parts.append(drop_negated(description or ""))
         parts.append(location or "")
     if document_text:
         parts.append(document_text[:300])
