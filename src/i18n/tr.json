@@ -2751,6 +2751,7 @@
     "groundingWrong": "Yanlış uyarı",
     "groundingMarkedWrong": "Yanlış uyarı olarak işaretlendi",
     "groundingMarkedUseful": "Yerinde olarak işaretlendi",
+    "groundingAllJudged": "Tüm uyarılara karar verildi",
     "groundingUndo": "Geri al",
     "groundingVerdictFailed": "İşaret kaydedilemedi"
   },
@@ -3219,6 +3220,36 @@
     "missedBy": "Bildirmeyen: {models}",
     "saveFailed": "Karar kaydedilemedi. Tekrar deneyin.",
     "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır."
+  },
+  "warningFeedback": {
+    "title": "Uyarıların isabeti",
+    "subtitle": "Radyologların uyarılara verdiği “Yerinde” / “Yanlış uyarı” işaretleri",
+    "empty": "Henüz işaretlenmiş uyarı yok. Radyologlar uyarıları işaretledikçe burada görünür.",
+    "failed": "Uyarı işaretleri yüklenemedi.",
+    "check": "Kontrol",
+    "shown": "Gösterildi",
+    "useful": "Yerinde",
+    "wrong": "Yanlış",
+    "wrongRate": "Yanlış oranı",
+    "note": "Oran yalnızca işaretlenen uyarılardan hesaplanır. Yanlış oranı yüksek bir kontrol gevşetilmeli ya da kaldırılmalı.",
+    "checks": {
+      "side": "Taraf karışıklığı",
+      "level": "Bulgularda olmayan seviye",
+      "size": "Bulgularda olmayan ölçü",
+      "species": "Yanlış tür",
+      "sex": "Yanlış cinsiyet",
+      "compression": "Bulgularda olmayan disk basısı",
+      "clinical_prediction": "Görüntüden çıkarılamayacak klinik iddia",
+      "contradiction": "Taslak kendisiyle çelişiyor",
+      "overclaim": "Kesin / aşırı iddialı ifade",
+      "one_sided_reading": "Tek taraflı okuma",
+      "uncited": "Kaynaksız ifade",
+      "unknown_reference": "Geçersiz atıf",
+      "invented_safety": "Uydurma güvenlik satırı",
+      "omitted_finding": "Atlanan bulgu",
+      "empty_section": "Boş bölüm",
+      "verifier": "Hakem itirazı"
+    }
   },
   "modelReview": {
     "section": "Uzman kararları (klinik doğruluk ölçümü değildir)",

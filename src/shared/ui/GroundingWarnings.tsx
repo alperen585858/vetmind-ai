@@ -97,7 +97,9 @@ export function GroundingWarnings({
         title={t('kb.groundingTitle')}
         subtitle={
           issues.length
-            ? t('kb.groundingIssues', { count: open })
+            ? open
+              ? t('kb.groundingIssues', { count: open })
+              : t('kb.groundingAllJudged')
             : checked
               ? t('kb.groundingPassed')
               : t('kb.groundingStructural')
