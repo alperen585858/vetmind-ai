@@ -55,7 +55,8 @@ import { LevelStatusBar } from './viewer/LevelStatusBar'
 import { ArrowStatusBar } from './viewer/ArrowStatusBar'
 import { levelItems as buildLevelItems, levelMarks, type LevelDirection } from '../lib/levelMap'
 import type { FigureArrow, FigureArrowColor, FigureCrop, FigureItem } from '../types/report'
-import { MeasurementLayer, type AnglePoints, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
+import { MeasurementLayer, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
+import { ANGLE_IDLE, angleClick, angleDegrees, angleMove, type AngleState } from './viewer/angleTool'
 import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
 import { SliceScrubber, type ScrubberMark } from './viewer/SliceScrubber'
@@ -71,6 +72,7 @@ export function DicomViewer({
   className = '',
   onActiveFrameChange,
   focusSopUid,
+  focusFrameIndex,
   focusRequestId = 0,
   aiOverlayBbox,
   aiOverlayStyle = 'ai',
@@ -98,6 +100,8 @@ export function DicomViewer({
   className?: string
   onActiveFrameChange?: (frame: DicomFramePreview, index: number) => void
   focusSopUid?: string | null
+  /** Frame inside a multi-frame SOP to focus (ignored for single-frame files). */
+  focusFrameIndex?: number | null
   focusRequestId?: number
   /** @deprecated Prefer `overlays` — kept for single-bbox callers. */
   aiOverlayBbox?: { x_min: number; y_min: number; x_max: number; y_max: number } | null
@@ -184,7 +188,8 @@ export function DicomViewer({
   const [cineFps, setCineFps] = useState(8)
   const [measurePts, setMeasurePts] = useState<LineSegment | null>(null)
   const [measureLabel, setMeasureLabel] = useState<string | null>(null)
-  const [anglePts, setAnglePts] = useState<AnglePoints | null>(null)
+  const [angle, setAngle] = useState<AngleState>(ANGLE_IDLE)
+  const anglePts = angle.points
   const [angleLabel, setAngleLabel] = useState<string | null>(null)
   const [roiPts, setRoiPts] = useState<LineSegment | null>(null)
   const [roiLabel, setRoiLabel] = useState<string | null>(null)
@@ -265,7 +270,7 @@ export function DicomViewer({
     setCine(false)
     setMeasurePts(null)
     setMeasureLabel(null)
-    setAnglePts(null)
+    setAngle(ANGLE_IDLE)
     setAngleLabel(null)
     setRoiPts(null)
     setRoiLabel(null)
@@ -273,12 +278,15 @@ export function DicomViewer({
 
   useEffect(() => {
     if (!focusSopUid || !focusRequestId) return
+    const wantFrame = focusFrameIndex ?? 0
+    const isFocus = (f: DicomFramePreview) => f.sopInstanceUid === focusSopUid && (f.frameIndex ?? 0) === wantFrame
+    const isFocusSop = (f: DicomFramePreview) => f.sopInstanceUid === focusSopUid
     for (const g of seriesGroups) {
-      const idx = g.frames.findIndex((f) => f.sopInstanceUid === focusSopUid)
+      const idx = g.frames.findIndex(isFocusSop)
       if (idx >= 0) {
-        const viewIdx = g.frames
-          .filter((f) => f.ok && f.pixels && f.rows && f.cols)
-          .findIndex((f) => f.sopInstanceUid === focusSopUid)
+        const shown = g.frames.filter((f) => f.ok && f.pixels && f.rows && f.cols)
+        const exact = shown.findIndex(isFocus)
+        const viewIdx = exact >= 0 ? exact : shown.findIndex(isFocusSop)
         if (g.key !== activeSeries?.key) pendingIndexRef.current = viewIdx >= 0 ? viewIdx : null
         setSeriesKey(g.key)
         if (viewIdx >= 0) setIndex(viewIdx)
@@ -287,7 +295,7 @@ export function DicomViewer({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per focus request, not on series changes
-  }, [focusSopUid, focusRequestId, seriesGroups])
+  }, [focusSopUid, focusFrameIndex, focusRequestId, seriesGroups])
 
   // W/L that a sync just applied: a slice change must not reset it to the auto window.
   const syncWindowRef = useRef<{ wc: number; ww: number } | null>(null)
@@ -546,14 +554,10 @@ export function DicomViewer({
     if (tool === 'angle') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setAnglePts((prev) => {
-        if (!prev || prev.c) return { a: pt, b: pt }
-        if (!prev.c && (prev.a.x !== prev.b.x || prev.a.y !== prev.b.y)) {
-          return { ...prev, c: pt }
-        }
-        return { a: prev.a, b: pt }
-      })
-      setAngleLabel(null)
+      const next = angleClick(angle, pt)
+      setAngle(next)
+      const deg = angleDegrees(next)
+      setAngleLabel(deg == null ? null : `${deg.toFixed(1)}°`)
       return
     }
     dragRef.current = { x: e.clientX, y: e.clientY, wc, ww, panX: pan.x, panY: pan.y, zoom }
@@ -598,9 +602,8 @@ export function DicomViewer({
       })
       return
     }
-    if (tool === 'angle' && anglePts && !anglePts.c) {
-      const pt = canvasLocalPoint(e)
-      setAnglePts({ ...anglePts, b: pt })
+    if (tool === 'angle' && (angle.placed === 1 || angle.placed === 2)) {
+      setAngle(angleMove(angle, canvasLocalPoint(e)))
       return
     }
     const d = dragRef.current
@@ -636,19 +639,6 @@ export function DicomViewer({
         setRoiLabel(`ROI μ=${stats.mean.toFixed(1)} min=${stats.min.toFixed(1)} max=${stats.max.toFixed(1)} n=${stats.count}${unit}`)
       }
     }
-    if (tool === 'angle' && anglePts?.c) {
-      const v1x = anglePts.a.x - anglePts.b.x
-      const v1y = anglePts.a.y - anglePts.b.y
-      const v2x = anglePts.c.x - anglePts.b.x
-      const v2y = anglePts.c.y - anglePts.b.y
-      const dot = v1x * v2x + v1y * v2y
-      const n1 = Math.hypot(v1x, v1y)
-      const n2 = Math.hypot(v2x, v2y)
-      if (n1 > 1e-6 && n2 > 1e-6) {
-        const deg = (Math.acos(Math.max(-1, Math.min(1, dot / (n1 * n2)))) * 180) / Math.PI
-        setAngleLabel(`${deg.toFixed(1)}°`)
-      }
-    }
     measureStartRef.current = null
     roiStartRef.current = null
     dragRef.current = null
@@ -668,7 +658,7 @@ export function DicomViewer({
         bbox: draftAnnotate.box,
         evidenceId: draftAnnotate.evidenceId,
         sopInstanceUid: frame.sopInstanceUid,
-        frameIndex: safeIndex,
+        frameIndex: frame.frameIndex ?? 0,
         label,
       })
       setDraftAnnotate(null)
@@ -692,7 +682,7 @@ export function DicomViewer({
     setFlipV(false)
     setMeasurePts(null)
     setMeasureLabel(null)
-    setAnglePts(null)
+    setAngle(ANGLE_IDLE)
     setAngleLabel(null)
     setRoiPts(null)
     setRoiLabel(null)
@@ -832,7 +822,7 @@ export function DicomViewer({
     .map(({ x, y, color }) => ({ x, y, color }))
   const currentItem = (): FigureItem | null =>
     frame?.sopInstanceUid
-      ? { sop_instance_uid: frame.sopInstanceUid, frame_index: null, crop: visibleCrop(), arrows: sliceArrows }
+      ? { sop_instance_uid: frame.sopInstanceUid, frame_index: frame.frameIndex ?? null, crop: visibleCrop(), arrows: sliceArrows }
       : null
   if (cropGetterRef) cropGetterRef.current = currentItem
 
