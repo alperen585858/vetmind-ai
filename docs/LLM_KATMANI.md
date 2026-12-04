@@ -140,6 +140,20 @@ başarısız olursa ya da düzeltme daha iyi değilse ilk taslak kalır. Sonuç 
 sorunlar her zamanki gibi uyarı olarak hekime gider. Atıfsız cümleler bu tura girmez (model yanlış bulguya atıf
 uydurmaya meyillidir); onları hekim görür. Kapatmak için `VETMIND_LLM_AUTO_REVISE=false`.
 
+Düzeltme çağrısı en fazla `VETMIND_LLM_AUTO_REVISE_TIMEOUT_S` saniye (varsayılan 45) beklenir; cevap gelmezse ilk
+taslak hekime gider ve `auto_revision.error`'a süre aşımı yazılır. Sentetik ölçümde (gemini-3.5-flash-lite) 26
+üretimin 3'ü 180 sn'de bile cevapsız kalmıştı; bu sınır radyoloğun böyle bir çağrıyı beklemesini önler.
+
+### Uyarılar kayıtta yenilenir
+
+Radyolog taslağı kaydettiğinde metinden çıkan kontroller (atıf, tutarlılık, görüntüde taraf) yeni metinle yeniden
+çalışır: düzeltilen cümlenin uyarısı hemen kalkar, yeni yazılan sorunlu cümle hemen uyarı alır. Model hakemi,
+sistem notları gibi metinden çıkmayan uyarılar olduğu gibi kalır (`validation/report_validator.refresh_text_warnings`).
+Onay penceresi, "Yanlış uyarı" denmemiş ciddi uyarı sayısını hatırlatır; onayı engellemez.
+
+Uyarı kartındaki **Düzelt** düğmesi taraf (sağ↔sol), tek seviyeli omurga ve cinsiyet karışıklığını yalnız o
+cümlede, yalnız editörde düzeltir (`src/shared/lib/warningFix.ts`); kaydetmek radyoloğa kalır.
+
 Turun etkisini ölçmek için `scripts/auto_revision_check.py` (ilk taslak / son taslak, aynı üretim) ve gerçek vakalarda
 `reference_eval.py` ile `--no-auto-revise` karşılaştırması kullanılır: `docs/VRM_TEST_SETI.md` §5.
 
@@ -191,6 +205,7 @@ gerekçe kodları önce normal şekilde kaydedilir (geri bildirim verisi), sonra
 | `VETMIND_LLM_TIMEOUT_S` | `30` | Gerçek modellerde **90** önerilir |
 | `VETMIND_LLM_VERIFY` | `false` | Atıf doğrulayıcı (hakem) çağrısı |
 | `VETMIND_LLM_AUTO_REVISE` | `true` | Kontroller sorun bulursa bir otomatik düzeltme çağrısı |
+| `VETMIND_LLM_AUTO_REVISE_TIMEOUT_S` | `45` | Düzeltme çağrısının en fazla bekleneceği süre; aşılırsa ilk taslak kalır |
 | `VETMIND_LLM_VERIFIER_MODEL_ID` | yazar model | Hakem model adı (aynı sunucu) |
 | `VETMIND_LLM_PROMPT_VERSION` | `vetmind-report-v5` | `v2` yalnız metin · `v3` + ayırıcı tanılar tek çağrıda · `v4` iki adım + onarım (tam ad: `vetmind-report-vN`) |
 

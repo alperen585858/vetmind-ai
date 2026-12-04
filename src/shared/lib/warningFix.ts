@@ -1,7 +1,7 @@
 /**
  * One-click fixes for warnings whose right answer is known: the sentence says one side and the
- * finding it cites the other ("sağ" → "sol"), or it names a vertebral level no finding reports
- * while the findings name exactly one. The fix only edits the editor text; the radiologist still
+ * finding it cites the other ("sağ" → "sol"), it names a vertebral level no finding reports
+ * while the findings name exactly one, or it gives the patient the other sex than the case record. The fix only edits the editor text; the radiologist still
  * reads it and saves.
  */
 import { locateSentence } from './reportCitations'
@@ -46,6 +46,23 @@ function replaceSide(sentence: string, said: 'left' | 'right'): string {
 }
 
 /** The fixed sections, and where the fixed sentence now sits. */
+// Sex words only where they describe the patient ("erkek köpek", "kastre erkek"): "dişi" is also
+// "its tooth". Mirrors _SEX_PHRASE_RE in backend/app/llm/consistency.py.
+const SEX_PHRASE_RE =
+  /(?<!\p{L})(dişi|erkek|female|male)(?=\s+(?:köpe|kedi|hasta|hayvan|dog|cat|patient))|(?<=(?:yaşında|aylık|kısırlaştırılmış|kastre|intakt|spayed|neutered|castrated|intact|old|year-old)\s+)(dişi|erkek|female|male)(?!\p{L})/giu
+const SEX_TO: Record<'female' | 'male', Record<string, string>> = {
+  female: { erkek: 'dişi', male: 'female' },
+  male: { dişi: 'erkek', female: 'male' },
+}
+
+function replaceSex(sentence: string, record: 'female' | 'male'): string {
+  return sentence.replace(SEX_PHRASE_RE, (w) => {
+    const to = SEX_TO[record][w.toLocaleLowerCase('tr-TR')]
+    if (!to) return w
+    return w.charAt(0) === w.charAt(0).toLocaleUpperCase('tr-TR') ? capitalize(to) : to
+  })
+}
+
 export type WarningFix = { key: SectionKey; next: ReportSections; start: number; end: number }
 
 /** Where a warning's quoted sentence sits in the editor text, if it is still there. */
@@ -71,7 +88,8 @@ export function proposeFix(raw: string, sections: ReportSections | undefined): W
   if (!sections) return null
   const side = raw.match(/^Consistency: \w+ says (left|right) \("(.+?)"\) but the cited finding is on the (left|right) side/s)
   const level = raw.match(/^Consistency: \w+ names level (\S+) \("(.+?)"\) that no finding reports \(findings: ([^,)]+)\)/s)
-  const quote = side?.[2] ?? level?.[2]
+  const sex = raw.match(/^Consistency: \w+ gives another sex \("(.+?)"\) but the case record says (female|male)\./s)
+  const quote = side?.[2] ?? level?.[2] ?? sex?.[1]
   if (!quote) return null
   const at = locateQuote(sections, quote)
   if (!at) return null
@@ -81,6 +99,7 @@ export function proposeFix(raw: string, sections: ReportSections | undefined): W
   let fixed = sentence
   if (side) fixed = replaceSide(sentence, side[1] as 'left' | 'right')
   else if (level && sentence.includes(level[1])) fixed = sentence.split(level[1]).join(level[3].trim())
+  else if (sex) fixed = replaceSex(sentence, sex[2] as 'female' | 'male')
   if (fixed === sentence) return null
   return {
     key: at.key,

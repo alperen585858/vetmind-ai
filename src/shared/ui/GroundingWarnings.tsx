@@ -107,6 +107,15 @@ function Item({
 
 const SERIOUS = new Set<WarningKind>(['overclaim', 'unknown_ref'])
 
+/** Serious warnings on a draft the radiologist has not marked wrong (approve dialog reminder). */
+export function openSeriousCount(
+  warnings: string[] | null | undefined,
+  verdicts?: { warning: string; verdict: WarningVerdict }[],
+): number {
+  const wrong = new Set((verdicts ?? []).filter((v) => v.verdict === 'wrong').map((v) => v.warning))
+  return parseWarnings(warnings).filter((w) => SERIOUS.has(w.kind) && !isDisclaimerNote(w) && !wrong.has(w.raw)).length
+}
+
 function isDisclaimerNote(w: { detail: string; raw: string }): boolean {
   return /SENTETİK|klinik doğrulan|tıbbi görüntü|sentetiktir|demo \/ karma|radyolog incelemesi|SYNTHETIC|not clinical/i.test(
     `${w.detail} ${w.raw}`,
@@ -131,7 +140,7 @@ export function GroundingWarnings({
   onVerdict?: (raw: string, verdict: WarningVerdict | null) => void
   /** Show the quoted sentence in the report (scroll / select it). */
   onJump?: (sentence: string) => void
-  /** Whether a warning has a safe one-click fix in the current text (side / level mix-ups). */
+  /** Whether a warning has a safe one-click fix in the current text (side / level / sex mix-ups). */
   canFix?: (raw: string) => boolean
   onFix?: (raw: string) => void
   /** Open a finding's slice in the viewer (image-check warnings). */

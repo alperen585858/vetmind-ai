@@ -3398,6 +3398,7 @@
     "noSliceToast": "{alias} için işaretli kesit yok",
     "shortcutsShort": "Kısayollar · N: sonraki işaretli kesit",
     "notLoadedToast": "{alias} kesiti görüntüleyicide yüklü değil",
+    "approveWarnSerious": "Uyarı kartında bakılmamış {n} ciddi uyarı var (AI bulguları sekmesi).",
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
     "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın."

@@ -57,3 +57,23 @@ def test_summary_gives_a_false_alarm_rate_per_check(client: TestClient, containe
     side = next(c for c in summary["checks"] if c["check"] == "side")
     assert side == {"check": "side", "shown": 2, "wrong": 1, "useful": 0, "wrong_rate": 1.0}
     assert summarize_verdicts([])["checks"] == []
+
+
+def test_saving_a_draft_refreshes_only_the_text_warnings(client: TestClient, container) -> None:  # noqa: ANN001
+    case_id, _ = _analyzed_case(client)
+    case = container.repo.get_case(case_id)
+    case.draft_report.generation.prompt_version = "test"  # an LLM draft: the grounding checks apply
+    note = "Verification: model note that does not come from the text."
+    case.draft_report.validation_warnings.append(note)
+    container.repo.save_case(case)
+
+    url = f"/api/v1/cases/{case_id}/report/draft"
+    resp = client.put(url, json={"editor_id": "expert-1", "impression": "Kesin tanı menenjiyomdur."})
+    assert resp.status_code == 200, resp.text
+    added = resp.json()["validation_warnings"]
+    assert any("menenjiyomdur" in w for w in added)  # the new overclaim shows up on save
+    assert note in added  # not a text check: kept as it was
+
+    fixed = client.put(url, json={"editor_id": "expert-1", "impression": "Menenjiyom olasıdır."}).json()
+    assert not any("menenjiyomdur" in w for w in fixed["validation_warnings"])  # gone with the fix
+    assert note in fixed["validation_warnings"]

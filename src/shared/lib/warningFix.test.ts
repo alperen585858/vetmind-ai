@@ -35,6 +35,16 @@ describe('proposeFix', () => {
     expect(proposeFix(two, s)).toBeNull()
   })
 
+  it('gives the patient the sex in the case record, not the tooth', () => {
+    const s = sections('Kastre erkek köpekte dişi kırığı ve sol frontal kitle izlenmektedir [F1].')
+    const raw =
+      'Consistency: findings gives another sex ("Kastre erkek köpekte dişi kırığı ve sol frontal kitle izlenmektedir [F1].") but the case record says female.'
+    expect(proposeFix(raw, s)?.next.bulgular).toBe('Kastre dişi köpekte dişi kırığı ve sol frontal kitle izlenmektedir [F1].')
+    const male = sections('Dişi kedide kitle [F1].')
+    const raw2 = 'Consistency: findings gives another sex ("Dişi kedide kitle [F1].") but the case record says male.'
+    expect(proposeFix(raw2, male)?.next.bulgular).toBe('Erkek kedide kitle [F1].')
+  })
+
   it('offers nothing once the text is fixed, or for other warnings', () => {
     const raw = 'Consistency: findings says right ("Sağ lobda kitle [F1].") but the cited finding is on the left side.'
     expect(proposeFix(raw, sections('Sol lobda kitle [F1].'))).toBeNull()

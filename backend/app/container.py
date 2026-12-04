@@ -316,6 +316,7 @@ class AppContainer:
             anatomy_dictionary=AnatomyDictionary(anatomy_path, approvals_path),
             style_examples=lambda case: select_style_examples(self.repo.list_cases(), case),
             auto_revise=self.settings.llm_auto_revise,
+            auto_revise_timeout_s=self.settings.llm_auto_revise_timeout_s,
         )
         self.validator = ReportValidator()
         evidence_root = (
