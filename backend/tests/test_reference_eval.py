@@ -160,7 +160,7 @@ def test_reference_endpoint_and_llm_eval_ignores_prefixed_files(tmp_path: Path, 
     monkeypatch.setattr(api, "EVAL_RESULTS_DIR", results)
     runs = tmp_path / "vrm_runs"
     monkeypatch.setattr(api, "REFERENCE_RUNS_DIR", runs)
-    assert client.get("/api/v1/llm/eval/reference/latest").status_code == 404
+    assert client.get("/api/v1/llm/eval/reference/latest").status_code == 204  # nothing measured yet
 
     (results / "20260102-000000.json").write_text(json.dumps({"set": "llm", "runs": []}))
     # "rag-…" / "ref-…" / "cls-…" sort after the timestamps; /eval/latest must not pick them
