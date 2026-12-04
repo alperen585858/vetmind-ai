@@ -111,9 +111,11 @@ class ReferenceCase(EvalCase):
     stores the draft as ``candidate_report``. Data never lives in the repository.
     ``used_for_tuning``: the case was looked at while writing prompts or report templates, so it
     is not an independent test; its score is kept apart from the held-out GREEN.
+    ``reference_report`` may be null for a pipeline-only case (no expert report yet): the app
+    can still run it, but it is never scored — grading against nothing reads as GREEN 0.
     """
 
-    reference_report: ReportText
+    reference_report: Optional[ReportText] = None
     candidate_report: Optional[ReportText] = None
     expert_judgement: Optional[Judgement] = None
     study_dir: Optional[str] = None
@@ -124,6 +126,20 @@ class ReferenceCase(EvalCase):
         if self.expert_judgement is not None and self.candidate_report is None:
             raise ValueError(f"{self.id}: expert_judgement needs the candidate_report it grades")
         return self
+
+
+def _reference_of(case: ReferenceCase) -> ReportText:
+    if case.reference_report is None:
+        raise ValueError(f"{case.id}: no reference report to grade against")
+    return case.reference_report
+
+
+def scorable_cases(ref_set: "ReferenceSet", mode: str = "generate") -> list[ReferenceCase]:
+    """Cases the judge can grade: a reference report, and in ``given`` mode a candidate."""
+    return [
+        c for c in ref_set.cases
+        if c.reference_report is not None and (mode != "given" or c.candidate_report is not None)
+    ]
 
 
 class ReferenceSet(BaseModel):
@@ -197,7 +213,7 @@ Respond with one JSON object: {"matched_findings": [...], "errors": [{"category"
 def build_judge_user_prompt(case: ReferenceCase, candidate: ReportText) -> str:
     return (
         f"Species: {case.species.value}; modality: {case.modality.value}; region: {case.region.value}.\n\n"
-        f"<reference>\n{case.reference_report.as_text()}\n</reference>\n\n"
+        f"<reference>\n{_reference_of(case).as_text()}\n</reference>\n\n"
         f"<candidate>\n{candidate.as_text()}\n</candidate>"
     )
 
@@ -256,6 +272,31 @@ def judge_case(judge: JsonJudge, case: ReferenceCase, candidate: ReportText) -> 
     return parse_judgement(payload)
 
 
+def _judge_repeated(
+    judge: JsonJudge, case: ReferenceCase, candidate: ReportText, repeats: int
+) -> tuple[Judgement, list[str], list[JudgeError], list[dict[str, Any]]]:
+    """Judge ``repeats`` times; keep the median call. A failed call is dropped while at
+    least one other succeeds (the last error is raised when all fail)."""
+    calls: list[tuple[Judgement, list[str], list[JudgeError]]] = []
+    last_error: Exception | None = None
+    for _ in range(repeats):
+        try:
+            calls.append(judge_case(judge, case, candidate))
+        except (LLMProviderError, ValueError) as exc:
+            last_error = exc
+    if not calls:
+        assert last_error is not None
+        raise last_error
+    ordered = sorted(calls, key=lambda c: c[0].green)
+    judgement, matched, errors = ordered[(len(ordered) - 1) // 2]
+    runs = (
+        [{"green": round(j.green, 3), "matched": j.matched, "significant": dict(j.significant)} for j, _, _ in calls]
+        if repeats > 1
+        else []
+    )
+    return judgement, matched, errors, runs
+
+
 # ── run ────────────────────────────────────────────────────────────────────────
 
 
@@ -273,6 +314,9 @@ class RefCaseResult:
     errors: list[dict[str, Any]] = field(default_factory=list)
     expert: Optional[dict[str, Any]] = None  # expert judgement of the same candidate, when given
     used_for_tuning: bool = False  # see ReferenceCase.used_for_tuning
+    # With judge_repeats > 1: GREEN and significant-error counts of every judge call on the
+    # same candidate. The case's scores above come from the median call.
+    judge_runs: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _std(values: list[float]) -> Optional[float]:
@@ -329,6 +373,47 @@ def judge_agreement(results: list[RefCaseResult]) -> Optional[dict[str, Any]]:
     }
 
 
+def _has_significant(sig: dict[str, int], category: str | None = None) -> bool:
+    if category is None:
+        return sum(sig.values()) > 0
+    return sig.get(category, 0) > 0
+
+
+def judge_noise(results: list[RefCaseResult]) -> Optional[dict[str, Any]]:
+    """How much the judge disagrees with itself on the very same candidate report.
+
+    Needs cases judged ≥2 times (``judge_repeats``). ``green_sd`` is the mean per-case
+    population sd of GREEN across judge calls; ``verdict_flip_rate`` is the share of cases
+    where one call finds a significant error and another does not. A judge this noisy can
+    not separate two writers whose GREEN differs by less than its own spread."""
+    cases = [r for r in results if r.ok and len(r.judge_runs) >= 2]
+    if not cases:
+        return None
+    sds = [pstdev([j["green"] for j in r.judge_runs]) for r in cases]
+    ranges = [max(j["green"] for j in r.judge_runs) - min(j["green"] for j in r.judge_runs) for r in cases]
+
+    def flip_rate(category: str | None) -> float:
+        flips = sum(len({_has_significant(j["significant"], category) for j in r.judge_runs}) > 1 for r in cases)
+        return round(flips / len(cases), 3)
+
+    return {
+        "n_cases": len(cases),
+        "judge_repeats": max(len(r.judge_runs) for r in cases),
+        "green_sd": round(mean(sds), 3),
+        "green_range_max": round(max(ranges), 3),
+        "verdict_flip_rate": flip_rate(None),
+        "categories": {cat: {"flip_rate": flip_rate(cat)} for cat in CATEGORIES},
+    }
+
+
+def writer_share_sd(total_sd: Optional[float], judge_sd: Optional[float]) -> Optional[float]:
+    """SD left for the writer once judge noise is taken out (independent sources:
+    total² = writer² + judge²). None when either is unknown; 0 when the judge explains it all."""
+    if total_sd is None or judge_sd is None:
+        return None
+    return round(math.sqrt(max(0.0, total_sd**2 - judge_sd**2)), 3)
+
+
 @dataclass
 class RefRunResult:
     label: str
@@ -368,6 +453,7 @@ class RefRunResult:
             ),
             "latency_s": round(mean(c.latency_s for c in ok), 2) if ok else None,
             "judge_agreement": judge_agreement(self.cases),
+            "judge_noise": judge_noise(self.cases),
         }
 
     def to_json(self) -> dict[str, Any]:
@@ -393,17 +479,22 @@ def run_reference_eval(
     label: str | None = None,
     on_case: Callable[[RefCaseResult], None] | None = None,
     auto_revise: bool = True,
+    judge_repeats: int = 1,
 ) -> RefRunResult:
     """``generate``: the writer drafts each case from its fixed findings, then the judge compares.
-    ``given``: the judge grades each case's ``candidate_report`` (cases without one are skipped)."""
+    ``given``: the judge grades each case's ``candidate_report`` (cases without one are skipped).
+
+    ``judge_repeats`` > 1 grades the same candidate several times: the case keeps the median
+    call (by GREEN) and records every call, so ``judge_noise`` can tell judge spread apart
+    from writer spread."""
     if mode == "generate" and writer is None:
         raise ValueError("mode='generate' needs a writer provider")
+    if judge_repeats < 1:
+        raise ValueError("judge_repeats must be at least 1")
     gateway = LLMGateway(writer, rag=rag, auto_revise=auto_revise) if writer is not None else None
     results: list[RefCaseResult] = []
     prompt_version = ""
-    for rc in ref_set.cases:
-        if mode == "given" and rc.candidate_report is None:
-            continue
+    for rc in scorable_cases(ref_set, mode):
         started = time.perf_counter()
         try:
             if mode == "given":
@@ -413,7 +504,7 @@ def run_reference_eval(
                 report = gateway.generate_draft(case, findings)
                 prompt_version = report.generation.prompt_version or prompt_version
                 candidate = ReportText(findings=report.findings.text, impression=report.impression.text)
-            judgement, matched, errors = judge_case(judge, rc, candidate)
+            judgement, matched, errors, judge_runs = _judge_repeated(judge, rc, candidate, judge_repeats)
             res = RefCaseResult(
                 case_id=rc.id,
                 ok=True,
@@ -425,6 +516,7 @@ def run_reference_eval(
                 minor=judgement.minor,
                 matched_findings=matched,
                 errors=[asdict(e) for e in errors],
+                judge_runs=judge_runs,
                 expert=(
                     rc.expert_judgement.model_dump() if mode == "given" and rc.expert_judgement else None
                 ),
@@ -482,12 +574,20 @@ def repeat_stability(runs: list[RefRunResult]) -> list[dict[str, Any]]:
             for c in m.cases:
                 if c.ok and c.green is not None:
                     per_case.setdefault(c.case_id, []).append(c.green)
+        noise = judge_noise([c for m in members for c in m.cases])
+        case_sds = [s for s in (_std(g) for g in per_case.values() if len(g) > 1) if s is not None]
+        case_sd = round(mean(case_sds), 3) if case_sds else None
+        judge_sd = noise["green_sd"] if noise else None
         out.append(
             {
                 "group": name,
                 "n_runs": len(members),
                 "green_mean": round(mean(run_means), 3) if run_means else None,
                 "green_std": _std(run_means),
+                # Mean per-case sd over runs, and how much of it the judge alone explains.
+                "case_sd": case_sd,
+                "judge_sd": judge_sd,
+                "writer_sd": writer_share_sd(case_sd, judge_sd),
                 "cases": {
                     cid: {
                         "n": len(g),
@@ -566,12 +666,38 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
                 f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['agreement'], '{:.0%}')} | {_f(v['kappa'])} | {_f(v['count_mae'])} |"
             )
 
+    for r, s in zip(runs, sums):
+        noise = s["judge_noise"]
+        if not noise:
+            continue
+        lines += [
+            "",
+            f"## Hakem tutarlılığı — `{r.label}` · hakem `{r.judge_model}` "
+            f"({noise['n_cases']} vaka × {noise['judge_repeats']} değerlendirme)",
+            "",
+            f"Aynı rapora verilen GREEN'in vaka içi SD'si: {_f(noise['green_sd'])} "
+            f"(en geniş aralık {_f(noise['green_range_max'])}) · "
+            f"\"ciddi hata var/yok\" kararı değişen vaka: {_f(noise['verdict_flip_rate'], '{:.0%}')}",
+            "",
+            "Bu SD'den küçük GREEN farkları hakem gürültüsünden ayırt edilemez.",
+            "",
+            "| Hata türü | Kararı değişen vaka |",
+            "|---|---|",
+        ]
+        for cat, v in noise["categories"].items():
+            lines.append(f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['flip_rate'], '{:.0%}')} |")
+
     for st in repeat_stability(runs):
         lines += ["", f"## Tekrar tutarlılığı — `{st['group']}` ({st['n_runs']} çalıştırma)", ""]
         lines.append(
             f"Çalıştırma ortalamalarının GREEN'i: {_f(st['green_mean'])} ± {_f(st['green_std'])} "
             "(tek bir çalıştırmanın skoru bu aralıkta oynayabilir)"
         )
+        if st.get("judge_sd") is not None:
+            lines.append(
+                f"\nVaka içi SD {_f(st['case_sd'])} = hakem {_f(st['judge_sd'])} + "
+                f"yazıcı ≈ {_f(st['writer_sd'])} (bağımsız kaynaklar varsayımıyla)"
+            )
         lines += ["", "| Vaka | n | Ortalama | SD | En düşük | En yüksek |", "|---|---|---|---|---|---|"]
         for cid, v in st["cases"].items():
             lines.append(
