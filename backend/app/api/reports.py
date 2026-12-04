@@ -1,5 +1,6 @@
 import tempfile
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
@@ -92,6 +93,24 @@ def set_report_training_opt_in(
 ) -> CaseRecord:
     """Radiologist marks an approved report as usable for training (off by default)."""
     return service.set_training_opt_in(case_id, body.opt_in, principal=principal)
+
+
+class WarningVerdictBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    warning: str = Field(min_length=1, max_length=2000)
+    verdict: Literal["wrong", "useful"] | None = None  # None clears the verdict
+
+
+@router.put("/cases/{case_id}/report/warning-verdict", response_model=DraftReport)
+def set_report_warning_verdict(
+    case_id: str,
+    body: WarningVerdictBody,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> DraftReport:
+    """Radiologist marks one draft warning as wrong (or useful); the report text is unchanged."""
+    return service.set_warning_verdict(case_id, body.warning, body.verdict, principal=principal)
 
 
 @router.put("/cases/{case_id}/report/figures", response_model=DraftReport)

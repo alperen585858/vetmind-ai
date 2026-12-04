@@ -70,6 +70,8 @@ export interface BackendDraftReport {
   impression: { text: string; cited_finding_ids: string[] }
   recommendations: { text: string; cited_finding_ids: string[] }
   validation_warnings: string[]
+  /** Radiologist verdicts on single warnings (never change the report text). */
+  warning_verdicts?: { warning: string; verdict: 'wrong' | 'useful'; by?: string; at?: string }[]
   expert_review_status?: string
   reviewer_comment?: string | null
   rag_citations?: BackendRagCitation[]

@@ -2746,7 +2746,13 @@
     "groundingIssues": "{count} issues need specialist attention",
     "groundingPassed": "Passed citation and wording checks",
     "groundingStructural": "Structural checks",
-    "groundingSystemNotes": "System notes ({count})"
+    "groundingSystemNotes": "System notes ({count})",
+    "groundingUseful": "Useful",
+    "groundingWrong": "Wrong warning",
+    "groundingMarkedWrong": "Marked as a wrong warning",
+    "groundingMarkedUseful": "Marked as useful",
+    "groundingUndo": "Undo",
+    "groundingVerdictFailed": "Could not save the mark"
   },
   "reportEmail": {
     "sent": "Report-ready email sent to the vet",

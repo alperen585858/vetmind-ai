@@ -15,6 +15,7 @@ from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
 from app.llm.factory import ANTHROPIC_KINDS, OLLAMA_KINDS, OPENAI_KINDS
 from app.llm.feedback import collect_feedback, export_chat_jsonl, export_jsonl, summarize
+from app.llm.warning_feedback import summarize_verdicts
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"], dependencies=[Depends(require_auth)])
 
@@ -99,6 +100,15 @@ def feedback_summary(
     if include_records:
         out["records"] = [r.to_json() for r in records]
     return out
+
+
+@router.get("/warning-feedback")
+def warning_feedback_summary(
+    container: AppContainer = Depends(get_container),
+    _auth=Depends(require_capability(CAP_ADMIN)),
+) -> dict:
+    """Per validation check: warnings shown and how often radiologists marked them wrong."""
+    return summarize_verdicts(container.repo.list_cases())
 
 
 @router.get("/feedback/export", response_class=PlainTextResponse)

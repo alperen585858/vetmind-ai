@@ -125,6 +125,14 @@ başarısız olursa ya da düzeltme daha iyi değilse ilk taslak kalır. Sonuç 
 sorunlar her zamanki gibi uyarı olarak hekime gider. Atıfsız cümleler bu tura girmez (model yanlış bulguya atıf
 uydurmaya meyillidir); onları hekim görür. Kapatmak için `VETMIND_LLM_AUTO_REVISE=false`.
 
+Turun etkisini ölçmek için `scripts/auto_revision_check.py` (ilk taslak / son taslak, aynı üretim) ve gerçek vakalarda
+`reference_eval.py` ile `--no-auto-revise` karşılaştırması kullanılır: `docs/VRM_TEST_SETI.md` §5.
+
+**Yanlış uyarı işareti.** Radyolog her uyarıyı "Yerinde" ya da "Yanlış uyarı" diye işaretleyebilir (rapor sekmesi ve
+uzman inceleme ekranı; rapor metni değişmez). İşaretler `DraftReport.warning_verdicts`'te durur; yönetici
+`GET /api/v1/llm/warning-feedback` ile her kontrolün kaç kez gösterildiğini ve ne oranda yanlış bulunduğunu görür.
+Sık yanlış alarm veren kontrol gevşetilmeli ya da kaldırılmalı: çok uyarı, radyoloğun hepsini atlamasına yol açar.
+
 ### Atıf doğrulayıcı (hakem)
 
 `VETMIND_LLM_VERIFY=true` ile taslaktan sonra bir hakem çağrısı daha yapılır (`llm/verifier.py`):

@@ -41,6 +41,18 @@ export async function markReportViewed(caseId: string): Promise<BackendCaseRecor
   return request(`/cases/${caseId}/report/viewed`, { method: 'POST' })
 }
 
+/** Radiologist marks one draft warning as wrong / useful (null clears it). */
+export async function setWarningVerdict(
+  caseId: string,
+  warning: string,
+  verdict: 'wrong' | 'useful' | null,
+): Promise<BackendDraftReport> {
+  return request(`/cases/${caseId}/report/warning-verdict`, {
+    method: 'PUT',
+    body: JSON.stringify({ warning, verdict }),
+  })
+}
+
 /** Append workspace evidence overlays onto an approved report package (figures only). */
 export async function appendReportFigures(
   caseId: string,

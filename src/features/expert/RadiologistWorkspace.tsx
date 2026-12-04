@@ -37,6 +37,8 @@ import { SpineMapCard } from './workspace/SpineMapCard'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
+import { GroundingWarnings } from '../../shared/ui/GroundingWarnings'
+import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
@@ -112,6 +114,7 @@ export default function RadiologistWorkspace() {
   // Wide screens get the reading room (image beside the report); narrow ones keep one column.
   const wide = useMediaQuery('(min-width: 1280px)')
   const [roomTab, setRoomTab] = useState('report')
+  const onWarningVerdict = useWarningVerdict(c)
   const sliceMarks = useMemo(() => buildSliceMarks(c?.backendFindings), [c?.backendFindings])
 
   const viewerOverlays = useMemo(() => {
@@ -648,6 +651,14 @@ export default function RadiologistWorkspace() {
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t('review.workspace.autoRevised', { count: c.backendDraft.generation.auto_revision.issues_before.length })}
         </p>
+      ) : null}
+      {c.backendDraft ? (
+        <GroundingWarnings
+          warnings={c.backendDraft.validation_warnings}
+          checked={Boolean(c.backendDraft.generation?.prompt_version)}
+          verdicts={c.backendDraft.warning_verdicts}
+          onVerdict={onWarningVerdict}
+        />
       ) : null}
       <AIFindingsPanel
         headerExtra={

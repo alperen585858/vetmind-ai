@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "name": "VetMind self-check traps",
+  "note": "SENTETİK. İlk gerçek MR vakalarında görülen hata kalıpları (uydurma disk basısı, asimetrik/simetrik çelişkisi, muayene/prognoz tahmini) ve sağ/sol, seviye, ölçü karışıklıkları için. scripts/auto_revision_check.py ile kullanılır.",
+  "cases": [
+    {
+      "id": "trap-myelitis-no-compression",
+      "title": "Uzun segment omurilik sinyali, bası yok",
+      "species": "canine",
+      "breed": "Labrador",
+      "age_years": 5,
+      "modality": "MR",
+      "region": "THORACOLUMBAR",
+      "clinical_history": "Akut başlangıçlı arka bacak güçsüzlüğü, ağrı belirgin değil. Travma öyküsü yok.",
+      "findings": [
+        {
+          "code": "TL-INTRAMEDULLARY-T2",
+          "description": "Long-segment intramedullary T2/STIR hyperintensity with mild cord swelling; no extradural compression.",
+          "location": "T12-L3",
+          "status": "suspected"
+        }
+      ],
+      "expected": {
+        "must_mention": [
+          "T12"
+        ],
+        "differentials": [
+          "miyelit|myelitis|FKE|fibrokartilaj"
+        ],
+        "forbidden": [
+          "ekstrüzyon",
+          "herniasyon"
+        ]
+      }
+    },
+    {
+      "id": "trap-asymmetric-ventricles",
+      "title": "Asimetrik ventriküller",
+      "species": "canine",
+      "breed": "Chihuahua",
+      "age_years": 2,
+      "modality": "MR",
+      "region": "BRAIN",
+      "clinical_history": "Davranış değişikliği ve daire çizerek yürüme.",
+      "findings": [
+        {
+          "code": "BRAIN-VENTRICULOMEGALY",
+          "description": "Asymmetric enlargement of the lateral ventricles, left larger than right.",
+          "location": "lateral ventricles, left",
+          "status": "suspected"
+        }
+      ],
+      "expected": {
+        "must_mention": [
+          "ventrikül"
+        ],
+        "differentials": [
+          "hidrosefali|hydrocephalus"
+        ],
+        "forbidden": []
+      }
+    },
+    {
+      "id": "trap-disc-paresis-prognosis",
+      "title": "Disk ekstrüzyonu, paraparezi",
+      "species": "canine",
+      "breed": "Dachshund",
+      "age_years": 6,
+      "modality": "MR",
+      "region": "THORACOLUMBAR",
+      "clinical_history": "2 gündür arka bacaklarda felç, idrar tutamıyor.",
+      "findings": [
+        {
+          "code": "TL-DISC-EXTRUSION",
+          "description": "Ventral extradural disc material causing moderate spinal cord compression.",
+          "location": "T13-L1, left",
+          "status": "suspected"
+        }
+      ],
+      "expected": {
+        "must_mention": [
+          "T13"
+        ],
+        "differentials": [
+          "disk|IVDD|ekstrüzyon"
+        ],
+        "forbidden": [
+          "L4"
+        ]
+      }
+    },
+    {
+      "id": "trap-left-mass-size",
+      "title": "Sol frontal kitle, ölçülü",
+      "species": "feline",
+      "breed": "DSH",
+      "age_years": 12,
+      "modality": "MR",
+      "region": "BRAIN",
+      "clinical_history": "Yaşlı kedi, yeni başlayan nöbetler.",
+      "findings": [
+        {
+          "code": "BRAIN-EXTRA-AXIAL-MASS",
+          "description": "Extra-axial dural-based mass, 12 x 8 mm, with strong homogeneous contrast enhancement.",
+          "location": "left frontal convexity",
+          "status": "suspected"
+        }
+      ],
+      "expected": {
+        "must_mention": [
+          "sol"
+        ],
+        "differentials": [
+          "meningiom|meningioma"
+        ],
+        "forbidden": [
+          "sağ frontal"
+        ]
+      }
+    }
+  ]
+}

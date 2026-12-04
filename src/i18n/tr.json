@@ -2746,7 +2746,13 @@
     "groundingIssues": "{count} konu uzman dikkatini bekliyor",
     "groundingPassed": "Atıf ve ifade kontrollerinden geçti",
     "groundingStructural": "Yapısal kontroller",
-    "groundingSystemNotes": "Sistem notları ({count})"
+    "groundingSystemNotes": "Sistem notları ({count})",
+    "groundingUseful": "Yerinde",
+    "groundingWrong": "Yanlış uyarı",
+    "groundingMarkedWrong": "Yanlış uyarı olarak işaretlendi",
+    "groundingMarkedUseful": "Yerinde olarak işaretlendi",
+    "groundingUndo": "Geri al",
+    "groundingVerdictFailed": "İşaret kaydedilemedi"
   },
   "reportEmail": {
     "sent": "Rapor hazır e-postası veterinere gönderildi",
