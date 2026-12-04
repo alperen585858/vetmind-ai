@@ -39,6 +39,8 @@ class ConflictReasonCode(str, Enum):
     SAME_SOP_DIVERGENT = "same_sop_divergent"
     MULTI_MODEL = "multi_model"
     SINGLE_MODEL = "single_model"
+    # The same aspect of a structure read two opposite ways across the study (#183).
+    OPPOSING_READINGS = "opposing_readings"
 
 
 BBOX_COORD_LIMIT = 100_000.0
@@ -162,6 +164,8 @@ class PotentialConflict(BaseModel):
     reason: str
     reason_codes: list[str] = Field(default_factory=list)
     group_key: Optional[str] = None
+    # Opposing readings (#183): reading label -> the findings that read it that way.
+    readings: Optional[dict[str, list[str]]] = None
     note: str = (
         "Olası uyumsuzluk uzman incelemesi için korundu. "
         "Modellerin uyuşması da klinik doğruluğu kanıtlamazdı. "

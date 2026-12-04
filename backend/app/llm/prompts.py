@@ -285,6 +285,16 @@ def _conflicts_block(gen: LLMGenerationInput) -> str | None:
     lines = [
         "POTENTIAL CONFLICTS (do not resolve; hedge both sides; never pick a winner):",
     ]
+    if any("zıt okuma" in n for n in notes):
+        # #183: separate batches of slices read the same structure two opposite ways.
+        lines.append(
+            "A 'zıt okuma' conflict means different slices of this study were read in opposite ways. "
+            "In findings write it as ONE sentence that gives both readings with their markers, e.g. "
+            "\"Lateral ventrikül simetrisi kesitler arasında farklı değerlendirilmiştir: bazı kesitlerde "
+            "sağda hafif genişleme [F1, F4], diğerlerinde simetrik [F2, F3]; uzman kontrolü önerilir.\" "
+            "Never state either reading on its own as a plain fact elsewhere in the report, and in the "
+            "impression do not build a diagnosis on only one side of it."
+        )
     for i, note in enumerate(notes[:6], 1):
         lines.append(f"- C{i}: {note}")
     return "\n".join(lines)

@@ -107,6 +107,28 @@ def compose_history(case: CaseRecord) -> str:
     return "\n".join(parts)
 
 
+def conflict_notes(findings: StructuredFindings, limit: int = 6) -> list[str]:
+    """Conflict reasons for the draft; opposite readings (#183) also name the findings behind each
+    reading with the draft's own [F#] aliases, so the draft can say which images say what."""
+    alias = {f.finding_id: f"F{i}" for i, f in enumerate(findings.findings, 1)}
+    notes: list[str] = []
+    for c in findings.potential_conflicts or []:
+        reason = (c.reason or "").strip()
+        if not reason:
+            continue
+        if c.readings:
+            sides = [
+                f"{name} [{', '.join(alias[i] for i in ids if i in alias)}]"
+                for name, ids in c.readings.items()
+                if any(i in alias for i in ids)
+            ]
+            if sides:
+                # "… — lateral ventrikül simetrisi: asimetrik (4 bulgu) / …" → aliases per reading
+                reason = f"{reason.rsplit(': ', 1)[0]}: " + " / ".join(sides)
+        notes.append(reason)
+    return notes[:limit]
+
+
 def build_generation_input(
     case: CaseRecord,
     findings: StructuredFindings,
@@ -193,11 +215,7 @@ def build_generation_input(
         frames_visually_analyzed=(cov.frames_visually_analyzed if cov is not None else None),
         series_total=(cov.series_total if cov is not None else None),
         dicom_files_total=(cov.dicom_files_total if cov is not None else None),
-        conflict_notes=[
-            (c.reason or "").strip()
-            for c in (findings.potential_conflicts or [])
-            if (c.reason or "").strip()
-        ][:6],
+        conflict_notes=conflict_notes(findings),
         acquisition_notes=[
             ln.strip()
             for ln in (findings.processing_metadata or {}).get("mr_sequence_summary", "").splitlines()

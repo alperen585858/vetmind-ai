@@ -178,6 +178,8 @@ export interface BackendFindings {
     reason: string
     reason_codes?: string[]
     group_key?: string | null
+    /** Opposite readings across slices: reading label → finding ids. */
+    readings?: Record<string, string[]> | null
     note: string
   }[]
 }
