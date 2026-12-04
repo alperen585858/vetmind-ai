@@ -80,7 +80,7 @@ export function DicomIntake({
           ref={dicomInputRef}
           type="file"
           multiple
-          accept=".dcm,application/dicom,*/*"
+          accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
           className="hidden"
           onChange={(e) => onAddFiles(e.target.files)}
         />

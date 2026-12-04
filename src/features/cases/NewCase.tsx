@@ -15,7 +15,7 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { isLikelyDicomFile } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync, filterDicomFiles, rejectReasonLabel } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { patientFormFromRecord } from '../patients/patientLib'
 import {
@@ -86,6 +86,8 @@ export default function NewCase() {
   const [files, setFiles] = useState<UploadFile[]>([])
   const [intakeMode, setIntakeMode] = useState<IntakeMode>('dicom')
   const [dicomFiles, setDicomFiles] = useState<File[]>([])
+  const dicomSelectionVersion = useRef(0)
+  const [pendingDicomChecks, setPendingDicomChecks] = useState(0)
   const [dicomPreview, setDicomPreview] = useState<DicomUploadResponse | null>(null)
   const [pendingDemoKind, setPendingDemoKind] = useState<DicomDemoKind | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
@@ -128,6 +130,7 @@ export default function NewCase() {
 
   const clearDicomFiles = () => {
     setDicomPreview(null)
+    dicomSelectionVersion.current += 1
     setDicomFiles([])
     viewer.resetSelection()
   }
@@ -142,6 +145,7 @@ export default function NewCase() {
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
+    dicomSelectionVersion.current += 1
     setDicomFiles([])
     setPatient(form.patient)
     setClinical(form.clinical)
@@ -175,6 +179,7 @@ export default function NewCase() {
   const fillDicomDemo = (kind: DicomDemoKind) => {
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
+    dicomSelectionVersion.current += 1
     setDicomFiles([])
     setDicomPreview(null)
     setPendingDemoKind(kind)
@@ -228,12 +233,30 @@ export default function NewCase() {
     setFiles((fs) => [...fs, ...added])
   }
 
-  const addDicomFiles = (list: FileList | null) => {
+  const addDicomFiles = async (list: FileList | null) => {
     if (!list) return
-    setDicomPreview(null)
-    // Folder picks include .DS_Store, thumbnails, reports… keep likely DICOM only.
-    const picked = Array.from(list).filter((f) => isLikelyDicomFile(f))
-    setDicomFiles((prev) => [...prev, ...picked])
+    // Snapshot FileList before the asynchronous content check.
+    const incoming = Array.from(list)
+    const version = dicomSelectionVersion.current
+    setPendingDicomChecks((n) => n + 1)
+    try {
+      const result = await validateDicomSelectionAsync(incoming)
+      // Clearing/resetting the form must not resurrect a pending selection.
+      if (version !== dicomSelectionVersion.current) return
+      setDicomPreview(null)
+      setDicomFiles((prev) => filterDicomFiles([...prev, ...result.accepted]))
+      if (result.rejected.length) {
+        pushToast({
+          tone: 'warning',
+          title: `${result.rejected.length} dosya reddedildi`,
+          body: result.rejected.slice(0, 3)
+            .map((r) => `${r.name}: ${rejectReasonLabel(r.reason)}${r.detail ? ` — ${r.detail}` : ''}`)
+            .join('; '),
+        })
+      }
+    } finally {
+      setPendingDicomChecks((n) => n - 1)
+    }
   }
 
   const applyClassificationDefaults = (upload: DicomUploadResponse) => {
@@ -548,12 +571,13 @@ export default function NewCase() {
                 dicomFiles={dicomFiles}
                 dicomPreview={dicomPreview}
                 viewer={viewer}
-                submitting={submitting}
+                submitting={submitting || pendingDicomChecks > 0}
                 imagingConsent={imagingConsent}
                 setImagingConsent={setImagingConsent}
                 onAddFiles={addDicomFiles}
                 onRemoveFile={(file) => {
                   setDicomPreview(null)
+                  dicomSelectionVersion.current += 1
                   setDicomFiles((fs) => fs.filter((x) => x !== file))
                 }}
                 onClearAll={clearDicomFiles}
@@ -578,7 +602,7 @@ export default function NewCase() {
             pipeline={pipeline}
             setPipeline={setPipeline}
             classification={{ acceptSuggestion, setAcceptSuggestion, overrideModality, setOverrideModality, overrideRegion, setOverrideRegion }}
-            submitting={submitting}
+            submitting={submitting || pendingDicomChecks > 0}
             patientStepReady={patientStepReady}
             goToStep={setStep}
             onPreviewMetadata={() => void previewDicomMetadata()}
@@ -592,7 +616,7 @@ export default function NewCase() {
             <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
             <div className="flex items-center gap-3">
               {!canNext && <span className="text-xs text-slate-500">{t('cases.fillRequired')}</span>}
-              <Button disabled={!canNext} onClick={() => setStep((s) => s + 1)}>
+              <Button disabled={!canNext || pendingDicomChecks > 0} onClick={() => setStep((s) => s + 1)}>
                 {t('common.next')} <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
