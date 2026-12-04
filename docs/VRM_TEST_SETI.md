@@ -208,3 +208,27 @@ python scripts/auto_revision_check.py --provider ollama --model qwen3.5:9b --con
 Tuzak vakalar `eval/llm_eval_traps.json` dosyasındadır (bası olmayan omurilik sinyali, asimetrik ventrikül,
 paraparezi + disk, ölçülü sol frontal kitle). Çıktı `eval/results/autorev-<zaman>.md`: ağırlıklı sorun sayısı ve
 skor (ilk → son), düzeltmenin kaç taslakta kullanıldığı, tur çalıştığında süre.
+
+## 6. Onaylı raporlardan altın set
+
+Radyoloğun onayladığı her rapor, sistemin gösterdiği bulgular için yazılmış bir uzman referansıdır. Bunları
+§3 biçiminde bir sete dönüştürmek için:
+
+```bash
+cd backend
+python scripts/gold_set_export.py                 # → eval/vrm/gold-<tarih>.json
+python scripts/gold_set_export.py --all-approved  # eğitim işareti olmayan onaylı vakalar da
+```
+
+- **Hangi vakalar:** onaylı rapor + "eğitimde kullanılabilir" işareti (`training_opt_in`). Demo / sentetik bulgulu
+  vakalar `--include-synthetic` verilmedikçe girmez.
+- **Referans:** onaylı raporun bulgular ve sonuç bölümü. **Bulgular:** sistemin bulguları, radyoloğun tüm
+  işaretlerini "yanlış" dediği bulgular hariç.
+- **Gizlilik:** hasta / sahip / klinik adı ve iletişim bilgileri vakanın kendi değerleriyle değiştirilir
+  (`redact_personal_data`), vaka kimliği geri döndürülemeyen bir koda (`gold-…`) çevrilir, ırk alanında isim
+  varsa ırk atılır. Metin sonra `deid_check` ile yeniden taranır; e-posta, telefon, kimlik no gibi bir şey kalan
+  vaka sete girmez. Dosya yalnız `eval/vrm/` içine yazılır (git'e girmez). §2'deki gibi bir kez elle okunmalıdır.
+- **Ölçüm:** `scripts/reference_eval.py --set eval/vrm/gold-<tarih>.json --provider ollama …` — gerçek veri olduğu
+  için bulut sağlayıcılar reddedilir; yerel model veya GPU sunucusu kullanılır.
+- Bu set **geliştirme seti değil, ölçüm seti** olarak kalmalı: istem yazarken bakılan vakalar `used_for_tuning: true`
+  yapılır (§1).
