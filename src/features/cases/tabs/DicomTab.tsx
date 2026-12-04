@@ -121,6 +121,7 @@ export function Imaging({ c }: { c: VetCase }) {
     if (!series) return
     const ready = loadedSeries.current.get(series.key)
     if (ready) {
+      setError(null)
       setFrames(ready)
       setLoading(false)
       return
