@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -49,6 +50,9 @@ from app.services.report_versioning import (
     snapshot_from_draft,
     upsert_version_snapshot,
 )
+from app.validation.report_validator import refresh_text_warnings
+
+_log = logging.getLogger(__name__)
 
 
 def _case_sops(case: CaseRecord) -> set[str]:
@@ -219,6 +223,7 @@ class ReportApplication(HostBound):
                 status_code=status.HTTP_409_CONFLICT,
                 detail=api_error("no_draft", "No draft report to save."),
             )
+        before = case.draft_report
         report = case.draft_report.model_copy(deep=True)
         try:
             assert_mutable_for_edit(report)
@@ -249,6 +254,13 @@ class ReportApplication(HostBound):
             )
         if payload.note:
             report.revision_notes = payload.note
+        try:
+            # A fixed sentence loses its warning now, not only at approval.
+            report.validation_warnings = refresh_text_warnings(
+                report.validation_warnings, before, report, case.structured_findings, case
+            )
+        except Exception:  # noqa: BLE001 — a check bug must never block saving the radiologist's text
+            _log.exception("warning refresh failed on draft save; keeping the previous warnings")
         report.updated_at = _now()
         case.draft_report = report
         try:

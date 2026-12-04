@@ -7,6 +7,30 @@ from app.schemas.findings import FINDINGS_SCHEMA_VERSION, StructuredFindings
 from app.schemas.report import REPORT_SCHEMA_VERSION, DraftReport
 from app.validation.image_side import check_image_sides
 
+
+def text_check_warnings(report: DraftReport, findings: StructuredFindings | None, case: object | None = None) -> list[str]:
+    """Warnings that follow from the report text (citations, consistency, finding side vs. image).
+
+    Re-run when the radiologist saves an edited draft, so a fixed sentence loses its warning."""
+    return (
+        check_grounding(report)
+        + check_consistency(report, findings, case)
+        + check_image_sides(findings, case, report.citation_map)
+    )
+
+
+def refresh_text_warnings(
+    warnings: list[str], before: DraftReport, after: DraftReport, findings: StructuredFindings | None, case: object | None
+) -> list[str]:
+    """``warnings`` with the text checks' output for ``before`` swapped for their output on ``after``.
+
+    Everything else on the list (model verification, system notes, evidence notes) stays as it was."""
+    stale = set(text_check_warnings(before, findings, case))
+    fresh = text_check_warnings(after, findings, case)
+    kept = [w for w in warnings if w not in stale]
+    return list(dict.fromkeys(kept + fresh))
+
+
 _SECTION_TR = {
     "technique": "Teknik",
     "findings": "Bulgular",
@@ -67,9 +91,7 @@ class ReportValidator:
         if unknown:
             result.add_error(f"Geçersiz bulgu atıfları: {', '.join(unknown)}.")
 
-        for warning in check_grounding(report) + check_consistency(report, findings, case):
-            result.add_warning(warning)
-        for warning in check_image_sides(findings, case, report.citation_map):
+        for warning in text_check_warnings(report, findings, case):
             result.add_warning(warning)
 
         if findings:

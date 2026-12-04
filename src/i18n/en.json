@@ -3398,6 +3398,7 @@
     "noSliceToast": "No marked slice for {alias}",
     "shortcutsShort": "Shortcuts · N: next marked slice",
     "notLoadedToast": "The slice for {alias} isn't loaded in the viewer",
+    "approveWarnSerious": "{n} serious warnings in the warnings card are still open (AI findings tab).",
     "approveWarnConflict": "{n} sentences contradict a finding.",
     "approveWarnCheck": "{n} sentences need a look.",
     "approveWarnTail": "You can check the underlined sentences in the Report tab before approving."

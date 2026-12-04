@@ -98,6 +98,29 @@ def test_a_failed_revision_call_keeps_the_first_draft() -> None:
     assert "timeout" in report.generation.auto_revision.error
 
 
+class SlowSecondCall(ScriptedProvider):
+    """The revision call hangs longer than the gateway is willing to wait."""
+
+    def generate(self, request: LLMRequest) -> LLMResponse:
+        if self.requests:
+            import time
+
+            time.sleep(0.5)
+        return super().generate(request)
+
+
+def test_a_slow_revision_is_abandoned_and_the_first_draft_kept() -> None:
+    import time
+
+    provider = SlowSecondCall(CONTRADICTING, FIXED)
+    started = time.monotonic()
+    report = LLMGateway(provider, auto_revise_timeout_s=0.1).generate_draft(CASE, FINDINGS)
+    assert time.monotonic() - started < 0.45  # did not wait for the slow call
+    assert report.impression.text == CONTRADICTING.impression.text
+    assert report.generation.auto_revision.kept == "original"
+    assert "longer than 0.1s" in report.generation.auto_revision.error
+
+
 def test_switched_off_means_one_call_and_no_record() -> None:
     provider = ScriptedProvider(CONTRADICTING)
     report = LLMGateway(provider, auto_revise=False).generate_draft(CASE, FINDINGS)

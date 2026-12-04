@@ -1,4 +1,6 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Callable
 
 from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX, SAFETY_PREFIX
@@ -278,9 +280,12 @@ class LLMGateway:
         anatomy_dictionary: AnatomyDictionary | None = None,
         style_examples: Callable[[CaseRecord], list[tuple[str, str]]] | None = None,
         auto_revise: bool = True,
+        auto_revise_timeout_s: float | None = 45.0,
     ) -> None:
         self._provider = provider
         self._auto_revise = auto_revise
+        # None: no limit beyond the provider's own HTTP timeout (evaluation scripts).
+        self._auto_revise_timeout_s = auto_revise_timeout_s
         self._rag = rag
         self._rag_top_k = rag_top_k
         self._lessons = lessons
@@ -422,7 +427,7 @@ class LLMGateway:
             source="automatic",
         )
         try:
-            response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
+            response = self._generate_within(LLMRequest(generation=generation, revision=revision))
         except Exception as exc:  # noqa: BLE001 — optional round: the first draft must survive anything
             _log.warning("automatic revision failed; keeping the first draft: %s", exc)
             report.generation.auto_revision = AutoRevision(issues_before=kinds_before, error=str(exc)[:300])
@@ -442,6 +447,20 @@ class LLMGateway:
             issues_before=kinds_before, issues_after=kinds_after, kept="original"
         )
         return report
+
+    def _generate_within(self, request: LLMRequest):  # noqa: ANN202 — provider response
+        """``provider.generate`` with the auto-revision time limit. Past it the call is abandoned (its
+        thread ends on the provider's own HTTP timeout) so the radiologist is not kept waiting."""
+        limit = self._auto_revise_timeout_s
+        if not limit:
+            return self._provider.generate(request)
+        pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="auto-revision")
+        try:
+            return pool.submit(self._provider.generate, request).result(timeout=limit)
+        except FutureTimeout as exc:
+            raise TimeoutError(f"automatic revision took longer than {limit:g}s") from exc
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def revise_draft(
         self,

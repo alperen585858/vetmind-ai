@@ -37,7 +37,7 @@ import { SpineMapCard } from './workspace/SpineMapCard'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
-import { GroundingWarnings } from '../../shared/ui/GroundingWarnings'
+import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelRunsPanel } from './ModelRunsPanel'
@@ -328,7 +328,7 @@ export default function RadiologistWorkspace() {
     else pushToast({ tone: 'info', title: t('kb.groundingSentenceGone') })
   }
   const canFixWarning = (raw: string) => !immutable && proposeFix(raw, text) !== null
-  /** One-click fix for a side / level mix-up: edits the editor text; the radiologist still saves. */
+  /** One-click fix for a side / level / sex mix-up: edits the editor text; the radiologist still saves. */
   const fixWarning = (raw: string) => {
     const fix = proposeFix(raw, text)
     if (!fix) return
@@ -494,6 +494,7 @@ export default function RadiologistWorkspace() {
   const levelMapSlices = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items.length ?? 0
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
   const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
+  const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts)
   const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
@@ -827,11 +828,12 @@ export default function RadiologistWorkspace() {
         isBackendCase={caseKey.startsWith('case-')}
         reportableEvidenceCount={reportableEvidenceCount}
         checkWarning={
-          checkCounts.conflict || checkCounts.check
+          checkCounts.conflict || checkCounts.check || openSerious
             ? [
+                openSerious ? t('readingRoom.approveWarnSerious', { n: openSerious }) : '',
                 checkCounts.conflict ? t('readingRoom.approveWarnConflict', { n: checkCounts.conflict }) : '',
                 checkCounts.check ? t('readingRoom.approveWarnCheck', { n: checkCounts.check }) : '',
-                t('readingRoom.approveWarnTail'),
+                checkCounts.conflict || checkCounts.check ? t('readingRoom.approveWarnTail') : '',
               ]
                 .filter(Boolean)
                 .join(' ')

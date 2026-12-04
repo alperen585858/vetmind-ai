@@ -112,6 +112,8 @@ class Settings:
     llm_verify: bool = False  # sentence-level citation verifier pass (one extra call)
     # One automatic revision round when the self-check finds fixable problems (app/llm/self_check.py).
     llm_auto_revise: bool = True
+    # Wall-clock limit for that round; past it the first draft goes to the radiologist as it is.
+    llm_auto_revise_timeout_s: float = 45.0
     llm_verifier_model_id: str | None = None  # judge model on the same endpoint; default = writer
     auth_enabled: bool = False
     auth_api_key: str | None = None
@@ -481,6 +483,7 @@ def load_settings() -> Settings:
     llm_prompt_version = os.getenv("VETMIND_LLM_PROMPT_VERSION", "vetmind-report-v5").strip() or "vetmind-report-v5"
     llm_verify = _env_bool("VETMIND_LLM_VERIFY", False)
     llm_auto_revise = _env_bool("VETMIND_LLM_AUTO_REVISE", True)
+    llm_auto_revise_timeout_s = max(1.0, _env_float("VETMIND_LLM_AUTO_REVISE_TIMEOUT_S", 45.0))
     llm_verifier_model_id = (os.getenv("VETMIND_LLM_VERIFIER_MODEL_ID") or "").strip() or None
 
     auth_enabled = _env_bool("VETMIND_AUTH_ENABLED", False)
@@ -684,6 +687,7 @@ def load_settings() -> Settings:
         llm_prompt_version=llm_prompt_version,
         llm_verify=llm_verify,
         llm_auto_revise=llm_auto_revise,
+        llm_auto_revise_timeout_s=llm_auto_revise_timeout_s,
         llm_verifier_model_id=llm_verifier_model_id,
         auth_enabled=auth_enabled,
         auth_api_key=auth_api_key,

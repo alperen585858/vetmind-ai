@@ -1103,6 +1103,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_LLM_PROMPT_VERSION` | `vetmind-report-v5` | `v2` metin · `v3` tek çağrı + tanılar · `v4` iki adım + onarım · `v5` v4 + atıf örneği |
 | `VETMIND_LLM_VERIFY` | `false` | Hakem (atıf doğrulama) çağrısı |
 | `VETMIND_LLM_AUTO_REVISE` | `true` | Kontroller sorun bulursa bir otomatik düzeltme çağrısı (yalnız sorun varsa) |
+| `VETMIND_LLM_AUTO_REVISE_TIMEOUT_S` | `45` | Düzeltme çağrısı için süre sınırı; aşılırsa ilk taslak kalır |
 | `VETMIND_LLM_VERIFIER_MODEL_ID` | yazar model | Farklı hakem modeli (aynı sunucu) |
 | `VETMIND_LLM_REPORT_LANGUAGE` | `tr` | `tr` \| `en` |
 | `VETMIND_LLM_TEMPERATURE` / `_MAX_TOKENS` / `_JSON_MODE` | `0.2` / `2048` / `schema` | Bkz. [docs/LLM_KATMANI.md](docs/LLM_KATMANI.md) |
