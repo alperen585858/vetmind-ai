@@ -3238,6 +3238,7 @@
       "size": "Size not in the findings",
       "species": "Wrong species",
       "sex": "Wrong sex",
+      "english": "English sentence in a Turkish draft",
       "compression": "Disc compression not in the findings",
       "clinical_prediction": "Clinical claim imaging cannot show",
       "contradiction": "Draft contradicts itself",

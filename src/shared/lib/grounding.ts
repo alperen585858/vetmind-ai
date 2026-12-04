@@ -146,6 +146,16 @@ export function parseWarning(raw: string): ReviewWarning {
       raw,
     }
   }
+  m = raw.match(/^Consistency: (\w+) has an English sentence \("(.+?)"\) in a Turkish draft/s)
+  if (m) {
+    return {
+      kind: 'uncited',
+      title: 'İngilizce kalmış cümle',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — rapor Türkçe; bu cümleyi Türkçe yazın.`,
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) predicts a clinical exam result or prognosis \("(.+?)"\)/s)
   if (m) {
     return {

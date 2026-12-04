@@ -3238,6 +3238,7 @@
       "size": "Bulgularda olmayan ölçü",
       "species": "Yanlış tür",
       "sex": "Yanlış cinsiyet",
+      "english": "İngilizce kalmış cümle",
       "compression": "Bulgularda olmayan disk basısı",
       "clinical_prediction": "Görüntüden çıkarılamayacak klinik iddia",
       "contradiction": "Taslak kendisiyle çelişiyor",

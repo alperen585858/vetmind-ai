@@ -414,6 +414,44 @@ def patient_mismatches(report: DraftReport, case: object) -> list[tuple[str, str
     return out
 
 
+# --- English sentences left in a Turkish draft ----------------------------------------------
+
+# A sentence is Turkish when it has a Turkish letter, a common Turkish word or a Turkish
+# copula / verb ending ("izlenmektedir", "olasıdır", "mevcuttur").
+_TR_CHARS_RE = re.compile(
+    # No IGNORECASE on the letters: it would let "İ" match "i" and "ı" match "I".
+    r"[çğıöşüÇĞİÖŞÜ]"
+    r"|(?i:\b(?:ile|ve|bir|veya|olabilir|uyumlu|mevcut\w*|bulgu\w*|kitle\w*|olası\w*)\b)"
+    r"|(?i:\w(?:mektedir|maktadır|dir|dır|dur|dür|tir|tır|tur|tür)\b)"
+)
+_WORD_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü]+")
+_EN_WORDS = frozenset(
+    "the and of with is are was were in to for an this that be may or on by as at from not no "
+    "should due further consider recommended suggest suggests likely possible there which has have "
+    "seen noted identified within without into left right mild moderate severe".split()
+)
+_MIN_ENGLISH_WORDS = 5
+
+
+def english_sentences(report: DraftReport) -> list[tuple[str, str]]:
+    """(section, sentence) for English sentences in a draft that is otherwise Turkish."""
+    texts = _section_texts(report)
+    sentences = [(name, s) for name, text in texts for s in _sentences(MARKER_GROUP_RE.sub("", text))]
+    if not sentences:
+        return []
+    turkish = sum(bool(_TR_CHARS_RE.search(s)) for _, s in sentences)
+    if turkish * 2 < len(sentences):  # an English (or mostly English) report: language is a setting
+        return []
+    out = []
+    for name, s in sentences:
+        words = [w.lower() for w in _WORD_RE.findall(s)]
+        if len(words) < _MIN_ENGLISH_WORDS or _TR_CHARS_RE.search(s):
+            continue
+        if sum(w in _EN_WORDS for w in words) / len(words) >= 0.3:
+            out.append((name, s))
+    return out
+
+
 def check_consistency(
     report: DraftReport, findings: StructuredFindings | None, case: object | None = None
 ) -> list[str]:
@@ -453,6 +491,8 @@ def check_consistency(
                 f"Consistency: {section} gives a size of {size} (\"{_short(sentence)}\") that no finding measures "
                 f"(findings: {known}) — verify on the images."
             )
+    for section, sentence in english_sentences(report):
+        warnings.append(f"Consistency: {section} has an English sentence (\"{_short(sentence)}\") in a Turkish draft.")
     for section, sentence in clinical_predictions(report):
         warnings.append(
             f"Consistency: {section} predicts a clinical exam result or prognosis "

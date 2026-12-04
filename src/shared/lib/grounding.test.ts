@@ -60,6 +60,12 @@ describe('parseWarning', () => {
     expect(level.detail).toContain('L4–L5 seviyesi bulgularda yok (bulgular: T13-L1)')
   })
 
+  it('maps an English sentence left in a Turkish draft', () => {
+    expect(
+      parseWarning('Consistency: findings has an English sentence ("There is mild edema.") in a Turkish draft.'),
+    ).toMatchObject({ kind: 'uncited', title: 'İngilizce kalmış cümle', section: 'Bulgular' })
+  })
+
   it('maps size, species and sex mix-ups', () => {
     const size = parseWarning(
       'Consistency: impression gives a size of 2 cm ("2 cm kitle [F1].") that no finding measures (findings: 12 x 8 mm) — verify on the images.',

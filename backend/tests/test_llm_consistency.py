@@ -323,3 +323,28 @@ def test_other_sex_is_flagged_but_a_tooth_is_not_a_female() -> None:
 def test_without_a_case_the_patient_checks_are_skipped() -> None:
     r = _report("- Kitle [F1].", "Kedi, beyin MR.")
     assert not any("species" in w for w in check_consistency(r, LEFT_MASS))
+
+
+# --- English sentences in a Turkish draft ------------------------------------------------
+
+from app.llm.consistency import english_sentences  # noqa: E402
+
+
+def test_an_english_sentence_in_a_turkish_draft_is_flagged() -> None:
+    r = _report(
+        "- Sol frontal lobda kitle izlenmektedir [F1].\n- There is mild perilesional edema in the white matter [F1].",
+        "Meningiom ile uyumlu olabilir [F1].",
+    )
+    (hit,) = english_sentences(r)
+    assert hit[0] == "findings" and hit[1].startswith("There is mild perilesional edema")
+    assert any("has an English sentence" in w for w in check_consistency(r, LEFT_MASS))
+
+
+def test_latin_terms_short_phrases_and_english_reports_pass() -> None:
+    turkish = _report("- Sol frontal lobda kitle izlenmektedir [F1].", "Meningioma ile uyumlu olabilir (T2 FLAIR) [F1].")
+    english = _report(
+        "- There is an extra-axial mass in the left frontal lobe [F1].",
+        "Findings are consistent with a meningioma [F1].",
+    )
+    assert english_sentences(turkish) == []
+    assert english_sentences(english) == []  # the whole report is English: a language setting, not a slip
