@@ -23,4 +23,3 @@ class StructuredClinicalHistory(BaseModel):
     neutered: Optional[bool] = None
     # Neurological exam snapshot as plain string map (wizard → review UI).
     neuro_exam: Optional[dict[str, Any]] = None
-

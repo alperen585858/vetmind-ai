@@ -381,7 +381,7 @@ export default function NewCase() {
           patientName: patient.name,
           species: patient.species,
           breed: patient.breed,
-          ageYears: patient.age ? String(patient.age) : '',
+          ageYears: Number.isFinite(patient.age) ? String(patient.age) : '',
           history,
           consent: imagingConsent,
           acceptSuggestion,

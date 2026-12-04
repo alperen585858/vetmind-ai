@@ -106,3 +106,19 @@ describe('PACS filename selection (#202)', () => {
     expect(result.rejected[0].reason).toBe('not_dicom')
   })
 })
+
+it('enforces remaining aggregate budget when another selection already occupies it', () => {
+  const budget = 512 * 1024 * 1024
+  const existing = Array.from({ length: 8 }, (_, i) => makeFile(`large-${i}.dcm`, budget / 8))
+  const result = validateDicomSelectionSync([makeFile('extra.IMA', 132)], existing)
+  expect(result.accepted).toEqual(existing)
+  expect(result.rejected).toContainEqual(expect.objectContaining({ name: 'extra.IMA', reason: 'oversized_total' }))
+})
+
+it('accepts the exact per-file limit and rejects one byte above', () => {
+  const equal = makeFile('equal.IMA', MAX_DICOM_FILE_BYTES)
+  const above = makeFile('above.IMA', MAX_DICOM_FILE_BYTES + 1)
+  const result = validateDicomSelectionSync([equal, above])
+  expect(result.accepted).toEqual([equal])
+  expect(result.rejected).toContainEqual(expect.objectContaining({ name: 'above.IMA', reason: 'oversized_file' }))
+})
