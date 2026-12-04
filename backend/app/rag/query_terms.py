@@ -45,11 +45,35 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     ("brakisefal", "brachycephalic"), ("kondrodistrofik", "chondrodystrophic"),
     ("köpek", "dog"), ("kedi", "cat"), ("servikal", "cervical"), ("röntgen", "radiograph"),
     ("bt", "CT"), ("beyin", "brain"),
+    # Everyday words vets write in histories (#186): disk hernia, stones, signs.
+    ("disk hernisi", "intervertebral disk herniation"), ("disk fıtığı", "intervertebral disk herniation"),
+    ("disk herniasyonu", "intervertebral disk herniation"), ("fıtık", "hernia"), ("fıtığı", "hernia"),
+    ("herni", "hernia"), ("diyafram hernisi", "diaphragmatic hernia"), ("perineal herni", "perineal hernia"),
+    ("taş", "calculi"), ("mesane taşı", "urinary calculi"), ("idrar kesesi taşı", "urinary calculi"),
+    ("üriner taş", "urolithiasis"), ("idrar taşı", "urolithiasis"), ("ürolit", "urolith"),
+    ("böbrek taşı", "nephrolithiasis"), ("üreter taşı", "ureterolithiasis"), ("safra taşı", "cholelithiasis"),
+    ("havale", "seizure"), ("kasılma", "muscle spasm"), ("titreme", "tremor"),
+    ("çıkık", "luxation"), ("çıkığı", "luxation"), ("çapraz bağ", "cranial cruciate ligament"),
+    ("diz bağı", "cranial cruciate ligament"), ("bağ kopması", "ligament rupture"),
+    ("idrar yapamıyor", "urinary retention"), ("idrar yapamama", "urinary retention"),
+    ("kanlı idrar", "hematuria"), ("karında sıvı", "peritoneal effusion"), ("assit", "peritoneal effusion"),
+    ("zatürre", "pneumonia"), ("kalp büyümesi", "cardiomegaly"), ("yürüyemiyor", "non-ambulatory"),
+    ("şişlik", "swelling"), ("iltihap", "inflammation"), ("enfeksiyon", "infection"), ("ateş", "fever"),
+    ("tiroid", "thyroid"), ("kulak iltihabı", "otitis"), ("orta kulak", "middle ear"),
+    ("burun akıntısı", "nasal discharge"), ("diş", "tooth"), ("göz", "eye"),
+    ("spondiloz", "spondylosis"), ("yutma güçlüğü", "dysphagia"),
+    ("mide dönmesi", "gastric dilatation-volvulus"), ("bağırsak tıkanması", "intestinal obstruction"),
+    ("tıkanma", "obstruction"),
 )
 
 
 # Hedging / filler terms that carry no topic for retrieval.
 _SKIP_ENGLISH = frozenset({"suspected", "compatible with", "consistent with", "possible", "probable", "level", "region"})
+
+
+def fold_tokens(text: str) -> list[str]:
+    """Lower-case, accent-folded word tokens ("İdrar Kesesi" -> ["idrar", "kesesi"])."""
+    return _tokens(text)
 
 
 def _tokens(text: str) -> list[str]:

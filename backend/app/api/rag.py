@@ -9,6 +9,7 @@ from app.auth.deps import require_auth, require_capability
 from app.auth.rbac import CAP_RAG_ADMIN, CAP_RAG_SEARCH
 from app.container import AppContainer
 from app.rag.atlas_import import SOURCE_PREFIX as ATLAS_SOURCE_PREFIX
+from app.rag.query_terms import english_terms
 from app.rag.source_cards import DOC_REGIONS, SourceCardTagger
 from app.rag.vector_store import IndexedDoc, VectorStore
 from app.schemas.rag import RagSearchResponse
@@ -115,6 +116,22 @@ def _tagger(container: AppContainer) -> SourceCardTagger:
     return getattr(container, "rag_card_tagger", None) or SourceCardTagger()
 
 
+def _search_note(method: str, *, english: bool) -> str:
+    """What the search ran over, in the words of the knowledge-base page."""
+    if method == "lexical":
+        how = "Keyword search"
+    elif method.startswith("hash"):
+        how = "Hash-embedding similarity search (weak for Turkish-English matches)"
+    else:
+        how = f"Semantic similarity search ({method})"
+    sources = "seed reference notes, clinic uploads and the CT/MRI atlas"
+    extra = "; the Turkish query was also searched with its English terms" if english else ""
+    return (
+        f"{how} over {sources}{extra}. Results are reference passages ranked by similarity, "
+        "not clinically validated evidence."
+    )
+
+
 @router.get("/search", response_model=RagSearchResponse)
 def search_rag(
     q: str = Query(..., min_length=1, max_length=500, description="Search query"),
@@ -122,17 +139,11 @@ def search_rag(
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_RAG_SEARCH)),
 ) -> RagSearchResponse:
-    hits = container.rag.retrieve(q, top_k=top_k)
-    method = getattr(container, "rag_method", None) or getattr(container.rag, "method", "unknown")
-    note = (
-        "Demo RAG over a seeded veterinary neurology corpus. "
-        "Not clinically validated evidence."
-    )
-    if method == "hash_embedding_cosine":
-        note = (
-            "Hash-embedding cosine RAG; vectors stored in ChromaDB (or a JSON file). "
-            "Not clinical evidence."
-        )
+    rag = container.rag
+    # Embedding retrievers rank free text on their own (#187); lexical RAG has no such method.
+    hits = rag.search(q, top_k=top_k) if hasattr(rag, "search") else rag.retrieve(q, top_k=top_k)
+    method = getattr(container, "rag_method", None) or getattr(rag, "method", "unknown")
+    note = _search_note(method, english=bool(english_terms(q)))
     return RagSearchResponse(query=q, hits=hits, method=method, note=note)
 
 
