@@ -8,6 +8,7 @@ import { EmptyState } from '../../../shared/ui/EmptyState'
 import { CitedText } from '../../../shared/ui/CitedText'
 import { GroundingWarnings } from '../../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../../shared/hooks/useWarningVerdict'
+import { useMinorChecks } from '../../../shared/hooks/useMinorChecks'
 import type { VetCase } from '../../../shared/types'
 import { ComparisonSection } from '../../patients/ComparisonSection'
 
@@ -17,6 +18,7 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
   const nav = useLocalizedNavigate()
   const draft = c.backendDraft
   const onVerdict = useWarningVerdict(c)
+  const minorChecks = useMinorChecks()
   const prov = draft
     ? `${draft.generation?.model_id ?? '—'} · v${draft.version ?? c.currentReportVersion ?? '—'}${draft.immutable ? ' · immutable' : ''}`
     : null
@@ -71,6 +73,7 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
         checked={Boolean(draft?.generation.prompt_version)}
         verdicts={draft?.warning_verdicts}
         onVerdict={onVerdict}
+        minorChecks={minorChecks}
       />
       {(draft || c.report || c.aiDraft) && (
         <Card className="p-5">

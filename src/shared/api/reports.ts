@@ -53,6 +53,11 @@ export async function setWarningVerdict(
   })
 }
 
+/** Checks an admin demoted to minor warnings (GET /llm/warning-checks). */
+export async function fetchWarningChecks(signal?: AbortSignal): Promise<{ checks: string[]; minor: string[] }> {
+  return request('/llm/warning-checks', { signal })
+}
+
 /** Append workspace evidence overlays onto an approved report package (figures only). */
 export async function appendReportFigures(
   caseId: string,

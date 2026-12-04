@@ -3239,6 +3239,13 @@
     "wrong": "Yanlış",
     "wrongRate": "Yanlış oranı",
     "note": "Oran yalnızca işaretlenen uyarılardan hesaplanır. Yanlış oranı yüksek bir kontrol gevşetilmeli ya da kaldırılmalı.",
+    "level": "Düzey",
+    "makeMinor": "Küçük uyarı yap",
+    "makeSerious": "Ciddi uyarıya döndür",
+    "alreadyMinor": "Küçük uyarı",
+    "suggestMinor": "Radyologlar bu uyarıların çoğunu yanlış buldu",
+    "toggleFailed": "Uyarı düzeyi değiştirilemedi.",
+    "levelNote": "Küçük uyarıya indirilen kontrol gizlenmez; radyoloğun kartında \"Diğer uyarılar\" altında görünür ve onay hatırlatmasına girmez.",
     "checks": {
       "side": "Taraf karışıklığı",
       "level": "Bulgularda olmayan seviye",

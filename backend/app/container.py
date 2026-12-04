@@ -466,13 +466,15 @@ class AppContainer:
             ttl_seconds=self.settings.refresh_ttl_seconds,
             directory=self._auth_users,
         )
+        # Admin-set switches (2FA roles, minor warning checks): one store for all of them.
+        self.app_settings = build_app_settings_store(self.settings)
         # Issue #107: TOTP two-step sign-in (opt-in; demo accounts exempt).
         self.mfa = MfaService(
             self.workflow_store,
             self.workflow,
             box=MfaSecretBox(dedicated_key=self.settings.mfa_encryption_key, jwt_secret=self.settings.jwt_secret),
             required_roles=self.settings.mfa_required_roles,
-            settings_store=build_app_settings_store(self.settings),
+            settings_store=self.app_settings,
         )
         self.mfa_challenges = MfaChallenges(self.settings.jwt_secret)
         self.password_resets = PasswordResetService(

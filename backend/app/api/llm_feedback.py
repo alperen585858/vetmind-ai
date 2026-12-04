@@ -8,6 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 
 from app.api.deps import get_container
 from app.auth.deps import require_auth, require_capability
@@ -15,7 +16,7 @@ from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
 from app.llm.factory import ANTHROPIC_KINDS, OLLAMA_KINDS, OPENAI_KINDS
 from app.llm.feedback import collect_feedback, export_chat_jsonl, export_jsonl, summarize
-from app.llm.warning_feedback import summarize_verdicts
+from app.llm.warning_feedback import CHECK_KINDS, minor_checks, set_minor_check, summarize_verdicts
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"], dependencies=[Depends(require_auth)])
 
@@ -108,7 +109,34 @@ def warning_feedback_summary(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Per validation check: warnings shown and how often radiologists marked them wrong."""
-    return summarize_verdicts(container.repo.list_cases())
+    return summarize_verdicts(container.repo.list_cases(), minor_checks(container.app_settings))
+
+
+@router.get("/warning-checks")
+def warning_checks(container: AppContainer = Depends(get_container)) -> dict:
+    """Checks shown as minor warnings (admin choice); every signed-in user's warning card reads it."""
+    return {"checks": list(CHECK_KINDS), "minor": minor_checks(container.app_settings)}
+
+
+class MinorCheckUpdate(BaseModel):
+    minor: bool
+
+
+@router.put("/warning-checks/{check}")
+def set_warning_check(
+    check: str,
+    body: MinorCheckUpdate,
+    container: AppContainer = Depends(get_container),
+    principal=Depends(require_capability(CAP_ADMIN)),
+) -> dict:
+    """Demote a check that misfires too often to a minor warning, or restore it."""
+    try:
+        minor = set_minor_check(
+            container.app_settings, check, body.minor, updated_by=getattr(principal, "subject", None)
+        )
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Unknown check.") from None
+    return {"checks": list(CHECK_KINDS), "minor": minor}
 
 
 @router.get("/feedback/export", response_class=PlainTextResponse)

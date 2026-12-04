@@ -36,6 +36,26 @@ _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 CHECK_KINDS = tuple(k for k, _ in _KINDS)
 
+# Admin setting (app_settings store): checks shown as minor warnings even when their kind is
+# serious, because radiologists marked them wrong too often. Nothing is hidden, only grouped.
+MINOR_CHECKS_KEY = "warning_checks"
+
+
+def minor_checks(store: object | None) -> list[str]:
+    """Checks an admin demoted to minor warnings (unknown ids from older versions dropped)."""
+    row = store.get(MINOR_CHECKS_KEY) if store is not None else None
+    return sorted(k for k in (row or {}).get("minor", []) if k in CHECK_KINDS)
+
+
+def set_minor_check(store: object, check: str, minor: bool, *, updated_by: str | None = None) -> list[str]:
+    """Demote (``minor=True``) or restore one check; returns the new list."""
+    if check not in CHECK_KINDS:
+        raise KeyError(check)
+    current = set(minor_checks(store))
+    current = current | {check} if minor else current - {check}
+    store.set(MINOR_CHECKS_KEY, {"minor": sorted(current)}, updated_by=updated_by)
+    return sorted(current)
+
 
 def warning_kind(warning: str) -> str | None:
     """The check that produced ``warning``; None for structural notes nobody needs to judge."""
@@ -45,7 +65,7 @@ def warning_kind(warning: str) -> str | None:
     return None
 
 
-def summarize_verdicts(cases: list[CaseRecord]) -> dict:
+def summarize_verdicts(cases: list[CaseRecord], minor: list[str] | None = None) -> dict:
     """Per check: warnings shown on drafts, and how radiologists judged them."""
     shown: dict[str, int] = defaultdict(int)
     wrong: dict[str, int] = defaultdict(int)
@@ -64,7 +84,8 @@ def summarize_verdicts(cases: list[CaseRecord]) -> dict:
                 (wrong if v.verdict == "wrong" else useful)[kind] += 1
     checks = []
     for kind in CHECK_KINDS:
-        if not (shown[kind] or wrong[kind] or useful[kind]):
+        # A demoted check stays listed even with no warnings yet, so the admin can restore it.
+        if not (shown[kind] or wrong[kind] or useful[kind] or kind in (minor or ())):
             continue
         judged = wrong[kind] + useful[kind]
         checks.append({
@@ -74,10 +95,12 @@ def summarize_verdicts(cases: list[CaseRecord]) -> dict:
             "useful": useful[kind],
             # Share of judged warnings marked wrong; None until someone judged one.
             "wrong_rate": round(wrong[kind] / judged, 3) if judged else None,
+            "minor": kind in (minor or ()),
         })
     checks.sort(key=lambda c: (-(c["wrong_rate"] or 0.0), -c["shown"]))
     return {
         "checks": checks,
         "judged": sum(c["wrong"] + c["useful"] for c in checks),
+        "minor": sorted(minor or ()),
         "note": "Only warnings a radiologist judged count in wrong_rate; unjudged ones are not assumed right.",
     }
