@@ -28,6 +28,11 @@ from app.llm.interfaces import (
 )
 from app.llm.privacy import redact_personal_data
 from app.schemas.case import AiChatTurn, CaseRecord
+from app.security.model_endpoint import (
+    ModelEndpointBlocked,
+    check_model_endpoint,
+    client_options,
+)
 from app.settings import Settings
 
 _SYSTEM_TR = """Sen VetMind AI vaka asistanısın. Veteriner radyologa yardımcı olursun.
@@ -103,6 +108,15 @@ def _mock_reply(case: CaseRecord, question: str) -> str:
     )
 
 
+def _route_options(base_url: str, model_id: str, provider: str) -> dict[str, Any]:
+    """Refuse an unverified "local" model before any case text is sent."""
+    try:
+        route = check_model_endpoint(base_url, model_id, provider=provider)
+    except ModelEndpointBlocked as exc:
+        raise LLMConfigError(str(exc)) from exc
+    return client_options(route.stays_inside)
+
+
 def _openai_compatible_chat(
     *,
     base_url: str,
@@ -112,7 +126,9 @@ def _openai_compatible_chat(
     temperature: float | None,
     max_tokens: int,
     messages: list[dict[str, str]],
+    provider: str = "",
 ) -> str:
+    options = _route_options(base_url, model_id, provider)
     payload: dict[str, Any] = {
         "model": model_id,
         "messages": messages,
@@ -127,7 +143,7 @@ def _openai_compatible_chat(
     timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
     url = f"{base_url.rstrip('/')}/chat/completions"
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, **options) as client:
             res = client.post(url, json=payload, headers=headers)
     except httpx.TimeoutException as exc:
         raise LLMTimeoutError(f"LLM chat timed out after {policy.timeout_s}s.") from exc
@@ -156,6 +172,7 @@ def _anthropic_chat(
     system: str,
     messages: list[dict[str, str]],
 ) -> str:
+    options = _route_options(base_url, model_id, "anthropic")
     # Messages API needs alternating roles starting with "user": merge consecutive turns.
     merged: list[dict[str, str]] = []
     for m in messages:
@@ -175,7 +192,7 @@ def _anthropic_chat(
     policy = llm_http_policy(timeout_s)
     timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, **options) as client:
             res = client.post(f"{base_url.rstrip('/')}/messages", json=payload, headers=headers)
     except httpx.TimeoutException as exc:
         raise LLMTimeoutError(f"LLM chat timed out after {policy.timeout_s}s.") from exc
@@ -262,5 +279,6 @@ def answer_case_question(
         temperature=settings.llm_temperature,
         max_tokens=int(settings.llm_max_tokens),
         messages=messages,
+        provider=kind,
     )
     return reply, kind

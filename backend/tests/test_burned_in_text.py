@@ -30,9 +30,10 @@ LOCAL = "http://127.0.0.1:11434/v1"
     [
         (LOCAL, True),
         ("http://localhost:11434/v1", True),
-        ("http://ollama:11434/v1", True),  # Docker Compose service name
+        ("http://ollama:11434/v1", False),  # Compose service name: only when listed as trusted
         ("http://host.docker.internal:11434/v1", True),
-        ("http://192.168.1.20:11434/v1", True),
+        ("http://192.168.1.20:11434/v1", False),  # another computer on the network
+        ("http://localhost:11434/v1", True),
         ("http://[::1]:8080/v1", True),
         (EXTERNAL, False),
         ("https://api.openai.com/v1", False),
@@ -136,6 +137,7 @@ def test_external_endpoint_drops_text_frames_and_renumbers(tmp_path: Path) -> No
 def test_local_endpoint_is_not_gated(tmp_path: Path) -> None:
     texty = _png(_with_text(_slice()))
     adapter = _adapter(tmp_path, LOCAL)
+    adapter._tls.gate_external = False  # what analyze() sets after a verified local route
     kept = adapter._hold_back_text_frames([_frame(1, texty)])
     assert len(kept) == 1
 
@@ -244,9 +246,15 @@ def test_analyze_sends_clean_frame_outside_and_burned_in_frame_locally(
     sent_outside = len(calls)
     assert sent_outside >= 1  # (an empty reply is retried once, so 1-2 requests)
 
+    # A verified local model (fake Ollama on this machine): not gated, the pixels stay here.
+    from tests.fake_ollama import FakeOllamaServer, OllamaState, local_model
+
+    monkeypatch.undo()
     store, case = _stored_case(tmp_path / "local", burned_in=True)
-    OpenAiCompatibleVlmVisionModel(
-        model_id="vlm-vision-v1", chat_model_id="m", base_url=LOCAL, api_key=None,
-        quarantine=store, timeout_s=5.0,
-    ).analyze(case)
-    assert len(calls) > sent_outside  # local endpoint: pixels stay on this machine, not gated
+    vlm_reply = '{"execution_status": "success", "warnings": [], "findings": []}'
+    with FakeOllamaServer(OllamaState(models=[local_model("m:latest")], chat_content=vlm_reply)) as srv:
+        OpenAiCompatibleVlmVisionModel(
+            model_id="vlm-vision-v1", chat_model_id="m", base_url=f"{srv.url}/v1", api_key=None,
+            quarantine=store, timeout_s=5.0, provider="ollama", retry_cooldown_s=0,
+        ).analyze(case)
+        assert srv.sent("/chat/completions")  # sent, not held back

@@ -21,6 +21,7 @@ from app.models.normalizer import normalize_laterality
 from app.schemas.case import CaseRecord
 from app.schemas.enums import FindingStatus, ModelExecutionStatus, SourceKind
 from app.schemas.findings import EvidenceReference, Finding, StructuredFindings
+from app.security.model_endpoint import ModelEndpointBlocked, check_service_endpoint, client_options
 
 _VALID_EXECUTION = {s.value for s in ModelExecutionStatus}
 _VALID_SOURCE_KIND = {s.value for s in SourceKind}
@@ -133,7 +134,11 @@ class HttpRemoteVisionModel:
         # No POST retries. Separate connect vs read (total) timeout.
         timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
         try:
-            with httpx.Client(timeout=timeout) as client:
+            inside = check_service_endpoint(self._endpoint)
+        except ModelEndpointBlocked as exc:
+            raise ImagingAdapterError(str(exc)) from exc
+        try:
+            with httpx.Client(timeout=timeout, **client_options(inside)) as client:
                 res = client.post(self._endpoint, json=payload, headers=headers)
         except httpx.TimeoutException as exc:
             raise ImagingAdapterError(

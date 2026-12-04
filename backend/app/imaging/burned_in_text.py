@@ -3,8 +3,8 @@
 De-identification cleans DICOM tags, not pixels. Some images carry the patient, owner or clinic
 name written into the picture (screenshots, secondary captures, ultrasound-style overlays).
 Before a frame is sent to a VLM endpoint that is not on this machine, it is checked here;
-frames that may carry text are held back. Local endpoints (Ollama on localhost, a Docker
-service) are not gated: the pixels do not leave the deployment.
+frames that may carry text are held back. An endpoint on this machine or a trusted origin is not
+gated, and only after app.security.model_endpoint has confirmed the model really runs there.
 
 Three signals, cheapest first:
 1. ``BurnedInAnnotation = YES`` — the modality says so.
@@ -17,37 +17,24 @@ Three signals, cheapest first:
 
 from __future__ import annotations
 
-import ipaddress
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
-from urllib.parse import urlparse
 
 import numpy as np
 
 # Secondary Capture Image Storage and its multi-frame variants.
 _SECONDARY_CAPTURE_PREFIX = "1.2.840.10008.5.1.4.1.1.7"
 
-_LOCAL_HOSTNAMES = {"localhost", "host.docker.internal"}
-
-
 def endpoint_is_local(base_url: str) -> bool:
-    """True when the URL points at this machine or the private deployment network.
+    """True for this machine or an origin listed in VETMIND_TRUSTED_MODEL_ORIGINS.
 
-    Loopback, ``*.localhost``, ``host.docker.internal``, single-label names (Docker Compose
-    service names such as ``ollama``) and private / link-local IPs count as local.
-    Anything else (a public hostname such as generativelanguage.googleapis.com) is external.
+    Only the address: whether the model behind it is local is app.security.model_endpoint's job
+    (an Ollama cloud model answers on localhost too). The local network is not trusted by default.
     """
-    host = (urlparse(base_url).hostname or "").strip().lower().rstrip(".")
-    if not host:
-        return False
-    if host in _LOCAL_HOSTNAMES or host.endswith(".localhost") or "." not in host:
-        return True
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return ip.is_loopback or ip.is_private or ip.is_link_local
+    from app.security.model_endpoint import is_inside
+
+    return is_inside(base_url)
 
 
 @dataclass(frozen=True)

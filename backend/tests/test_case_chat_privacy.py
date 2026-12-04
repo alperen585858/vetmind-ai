@@ -10,6 +10,7 @@ from app.schemas.case import AiChatTurn, CaseRecord, StructuredClinicalHistory
 from app.schemas.enums import AnatomicalRegion, Modality, Species
 from app.schemas.report import DraftReport, GenerationMetadata, ReportSection
 from app.settings import load_settings
+from tests.fake_ollama import OllamaState, ollama_api
 
 
 @pytest.fixture()
@@ -17,9 +18,13 @@ def captured(monkeypatch):
     sent: list = []
     real_client = httpx.Client
 
+    # A local Ollama that confirms the model is installed and not a cloud model.
+    ollama = ollama_api(OllamaState())
+
     def handler(req: httpx.Request) -> httpx.Response:
-        sent.append(req.read().decode())
-        return httpx.Response(200, json={"choices": [{"message": {"content": "Cevap."}}]})
+        if req.url.path.endswith("/chat/completions"):
+            sent.append(req.read().decode())
+        return ollama(req)
 
     monkeypatch.setattr(chat.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw))
     return sent

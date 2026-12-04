@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.rag.embeddings import EmbeddingBackend, default_embedding_backend
+from app.security.model_endpoint import ModelEndpointBlocked, check_model_endpoint, client_options
 
 log = logging.getLogger(__name__)
 
@@ -86,8 +87,15 @@ class OllamaEmbeddingBackend:
         return [found[t] for t in texts]
 
     def _request(self, texts: list[str]) -> list[list[float]]:
+        options: dict = {}
+        if self._transport is None:  # an injected transport never leaves the process (unit tests)
+            try:
+                route = check_model_endpoint(self.base_url, self.model, provider="ollama")
+            except ModelEndpointBlocked as exc:
+                raise OllamaEmbeddingError(str(exc)) from exc
+            options = client_options(route.stays_inside)
         try:
-            with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
+            with httpx.Client(timeout=self._timeout, transport=self._transport, **options) as client:
                 res = client.post(f"{self.base_url}/api/embed", json={"model": self.model, "input": texts})
         except httpx.HTTPError as exc:
             raise OllamaEmbeddingError(f"Ollama embedding unavailable: {type(exc).__name__}") from exc

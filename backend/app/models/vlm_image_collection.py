@@ -56,7 +56,7 @@ class VlmImageCollectionMixin:
 
         No-op for local endpoints. Kept frames are renumbered 1..n so IMG-n labels stay dense.
         """
-        if not self._gate_external or not sent:
+        if not getattr(self._tls, "gate_external", self._gate_external) or not sent:
             return sent
         held = self._text_held_counts()
         headers: dict[str, Any] = {}

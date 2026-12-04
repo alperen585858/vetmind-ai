@@ -318,7 +318,6 @@ class AIOrchestrator:
                     except Exception:  # noqa: BLE001
                         _log.warning("run: ignored error", exc_info=True)
                 recorder.start()
-                adapter_version = getattr(adapter, "version", None)
                 try:
                     output = adapter.analyze(case)
                     recorder.returned(model_id, output)
@@ -332,13 +331,16 @@ class AIOrchestrator:
                     # Only the whole job is TIMED_OUT, and only when no model produced output (below):
                     # setting it here made progress saves mark a still-running job as finished.
                     any_timeout = any_timeout or timed_out
+                    # Read after the call: a VLM's version names the model it actually tried.
                     recorder.raised(
-                        model_id, exc, code="adapter_error", timed_out=timed_out, version=adapter_version
+                        model_id, exc, code="adapter_error", timed_out=timed_out,
+                        version=getattr(adapter, "version", None),
                     )
                 except Exception as exc:  # noqa: BLE001 — convert unexpected adapter crashes
                     failures.append(f"Adapter {model_id} raised {type(exc).__name__}.")
                     recorder.raised(
-                        model_id, exc, code="unexpected_error", timed_out=False, version=adapter_version
+                        model_id, exc, code="unexpected_error", timed_out=False,
+                        version=getattr(adapter, "version", None),
                     )
                 finally:
                     if hasattr(adapter, "progress_callback"):

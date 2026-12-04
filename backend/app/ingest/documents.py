@@ -120,6 +120,12 @@ def _extract_via_ocr_stub(
     timeout_s: float,
 ) -> tuple[str | None, bool]:
     """POST wire format in fixtures/integration/document_ocr_request.example.json."""
+    from app.security.model_endpoint import ModelEndpointBlocked, check_service_endpoint
+
+    try:
+        check_service_endpoint(endpoint)
+    except ModelEndpointBlocked as exc:
+        return f"[OCR skipped for '{filename}': {exc}]", False
     payload = {
         "filename": filename,
         "content_kind": kind.value,
