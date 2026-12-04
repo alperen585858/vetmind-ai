@@ -3239,6 +3239,13 @@
     "wrong": "Wrong",
     "wrongRate": "Wrong rate",
     "note": "The rate counts only marked warnings. A check with a high wrong rate should be loosened or removed.",
+    "level": "Level",
+    "makeMinor": "Make minor",
+    "makeSerious": "Make serious again",
+    "alreadyMinor": "Minor",
+    "suggestMinor": "Radiologists marked most of these warnings wrong",
+    "toggleFailed": "Could not change the warning level.",
+    "levelNote": "A check made minor is not hidden: it shows under \"Other warnings\" on the radiologist's card and is left out of the approve reminder.",
     "checks": {
       "side": "Side mix-up",
       "level": "Level not in the findings",

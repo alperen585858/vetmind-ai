@@ -39,6 +39,7 @@ import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
+import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
@@ -116,6 +117,7 @@ export default function RadiologistWorkspace() {
   const wide = useMediaQuery('(min-width: 1280px)')
   const [roomTab, setRoomTab] = useState('report')
   const onWarningVerdict = useWarningVerdict(c)
+  const minorChecks = useMinorChecks()
   const [highlight, setHighlight] = useState<ReportHighlight | null>(null)
   useEffect(() => {
     if (!highlight) return
@@ -494,7 +496,7 @@ export default function RadiologistWorkspace() {
   const levelMapSlices = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items.length ?? 0
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
   const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
-  const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts)
+  const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
   const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
@@ -690,6 +692,7 @@ export default function RadiologistWorkspace() {
           canFix={canFixWarning}
           onFix={fixWarning}
           onShowFinding={showFindingAlias}
+          minorChecks={minorChecks}
         />
       ) : null}
       <AIFindingsPanel

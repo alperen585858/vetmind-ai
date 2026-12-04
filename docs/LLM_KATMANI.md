@@ -162,6 +162,13 @@ uzman inceleme ekranı; rapor metni değişmez). İşaretler `DraftReport.warnin
 `GET /api/v1/llm/warning-feedback` ile her kontrolün kaç kez gösterildiğini ve ne oranda yanlış bulunduğunu görür.
 Sık yanlış alarm veren kontrol gevşetilmeli ya da kaldırılmalı: çok uyarı, radyoloğun hepsini atlamasına yol açar.
 
+**Küçük uyarıya indirme.** Yönetici, Model Performansı → "Uyarıların isabeti" kartında ciddi bir kontrolü tek tuşla
+"küçük uyarı" yapabilir (`PUT /api/v1/llm/warning-checks/{check}`, `app_settings` deposunda `warning_checks`).
+Kontrol çalışmaya devam eder, uyarı gizlenmez: radyoloğun kartında "Diğer uyarılar" altına iner ve onay
+hatırlatmasına girmez. En az 5 işaretin yarısından çoğu "yanlış" ise kart bunu kırmızıyla önerir. Ekranlar listeyi
+`GET /api/v1/llm/warning-checks` ile okur; ön yüzdeki kontrol tablosu (`grounding.ts` `CHECK_PATTERNS`) arka uçtaki
+`_KINDS` ile aynı tutulur (`tests/test_warning_kind_parity.py`).
+
 ### Atıf doğrulayıcı (hakem)
 
 `VETMIND_LLM_VERIFY=true` ile taslaktan sonra bir hakem çağrısı daha yapılır (`llm/verifier.py`):

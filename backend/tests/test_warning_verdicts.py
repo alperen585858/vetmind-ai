@@ -55,7 +55,7 @@ def test_summary_gives_a_false_alarm_rate_per_check(client: TestClient, containe
     client.put(url, json={"warning": SIDE, "verdict": "wrong"})
     summary = client.get("/api/v1/llm/warning-feedback", headers={"X-VetMind-Demo-Role": "admin"}).json()
     side = next(c for c in summary["checks"] if c["check"] == "side")
-    assert side == {"check": "side", "shown": 2, "wrong": 1, "useful": 0, "wrong_rate": 1.0}
+    assert side == {"check": "side", "shown": 2, "wrong": 1, "useful": 0, "wrong_rate": 1.0, "minor": False}
     assert summarize_verdicts([])["checks"] == []
 
 
@@ -77,3 +77,17 @@ def test_saving_a_draft_refreshes_only_the_text_warnings(client: TestClient, con
     fixed = client.put(url, json={"editor_id": "expert-1", "impression": "Menenjiyom olasıdır."}).json()
     assert not any("menenjiyomdur" in w for w in fixed["validation_warnings"])  # gone with the fix
     assert note in fixed["validation_warnings"]
+
+
+def test_an_admin_can_demote_a_noisy_check_to_minor(client: TestClient) -> None:
+    admin = {"X-VetMind-Demo-Role": "admin"}
+    assert client.get("/api/v1/llm/warning-checks").json()["minor"] == []
+    r = client.put("/api/v1/llm/warning-checks/size", json={"minor": True}, headers=admin)
+    assert r.status_code == 200 and r.json()["minor"] == ["size"]
+    assert client.get("/api/v1/llm/warning-checks").json()["minor"] == ["size"]  # every user's card reads it
+    summary = client.get("/api/v1/llm/warning-feedback", headers=admin).json()
+    assert summary["minor"] == ["size"]
+    assert {"check": "size", "shown": 0, "wrong": 0, "useful": 0, "wrong_rate": None, "minor": True} in summary["checks"]
+    assert client.put("/api/v1/llm/warning-checks/size", json={"minor": False}, headers=admin).json()["minor"] == []
+    assert client.put("/api/v1/llm/warning-checks/nope", json={"minor": True}, headers=admin).status_code == 404
+    assert client.put("/api/v1/llm/warning-checks/size", json={"minor": True}).status_code == 403  # not admin

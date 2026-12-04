@@ -233,3 +233,37 @@ export function splitCitations(text: string): TextPart[] {
   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
   return parts
 }
+
+/** Check id of a raw warning, as the backend names it (app/llm/warning_feedback.py `_KINDS`;
+ *  keep the two lists in step — tests/test_warning_kind_parity.py compares them). */
+const CHECK_PATTERNS: [string, RegExp][] = [
+  ['side', /^Consistency: \w+ says (?:left|right) /],
+  ['level', /^Consistency: \w+ names level /],
+  ['size', /^Consistency: \w+ gives a size of /],
+  ['species', /^Consistency: \w+ names another species /],
+  ['sex', /^Consistency: \w+ gives another sex /],
+  ['english', /^Consistency: \w+ has an English sentence /],
+  ['compression', /^Consistency: \w+ reports a disc herniation/],
+  ['clinical_prediction', /^Consistency: \w+ predicts a clinical exam result/],
+  ['contradiction', /^Consistency: the draft calls the /],
+  ['overclaim', /^Grounding: \w+ contains a .+ statement/],
+  ['one_sided_reading', /^Grounding: \w+ states one of two opposite readings/],
+  ['uncited', /^Grounding: \d+ (?:uncited statement|differential\(s\) without citation)/],
+  ['unknown_reference', /^Grounding: \w+ cites unknown reference/],
+  ['invented_safety', /^Grounding: \w+ has a safety alert line/],
+  ['omitted_finding', /^Grounding: imaging finding\(s\) not mentioned/],
+  ['empty_section', /^Grounding: model left section/],
+  ['image_side', /^Image check: finding \S+ says (?:left|right) /],
+  ['verifier', /^Verification: /],
+]
+
+export function warningCheck(raw: string): string | null {
+  for (const [id, re] of CHECK_PATTERNS) if (re.test(raw)) return id
+  return null
+}
+
+/** Checks whose warnings are serious by default (shown first); an admin can demote these. */
+export const SERIOUS_CHECKS = new Set([
+  'side', 'level', 'size', 'species', 'sex', 'image_side', 'compression', 'clinical_prediction',
+  'contradiction', 'overclaim', 'unknown_reference',
+])

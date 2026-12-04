@@ -1,7 +1,7 @@
 import { AlertOctagon, AlertTriangle, Info, ShieldCheck, Wand2 } from 'lucide-react'
 import { Card, CardHeader } from './Card'
 import { useLocale } from '../shell/LocaleContext'
-import { parseWarnings, type ReviewWarning, type WarningKind } from '../lib/grounding'
+import { parseWarnings, warningCheck, type ReviewWarning, type WarningKind } from '../lib/grounding'
 
 export type WarningVerdict = 'wrong' | 'useful'
 
@@ -107,13 +107,21 @@ function Item({
 
 const SERIOUS = new Set<WarningKind>(['overclaim', 'unknown_ref'])
 
+/** Serious unless an admin demoted its check to minor (it misfired too often). */
+function isSerious(w: ReviewWarning, minorChecks?: Set<string>): boolean {
+  if (!SERIOUS.has(w.kind)) return false
+  const check = minorChecks?.size ? warningCheck(w.raw) : null
+  return !(check && minorChecks?.has(check))
+}
+
 /** Serious warnings on a draft the radiologist has not marked wrong (approve dialog reminder). */
 export function openSeriousCount(
   warnings: string[] | null | undefined,
   verdicts?: { warning: string; verdict: WarningVerdict }[],
+  minorChecks?: Set<string>,
 ): number {
   const wrong = new Set((verdicts ?? []).filter((v) => v.verdict === 'wrong').map((v) => v.warning))
-  return parseWarnings(warnings).filter((w) => SERIOUS.has(w.kind) && !isDisclaimerNote(w) && !wrong.has(w.raw)).length
+  return parseWarnings(warnings).filter((w) => isSerious(w, minorChecks) && !isDisclaimerNote(w) && !wrong.has(w.raw)).length
 }
 
 function isDisclaimerNote(w: { detail: string; raw: string }): boolean {
@@ -133,6 +141,7 @@ export function GroundingWarnings({
   canFix,
   onFix,
   onShowFinding,
+  minorChecks,
 }: {
   warnings?: string[] | null
   checked: boolean
@@ -145,6 +154,8 @@ export function GroundingWarnings({
   onFix?: (raw: string) => void
   /** Open a finding's slice in the viewer (image-check warnings). */
   onShowFinding?: (alias: string) => void
+  /** Checks an admin demoted to minor warnings (useMinorChecks). */
+  minorChecks?: Set<string>
 }) {
   const { t } = useLocale()
   const items = parseWarnings(warnings).filter((w) => !isDisclaimerNote(w))
@@ -154,8 +165,8 @@ export function GroundingWarnings({
   const open = issues.filter((w) => verdictOf.get(w.raw) !== 'wrong').length
   // Statements a radiologist could act on wrongly come first; missing citations and the like
   // fold into one line when there is something more serious to read.
-  const serious = issues.filter((w) => SERIOUS.has(w.kind))
-  const minor = issues.filter((w) => !SERIOUS.has(w.kind))
+  const serious = issues.filter((w) => isSerious(w, minorChecks))
+  const minor = issues.filter((w) => !isSerious(w, minorChecks))
   const item = (w: ReviewWarning) => (
     <Item
       key={w.raw}

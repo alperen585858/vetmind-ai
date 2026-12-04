@@ -240,6 +240,13 @@ export interface WarningCheckFeedback {
   wrong: number
   useful: number
   wrong_rate: number | null
+  /** Admin demoted this check to a minor warning. */
+  minor?: boolean
+}
+
+/** Demote a check that misfires too often to a minor warning, or restore it (admin). */
+export async function setWarningCheckMinor(check: string, minor: boolean): Promise<{ checks: string[]; minor: string[] }> {
+  return request(`/llm/warning-checks/${encodeURIComponent(check)}`, { method: 'PUT', body: JSON.stringify({ minor }) })
 }
 
 /** Per validation check: warnings shown and radiologists' wrong / useful marks. */
