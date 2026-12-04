@@ -1,5 +1,6 @@
 import { canonicalizeCaseId } from '../lib/caseId'
 import { MAX_VIEWER_FRAMES } from '../lib/dicomLimits'
+import { setEffectiveSop } from '../lib/effectiveSop'
 import type { Species } from '../types'
 import type {
   BackendAnatomicalRegion,
@@ -247,6 +248,8 @@ export interface CaseDicomFileList {
     series_instance_uid?: string | null
     series_description?: string | null
     instance_number?: number | null
+    /** SOP UID the case uses (server-disambiguated when the file's own UID collides). */
+    sop_instance_uid?: string | null
   }[]
   note: string
 }
@@ -319,7 +322,9 @@ export async function downloadCaseDicomFiles(
     const res = await fetchWithAuth(`/cases/${id}/dicom/files/${meta.index}`, { signal: opts?.signal })
     await throwIfNotOk(res, `Case DICOM download failed (#${meta.index})`)
     const blob = await res.blob()
-    out.push(new File([blob], meta.filename || `instance_${i + 1}.dcm`, { type: 'application/dicom' }))
+    const file = new File([blob], meta.filename || `instance_${i + 1}.dcm`, { type: 'application/dicom' })
+    if (meta.sop_instance_uid) setEffectiveSop(file, meta.sop_instance_uid)
+    out.push(file)
   }
   return out
 }

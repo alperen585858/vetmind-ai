@@ -9,6 +9,7 @@ import {
   readEncapsulatedImageFrame,
   readEncapsulatedPixelDataFromFragments,
 } from 'dicom-parser'
+import { effectiveSopOf } from './effectiveSop'
 
 export interface DicomFramePreview {
   fileName: string
@@ -483,7 +484,7 @@ export async function buildDicomFramePreviews(
       seriesDescription: tag(dataSet, 'x0008103e'),
       seriesInstanceUid: tag(dataSet, 'x0020000e'),
       studyInstanceUid: tag(dataSet, 'x0020000d'),
-      sopInstanceUid: opts?.sopOverride || tag(dataSet, 'x00080018'),
+      sopInstanceUid: opts?.sopOverride || effectiveSopOf(file) || tag(dataSet, 'x00080018'),
       instanceNumber: dataSet.intString('x00200013'),
       transferSyntaxUid,
       imagePositionPatient: parseFloatTriplet(tag(dataSet, 'x00200032')),

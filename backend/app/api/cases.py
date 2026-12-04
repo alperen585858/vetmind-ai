@@ -56,6 +56,10 @@ class CaseDicomFileInfo(BaseModel):
     series_instance_uid: str | None = None
     series_description: str | None = None
     instance_number: int | None = None
+    # SOP UID the case uses for this file. Differs from the file's own tag when ingest gave
+    # a colliding (non-standard) SOP a disambiguated UID; viewer, annotations and report
+    # figures must all use this one (#217).
+    sop_instance_uid: str | None = None
 
 
 class CaseDicomFileList(BaseModel):
@@ -94,7 +98,7 @@ def _series_of_files(case) -> tuple[dict[str, tuple], dict[str, tuple]]:
     study = getattr(case, "dicom_study", None)
     for series in (study.series if study is not None else []):
         for inst in series.instances:
-            info = (series.series_instance_uid, series.series_description, inst.instance_number)
+            info = (series.series_instance_uid, series.series_description, inst.instance_number, inst.sop_instance_uid)
             if inst.quarantine_relative_path:
                 by_path[inst.quarantine_relative_path] = info
             if inst.filename:
@@ -109,8 +113,13 @@ def _series_of_files(case) -> tuple[dict[str, tuple], dict[str, tuple]]:
 def _series_fields(info: tuple | None) -> dict:
     if info is None:
         return {}
-    uid, desc, number = info
-    return {"series_instance_uid": uid, "series_description": desc, "instance_number": number}
+    uid, desc, number, sop = info
+    return {
+        "series_instance_uid": uid,
+        "series_description": desc,
+        "instance_number": number,
+        "sop_instance_uid": sop,
+    }
 
 
 def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, object]]:

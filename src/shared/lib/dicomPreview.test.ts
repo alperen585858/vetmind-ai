@@ -1,6 +1,7 @@
 import { parseDicom } from 'dicom-parser'
 import { describe, expect, it } from 'vitest'
 import { asFile, rleFrame16, syntheticDicom, TS } from './__fixtures__/syntheticDicom'
+import { setEffectiveSop } from './effectiveSop'
 import {
   buildDicomFramePreviews,
   decodeJpegLosslessFrame,
@@ -210,5 +211,17 @@ describe('renderFrameToCanvas invert (#215)', () => {
     expect(render('MONOCHROME2', true)).toEqual([255, 0])
     expect(render('MONOCHROME1', false)).toEqual([255, 0])
     expect(render('MONOCHROME1', true)).toEqual([0, 255])
+  })
+})
+
+describe('effective SOP from the case listing (#217)', () => {
+  it('uses the SOP UID the case assigned to a colliding slice', async () => {
+    const bytes = syntheticDicom({ rows: 1, cols: 1, samples: [900], sopInstanceUid: '1.2.3' })
+    const file = asFile(bytes, 'second.dcm')
+    setEffectiveSop(file, '1.2.3.42')
+    const [f] = await buildDicomFramePreviews(file)
+    expect(f!.sopInstanceUid).toBe('1.2.3.42')
+    const [plain] = await buildDicomFramePreviews(asFile(bytes, 'first.dcm'))
+    expect(plain!.sopInstanceUid).toBe('1.2.3')
   })
 })
