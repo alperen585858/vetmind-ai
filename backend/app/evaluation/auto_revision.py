@@ -134,7 +134,51 @@ def summarize_pairs(results: list[PairResult]) -> dict:
     }
 
 
-def render_pairs_markdown(results: list[PairResult], *, model: str, set_name: str) -> str:
+# (summary key, label, lower is better)
+_COMPARED = (
+    ("issues_final", "Ağırlıklı sorun, son taslak", True),
+    ("score_final", "llm_eval skoru, son taslak", False),
+    ("revised_kept", "Düzeltilmiş hâli kullanılan taslak", False),
+    ("round_errors", "Düzeltme çağrısı hata veren", True),
+    ("failed", "Üretim hatası", True),
+    ("seconds_with_round", "Süre, tur çalıştığında (sn)", True),
+)
+
+
+def compare_lines(previous: dict | None, current: dict, *, previous_name: str = "") -> list[str]:
+    """Markdown table: this run's summary next to an earlier run's (``to_json`` output)."""
+    if not previous or "summary" not in previous:
+        return []
+    old = previous["summary"]
+    lines = [
+        "",
+        f"## Önceki ölçümle karşılaştırma ({previous_name or 'önceki'}, model {previous.get('model', '?')})",
+        "",
+        "| | Önceki | Şimdi | |",
+        "|---|---|---|---|",
+    ]
+    for key, label, lower_better in _COMPARED:
+        a, b = old.get(key), current.get(key)
+        if a is None or b is None:
+            mark = ""
+        elif a == b:
+            mark = "aynı"
+        else:
+            mark = "daha iyi" if (b < a) == lower_better else "daha kötü"
+        lines.append(f"| {label} | {'—' if a is None else a} | {'—' if b is None else b} | {mark} |")
+    if old.get("drafts") != current.get("drafts"):
+        lines += ["", f"Taslak sayısı farklı ({old.get('drafts')} → {current.get('drafts')}): karşılaştırma kaba okunmalı."]
+    return lines
+
+
+def render_pairs_markdown(
+    results: list[PairResult],
+    *,
+    model: str,
+    set_name: str,
+    previous: dict | None = None,
+    previous_name: str = "",
+) -> str:
     s = summarize_pairs(results)
 
     def fmt(v: object) -> str:
@@ -167,6 +211,7 @@ def render_pairs_markdown(results: list[PairResult], *, model: str, set_name: st
             f"| {kept} | {fmt(r.first_score)} → {fmt(r.final_score)} | {r.total_s} |"
         )
     lines += ["", "Skor ve sorunlar aynı üretimin iki hâlinden hesaplanır; tekrarlar arası oynama ayrıca görülür."]
+    lines += compare_lines(previous, s, previous_name=previous_name)
     return "\n".join(lines) + "\n"
 
 

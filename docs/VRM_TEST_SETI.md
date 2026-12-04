@@ -205,6 +205,10 @@ python scripts/reference_eval.py --set eval/vrm/vrm_noro_v1.json --provider olla
 python scripts/auto_revision_check.py --provider ollama --model qwen3.5:9b --context-tokens 16384 --repeat 3
 ```
 
+Her ölçüm, aynı setteki en yeni önceki ölçümle (`--baseline auto`, varsayılan) yan yana konur: rapor sonuna
+"Önceki ölçümle karşılaştırma" tablosu eklenir (daha iyi / daha kötü / aynı). Başka bir dosyayla karşılaştırmak
+için `--baseline eval/results/autorev-….json`, kapatmak için `--baseline none`.
+
 Tuzak vakalar `eval/llm_eval_traps.json` dosyasındadır (bası olmayan omurilik sinyali, asimetrik ventrikül,
 paraparezi + disk, ölçülü sol frontal kitle). Çıktı `eval/results/autorev-<zaman>.md`: ağırlıklı sorun sayısı ve
 skor (ilk → son), düzeltmenin kaç taslakta kullanıldığı, tur çalıştığında süre.
