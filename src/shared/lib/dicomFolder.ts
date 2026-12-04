@@ -3,7 +3,9 @@
  * Client-side limits mirror backend soft caps; Part-10 sniff rejects obvious non-DICOM.
  */
 
-const DICOM_EXT = /\.(dcm|dicom|img)$/i
+const DICOM_EXT = /\.(dcm|dicom|img|ima)$/i
+// PACS exports may use the dotted SOP Instance UID as the whole filename.
+const DICOM_UID_NAME = /^[0-9]+(?:\.[0-9]+)+$/
 const SKIP_NAMES = /^(thumbs\.db|\.ds_store|desktop\.ini)$/i
 
 /** Max files sent to backend / kept in session (matches backend soft limit). */
@@ -45,7 +47,7 @@ export function isLikelyDicomFile(file: File): boolean {
   if (type.includes('dicom') || type === 'application/octet-stream') {
     if (DICOM_EXT.test(file.name) || !file.name.includes('.')) return true
   }
-  if (DICOM_EXT.test(file.name)) return true
+  if (DICOM_EXT.test(file.name) || DICOM_UID_NAME.test(file.name)) return true
   // Many PACS exports use numeric names with no extension.
   if (!file.name.includes('.') && file.size > 128) return true
   return false
