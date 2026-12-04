@@ -49,7 +49,7 @@ from app.evaluation.reference_eval import (  # noqa: E402
 from app.llm.factory import ANTHROPIC_KINDS, GEMINI_KINDS, build_llm_provider  # noqa: E402
 from app.llm.interfaces import LLMConfigError  # noqa: E402
 from app.rag.retriever import LexicalRagRetriever  # noqa: E402
-from app.settings import load_settings  # noqa: E402
+from app.settings import load_settings, with_llm_provider  # noqa: E402
 
 
 def expand_set_paths(given: list[Path]) -> list[Path]:
@@ -117,7 +117,7 @@ def main() -> int:
 
     base = load_settings()
     if args.provider:
-        base = replace(base, llm_provider=args.provider)
+        base = with_llm_provider(base, args.provider)
     if base.llm_provider in {"mock", "stub", "http"}:
         print("Choose a real provider: --provider ollama|openai|anthropic", file=sys.stderr)
         return 2

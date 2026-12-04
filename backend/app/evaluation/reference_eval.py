@@ -43,7 +43,8 @@ CATEGORY_LABELS_TR = {
     "wrong_severity": "Yanlış ciddiyet",
 }
 JUDGE_TOOL_NAME = "reference_judgement"
-MAX_REPORT_CHARS = 4000
+# Expert spine MR reports run ~9,000 characters; 4,000 hid half the findings and the impression.
+MAX_REPORT_CHARS = 12000
 
 
 class ReportText(BaseModel):
@@ -53,10 +54,15 @@ class ReportText(BaseModel):
     impression: str = ""
 
     def as_text(self) -> str:
-        parts = [f"Findings:\n{self.findings.strip()}"]
-        if self.impression.strip():
-            parts.append(f"Impression:\n{self.impression.strip()}")
-        return "\n\n".join(parts)[:MAX_REPORT_CHARS]
+        """Findings + impression for the judge. When too long, the findings are shortened and the
+        impression is kept whole: it carries the conclusion the grading depends on most."""
+        impression = self.impression.strip()
+        tail = f"\n\nImpression:\n{impression}" if impression else ""
+        findings = self.findings.strip()
+        room = MAX_REPORT_CHARS - len("Findings:\n") - len(tail)
+        if len(findings) > room:
+            findings = findings[: max(room - 1, 0)] + "…"
+        return f"Findings:\n{findings}{tail}"[:MAX_REPORT_CHARS]
 
 
 class Judgement(BaseModel):
