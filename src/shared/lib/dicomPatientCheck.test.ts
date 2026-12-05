@@ -102,3 +102,39 @@ describe('patient tags in viewer frames', () => {
     expect(checkPatientMatch(dog('Fındık'), [frame!]).nameMismatch).toBe(true)
   })
 })
+
+
+describe('different animals with a shared owner', () => {
+  it.each([
+    ['YILMAZ^FINDIK', 'YILMAZ^PAMUK'],
+    ['Fındık Yılmaz', 'Pamuk Yılmaz'],
+    ['Yılmaz', 'YILMAZ^FINDIK'],
+    ['YILMAZ^', 'YILMAZ^FINDIK'],
+    ['YILMAZ^MINI PAMUK', 'YILMAZ^PAMUK'],
+  ])('does not equate %s and %s', (a, b) => {
+    expect(namesMatch(a, b)).toBe(false)
+    expect(namesMatch(b, a)).toBe(false)
+  })
+
+  it.each([
+    ['Fındık', 'YILMAZ^FINDIK'],
+    ['Fındık Yılmaz', 'YILMAZ^FINDIK'],
+    ['Fındık', 'DEMIR^FINDIK'],
+    ['Şeker Çiçek', 'SEKER CICEK'],
+    ['A', 'YILMAZ^A'],
+    ['Fındık', 'YILMAZ^FINDIK=other representation'],
+  ])('retains compatible names %s and %s', (a, b) => {
+    expect(namesMatch(a, b)).toBe(true)
+    expect(namesMatch(b, a)).toBe(true)
+  })
+
+  it('warns for two animals belonging to the same owner', () => {
+    const check = checkPatientMatch(dog('Fındık'), [
+      { patientName: 'YILMAZ^FINDIK' }, { patientName: 'YILMAZ^PAMUK' },
+    ])
+    expect(check.multiplePatients).toBe(true)
+    expect(check.nameMismatch).toBe(false)
+    expect(check.dicomNames).toEqual(['YILMAZ FINDIK', 'YILMAZ PAMUK'])
+    expect(hasPatientWarning(check)).toBe(true)
+  })
+})
