@@ -6,7 +6,6 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from app.schemas.clinical import CasePriority, StructuredClinicalHistory
-
 from app.schemas.enums import (
     AnatomicalRegion,
     ClassificationConfidence,

@@ -1,4 +1,3 @@
-from app.api.download_headers import attachment_header
 import json
 import os
 from pathlib import Path
@@ -9,6 +8,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_container, get_dicom_service, require_demo_deployment
+from app.api.download_headers import attachment_header
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN, CAP_DICOM
 from app.auth.visibility import case_for_principal

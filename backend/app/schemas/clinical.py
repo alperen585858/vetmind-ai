@@ -1,5 +1,6 @@
 """Shared clinical intake fields for case creation and DICOM confirmation."""
 from typing import Any, Literal, Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 CasePriority = Literal["normal", "high", "urgent", "stat"]

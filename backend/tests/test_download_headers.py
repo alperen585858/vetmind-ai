@@ -2,10 +2,10 @@ from urllib.parse import unquote
 
 import pytest
 from starlette.responses import Response
+from test_phase19_dicom_viewer import _client, _hdr, _token
 
 from app.api.download_headers import attachment_header
 from app.dicom.fixtures import brain_mri_study_files
-from test_phase19_dicom_viewer import _client, _hdr, _token
 
 
 @pytest.mark.parametrize('name', ['brain.dcm', 'beyin_şüpheli.dcm', 'ığ Ş MR.dcm', '猫.dcm'])
