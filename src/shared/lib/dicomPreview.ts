@@ -47,6 +47,10 @@ export interface DicomFramePreview {
   frameIndex?: number
   /** NumberOfFrames of the source file. */
   numberOfFrames?: number
+  /** Patient's Name (0010,0010); vet convention is `Owner^Animal`. Used only for the mismatch hint. */
+  patientName?: string
+  /** Patient Species Description (0010,2201), e.g. "Canine". */
+  patientSpecies?: string
 }
 
 function tag(ds: ReturnType<typeof parseDicom>, name: string): string | undefined {
@@ -490,6 +494,8 @@ export async function buildDicomFramePreviews(
       imagePositionPatient: parseFloatTriplet(tag(dataSet, 'x00200032')),
       sliceLocation: firstNumber(dataSet, 'x00201041'),
       numberOfFrames: frames,
+      patientName: tag(dataSet, 'x00100010'),
+      patientSpecies: tag(dataSet, 'x00102201'),
     }
     if (!rows || !cols) {
       return fail('Rows/Columns okunamadı (metadata-only dosya olabilir).', metaBase)

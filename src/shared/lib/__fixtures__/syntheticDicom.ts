@@ -10,7 +10,7 @@ export const TS = {
   rle: '1.2.840.10008.1.2.5',
 } as const
 
-type Vr = 'US' | 'CS' | 'IS' | 'DS' | 'UI' | 'OB' | 'OW' | 'UL'
+type Vr = 'US' | 'CS' | 'IS' | 'DS' | 'UI' | 'OB' | 'OW' | 'UL' | 'PN' | 'LO'
 
 class Writer {
   bytes: number[] = []
@@ -61,6 +61,10 @@ export interface SyntheticDicomOptions {
   photometric?: string
   frames?: number
   sopInstanceUid?: string
+  /** Patient's Name (0010,0010), ASCII only. */
+  patientName?: string
+  /** Patient Species Description (0010,2201), ASCII only. */
+  patientSpecies?: string
   /** Uncompressed sample values (all frames, row-major); written in the syntax's byte order. */
   samples?: number[]
   /** Raw PixelData bytes, used as-is (e.g. truncated payloads). */
@@ -87,6 +91,8 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   const ds = new Writer(le)
   ds.text(0x0008, 0x0018, 'UI', o.sopInstanceUid ?? '1.2.3.4.5')
   ds.text(0x0008, 0x0060, 'CS', 'MR')
+  if (o.patientName !== undefined) ds.text(0x0010, 0x0010, 'PN', o.patientName)
+  if (o.patientSpecies !== undefined) ds.text(0x0010, 0x2201, 'LO', o.patientSpecies)
   ds.text(0x0020, 0x000e, 'UI', '1.2.3.4')
   ds.us(0x0028, 0x0002, o.samplesPerPixel ?? 1)
   ds.text(0x0028, 0x0004, 'CS', o.photometric ?? 'MONOCHROME2')

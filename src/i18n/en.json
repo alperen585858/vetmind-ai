@@ -2724,7 +2724,33 @@
     "classificationHint": "Suggested from DICOM tags; not an anatomical diagnosis. Correct it if needed.",
     "acceptSuggestion": "Accept suggestion",
     "overrideModality": "Modality",
-    "overrideRegion": "Anatomical region"
+    "overrideRegion": "Anatomical region",
+    "selectionAdded": "{count} files added",
+    "selectionSkipped": "{count} files skipped",
+    "selectionNothingAdded": "No new files added",
+    "selectionTotal": "{files} files in total · {size}",
+    "selectionSeries": "{count} series",
+    "selectionShowSkipped": "Show skipped",
+    "selectionHideSkipped": "Hide",
+    "selectionMore": "and {count} more",
+    "skipReason": {
+      "not_dicom": "Not a DICOM file",
+      "oversized_file": "File too large",
+      "oversized_total": "Total size limit reached",
+      "too_many": "File count limit reached",
+      "empty": "Empty file",
+      "duplicate": "Already added"
+    },
+    "patientCheck": {
+      "title": "Are these the right patient's images?",
+      "nameMismatch": "The images name the patient “{dicom}”, the form says “{form}”.",
+      "multiple": "The selected files belong to more than one patient: {names}.",
+      "speciesMismatch": "The images were recorded for a {dicom}, but {form} is selected on the form.",
+      "hint": "Make sure you have not added another animal's images. If everything is right, you can continue.",
+      "edit": "Back to patient details",
+      "dog": "dog",
+      "cat": "cat"
+    }
   },
   "anatomy": {
     "region": {

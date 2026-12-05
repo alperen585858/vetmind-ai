@@ -31,6 +31,10 @@ export type RejectedFile = {
   name: string
   reason: FileRejectReason
   detail?: string
+  /** How many files this entry stands for (grouped heuristic rejections); 1 when absent. */
+  count?: number
+  /** File names behind a grouped entry (system files such as .DS_Store left out). */
+  names?: string[]
 }
 
 export type SelectionValidation = {
@@ -109,10 +113,13 @@ export function validateDicomSelectionSync(
   const filtered = filterDicomFiles(incoming)
   const heuristicRejected = incoming.length - filtered.length
   if (heuristicRejected > 0) {
+    const kept = new Set(filtered)
     rejected.push({
       name: `(${heuristicRejected} dosya)`,
       reason: 'not_dicom',
       detail: 'Uzantı / tip filtresine uymadı',
+      count: heuristicRejected,
+      names: incoming.filter((f) => !kept.has(f) && !SKIP_NAMES.test(f.name)).map((f) => f.name),
     })
   }
 

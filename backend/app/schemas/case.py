@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# Phase 12: NORMAL / URGENT / STAT (+ legacy "high" retained for existing rows).
+from app.schemas.clinical import CasePriority, StructuredClinicalHistory
 from app.schemas.dicom import DicomStudyMeta
 from app.schemas.documents import CaseDocumentContext
 from app.schemas.enums import (
@@ -18,9 +20,6 @@ from app.schemas.findings import StructuredFindings, StudyInfo
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.report import DraftReport, ReportVersionSnapshot
 from app.schemas.workflow import AttachmentRef, ClinicalNoteEntry, InfoRequest
-
-# Phase 12: NORMAL / URGENT / STAT (+ legacy "high" retained for existing rows).
-from app.schemas.clinical import CasePriority, StructuredClinicalHistory
 
 
 def utcnow() -> datetime:

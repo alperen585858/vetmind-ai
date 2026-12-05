@@ -15,8 +15,10 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { validateDicomSelectionAsync, validateDicomSelectionSync, rejectReasonLabel } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
+import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
+import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
 import { patientFormFromRecord } from '../patients/patientLib'
 import {
   PollingCancelledError,
@@ -94,6 +96,7 @@ export default function NewCase() {
   const dicomSelectionVersion = useRef(0)
   const [pendingDicomChecks, setPendingDicomChecks] = useState(0)
   const [dicomPreview, setDicomPreview] = useState<DicomUploadResponse | null>(null)
+  const [selectionSummary, setSelectionSummary] = useState<SelectionSummary | null>(null)
   const [pendingDemoKind, setPendingDemoKind] = useState<DicomDemoKind | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
   const [overrideModality, setOverrideModality] = useState<BackendModality>('MR')
@@ -132,9 +135,14 @@ export default function NewCase() {
   const hint = localize(neuro, clinical, locale)
 
   const viewer = useDicomViewerState(dicomFiles)
+  const patientCheck = useMemo(
+    () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.frames),
+    [patient.name, patient.species, viewer.frames],
+  )
 
   const clearDicomFiles = () => {
     setDicomPreview(null)
+    setSelectionSummary(null)
     dicomSelectionVersion.current += 1
     setDicomFiles([])
     viewer.resetSelection()
@@ -250,18 +258,11 @@ export default function NewCase() {
       if (version !== dicomSelectionVersion.current) return
       setDicomPreview(null)
       // Recheck aggregate limits against the latest state after asynchronous sniffing.
+      const before = dicomFilesRef.current.length
       const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
       setDicomFiles(merged.accepted)
-      const rejected = [...result.rejected, ...merged.rejected]
-      if (rejected.length) {
-        pushToast({
-          tone: 'warning',
-          title: `${rejected.length} dosya reddedildi`,
-          body: rejected.slice(0, 3)
-            .map((r) => `${r.name}: ${rejectReasonLabel(r.reason)}${r.detail ? ` — ${r.detail}` : ''}`)
-            .join('; '),
-        })
-      }
+      // Details (which files, why) live in the summary card under the drop zone.
+      setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
     } finally {
       setPendingDicomChecks((n) => n - 1)
     }
@@ -588,6 +589,10 @@ export default function NewCase() {
                 imagingConsent={imagingConsent}
                 setImagingConsent={setImagingConsent}
                 onAddFiles={addDicomFiles}
+                selectionSummary={selectionSummary}
+                patientCheck={patientCheck}
+                patientName={patient.name}
+                onEditPatient={() => setStep(0)}
                 onRemoveFile={(file) => {
                   setDicomPreview(null)
                   dicomSelectionVersion.current += 1
@@ -621,6 +626,7 @@ export default function NewCase() {
             onPreviewMetadata={() => void previewDicomMetadata()}
             onSubmit={() => void submit()}
             onStop={() => submitAbortRef.current?.abort()}
+            patientCheck={patientCheck}
           />
         )}
 
