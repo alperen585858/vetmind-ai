@@ -1,5 +1,5 @@
 import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES } from '../../../shared/lib/dicomFolder'
-import { useRef, useState, type InputHTMLAttributes } from 'react'
+import { useId, useRef, useState, type InputHTMLAttributes } from 'react'
 import { AlertTriangle, CheckCircle2, FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
@@ -106,7 +106,7 @@ export function DicomIntake({
         onChange={(e) => onAddFiles(e.target.files)}
         {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
       />
-      {selectionSummary && dicomFiles.length > 0 && (
+      {selectionSummary && (
         <SelectionSummaryCard summary={selectionSummary} files={dicomFiles} seriesCount={framesLoading ? null : countSeries(frames)} />
       )}
       {hasPatientWarning(patientCheck) && (
@@ -212,20 +212,24 @@ function SelectionSummaryCard({
   seriesCount: number | null
 }) {
   const { t } = useLocale()
-  const [open, setOpen] = useState(false)
+  const [details, setDetails] = useState<{ summary: SelectionSummary; open: boolean } | null>(null)
+  // A new rejected-only selection should explain itself immediately, even if the
+  // user collapsed the previous selection. Manual expansion remains available.
+  const open = details?.summary === summary ? details.open : summary.added === 0 && summary.skipped > 0
+  const detailsId = useId()
   const totalBytes = files.reduce((n, f) => n + f.size, 0)
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" data-testid="dicom-selection-summary">
+    <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" data-testid="dicom-selection-summary" role="status" aria-live="polite">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="inline-flex items-center gap-1.5 font-medium text-navy-900">
-          <CheckCircle2 className="h-4 w-4 text-teal-600" />
+          {summary.added > 0 ? <CheckCircle2 className="h-4 w-4 text-teal-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
           {summary.added > 0 ? t('newCase.selectionAdded', { count: summary.added }) : t('newCase.selectionNothingAdded')}
         </span>
         {summary.skipped > 0 && (
           <span className="inline-flex items-center gap-1.5 text-amber-700">
             <AlertTriangle className="h-4 w-4" />
             {t('newCase.selectionSkipped', { count: summary.skipped })}
-            <button type="button" className="text-xs font-medium underline underline-offset-2 hover:text-amber-900" onClick={() => setOpen((v) => !v)}>
+            <button type="button" className="text-xs font-medium underline underline-offset-2 hover:text-amber-900" aria-expanded={open} aria-controls={detailsId} onClick={() => setDetails({ summary, open: !open })}>
               {open ? t('newCase.selectionHideSkipped') : t('newCase.selectionShowSkipped')}
             </button>
           </span>
@@ -236,7 +240,7 @@ function SelectionSummaryCard({
         </span>
       </div>
       {open && summary.skipped > 0 && (
-        <ul className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+        <ul id={detailsId} className="mt-3 space-y-2 border-t border-slate-100 pt-3">
           {summary.groups.map((g) => (
             <li key={g.reason}>
               <p className="text-xs font-semibold text-slate-700">
