@@ -19,7 +19,9 @@ import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../s
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
-import { patientFormFromRecord } from '../patients/patientLib'
+import { matchingPatientId } from '../patients/patientIdentity'
+import { usePatientLink } from './newCase/usePatientLink'
+import { PatientLinkNotice } from './newCase/PatientLinkNotice'
 import {
   PollingCancelledError,
   createAndAnalyzeCase,
@@ -65,7 +67,6 @@ import type {
   DicomDemoKind,
   DicomUploadResponse,
   NeuroExam,
-  BackendPatient,
   Patient,
   Priority,
   VetCase,
@@ -110,15 +111,11 @@ export default function NewCase() {
   const submitAbortRef = useRef<AbortController | null>(null)
 
   const P = <K extends keyof Patient>(k: K, v: Patient[K]) => setPatient((p) => ({ ...p, [k]: v }))
-  // Issue #108: clinic patient record this study belongs to (null = create one on submit).
-  const [linkedPatient, setLinkedPatient] = useState<BackendPatient | null>(null)
-  const pickPatient = (record: BackendPatient | null) => {
-    setLinkedPatient(record)
-    if (record) setPatient((p) => patientFormFromRecord(p, record))
-  }
+  const patientLink = usePatientLink(patient, setPatient)
+  const { linkedPatient, setLinkedPatient, pickPatient } = patientLink
   /** Chosen patient, or a new record for this animal. Never blocks the case if it fails. */
   const ensurePatientId = async (): Promise<string | null> => {
-    if (linkedPatient) return linkedPatient.patient_id
+    if (linkedPatient) return matchingPatientId(patient, linkedPatient)
     try {
       const created = await createPatient({
         name: patient.name.trim(),
@@ -157,6 +154,7 @@ export default function NewCase() {
     demoFiles: UploadFile[],
     toast: { title: string; body: string },
   ) => {
+    setLinkedPatient(null)
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
@@ -192,6 +190,7 @@ export default function NewCase() {
     )
 
   const fillDicomDemo = (kind: DicomDemoKind) => {
+    setLinkedPatient(null)
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
     dicomSelectionVersion.current += 1
@@ -325,10 +324,15 @@ export default function NewCase() {
   }
 
   // Only the patient's name and species are required; owner details are optional (issue #88).
-  const patientStepReady = Boolean(patient.name.trim() && patient.species)
+  const patientStepReady = Boolean(patient.name.trim() && patient.species) && !patientLink.conflict && !patientLink.saving
   const canNext = step !== 0 || patientStepReady
 
   const submit = async () => {
+    // Guard all channels, including calls made after skipping directly to the summary.
+    if (patientLink.conflict || patientLink.saving) {
+      setStep(0)
+      return
+    }
     const stamp = nowStamp()
     const loc = localize(neuro, clinical, locale)
     const triage = neuroPriority(neuro)
@@ -552,7 +556,17 @@ export default function NewCase() {
       </Card>
 
       <Card className="p-6">
-        {step === 0 && <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={pickPatient} />}
+        {patientLink.conflict && linkedPatient && (
+          <PatientLinkNotice patient={patient} record={linkedPatient}
+            saving={patientLink.saving} saveFailed={patientLink.saveFailed}
+            onRestore={patientLink.restoreIdentity} onNewPatient={() => pickPatient(null)}
+            onUpdate={() => void patientLink.updateIdentity()} />
+        )}
+        {step === 0 && (
+          <fieldset disabled={patientLink.saving}>
+            <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={pickPatient} />
+          </fieldset>
+        )}
 
         {step === 1 && (
           <ClinicalStep
