@@ -10,6 +10,7 @@ import {
   markTask,
   taskPath,
   taskProgress,
+  uploadFraction,
   useAnalysisTasks,
   type AnalysisTask,
 } from './analysisTasks'
@@ -82,7 +83,10 @@ function TaskStatusText({ task }: { task: AnalysisTask }) {
   if (task.phase === 'completed') return <>{t('analysisTasks.done')}</>
   if (task.phase === 'failed') return <>{t('analysisTasks.failed')}</>
   if (task.phase === 'cancelled') return <>{t('analysisTasks.cancelled')}</>
-  if (task.phase === 'uploading') return <>{t('analysisTasks.uploading')}</>
+  if (task.phase === 'uploading') {
+    const fraction = uploadFraction(task)
+    return fraction === null ? <>{t('analysisTasks.uploading')}</> : <>{t('analysisTasks.uploadingPct', { pct: Math.round(fraction * 100) })}</>
+  }
   if (task.phase === 'queuing') return <>{t('analysisTasks.queuing')}</>
   return <>{t('analysisTasks.analyzing')}</>
 }

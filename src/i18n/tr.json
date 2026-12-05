@@ -1182,7 +1182,8 @@
       "statusCancelled": "İptal edildi",
       "statusQueued": "Kuyrukta",
       "statusRunning": "Çalışıyor",
-      "statusCancelling": "Durduruluyor"
+      "statusCancelling": "Durduruluyor",
+      "uploadingBytes": "Görüntüler yükleniyor: {done} / {total} (%{pct})"
     },
     "workflow": {
       "dicom": "DICOM Yüklendi",
@@ -2750,7 +2751,8 @@
       "edit": "Hasta bilgisine dön",
       "dog": "köpek",
       "cat": "kedi"
-    }
+    },
+    "uploadingPct": "Yükleniyor · %{pct}"
   },
   "anatomy": {
     "region": {
@@ -2816,7 +2818,8 @@
     "dismiss": "Kapat",
     "doneTitle": "AI analizi tamamlandı",
     "failedTitle": "AI analizi başarısız",
-    "keepWorking": "Başka sayfalarda çalışmaya devam edebilirsiniz; ilerleme üst çubukta görünür."
+    "keepWorking": "Başka sayfalarda çalışmaya devam edebilirsiniz; ilerleme üst çubukta görünür.",
+    "uploadingPct": "Görüntüler yükleniyor · %{pct}"
   },
   "architecture": {
     "title": "AI Mimarisi",

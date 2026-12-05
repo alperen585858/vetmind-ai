@@ -36,6 +36,9 @@ export interface AnalysisTask {
   startedAt: number
   estimatedMs: number
   instanceCount?: number
+  /** Bytes of the DICOM upload sent so far / in total (absent until the browser reports it). */
+  uploadedBytes?: number
+  uploadTotalBytes?: number
   error?: string
   /** Set once the bridge has turned the pending case into the real one. */
   created?: { handoff: AnalyzeHandoff; job: BackendAnalysisJob; uploadSnap: DicomUploadResponse | null; caseRecord: unknown }
@@ -170,6 +173,7 @@ export function startHandoffTask(handoff: AnalyzeHandoff, messages: { blocked: s
               species: handoff.species,
               breed: handoff.breed,
               clinicalHistory: handoff.history,
+              onUploadProgress: uploadProgressReporter(key),
             })
         uploadSnap = upload
         if (upload.blocked) throw new Error(upload.block_reason || messages.blocked)
@@ -245,10 +249,45 @@ export function findTask(id: string): AnalysisTask | undefined {
   return tasks.find((t) => t.key === id || t.pendingId === id || t.caseId === id)
 }
 
+/** Patch the task at most once per whole percent so sessionStorage and listeners stay quiet. */
+function uploadProgressReporter(key: string) {
+  let lastPct = -1
+  return (loaded: number, total: number) => {
+    if (total <= 0) return
+    const pct = Math.floor((loaded / total) * 100)
+    if (pct === lastPct) return
+    lastPct = pct
+    patch(key, { uploadedBytes: loaded, uploadTotalBytes: total })
+  }
+}
+
+/** Share of the upload sent (0–1), or null while the browser has not reported any. */
+export function uploadFraction(task: Pick<AnalysisTask, 'uploadedBytes' | 'uploadTotalBytes'> | undefined): number | null {
+  if (!task?.uploadTotalBytes) return null
+  return Math.min(1, Math.max(0, (task.uploadedBytes ?? 0) / task.uploadTotalBytes))
+}
+
+/** "12.4 MB" style size for the upload line (0.1 MB precision under 10 MB). */
+export function formatMegabytes(bytes: number): string {
+  const mb = bytes / (1024 * 1024)
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`
+}
+
+/** Upload slice of the overall bar: real bytes when known, otherwise a gentle time-based guess. */
+export function uploadingProgress(
+  task: Pick<AnalysisTask, 'uploadedBytes' | 'uploadTotalBytes'> | undefined,
+  startedAt: number,
+  nowMs: number,
+): number {
+  const fraction = uploadFraction(task)
+  if (fraction !== null) return 4 + fraction * 14
+  return Math.min(18, 4 + ((nowMs - startedAt) / 8000) * 14)
+}
+
 /** Smoothed 0–100 for display (same curve as the Processing page). */
 export function taskProgress(task: AnalysisTask, nowMs = Date.now()): number {
   if (task.phase === 'completed') return 100
-  if (task.phase === 'uploading') return Math.min(18, 4 + ((nowMs - task.startedAt) / 8000) * 14)
+  if (task.phase === 'uploading') return uploadingProgress(task, task.startedAt, nowMs)
   if (task.phase === 'queuing') return Math.min(28, 18 + ((nowMs - task.startedAt) / 6000) * 10)
   return Math.round(
     displayAnalysisProgress({
