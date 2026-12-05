@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, FileText, Layers, Trash2 } from 'lucide-react'
 import type { DicomFramePreview } from '../../shared/lib/dicomPreview'
+import { createSeriesFileResolver } from './seriesFileResolver'
 import { displayPath } from '../../shared/lib/dicomFolder'
 import type { DicomStudyMeta } from '../../shared/types'
 
@@ -31,20 +32,17 @@ export function buildSeriesItems(
   frames: DicomFramePreview[],
   study: DicomStudyMeta | null | undefined,
 ): { studyDescription?: string; studyUid?: string; series: SeriesItem[] } {
+  const resolve = createSeriesFileResolver(files, frames)
   if (study?.series?.length) {
-    const fileByName = new Map(files.map((f) => [f.name, f]))
-    const fileByPath = new Map(files.map((f) => [displayPath(f), f]))
     const frameBySop = new Map(
       frames.filter((f) => f.sopInstanceUid).map((f) => [f.sopInstanceUid!, f]),
     )
     const series: SeriesItem[] = study.series.map((s, idx) => {
       const instances = s.instances.map((inst, i) => {
-        const file =
-          (inst.filename ? fileByName.get(inst.filename) || fileByPath.get(inst.filename) : undefined) ??
-          undefined
+        const file = resolve.forInstance(inst, s.series_instance_uid)
         const frame = inst.sop_instance_uid ? frameBySop.get(inst.sop_instance_uid) : undefined
         return {
-          id: inst.sop_instance_uid || `${s.series_instance_uid}-${i}`,
+          id: `${s.series_instance_uid || idx}-${inst.sop_instance_uid || 'instance'}-${i}`,
           label: inst.filename || inst.sop_instance_uid || `Instance ${i + 1}`,
           file,
           sopInstanceUid: inst.sop_instance_uid || undefined,
@@ -84,15 +82,10 @@ export function buildSeriesItems(
       }
       bySeries.set(key, group)
     }
-    const file = files.find(
-      (x) =>
-        x.name === f.fileName ||
-        displayPath(x) === f.relativePath ||
-        displayPath(x) === f.fileName,
-    )
+    const file = resolve.forFrame(f)
     if (file) matchedFiles.add(file)
     group.instances.push({
-      id: f.sopInstanceUid || `${f.fileName}-${i}`,
+      id: `${f.sopInstanceUid || f.relativePath || f.fileName}-${f.frameIndex ?? i}`,
       label: f.relativePath || f.fileName,
       file,
       sopInstanceUid: f.sopInstanceUid,
