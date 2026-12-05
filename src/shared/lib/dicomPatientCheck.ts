@@ -35,7 +35,7 @@ export function normalizeName(raw: string): string {
 function tokens(raw: string): string[] {
   return normalizeName(raw.replace(/\^/g, ' '))
     .split(' ')
-    .filter((t) => t.length >= 2)
+    .filter(Boolean)
 }
 
 /** True when the tag carries no real name (empty, `^^`, ANONYMOUS, digits only…). */
@@ -47,15 +47,41 @@ export function isAnonymousName(raw: string | undefined): boolean {
   return norm.split(' ').every((t) => ANON.test(t))
 }
 
+/** A subset comparison permits an omitted surname, never just a shared surname. */
+function containsAll(container: string[], wanted: string[]): boolean {
+  return wanted.every((part) => container.includes(part))
+}
+
+function nameParts(raw: string): { all: string[]; animal: string[] | null } {
+  // PN may carry alphabetic=ideographic=phonetic representations. Compare the alphabetic one.
+  const alphabetic = raw.split('=')[0] ?? ''
+  const components = alphabetic.split('^')
+  // VetMind accepts the common veterinary Owner^Animal convention. An absent animal
+  // component is not evidence that a matching owner identifies the same animal.
+  const animal = components.length > 1 ? tokens(components.slice(1).join(' ')) : null
+  return { all: tokens(alphabetic), animal }
+}
+
 /**
- * Veterinary DICOM stores `Owner^Animal`, so a match on any word is enough:
- * "Fındık" matches "YILMAZ^FINDIK", "Fındık Yılmaz" matches "Findik".
+ * Advisory name comparison, not proof of patient identity. Preserve Owner^Animal structure:
+ * YILMAZ^FINDIK and YILMAZ^PAMUK must not match because their owner is the same.
+ * Plain names can omit a surname, but must contain the complete available animal name.
  */
 export function namesMatch(formName: string, dicomName: string): boolean {
-  const a = tokens(formName)
-  const b = new Set(tokens(dicomName))
-  if (!a.length || !b.size) return true
-  return a.some((t) => b.has(t))
+  const a = nameParts(formName)
+  const b = nameParts(dicomName)
+  if (!a.all.length || !b.all.length) return false
+  if (a.animal !== null && b.animal !== null) {
+    return a.animal.length > 0 && b.animal.length > 0 &&
+      containsAll(a.animal, b.animal) && containsAll(b.animal, a.animal)
+  }
+  const structured = a.animal !== null ? a : b.animal !== null ? b : null
+  if (structured) {
+    const plain = structured === a ? b : a
+    return Boolean(structured.animal?.length) &&
+      containsAll(plain.all, structured.animal!) && containsAll(structured.all, plain.all)
+  }
+  return containsAll(a.all, b.all) || containsAll(b.all, a.all)
 }
 
 export function speciesFromDicom(raw: string | undefined): 'Köpek' | 'Kedi' | null {
@@ -67,26 +93,34 @@ export function speciesFromDicom(raw: string | undefined): 'Köpek' | 'Kedi' | n
 }
 
 export function checkPatientMatch(form: { name: string; species: Species }, frames: FrameLike[]): PatientCheck {
-  // Names sharing a word are the same animal ("YILMAZ^FINDIK" and "FINDIK").
-  const dicomNames: string[] = []
+  const names = new Set<string>()
   const species = new Set<'Köpek' | 'Kedi'>()
   for (const f of frames) {
     if (!isAnonymousName(f.patientName)) {
-      const shown = f.patientName!.replace(/\^+/g, ' ').trim()
-      if (!dicomNames.some((n) => namesMatch(n, shown))) dicomNames.push(shown)
+      names.add(f.patientName!)
     }
     const sp = speciesFromDicom(f.patientSpecies)
     if (sp) species.add(sp)
   }
+  const rawNames = [...names]
+  // Do not let a short alias bridge two incompatible full names. Check every distinct
+  // pair rather than greedily merging with the first matching display name.
+  const multiplePatients = rawNames.some((name, i) =>
+    rawNames.slice(i + 1).some((other) => !namesMatch(name, other)),
+  )
+  const displayNames = rawNames.filter((name, i) =>
+    !rawNames.slice(0, i).some((other) => normalizeName(name) === normalizeName(other)),
+  )
+  const dicomNames = displayNames.map((n) => n.replace(/\^+/g, ' ').trim())
   const formName = form.name.trim()
-  const nameMismatch = Boolean(formName) && dicomNames.length > 0 && !dicomNames.some((n) => namesMatch(formName, n))
+  const nameMismatch = Boolean(formName) && dicomNames.length > 0 && !rawNames.some((n) => namesMatch(formName, n))
   const dicomSpecies = species.size === 1 ? [...species][0]! : null
   const speciesMismatch =
     dicomSpecies !== null && (form.species === 'Köpek' || form.species === 'Kedi') && form.species !== dicomSpecies
   return {
     dicomNames,
     nameMismatch,
-    multiplePatients: dicomNames.length > 1,
+    multiplePatients,
     dicomSpecies,
     speciesMismatch,
   }

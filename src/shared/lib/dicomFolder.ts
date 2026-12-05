@@ -110,8 +110,15 @@ export function validateDicomSelectionSync(
   let totalBytes = existing.reduce((n, f) => n + f.size, 0)
   let truncated = 0
 
-  const filtered = filterDicomFiles(incoming)
-  const heuristicRejected = incoming.length - filtered.length
+  // Report empty files before the heuristic removes them; otherwise an empty
+  // .dcm is misleadingly labelled an unsupported format. Hidden sidecars stay silent.
+  const nonempty = incoming.filter((file) => {
+    if (file.size > 0) return true
+    if (!SKIP_NAMES.test(file.name)) rejected.push({ name: file.name, reason: 'empty' })
+    return false
+  })
+  const filtered = filterDicomFiles(nonempty)
+  const heuristicRejected = nonempty.length - filtered.length
   if (heuristicRejected > 0) {
     const kept = new Set(filtered)
     rejected.push({
@@ -119,15 +126,11 @@ export function validateDicomSelectionSync(
       reason: 'not_dicom',
       detail: 'Uzantı / tip filtresine uymadı',
       count: heuristicRejected,
-      names: incoming.filter((f) => !kept.has(f) && !SKIP_NAMES.test(f.name)).map((f) => f.name),
+      names: nonempty.filter((f) => !kept.has(f) && !SKIP_NAMES.test(f.name)).map((f) => f.name),
     })
   }
 
   for (const file of filtered) {
-    if (file.size <= 0) {
-      rejected.push({ name: file.name, reason: 'empty' })
-      continue
-    }
     if (file.size > MAX_DICOM_FILE_BYTES) {
       rejected.push({
         name: file.name,

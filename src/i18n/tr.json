@@ -1613,7 +1613,10 @@
       "annotateCaseFindings": "Bu vakadaki bulgular",
       "annotateNewFinding": "Yeni bulgu ekle",
       "annotateDescribe": "Bulguyu kısaca yazın"
-    }
+    },
+    "unmatchedFilesTitle": "Seriyle eşleştirilemeyen seçili dosyalar",
+    "unmatchedFilesHint": "Bu dosyaların seri satırlarıyla bağlantısı kesin değil. Yanlış dosyayı kaldırmamak için klasör yolunu kontrol ederek aşağıdaki listeden kaldırabilirsiniz.",
+    "removeSelectedFile": "Seçili dosyayı kaldır: {name}"
   },
   "reports": {
     "title": "Raporlar",
@@ -2911,7 +2914,19 @@
     "comparisonSaved": "Değişim metni kaydedildi",
     "comparisonSaveFailed": "Değişim metni kaydedilemedi",
     "comparisonEdited": "Radyolog tarafından düzenlendi",
-    "comparisonNote": "Bulgu kodlarının karşılaştırmasıdır; değişimin klinik önemini radyolog değerlendirir."
+    "comparisonNote": "Bulgu kodlarının karşılaştırmasıdır; değişimin klinik önemini radyolog değerlendirir.",
+    "identityConflict": {
+      "title": "Formdaki hasta, seçili kayıtla uyuşmuyor",
+      "explanation": "İsim veya tür değişti. Bu vakayı eski hastanın geçmişine bağlamadan önce nasıl devam edeceğinizi seçin.",
+      "registered": "Seçili hasta kaydı",
+      "form": "Formdaki bilgiler",
+      "updateHint": "“Kayıtlı hastayı güncelle” seçeneği yalnızca bu vakayı değil, klinikteki hasta kaydının adını ve türünü değiştirir. Farklı bir hayvan için yeni hasta olarak devam edin.",
+      "restore": "Kayıtlı bilgilere dön",
+      "newPatient": "Farklı hasta olarak devam et",
+      "update": "Kayıtlı hastayı güncelle",
+      "saving": "Hasta kaydı güncelleniyor…",
+      "saveFailed": "Hasta kaydı güncellenemedi. Bağlantıyı kontrol edip yeniden deneyin veya diğer seçeneklerden birini kullanın."
+    }
   },
   "security": {
     "title": "Güvenlik / Audit",

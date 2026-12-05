@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useLocale } from '../../shared/shell/LocaleContext'
 import { ChevronDown, ChevronRight, FileText, Layers, Trash2 } from 'lucide-react'
 import type { DicomFramePreview } from '../../shared/lib/dicomPreview'
+import { createSeriesFileResolver } from './seriesFileResolver'
 import { displayPath } from '../../shared/lib/dicomFolder'
 import type { DicomStudyMeta } from '../../shared/types'
 
@@ -30,21 +32,18 @@ export function buildSeriesItems(
   files: File[],
   frames: DicomFramePreview[],
   study: DicomStudyMeta | null | undefined,
-): { studyDescription?: string; studyUid?: string; series: SeriesItem[] } {
+): { studyDescription?: string; studyUid?: string; series: SeriesItem[]; unresolvedFiles?: File[] } {
+  const resolve = createSeriesFileResolver(files, frames)
   if (study?.series?.length) {
-    const fileByName = new Map(files.map((f) => [f.name, f]))
-    const fileByPath = new Map(files.map((f) => [displayPath(f), f]))
     const frameBySop = new Map(
       frames.filter((f) => f.sopInstanceUid).map((f) => [f.sopInstanceUid!, f]),
     )
     const series: SeriesItem[] = study.series.map((s, idx) => {
       const instances = s.instances.map((inst, i) => {
-        const file =
-          (inst.filename ? fileByName.get(inst.filename) || fileByPath.get(inst.filename) : undefined) ??
-          undefined
+        const file = resolve.forInstance(inst, s.series_instance_uid)
         const frame = inst.sop_instance_uid ? frameBySop.get(inst.sop_instance_uid) : undefined
         return {
-          id: inst.sop_instance_uid || `${s.series_instance_uid}-${i}`,
+          id: `${s.series_instance_uid || idx}-${inst.sop_instance_uid || 'instance'}-${i}`,
           label: inst.filename || inst.sop_instance_uid || `Instance ${i + 1}`,
           file,
           sopInstanceUid: inst.sop_instance_uid || undefined,
@@ -64,6 +63,7 @@ export function buildSeriesItems(
       studyDescription: study.study_description ?? undefined,
       studyUid: study.study_instance_uid || undefined,
       series,
+      unresolvedFiles: files.filter((file) => !series.some((group) => group.instances.some((inst) => inst.file === file))),
     }
   }
 
@@ -84,15 +84,10 @@ export function buildSeriesItems(
       }
       bySeries.set(key, group)
     }
-    const file = files.find(
-      (x) =>
-        x.name === f.fileName ||
-        displayPath(x) === f.relativePath ||
-        displayPath(x) === f.fileName,
-    )
+    const file = resolve.forFrame(f)
     if (file) matchedFiles.add(file)
     group.instances.push({
-      id: f.sopInstanceUid || `${f.fileName}-${i}`,
+      id: `${f.sopInstanceUid || f.relativePath || f.fileName}-${f.frameIndex ?? i}`,
       label: f.relativePath || f.fileName,
       file,
       sopInstanceUid: f.sopInstanceUid,
@@ -153,6 +148,7 @@ export function SeriesExplorer({
   onSelectInstance?: (ref: { sopInstanceUid?: string; file?: File; seriesKey: string }) => void
   className?: string
 }) {
+  const { t } = useLocale()
   const tree = useMemo(() => buildSeriesItems(files, frames, study), [files, frames, study])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
@@ -281,6 +277,24 @@ export function SeriesExplorer({
           )
         })}
       </ul>
+      {Boolean(tree.unresolvedFiles?.length) && (
+        <details className="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs" open>
+          <summary className="cursor-pointer font-medium text-amber-900">{t('dicom.unmatchedFilesTitle')}</summary>
+          <p className="mt-2 text-amber-900">{t('dicom.unmatchedFilesHint')}</p>
+          <ul className="mt-2 space-y-1">
+            {tree.unresolvedFiles!.map((file, i) => (
+              <li key={`${displayPath(file)}-${i}`} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 break-all">{displayPath(file)}</span>
+                <button type="button" className="shrink-0 rounded p-1 text-rose-700"
+                  aria-label={t('dicom.removeSelectedFile', { name: displayPath(file) })}
+                  onClick={() => onRemoveFile(file)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }
