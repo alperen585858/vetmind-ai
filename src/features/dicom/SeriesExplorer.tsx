@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useLocale } from '../../shared/shell/LocaleContext'
 import { ChevronDown, ChevronRight, FileText, Layers, Trash2 } from 'lucide-react'
 import type { DicomFramePreview } from '../../shared/lib/dicomPreview'
 import { createSeriesFileResolver } from './seriesFileResolver'
@@ -31,7 +32,7 @@ export function buildSeriesItems(
   files: File[],
   frames: DicomFramePreview[],
   study: DicomStudyMeta | null | undefined,
-): { studyDescription?: string; studyUid?: string; series: SeriesItem[] } {
+): { studyDescription?: string; studyUid?: string; series: SeriesItem[]; unresolvedFiles?: File[] } {
   const resolve = createSeriesFileResolver(files, frames)
   if (study?.series?.length) {
     const frameBySop = new Map(
@@ -62,6 +63,7 @@ export function buildSeriesItems(
       studyDescription: study.study_description ?? undefined,
       studyUid: study.study_instance_uid || undefined,
       series,
+      unresolvedFiles: files.filter((file) => !series.some((group) => group.instances.some((inst) => inst.file === file))),
     }
   }
 
@@ -146,6 +148,7 @@ export function SeriesExplorer({
   onSelectInstance?: (ref: { sopInstanceUid?: string; file?: File; seriesKey: string }) => void
   className?: string
 }) {
+  const { t } = useLocale()
   const tree = useMemo(() => buildSeriesItems(files, frames, study), [files, frames, study])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
@@ -274,6 +277,24 @@ export function SeriesExplorer({
           )
         })}
       </ul>
+      {Boolean(tree.unresolvedFiles?.length) && (
+        <details className="border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs" open>
+          <summary className="cursor-pointer font-medium text-amber-900">{t('dicom.unmatchedFilesTitle')}</summary>
+          <p className="mt-2 text-amber-900">{t('dicom.unmatchedFilesHint')}</p>
+          <ul className="mt-2 space-y-1">
+            {tree.unresolvedFiles!.map((file, i) => (
+              <li key={`${displayPath(file)}-${i}`} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 break-all">{displayPath(file)}</span>
+                <button type="button" className="shrink-0 rounded p-1 text-rose-700"
+                  aria-label={t('dicom.removeSelectedFile', { name: displayPath(file) })}
+                  onClick={() => onRemoveFile(file)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }

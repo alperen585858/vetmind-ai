@@ -1613,7 +1613,10 @@
       "annotateCaseFindings": "Bu vakadaki bulgular",
       "annotateNewFinding": "Yeni bulgu ekle",
       "annotateDescribe": "Bulguyu kısaca yazın"
-    }
+    },
+    "unmatchedFilesTitle": "Seriyle eşleştirilemeyen seçili dosyalar",
+    "unmatchedFilesHint": "Bu dosyaların seri satırlarıyla bağlantısı kesin değil. Yanlış dosyayı kaldırmamak için klasör yolunu kontrol ederek aşağıdaki listeden kaldırabilirsiniz.",
+    "removeSelectedFile": "Seçili dosyayı kaldır: {name}"
   },
   "reports": {
     "title": "Raporlar",

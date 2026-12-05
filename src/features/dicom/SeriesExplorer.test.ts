@@ -51,3 +51,10 @@ it('gives multiframe rows distinct React keys', async () => {
   expect(new Set(rows.map((r) => r.id)).size).toBe(2)
   expect(rows.every((r) => r.file === a)).toBe(true)
 })
+
+it('keeps ambiguous files available for explicit removal by their full paths', async () => {
+  const { a, b } = await sources()
+  const study = { series: [{ series_instance_uid: 'A', instances: [{ filename: a.name }] }] } as DicomStudyMeta
+  const tree = buildSeriesItems([a, b], [], study)
+  expect(tree.unresolvedFiles).toEqual([a, b])
+})

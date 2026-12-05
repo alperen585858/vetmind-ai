@@ -1613,7 +1613,10 @@
       "annotateCaseFindings": "Findings in this case",
       "annotateNewFinding": "Add a new finding",
       "annotateDescribe": "Describe the finding briefly"
-    }
+    },
+    "unmatchedFilesTitle": "Selected files without a confirmed series match",
+    "unmatchedFilesHint": "These files cannot be linked to a series row with certainty. Check their folder paths and remove them from this list if needed.",
+    "removeSelectedFile": "Remove selected file: {name}"
   },
   "reports": {
     "title": "Reports",
