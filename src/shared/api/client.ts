@@ -266,8 +266,47 @@ export async function throwIfNotOk(res: Response, fallback: string): Promise<voi
   })
 }
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Upload progress callback: bytes sent so far and the request body size. */
+export type UploadProgress = (loaded: number, total: number) => void
+
+export type RequestOptions = RequestInit & {
+  /** Report body upload progress (FormData only; switches the transport to XHR). */
+  onUploadProgress?: UploadProgress
+}
+
+/** fetch() cannot report upload progress; XHR can. Resolves with a regular Response. */
+function xhrSend(url: string, init: RequestOptions, headers: Headers): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(init.method ?? 'GET', url)
+    headers.forEach((value, key) => xhr.setRequestHeader(key, value))
+    if (init.credentials === 'include') xhr.withCredentials = true
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) init.onUploadProgress?.(e.loaded, e.total)
+    }
+    xhr.onload = () => {
+      const resHeaders = new Headers()
+      for (const line of xhr.getAllResponseHeaders().trim().split(/[\r\n]+/)) {
+        const i = line.indexOf(':')
+        if (i > 0) resHeaders.append(line.slice(0, i).trim(), line.slice(i + 1).trim())
+      }
+      const nullBody = xhr.status === 204 || xhr.status === 304
+      resolve(new Response(nullBody ? null : xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers: resHeaders }))
+    }
+    xhr.onerror = () => reject(new TypeError('Network request failed'))
+    xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'))
+    const signal = init.signal
+    if (signal) {
+      if (signal.aborted) return reject(new DOMException('Aborted', 'AbortError'))
+      signal.addEventListener('abort', () => xhr.abort(), { once: true })
+    }
+    xhr.send(init.body as XMLHttpRequestBodyInit | null)
+  })
+}
+
+export async function request<T>(path: string, init?: RequestOptions): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && init?.body instanceof FormData
+  const { onUploadProgress, ...fetchInit } = init ?? {}
   let sentToken: string | null = null
 
   const send = async (): Promise<Response> => {
@@ -287,7 +326,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       if (init?.signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError')
       }
-      return await fetch(`${API_BASE}${path}`, { ...init, headers })
+      if (onUploadProgress && isForm) {
+        return await xhrSend(`${API_BASE}${path}`, { ...fetchInit, onUploadProgress }, headers)
+      }
+      return await fetch(`${API_BASE}${path}`, { ...fetchInit, headers })
     } catch (err) {
       const name = err instanceof Error ? err.name : ''
       if (name === 'AbortError') throw err

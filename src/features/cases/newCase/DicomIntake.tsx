@@ -33,6 +33,7 @@ export function DicomIntake({
   onRemoveFile,
   onClearAll,
   onPreviewMetadata,
+  uploadPct,
   selectionSummary,
   patientCheck,
   patientName,
@@ -49,6 +50,7 @@ export function DicomIntake({
   onRemoveFile: (file: File) => void
   onClearAll: () => void
   onPreviewMetadata: (kind?: DicomDemoKind) => void
+  uploadPct: number | null
   selectionSummary: SelectionSummary | null
   patientCheck: PatientCheck
   patientName: string
@@ -115,7 +117,7 @@ export function DicomIntake({
           {t('dicom.selectFolder')}
         </Button>
         <Button variant="secondary" disabled={submitting || dicomFiles.length === 0} onClick={() => onPreviewMetadata()}>
-          {submitting ? t('dicom.uploading') : t('newCase.previewMetadata')}
+          {submitting ? (uploadPct !== null ? t('newCase.uploadingPct', { pct: uploadPct }) : t('dicom.uploading')) : t('newCase.previewMetadata')}
         </Button>
         {DEMO_FIXTURES_ENABLED &&
           DEMO_PREVIEWS.map(({ kind, label }) => (

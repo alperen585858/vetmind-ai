@@ -34,7 +34,7 @@ import {
 } from '../../shared/api'
 import { displayAnalysisProgress, estimateAnalysisDurationMs } from '../../shared/lib/analysisProgress'
 import { getAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
-import { startHandoffTask, trackAnalysisJob, useAnalysisTasks } from './analysisTasks'
+import { formatMegabytes, startHandoffTask, trackAnalysisJob, uploadFraction, uploadingProgress, useAnalysisTasks } from './analysisTasks'
 import type { TranslateFn } from '../../i18n'
 
 function analysisModeBanner(
@@ -215,8 +215,7 @@ export default function Processing() {
   const progressPct = useMemo(() => {
     if (handoffPhase === 'uploading') {
       const started = startedAtRef.current ?? c?.processingStartedAt ?? Date.now()
-      const elapsed = Math.max(0, nowTick - started)
-      return Math.min(18, 4 + (elapsed / 8000) * 14)
+      return uploadingProgress(task, started, nowTick)
     }
     if (handoffPhase === 'queuing') {
       const started = startedAtRef.current ?? c?.processingStartedAt ?? Date.now()
@@ -231,7 +230,7 @@ export default function Processing() {
       status: job?.status ?? (retrying || preparing ? 'running' : undefined),
       nowMs: nowTick,
     })
-  }, [c?.instanceCount, c?.processingMs, c?.processingStartedAt, handoffPhase, job?.progress_pct, job?.status, nowTick, preparing, retrying])
+  }, [c?.instanceCount, c?.processingMs, c?.processingStartedAt, handoffPhase, job?.progress_pct, job?.status, nowTick, preparing, retrying, task])
 
   const mode = analysisModeBanner(job?.analysis_mode, c?.backendFindings?.source_kind, t)
   const sentToAi = handoffPhase === 'sent' || isInFlightStatus(job?.status) || jobStatus === 'completed'
@@ -323,9 +322,18 @@ export default function Processing() {
     jobStatus !== 'cancel_requested'
   const roundedPct = Math.round(progressPct)
   const completedOk = jobStatus === 'completed' && !failed && !unsupported && !cancelled
+  const uploadedFrac = uploadFraction(task)
+  const uploadedText =
+    uploadedFrac !== null && task?.uploadTotalBytes
+      ? t('cases.processing.uploadingBytes', {
+          done: formatMegabytes(task.uploadTotalBytes * uploadedFrac),
+          total: formatMegabytes(task.uploadTotalBytes),
+          pct: Math.round(uploadedFrac * 100),
+        })
+      : null
   const stageText =
     handoffPhase === 'uploading'
-      ? t('cases.processing.preparingUpload')
+      ? uploadedText ?? t('cases.processing.preparingUpload')
       : handoffPhase === 'queuing'
         ? t('cases.processing.preparingQueue')
         : completedOk

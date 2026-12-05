@@ -14,7 +14,7 @@ import type {
 import { analyzeCaseAsyncAndWait, enqueueAnalyzeCase } from './analysis'
 import type { BackendAnalysisJob } from './analysis'
 import { toBackendSpecies, updateCaseOwner } from './cases'
-import { fetchWithAuth, request, throwIfNotOk } from './client'
+import { fetchWithAuth, request, throwIfNotOk, type UploadProgress } from './client'
 import { linkCasePatient } from './patients'
 
 /** Multipart DICOM metadata upload (pixels ignored for diagnosis). */
@@ -25,6 +25,7 @@ export async function uploadDicomFiles(input: {
   breed?: string
   clinicalHistory?: string
   signal?: AbortSignal
+  onUploadProgress?: UploadProgress
 }): Promise<DicomUploadResponse> {
   const form = new FormData()
   form.append('patient_name', input.patientName)
@@ -39,6 +40,7 @@ export async function uploadDicomFiles(input: {
     method: 'POST',
     body: form,
     signal: input.signal,
+    onUploadProgress: input.onUploadProgress,
   })
 }
 

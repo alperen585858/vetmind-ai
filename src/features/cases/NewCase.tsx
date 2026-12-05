@@ -103,6 +103,8 @@ export default function NewCase() {
   const [overrideRegion, setOverrideRegion] = useState<BackendAnatomicalRegion>('BRAIN')
   const [pipeline, setPipeline] = useState<PipelineMode>('dicom_metadata')
   const [submitting, setSubmitting] = useState(false)
+  // Share of the metadata-preview upload sent, 0–100 (null when not uploading files).
+  const [previewUploadPct, setPreviewUploadPct] = useState<number | null>(null)
   // Same acknowledgement the old "DICOM Yükle" page required before AI analysis (#79).
   const [imagingConsent, setImagingConsent] = useState(false)
   const submitAbortRef = useRef<AbortController | null>(null)
@@ -301,6 +303,7 @@ export default function NewCase() {
             species: patient.species,
             breed: patient.breed,
             clinicalHistory: history,
+            onUploadProgress: (loaded, total) => setPreviewUploadPct(Math.floor((loaded / total) * 100)),
           })
       setDicomPreview(upload)
       applyClassificationDefaults(upload)
@@ -317,6 +320,7 @@ export default function NewCase() {
       pushToast({ tone: 'error', title: t('dicom.uploadFailed'), body: toastErrorBody(err, t) })
     } finally {
       setSubmitting(false)
+      setPreviewUploadPct(null)
     }
   }
 
@@ -589,6 +593,7 @@ export default function NewCase() {
                 imagingConsent={imagingConsent}
                 setImagingConsent={setImagingConsent}
                 onAddFiles={addDicomFiles}
+                uploadPct={previewUploadPct}
                 selectionSummary={selectionSummary}
                 patientCheck={patientCheck}
                 patientName={patient.name}

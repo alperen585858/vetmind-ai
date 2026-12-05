@@ -1182,7 +1182,8 @@
       "statusCancelled": "Cancelled",
       "statusQueued": "Queued",
       "statusRunning": "Running",
-      "statusCancelling": "Stopping"
+      "statusCancelling": "Stopping",
+      "uploadingBytes": "Uploading images: {done} / {total} ({pct}%)"
     },
     "workflow": {
       "dicom": "DICOM uploaded",
@@ -2750,7 +2751,8 @@
       "edit": "Back to patient details",
       "dog": "dog",
       "cat": "cat"
-    }
+    },
+    "uploadingPct": "Uploading · {pct}%"
   },
   "anatomy": {
     "region": {
@@ -2816,7 +2818,8 @@
     "dismiss": "Dismiss",
     "doneTitle": "AI analysis complete",
     "failedTitle": "AI analysis failed",
-    "keepWorking": "You can keep working on other pages; progress shows in the top bar."
+    "keepWorking": "You can keep working on other pages; progress shows in the top bar.",
+    "uploadingPct": "Uploading images · {pct}%"
   },
   "architecture": {
     "title": "AI Architecture",

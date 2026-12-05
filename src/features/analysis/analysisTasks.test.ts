@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { taskPath, taskProgress, type AnalysisTask } from './analysisTasks'
+import { formatMegabytes, taskPath, taskProgress, uploadFraction, uploadingProgress, type AnalysisTask } from './analysisTasks'
 
 const base: AnalysisTask = {
   key: 'pending-abc',
@@ -24,5 +24,26 @@ describe('analysis tasks', () => {
     expect(taskProgress(running, 2_000)).toBeGreaterThanOrEqual(40)
     expect(taskProgress(running, 10_000_000)).toBeLessThan(100)
     expect(taskProgress({ ...base, phase: 'completed' })).toBe(100)
+  })
+})
+
+describe('upload progress', () => {
+  it('follows real bytes once the browser reports them', () => {
+    const half = { ...base, uploadedBytes: 50, uploadTotalBytes: 100 }
+    expect(uploadFraction(half)).toBe(0.5)
+    expect(taskProgress(half, 1_000)).toBe(11)
+    // Real bytes win over the clock: a slow upload does not race ahead.
+    expect(taskProgress({ ...base, uploadedBytes: 0, uploadTotalBytes: 100 }, 600_000)).toBe(4)
+    expect(taskProgress({ ...base, uploadedBytes: 100, uploadTotalBytes: 100 }, 1_000)).toBe(18)
+  })
+
+  it('falls back to the time-based guess when nothing was reported', () => {
+    expect(uploadFraction(base)).toBeNull()
+    expect(uploadingProgress(undefined, 0, 4_000)).toBe(uploadingProgress(base, 0, 4_000))
+  })
+
+  it('formats sizes for the upload line', () => {
+    expect(formatMegabytes(1.5 * 1024 * 1024)).toBe('1.5 MB')
+    expect(formatMegabytes(123.4 * 1024 * 1024)).toBe('123 MB')
   })
 })
