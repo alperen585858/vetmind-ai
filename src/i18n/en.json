@@ -2914,7 +2914,19 @@
     "comparisonSaved": "Comparison text saved",
     "comparisonSaveFailed": "Could not save the comparison text",
     "comparisonEdited": "Edited by the radiologist",
-    "comparisonNote": "Compares finding codes; the radiologist judges the clinical significance of any change."
+    "comparisonNote": "Compares finding codes; the radiologist judges the clinical significance of any change.",
+    "identityConflict": {
+      "title": "The form does not match the selected patient",
+      "explanation": "The name or species has changed. Choose how to proceed before attaching this study to the selected patient’s history.",
+      "registered": "Selected patient record",
+      "form": "Current form",
+      "updateHint": "“Update registered patient” changes the name and species in the clinic’s patient record, not just this case. For a different animal, continue as a different patient.",
+      "restore": "Restore registered identity",
+      "newPatient": "Continue as a different patient",
+      "update": "Update registered patient",
+      "saving": "Updating patient record…",
+      "saveFailed": "The patient record could not be updated. Check the connection and retry, or choose another option."
+    }
   },
   "security": {
     "title": "Security / Audit",
