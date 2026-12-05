@@ -34,18 +34,35 @@ export function createSeriesFileResolver(files: File[], frames: DicomFramePrevie
     if (frame.relativePath) return fromName(frame.relativePath)
     return fromName(frame.fileName)
   }
+  const bySop = new Map<string, Set<File>>()
+  const bySeriesSop = new Map<string, Map<string, Set<File>>>()
+  const knownByFile = new Map<File, Map<string, DicomFramePreview>>()
+  for (const frame of frames) {
+    const source = forFrame(frame)
+    if (!source) continue
+    const known = knownByFile.get(source) ?? new Map<string, DicomFramePreview>()
+    // Multiframe slices share identity; retain one tag tuple instead of scanning every
+    // slice again for every metadata row in a large study.
+    known.set(JSON.stringify([frame.seriesInstanceUid, frame.sopInstanceUid]), frame)
+    knownByFile.set(source, known)
+    if (!frame.sopInstanceUid) continue
+    add(bySop, frame.sopInstanceUid, source)
+    if (frame.seriesInstanceUid) {
+      const series = bySeriesSop.get(frame.seriesInstanceUid) ?? new Map<string, Set<File>>()
+      add(series, frame.sopInstanceUid, source)
+      bySeriesSop.set(frame.seriesInstanceUid, series)
+    }
+  }
   function forInstance(instance: Instance, seriesUid?: string | null): File | undefined {
-    const matches = instance.sop_instance_uid ? frames.filter((frame) =>
-      frame.sopInstanceUid === instance.sop_instance_uid &&
-      (!seriesUid || frame.seriesInstanceUid === seriesUid),
-    ) : []
-    const candidates = new Set(matches.map(forFrame).filter((f): f is File => Boolean(f)))
-    if (candidates.size > 0) return unique(candidates)
+    const candidates = instance.sop_instance_uid
+      ? (seriesUid ? bySeriesSop.get(seriesUid)?.get(instance.sop_instance_uid) : bySop.get(instance.sop_instance_uid))
+      : undefined
+    if (candidates?.size) return unique(candidates)
     const fallback = fromName(instance.filename)
     if (!fallback) return undefined
     // Do not use a same-name replacement when decoded tags contradict old metadata.
-    const known = frames.filter((frame) => forFrame(frame) === fallback)
-    if (known.some((frame) =>
+    const known = knownByFile.get(fallback)
+    if (known && [...known.values()].some((frame) =>
       (instance.sop_instance_uid && frame.sopInstanceUid && frame.sopInstanceUid !== instance.sop_instance_uid) ||
       (seriesUid && frame.seriesInstanceUid && frame.seriesInstanceUid !== seriesUid),
     )) return undefined

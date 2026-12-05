@@ -58,3 +58,28 @@ describe('series file resolution', () => {
     expect(resolve.forFrame(frame(a.name, { relativePath: 'missing/scan.dcm' }))).toBeUndefined()
   })
 })
+
+
+it('separates an identical SOP appearing in different series', () => {
+  const a = file('T1/shared.dcm'), b = file('T2/shared.dcm')
+  const af = frame(a.name, { sopInstanceUid: 'shared', seriesInstanceUid: 'T1' })
+  const bf = frame(b.name, { sopInstanceUid: 'shared', seriesInstanceUid: 'T2' })
+  rememberDicomSource(af, a); rememberDicomSource(bf, b)
+  const resolve = createSeriesFileResolver([a, b], [af, bf])
+  expect(resolve.forInstance({ sop_instance_uid: 'shared' }, 'T1')).toBe(a)
+  expect(resolve.forInstance({ sop_instance_uid: 'shared' }, 'T2')).toBe(b)
+  expect(resolve.forInstance({ sop_instance_uid: 'shared' })).toBeUndefined()
+})
+
+it('resolves a large same-name selection without discarding any source identity', () => {
+  const files = Array.from({ length: 1000 }, (_, i) => file(`series-${i}/same.dcm`))
+  const frames = files.map((source, i) => {
+    const f = frame(source.name, { sopInstanceUid: `sop-${i}`, seriesInstanceUid: `series-${i}` })
+    rememberDicomSource(f, source)
+    return f
+  })
+  const resolve = createSeriesFileResolver(files, frames)
+  for (let i = 0; i < files.length; i++) {
+    expect(resolve.forInstance({ filename: 'same.dcm', sop_instance_uid: `sop-${i}` }, `series-${i}`)).toBe(files[i])
+  }
+})
