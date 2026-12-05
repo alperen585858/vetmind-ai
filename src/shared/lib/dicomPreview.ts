@@ -1,3 +1,4 @@
+import { rememberDicomSource } from './dicomSourceFile'
 /**
  * Client-side DICOM decode for radiologist viewing.
  * Keeps float pixels so window/level can be adjusted live.
@@ -460,6 +461,16 @@ export const MAX_FRAMES_PER_FILE = 512
  * preview; frames of a multi-frame file share the SOP UID and carry their own `frameIndex`.
  */
 export async function buildDicomFramePreviews(
+  file: File,
+  opts?: { sopOverride?: string },
+): Promise<DicomFramePreview[]> {
+  const frames = await decodeDicomFramePreviews(file, opts)
+  // Include metadata-only and failed previews: they still represent this exact file.
+  for (const frame of frames) rememberDicomSource(frame, file)
+  return frames
+}
+
+async function decodeDicomFramePreviews(
   file: File,
   opts?: { sopOverride?: string },
 ): Promise<DicomFramePreview[]> {
