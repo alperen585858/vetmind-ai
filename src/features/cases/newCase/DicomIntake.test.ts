@@ -3,6 +3,7 @@ import { act, create } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import { DicomIntake } from './DicomIntake'
 import { checkPatientMatch } from '../../../shared/lib/dicomPatientCheck'
+import { MAX_DICOM_FILE_BYTES, validateDicomSelectionAsync } from '../../../shared/lib/dicomFolder'
 import { summarizeSelection } from '../../../shared/lib/dicomIntakeSummary'
 
 vi.mock('../../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (key: string) => key }) }))
@@ -54,4 +55,47 @@ describe('DICOM selection feedback', () => {
     expect(JSON.stringify(tree.toJSON())).toContain('newCase.skipReason.empty')
     await act(async () => tree.unmount())
   })
+})
+
+
+it.each(['not_dicom', 'empty', 'oversized_file'] as const)('renders actual validator output for %s with zero accepted files', async (reason) => {
+  const file = new File([reason === 'empty' ? '' : 'bad bytes'], 'unreadable.dcm')
+  if (reason === 'oversized_file') Object.defineProperty(file, 'size', { value: MAX_DICOM_FILE_BYTES + 1 })
+  const result = await validateDicomSelectionAsync([file])
+  expect(result.accepted).toHaveLength(0)
+  expect(result.rejected.some((item) => item.reason === reason)).toBe(true)
+  const p = props()
+  p.selectionSummary = summarizeSelection(0, result.rejected)
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(DicomIntake, p)) })
+  expect(JSON.stringify(tree.toJSON())).toContain(`newCase.skipReason.${reason}`)
+  expect(JSON.stringify(tree.toJSON())).toContain('unreadable.dcm')
+  await act(async () => tree.unmount())
+})
+
+it('keeps a rejected-only explanation visible when previously accepted files remain', async () => {
+  const p = props()
+  p.dicomFiles = [new File(['bytes'], 'keep.dcm')]
+  p.selectionSummary = summarizeSelection(0, [{ name: 'rejected.txt', reason: 'not_dicom' }])
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(DicomIntake, p)) })
+  expect(JSON.stringify(tree.toJSON())).toContain('rejected.txt')
+  expect(p.dicomFiles[0]!.name).toBe('keep.dcm')
+  await act(async () => tree.unmount())
+})
+
+it('keeps mixed-success details collapsible and removes the result on clear', async () => {
+  const p = props()
+  p.dicomFiles = [new File(['bytes'], 'accepted.dcm')]
+  p.selectionSummary = summarizeSelection(1, [{ name: 'rejected.txt', reason: 'not_dicom' }])
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(DicomIntake, p)) })
+  const result = tree.root.findByProps({ 'data-testid': 'dicom-selection-summary' })
+  const toggle = result.findByType('button')
+  expect(toggle.props['aria-expanded']).toBe(false)
+  await act(async () => toggle.props.onClick())
+  expect(JSON.stringify(tree.toJSON())).toContain('rejected.txt')
+  await act(async () => tree.update(createElement(DicomIntake, { ...p, dicomFiles: [], selectionSummary: null })))
+  expect(tree.root.findAllByProps({ 'data-testid': 'dicom-selection-summary' })).toHaveLength(0)
+  await act(async () => tree.unmount())
 })
