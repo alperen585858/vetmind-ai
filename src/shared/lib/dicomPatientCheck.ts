@@ -93,16 +93,25 @@ export function speciesFromDicom(raw: string | undefined): 'Köpek' | 'Kedi' | n
 }
 
 export function checkPatientMatch(form: { name: string; species: Species }, frames: FrameLike[]): PatientCheck {
-  const rawNames: string[] = []
+  const names = new Set<string>()
   const species = new Set<'Köpek' | 'Kedi'>()
   for (const f of frames) {
     if (!isAnonymousName(f.patientName)) {
-      if (!rawNames.some((n) => namesMatch(n, f.patientName!))) rawNames.push(f.patientName!)
+      names.add(f.patientName!)
     }
     const sp = speciesFromDicom(f.patientSpecies)
     if (sp) species.add(sp)
   }
-  const dicomNames = rawNames.map((n) => n.replace(/\^+/g, ' ').trim())
+  const rawNames = [...names]
+  // Do not let a short alias bridge two incompatible full names. Check every distinct
+  // pair rather than greedily merging with the first matching display name.
+  const multiplePatients = rawNames.some((name, i) =>
+    rawNames.slice(i + 1).some((other) => !namesMatch(name, other)),
+  )
+  const displayNames = rawNames.filter((name, i) =>
+    !rawNames.slice(0, i).some((other) => normalizeName(name) === normalizeName(other)),
+  )
+  const dicomNames = displayNames.map((n) => n.replace(/\^+/g, ' ').trim())
   const formName = form.name.trim()
   const nameMismatch = Boolean(formName) && dicomNames.length > 0 && !rawNames.some((n) => namesMatch(formName, n))
   const dicomSpecies = species.size === 1 ? [...species][0]! : null
@@ -111,7 +120,7 @@ export function checkPatientMatch(form: { name: string; species: Species }, fram
   return {
     dicomNames,
     nameMismatch,
-    multiplePatients: dicomNames.length > 1,
+    multiplePatients,
     dicomSpecies,
     speciesMismatch,
   }

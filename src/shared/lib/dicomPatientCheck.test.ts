@@ -138,3 +138,26 @@ describe('different animals with a shared owner', () => {
     expect(hasPatientWarning(check)).toBe(true)
   })
 })
+
+
+describe('patient grouping is independent of file order', () => {
+  const names = ['YILMAZ', 'YILMAZ FINDIK', 'YILMAZ PAMUK']
+  it.each([
+    names, [names[1], names[0], names[2]], [names[2], names[1], names[0]],
+  ])('does not let a short alias merge %s / %s / %s', (...ordered) => {
+    expect(checkPatientMatch(dog('Fındık'), ordered.map((patientName) => ({ patientName }))).multiplePatients).toBe(true)
+  })
+
+  it('ignores repeated slices and anonymous names', () => {
+    const frames = Array.from({ length: 200 }, () => ({ patientName: 'YILMAZ^FINDIK' }))
+    frames.push({ patientName: 'ANONYMOUS' }, { patientName: 'FINDIK' })
+    expect(hasPatientWarning(checkPatientMatch(dog('Fındık'), frames))).toBe(false)
+  })
+
+  it('detects the shared-owner regression from decoded DICOM bytes', async () => {
+    const frames = (await Promise.all(['YILMAZ^FINDIK', 'YILMAZ^PAMUK'].map((patientName) =>
+      buildDicomFramePreviews(asFile(syntheticDicom({ rows: 1, cols: 1, samples: [1], patientName }))),
+    ))).flat()
+    expect(checkPatientMatch(dog('Fındık'), frames).multiplePatients).toBe(true)
+  })
+})
