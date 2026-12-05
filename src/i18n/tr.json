@@ -2724,7 +2724,33 @@
     "classificationHint": "DICOM bilgilerinden gelen öneridir; anatomik tanı değildir. Gerekirse düzeltin.",
     "acceptSuggestion": "Öneriyi kabul et",
     "overrideModality": "Modalite",
-    "overrideRegion": "Anatomik bölge"
+    "overrideRegion": "Anatomik bölge",
+    "selectionAdded": "{count} dosya eklendi",
+    "selectionSkipped": "{count} dosya atlandı",
+    "selectionNothingAdded": "Yeni dosya eklenmedi",
+    "selectionTotal": "Toplam {files} dosya · {size}",
+    "selectionSeries": "{count} seri",
+    "selectionShowSkipped": "Atlananları göster",
+    "selectionHideSkipped": "Gizle",
+    "selectionMore": "ve {count} dosya daha",
+    "skipReason": {
+      "not_dicom": "DICOM dosyası değil",
+      "oversized_file": "Dosya çok büyük",
+      "oversized_total": "Toplam boyut sınırı doldu",
+      "too_many": "Dosya sayısı sınırı doldu",
+      "empty": "Boş dosya",
+      "duplicate": "Zaten eklenmiş"
+    },
+    "patientCheck": {
+      "title": "Doğru hastanın görüntüleri mi?",
+      "nameMismatch": "Görüntülerdeki hasta adı “{dicom}”, formdaki ise “{form}”.",
+      "multiple": "Seçilen dosyalarda birden fazla hasta var: {names}.",
+      "speciesMismatch": "Görüntüler bir {dicom} için kaydedilmiş, formda {form} seçili.",
+      "hint": "Farklı bir hayvanın görüntülerini eklemediğinizden emin olun. Her şey doğruysa devam edebilirsiniz.",
+      "edit": "Hasta bilgisine dön",
+      "dog": "köpek",
+      "cat": "kedi"
+    }
   },
   "anatomy": {
     "region": {

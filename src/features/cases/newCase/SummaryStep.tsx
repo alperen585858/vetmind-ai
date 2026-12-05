@@ -15,6 +15,8 @@ import type {
 import type { IntakeMode } from '../lib/analysisChannel'
 import { DEMO_FIXTURES_ENABLED, NOT_ENTERED, instanceCountOf, PIPELINE_OPTIONS, type PipelineMode, type UploadFile } from './constants'
 import { Field, Summary } from './fields'
+import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
+import { PatientCheckNotice } from './DicomIntake'
 
 export interface ClassificationChoice {
   acceptSuggestion: boolean
@@ -45,6 +47,7 @@ export function SummaryStep({
   onPreviewMetadata,
   onSubmit,
   onStop,
+  patientCheck,
 }: {
   patient: Patient
   clinical: ClinicalInfo
@@ -65,12 +68,16 @@ export function SummaryStep({
   onPreviewMetadata: () => void
   onSubmit: () => void
   onStop: () => void
+  patientCheck: PatientCheck
 }) {
   const { t } = useLocale()
   const instanceCount = instanceCountOf(dicomPreview)
   return (
     <div className="animate-fade-up space-y-5">
       <h2 className="text-lg font-semibold text-navy-900">{t('cases.stepSummary')}</h2>
+      {intakeMode === 'dicom' && hasPatientWarning(patientCheck) && (
+        <PatientCheckNotice check={patientCheck} formName={patient.name} formSpecies={patient.species} onEditPatient={() => goToStep(0)} />
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Summary title="Hasta Bilgileri" onEdit={() => goToStep(0)} rows={[
           ['Hasta', `${patient.name || '—'} (${patient.species})`],

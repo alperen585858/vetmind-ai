@@ -1,6 +1,6 @@
 import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES } from '../../../shared/lib/dicomFolder'
 import { useRef, useState, type InputHTMLAttributes } from 'react'
-import { FolderOpen, UploadCloud } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { vhsSpeciesFrom } from '../../../shared/lib/vhs'
@@ -8,7 +8,9 @@ import { Button } from '../../../shared/ui/Button'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
 import { SeriesExplorer } from '../../dicom/SeriesExplorer'
 import type { DicomDemoKind, DicomUploadResponse, Patient } from '../../../shared/types'
-import { DEMO_FIXTURES_ENABLED } from './constants'
+import { countSeries, type SelectionSummary } from '../../../shared/lib/dicomIntakeSummary'
+import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
+import { DEMO_FIXTURES_ENABLED, formatFileSize } from './constants'
 import type { DicomViewerState } from './useDicomViewerState'
 
 const DEMO_PREVIEWS: { kind: DicomDemoKind; label: string }[] = [
@@ -31,6 +33,10 @@ export function DicomIntake({
   onRemoveFile,
   onClearAll,
   onPreviewMetadata,
+  selectionSummary,
+  patientCheck,
+  patientName,
+  onEditPatient,
 }: {
   species: Patient['species']
   dicomFiles: File[]
@@ -43,6 +49,10 @@ export function DicomIntake({
   onRemoveFile: (file: File) => void
   onClearAll: () => void
   onPreviewMetadata: (kind?: DicomDemoKind) => void
+  selectionSummary: SelectionSummary | null
+  patientCheck: PatientCheck
+  patientName: string
+  onEditPatient: () => void
 }) {
   const { t } = useLocale()
   const [drag, setDrag] = useState(false)
@@ -94,6 +104,12 @@ export function DicomIntake({
         onChange={(e) => onAddFiles(e.target.files)}
         {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
       />
+      {selectionSummary && dicomFiles.length > 0 && (
+        <SelectionSummaryCard summary={selectionSummary} files={dicomFiles} seriesCount={framesLoading ? null : countSeries(frames)} />
+      )}
+      {hasPatientWarning(patientCheck) && (
+        <PatientCheckNotice check={patientCheck} formName={patientName} formSpecies={species} onEditPatient={onEditPatient} />
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="secondary" icon={<FolderOpen className="h-4 w-4" />} onClick={() => dicomFolderRef.current?.click()}>
           {t('dicom.selectFolder')}
@@ -178,6 +194,99 @@ function DicomPreviewCard({ preview }: { preview: DicomUploadResponse }) {
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+const SKIPPED_NAMES_SHOWN = 8
+
+function SelectionSummaryCard({
+  summary,
+  files,
+  seriesCount,
+}: {
+  summary: SelectionSummary
+  files: File[]
+  seriesCount: number | null
+}) {
+  const { t } = useLocale()
+  const [open, setOpen] = useState(false)
+  const totalBytes = files.reduce((n, f) => n + f.size, 0)
+  return (
+    <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" data-testid="dicom-selection-summary">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="inline-flex items-center gap-1.5 font-medium text-navy-900">
+          <CheckCircle2 className="h-4 w-4 text-teal-600" />
+          {summary.added > 0 ? t('newCase.selectionAdded', { count: summary.added }) : t('newCase.selectionNothingAdded')}
+        </span>
+        {summary.skipped > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-amber-700">
+            <AlertTriangle className="h-4 w-4" />
+            {t('newCase.selectionSkipped', { count: summary.skipped })}
+            <button type="button" className="text-xs font-medium underline underline-offset-2 hover:text-amber-900" onClick={() => setOpen((v) => !v)}>
+              {open ? t('newCase.selectionHideSkipped') : t('newCase.selectionShowSkipped')}
+            </button>
+          </span>
+        )}
+        <span className="text-xs text-slate-500">
+          {t('newCase.selectionTotal', { files: files.length, size: formatFileSize(totalBytes) })}
+          {seriesCount ? ` · ${t('newCase.selectionSeries', { count: seriesCount })}` : ''}
+        </span>
+      </div>
+      {open && summary.skipped > 0 && (
+        <ul className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+          {summary.groups.map((g) => (
+            <li key={g.reason}>
+              <p className="text-xs font-semibold text-slate-700">
+                {t(`newCase.skipReason.${g.reason}`)} · {g.count}
+              </p>
+              {g.names.length > 0 && (
+                <p className="mt-0.5 break-all text-xs text-slate-500">
+                  {g.names.slice(0, SKIPPED_NAMES_SHOWN).join(', ')}
+                  {g.names.length > SKIPPED_NAMES_SHOWN ? ` ${t('newCase.selectionMore', { count: g.names.length - SKIPPED_NAMES_SHOWN })}` : ''}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export function PatientCheckNotice({
+  check,
+  formName,
+  formSpecies,
+  onEditPatient,
+}: {
+  check: PatientCheck
+  formName: string
+  formSpecies: Patient['species']
+  onEditPatient: () => void
+}) {
+  const { t } = useLocale()
+  const speciesWord = (s: 'Köpek' | 'Kedi') => t(s === 'Köpek' ? 'newCase.patientCheck.dog' : 'newCase.patientCheck.cat')
+  return (
+    <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="dicom-patient-check">
+      <p className="flex items-center gap-1.5 font-semibold">
+        <AlertTriangle className="h-4 w-4" />
+        {t('newCase.patientCheck.title')}
+      </p>
+      <ul className="mt-1.5 space-y-0.5">
+        {check.multiplePatients ? (
+          <li>{t('newCase.patientCheck.multiple', { names: check.dicomNames.join(', ') })}</li>
+        ) : (
+          check.nameMismatch && <li>{t('newCase.patientCheck.nameMismatch', { dicom: check.dicomNames[0] ?? '', form: formName.trim() })}</li>
+        )}
+        {check.speciesMismatch && check.dicomSpecies && (formSpecies === 'Köpek' || formSpecies === 'Kedi') && (
+          <li>{t('newCase.patientCheck.speciesMismatch', { dicom: speciesWord(check.dicomSpecies), form: speciesWord(formSpecies) })}</li>
+        )}
+      </ul>
+      <p className="mt-1.5 text-xs text-amber-800">{t('newCase.patientCheck.hint')}</p>
+      <button type="button" className="mt-2 text-xs font-semibold underline underline-offset-2 hover:text-amber-950" onClick={onEditPatient}>
+        {t('newCase.patientCheck.edit')}
+      </button>
     </div>
   )
 }
