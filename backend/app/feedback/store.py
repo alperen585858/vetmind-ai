@@ -54,6 +54,9 @@ class ClassificationCorrectionEvent:
     confirmed_anatomical_region: str
     created_at: str
     event_kind: str = "classification_correction"
+    # PHI-free hash of the study's descriptive DICOM tags (app/dicom/clinic_corrections.py);
+    # lets later uploads with the same headers learn from this correction.
+    header_key: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -147,6 +150,7 @@ class FeedbackStore:
         suggested_anatomical_region: str,
         confirmed_modality: str,
         confirmed_anatomical_region: str,
+        header_key: str | None = None,
     ) -> ClassificationCorrectionEvent:
         event = ClassificationCorrectionEvent(
             event_id=f"fb-{uuid4().hex[:12]}",
@@ -159,6 +163,7 @@ class FeedbackStore:
             confirmed_modality=confirmed_modality,
             confirmed_anatomical_region=confirmed_anatomical_region,
             created_at=datetime.now(timezone.utc).isoformat(),
+            header_key=header_key,
         )
         self._append(event)
         return event
@@ -202,6 +207,7 @@ class FeedbackStore:
                 confirmed_modality=data["confirmed_modality"],
                 confirmed_anatomical_region=data["confirmed_anatomical_region"],
                 created_at=data["created_at"],
+                header_key=data.get("header_key"),
             )
         return FeedbackEvent(
             event_id=data["event_id"],
