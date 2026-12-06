@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import {
   autoWindow,
+  frameKey,
   groupFramesBySeries,
   renderFrameToCanvas,
   roiStats,
@@ -258,7 +259,19 @@ export function DicomViewer({
 
   // Slice a focus request wants after it switches series (the series reset below would zero it).
   const pendingIndexRef = useRef<number | null>(null)
+  /** Slice on screen at the last commit; lets a growing series keep the reader's place. */
+  const shownRef = useRef<{ series: string; key: string } | null>(null)
   useEffect(() => {
+    const prev = shownRef.current
+    if (pendingIndexRef.current === null && prev && activeSeries && prev.series === activeSeries.key) {
+      // More files of the same series were decoded (load more): stay on the same slice
+      // and keep zoom, window and tools instead of jumping back to the first slice.
+      const at = viewable.findIndex((f) => frameKey(f) === prev.key)
+      if (at >= 0) {
+        setIndex(at)
+        return
+      }
+    }
     setIndex(pendingIndexRef.current ?? 0)
     pendingIndexRef.current = null
     setZoom(1)
@@ -274,10 +287,13 @@ export function DicomViewer({
     setAngleLabel(null)
     setRoiPts(null)
     setRoiLabel(null)
-  }, [seriesKey, frames])
+    // activeSeries/viewable derive from seriesKey + frames; listing them adds no extra runs.
+  }, [seriesKey, frames, activeSeries, viewable])
 
+  // Each focus request is applied once; until its slice is decoded it stays pending.
+  const appliedFocusRef = useRef(0)
   useEffect(() => {
-    if (!focusSopUid || !focusRequestId) return
+    if (!focusSopUid || !focusRequestId || appliedFocusRef.current === focusRequestId) return
     const wantFrame = focusFrameIndex ?? 0
     const isFocus = (f: DicomFramePreview) => f.sopInstanceUid === focusSopUid && (f.frameIndex ?? 0) === wantFrame
     const isFocusSop = (f: DicomFramePreview) => f.sopInstanceUid === focusSopUid
@@ -291,11 +307,17 @@ export function DicomViewer({
         setSeriesKey(g.key)
         if (viewIdx >= 0) setIndex(viewIdx)
         setCine(false)
+        appliedFocusRef.current = focusRequestId
         break
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per focus request, not on series changes
   }, [focusSopUid, focusFrameIndex, focusRequestId, seriesGroups])
+
+  // Declared after the reset/focus effects so they still see the previous commit's slice.
+  useEffect(() => {
+    shownRef.current = frame && activeSeries ? { series: activeSeries.key, key: frameKey(frame) } : null
+  }, [frame, activeSeries])
 
   // W/L that a sync just applied: a slice change must not reset it to the auto window.
   const syncWindowRef = useRef<{ wc: number; ww: number } | null>(null)

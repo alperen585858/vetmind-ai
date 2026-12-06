@@ -32,9 +32,19 @@ test('DICOM upload page opens series beyond the first 96 files', async ({ page }
     await slice.click()
     await expect(slice).not.toContainText('meta', { timeout: 30_000 })
     await expect(page.getByTestId('dicom-viewer-budget')).toContainText('116 / 130')
+    // The viewer jumped to the picked slice of series B (4th of 20).
+    const slider = page.getByRole('slider', { name: 'Kesit kaydırıcı' }) // 0-based range input
+    await expect(slider).toHaveAttribute('max', '19')
+    await expect(slider).toHaveValue('3')
+    // The reader moves on; loading more files must not throw them back to slice 1 or to the old focus.
+    await page.getByRole('button', { name: 'Sonraki dilim' }).click()
+    await page.getByRole('button', { name: 'Sonraki dilim' }).click()
+    await expect(slider).toHaveValue('5')
     // Load more finishes the remaining files of series A.
     await page.getByRole('button', { name: 'Daha fazla yükle' }).click()
     await expect(page.getByTestId('dicom-viewer-budget')).toHaveCount(0, { timeout: 30_000 })
+    await expect(slider).toHaveAttribute('max', '19')
+    await expect(slider).toHaveValue('5')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
