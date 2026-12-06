@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import assert_case_access, can_access_owned
+from app.dicom.clinic_corrections import apply_learned, header_key, learn_from_corrections
 from app.dicom.ingest import ingest_dicom_files
 from app.dicom.llm_classifier import MetadataLLMClassifier
 from app.feedback.store import FeedbackStore
@@ -102,6 +103,13 @@ class DicomService:
             clinic_id=clinic,
         )
         result = ingest_dicom_files(files, llm_classifier=self._metadata_classifier)
+        if self._feedback is not None and result.classification is not None and not result.blocked:
+            # The clinic's own earlier corrections for studies with the same headers (ISS-CLS-03).
+            events = self._feedback.list_events(clinic_id=clinic, limit=10_000)
+            if clinic is None:  # auth off (demo): only corrections made without a clinic
+                events = [e for e in events if e.clinic_id is None]
+            learned = learn_from_corrections(events, key=header_key(result.study))
+            result.classification = apply_learned(result.classification, learned)
 
         # Attach each instance's quarantine path. ``stored`` keeps upload order, so the upload
         # index is exact; the file name is only a fallback and is skipped when it repeats
@@ -381,5 +389,6 @@ class DicomService:
                 suggested_anatomical_region=classification.suggested_anatomical_region.value,
                 confirmed_modality=modality.value,
                 confirmed_anatomical_region=region.value,
+                header_key=header_key(study),
             )
         return saved
