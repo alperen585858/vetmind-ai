@@ -1,0 +1,15 @@
+name: Özellik isteği
+description: Yeni bir özellik ya da iyileştirme önerisi
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ihtiyac
+    attributes:
+      label: Hangi ihtiyaç var?
+      description: Kim, hangi durumda, neyi yapamıyor?
+    validations:
+      required: true
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Önerilen çözüm

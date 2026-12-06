@@ -1,0 +1,41 @@
+# Değişiklik geçmişi
+
+Bu dosya [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) biçimini ve
+[Anlamsal Sürümleme](https://semver.org/lang/tr/) kuralını izler.
+
+Yeni bir PR kullanıcının göreceği bir şeyi değiştiriyorsa, `[Yayımlanmadı]` başlığı altına bir satır ekler.
+Sürüm çıkarken bu başlık sürüm numarasıyla değiştirilir, `package.json` ve `backend/app/__init__.py`
+içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
+
+## [Yayımlanmadı]
+
+### Eklenenler
+- Depo düzeni: değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
+
+## [0.2.0] - 2026-12-06
+
+İlk etiketlenen sürüm. 21 Ekim 2026'dan bu yana birleşen ~150 PR'ın özeti.
+
+### Eklenenler
+- **Vaka akışı:** DICOM yükleme (gerçek ilerleme, 96 dosyadan büyük seriler, seri ağacı, hasta uyuşmazlık uyarısı),
+  modalite/bölge sınıflandırması ve onayı, vaka sayfası, radyolog okuma odası.
+- **Sınıflandırma:** Kliniğin aynı başlıklı çalışmalar için tekrarlanan düzeltmeleri sonraki yüklemede öneri olarak gelir.
+- **Görüntü analizi:** Yerel PyTorch/MONAI modelleri ve genel amaçlı VLM adaptörü. Piksel analizi açıkça izin verilince çalışır.
+  Yakılmış metin içeren kareler dış servislere gönderilmez.
+- **Rapor taslağı:** Gerçek LLM sağlayıcıları (Gemini, Anthropic, OpenAI uyumlu, Ollama). Her iddia [F#]/[S#] atfıyla,
+  hakem kontrolü, revizyon dersleri, omurga MR için radyolog düzeyinde rapor ve seviye haritası, PDF.
+- **Bilgi bankası (RAG):** bge-m3 embedding, ChromaDB/pgvector, CT/MR atlası, kaynak kartları. Kaynaklar ilgili bulguya bağlanır.
+- **Uzman geri bildirimi:** Bulgu bazında radyolog kararları, görüntü etiketlerinin eğitim verisine dönüşmesi, geri bildirim dışa aktarımı.
+- **Hayvan sahibi:** Sade dilde, veteriner onaylı özet.
+- **Hesap ve güvenlik:** Kayıt, e-posta doğrulama, şifre sıfırlama, scrypt şifreleme, iki adımlı giriş (TOTP),
+  güvenlik/audit log ekranı, KVKK maskeleme, klinik bazlı ayrım, istek boyutu sınırı.
+- **Klinik yönetimi:** Ekip yönetimi, hatırlatmalar, panel özetleri.
+- **Ölçüm:** Klinik metrik motoru, RAG ve LLM değerlendirme setleri, model çağrılarının token/süre/maliyet kaydı.
+- **Geliştirme:** `docker compose up` ile tek komutla çalıştırma, PostgreSQL + Alembic, Playwright E2E, CI.
+
+### Bilinen sınırlar
+- Hiçbir model veteriner verisiyle klinik olarak doğrulanmadı; klinik üretim kullanımı yoktur.
+  Ayrıntı: [docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md](docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md).
+
+[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/alperen585858/vetmind-ai/releases/tag/v0.2.0
