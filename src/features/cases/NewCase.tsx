@@ -58,7 +58,7 @@ import { DocumentIntake } from './newCase/DocumentIntake'
 import { DemoQuickFill, UploadStep } from './newCase/UploadStep'
 import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
-import { useDicomViewerState } from './newCase/useDicomViewerState'
+import { useDicomViewerState } from '../dicom/useDicomViewerState'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import type {
   BackendAnatomicalRegion,

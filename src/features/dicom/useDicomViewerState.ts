@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
-import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
+import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
+import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../../shared/lib/dicomPreview'
 import {
   decodedBytesEstimate,
   headerPlaceholderFrame,
   headerSeriesKey,
   readDicomHeader,
   type DicomHeader,
-} from '../../../shared/lib/dicomHeaders'
-import { dicomSourceFileOf } from '../../../shared/lib/dicomSourceFile'
+} from '../../shared/lib/dicomHeaders'
+import { dicomSourceFileOf } from '../../shared/lib/dicomSourceFile'
 
 type SeriesInstanceRef = { sopInstanceUid?: string; file?: File; seriesKey: string }
 
@@ -94,9 +94,11 @@ export function useDicomViewerState(dicomFiles: File[]) {
 
   // Decode only files that are not decoded yet; drop pixels of files no longer requested.
   const decoded = useRef(new Map<File, DicomFramePreview[]>())
+  const wantedRef = useRef(new Set<File>())
   useEffect(() => {
     let cancelled = false
     const wanted = new Set(requested)
+    wantedRef.current = wanted
     for (const file of decoded.current.keys()) if (!wanted.has(file)) decoded.current.delete(file)
     const publish = () => setFrames(sortFramesSpatially(requested.flatMap((f) => decoded.current.get(f) ?? [])))
     const missing = requested.filter((f) => !decoded.current.has(f))
@@ -111,8 +113,8 @@ export function useDicomViewerState(dicomFiles: File[]) {
         const file = missing[i]!
         const previews = await buildDicomFramePreviews(file)
         if (cancelled) {
-          // Finished work stays useful if the file is still wanted on the next run.
-          decoded.current.set(file, previews)
+          // Finished work stays useful only if the newer request still wants this file.
+          if (wantedRef.current.has(file)) decoded.current.set(file, previews)
           return
         }
         decoded.current.set(file, previews)
@@ -187,6 +189,7 @@ export function useDicomViewerState(dicomFiles: File[]) {
   const resetSelection = useCallback(() => {
     setActiveSeriesKey(null)
     setActiveSopUid(null)
+    setFocusSopUid(null)
   }, [])
 
   const headerList = useMemo(() => dicomFiles.map((f) => headers.get(f)).filter((h): h is DicomHeader => Boolean(h?.ok)), [dicomFiles, headers])

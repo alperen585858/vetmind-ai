@@ -19,9 +19,8 @@ import {
   uploadDicomDemo,
   uploadDicomFiles,
 } from '../../shared/api'
-import { buildDicomPreviews, type DicomFramePreview } from '../../shared/lib/dicomPreview'
+import { useDicomViewerState } from './useDicomViewerState'
 import {
-  MAX_VIEWER_FRAMES,
   collectFilesFromDataTransfer,
   collectFilesFromFileList,
   rejectReasonLabel,
@@ -66,8 +65,6 @@ export default function DicomUpload() {
   const [consent, setConsent] = useState(false)
   const [ownerName, setOwnerName] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const [frames, setFrames] = useState<DicomFramePreview[]>([])
-  const [framesLoading, setFramesLoading] = useState(false)
   const [preview, setPreview] = useState<DicomUploadResponse | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
   const [overrideModality, setOverrideModality] = useState<BackendModality>('MR')
@@ -77,17 +74,15 @@ export default function DicomUpload() {
   const [validating, setValidating] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<string | null>(null)
-  const [activeSeriesKey, setActiveSeriesKey] = useState<string | null>(null)
-  const [activeSopUid, setActiveSopUid] = useState<string | null>(null)
-  const [focusSopUid, setFocusSopUid] = useState<string | null>(null)
-  const [focusRequestId, setFocusRequestId] = useState(0)
   const [clinicalOpen, setClinicalOpen] = useState(true)
   const [lastRejectSummary, setLastRejectSummary] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const submitLockRef = useRef(false)
 
   const hasStudy = files.length > 0
-  const viewerFiles = useMemo(() => files.slice(0, MAX_VIEWER_FRAMES), [files])
+  // Decodes a budget of files, reads every header, loads further series on demand.
+  const viewer = useDicomViewerState(files)
+  const { frames, framesLoading, activeSeriesKey, activeSopUid, focusSopUid, focusRequestId, onActiveFrameChange } = viewer
   const workspacePhase = useMemo(
     () =>
       deriveSelectionPhase({
@@ -110,29 +105,12 @@ export default function DicomUpload() {
     }
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    if (!viewerFiles.length) {
-      setFrames([])
-      setFramesLoading(false)
-      return
-    }
-    setFramesLoading(true)
-    void buildDicomPreviews(viewerFiles).then((next) => {
-      if (!cancelled) {
-        setFrames(next)
-        setFramesLoading(false)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [viewerFiles])
-
-  const seriesTree = useMemo(
-    () => buildSeriesItems(files, frames, preview?.study),
-    [files, frames, preview?.study],
+  // Decoded frames plus metadata-only rows for undecoded files: the tree lists every series.
+  const treeFrames = useMemo(
+    () => (viewer.headerFrames.length ? [...frames, ...viewer.headerFrames] : frames),
+    [frames, viewer.headerFrames],
   )
+  const seriesTree = useMemo(() => buildSeriesItems(files, treeFrames, preview?.study), [files, treeFrames, preview?.study])
 
   const studySummary = useMemo(() => {
     const seriesCount = preview?.study?.series.length ?? seriesTree.series.length
@@ -149,19 +127,6 @@ export default function DicomUpload() {
       null
     return { seriesCount, imageCount, modality, studyDescription }
   }, [preview, seriesTree.series.length, files.length, frames])
-
-  const onActiveFrameChange = useCallback((frame: DicomFramePreview) => {
-    if (frame.sopInstanceUid) setActiveSopUid(frame.sopInstanceUid)
-    if (frame.seriesInstanceUid) {
-      setActiveSeriesKey(frame.seriesInstanceUid)
-      return
-    }
-    if (frame.seriesDescription) {
-      setActiveSeriesKey(`desc:${frame.seriesDescription}`)
-      return
-    }
-    setActiveSeriesKey(null)
-  }, [])
 
   const cancelInFlight = useCallback(
     (opts?: { silent?: boolean }) => {
@@ -367,12 +332,9 @@ export default function DicomUpload() {
     abortRef.current = null
     submitLockRef.current = false
     setFiles([])
-    setFrames([])
     setPreview(null)
     setPendingDemo(null)
-    setActiveSeriesKey(null)
-    setActiveSopUid(null)
-    setFocusSopUid(null)
+    viewer.resetSelection()
     setLastRejectSummary(null)
     setUploadProgress(null)
     setValidating(false)
@@ -590,6 +552,14 @@ export default function DicomUpload() {
                 focusRequestId={focusRequestId}
               />
             )}
+            {viewer.totalFiles > viewer.loadedCount && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500" data-testid="dicom-viewer-budget">
+                <span>{t('dicom.loadedFiles', { loaded: viewer.loadedCount, total: viewer.totalFiles })} · {t('newCase.viewerPickSeriesHint')}</span>
+                <Button variant="secondary" disabled={framesLoading} onClick={viewer.loadMore}>
+                  {t('dicom.loadMore')}
+                </Button>
+              </div>
+            )}
             {!framesLoading && frames.length === 0 && (
               <Card className="p-5">
                 <p className="text-sm text-slate-600">
@@ -617,7 +587,7 @@ export default function DicomUpload() {
             )}
             <SeriesExplorer
               files={files}
-              frames={frames}
+              frames={treeFrames}
               study={preview?.study}
               activeSeriesKey={activeSeriesKey}
               activeSopUid={activeSopUid}
@@ -626,14 +596,7 @@ export default function DicomUpload() {
                 setFiles((fs) => fs.filter((x) => x !== file))
               }}
               onClearAll={clearAll}
-              onSelectInstance={(ref) => {
-                setActiveSeriesKey(ref.seriesKey)
-                if (ref.sopInstanceUid) {
-                  setActiveSopUid(ref.sopInstanceUid)
-                  setFocusSopUid(ref.sopInstanceUid)
-                  setFocusRequestId((n) => n + 1)
-                }
-              }}
+              onSelectInstance={viewer.selectInstance}
             />
             <details className="rounded-xl border border-[#E3EAF0] bg-white">
               <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-slate-600 hover:text-[#172B45]">
