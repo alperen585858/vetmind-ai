@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from app.security.body_limit import DEFAULT_LIMIT, MiB, UPLOAD_LIMIT, limit_for
+from app.security.body_limit import DEFAULT_LIMIT, UPLOAD_LIMIT, MiB, limit_for
 
 
 def test_limits_follow_the_path_not_the_content_type() -> None:
