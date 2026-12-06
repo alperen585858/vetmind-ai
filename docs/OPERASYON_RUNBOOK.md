@@ -48,3 +48,45 @@ dışarı açmaz. Prometheus API konteynerine iç ağdan (`api:8000/metrics`) er
 
 Önerilen alarmlar: 5 dakikada `5xx` oranı > %2; `vetmind_unhandled_exceptions_total` artışı;
 `/api/v1/cases` p95 süresi > 2 sn.
+
+## 5. Yedekleme
+
+Docker compose kurulumunda iki şey yedeklenir: PostgreSQL (vakalar, kullanıcılar, raporlar, audit) ve backend'in
+`/app/data` klasörü (karantinadaki DICOM dosyaları, geri bildirim, dersler). ChromaDB yedeklenmez: bilgi bankasından
+yeniden indekslenir.
+
+```bash
+scripts/backup.sh /yedek/klasoru
+```
+
+- Her çalıştırma `vetmind-backup-<tarih>` klasörü oluşturur: `db.dump`, `data.tar.gz`, `MANIFEST.txt`, `SHA256SUMS`.
+  Betik, döküm dosyasının okunabildiğini (`pg_restore --list`) ve arşivin açılabildiğini kontrol eder.
+- `BACKUP_GPG_RECIPIENT=<anahtar>`: dosyalar GPG ile şifrelenir, şifresiz kopya silinir. **Yedekler hasta verisi
+  içerir; makine dışına yalnızca şifreli çıkarın.**
+- `BACKUP_KEEP_DAYS=30`: 30 günden eski yedek klasörleri silinir (yalnızca bu betiğin oluşturdukları).
+- `BACKUP_S3_URI=s3://kova/vetmind`: yedek klasörü AWS CLI ile S3'e de kopyalanır. MinIO, Cloudflare R2 gibi S3
+  uyumlu depolar `AWS_ENDPOINT_URL` ile çalışır. Şifreleme (`BACKUP_GPG_RECIPIENT`) zorunludur; şifresiz yedek
+  makineden çıkmaz. Kovada sürümleme (versioning) ve yaşam döngüsü kuralı (ör. 90 gün) açın. Yerel kopyalar
+  `BACKUP_KEEP_DAYS` ile, S3 kopyaları kovanın kuralıyla silinir.
+
+> Canlı dosyalar (DICOM karantinası) hâlâ sunucunun diskinde durur (ISS-ING-04). Sunucu kaybolursa son yedekten
+> geri dönülür; bu yüzden yedeği hem şifreli hem makine dışında tutmak önemlidir.
+- Korumalı kurulumda: `COMPOSE_FILE=docker-compose.protected.yml scripts/backup.sh …`
+
+Önerilen zamanlama (cron, her gece 03:00):
+```
+0 3 * * * cd /srv/vetmind && BACKUP_GPG_RECIPIENT=ops@klinik BACKUP_KEEP_DAYS=30 scripts/backup.sh /yedek >> /var/log/vetmind-backup.log 2>&1
+```
+
+## 6. Geri yükleme
+
+```bash
+scripts/restore.sh /yedek/klasoru/vetmind-backup-20261206T030000Z
+```
+
+Betik sağlamaları kontrol eder, `evet` yazılmasını bekler, backend'i durdurur, veritabanını ve `/app/data`
+içeriğini yedekle **değiştirir**, backend'i yeniden başlatır. Sonra bilgi bankasını yönetim panelinden yeniden
+indeksleyin.
+
+**Yedeği ayda bir deneyin.** Hiç geri yüklenmemiş yedek, çalıştığı bilinmeyen yedektir. Ayrı bir test
+makinesinde `docker compose up -d` → `scripts/restore.sh <son yedek>` → giriş yapıp bir vakayı açın.
