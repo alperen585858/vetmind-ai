@@ -1,10 +1,12 @@
+import hmac
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
@@ -39,6 +41,17 @@ from app.auth.security import decode_token, resolve_jwt_identity, verify_api_key
 from app.container import AppContainer
 from app.demo_seed import ensure_demo_seed
 from app.http_errors import normalize_detail, validation_detail
+from app.observability import (
+    METRICS_CONTENT_TYPE,
+    REQUEST_ID_HEADER,
+    RequestContextMiddleware,
+    configure_logging,
+    current_request_id,
+    init_sentry,
+    log_unhandled,
+    metrics_allowed,
+    render_metrics,
+)
 from app.security.body_limit import BodySizeLimitMiddleware
 
 
@@ -95,6 +108,13 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         version=__version__,
     )
     app.state.container = container
+    settings = container.settings
+    configure_logging(settings.log_format, settings.log_level)
+    init_sentry(
+        settings.sentry_dsn,
+        environment=settings.sentry_environment or settings.deployment_mode,
+        traces_sample_rate=settings.sentry_traces_sample_rate,
+    )
     if fresh_process:
         # Fresh process: analyses the previous one was running are gone (#118).
         app.state.container.analysis.recover_interrupted_jobs()
@@ -114,6 +134,23 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             content={"detail": jsonable_encoder(normalize_detail(exc.status_code, exc.detail))},
             headers=getattr(exc, "headers", None),
         )
+    @app.exception_handler(Exception)
+    async def _unhandled_error(_request: Request, exc: Exception) -> JSONResponse:
+        # Same error shape as the rest of the API, plus the request ID the user can report.
+        log_unhandled(exc)
+        request_id = current_request_id()
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": {
+                    "code": "internal_error",
+                    "message": "Beklenmeyen bir hata oluştu. Sorun sürerse bu istek numarasıyla bildirin.",
+                    "request_id": request_id,
+                }
+            },
+            headers={REQUEST_ID_HEADER: request_id} if request_id else None,
+        )
+
     ensure_demo_seed(app.state.container)
 
     @app.middleware("http")
@@ -138,7 +175,10 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[REQUEST_ID_HEADER],
     )
+    # Outermost: the request ID exists before anything else runs (body limit, CORS, routes).
+    app.add_middleware(RequestContextMiddleware)
     app.include_router(auth_router)
     app.include_router(cases_router)
     app.include_router(report_links_router)
@@ -166,6 +206,21 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(patients_router)
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
+
+    if metrics_allowed(
+        enabled=settings.metrics_enabled, deployment_mode=settings.deployment_mode, token=settings.metrics_token
+    ):
+        token = settings.metrics_token
+
+        @app.get("/metrics", include_in_schema=False)
+        def metrics(request: Request) -> Response:
+            if token and not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {token}"):
+                return Response(status_code=401)
+            return Response(render_metrics(), media_type=METRICS_CONTENT_TYPE)
+    elif settings.metrics_enabled:
+        logging.getLogger(__name__).warning(
+            "VETMIND_METRICS_ENABLED is set but /metrics stays off: protected mode needs VETMIND_METRICS_TOKEN."
+        )
 
     @app.get("/api/v1/health")
     def health(request: Request) -> dict[str, Any]:

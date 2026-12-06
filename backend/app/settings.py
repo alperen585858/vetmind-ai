@@ -189,6 +189,16 @@ class Settings:
     # Knowledge-base source cards: ask the configured LLM for region/species tags when the
     # keyword rules find none (app.rag.source_cards). Off by default; rules always run.
     rag_card_llm: bool = False
+    # Observability (app/observability.py). "text" for local work, "json" for log collectors.
+    log_format: str = "text"  # text | json
+    log_level: str = "INFO"
+    # Error tracking: off unless a DSN is set. Request bodies, cookies and auth headers are never sent.
+    sentry_dsn: str | None = None
+    sentry_environment: str | None = None
+    sentry_traces_sample_rate: float = 0.0
+    # Prometheus /metrics. Off by default; with a token, scrapers must send "Authorization: Bearer <token>".
+    metrics_enabled: bool = False
+    metrics_token: str | None = None
     note: str = (
         "CaseRepository: memory | sqlite | postgres. "
         "Optional remote Vision via VETMIND_VISION_ENDPOINT. "
@@ -741,6 +751,13 @@ def load_settings() -> Settings:
         classifier_llm_model_id=(os.getenv("VETMIND_CLASSIFIER_LLM_MODEL_ID") or "").strip() or None,
         classifier_llm_timeout_s=max(1.0, _env_float("VETMIND_CLASSIFIER_LLM_TIMEOUT_S", 20.0)),
         rag_card_llm=_env_bool("VETMIND_RAG_CARD_LLM", False),
+        log_format="json" if (os.getenv("VETMIND_LOG_FORMAT") or "").strip().lower() == "json" else "text",
+        log_level=(os.getenv("VETMIND_LOG_LEVEL") or "INFO").strip().upper() or "INFO",
+        sentry_dsn=(os.getenv("VETMIND_SENTRY_DSN") or "").strip() or None,
+        sentry_environment=(os.getenv("VETMIND_SENTRY_ENVIRONMENT") or "").strip() or None,
+        sentry_traces_sample_rate=min(1.0, max(0.0, _env_float("VETMIND_SENTRY_TRACES_SAMPLE_RATE", 0.0))),
+        metrics_enabled=_env_bool("VETMIND_METRICS_ENABLED", False),
+        metrics_token=(os.getenv("VETMIND_METRICS_TOKEN") or "").strip() or None,
     )
 
 
