@@ -10,7 +10,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { PacsStudyList } from './PacsStudyList'
 import { usePacsInbox } from './usePacsInbox'
 
-/** Menu → "PACS'tan Gelenler": every study the clinic's PACS sent that no case was made from yet. */
+/** Menu → "Gelen Tetkikler": every study the clinic's PACS sent that no case was made from yet. */
 export default function PacsInbox() {
   const { t, intlLocale } = useLocale()
   const { items, reload, remove } = usePacsInbox()

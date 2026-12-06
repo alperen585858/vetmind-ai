@@ -1,7 +1,7 @@
 # PACS / cihaz bağlantısı (DICOMweb STOW-RS)
 
 Klinikteki PACS ya da görüntüleme cihazı çekimleri VetMind'a kendisi gönderebilir. Veteriner
-hekim dosya yüklemez: çalışma ana sayfadaki **"PACS'tan gelen çalışmalar"** listesine düşer,
+hekim dosya yüklemez: çalışma ana sayfadaki **"Gelen tetkikler"** listesine düşer,
 "Vaka aç" ile hasta bilgileri ve görüntüler hazır olarak yeni vaka formu açılır.
 
 ## Kurulum (klinik sahibi)
@@ -50,7 +50,7 @@ curl -X POST "https://<alan-adı>/api/v1/dicomweb/studies" \
 
 ## Çalışıyor mu? Nasıl anlarım
 
-- **Veteriner:** menüde **PACS'tan Gelenler**. Sayfanın üstünde "Bağlantı açık / kurulmadı" ve
+- **Veteriner:** menüde **Gelen Tetkikler**. Sayfanın üstünde "Bağlantı açık / kurulmadı" ve
   **son gönderim zamanı** yazar. Bekleyen çalışma sayısı menüde rozet olarak görünür.
 - **Klinik sahibi:** Ayarlar → PACS bağlantısı kartında aynı durum ve "Son gönderim" zamanı.
 - PACS bir çalışma gönderdikten sonra "Son gönderim" güncellenmiyorsa adres veya anahtar yanlıştır.
