@@ -2757,7 +2757,9 @@
       "mixedSpecies": "Dosyalarda hem köpek hem kedi görüntüsü var. Farklı hayvanlara ait olabilirler."
     },
     "uploadingPct": "Yükleniyor · %{pct}",
-    "folderReadFailed": "Bırakılan klasör okunamadı"
+    "folderReadFailed": "Bırakılan klasör okunamadı",
+    "previewStale": "Dosya seçimi değişti",
+    "previewStaleBody": "Önceki önizleme eski dosyalara aitti ve kullanılmadı. Metadata önizlemesini yeniden çalıştırın."
   },
   "anatomy": {
     "region": {

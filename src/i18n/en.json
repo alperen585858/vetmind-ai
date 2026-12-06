@@ -2757,7 +2757,9 @@
       "mixedSpecies": "The files contain both dog and cat images. They may come from different animals."
     },
     "uploadingPct": "Uploading · {pct}%",
-    "folderReadFailed": "Could not read the dropped folder"
+    "folderReadFailed": "Could not read the dropped folder",
+    "previewStale": "The file selection changed",
+    "previewStaleBody": "The earlier preview belonged to the old files and was discarded. Run the metadata preview again."
   },
   "anatomy": {
     "region": {
