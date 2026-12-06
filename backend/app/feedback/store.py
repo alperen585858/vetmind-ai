@@ -97,7 +97,7 @@ class FeedbackStore:
         self._in_db = conn is not None
         self._path = None if conn is not None else path
         self._lock = threading.Lock()
-        self._memory: list[FeedbackEvent] = []
+        self._memory: list[FeedbackEvent | ClassificationCorrectionEvent] = []
         if self._path is not None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
 

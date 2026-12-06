@@ -228,7 +228,7 @@ _SENSITIVE_HEADERS = {"authorization", "cookie", "set-cookie", "x-api-key", "pro
 _sentry_started = False
 
 
-def _scrub_event(event: dict[str, Any], _hint: dict[str, Any] | None = None) -> dict[str, Any]:
+def _scrub_event(event: Any, _hint: Any = None) -> Any:
     request = event.get("request")
     if isinstance(request, dict):
         request.pop("data", None)

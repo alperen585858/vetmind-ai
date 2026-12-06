@@ -36,5 +36,8 @@ ml/**/.pytest_cache/
 # VRM reference set (#130): real clinical cases never enter git — docs/VRM_TEST_SETI.md
 backend/eval/vrm/
 
+.mypy_cache/
+.coverage
+coverage.xml
 # Backups hold patient data (scripts/backup.sh)
 backups/
