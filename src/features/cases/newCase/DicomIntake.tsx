@@ -286,6 +286,7 @@ export function PatientCheckNotice({
         ) : (
           check.nameMismatch && <li>{t('newCase.patientCheck.nameMismatch', { dicom: check.dicomNames[0] ?? '', form: formName.trim() })}</li>
         )}
+        {check.mixedSpecies && <li>{t('newCase.patientCheck.mixedSpecies')}</li>}
         {check.speciesMismatch && check.dicomSpecies && (formSpecies === 'Köpek' || formSpecies === 'Kedi') && (
           <li>{t('newCase.patientCheck.speciesMismatch', { dicom: speciesWord(check.dicomSpecies), form: speciesWord(formSpecies) })}</li>
         )}

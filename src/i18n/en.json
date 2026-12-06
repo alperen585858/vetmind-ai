@@ -2753,7 +2753,8 @@
       "hint": "Make sure you have not added another animal's images. If everything is right, you can continue.",
       "edit": "Back to patient details",
       "dog": "dog",
-      "cat": "cat"
+      "cat": "cat",
+      "mixedSpecies": "The files contain both dog and cat images. They may come from different animals."
     },
     "uploadingPct": "Uploading · {pct}%",
     "folderReadFailed": "Could not read the dropped folder"

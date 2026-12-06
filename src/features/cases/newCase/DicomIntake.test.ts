@@ -99,3 +99,38 @@ it('keeps mixed-success details collapsible and removes the result on clear', as
   expect(tree.root.findAllByProps({ 'data-testid': 'dicom-selection-summary' })).toHaveLength(0)
   await act(async () => tree.unmount())
 })
+
+describe('DICOM patient check notice', () => {
+  it('explains a study that mixes dog and cat images', async () => {
+    const p = props()
+    p.patientCheck = checkPatientMatch({ name: 'Fındık', species: 'Köpek' }, [{ patientSpecies: 'Canine' }, { patientSpecies: 'Feline' }])
+    let tree!: ReturnType<typeof create>
+    await act(async () => { tree = create(createElement(DicomIntake, p)) })
+    expect(tree.root.findAllByProps({ 'data-testid': 'dicom-patient-check' })).toHaveLength(1)
+    expect(JSON.stringify(tree.toJSON())).toContain('newCase.patientCheck.mixedSpecies')
+    await act(async () => tree.unmount())
+  })
+})
+
+describe('DICOM drop zone', () => {
+  it('reads dropped folders instead of the empty plain file list', async () => {
+    const p = props()
+    const file = new File([new Uint8Array(200)], 'IM1.dcm')
+    const entry = { isFile: true, isDirectory: false, name: 'IM1.dcm', fullPath: '/S/T1/IM1.dcm', file: (ok: (f: File) => void) => ok(file) }
+    const folder = { isFile: false, isDirectory: true, name: 'S', fullPath: '/S', createReader: () => {
+      const batches = [[entry], []]
+      return { readEntries: (ok: (e: unknown[]) => void) => ok(batches.shift() ?? []) }
+    } }
+    const dataTransfer = { files: [], items: [{ kind: 'file', webkitGetAsEntry: () => folder, getAsFile: () => null }] }
+    let tree!: ReturnType<typeof create>
+    await act(async () => { tree = create(createElement(DicomIntake, p)) })
+    const zone = tree.root.find((n) => typeof n.props.onDrop === 'function')
+    await act(async () => zone.props.onDrop({ preventDefault: vi.fn(), dataTransfer }))
+    const onAddFiles = p.onAddFiles as ReturnType<typeof vi.fn>
+    expect(onAddFiles).toHaveBeenCalledTimes(1)
+    const files = await onAddFiles.mock.calls[0]![0]
+    expect(files).toEqual([file])
+    expect(files[0].webkitRelativePath).toBe('S/T1/IM1.dcm')
+    await act(async () => tree.unmount())
+  })
+})
