@@ -804,8 +804,8 @@
     "flowTitle": "Cases you sent in the last 8 weeks",
     "flowUnit": "cases",
     "flowTooltip": "Cases",
-    "speciesTitle": "Your patients",
-    "speciesUnit": "patients"
+    "speciesTitle": "Cases by species",
+    "speciesUnit": "cases"
   },
   "cases": {
     "title": "Cases",

@@ -515,10 +515,6 @@ export default function DicomUpload() {
         }
       />
 
-      <div className="mb-5 overflow-hidden rounded-[1.25rem] bg-gradient-to-r from-navy-950 to-teal-900 px-5 py-4 text-white shadow-soft">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-300/90">{t('dicom.title')}</p>
-        <p className="mt-1 text-sm text-slate-300">{t('dicom.pageSubtitle')}</p>
-      </div>
 
       {/* STATE A — before upload */}
       {!hasStudy && (

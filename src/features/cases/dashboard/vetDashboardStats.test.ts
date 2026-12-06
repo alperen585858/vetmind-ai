@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { VetCase } from '../../../shared/types'
-import { latestCases, overviewCounts, pipelineStage, speciesMix, weeklySent } from './vetDashboardStats'
+import { latestCases, overviewCounts, pipelineStage, speciesMix, weeklySent, wholePercents } from './vetDashboardStats'
 
 const mk = (over: Partial<VetCase>): VetCase =>
   ({ id: over.id ?? Math.random().toString(36), status: 'taslak', createdAt: '2026-11-30T10:00:00', ...over }) as VetCase
@@ -54,5 +54,16 @@ describe('vet dashboard stats', () => {
         mk({ patient: { species: 'Tavşan' } as unknown as VetCase['patient'] }),
       ]),
     ).toEqual({ dog: 1, cat: 1, other: 1 })
+  })
+})
+
+describe('wholePercents', () => {
+  it('always adds up to 100', () => {
+    expect(wholePercents([1, 1, 1])).toEqual([34, 33, 33])
+    expect(wholePercents([5, 3, 3]).reduce((a, b) => a + b, 0)).toBe(100)
+    expect(wholePercents([5, 3, 3])).toEqual([46, 27, 27])
+  })
+  it('handles an empty set', () => {
+    expect(wholePercents([0, 0])).toEqual([0, 0])
   })
 })

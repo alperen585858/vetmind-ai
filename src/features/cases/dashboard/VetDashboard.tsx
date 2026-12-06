@@ -24,7 +24,7 @@ import { AnalysisTasksBanner } from '../../analysis/AnalysisTaskWidgets'
 import type { ClinicDashboardStats, VetCase } from '../../../shared/types'
 import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
 import { VetPipeline } from './VetPipeline'
-import { latestCases } from './vetDashboardStats'
+import { latestCases, overviewCounts } from './vetDashboardStats'
 
 const TODO_META: Record<TodoKind, { short: string; icon: JSX.Element; tone: string }> = {
   failed: { short: 'dashboard.todoShortFailed', icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-rose-100 text-rose-700' },
@@ -71,7 +71,8 @@ export function VetDashboard() {
       .catch(() => setStats(null))
   }, [])
 
-  const review = stats?.awaiting_review ?? cases.filter((c) => c.status === 'uzman_incelemesinde').length
+  // Same count as the "With the radiologist" card below, so the two never disagree.
+  const review = useMemo(() => overviewCounts(cases).review, [cases])
   const urgent =
     stats?.urgent_cases ??
     cases.filter((c) => (c.priority === 'STAT' || c.priority === 'Acil') && !['onaylandi', 'reddedildi'].includes(c.status))
