@@ -157,6 +157,7 @@ tarayıcı klasördeki dosyaları listeleyebiliyor. Yeni Vaka'nın bırakma işl
 klasörün içine girmek için gereken dizin girdilerini okumuyor. Bu nedenle düğmeyle
 çalışan klasör, sürükleyince boş gelebiliyor. Mevcut `collectFilesFromDataTransfer`
 yardımcısını bu ekrana bağlamak sonraki çözüm olabilir; bu pakette yapılmamıştır.
+(6 Aralık'ta yapıldı; aşağıdaki "Sonraki paket" bölümüne bakın.)
 
 ## Doğrulama
 
@@ -182,8 +183,38 @@ seri ağacı, kaldır düğmesi, sıfır kabul durumundaki kart, hasta kayıt g�
 gönderim koruması ve API ile tarayıcı etkileşimi. Yalnızca kaynak metninde belirli bir
 satırı arayan testler kullanılmaz. Ayrıntılı çalıştırma sonuçları teslim rehberindedir.
 
+## Sonraki paket (6 Aralık 2026): 2, 3 ve 7
+
+### 7 — Klasör sürükleme
+
+Yeni Vaka'ya bırakılan klasör artık içindeki alt klasörlerle birlikte okunur
+(`readDroppedFiles`). Okunan dosyalar filtrelenmeden doğrulamaya gider; böylece
+reddedilen dosyaların nedeni seçim kartında yine görünür. Klasörden okunan dosyalarda
+tarayıcı `webkitRelativePath` alanını boş bırakır. Bu alan giriş yolundan geri yazılır;
+aksi halde `T1/IM1.dcm` ile `T2/IM1.dcm` aynı boyut ve tarihteyse yinelenen dosya
+sayılıyordu. Aynı düzeltme DICOM Yükle ekranındaki sürüklemeye de yansır. Klasör okunurken
+gönderim bekleyen kontrol olarak sayılır; okuma hatası bildirim olarak gösterilir.
+
+### 2 — Karışık tür uyarısı
+
+Dosyaların bir kısmı köpek, bir kısmı kedi diyorsa önceden hiçbir uyarı çıkmıyordu
+(tek bir tür bulunamadığı için karşılaştırma atlanıyordu). Artık hasta kontrol kutusunda
+"hem köpek hem kedi görüntüsü var" uyarısı görünür. Tür etiketi olmayan veya okunamayan
+dosyalar karışık sayılmaz. Uyarı yine bilgilendiricidir, yüklemeyi engellemez.
+
+### 3 — Geç metadata cevabı
+
+Metadata önizlemesi sürerken dosya eklenir, kaldırılır veya seçim temizlenirse, eski
+istek sonradan dönse bile önizleme olarak kaydedilmez. Bu önemlidir: önizlemenin
+`ingest_id` değeri gönderimde vakanın görüntüleri olarak kullanılır; eski cevap kabul
+edilseydi sonradan eklenen dosyalar vakaya girmezdi. Kullanıcıya önizlemeyi yeniden
+çalıştırması söylenir. Daha yeni bir önizleme isteği başladıysa eski isteğin ilerleme
+yüzdesi ve hata bildirimi de gösterilmez.
+
+Testler: `dicomFolder.test.ts`, `dicomPatientCheck.test.ts`, `DicomIntake.test.ts`,
+`NewCase.dicomPreview.test.ts` (eski kodda geç cevap testleri başarısız olur).
+
 ## Kapsam dışı
 
-2 (karışık tür uyarısı), 3 (geç metadata cevabı), 5–6 (96 dosya sınırı), 7 (klasör
-sürükleme) ve 9 (bağımlılık güvenliği) kullanıcı seçimiyle ayrı tutulmuştur.
+5–6 (96 dosya sınırı) ve 9 (bağımlılık güvenliği) hâlâ ayrı tutulmaktadır.
 Bağımlılık sürümleri ve CI eşikleri bu pakette değiştirilmez.
