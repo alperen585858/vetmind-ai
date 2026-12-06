@@ -208,3 +208,18 @@ export async function addModelDecision(caseId: string, body: ModelDecisionInput)
 export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<ModelReviewSummary> {
   return request<ModelReviewSummary>('/models/review-summary', { signal })
 }
+
+/** Radiologists who may take this case (active, same clinic), with their open case counts. */
+export async function getAssignableReviewers(
+  caseId: string,
+): Promise<{ email: string; display_name?: string | null; clinic_id?: string | null; open_cases: number }[]> {
+  return request(`/cases/${encodeURIComponent(caseId)}/assignable-reviewers`)
+}
+
+/** Give an open case to another radiologist; the reason goes to the case history. */
+export async function reassignCase(caseId: string, reviewerId: string, reason?: string): Promise<BackendCaseRecord> {
+  return request(`/cases/${encodeURIComponent(caseId)}/reassign`, {
+    method: 'POST',
+    body: JSON.stringify({ reviewer_id: reviewerId, reason: reason?.trim() || null }),
+  })
+}

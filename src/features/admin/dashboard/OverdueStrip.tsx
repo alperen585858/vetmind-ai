@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { AlertTriangle, BellRing, CheckCircle2, ChevronRight, Clock } from 'lucide-react'
+import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import { formatSlaRemaining, isSlaAttention, slaBadgeClass, slaLabelsFromT, slaTone } from '../../../shared/lib/reviewSla'
@@ -8,6 +9,7 @@ import type { VetCase } from '../../../shared/types'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { isAwaitingReport, isOverdueCase, OVERDUE_FILTER } from '../../cases/lib/caseStatusMap'
 import { useReviewerReminder } from '../lib/useReviewerReminder'
+import { ReassignReviewer } from '../../cases/ReassignReviewer'
 
 const MAX_ROWS = 5
 
@@ -16,6 +18,7 @@ export function OverdueStrip({ cases }: { cases: VetCase[] }) {
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const { remind, stateOf } = useReviewerReminder()
+  const { refreshBackendCases } = useApp()
 
   const { overdue, dueSoon, rows } = useMemo(() => {
     const now = Date.now()
@@ -93,6 +96,7 @@ export function OverdueStrip({ cases }: { cases: VetCase[] }) {
                 <Clock className="h-3 w-3" aria-hidden />
                 {formatSlaRemaining(c.reviewDueAt, Date.now(), slaLabelsFromT(t))}
               </span>
+              <ReassignReviewer caseId={c.backendCaseId || c.id} currentId={c.assignedReviewerId} compact onDone={() => void refreshBackendCases()} />
               {reviewer ? (
                 <button
                   type="button"

@@ -145,3 +145,45 @@ def test_admin_api_reads_and_saves_rules(box: AppContainer) -> None:
     assert bad.status_code == 422
     vet = _token(client, "vet@demo.local")
     assert client.get("/api/v1/admin/radiologist-assignment", headers=vet).status_code == 403
+
+
+# ------------------------------------------------------------------ change one case's radiologist
+
+
+def test_reassign_checks_the_radiologist_and_logs_the_change(box: AppContainer) -> None:
+    client = TestClient(create_app(box))
+    admin = _token(client, "admin@demo.local")
+    case = _case("case-reassign1")
+    case.assigned_reviewer_id = "expert@demo.local"
+    box.repo.save_case(case)
+
+    people = client.get("/api/v1/cases/case-reassign1/assignable-reviewers", headers=admin).json()
+    assert [p["email"] for p in people] == ["expert@demo.local"]  # clinic B's radiologist cannot see it
+
+    cross = client.post("/api/v1/cases/case-reassign1/reassign", json={"reviewer_id": "expert-b@demo.local"}, headers=admin)
+    assert cross.status_code == 422
+
+    box.repo.save_case(_case("case-reassign2", clinic=None))
+    ok = client.post(
+        "/api/v1/cases/case-reassign2/reassign",
+        json={"reviewer_id": "expert-b@demo.local", "reason": "İzinde"},
+        headers=admin,
+    )
+    assert ok.status_code == 200, ok.text
+    stored = box.repo.get_case("case-reassign2")
+    assert stored is not None and stored.assigned_reviewer_id == "expert-b@demo.local"
+    last = stored.activity[-1]
+    assert last.kind == "radiologist_reassigned" and "İzinde" in (last.detail or "")
+
+
+def test_closed_cases_and_unknown_people_cannot_be_reassigned(box: AppContainer) -> None:
+    client = TestClient(create_app(box))
+    owner = _token(client, "clinic-owner@demo.local")
+    box.repo.save_case(_case("case-done", status=CaseLifecycleStatus.APPROVED))
+    res = client.post("/api/v1/cases/case-done/reassign", json={"reviewer_id": "expert@demo.local"}, headers=owner)
+    assert res.status_code == 409
+    box.repo.save_case(_case("case-open"))
+    res = client.post("/api/v1/cases/case-open/reassign", json={"reviewer_id": "ghost@x.y"}, headers=owner)
+    assert res.status_code == 422
+    res = client.post("/api/v1/cases/case-open/reassign", json={"reviewer_id": "expert@demo.local"}, headers=owner)
+    assert res.status_code == 200, res.text

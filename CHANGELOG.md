@@ -21,6 +21,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Otomatik radyolog atama:** sistem yöneticisi Radyologlarım sayfasında kural tanımlar (klinik, modalite, bölge,
   yalnızca acil → radyolog); kurala uymayan vakalar en az açık vakası olan radyoloğa gider. Başka kliniğin
   radyoloğu atanmaz, elle yapılan atama değişmez.
+- **Radyoloğu değiştir:** açık bir vakanın radyoloğu vaka sayfasından ve geciken vakalar listesinden değiştirilebilir;
+  yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ## [0.2.0] - 2026-12-06
