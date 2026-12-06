@@ -4,7 +4,7 @@ import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { VetCase } from '../../../shared/types'
 import { Card } from '../../../shared/ui/Card'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
-import { speciesMix, weeklySent, type SpeciesKey } from './vetDashboardStats'
+import { speciesMix, weeklySent, wholePercents, type SpeciesKey } from './vetDashboardStats'
 
 const TOOLTIP_STYLE = { borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12, boxShadow: '0 8px 24px -12px rgba(15,23,42,0.25)' }
 
@@ -72,6 +72,7 @@ export function SpeciesMixCard({ cases }: { cases: VetCase[] }) {
   const mix = useMemo(() => speciesMix(cases), [cases])
   const rows = SPECIES.map((s) => ({ ...s, name: t(s.label), value: mix[s.key] })).filter((r) => r.value > 0)
   const total = rows.reduce((n, r) => n + r.value, 0)
+  const percents = wholePercents(rows.map((r) => r.value))
 
   return (
     <Card className="vm-fade-up flex flex-col p-5">
@@ -97,12 +98,12 @@ export function SpeciesMixCard({ cases }: { cases: VetCase[] }) {
             </span>
           </div>
           <ul className="min-w-0 flex-1 space-y-2.5">
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <li key={r.key} className="flex items-center gap-2.5">
                 <SpeciesIcon3D species={r.icon} size={28} />
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-600">{r.name}</span>
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden />
-                <span className="w-8 text-right text-sm font-semibold tabular-nums text-navy-900">{Math.round((r.value / total) * 100)}%</span>
+                <span className="w-8 text-right text-sm font-semibold tabular-nums text-navy-900">{percents[i]}%</span>
               </li>
             ))}
           </ul>

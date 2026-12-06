@@ -230,7 +230,7 @@
     "vrmAlt": "VRM Veteriner Radyoloji Merkezi"
   },
   "ownerContact": {
-    "title": "Hayvan Sahibi (İsteğe Bağlı)",
+    "title": "Hayvan Sahibi (isteğe bağlı)",
     "nameLabel": "Sahibin adı ve soyadı",
     "namePlaceholder": "Ad soyad (isteğe bağlı)",
     "noEmailNotice": "Hayvan sahibine VetMind AI tarafından otomatik e-posta gönderilmez.",
@@ -804,8 +804,8 @@
     "flowTitle": "Son 8 haftada gönderdiğiniz vakalar",
     "flowUnit": "vaka",
     "flowTooltip": "Vaka",
-    "speciesTitle": "Hastalarınız",
-    "speciesUnit": "hasta"
+    "speciesTitle": "Vakalar türe göre",
+    "speciesUnit": "vaka"
   },
   "cases": {
     "title": "Vakalar",
