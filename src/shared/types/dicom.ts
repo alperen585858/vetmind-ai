@@ -101,4 +101,39 @@ export interface DicomIngestionRecord {
   block_reason?: string | null
   quarantine_dir?: string | null
   quarantined_files: DicomQuarantineFileRef[]
+  /** "upload" (browser) or "pacs" (sent by the clinic's PACS / modality). */
+  source?: 'upload' | 'pacs' | string
+  received_parts?: number
+  last_received_at?: string | null
+  dismissed?: boolean
+}
+
+/** A study the clinic's PACS sent, waiting for a vet to open it. */
+export interface PacsInboxItem {
+  ingest_id: string
+  patient_name: string
+  species: BackendSpecies | string
+  breed?: string | null
+  study_description?: string | null
+  study_date?: string | null
+  modality?: BackendModality | null
+  suggested_region?: BackendAnatomicalRegion | null
+  series_count: number
+  instance_count: number
+  received_parts: number
+  created_at: string
+  last_received_at?: string | null
+  blocked: boolean
+  block_reason?: string | null
+}
+
+/** The clinic's PACS connection; `token` is only present right after it is created. */
+export interface PacsConnection {
+  configured: boolean
+  created_at?: string | null
+  created_by?: string | null
+  last_used_at?: string | null
+  key_hint?: string | null
+  stow_url: string
+  token?: string | null
 }

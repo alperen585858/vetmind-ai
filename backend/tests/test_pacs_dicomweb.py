@@ -1,0 +1,208 @@
+"""PACS connection: DICOMweb STOW-RS receive, inbox, study merging, keys."""
+
+from __future__ import annotations
+
+import base64
+import io
+
+import pydicom
+import pytest
+from fastapi.testclient import TestClient
+
+from app.dicom.fixtures import brain_mri_study_files
+from app.integrations.pacs import (
+    PacsAuthError,
+    PacsTokenService,
+    StowFormatError,
+    _pet_name,
+    _species,
+    parse_stow_body,
+    token_from_headers,
+)
+from app.schemas.enums import Species
+from app.services.app_settings_store import InMemoryAppSettingsStore
+
+BOUNDARY = "vetmind-test-boundary"
+
+
+def _stow_body(instances: list[bytes]) -> bytes:
+    out = b"preamble ignored\r\n"
+    for data in instances:
+        out += f"--{BOUNDARY}\r\nContent-Type: application/dicom\r\n\r\n".encode() + data + b"\r\n"
+    return out + f"--{BOUNDARY}--\r\n".encode()
+
+
+def _headers(token: str) -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": f'multipart/related; type="application/dicom"; boundary={BOUNDARY}',
+        "Accept": "application/dicom+json",
+    }
+
+
+def _vet_named(data: bytes, patient: str = "YILMAZ^PAX", species: str = "Canine") -> bytes:
+    ds = pydicom.dcmread(io.BytesIO(data), force=True)
+    ds.PatientName = patient
+    ds.PatientSpeciesDescription = species
+    ds.PatientBreedDescription = "Beagle"
+    buf = io.BytesIO()
+    ds.save_as(buf, enforce_file_format=True)
+    return buf.getvalue()
+
+
+@pytest.fixture
+def token(client: TestClient) -> str:
+    res = client.post("/api/v1/pacs/connection/token")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["configured"] is True and body["token"].startswith("vmp.")
+    assert body["stow_url"].endswith("/api/v1/dicomweb")
+    return body["token"]
+
+
+# ------------------------------------------------------------------------ unit
+
+
+def test_multipart_parser_reads_dicom_parts_and_rejects_other_types() -> None:
+    body = _stow_body([b"DICM-one", b"DICM-two\r\nwith newline"])
+    ct = f'multipart/related; type="application/dicom"; boundary="{BOUNDARY}"'
+    assert parse_stow_body(ct, body) == [b"DICM-one", b"DICM-two\r\nwith newline"]
+    with pytest.raises(StowFormatError):
+        parse_stow_body("application/json", body)
+    with pytest.raises(StowFormatError):
+        parse_stow_body(f'multipart/related; type="application/dicom+json"; boundary={BOUNDARY}', body)
+    with pytest.raises(StowFormatError):
+        parse_stow_body(f"multipart/related; boundary={BOUNDARY}", b"--" + BOUNDARY.encode() + b"--")
+
+
+def test_tokens_verify_rotate_and_revoke() -> None:
+    svc = PacsTokenService(InMemoryAppSettingsStore())
+    first = svc.create("clinic-a", actor="owner@a")
+    assert svc.verify(first) == "clinic-a"
+    assert svc.status("clinic-a")["last_used_at"] is not None
+    second = svc.create("clinic-a", actor="owner@a")
+    with pytest.raises(PacsAuthError):
+        svc.verify(first)  # replaced
+    assert svc.verify(second) == "clinic-a"
+    svc.revoke("clinic-a", actor="owner@a")
+    with pytest.raises(PacsAuthError):
+        svc.verify(second)
+    default = svc.create(None, actor="admin")
+    assert svc.verify(default) is None
+    for bad in (None, "", "vmp.x", "vmp.!!!.y", "other.abc.def"):
+        with pytest.raises(PacsAuthError):
+            svc.verify(bad)
+    # A key for one clinic cannot be re-labelled as another clinic's.
+    forged = "vmp." + second.split(".")[1].replace("Y2xpbmljLWE", "Y2xpbmljLWI") + "." + second.split(".")[2]
+    with pytest.raises(PacsAuthError):
+        svc.verify(forged)
+
+
+def test_basic_auth_password_is_the_key() -> None:
+    raw = base64.b64encode(b"orthanc:vmp.abc.def").decode()
+    assert token_from_headers(f"Basic {raw}") == "vmp.abc.def"
+    assert token_from_headers("Bearer vmp.x.y") == "vmp.x.y"
+    assert token_from_headers("Digest abc") is None
+
+
+def test_patient_name_and_species_from_vet_dicom() -> None:
+    assert _pet_name("YILMAZ^PAX") == "Pax"
+    assert _pet_name("BONCUK") == "Boncuk"
+    assert _species("Canine") == Species.CANINE
+    assert _species("Felis catus") == Species.FELINE
+    assert _species("Equine") == Species.OTHER
+
+
+# ------------------------------------------------------------------- endpoints
+
+
+def test_stow_requires_a_valid_key(client: TestClient) -> None:
+    files = brain_mri_study_files(1)
+    body = _stow_body([files[0][1]])
+    res = client.post("/api/v1/dicomweb/studies", content=body, headers=_headers("vmp.bm9wZQ.wrong"))
+    assert res.status_code == 401
+    no_auth = {k: v for k, v in _headers("x").items() if k != "Authorization"}
+    assert client.post("/api/v1/dicomweb/studies", content=body, headers=no_auth).status_code == 401
+
+
+def test_stow_lands_in_inbox_and_merges_later_parts(client: TestClient, token: str) -> None:
+    files = [_vet_named(data) for _, data in brain_mri_study_files(4)]
+
+    first = client.post("/api/v1/dicomweb/studies", content=_stow_body(files[:2]), headers=_headers(token))
+    assert first.status_code == 200, first.text
+    assert first.headers["content-type"].startswith("application/dicom+json")
+    assert len(first.json()["00081199"]["Value"]) == 2
+
+    inbox = client.get("/api/v1/pacs/inbox").json()
+    assert len(inbox) == 1
+    item = inbox[0]
+    assert (item["patient_name"], item["species"], item["breed"]) == ("Pax", "canine", "Beagle")
+    assert item["instance_count"] == 2 and item["received_parts"] == 1
+    assert item["modality"] == "MR"
+
+    # Second request: two new instances plus one already received (PACS retry).
+    second = client.post("/api/v1/dicomweb/studies", content=_stow_body(files[1:]), headers=_headers(token))
+    assert second.status_code == 200, second.text
+    inbox = client.get("/api/v1/pacs/inbox").json()
+    assert len(inbox) == 1 and inbox[0]["ingest_id"] == item["ingest_id"]
+    assert inbox[0]["instance_count"] == 4 and inbox[0]["received_parts"] == 2
+
+    record = client.get(f"/api/v1/dicom/ingestions/{item['ingest_id']}").json()
+    assert record["source"] == "pacs" and len(record["quarantined_files"]) == 4
+
+
+def test_confirmed_or_dismissed_studies_leave_the_inbox(client: TestClient, token: str) -> None:
+    a = [_vet_named(d) for _, d in brain_mri_study_files(2)]
+    b = [_vet_named(d, patient="KAYA^BONCUK", species="Feline") for _, d in brain_mri_study_files(2)]
+    client.post("/api/v1/dicomweb/studies", content=_stow_body(a), headers=_headers(token))
+    client.post("/api/v1/dicomweb/studies", content=_stow_body(b), headers=_headers(token))
+    inbox = client.get("/api/v1/pacs/inbox").json()
+    assert {i["patient_name"] for i in inbox} == {"Pax", "Boncuk"}
+
+    pax = next(i for i in inbox if i["patient_name"] == "Pax")
+    confirmed = client.post(
+        f"/api/v1/dicom/ingestions/{pax['ingest_id']}/confirm",
+        json={
+            "accept_suggestion": True,
+            "owner_name": "Demo Owner",
+            "owner_email": "owner@demo.local",
+            "owner_email_consent": True,
+        },
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    boncuk = next(i for i in inbox if i["patient_name"] == "Boncuk")
+    assert client.post(f"/api/v1/pacs/inbox/{boncuk['ingest_id']}/dismiss").status_code == 204
+    assert client.get("/api/v1/pacs/inbox").json() == []
+
+
+def test_browser_uploads_are_not_in_the_inbox(client: TestClient) -> None:
+    res = client.post("/api/v1/dicom/demo/brain_mri", data={"patient_name": "Pax", "species": "canine"})
+    assert res.status_code == 201
+    assert client.get("/api/v1/pacs/inbox").json() == []
+
+
+def test_non_dicom_part_is_reported_failed(client: TestClient, token: str) -> None:
+    res = client.post("/api/v1/dicomweb/studies", content=_stow_body([b"not a dicom file"]), headers=_headers(token))
+    assert res.status_code == 409
+    assert "00081198" in res.json()
+
+
+def test_connection_status_and_revoke(client: TestClient, token: str) -> None:
+    status = client.get("/api/v1/pacs/connection").json()
+    assert status["configured"] is True and status["token"] is None and status["key_hint"] == token[-4:]
+    assert client.delete("/api/v1/pacs/connection/token").json()["configured"] is False
+    body = _stow_body([brain_mri_study_files(1)[0][1]])
+    assert client.post("/api/v1/dicomweb/studies", content=body, headers=_headers(token)).status_code == 401
+
+
+def test_clinic_vet_cannot_replace_the_clinic_key() -> None:
+    from app.api.pacs import require_key_manager
+    from app.auth.principal import AuthPrincipal
+
+    with pytest.raises(Exception) as exc:
+        require_key_manager(AuthPrincipal(subject="vet@a", role="vet", via="jwt", clinic_id="clinic-a"))
+    assert getattr(exc.value, "status_code", None) == 403
+    owner = AuthPrincipal(subject="owner@a", role="clinic_owner", via="jwt", clinic_id="clinic-a")
+    assert require_key_manager(owner) is owner
+    solo = AuthPrincipal(subject="vet@solo", role="vet", via="jwt", clinic_id=None)
+    assert require_key_manager(solo) is solo

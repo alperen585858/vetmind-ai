@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import datetime
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -23,6 +24,7 @@ from app.schemas.dicom import (
     DicomUploadResponse,
     QuarantineObjectRef,
 )
+from app.schemas.dicom import utcnow as _utcnow
 from app.schemas.enums import (
     AnatomicalRegion,
     CaseLifecycleStatus,
@@ -90,10 +92,19 @@ class DicomService:
         clinical_history: str | None = None,
         referring_clinic: str | None = None,
         principal: AuthPrincipal | None = None,
+        ingest_id: str | None = None,
+        source: str = "upload",
+        created_at: datetime | None = None,
+        received_parts: int = 0,
     ) -> DicomUploadResponse:
+        """Validate, classify and quarantine one study.
+
+        ``ingest_id`` re-ingests an existing PACS ingestion with more files (the caller has
+        already cleared its quarantine folder); ``source`` / ``received_parts`` describe it.
+        """
         scan_uploads_or_raise(self._malware_scanner, files)
-        ingest_id = f"dicom-{uuid4().hex[:12]}"
-        owner = principal.subject if principal and principal.via != "disabled" else None
+        ingest_id = ingest_id or f"dicom-{uuid4().hex[:12]}"
+        owner = principal.subject if principal and principal.via not in {"disabled", "pacs"} else None
         clinic = principal.clinic_id if principal and principal.via != "disabled" else None
         stored = self._quarantine.store_files(
             ingest_id,
@@ -156,7 +167,12 @@ class DicomService:
             block_reason=result.block_reason,
             quarantine_dir=quarantine_dir,
             quarantined_files=q_refs,
+            source=source,
+            received_parts=received_parts,
+            last_received_at=_utcnow() if source == "pacs" else None,
         )
+        if created_at is not None:
+            record.created_at = created_at
         self._repo.save_ingestion(record)
         if self._audit is not None and principal is not None:
             self._audit.record(

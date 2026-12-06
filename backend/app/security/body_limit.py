@@ -23,6 +23,8 @@ DEFAULT_LIMIT = 8 * MiB
 UPLOAD_LIMIT = 520 * MiB
 PATH_LIMITS: tuple[tuple[str, int], ...] = (
     ("/api/v1/dicom/upload", UPLOAD_LIMIT),
+    # DICOMweb STOW-RS from a clinic's PACS (app/api/pacs.py); the key is checked before parsing.
+    ("/api/v1/dicomweb/studies", UPLOAD_LIMIT),
     ("/api/v1/documents/upload", UPLOAD_LIMIT),
     ("/api/v1/rag/documents/bulk", 64 * MiB),
 )
