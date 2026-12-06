@@ -11,7 +11,7 @@ import type { DicomDemoKind, DicomUploadResponse, Patient } from '../../../share
 import { countSeries, type SelectionSummary } from '../../../shared/lib/dicomIntakeSummary'
 import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
 import { DEMO_FIXTURES_ENABLED, formatFileSize } from './constants'
-import type { DicomViewerState } from './useDicomViewerState'
+import type { DicomViewerState } from '../../dicom/useDicomViewerState'
 
 const DEMO_PREVIEWS: { kind: DicomDemoKind; label: string }[] = [
   { kind: 'brain_mri', label: 'Brain MRI' },

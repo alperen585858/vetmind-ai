@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
-import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
+import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
+import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../../shared/lib/dicomPreview'
 import {
   decodedBytesEstimate,
   headerPlaceholderFrame,
   headerSeriesKey,
   readDicomHeader,
   type DicomHeader,
-} from '../../../shared/lib/dicomHeaders'
-import { dicomSourceFileOf } from '../../../shared/lib/dicomSourceFile'
+} from '../../shared/lib/dicomHeaders'
+import { dicomSourceFileOf } from '../../shared/lib/dicomSourceFile'
 
 type SeriesInstanceRef = { sopInstanceUid?: string; file?: File; seriesKey: string }
 
@@ -187,6 +187,7 @@ export function useDicomViewerState(dicomFiles: File[]) {
   const resetSelection = useCallback(() => {
     setActiveSeriesKey(null)
     setActiveSopUid(null)
+    setFocusSopUid(null)
   }, [])
 
   const headerList = useMemo(() => dicomFiles.map((f) => headers.get(f)).filter((h): h is DicomHeader => Boolean(h?.ok)), [dicomFiles, headers])

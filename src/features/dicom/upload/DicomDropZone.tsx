@@ -124,7 +124,7 @@ export function DicomDropZone({
       <p className="mt-4 flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">
         <CheckCircle2 className="h-3.5 w-3.5" />
         {fileCount} dosya seçili
-        {fileCount > MAX_VIEWER_FRAMES ? ` · görüntüleyici ilk ${MAX_VIEWER_FRAMES} kare` : ''}
+        {fileCount > MAX_VIEWER_FRAMES ? ` · görüntüleyici önce ${MAX_VIEWER_FRAMES} dosyayı açar` : ''}
       </p>
     )}
     {lastRejectSummary && <p className="mt-3 max-w-lg text-[11px] text-amber-800">{lastRejectSummary}</p>}

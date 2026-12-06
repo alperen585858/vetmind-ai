@@ -1,9 +1,9 @@
 import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
-import { asFile, syntheticDicom } from '../../../shared/lib/__fixtures__/syntheticDicom'
-import { MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
-import type { DicomHeader } from '../../../shared/lib/dicomHeaders'
+import { asFile, syntheticDicom } from '../../shared/lib/__fixtures__/syntheticDicom'
+import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
+import type { DicomHeader } from '../../shared/lib/dicomHeaders'
 import { VIEWER_PIXEL_BUDGET_BYTES, evict, useDicomViewerState, type DicomViewerState } from './useDicomViewerState'
 
 const file = (series: string, i: number, patientName = 'YILMAZ^FINDIK') =>
