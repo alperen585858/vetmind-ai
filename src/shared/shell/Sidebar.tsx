@@ -55,7 +55,7 @@ export function Sidebar({
   const nav = useLocalizedNavigate()
   const lp = useLocalePath()
   const queue = cases.filter((c) => c.status === 'uzman_incelemesinde').length
-  const pacsCount = usePacsInbox(role === 'vet').items?.length ?? 0
+  const pacsCount = usePacsInbox(role === 'vet' || role === 'clinic_owner').items?.length ?? 0
   const ic = 'h-[18px] w-[18px] shrink-0'
   const isClinic = role === 'clinic_owner'
   const isAdmin = role === 'admin'
@@ -86,6 +86,7 @@ export function Sidebar({
       { to: '/', label: t('nav.clinicBoard'), icon: <LayoutDashboard className={ic} /> },
       { to: '/vakalar', label: t('nav.clinicCases'), icon: <FolderOpen className={ic} /> },
       { to: '/ekibim', label: t('nav.clinicTeam'), icon: <Users className={ic} /> },
+      { to: '/pacs', label: t('nav.pacsInbox'), icon: <Inbox className={ic} />, badge: pacsCount },
       { to: '/mesajlar', label: t('nav.expertMessages'), icon: <MessageSquare className={ic} /> },
       { to: '/guvenlik', label: t('nav.security'), icon: <ShieldAlert className={ic} /> },
     ],

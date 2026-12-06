@@ -9,7 +9,16 @@ import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { pacsSpecies } from '../cases/newCase/pacsStudy'
 
 /** One row per study the PACS sent: open it as a new case, or take it off the list. */
-export function PacsStudyList({ items, onRemoved }: { items: PacsInboxItem[]; onRemoved: (ingestId: string) => void }) {
+export function PacsStudyList({
+  items,
+  onRemoved,
+  readOnly = false,
+}: {
+  items: PacsInboxItem[]
+  onRemoved: (ingestId: string) => void
+  /** Clinic owner: sees what arrived; vets make the cases. */
+  readOnly?: boolean
+}) {
   const { pushToast } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
@@ -20,12 +29,21 @@ export function PacsStudyList({ items, onRemoved }: { items: PacsInboxItem[]; on
       await dismissPacsStudy(item.ingest_id)
       onRemoved(item.ingest_id)
     } catch (err) {
-      pushToast({ tone: 'error', title: t('pacs.inboxTitle'), body: presentApiError(err, t).message })
+      pushToast({
+        tone: 'error',
+        title: t('pacs.inboxTitle'),
+        body: presentApiError(err, t).message,
+      })
     }
   }
 
   const when = (iso: string) =>
-    new Date(iso).toLocaleString(intlLocale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    new Date(iso).toLocaleString(intlLocale, {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   return (
     <ul className="space-y-2">
@@ -41,6 +59,7 @@ export function PacsStudyList({ items, onRemoved }: { items: PacsInboxItem[]; on
             </span>
             <button
               type="button"
+              disabled={readOnly}
               onClick={() => nav(`/vakalar/yeni?pacs=${encodeURIComponent(item.ingest_id)}`)}
               className="group flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
             >
@@ -55,20 +74,24 @@ export function PacsStudyList({ items, onRemoved }: { items: PacsInboxItem[]; on
                 </span>
                 {item.blocked ? <span className="block truncate text-xs text-rose-700">{t('pacs.blocked')}</span> : null}
               </span>
-              <span className="hidden shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 group-hover:bg-teal-100 sm:inline">
-                {t('pacs.open')}
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+              {readOnly ? null : (
+                <span className="hidden shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 group-hover:bg-teal-100 sm:inline">
+                  {t('pacs.open')}
+                </span>
+              )}
+              {readOnly ? null : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />}
             </button>
-            <button
-              type="button"
-              onClick={() => void onDismiss(item)}
-              aria-label={t('pacs.dismiss')}
-              title={t('pacs.dismiss')}
-              className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
+            {readOnly ? null : (
+              <button
+                type="button"
+                onClick={() => void onDismiss(item)}
+                aria-label={t('pacs.dismiss')}
+                title={t('pacs.dismiss')}
+                className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            )}
           </li>
         )
       })}

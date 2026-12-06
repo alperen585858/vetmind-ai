@@ -3578,6 +3578,9 @@
     "noSendYet": "Bağlantı aktif; henüz tetkik alınmadı.",
     "notConnectedHint": "PACS bağlantısı klinik yöneticisi tarafından Ayarlar → PACS bağlantısı bölümünden yapılandırılır.",
     "emptyTitle": "Bekleyen tetkik yok",
-    "emptyHint": "PACS'tan yeni bir tetkik alındığında burada listelenir. Liste her dakika güncellenir."
+    "emptyHint": "PACS'tan yeni bir tetkik alındığında burada listelenir. Liste her dakika güncellenir.",
+    "manage": "Bağlantıyı yönet",
+    "notConnectedOwnerHint": "Bağlantı anahtarını oluşturup PACS'a tanımladığınızda tetkikler burada listelenir.",
+    "ownerReadOnly": "Vakalar, kliniğinizin veteriner hekimleri tarafından bu tetkiklerden oluşturulur."
   }
 }

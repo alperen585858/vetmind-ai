@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Inbox, RefreshCw } from 'lucide-react'
+import { Inbox, RefreshCw, Settings } from 'lucide-react'
+import { useApp } from '../../shared/shell/AppContext'
+import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { getPacsStatus } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { PacsStatus } from '../../shared/types'
@@ -13,6 +15,9 @@ import { usePacsInbox } from './usePacsInbox'
 /** Menu → "Gelen Tetkikler": every study the clinic's PACS sent that no case was made from yet. */
 export default function PacsInbox() {
   const { t, intlLocale } = useLocale()
+  const { role } = useApp()
+  const nav = useLocalizedNavigate()
+  const isOwner = role === 'clinic_owner'
   const { items, reload, remove } = usePacsInbox()
   const [status, setStatus] = useState<PacsStatus | null>(null)
 
@@ -23,7 +28,10 @@ export default function PacsInbox() {
   }, [items])
 
   const last = status?.last_used_at
-    ? new Date(status.last_used_at).toLocaleString(intlLocale, { dateStyle: 'medium', timeStyle: 'short' })
+    ? new Date(status.last_used_at).toLocaleString(intlLocale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
     : null
 
   return (
@@ -53,8 +61,21 @@ export default function PacsInbox() {
               ? last
                 ? t('pacs.lastUsed', { date: last })
                 : t('pacs.noSendYet')
-              : t('pacs.notConnectedHint')}
+              : isOwner
+                ? t('pacs.notConnectedOwnerHint')
+                : t('pacs.notConnectedHint')}
           </span>
+          {isOwner ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="ml-auto"
+              icon={<Settings className="h-4 w-4" />}
+              onClick={() => nav('/ayarlar')}
+            >
+              {t('pacs.manage')}
+            </Button>
+          ) : null}
         </Card>
       ) : null}
 
@@ -63,7 +84,10 @@ export default function PacsInbox() {
           <EmptyState icon={<Inbox className="h-5 w-5" />} title={t('pacs.emptyTitle')} text={t('pacs.emptyHint')} />
         </Card>
       ) : (
-        <PacsStudyList items={items} onRemoved={remove} />
+        <>
+          {isOwner ? <p className="px-1 text-xs text-slate-500">{t('pacs.ownerReadOnly')}</p> : null}
+          <PacsStudyList items={items} onRemoved={remove} readOnly={isOwner} />
+        </>
       )}
     </div>
   )

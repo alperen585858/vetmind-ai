@@ -3578,6 +3578,9 @@
     "noSendYet": "Connection active; no study received yet.",
     "notConnectedHint": "The clinic administrator configures the PACS connection in Settings → PACS connection.",
     "emptyTitle": "No studies waiting",
-    "emptyHint": "New studies from the PACS are listed here. The list updates every minute."
+    "emptyHint": "New studies from the PACS are listed here. The list updates every minute.",
+    "manage": "Manage connection",
+    "notConnectedOwnerHint": "Create a connection key and add it to your PACS; studies will then be listed here.",
+    "ownerReadOnly": "Your clinic's veterinarians create cases from these studies."
   }
 }
