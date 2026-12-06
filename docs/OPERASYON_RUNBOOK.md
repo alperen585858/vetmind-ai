@@ -64,6 +64,13 @@ scripts/backup.sh /yedek/klasoru
 - `BACKUP_GPG_RECIPIENT=<anahtar>`: dosyalar GPG ile şifrelenir, şifresiz kopya silinir. **Yedekler hasta verisi
   içerir; makine dışına yalnızca şifreli çıkarın.**
 - `BACKUP_KEEP_DAYS=30`: 30 günden eski yedek klasörleri silinir (yalnızca bu betiğin oluşturdukları).
+- `BACKUP_S3_URI=s3://kova/vetmind`: yedek klasörü AWS CLI ile S3'e de kopyalanır. MinIO, Cloudflare R2 gibi S3
+  uyumlu depolar `AWS_ENDPOINT_URL` ile çalışır. Şifreleme (`BACKUP_GPG_RECIPIENT`) zorunludur; şifresiz yedek
+  makineden çıkmaz. Kovada sürümleme (versioning) ve yaşam döngüsü kuralı (ör. 90 gün) açın. Yerel kopyalar
+  `BACKUP_KEEP_DAYS` ile, S3 kopyaları kovanın kuralıyla silinir.
+
+> Canlı dosyalar (DICOM karantinası) hâlâ sunucunun diskinde durur (ISS-ING-04). Sunucu kaybolursa son yedekten
+> geri dönülür; bu yüzden yedeği hem şifreli hem makine dışında tutmak önemlidir.
 - Korumalı kurulumda: `COMPOSE_FILE=docker-compose.protected.yml scripts/backup.sh …`
 
 Önerilen zamanlama (cron, her gece 03:00):

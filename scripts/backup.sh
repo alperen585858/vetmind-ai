@@ -9,6 +9,8 @@
 #   VETMIND_DB_USER / VETMIND_DB_NAME           default vetmind / vetmind
 #   BACKUP_GPG_RECIPIENT    if set, every file is encrypted to this GPG key and the plain copy removed
 #   BACKUP_KEEP_DAYS        if set, backup folders older than this many days are deleted afterwards
+#   BACKUP_S3_URI           if set (e.g. s3://bucket/vetmind), the backup folder is also copied there with the
+#                           AWS CLI; any S3-compatible store works with AWS_ENDPOINT_URL (MinIO, Cloudflare R2 …)
 #
 # The ChromaDB volume is not backed up: it is rebuilt from the knowledge base (reindex).
 # Backups hold patient data: keep them encrypted and off this machine. See docs/OPERASYON_RUNBOOK.md.
@@ -51,6 +53,15 @@ if [[ -n "${BACKUP_GPG_RECIPIENT:-}" ]]; then
     rm -f "$dest/$f"
   done
   echo "Şifrelendi: $BACKUP_GPG_RECIPIENT"
+fi
+
+if [[ -n "${BACKUP_S3_URI:-}" ]]; then
+  if [[ -z "${BACKUP_GPG_RECIPIENT:-}" ]]; then
+    echo "BACKUP_S3_URI için BACKUP_GPG_RECIPIENT gerekli: hasta verisi makineden şifresiz çıkmaz." >&2
+    exit 1
+  fi
+  echo "Makine dışına kopyalanıyor: ${BACKUP_S3_URI%/}/$(basename "$dest")/"
+  aws s3 cp --recursive --only-show-errors "$dest" "${BACKUP_S3_URI%/}/$(basename "$dest")/"
 fi
 
 if [[ -n "${BACKUP_KEEP_DAYS:-}" ]]; then
