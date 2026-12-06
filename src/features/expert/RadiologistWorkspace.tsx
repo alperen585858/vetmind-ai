@@ -66,7 +66,7 @@ import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
 import { LiveReportEditor, type ReportHighlight } from './workspace/LiveReportEditor'
-import { locateQuote, proposeFix } from '../../shared/lib/warningFix'
+import { locateQuote, proposeFix, warningSection } from '../../shared/lib/warningFix'
 import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
@@ -324,8 +324,10 @@ export default function RadiologistWorkspace() {
     setRoomTab('report')
     setHighlight({ ...at, nonce: Date.now() })
   }
-  const jumpToSentence = (quote: string) => {
-    const at = text ? locateQuote(text, quote) : null
+  const jumpToSentence = (quote: string, raw?: string) => {
+    // Prefer the section the warning names; fall back to any section if it moved.
+    const key = raw ? warningSection(raw) : null
+    const at = text ? (key && locateQuote(text, quote, { key })) || locateQuote(text, quote) : null
     if (at) showSentence(at)
     else pushToast({ tone: 'info', title: t('kb.groundingSentenceGone') })
   }

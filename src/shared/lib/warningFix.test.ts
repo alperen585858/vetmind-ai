@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { proposeFix } from './warningFix'
+import { locateQuote, proposeFix, warningSection } from './warningFix'
 import type { ReportSections } from '../types'
 
 const sections = (bulgular: string, degerlendirme = ''): ReportSections =>
@@ -49,5 +49,51 @@ describe('proposeFix', () => {
     const raw = 'Consistency: findings says right ("Sağ lobda kitle [F1].") but the cited finding is on the left side.'
     expect(proposeFix(raw, sections('Sol lobda kitle [F1].'))).toBeNull()
     expect(proposeFix('Grounding: 1 uncited statement(s) in findings: "x".', sections('x'))).toBeNull()
+  })
+})
+
+describe('the same sentence in several sections (#219)', () => {
+  const both = 'Sağ frontal lobda kitle izlenmektedir [F1].'
+  const impression = `Consistency: impression says right ("${both}") but the cited finding is on the left side.`
+  const findings = `Consistency: findings says right ("${both}") but the cited finding is on the left side.`
+
+  it('fixes the section the warning is about and leaves the other untouched', () => {
+    const s = sections(both, both)
+    const fix = proposeFix(impression, s)
+    expect(fix?.key).toBe('degerlendirme')
+    expect(fix?.next.degerlendirme).toBe('Sol frontal lobda kitle izlenmektedir [F1].')
+    expect(fix?.next.bulgular).toBe(both)
+    expect(proposeFix(findings, s)?.key).toBe('bulgular')
+    expect(proposeFix(findings, s)?.next.degerlendirme).toBe(both)
+  })
+
+  it('offers no fix when the sentence is repeated inside the named section', () => {
+    expect(proposeFix(impression, sections('', `${both} Ödem. ${both}`))).toBeNull()
+  })
+
+  it('offers no fix when the sentence is not in the named section any more', () => {
+    expect(proposeFix(impression, sections(both, 'Başka bir cümle.'))).toBeNull()
+  })
+
+  it('without a known section, fixes only an unambiguous sentence', () => {
+    const raw = `Consistency: technique says right ("${both}") but the cited finding is on the left side.`
+    expect(proposeFix(raw, sections(both, both))).toBeNull()
+    expect(proposeFix(raw, sections(both))?.key).toBe('bulgular')
+  })
+})
+
+describe('locateQuote', () => {
+  it('searches only the named section', () => {
+    const s = sections('A frontal lobda kitle izlenmektedir.', 'A frontal lobda kitle izlenmektedir.')
+    expect(locateQuote(s, 'A frontal lobda kitle izlenmektedir.', { key: 'degerlendirme' })?.key).toBe('degerlendirme')
+    expect(locateQuote(s, 'A frontal lobda kitle izlenmektedir.')?.key).toBe('bulgular')
+    expect(locateQuote(s, 'A frontal lobda kitle izlenmektedir.', { unique: true })).toBeNull()
+  })
+
+  it('reads the section from the warning text', () => {
+    expect(warningSection('Consistency: impression says right ("x") but …')).toBe('degerlendirme')
+    expect(warningSection('Consistency: findings names level L1 ("x") that …')).toBe('bulgular')
+    expect(warningSection('Consistency: technique says right ("x")')).toBeNull()
+    expect(warningSection('Grounding: 1 uncited statement(s)')).toBeNull()
   })
 })
