@@ -43,7 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     stamp = datetime.now().strftime("%Y%m%d")
     name = args.name or f"gold-{stamp}"
     out = (args.out or VRM_DIR / f"{name}.json").resolve()
-    if VRM_DIR.resolve() not in out.parents and not args.include_synthetic:
+    outside_vrm = VRM_DIR.resolve() not in out.parents
+    if outside_vrm and not args.include_synthetic:
         print(f"Refusing to write real report text outside {VRM_DIR} (git-ignored): {out}", file=sys.stderr)
         return 2
 
@@ -54,6 +55,14 @@ def main(argv: list[str] | None = None) -> int:
         include_synthetic=args.include_synthetic,
     )
     n = len(export.reference_set.cases)
+    # --include-synthetic does not make real reports safe to write anywhere (#218).
+    if n and outside_vrm and not export.reference_set.synthetic:
+        print(
+            f"Refusing to write real report text outside {VRM_DIR} (git-ignored): {out}. "
+            "The set mixes real and synthetic cases.",
+            file=sys.stderr,
+        )
+        return 2
     if not n:
         print("No approved case qualifies; nothing written.")
     else:

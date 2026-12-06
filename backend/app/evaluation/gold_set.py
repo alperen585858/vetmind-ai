@@ -107,7 +107,9 @@ def build_gold_set(
     training (``training_opt_in``) and no demo/synthetic findings."""
     out: list[ReferenceCase] = []
     skipped: dict[str, int] = {}
-    any_synthetic = False
+    # The set counts as synthetic only when every included case is wholly synthetic: one real
+    # report makes it real data, and real data keeps the cloud / output-folder protections (#218).
+    all_synthetic = True
 
     def skip(reason: str) -> None:
         skipped[reason] = skipped.get(reason, 0) + 1
@@ -115,7 +117,9 @@ def build_gold_set(
     for case in cases:
         if case.draft_report is None or case.draft_report.status != ReportStatus.APPROVED:
             continue  # not part of the pool at all: no count
-        synthetic = bool(case.structured_findings and any(f.synthetic for f in case.structured_findings.findings))
+        findings = case.structured_findings.findings if case.structured_findings else []
+        synthetic = any(f.synthetic for f in findings)
+        wholly_synthetic = bool(findings) and all(f.synthetic for f in findings)
         if synthetic and not include_synthetic:
             skip("synthetic")
             continue
@@ -126,12 +130,12 @@ def build_gold_set(
         if gold is None:
             skip(reason)
             continue
-        any_synthetic |= synthetic
+        all_synthetic = all_synthetic and wholly_synthetic
         out.append(gold)
     return GoldExport(
         ReferenceSet(
             name=name,
-            synthetic=any_synthetic,
+            synthetic=bool(out) and all_synthetic,
             source="VetMind: radiologist-approved reports (scripts/gold_set_export.py)",
             deidentified_by="automatic: redact_personal_data + deid_check; read it once by hand before use",
             note="Reference = the approved report; findings = the system's findings the radiologist did not reject.",
