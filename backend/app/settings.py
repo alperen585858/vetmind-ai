@@ -146,8 +146,8 @@ class Settings:
     smtp_starttls: bool = True
     # Issue #31 step 5 — attempt limits on auth endpoints (in-process).
     auth_rate_limit_enabled: bool = True
-    # Use the first X-Forwarded-For hop as the client IP. Only behind a trusted proxy:
-    # otherwise clients can spoof it to dodge per-IP limits.
+    # Use the last X-Forwarded-For hop (the one the trusted proxy appended) as the client IP.
+    # Only behind a trusted proxy that is the sole way in: otherwise clients can spoof it.
     trust_proxy_headers: bool = False
     # Browser origins allowed to call the API (#137). Same-origin setups (Docker + nginx) need none.
     cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")

@@ -12,5 +12,6 @@ RUN npm run build
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY docker/api-proxy.conf /etc/nginx/snippets/api-proxy.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 80
