@@ -65,15 +65,50 @@ function replaceSex(sentence: string, record: 'female' | 'male'): string {
 
 export type WarningFix = { key: SectionKey; next: ReportSections; start: number; end: number }
 
-/** Where a warning's quoted sentence sits in the editor text, if it is still there. */
-export function locateQuote(sections: ReportSections, quote: string): { key: SectionKey; start: number; end: number } | null {
+// Section names the backend checker writes ("Consistency: impression says …") → editor sections.
+const WARNING_SECTION: Record<string, SectionKey> = {
+  findings: 'bulgular',
+  impression: 'degerlendirme',
+}
+
+/** The editor section a warning is about, when the warning names one we know. */
+export function warningSection(raw: string): SectionKey | null {
+  const m = raw.match(/^Consistency: (\w+) /)
+  return (m && WARNING_SECTION[m[1]!]) || null
+}
+
+function occurrences(text: string, want: string): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = []
+  let offset = 0
+  for (let at = locateSentence(text, want); at; at = locateSentence(text.slice(offset), want)) {
+    out.push({ start: offset + at.start, end: offset + at.end })
+    offset += at.end
+    if (offset >= text.length) break
+  }
+  return out
+}
+
+/**
+ * Where a warning's quoted sentence sits in the editor text, if it is still there. With `key`
+ * only that section is searched (#219: the same sentence may sit in findings and impression).
+ * With `unique`, a sentence found more than once gives null: no guessing which one is meant.
+ */
+export function locateQuote(
+  sections: ReportSections,
+  quote: string,
+  opts?: { key?: SectionKey | null; unique?: boolean },
+): { key: SectionKey; start: number; end: number } | null {
   const want = quote.replace(/…$/, '').trim()
   if (!want) return null
-  for (const key of FIX_SECTIONS) {
-    const at = locateSentence(sections[key] ?? '', want)
-    if (at) return { key, ...at }
+  const keys = opts?.key ? [opts.key] : FIX_SECTIONS
+  const hits: { key: SectionKey; start: number; end: number }[] = []
+  for (const key of keys) {
+    const found = opts?.unique ? occurrences(sections[key] ?? '', want) : [locateSentence(sections[key] ?? '', want)].filter(Boolean) as { start: number; end: number }[]
+    for (const at of found) hits.push({ key, ...at })
+    if (!opts?.unique && hits.length) break
   }
-  return null
+  if (opts?.unique && hits.length !== 1) return null
+  return hits[0] ?? null
 }
 
 function sentenceAround(text: string, start: number, end: number, cut: boolean): { start: number; end: number } {
@@ -91,7 +126,8 @@ export function proposeFix(raw: string, sections: ReportSections | undefined): W
   const sex = raw.match(/^Consistency: \w+ gives another sex \("(.+?)"\) but the case record says (female|male)\./s)
   const quote = side?.[2] ?? level?.[2] ?? sex?.[1]
   if (!quote) return null
-  const at = locateQuote(sections, quote)
+  // Fix only the section the warning is about, and only an unambiguous sentence (#219).
+  const at = locateQuote(sections, quote, { key: warningSection(raw), unique: true })
   if (!at) return null
   const text = sections[at.key] ?? ''
   const span = sentenceAround(text, at.start, at.end, /…\s*$/.test(quote))

@@ -31,7 +31,7 @@ function Item({
   w: ReviewWarning
   verdict?: WarningVerdict
   onVerdict?: (raw: string, verdict: WarningVerdict | null) => void
-  onJump?: (sentence: string) => void
+  onJump?: (sentence: string, raw?: string) => void
   onFix?: (raw: string) => void
   onShowFinding?: (alias: string) => void
 }) {
@@ -75,7 +75,7 @@ function Item({
               </button>
             )}
             {onJump && quote && (
-              <button type="button" className="font-semibold underline opacity-90 hover:opacity-100" onClick={() => onJump(quote)}>
+              <button type="button" className="font-semibold underline opacity-90 hover:opacity-100" onClick={() => onJump(quote, w.raw)}>
                 {t('kb.groundingShowSentence')}
               </button>
             )}
@@ -148,7 +148,7 @@ export function GroundingWarnings({
   verdicts?: { warning: string; verdict: WarningVerdict }[]
   onVerdict?: (raw: string, verdict: WarningVerdict | null) => void
   /** Show the quoted sentence in the report (scroll / select it). */
-  onJump?: (sentence: string) => void
+  onJump?: (sentence: string, raw?: string) => void
   /** Whether a warning has a safe one-click fix in the current text (side / level / sex mix-ups). */
   canFix?: (raw: string) => boolean
   onFix?: (raw: string) => void
