@@ -2759,7 +2759,8 @@
     "uploadingPct": "Yükleniyor · %{pct}",
     "folderReadFailed": "Bırakılan klasör okunamadı",
     "previewStale": "Dosya seçimi değişti",
-    "previewStaleBody": "Önceki önizleme eski dosyalara aitti ve kullanılmadı. Metadata önizlemesini yeniden çalıştırın."
+    "previewStaleBody": "Önceki önizleme eski dosyalara aitti ve kullanılmadı. Metadata önizlemesini yeniden çalıştırın.",
+    "viewerPickSeriesHint": "Görmek istediğiniz seriyi sağdaki listeden seçebilirsiniz."
   },
   "anatomy": {
     "region": {
