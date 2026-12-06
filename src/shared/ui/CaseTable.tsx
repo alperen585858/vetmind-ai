@@ -58,10 +58,10 @@ export function CaseTable({
             <th scope="col" className={`${head} pl-5`}>{t('cases.patient')}</th>
             <th scope="col" className={head}>{t('dashboard.expertColStudy')}</th>
             <th scope="col" className={head}>{t('review.colRegion')}</th>
-            <th scope="col" className={`${head} hidden lg:table-cell`}>{t('cases.expert')}</th>
+            <th scope="col" className={`${head} hidden ${showDue ? '2xl:table-cell' : 'lg:table-cell'}`}>{t('cases.expert')}</th>
             <th scope="col" className={head}>{t('common.status')}</th>
             {showDue ? <th scope="col" className={head}>{t('cases.colDue')}</th> : null}
-            <th scope="col" className={`${head} hidden ${showDue ? '2xl:table-cell' : 'md:table-cell'}`}>{t('common.date')}</th>
+            <th scope="col" className={`${head} hidden 2xl:table-cell`}>{t('common.date')}</th>
             <th scope="col" className={head}>
               <span className="sr-only">{t('common.actions')}</span>
             </th>
@@ -100,7 +100,8 @@ export function CaseTable({
                     >
                       <SpeciesIcon3D species={c.patient.species} size={36} />
                     </span>
-                    <div className="min-w-0">
+                    {/* Width cap: without it a long breed or case number widens the whole table. */}
+                    <div className="min-w-0 max-w-[13rem]">
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-[15px] font-semibold text-slate-900">{c.patient.name}</span>
                         {showPriority && c.priority !== 'Normal' ? <PriorityBadge priority={c.priority} /> : null}
@@ -125,7 +126,7 @@ export function CaseTable({
                     {studyText(c, t)}
                   </span>
                 </td>
-                <td className={`${cell} hidden lg:table-cell`}>
+                <td className={`${cell} hidden ${showDue ? '2xl:table-cell' : 'lg:table-cell'}`}>
                   {reviewer ? (
                     <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-700">
                       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-[11px] font-bold text-teal-700 ring-1 ring-teal-100">
@@ -154,7 +155,7 @@ export function CaseTable({
                     )}
                   </td>
                 ) : null}
-                <td className={`${cell} hidden whitespace-nowrap text-slate-500 ${showDue ? '2xl:table-cell' : 'md:table-cell'}`}>{fmtDate(c.createdAt, locale)}</td>
+                <td className={`${cell} hidden whitespace-nowrap text-slate-500 2xl:table-cell`}>{fmtDate(c.createdAt, locale)}</td>
                 <td className={`${cell} pr-5`}>
                   <div className="flex justify-end">
                     <button

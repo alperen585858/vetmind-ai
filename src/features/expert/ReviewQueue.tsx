@@ -392,7 +392,7 @@ export default function ReviewQueue() {
                     <thead>
                       <tr className="bg-slate-50 text-xs font-medium text-slate-500">
                         <th scope="col" className="px-5 py-3.5 font-medium">{t('dashboard.expertColPatient')}</th>
-                        <th scope="col" className="hidden px-4 py-3.5 font-medium xl:table-cell">{t('review.colSpeciesBreed')}</th>
+                        <th scope="col" className="hidden px-4 py-3.5 font-medium 2xl:table-cell">{t('review.colSpeciesBreed')}</th>
                         <th scope="col" className="px-4 py-3.5 font-medium">{t('dashboard.expertColStudy')}</th>
                         <th scope="col" className="px-4 py-3.5 font-medium">{t('review.colRegion')}</th>
                         <th scope="col" className="px-4 py-3.5 font-medium">{t('dashboard.expertColStatus')}</th>
@@ -438,7 +438,7 @@ export default function ReviewQueue() {
                                 </span>
                               </div>
                             </td>
-                            <td className="hidden px-4 py-3 text-slate-600 xl:table-cell">
+                            <td className="hidden px-4 py-3 text-slate-600 2xl:table-cell">
                               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                                 <PawPrint className="h-4 w-4 text-slate-400" aria-hidden />
                                 {[c.patient.species, breed].filter(Boolean).join(' · ')}
