@@ -94,9 +94,11 @@ export function useDicomViewerState(dicomFiles: File[]) {
 
   // Decode only files that are not decoded yet; drop pixels of files no longer requested.
   const decoded = useRef(new Map<File, DicomFramePreview[]>())
+  const wantedRef = useRef(new Set<File>())
   useEffect(() => {
     let cancelled = false
     const wanted = new Set(requested)
+    wantedRef.current = wanted
     for (const file of decoded.current.keys()) if (!wanted.has(file)) decoded.current.delete(file)
     const publish = () => setFrames(sortFramesSpatially(requested.flatMap((f) => decoded.current.get(f) ?? [])))
     const missing = requested.filter((f) => !decoded.current.has(f))
@@ -111,8 +113,8 @@ export function useDicomViewerState(dicomFiles: File[]) {
         const file = missing[i]!
         const previews = await buildDicomFramePreviews(file)
         if (cancelled) {
-          // Finished work stays useful if the file is still wanted on the next run.
-          decoded.current.set(file, previews)
+          // Finished work stays useful only if the newer request still wants this file.
+          if (wantedRef.current.has(file)) decoded.current.set(file, previews)
           return
         }
         decoded.current.set(file, previews)
