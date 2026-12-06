@@ -2759,7 +2759,8 @@
     "uploadingPct": "Uploading · {pct}%",
     "folderReadFailed": "Could not read the dropped folder",
     "previewStale": "The file selection changed",
-    "previewStaleBody": "The earlier preview belonged to the old files and was discarded. Run the metadata preview again."
+    "previewStaleBody": "The earlier preview belonged to the old files and was discarded. Run the metadata preview again.",
+    "viewerPickSeriesHint": "Pick a series on the right to view it."
   },
   "anatomy": {
     "region": {

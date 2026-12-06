@@ -61,6 +61,7 @@ export interface SyntheticDicomOptions {
   photometric?: string
   frames?: number
   sopInstanceUid?: string
+  seriesInstanceUid?: string
   /** Patient's Name (0010,0010), ASCII only. */
   patientName?: string
   /** Patient Species Description (0010,2201), ASCII only. */
@@ -93,7 +94,7 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   ds.text(0x0008, 0x0060, 'CS', 'MR')
   if (o.patientName !== undefined) ds.text(0x0010, 0x0010, 'PN', o.patientName)
   if (o.patientSpecies !== undefined) ds.text(0x0010, 0x2201, 'LO', o.patientSpecies)
-  ds.text(0x0020, 0x000e, 'UI', '1.2.3.4')
+  ds.text(0x0020, 0x000e, 'UI', o.seriesInstanceUid ?? '1.2.3.4')
   ds.us(0x0028, 0x0002, o.samplesPerPixel ?? 1)
   ds.text(0x0028, 0x0004, 'CS', o.photometric ?? 'MONOCHROME2')
   if (o.frames && o.frames > 1) ds.text(0x0028, 0x0008, 'IS', String(o.frames))

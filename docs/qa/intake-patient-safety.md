@@ -214,7 +214,34 @@ yüzdesi ve hata bildirimi de gösterilmez.
 Testler: `dicomFolder.test.ts`, `dicomPatientCheck.test.ts`, `DicomIntake.test.ts`,
 `NewCase.dicomPreview.test.ts` (eski kodda geç cevap testleri başarısız olur).
 
+## 5–6 (6 Aralık 2026): Yeni Vaka'da 96 dosyadan büyük tetkikler
+
+96 hâlâ görüntüleyicinin ilk seferde çözdüğü dosya sayısıdır, fakat artık bir kesilme
+noktası değildir:
+
+- **Başlık okuma:** Seçilen her dosyanın yalnızca başı (64 KB, gerekirse dosyanın
+  tamamı ama piksel verisinden önce durarak) okunur (`dicomHeaders.ts`). Sonuç dosya
+  başına önbelleğe alınır; dosya eklemek yalnızca yeni dosyaları okutur.
+- **Hasta kontrolü tüm dosyalara bakar.** Önceden 97. dosyadan sonraki farklı hayvan
+  görülmüyordu. Seri sayısı da tüm dosyalardan hesaplanır.
+- **Seri ağacı eksiksizdir.** Çözülmemiş dosyalar "Diğer dosyalar" altına düşmez; kendi
+  serisinde `meta` etiketiyle görünür.
+- **İhtiyaç anında çözme:** Çözülmemiş bir seriden görüntü seçilince o serinin, seçilen
+  görüntü çevresindeki 96 dosyası çözülür ve görüntüleyici oraya gider. "Daha fazla
+  yükle" önce izlenen serinin devamını, yoksa sıradaki dosyaları yükler.
+- **Artımlı çözme:** Daha önce çözülen dosya yeniden çözülmez.
+- **Bellek sınırı:** Çözülmüş pikseller yaklaşık 512 MiB'ı aşarsa en eski istenen ve
+  şu an istenmeyen dosyalar bırakılır (geri dönülürse yeniden çözülür). Yeni istenen
+  dosyalar ve ilk 96 dosyalık taban asla bırakılmaz.
+
+DICOM Yükle sayfası, vaka görüntüleyicisi ve uzman çalışma alanı bu pakette
+değişmedi; son ikisinde Buğra'nın "daha fazla yükle" çözümü zaten var.
+
+Testler: `dicomHeaders.test.ts`, `useDicomViewerState.test.ts` ve
+`e2e/intake-patient-safety.spec.ts` içindeki 130 dosyalık senaryo (ikinci hasta 97.
+dosyadan sonra).
+
 ## Kapsam dışı
 
-5–6 (96 dosya sınırı) ve 9 (bağımlılık güvenliği) hâlâ ayrı tutulmaktadır.
+9 (bağımlılık güvenliği) ayrı PR'da ele alındı (#225).
 Bağımlılık sürümleri ve CI eşikleri bu pakette değiştirilmez.

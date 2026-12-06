@@ -115,3 +115,39 @@ test('removing one same-name folder file leaves the other selected', async ({ pa
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('a study beyond the viewer budget is fully checked and every series can be opened', async ({ page }) => {
+  const root = mkdtempSync(join(tmpdir(), 'vetmind-intake-'))
+  try {
+    // 110 slices of one dog, then a 20-slice series of another animal: past the first 96 files.
+    const write = (dir: string, count: number, series: string, patientName: string) => {
+      mkdirSync(join(root, dir))
+      for (let i = 0; i < count; i++) {
+        writeFileSync(join(root, dir, `IM${String(i).padStart(4, '0')}.dcm`), Buffer.from(syntheticDicom({
+          rows: 2, cols: 2, samples: [i % 7, 1, 2, 3], seriesInstanceUid: series, sopInstanceUid: `${series}.${i}`, patientName,
+        })))
+      }
+    }
+    write('A', 110, '1.2.826.0.9.1', 'YILMAZ^FINDIK')
+    write('B', 20, '1.2.826.0.9.2', 'DEMIR^KARABAS')
+    await loginAsVet(page)
+    await goToUpload(page)
+    await page.locator('input[webkitdirectory]').setInputFiles(root)
+
+    // The patient check reads every file's header, not just the decoded viewer budget.
+    await expect(page.getByTestId('dicom-patient-check')).toContainText('DEMIR KARABAS', { timeout: 30_000 })
+    await expect(page.getByTestId('dicom-viewer-budget')).toContainText('96 / 130')
+
+    // Undecoded files are listed under their real series and open on demand.
+    const seriesB = page.getByRole('button', { name: /20 görüntü/ })
+    await expect(seriesB).toBeVisible()
+    await seriesB.click()
+    const slice = page.getByRole('button', { name: /B\/IM0005\.dcm/ }).first()
+    await expect(slice).toContainText('meta')
+    await slice.click()
+    await expect(slice).not.toContainText('meta', { timeout: 30_000 })
+    await expect(page.getByTestId('dicom-viewer-budget')).toContainText('116 / 130')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

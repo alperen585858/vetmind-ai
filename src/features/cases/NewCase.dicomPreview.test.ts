@@ -13,7 +13,7 @@ vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('./newCase/PatientStep', () => ({ PatientStep: (props: unknown) => { state.patientStep = props; return null } }))
 vi.mock('./newCase/UploadStep', () => ({ UploadStep: (props: { dicom: unknown }) => props.dicom, DemoQuickFill: () => null }))
 vi.mock('./newCase/DicomIntake', () => ({ DicomIntake: (props: unknown) => { state.intake = props; return null } }))
-vi.mock('./newCase/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, resetSelection: vi.fn() }) }))
+vi.mock('./newCase/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, headers: [], headerFrames: [], resetSelection: vi.fn() }) }))
 vi.mock('../../shared/api', () => ({ uploadDicomFiles: state.upload, toBackendSpecies: () => 'canine' }))
 
 function part10(name: string): File {

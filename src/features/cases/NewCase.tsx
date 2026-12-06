@@ -137,8 +137,9 @@ export default function NewCase() {
 
   const viewer = useDicomViewerState(dicomFiles)
   const patientCheck = useMemo(
-    () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.frames),
-    [patient.name, patient.species, viewer.frames],
+    // Headers cover every picked file; decoded frames are only the viewer's budget.
+    () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.headers),
+    [patient.name, patient.species, viewer.headers],
   )
 
   const clearDicomFiles = () => {

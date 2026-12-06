@@ -15,7 +15,8 @@ function props(): ComponentProps<typeof DicomIntake> {
     imagingConsent: false, setImagingConsent: vi.fn(), onAddFiles: vi.fn(), onRemoveFile: vi.fn(),
     onClearAll: vi.fn(), onPreviewMetadata: vi.fn(), uploadPct: null, selectionSummary: null,
     patientCheck: checkPatientMatch({ name: 'Fındık', species: 'Köpek' }, []), patientName: 'Fındık', onEditPatient: vi.fn(),
-    viewer: { frames: [], framesLoading: false, activeSeriesKey: null, activeSopUid: null, focusSopUid: null,
+    viewer: { frames: [], framesLoading: false, headers: [], headersLoading: false, headerFrames: [], loadedCount: 0,
+      totalFiles: 0, loadMore: vi.fn(), activeSeriesKey: null, activeSopUid: null, focusSopUid: null,
       focusRequestId: 0, onActiveFrameChange: vi.fn(), selectInstance: vi.fn(), resetSelection: vi.fn() },
   }
 }

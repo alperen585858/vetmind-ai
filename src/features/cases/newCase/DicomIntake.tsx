@@ -108,7 +108,7 @@ export function DicomIntake({
         {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
       />
       {selectionSummary && (
-        <SelectionSummaryCard summary={selectionSummary} files={dicomFiles} seriesCount={framesLoading ? null : countSeries(frames)} />
+        <SelectionSummaryCard summary={selectionSummary} files={dicomFiles} seriesCount={viewer.headersLoading ? null : countSeries(viewer.headers)} />
       )}
       {hasPatientWarning(patientCheck) && (
         <PatientCheckNotice check={patientCheck} formName={patientName} formSpecies={species} onEditPatient={onEditPatient} />
@@ -140,6 +140,7 @@ export function DicomIntake({
         <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,32%)]">
           <div className="min-w-0">
             {framesLoading || frames.length > 0 ? (
+              <>
               <DicomViewer
                 frames={frames}
                 loading={framesLoading}
@@ -149,6 +150,15 @@ export function DicomIntake({
                 vhsEnabled={isRadiograph}
                 vhsSpecies={vhsSpeciesFrom(species)}
               />
+              {viewer.totalFiles > viewer.loadedCount && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500" data-testid="dicom-viewer-budget">
+                  <span>{t('dicom.loadedFiles', { loaded: viewer.loadedCount, total: viewer.totalFiles })} · {t('newCase.viewerPickSeriesHint')}</span>
+                  <Button variant="secondary" disabled={framesLoading} onClick={viewer.loadMore}>
+                    {t('dicom.loadMore')}
+                  </Button>
+                </div>
+              )}
+              </>
             ) : (
               <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-sm text-slate-600">
                 {t('newCase.viewerNoPixels')}
@@ -157,7 +167,7 @@ export function DicomIntake({
           </div>
           <SeriesExplorer
             files={dicomFiles}
-            frames={frames}
+            frames={viewer.headerFrames.length ? [...frames, ...viewer.headerFrames] : frames}
             study={dicomPreview?.study}
             activeSeriesKey={viewer.activeSeriesKey}
             activeSopUid={viewer.activeSopUid}
