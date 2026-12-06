@@ -273,10 +273,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
         draft = case.draft_report
         if draft is not None:
             report_version = f"v{draft.version}"
-            for cite in draft.rag_citations or []:
-                pid = getattr(cite, "source_id", None)
-                if pid:
-                    rag_ids.append(str(pid))
+            # Only the passages the draft actually cites: rag_citations also lists retrieval
+            # hits the draft never used, and those did not earn this approve / reject signal.
+            rag_ids = [str(pid) for pid in dict.fromkeys(draft.used_passage_ids or []) if pid]
         decision = (
             feedback.action.value
             if hasattr(feedback.action, "value")
