@@ -39,6 +39,7 @@ from app.auth.security import decode_token, resolve_jwt_identity, verify_api_key
 from app.container import AppContainer
 from app.demo_seed import ensure_demo_seed
 from app.http_errors import normalize_detail, validation_detail
+from app.security.body_limit import BodySizeLimitMiddleware
 
 
 def _local_torch_health(c: AppContainer) -> dict[str, Any] | None:
@@ -128,6 +129,9 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             headers.setdefault("Cache-Control", "no-store")
         return response
 
+    # Per-path request size caps (an unauthenticated login must not accept 500 MB of JSON).
+    # Added before CORS so the 413 answer still carries CORS headers.
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(app.state.container.settings.cors_origins),
