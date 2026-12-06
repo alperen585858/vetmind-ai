@@ -39,3 +39,5 @@ backend/eval/vrm/
 .mypy_cache/
 .coverage
 coverage.xml
+# Backups hold patient data (scripts/backup.sh)
+backups/

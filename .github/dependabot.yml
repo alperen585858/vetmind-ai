@@ -1,5 +1,9 @@
-# Weekly dependency updates. Minor/patch bumps are grouped into one PR per ecosystem
-# to keep the noise down; major versions come one by one so each can be reviewed.
+# Weekly dependency updates. Minor/patch bumps are grouped into one PR per ecosystem to keep the
+# noise down; major versions come one by one so each can be reviewed.
+#
+# Not updated here (bump on purpose, with CI changed in the same PR):
+# - the Python base image: CI tests 3.12 (.github/workflows/ci.yml), the image must match it;
+# - the Node base image across majors: stay on an LTS line (even major), not the newest odd one.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -18,6 +22,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Pinned files (==) get bumps; ranges in the optional files (>=) are only raised when the
+    # new version falls outside them, not on every release.
+    versioning-strategy: increase-if-necessary
     groups:
       pip-minor-patch:
         update-types: [minor, patch]
@@ -34,3 +41,8 @@ updates:
     directories: [/, /backend]
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
