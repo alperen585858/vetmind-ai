@@ -29,6 +29,8 @@ from app.api.model_decisions import router as model_decisions_router
 from app.api.models import router as models_router
 from app.api.notifications import router as notifications_router
 from app.api.owner_summary import router as owner_summary_router
+from app.api.pacs import router as pacs_router
+from app.api.pacs import stow_router as dicomweb_router
 from app.api.patients import router as patients_router
 from app.api.radiologist_payouts import router as radiologist_payouts_router
 from app.api.rag import router as rag_router
@@ -187,6 +189,8 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(analysis_router)
     app.include_router(reports_router)
     app.include_router(dicom_router)
+    app.include_router(dicomweb_router)
+    app.include_router(pacs_router)
     app.include_router(documents_router)
     app.include_router(models_router)
     app.include_router(model_decisions_router)

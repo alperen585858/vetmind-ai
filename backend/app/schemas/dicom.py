@@ -172,6 +172,12 @@ class DicomIngestionRecord(BaseModel):
     block_reason: Optional[str] = None
     quarantine_dir: Optional[str] = None
     quarantined_files: list[QuarantineObjectRef] = Field(default_factory=list)
+    # "pacs": sent by a modality / PACS over DICOMweb (app/integrations/pacs.py) and waiting in the
+    # clinic's "Gelen çalışmalar" inbox; "upload": picked in the browser.
+    source: str = "upload"
+    received_parts: int = 0
+    last_received_at: Optional[datetime] = None
+    dismissed: bool = False
 
 
 class DicomUploadResponse(BaseModel):

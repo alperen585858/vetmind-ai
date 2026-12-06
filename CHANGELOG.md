@@ -13,8 +13,11 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Her isteğe istek numarası (`X-Request-ID`); sunucu hatalarında kullanıcıya kısa numara gösterilir.
 - JSON loglar, Prometheus metrikleri (`/metrics`) ve isteğe bağlı Sentry hata takibi (hasta verisi gönderilmez).
 - Yedekleme ve geri yükleme betikleri (`scripts/backup.sh`, `scripts/restore.sh`), operasyon runbook'u.
-- CI'da backend tip kontrolü (yalnızca yeni hatalarda kırılır) ve %85 test kapsamı alt sınırı; katkı rehberi.
 - Depo düzeni: değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
+- **PACS bağlantısı:** klinik PACS'ı / cihazı çekimleri DICOMweb STOW-RS ile kendisi gönderir; çalışmalar
+  ana sayfada "PACS'tan gelen çalışmalar" listesine düşer ve tek tıkla vaka formu dolu açılır. Ayarlar'da
+  klinik sahibi için bağlantı anahtarı (bkz. `docs/PACS_BAGLANTISI.md`).
+- CI'da backend tip kontrolü (yalnızca yeni hatalarda kırılır) ve %85 test kapsamı alt sınırı; katkı rehberi.
 
 ## [0.2.0] - 2026-12-06
 
