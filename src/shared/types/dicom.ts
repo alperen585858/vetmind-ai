@@ -127,6 +127,12 @@ export interface PacsInboxItem {
   block_reason?: string | null
 }
 
+/** What a vet sees about the clinic's PACS connection. */
+export interface PacsStatus {
+  configured: boolean
+  last_used_at?: string | null
+}
+
 /** The clinic's PACS connection; `token` is only present right after it is created. */
 export interface PacsConnection {
   configured: boolean

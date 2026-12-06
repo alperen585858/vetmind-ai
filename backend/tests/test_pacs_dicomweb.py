@@ -206,3 +206,13 @@ def test_clinic_vet_cannot_replace_the_clinic_key() -> None:
     assert require_key_manager(owner) is owner
     solo = AuthPrincipal(subject="vet@solo", role="vet", via="jwt", clinic_id=None)
     assert require_key_manager(solo) is solo
+
+
+def test_vets_see_connection_status_and_last_send(client: TestClient) -> None:
+    assert client.get("/api/v1/pacs/status").json() == {"configured": False, "last_used_at": None}
+    token = client.post("/api/v1/pacs/connection/token").json()["token"]
+    body = _stow_body([_vet_named(brain_mri_study_files(1)[0][1])])
+    assert client.post("/api/v1/dicomweb/studies", content=body, headers=_headers(token)).status_code == 200
+    status = client.get("/api/v1/pacs/status").json()
+    assert status["configured"] is True and status["last_used_at"]
+    assert "token" not in status and "key_hint" not in status

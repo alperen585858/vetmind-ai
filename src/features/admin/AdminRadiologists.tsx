@@ -4,6 +4,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { Button } from '../../shared/ui/Button'
 import { EmptyState } from '../../shared/ui/EmptyState'
+import { AssignmentRulesCard } from './AssignmentRulesCard'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import {
   fetchRadiologistPayoutDetail,
@@ -317,6 +318,7 @@ export default function AdminRadiologists() {
           )}
         </Card>
       </div>
+      <AssignmentRulesCard />
     </>
   )
 }

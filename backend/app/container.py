@@ -32,6 +32,7 @@ from app.rag.ollama_embeddings import build_embedding_backend_with_status
 from app.rag.retriever import LexicalRagRetriever
 from app.rag.source_cards import build_source_card_tagger
 from app.rag.stores import build_vector_store
+from app.review_sla import set_auto_assigner
 from app.routing.capabilities import (
     AVAILABILITY_CONFIGURED,
     INPUT_METADATA_ONLY,
@@ -62,6 +63,7 @@ from app.services.owner_summary_service import OwnerSummaryService
 from app.services.patient_service import PatientService
 from app.services.patient_store import build_patient_store
 from app.services.ports import OwnerDelivery
+from app.services.radiologist_assignment import RadiologistAssigner
 from app.services.radiologist_payout_service import RadiologistPayoutService
 from app.services.radiologist_payout_store import build_radiologist_payout_store
 from app.services.report_view_tokens import ReportViewTokenService, build_report_view_token_store
@@ -471,6 +473,14 @@ class AppContainer:
         self.app_settings = build_app_settings_store(self.settings)
         # PACS / modality connection keys (app/integrations/pacs.py), one per clinic.
         self.pacs_tokens = PacsTokenService(self.app_settings)
+        # System admin's rules: who reviews a case that starts waiting with nobody assigned.
+        self.radiologist_assigner = RadiologistAssigner(
+            self.app_settings,
+            self.workflow_store,
+            self.repo,
+            tenant_isolation=self.settings.tenant_isolation,
+        )
+        set_auto_assigner(self.radiologist_assigner.auto_assign)
         # Issue #107: TOTP two-step sign-in (opt-in; demo accounts exempt).
         self.mfa = MfaService(
             self.workflow_store,

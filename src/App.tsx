@@ -18,6 +18,7 @@ import { publicReportLinkRoutes, reportRoutes } from './features/reports/routes'
 import { messagingRoutes } from './features/messaging/routes'
 import { ragAdminRoutes } from './features/rag-admin/routes'
 import { adminRoutes } from './features/admin/routes'
+import { pacsRoutes } from './features/pacs/routes'
 import { NotificationBell } from './features/messaging/NotificationBell'
 import { AnalysisTaskBridge, AnalysisTasksIndicator } from './features/analysis/AnalysisTaskWidgets'
 import { SourcePanel } from './features/rag-admin/SourcePanel'
@@ -87,6 +88,7 @@ export default function App() {
             >
               <Route index element={<Dashboard />} />
               {caseRoutes}
+              {pacsRoutes}
               {dicomRoutes}
               {analysisRoutes}
               {expertRoutes}
