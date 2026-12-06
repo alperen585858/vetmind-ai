@@ -1,0 +1,44 @@
+import { createElement } from 'react'
+import { act, create } from 'react-test-renderer'
+import { afterEach, expect, it, vi } from 'vitest'
+
+const api = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn() }))
+vi.mock('../../shared/api', () => ({ listPacsInbox: api.list, getPacsStatus: api.status, dismissPacsStudy: vi.fn() }))
+vi.mock('../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (k: string) => k, intlLocale: 'tr-TR' }) }))
+vi.mock('../../shared/shell/AppContext', () => ({ useApp: () => ({ pushToast: vi.fn() }) }))
+vi.mock('../../shared/hooks/useLocalizedNavigate', () => ({ useLocalizedNavigate: () => vi.fn() }))
+vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
+vi.mock('../../shared/ui/SpeciesIcon3D', () => ({ SpeciesIcon3D: () => null }))
+
+afterEach(() => vi.unstubAllGlobals())
+
+async function render() {
+  vi.stubGlobal('window', { setInterval: () => 1, clearInterval: () => undefined, confirm: () => true })
+  vi.resetModules()
+  const { default: PacsInbox } = await import('./PacsInbox')
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(PacsInbox)) })
+  return tree
+}
+
+const text = (tree: ReturnType<typeof create>) => JSON.stringify(tree.toJSON())
+
+it('says when the clinic is connected but nothing has arrived', async () => {
+  api.list.mockResolvedValue([])
+  api.status.mockResolvedValue({ configured: true, last_used_at: null })
+  const tree = await render()
+  expect(text(tree)).toContain('pacs.statusOn')
+  expect(text(tree)).toContain('pacs.noSendYet')
+  expect(text(tree)).toContain('pacs.emptyTitle')
+})
+
+it('lists waiting studies and tells vets when there is no connection', async () => {
+  api.list.mockResolvedValue([
+    { ingest_id: 'i1', patient_name: 'Pax', species: 'canine', breed: 'Beagle', modality: 'MR', series_count: 1, instance_count: 3, received_parts: 1, created_at: '2026-12-07T09:00:00Z', blocked: false },
+  ])
+  api.status.mockResolvedValue({ configured: false })
+  const tree = await render()
+  expect(text(tree)).toContain('Pax')
+  expect(text(tree)).toContain('pacs.notConnectedHint')
+  expect(text(tree)).not.toContain('pacs.emptyTitle')
+})

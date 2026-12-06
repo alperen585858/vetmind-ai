@@ -177,7 +177,8 @@
     "clinicTeam": "Ekibim",
     "taglineClinic": "Klinik operasyon merkezi",
     "taglineAdmin": "Platform yönetim paneli",
-    "taglinePartner": "VRM Teknoloji iş birliğiyle"
+    "taglinePartner": "VRM Teknoloji iş birliğiyle",
+    "pacsInbox": "PACS'tan Gelenler"
   },
   "topbar": {
     "openMenu": "Menüyü aç",
@@ -3570,6 +3571,13 @@
     "rotateConfirm": "Yeni anahtar oluşturulursa eskisi hemen çalışmaz. PACS ayarını da güncellemeniz gerekir. Devam edilsin mi?",
     "revoke": "Bağlantıyı kapat",
     "revokeConfirm": "PACS bağlantısı kapatılsın mı? Cihazlar artık çalışma gönderemez.",
-    "copy": "Kopyala"
+    "copy": "Kopyala",
+    "pageTitle": "PACS'tan Gelenler",
+    "pageHint": "Kliniğin PACS'ı veya cihazı tarafından gönderilen, henüz vaka açılmamış çalışmalar.",
+    "refresh": "Yenile",
+    "noSendYet": "Bağlantı kurulu, henüz çalışma gelmedi.",
+    "notConnectedHint": "Klinik sahibi Ayarlar → PACS bağlantısı'ndan bağlantıyı kurduğunda çalışmalar burada görünür.",
+    "emptyTitle": "Bekleyen çalışma yok",
+    "emptyHint": "PACS yeni bir çekim gönderdiğinde burada belirir. Liste her dakika yenilenir."
   }
 }

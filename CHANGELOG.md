@@ -17,6 +17,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **PACS bağlantısı:** klinik PACS'ı / cihazı çekimleri DICOMweb STOW-RS ile kendisi gönderir; çalışmalar
   ana sayfada "PACS'tan gelen çalışmalar" listesine düşer ve tek tıkla vaka formu dolu açılır. Ayarlar'da
   klinik sahibi için bağlantı anahtarı (bkz. `docs/PACS_BAGLANTISI.md`).
+- Veteriner menüsünde "PACS'tan Gelenler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ## [0.2.0] - 2026-12-06
 

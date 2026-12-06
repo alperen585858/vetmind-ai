@@ -177,7 +177,8 @@
     "clinicTeam": "My team",
     "taglineClinic": "Clinic operations",
     "taglineAdmin": "Platform control panel",
-    "taglinePartner": "In partnership with VRM Technology"
+    "taglinePartner": "In partnership with VRM Technology",
+    "pacsInbox": "From the PACS"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -3570,6 +3571,13 @@
     "rotateConfirm": "A new key stops the old one at once, so the PACS setting must be updated too. Continue?",
     "revoke": "Turn off connection",
     "revokeConfirm": "Turn off the PACS connection? Devices will no longer be able to send studies.",
-    "copy": "Copy"
+    "copy": "Copy",
+    "pageTitle": "From the PACS",
+    "pageHint": "Studies your clinic's PACS or modality sent that no case was made from yet.",
+    "refresh": "Refresh",
+    "noSendYet": "Connected, no study received yet.",
+    "notConnectedHint": "Studies appear here once the clinic owner sets up Settings → PACS connection.",
+    "emptyTitle": "No studies waiting",
+    "emptyHint": "A new study from the PACS shows up here. The list refreshes every minute."
   }
 }

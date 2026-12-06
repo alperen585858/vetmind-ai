@@ -48,6 +48,19 @@ curl -X POST "https://<alan-adı>/api/v1/dicomweb/studies" \
   --data-binary @govde.mime
 ```
 
+## Çalışıyor mu? Nasıl anlarım
+
+- **Veteriner:** menüde **PACS'tan Gelenler**. Sayfanın üstünde "Bağlantı açık / kurulmadı" ve
+  **son gönderim zamanı** yazar. Bekleyen çalışma sayısı menüde rozet olarak görünür.
+- **Klinik sahibi:** Ayarlar → PACS bağlantısı kartında aynı durum ve "Son gönderim" zamanı.
+- PACS bir çalışma gönderdikten sonra "Son gönderim" güncellenmiyorsa adres veya anahtar yanlıştır.
+  Denetim kaydında (Güvenlik / Audit) `pacs.stow` olaylarına bakın: geçersiz anahtar DENIED görünür.
+
+## Kime gelir
+
+Çalışmalar **kliniğin veterinerlerine** gelir, radyoloğa değil. Veteriner şikâyeti ve muayene
+bulgularını ekleyip vakayı gönderir; radyolog vakayı bu bilgilerle birlikte iş listesinde görür.
+
 ## Nasıl çalışır
 
 - `POST /api/v1/dicomweb/studies` (ve `/studies/{StudyInstanceUID}`) standart STOW-RS isteğidir.
