@@ -79,8 +79,18 @@ jobs:
         run: pip install -r requirements-dev.txt -r requirements-chroma.txt
       - name: Lint (ruff, config in backend/ruff.toml)
         run: ruff check .
-      - name: Full pytest (CPU; vision extras optional/skip)
-        run: python -m pytest -q --tb=line
+      - name: Type check (mypy; fails only on errors not in mypy-baseline.txt)
+        run: python scripts/mypy_gate.py
+      - name: Full pytest with coverage (CPU; vision extras optional/skip)
+        # Coverage was 87% when the floor was set; raise the floor as it grows.
+        run: python -m pytest -q --tb=line --cov=app --cov-report=term:skip-covered --cov-report=xml --cov-fail-under=85
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          if-no-files-found: ignore
       - name: Evaluation package tests (repo-root evaluation/)
         working-directory: .
         env:

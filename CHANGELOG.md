@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- CI'da backend tip kontrolü (yalnızca yeni hatalarda kırılır) ve %85 test kapsamı alt sınırı; katkı rehberi.
 - Depo düzeni: değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
 
 ## [0.2.0] - 2026-12-06
