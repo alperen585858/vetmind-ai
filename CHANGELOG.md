@@ -10,7 +10,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
-- Depo düzeni: değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
+- Her isteğe istek numarası (`X-Request-ID`); sunucu hatalarında kullanıcıya kısa numara gösterilir.
+- JSON loglar, Prometheus metrikleri (`/metrics`) ve isteğe bağlı Sentry hata takibi (hasta verisi gönderilmez).
+- Yedekleme ve geri yükleme betikleri (`scripts/backup.sh`, `scripts/restore.sh`), operasyon runbook'u.
 
 ## [0.2.0] - 2026-12-06
 
@@ -31,6 +33,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
   güvenlik/audit log ekranı, KVKK maskeleme, klinik bazlı ayrım, istek boyutu sınırı.
 - **Klinik yönetimi:** Ekip yönetimi, hatırlatmalar, panel özetleri.
 - **Ölçüm:** Klinik metrik motoru, RAG ve LLM değerlendirme setleri, model çağrılarının token/süre/maliyet kaydı.
+- **Depo düzeni:** Değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
 - **Geliştirme:** `docker compose up` ile tek komutla çalıştırma, PostgreSQL + Alembic, Playwright E2E, CI.
 
 ### Bilinen sınırlar
