@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
@@ -29,6 +29,7 @@ import {
   pipelineToAssessment,
   confirmDocumentAndAnalyze,
   createPatient,
+  getDicomIngestion,
   toBackendSpecies,
   uploadDicomDemo,
   uploadDicomFiles,
@@ -60,6 +61,7 @@ import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
 import { useDicomViewerState } from '../dicom/useDicomViewerState'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
+import { pacsIngestionToPreview, pacsSpecies } from './newCase/pacsStudy'
 import type {
   BackendAnatomicalRegion,
   BackendModality,
@@ -289,6 +291,40 @@ export default function NewCase() {
       region === 'CERVICAL' || region === 'THORAX' || region === 'BRAIN' || region === 'THORACOLUMBAR' ? region : 'BRAIN',
     )
   }
+  // Opened from "Studies from the PACS" (?pacs=<ingest_id>): the images are already on the
+  // server, so fill in the animal and the classification and skip the upload.
+  const [pacsIngestId] = useState(() =>
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('pacs'),
+  )
+  useEffect(() => {
+    if (!pacsIngestId) return
+    let cancelled = false
+    getDicomIngestion(pacsIngestId)
+      .then((record) => {
+        if (cancelled) return
+        setIntakeMode('dicom')
+        setPipeline('dicom_metadata')
+        setPatient((p) => ({
+          ...p,
+          name: p.name || record.patient_name,
+          species: pacsSpecies(record.species),
+          breed: p.breed || (record.breed ?? ''),
+        }))
+        if (record.clinical_history) setClinical((c) => (c.history ? c : { ...c, history: record.clinical_history ?? '' }))
+        const preview = pacsIngestionToPreview(record)
+        setDicomPreview(preview)
+        applyClassificationDefaults(preview)
+        pushToast({ tone: 'info', title: t('pacs.openedTitle'), body: t('pacs.openedBody') })
+      })
+      .catch((err) => {
+        if (!cancelled) pushToast({ tone: 'error', title: t('pacs.openFailed'), body: toastErrorBody(err, t) })
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per study id
+  }, [pacsIngestId])
+
 
   const previewDicomMetadata = async (kind?: DicomDemoKind) => {
     if (!patient.name.trim()) {

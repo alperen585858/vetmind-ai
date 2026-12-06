@@ -9,6 +9,7 @@ import { Button } from '../../shared/ui/Button'
 import { ChangePasswordCard } from './ChangePasswordCard'
 import { MfaCard } from './MfaCard'
 import { ClinicStaffCard } from '../admin/ClinicStaffCard'
+import { PacsConnectionCard } from '../pacs/PacsConnectionCard'
 import { ROLE_BADGE } from '../../shared/shell/Topbar'
 import { isLocale } from '../../i18n/types'
 import {
@@ -298,6 +299,8 @@ export default function Settings() {
           </Card>
 
           {role === 'clinic_owner' ? <ClinicStaffCard /> : null}
+
+          {role === 'clinic_owner' || role === 'admin' ? <PacsConnectionCard /> : null}
 
           <ChangePasswordCard />
 

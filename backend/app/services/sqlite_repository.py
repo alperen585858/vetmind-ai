@@ -163,6 +163,14 @@ class SqlCaseRepository:
                 return None
             return DicomIngestionRecord.model_validate_json(row["payload"])
 
+    def list_ingestions(self, *, limit: int = 500) -> list[DicomIngestionRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload FROM ingestions ORDER BY created_at DESC LIMIT ?",
+                (max(1, limit),),
+            ).fetchall()
+        return [DicomIngestionRecord.model_validate_json(r["payload"]) for r in rows]
+
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord:
         with self._lock:
             payload = record.model_dump_json()

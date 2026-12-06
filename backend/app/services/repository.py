@@ -36,6 +36,10 @@ class CaseRepository(Protocol):
 
     def get_ingestion(self, ingest_id: str) -> Optional[DicomIngestionRecord]: ...
 
+    def list_ingestions(self, *, limit: int = 500) -> list[DicomIngestionRecord]:
+        """Newest DICOM ingestions first (PACS inbox)."""
+        ...
+
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord: ...
 
     def get_document_ingestion(self, ingest_id: str) -> Optional[DocumentIngestionRecord]: ...
@@ -92,6 +96,10 @@ class InMemoryCaseRepository:
 
     def get_ingestion(self, ingest_id: str) -> Optional[DicomIngestionRecord]:
         return self._ingestions.get(ingest_id)
+
+    def list_ingestions(self, *, limit: int = 500) -> list[DicomIngestionRecord]:
+        records = sorted(self._ingestions.values(), key=lambda r: r.created_at, reverse=True)
+        return records[: max(1, limit)]
 
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord:
         self._document_ingestions[record.ingest_id] = record

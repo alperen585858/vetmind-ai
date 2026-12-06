@@ -13,6 +13,7 @@ from app.dicom.llm_classifier import build_metadata_classifier
 from app.feedback.store import FeedbackStore
 from app.imaging.metadata_prep import MetadataOnlyPreparationPipeline
 from app.ingest.documents import build_document_text_adapter
+from app.integrations.pacs import PacsTokenService
 from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.factory import build_llm_provider
 from app.llm.gateway import LLMGateway
@@ -468,6 +469,8 @@ class AppContainer:
         )
         # Admin-set switches (2FA roles, minor warning checks): one store for all of them.
         self.app_settings = build_app_settings_store(self.settings)
+        # PACS / modality connection keys (app/integrations/pacs.py), one per clinic.
+        self.pacs_tokens = PacsTokenService(self.app_settings)
         # Issue #107: TOTP two-step sign-in (opt-in; demo accounts exempt).
         self.mfa = MfaService(
             self.workflow_store,
