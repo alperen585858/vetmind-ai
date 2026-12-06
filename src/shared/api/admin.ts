@@ -545,3 +545,17 @@ export async function exportTrainingDataset(body: {
     }),
   })
 }
+
+/** System admin: automatic radiologist assignment rules. */
+export function getRadiologistAssignment(): Promise<import('../types').RadiologistAssignmentSettings> {
+  return request<import('../types').RadiologistAssignmentSettings>('/admin/radiologist-assignment')
+}
+
+export function saveRadiologistAssignment(
+  policy: import('../types').RadiologistAssignmentPolicy,
+): Promise<import('../types').RadiologistAssignmentSettings> {
+  return request<import('../types').RadiologistAssignmentSettings>('/admin/radiologist-assignment', {
+    method: 'PUT',
+    body: JSON.stringify(policy),
+  })
+}

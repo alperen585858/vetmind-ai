@@ -178,6 +178,22 @@ def dismiss_inbox_item(
     container.repo.save_ingestion(record)
 
 
+class PacsStatus(BaseModel):
+    """What a vet may see: is the clinic connected and when did the PACS last send."""
+
+    configured: bool
+    last_used_at: Optional[str] = None
+
+
+@router.get("/status", response_model=PacsStatus, dependencies=[Depends(require_capability(CAP_DICOM))])
+def pacs_status(
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> PacsStatus:
+    info = container.pacs_tokens.status(principal.clinic_id)
+    return PacsStatus(configured=bool(info.get("configured")), last_used_at=info.get("last_used_at"))
+
+
 # -------------------------------------------------------------------------- connection
 
 

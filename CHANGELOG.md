@@ -15,9 +15,13 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Yedekleme ve geri yükleme betikleri (`scripts/backup.sh`, `scripts/restore.sh`), operasyon runbook'u.
 - Depo düzeni: değişiklik geçmişi, Dependabot, PR ve hata bildirimi şablonları, güvenlik politikası.
 - **PACS bağlantısı:** klinik PACS'ı / cihazı çekimleri DICOMweb STOW-RS ile kendisi gönderir; çalışmalar
-  ana sayfada "PACS'tan gelen çalışmalar" listesine düşer ve tek tıkla vaka formu dolu açılır. Ayarlar'da
+  ana sayfada "Gelen tetkikler" listesine düşer ve tek tıkla vaka formu dolu açılır. Ayarlar'da
   klinik sahibi için bağlantı anahtarı (bkz. `docs/PACS_BAGLANTISI.md`).
 - CI'da backend tip kontrolü (yalnızca yeni hatalarda kırılır) ve %85 test kapsamı alt sınırı; katkı rehberi.
+- **Otomatik radyolog atama:** sistem yöneticisi Radyologlarım sayfasında kural tanımlar (klinik, modalite, bölge,
+  yalnızca acil → radyolog); kurala uymayan vakalar en az açık vakası olan radyoloğa gider. Başka kliniğin
+  radyoloğu atanmaz, elle yapılan atama değişmez.
+- Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ## [0.2.0] - 2026-12-06
 

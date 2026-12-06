@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 from app.schemas.case import CaseRecord
@@ -19,6 +20,16 @@ OPEN_REVIEW_STATUSES = frozenset(
         CaseLifecycleStatus.MANUAL_REVIEW,
     }
 )
+
+
+# Set by the app container: picks a radiologist for an unassigned case that starts
+# waiting for review (app.services.radiologist_assignment). None = manual only.
+_auto_assigner: Callable[[CaseRecord], bool] | None = None
+
+
+def set_auto_assigner(fn: Callable[[CaseRecord], bool] | None) -> None:
+    global _auto_assigner
+    _auto_assigner = fn
 
 
 def _now() -> datetime:
@@ -58,6 +69,9 @@ def apply_review_sla(
 
     if restart or case.awaiting_review_since is None:
         case.awaiting_review_since = now
+        changed = True
+
+    if not case.assigned_reviewer_id and _auto_assigner is not None and _auto_assigner(case):
         changed = True
 
     due = compute_review_due_at(case.awaiting_review_since, case.priority)

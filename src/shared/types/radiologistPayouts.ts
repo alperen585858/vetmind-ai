@@ -45,3 +45,31 @@ export interface BackendRadiologistPayoutSettings {
   updated_at?: string | null
   updated_by?: string | null
 }
+
+/** Admin rule: cases matching every set condition go to `reviewer_id`. */
+export interface RadiologistAssignmentRule {
+  rule_id?: string
+  reviewer_id: string
+  clinic_id?: string | null
+  modality?: string | null
+  anatomical_region?: string | null
+  urgent_only?: boolean
+}
+
+export interface RadiologistAssignmentPolicy {
+  enabled: boolean
+  balance_rest: boolean
+  rules: RadiologistAssignmentRule[]
+}
+
+export interface AssignableRadiologist {
+  email: string
+  display_name?: string | null
+  clinic_id?: string | null
+  open_cases: number
+}
+
+export interface RadiologistAssignmentSettings {
+  policy: RadiologistAssignmentPolicy
+  radiologists: AssignableRadiologist[]
+}

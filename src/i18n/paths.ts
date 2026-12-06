@@ -99,6 +99,7 @@ export const APP_ROUTE_PAIRS: { tr: string; en: string }[] = [
   { tr: 'model-performansi', en: 'model-performance' },
   { tr: 'ayarlar', en: 'settings' },
   { tr: 'guvenlik', en: 'security' },
+  { tr: 'pacs', en: 'pacs' },
 ]
 
 export const PUBLIC_ROUTE_PAIRS: { tr: string; en: string }[] = [

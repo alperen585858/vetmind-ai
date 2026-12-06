@@ -1,4 +1,4 @@
-import type { PacsConnection, PacsInboxItem } from '../types'
+import type { PacsConnection, PacsInboxItem, PacsStatus } from '../types'
 import { request } from './client'
 
 /** Studies the clinic's PACS sent that no one has opened yet. */
@@ -21,4 +21,9 @@ export function createPacsKey(): Promise<PacsConnection> {
 
 export function revokePacsKey(): Promise<PacsConnection> {
   return request<PacsConnection>('/pacs/connection/token', { method: 'DELETE' })
+}
+
+/** Is the clinic connected, and when did its PACS last send? (any vet) */
+export function getPacsStatus(): Promise<PacsStatus> {
+  return request<PacsStatus>('/pacs/status')
 }

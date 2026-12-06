@@ -1,0 +1,154 @@
+"""Automatic radiologist assignment.
+
+When a case starts waiting for a radiologist and nobody is assigned yet, the system
+admin's rules pick one:
+
+1. Rules are checked top to bottom; the first rule whose conditions all match wins
+   (empty condition = any). Conditions: clinic, modality, anatomical region, urgent only.
+2. No rule matches → if ``balance_rest`` is on, the radiologist with the fewest open
+   cases gets it.
+
+Only active radiologists who can see the case are candidates: with tenant isolation a
+radiologist sees their own clinic's cases only, so a rule naming someone from another
+clinic is skipped. Manual assignment always stays possible and is never overwritten.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Optional
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority
+from app.schemas.case import CaseRecord
+from app.services.activity import append_activity
+from app.services.app_settings_store import AppSettingsStore
+from app.services.repository import CaseRepository
+from app.services.workflow_store import WorkflowStore
+
+SETTINGS_KEY = "radiologist_assignment"
+AUTO_ACTOR = "system:auto-assign"
+
+_log = logging.getLogger(__name__)
+
+
+class AssignmentRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(default_factory=lambda: uuid4().hex[:10])
+    reviewer_id: str
+    clinic_id: Optional[str] = None
+    modality: Optional[str] = None
+    anatomical_region: Optional[str] = None
+    urgent_only: bool = False
+
+
+class AssignmentPolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    balance_rest: bool = True
+    rules: list[AssignmentRule] = Field(default_factory=list, max_length=200)
+
+
+def _enum_value(value: object) -> Optional[str]:
+    if value is None:
+        return None
+    return str(getattr(value, "value", value))
+
+
+def rule_matches(rule: AssignmentRule, case: CaseRecord) -> bool:
+    if rule.clinic_id and rule.clinic_id != case.clinic_id:
+        return False
+    if rule.modality and rule.modality != _enum_value(case.modality):
+        return False
+    if rule.anatomical_region and rule.anatomical_region != _enum_value(case.anatomical_region):
+        return False
+    if rule.urgent_only and not is_urgent_priority(case.priority):
+        return False
+    return True
+
+
+class RadiologistAssigner:
+    def __init__(
+        self,
+        settings_store: AppSettingsStore,
+        users: WorkflowStore,
+        repo: CaseRepository,
+        *,
+        tenant_isolation: bool,
+    ) -> None:
+        self._settings = settings_store
+        self._users = users
+        self._repo = repo
+        self._isolation = tenant_isolation
+
+    # ------------------------------------------------------------------ policy
+    def policy(self) -> AssignmentPolicy:
+        raw = self._settings.get(SETTINGS_KEY)
+        if not raw:
+            return AssignmentPolicy()
+        try:
+            return AssignmentPolicy.model_validate(raw)
+        except ValueError:
+            _log.warning("Stored radiologist assignment policy is invalid; ignoring it.")
+            return AssignmentPolicy()
+
+    def save_policy(self, policy: AssignmentPolicy, *, actor: str) -> AssignmentPolicy:
+        known = {u.email for u in self._radiologists()}
+        unknown = sorted({r.reviewer_id for r in policy.rules} - known)
+        if unknown:
+            raise ValueError(f"Unknown or inactive radiologist: {', '.join(unknown)}")
+        self._settings.set(SETTINGS_KEY, policy.model_dump(mode="json"), updated_by=actor)
+        return policy
+
+    # -------------------------------------------------------------- candidates
+    def _radiologists(self) -> list:
+        return [u for u in self._users.list_users() if u.role == "expert" and u.active]
+
+    def candidates(self, case: CaseRecord) -> list[str]:
+        """Radiologists allowed to see this case."""
+        experts = self._radiologists()
+        if self._isolation and case.clinic_id is not None:
+            experts = [u for u in experts if u.clinic_id == case.clinic_id]
+        return [u.email for u in experts]
+
+    def _open_load(self) -> dict[str, int]:
+        load: dict[str, int] = {}
+        for c in self._repo.list_cases():
+            if c.status in OPEN_REVIEW_STATUSES and c.assigned_reviewer_id:
+                load[c.assigned_reviewer_id] = load.get(c.assigned_reviewer_id, 0) + 1
+        return load
+
+    def choose(self, case: CaseRecord, policy: Optional[AssignmentPolicy] = None) -> tuple[Optional[str], str]:
+        """(radiologist, reason) for this case, or (None, reason) when no rule applies."""
+        policy = policy or self.policy()
+        if not policy.enabled:
+            return None, "disabled"
+        allowed = set(self.candidates(case))
+        for index, rule in enumerate(policy.rules, start=1):
+            if rule.reviewer_id in allowed and rule_matches(rule, case):
+                return rule.reviewer_id, f"rule {index}"
+        if policy.balance_rest and allowed:
+            load = self._open_load()
+            pick = min(sorted(allowed), key=lambda email: load.get(email, 0))
+            return pick, "least loaded"
+        return None, "no match"
+
+    # ------------------------------------------------------------------ hook
+    def auto_assign(self, case: CaseRecord) -> bool:
+        """Called when a case is waiting for review. Mutates ``case``; True when assigned."""
+        if case.assigned_reviewer_id or case.status not in OPEN_REVIEW_STATUSES:
+            return False
+        try:
+            reviewer, reason = self.choose(case)
+        except Exception:  # never block the analysis pipeline on assignment
+            _log.exception("Automatic radiologist assignment failed for %s", case.case_id)
+            return False
+        if not reviewer:
+            return False
+        case.assigned_reviewer_id = reviewer
+        append_activity(case, kind="radiologist_assigned", actor_subject=AUTO_ACTOR, detail=f"{reviewer} ({reason})")
+        return True
