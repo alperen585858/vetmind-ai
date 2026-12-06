@@ -247,13 +247,20 @@ export default function NewCase() {
     setFiles((fs) => [...fs, ...added])
   }
 
-  const addDicomFiles = async (list: FileList | null) => {
+  const addDicomFiles = async (list: FileList | File[] | Promise<File[]> | null) => {
     if (!list) return
-    // Snapshot FileList before the asynchronous content check.
-    const incoming = Array.from(list)
     const version = dicomSelectionVersion.current
     setPendingDicomChecks((n) => n + 1)
     try {
+      // Snapshot FileList before the asynchronous content check. A dropped folder
+      // arrives as a promise: it is still being read while counted as pending.
+      let incoming: File[]
+      try {
+        incoming = list instanceof Promise ? await list : Array.from(list)
+      } catch (err) {
+        pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
+        return
+      }
       const result = await validateDicomSelectionAsync(incoming)
       // Clearing/resetting the form must not resurrect a pending selection.
       if (version !== dicomSelectionVersion.current) return

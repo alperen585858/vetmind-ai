@@ -1,4 +1,4 @@
-import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES } from '../../../shared/lib/dicomFolder'
+import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES, readDroppedFiles } from '../../../shared/lib/dicomFolder'
 import { useId, useRef, useState, type InputHTMLAttributes } from 'react'
 import { AlertTriangle, CheckCircle2, FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
@@ -46,7 +46,7 @@ export function DicomIntake({
   submitting: boolean
   imagingConsent: boolean
   setImagingConsent: (v: boolean) => void
-  onAddFiles: (list: FileList | null) => void
+  onAddFiles: (list: FileList | Promise<File[]> | null) => void
   onRemoveFile: (file: File) => void
   onClearAll: () => void
   onPreviewMetadata: (kind?: DicomDemoKind) => void
@@ -79,7 +79,8 @@ export function DicomIntake({
         onDrop={(e) => {
           e.preventDefault()
           setDrag(false)
-          onAddFiles(e.dataTransfer.files)
+          // Folders need their directory entries read; the plain FileList would be empty.
+          onAddFiles(readDroppedFiles(e.dataTransfer))
         }}
         onClick={() => dicomInputRef.current?.click()}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${

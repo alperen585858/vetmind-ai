@@ -2755,7 +2755,8 @@
       "dog": "köpek",
       "cat": "kedi"
     },
-    "uploadingPct": "Yükleniyor · %{pct}"
+    "uploadingPct": "Yükleniyor · %{pct}",
+    "folderReadFailed": "Bırakılan klasör okunamadı"
   },
   "anatomy": {
     "region": {

@@ -2755,7 +2755,8 @@
       "dog": "dog",
       "cat": "cat"
     },
-    "uploadingPct": "Uploading · {pct}%"
+    "uploadingPct": "Uploading · {pct}%",
+    "folderReadFailed": "Could not read the dropped folder"
   },
   "anatomy": {
     "region": {
