@@ -23,6 +23,8 @@ export class ApiError extends Error {
   readonly code?: string
   readonly params?: Record<string, string | number>
   readonly detail: unknown
+  /** Server's X-Request-ID: matches the error to the backend log line. */
+  readonly requestId?: string
 
   constructor(opts: {
     status: number
@@ -30,6 +32,7 @@ export class ApiError extends Error {
     code?: string
     params?: Record<string, string | number>
     detail?: unknown
+    requestId?: string
   }) {
     super(opts.message)
     this.name = 'ApiError'
@@ -37,6 +40,7 @@ export class ApiError extends Error {
     this.code = opts.code
     this.params = opts.params
     this.detail = opts.detail
+    this.requestId = opts.requestId
   }
 }
 
@@ -257,12 +261,19 @@ export async function throwIfNotOk(res: Response, fallback: string): Promise<voi
     }
   }
   const parsed = parseApiDetail(rawDetail)
+  const requestId = res.headers.get('X-Request-ID') ?? undefined
+  let message = parsed.message || res.statusText || fallback
+  // Server faults: show a short request number the user can quote when reporting the problem.
+  if (res.status >= 500 && requestId && !message.includes(requestId.slice(0, 12))) {
+    message = `${message} (İstek no: ${requestId.slice(0, 12)})`
+  }
   throw new ApiError({
     status: res.status,
-    message: parsed.message || res.statusText || fallback,
+    message,
     code: parsed.code,
     params: parsed.params,
     detail: rawDetail,
+    requestId,
   })
 }
 

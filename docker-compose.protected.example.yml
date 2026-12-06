@@ -34,6 +34,9 @@ services:
     environment:
       VETMIND_DEPLOYMENT_MODE: protected
       VETMIND_AUTH_ENABLED: "1"
+      # One JSON log line per event, each with the request ID (docs/OPERASYON_RUNBOOK.md).
+      VETMIND_LOG_FORMAT: json
+      VETMIND_SENTRY_DSN: ${VETMIND_SENTRY_DSN:-}
       VETMIND_JWT_SECRET: ${VETMIND_JWT_SECRET:?set a strong secret ≥32 chars}
       VETMIND_ALLOW_INSECURE_DEMO: "0"
       VETMIND_MALWARE_SCAN_REQUIRED: "1"
