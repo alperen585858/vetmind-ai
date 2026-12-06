@@ -72,3 +72,59 @@ def test_a_breed_holding_the_patient_name_is_dropped(client: TestClient, contain
     container.repo.save_case(case)
     [gold] = build_gold_set(container.repo.list_cases(), name="t", include_synthetic=True).reference_set.cases
     assert gold.breed is None
+
+
+def _set_synthetic(container, case_id: str, value: bool) -> None:  # noqa: ANN001
+    case = container.repo.get_case(case_id)
+    for finding in case.structured_findings.findings:
+        finding.synthetic = value
+    container.repo.save_case(case)
+
+
+def test_a_mixed_set_is_real_data_not_synthetic(client: TestClient, container) -> None:  # noqa: ANN001
+    """#218: one real case keeps the whole set under the real-data protections."""
+    real = _approved(client, container, impression="Kitle olası.")
+    demo = _approved(client, container, impression="Menenjiyom olasıdır.")
+    _set_synthetic(container, real, False)
+    _set_synthetic(container, demo, True)
+    export = build_gold_set(container.repo.list_cases(), name="t", include_synthetic=True)
+    assert len(export.reference_set.cases) == 2
+    assert export.reference_set.synthetic is False
+
+
+def test_only_wholly_synthetic_sets_are_marked_synthetic(client: TestClient, container) -> None:  # noqa: ANN001
+    for text in ("Kitle olası.", "Menenjiyom olasıdır."):
+        _set_synthetic(container, _approved(client, container, impression=text), True)
+    assert build_gold_set(container.repo.list_cases(), name="t", include_synthetic=True).reference_set.synthetic
+
+
+def test_a_case_with_some_real_findings_counts_as_real(client: TestClient, container) -> None:  # noqa: ANN001
+    case_id = _approved(client, container, impression="Kitle olası.")
+    case = container.repo.get_case(case_id)
+    findings = case.structured_findings.findings
+    assert len(findings) >= 1
+    for i, finding in enumerate(findings):
+        finding.synthetic = i > 0
+    if len(findings) == 1:
+        findings[0].synthetic = False
+    container.repo.save_case(case)
+    assert build_gold_set(container.repo.list_cases(), name="t", include_synthetic=True).reference_set.synthetic is False
+
+
+def test_export_refuses_real_text_outside_the_ignored_folder_even_with_synthetic_flag(
+    client: TestClient, container, monkeypatch, tmp_path  # noqa: ANN001
+) -> None:
+    import scripts.gold_set_export as export_script
+
+    real = _approved(client, container, impression="Kitle olası.")
+    demo = _approved(client, container, impression="Menenjiyom olasıdır.")
+    _set_synthetic(container, real, False)
+    _set_synthetic(container, demo, True)
+    monkeypatch.setattr(export_script, "build_repository", lambda: container.repo)
+    out = tmp_path / "leak.json"
+    assert export_script.main(["--include-synthetic", "--out", str(out)]) == 2
+    assert not out.exists()
+
+    _set_synthetic(container, real, True)  # now wholly synthetic: allowed anywhere
+    assert export_script.main(["--include-synthetic", "--out", str(out)]) == 0
+    assert out.exists()
