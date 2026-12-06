@@ -253,6 +253,32 @@ def extract_markers(text: str) -> list[str]:
     return list(seen)
 
 
+# Same sentence boundary as the grounding check (app/llm/grounding.py): a full stop ends a
+# sentence only before a word that does not start in lower case.
+_CLAIM_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?![a-zçğıöşü])|\n+")
+
+
+def link_sources_to_findings(texts: list[str], aliases: CitationAliases) -> dict[str, list[str]]:
+    """Source id -> finding ids cited in the same sentence (``… [F1, S2].``).
+
+    A reference passage supports the findings it is cited next to; a passage cited only on
+    its own (e.g. in recommendations) gets no link rather than a guessed one.
+    """
+    links: dict[str, dict[str, None]] = {}
+    for text in texts:
+        for sentence in _CLAIM_SPLIT_RE.split(text or ""):
+            markers = extract_markers(sentence)
+            findings = [aliases.findings[a] for a in markers if a in aliases.findings]
+            if not findings:
+                continue
+            for alias in markers:
+                if alias in aliases.sources:
+                    bucket = links.setdefault(aliases.sources[alias], {})
+                    for fid in findings:
+                        bucket.setdefault(fid, None)
+    return {sid: list(fids) for sid, fids in links.items()}
+
+
 def _load_json_object(payload: str | dict[str, Any]) -> dict[str, Any]:
     if isinstance(payload, str):
         text = _FENCE_RE.sub("", payload.strip())
@@ -349,6 +375,20 @@ def build_draft_report(
     cited_sources = list(
         dict.fromkeys(aliases.sources[a] for a in extract_markers(all_text) if a in aliases.sources)
     )
+    # Which findings each cited passage supports, read from the draft's own co-citations
+    # ([F1, S2] in one sentence, or one differential citing both).
+    links = link_sources_to_findings(
+        [getattr(wire, k) for k in SECTION_KEYS] + [" ".join(f"[{a}]" for a in d.citations) for d in differentials],
+        aliases,
+    )
+    rag_passages = [
+        p.model_copy(
+            update={"related_finding_ids": list(dict.fromkeys([*p.related_finding_ids, *links[p.source_id]]))}
+        )
+        if links.get(p.source_id)
+        else p
+        for p in gen.rag_passages
+    ]
     rag_note = DraftReport.model_fields["rag_note"].default
     if gen.rag_passages and not cited_sources:
         rag_note += " Taslak hiçbir kaynak pasajına atıf yapmadı; listelenenler yalnızca erişim sonuçlarıdır."
@@ -374,7 +414,7 @@ def build_draft_report(
         recommendations=section("recommendations"),
         synthetic=synthetic,
         clinically_validated=False,
-        rag_citations=list(gen.rag_passages),
+        rag_citations=rag_passages,
         used_passage_ids=cited_sources,
         rag_note=rag_note,
         citation_map=aliases.as_map(),

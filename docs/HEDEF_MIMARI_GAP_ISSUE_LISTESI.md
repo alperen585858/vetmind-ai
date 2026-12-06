@@ -159,8 +159,8 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 | **ISS-RAG-01** | BOUNDARY | Approved Knowledge Base = sentetik seed corpus; klinik onaylı KB değil | `rag/corpus.py` | Diyagramdaki “Approved” karşılanmıyor |
 | **ISS-RAG-02** | KAPANDI (#101) | bge-m3 anlamsal embedding varsayılan; Ollama yoksa hash'e düşer ve Sistem Durumu bunu gösterir | `rag/ollama_embeddings.py` | Reranking denendi, eklenmedi (`eval/results/rerank-*`) |
 | **ISS-RAG-03** | KAPANDI (#103) | Vektörler ChromaDB'de; metadata filtresi veritabanında | `ChromaVectorStore` | — |
-| **ISS-RAG-04** | ✅ DONE | used_passage_ids: mock + HTTP wire + stub; chat path legacy uyarı | `rag_grounding.py`, `http_provider.py` | Finding-link soft (ISS-RAG-05) |
-| **ISS-RAG-05** | P2 | Citation ↔ finding bağlama zayıf; skor semantiği dikkat gerektirir | **F13** (kısmen iyileşti) | “Klinik kanıt” sanılabilir |
+| **ISS-RAG-04** | ✅ DONE | used_passage_ids: mock + HTTP wire + stub + gerçek sağlayıcılar (taslaktaki [S#] atıflarından) | `rag_grounding.py`, `http_provider.py`, `structured_output.py` | Geri bildirim yalnızca atıf yapılan kaynakları kaydeder |
+| **ISS-RAG-05** | KAPANDI (2026-12-06) | Kaynak ↔ bulgu bağı gerçek sağlayıcılarda da kuruluyor: aynı cümlede (ya da aynı ayırıcı tanıda) [F#] ile birlikte geçen [S#], o bulguya bağlanır; tek başına atıf yapılan kaynağa tahmini bağ verilmez | `structured_output.link_sources_to_findings` | Skor hâlâ benzerlik puanı, klinik kanıt değildir |
 | **ISS-RAG-06** | P3 | RAG lisans / kaynak uyumu üretim politikası yok | docs | Legal risk |
 
 ### 3.6 LLM Orchestrator & Veterinary LLM
@@ -168,7 +168,7 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 | ID | Sev | Issue | Kanıt / konum | Etki |
 |----|-----|-------|---------------|------|
 | **ISS-LLM-01** | BOUNDARY | Veteriner-domain ince ayarlı LLM yok; genel amaçlı gerçek sağlayıcılar bağlanır (varsayılan mock) | `llm/chat_providers.py`, `mock_provider.py` | LoRA ince ayar verisi `feedback/export?format=chat` ile birikiyor |
-| **ISS-LLM-02** | P1 | HTTP LLM bağlanabilir ama VetMind wire contract; keyfi vendor API değil | `http_provider.py` | Entegrasyon sürtünmesi |
+| **ISS-LLM-02** | KAPANDI | Gemini, Anthropic, OpenAI uyumlu ve Ollama sağlayıcıları doğrudan bağlanır; VetMind HTTP wire contract ayrıca duruyor | `chat_providers.py`, `factory.py` | — |
 | **ISS-LLM-03** | P2 | LLM sync blocking; async job içinde bile HTTP çağrısı thread’i tutar | gateway + workers | Uzun timeout / cancel zayıf |
 | **ISS-LLM-04** | ✅/P3 | Cancel probe LLM sonrası taslağı atar; HTTP çağrısı ortasında kill yok | orchestrator | True mid-HTTP abort ayrı (blocking) |
 | **ISS-LLM-05** | P3 | Document context LLM’e “draft text only” olarak girer; yapılandırılmış klinik NER yok | mock provider `document_context_*` | Document branch sığ |
@@ -263,7 +263,7 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 ### P2 — diyagrama yaklaştırma (prototip sertleştirme)
 5. ~~Hybrid classification iskelet~~ → **ISS-CLS-01 DONE** (vision 2. sinyal BOUNDARY).  
 6. ~~OCR / document caption adapter yüzeyi~~ → **ISS-ING-05 DONE** (HTTP stub; motor BOUNDARY).  
-7. RAG used-passages tüm LLM path’leri + finding link (**ISS-RAG-04/05**).  
+7. ~~RAG used-passages tüm LLM path’leri + finding link (**ISS-RAG-04/05**).~~ Tamamlandı (2026-12-06).  
 8. ~~Conflict ontology / laterality~~ → **ISS-FUS-01 DONE**.  
 9. Cancel probe’u LLM aşamasına taşımak (**ISS-LLM-04**).  
 10. Multi-node analyze gate (**ISS-SEC-04**).  
