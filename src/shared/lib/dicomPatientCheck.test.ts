@@ -87,6 +87,22 @@ describe('checkPatientMatch', () => {
     expect(checkPatientMatch(dog('Fındık'), [{ patientSpecies: 'Feline' }, { patientSpecies: 'Canine' }]).speciesMismatch).toBe(false)
   })
 
+  it('warns when the files themselves mix dog and cat', () => {
+    const mixed = checkPatientMatch(dog('Fındık'), [{ patientSpecies: 'Canine' }, { patientSpecies: 'Feline' }])
+    expect(mixed.mixedSpecies).toBe(true)
+    expect(mixed.dicomSpecies).toBeNull()
+    expect(hasPatientWarning(mixed)).toBe(true)
+    // Also when the form species is unknown, and independent of file order.
+    const other = checkPatientMatch({ name: 'Fındık', species: 'Diğer' }, [{ patientSpecies: 'Feline' }, { patientSpecies: 'Canis familiaris' }])
+    expect(other.mixedSpecies).toBe(true)
+  })
+
+  it('does not call missing or unreadable species tags mixed', () => {
+    const check = checkPatientMatch(dog('Fındık'), [{ patientSpecies: 'Canine' }, {}, { patientSpecies: 'Equine' }])
+    expect(check.mixedSpecies).toBe(false)
+    expect(check.dicomSpecies).toBe('Köpek')
+  })
+
   it('says nothing before the patient name is filled in', () => {
     expect(checkPatientMatch(dog(''), [{ patientName: 'DEMIR^KARABAS' }]).nameMismatch).toBe(false)
   })

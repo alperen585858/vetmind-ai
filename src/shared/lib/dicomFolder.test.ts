@@ -10,6 +10,7 @@ import {
   validateDicomSelectionAsync,
   collectFilesFromFileList,
   collectFilesFromDataTransfer,
+  readDroppedFiles,
 } from './dicomFolder'
 
 function makeFile(name: string, size: number, opts?: { lastModified?: number; type?: string }): File {
@@ -121,4 +122,82 @@ it('accepts the exact per-file limit and rejects one byte above', () => {
   const result = validateDicomSelectionSync([equal, above])
   expect(result.accepted).toEqual([equal])
   expect(result.rejected).toContainEqual(expect.objectContaining({ name: 'above.IMA', reason: 'oversized_file' }))
+})
+
+type FakeEntry = {
+  isFile: boolean
+  isDirectory: boolean
+  name: string
+  fullPath: string
+  file?: (ok: (f: File) => void) => void
+  createReader?: () => { readEntries: (ok: (e: FakeEntry[]) => void) => void }
+}
+
+function fileEntry(path: string, file: File): FakeEntry {
+  return { isFile: true, isDirectory: false, name: file.name, fullPath: path, file: (ok) => ok(file) }
+}
+
+function dirEntry(path: string, children: FakeEntry[]): FakeEntry {
+  return {
+    isFile: false,
+    isDirectory: true,
+    name: path.split('/').pop() ?? '',
+    fullPath: path,
+    // Browsers return directory children in batches until an empty batch.
+    createReader: () => {
+      const batches = [children.slice(0, 1), children.slice(1), []]
+      return { readEntries: (ok) => ok(batches.shift() ?? []) }
+    },
+  }
+}
+
+function dropOf(entries: FakeEntry[]): DataTransfer {
+  return {
+    files: [] as unknown as FileList,
+    items: entries.map((entry) => ({ kind: 'file', webkitGetAsEntry: () => entry, getAsFile: () => null })),
+  } as unknown as DataTransfer
+}
+
+describe('dropped folders (New Case drag-and-drop)', () => {
+  it('reads nested folders and keeps their paths', async () => {
+    const t1 = makePart10File('IM000001.dcm')
+    const t2 = makePart10File('IM000001.dcm')
+    const notes = new File(['x'], 'notes.txt', { type: 'text/plain' })
+    const drop = dropOf([
+      dirEntry('/Study', [dirEntry('/Study/T1', [fileEntry('/Study/T1/IM000001.dcm', t1)]), dirEntry('/Study/T2', [fileEntry('/Study/T2/IM000001.dcm', t2), fileEntry('/Study/T2/notes.txt', notes)])]),
+    ])
+    const files = await readDroppedFiles(drop)
+    expect(files.map((f) => f.webkitRelativePath)).toEqual(['Study/T1/IM000001.dcm', 'Study/T2/IM000001.dcm', 'Study/T2/notes.txt'])
+    // Unfiltered: the caller explains why notes.txt is rejected.
+    expect(files).toContain(notes)
+  })
+
+  it('does not treat same-named files in different series folders as duplicates', async () => {
+    const drop = dropOf([
+      dirEntry('/Study', [fileEntry('/Study/T1/IM1.dcm', makePart10File('IM1.dcm')), fileEntry('/Study/T2/IM1.dcm', makePart10File('IM1.dcm'))]),
+    ])
+    const result = validateDicomSelectionSync(await readDroppedFiles(drop))
+    expect(result.accepted).toHaveLength(2)
+    expect(result.rejected.filter((r) => r.reason === 'duplicate')).toHaveLength(0)
+  })
+
+  it('leaves a loose top-level file without a folder path', async () => {
+    const file = makePart10File('single.dcm')
+    const files = await readDroppedFiles(dropOf([fileEntry('/single.dcm', file)]))
+    expect(files).toEqual([file])
+    expect(file.webkitRelativePath || '').toBe('')
+  })
+
+  it('falls back to the plain file list when entries are unavailable', async () => {
+    const file = makePart10File('a.dcm')
+    const dt = { files: [file] as unknown as FileList, items: [] } as unknown as DataTransfer
+    expect(await readDroppedFiles(dt)).toEqual([file])
+  })
+
+  it('collectFilesFromDataTransfer still filters to DICOM candidates', async () => {
+    const dcm = makePart10File('a.dcm')
+    const txt = new File(['x'], 'readme.txt', { type: 'text/plain' })
+    const drop = dropOf([dirEntry('/S', [fileEntry('/S/a.dcm', dcm), fileEntry('/S/readme.txt', txt)])])
+    expect(await collectFilesFromDataTransfer(drop)).toEqual([dcm])
+  })
 })

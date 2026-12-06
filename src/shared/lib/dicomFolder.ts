@@ -221,6 +221,8 @@ type FileSystemEntryLike = {
   isFile: boolean
   isDirectory: boolean
   name: string
+  /** Path from the drop root, e.g. "/Study/T1/IM1.dcm". */
+  fullPath?: string
   file?: (ok: (f: File) => void, err?: (e: Error) => void) => void
   createReader?: () => DirReader
 }
@@ -245,12 +247,28 @@ function readAllDirectoryEntries(reader: DirReader): Promise<FileSystemEntryLike
   })
 }
 
+/**
+ * Files read from a dropped directory have an empty `webkitRelativePath`, unlike
+ * the folder picker. Restore it from the entry path so same-named files in
+ * different series folders keep distinct identities (dedupe, display, removal).
+ */
+function withRelativePath(file: File, fullPath: string | undefined): File {
+  const rel = (fullPath ?? '').replace(/^\/+/, '')
+  if (!rel.includes('/') || file.webkitRelativePath) return file
+  try {
+    Object.defineProperty(file, 'webkitRelativePath', { value: rel, configurable: true })
+  } catch {
+    // Non-configurable in some engines; the bare name is still a usable fallback.
+  }
+  return file
+}
+
 async function walkEntry(entry: FileSystemEntryLike, out: File[]): Promise<void> {
   if (entry.isFile && entry.file) {
     const file = await new Promise<File>((resolve, reject) => {
       entry.file!(resolve, reject)
     })
-    out.push(file)
+    out.push(withRelativePath(file, entry.fullPath))
     return
   }
   if (entry.isDirectory && entry.createReader) {
@@ -262,36 +280,42 @@ async function walkEntry(entry: FileSystemEntryLike, out: File[]): Promise<void>
   }
 }
 
-/** Recursively collect files from a drag-and-drop DataTransfer (supports folders). */
-export async function collectFilesFromDataTransfer(dt: DataTransfer): Promise<File[]> {
+/**
+ * Snapshot a drop synchronously, then read it. Directory entries must be taken
+ * inside the drop event: the DataTransfer is emptied once the handler returns.
+ * Returns every file found (no DICOM filtering) so callers can explain rejections.
+ */
+export function readDroppedFiles(dt: DataTransfer): Promise<File[]> {
   const items = Array.from(dt.items || [])
-  if (!items.length) {
-    return filterDicomFiles(Array.from(dt.files || []))
-  }
+  const plain = Array.from(dt.files || [])
+  if (!items.length) return Promise.resolve(plain)
 
-  const collected: File[] = []
-  const tasks: Promise<void>[] = []
-
+  const entries: FileSystemEntryLike[] = []
+  const loose: File[] = []
   for (const item of items) {
+    if (item.kind && item.kind !== 'file') continue
     const anyItem = item as DataTransferItem & {
       webkitGetAsEntry?: () => FileSystemEntryLike | null
     }
     const entry = anyItem.webkitGetAsEntry?.()
     if (entry) {
-      tasks.push(walkEntry(entry, collected))
+      entries.push(entry)
     } else {
       const file = item.getAsFile()
-      if (file) collected.push(file)
+      if (file) loose.push(file)
     }
   }
 
-  await Promise.all(tasks)
+  return (async () => {
+    const collected: File[] = [...loose]
+    for (const entry of entries) await walkEntry(entry, collected)
+    return collected.length ? collected : plain
+  })()
+}
 
-  if (!collected.length && dt.files?.length) {
-    return filterDicomFiles(Array.from(dt.files))
-  }
-
-  return filterDicomFiles(collected)
+/** Recursively collect files from a drag-and-drop DataTransfer (supports folders). */
+export async function collectFilesFromDataTransfer(dt: DataTransfer): Promise<File[]> {
+  return filterDicomFiles(await readDroppedFiles(dt))
 }
 
 export function collectFilesFromFileList(list: FileList | null): File[] {

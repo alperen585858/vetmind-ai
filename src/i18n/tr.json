@@ -2753,9 +2753,13 @@
       "hint": "Farklı bir hayvanın görüntülerini eklemediğinizden emin olun. Her şey doğruysa devam edebilirsiniz.",
       "edit": "Hasta bilgisine dön",
       "dog": "köpek",
-      "cat": "kedi"
+      "cat": "kedi",
+      "mixedSpecies": "Dosyalarda hem köpek hem kedi görüntüsü var. Farklı hayvanlara ait olabilirler."
     },
-    "uploadingPct": "Yükleniyor · %{pct}"
+    "uploadingPct": "Yükleniyor · %{pct}",
+    "folderReadFailed": "Bırakılan klasör okunamadı",
+    "previewStale": "Dosya seçimi değişti",
+    "previewStaleBody": "Önceki önizleme eski dosyalara aitti ve kullanılmadı. Metadata önizlemesini yeniden çalıştırın."
   },
   "anatomy": {
     "region": {

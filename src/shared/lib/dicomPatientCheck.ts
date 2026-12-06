@@ -17,6 +17,8 @@ export type PatientCheck = {
   /** Species the files point to, when every file that states one agrees. */
   dicomSpecies: 'Köpek' | 'Kedi' | null
   speciesMismatch: boolean
+  /** Files state different species (e.g. some dog, some cat): a mixed-up study. */
+  mixedSpecies: boolean
 }
 
 const ANON = /^(anon(ymi[sz]ed|ymous)?|unknown|none|n\/?a|x+|test|patient|hasta|isimsiz|bilinmiyor)$/
@@ -123,9 +125,10 @@ export function checkPatientMatch(form: { name: string; species: Species }, fram
     multiplePatients,
     dicomSpecies,
     speciesMismatch,
+    mixedSpecies: species.size > 1,
   }
 }
 
 export function hasPatientWarning(check: PatientCheck): boolean {
-  return check.nameMismatch || check.multiplePatients || check.speciesMismatch
+  return check.nameMismatch || check.multiplePatients || check.speciesMismatch || check.mixedSpecies
 }

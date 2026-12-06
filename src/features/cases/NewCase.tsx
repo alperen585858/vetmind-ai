@@ -95,6 +95,8 @@ export default function NewCase() {
     setDicomFilesState(dicomFilesRef.current)
   }
   const dicomSelectionVersion = useRef(0)
+  /** Latest metadata preview request; older replies are discarded. */
+  const previewRequest = useRef(0)
   const [pendingDicomChecks, setPendingDicomChecks] = useState(0)
   const [dicomPreview, setDicomPreview] = useState<DicomUploadResponse | null>(null)
   const [selectionSummary, setSelectionSummary] = useState<SelectionSummary | null>(null)
@@ -247,13 +249,20 @@ export default function NewCase() {
     setFiles((fs) => [...fs, ...added])
   }
 
-  const addDicomFiles = async (list: FileList | null) => {
+  const addDicomFiles = async (list: FileList | File[] | Promise<File[]> | null) => {
     if (!list) return
-    // Snapshot FileList before the asynchronous content check.
-    const incoming = Array.from(list)
     const version = dicomSelectionVersion.current
     setPendingDicomChecks((n) => n + 1)
     try {
+      // Snapshot FileList before the asynchronous content check. A dropped folder
+      // arrives as a promise: it is still being read while counted as pending.
+      let incoming: File[]
+      try {
+        incoming = list instanceof Promise ? await list : Array.from(list)
+      } catch (err) {
+        pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
+        return
+      }
       const result = await validateDicomSelectionAsync(incoming)
       // Clearing/resetting the form must not resurrect a pending selection.
       if (version !== dicomSelectionVersion.current) return
@@ -285,6 +294,11 @@ export default function NewCase() {
       pushToast({ tone: 'warning', title: t('newCase.patientNameRequired'), body: t('newCase.patientNameRequiredBody') })
       return
     }
+    // The preview's ingest_id becomes the case's images on submit. A reply that
+    // arrives after the selection changed describes other files: never keep it.
+    const request = ++previewRequest.current
+    const sentFiles = dicomFilesRef.current
+    const isCurrent = () => request === previewRequest.current && sentFiles === dicomFilesRef.current
     setSubmitting(true)
     try {
       const history = `${clinical.complaint}\n${clinical.history}`.trim()
@@ -297,13 +311,21 @@ export default function NewCase() {
             clinicalHistory: history,
           })
         : await uploadDicomFiles({
-            files: dicomFiles,
+            files: sentFiles,
             patientName: patient.name,
             species: patient.species,
             breed: patient.breed,
             clinicalHistory: history,
-            onUploadProgress: (loaded, total) => setPreviewUploadPct(Math.floor((loaded / total) * 100)),
+            onUploadProgress: (loaded, total) => {
+              if (request === previewRequest.current) setPreviewUploadPct(Math.floor((loaded / total) * 100))
+            },
           })
+      if (!isCurrent()) {
+        if (request === previewRequest.current) {
+          pushToast({ tone: 'info', title: t('newCase.previewStale'), body: t('newCase.previewStaleBody') })
+        }
+        return
+      }
       setDicomPreview(upload)
       applyClassificationDefaults(upload)
       if (upload.blocked) {
@@ -316,10 +338,12 @@ export default function NewCase() {
         })
       }
     } catch (err) {
-      pushToast({ tone: 'error', title: t('dicom.uploadFailed'), body: toastErrorBody(err, t) })
+      if (isCurrent()) pushToast({ tone: 'error', title: t('dicom.uploadFailed'), body: toastErrorBody(err, t) })
     } finally {
-      setSubmitting(false)
-      setPreviewUploadPct(null)
+      if (request === previewRequest.current) {
+        setSubmitting(false)
+        setPreviewUploadPct(null)
+      }
     }
   }
 
