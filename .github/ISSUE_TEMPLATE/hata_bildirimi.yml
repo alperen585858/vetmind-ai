@@ -1,0 +1,30 @@
+name: Hata bildirimi
+description: Çalışması gerekirken çalışmayan bir şey
+labels: [bug]
+body:
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu?
+      description: Gördüğünüz hata ya da beklenmeyen davranış.
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Nasıl tekrar edilir?
+      placeholder: "1. Vaka sayfasını aç\n2. ...\n3. Hata görünür"
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Ne olmasını bekliyordunuz?
+  - type: input
+    id: istek-no
+    attributes:
+      label: İstek numarası (varsa)
+      description: Hata mesajında görünen `X-Request-ID` değeri; loglarda aramayı kolaylaştırır.
+  - type: markdown
+    attributes:
+      value: "**Gerçek hasta bilgisi, DICOM dosyası veya ekran görüntüsünde kimlik bilgisi paylaşmayın.**"
