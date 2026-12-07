@@ -375,7 +375,7 @@ export default function CaseDetail() {
           <div>
             <p>
               <strong>{t('cases.detail.analysisFailedTitle')}</strong>{' '}
-              {c.statusNote ?? t('cases.detail.analysisFailedDefault')}
+              {c.statusNote?.trim() || t('cases.detail.analysisFailedDefault')}
             </p>
             {role === 'expert' && (
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>
@@ -412,7 +412,7 @@ export default function CaseDetail() {
           <div>
             <p>
               <strong>{t('cases.detail.manualReviewTitle')}</strong>{' '}
-              {c.statusNote ?? t('cases.detail.manualReviewDefault')}
+              {c.statusNote?.trim() || t('cases.detail.manualReviewDefault')}
             </p>
             {role === 'expert' && (
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>

@@ -268,3 +268,34 @@ describe('caseBelongsToOwner', () => {
     expect(caseBelongsToOwner(byName, { email: 'owner@demo.local', name: 'Mehmet Yılmaz' })).toBe(true)
   })
 })
+
+describe('status note', () => {
+  const base = {
+    case_id: 'case-note',
+    patient_name: 'Pax',
+    study: { dicom_available: true },
+    species: 'canine',
+    modality: 'MR',
+    anatomical_region: 'BRAIN',
+    status: 'rejected',
+    created_at: '2026-12-03T10:00:00Z',
+    updated_at: '2026-12-03T10:00:00Z',
+    classification_confirmed: true,
+  }
+
+  it('is only the radiologist comment, never a modality label shown as the reason', () => {
+    expect(recordToVetCase(base as BackendCaseRecord).statusNote).toBeUndefined()
+    expect(
+      recordToVetCase({ ...base, draft_report: {
+          technique: { text: 'T' },
+          findings: { text: 'F' },
+          impression: { text: 'I' },
+          recommendations: { text: 'R' },
+          differentials: [],
+          reviewer_comment: '  Görüntüler yetersiz.  ',
+        } } as unknown as BackendCaseRecord)
+        .statusNote,
+    ).toBe('Görüntüler yetersiz.')
+    expect(summaryToVetCase({ ...base, series_count: 1, instance_count: 1 } as unknown as BackendCaseSummary).statusNote).toBeUndefined()
+  })
+})

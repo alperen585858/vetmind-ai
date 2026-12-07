@@ -239,7 +239,6 @@ export function summaryToVetCase(s: BackendCaseSummary): VetCase {
     backendCaseId: s.case_id,
     backendJobId: s.latest_job_id ?? undefined,
     fromBackend: true,
-    statusNote: modalityNote(s.modality, s.anatomical_region),
     modality: s.modality,
     anatomicalRegion: s.anatomical_region,
     // Omit → false so list rows do not hide "confirm classification" when API leaves the field unset.
@@ -439,9 +438,9 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     approvedBy: approvedBy ?? r.draft_report?.reviewed_by ?? undefined,
     approvedAt,
     reportNo,
-    statusNote:
-      r.draft_report?.reviewer_comment ||
-      modalityNote(r.modality, r.anatomical_region),
+    // Only a real note from the radiologist: the banners show it as the rejection /
+    // revision reason, so a modality label ("MR · BRAIN") must never stand in for it.
+    statusNote: r.draft_report?.reviewer_comment?.trim() || undefined,
     modality: r.modality,
     anatomicalRegion: r.anatomical_region,
     classificationConfirmed: r.classification_confirmed,
