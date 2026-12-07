@@ -29,6 +29,10 @@ NotificationKind = Literal[
     "sla_warning",
     "sla_overdue",
     "review_reminder",
+    "critical_finding",
+    "critical_acknowledged",
+    "critical_unacknowledged",
+    "follow_up_due",
 ]
 
 

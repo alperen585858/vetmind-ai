@@ -124,3 +124,44 @@ def deliver_vet_report_email(
     case.vet_email_delivery_detail = f"Email could not be sent after {MAX_ATTEMPTS} attempts ({last_error})."
     log.error("report email failed case=%s v%s after %s attempts", case.case_id, report_version, MAX_ATTEMPTS)
     return case.vet_email_delivery_status
+
+
+CRITICAL_SUBJECT = "VetMind AI — Acil: radyolog kritik bulgu bildirdi"
+
+
+def build_critical_email(*, to: str, link: str) -> OutgoingMail:
+    body = (
+        "Merhaba,\n\n"
+        "Gönderdiğiniz bir vakada radyolog acil değerlendirme gerektiren bir bulgu bildirdi.\n\n"
+        "Lütfen vakayı VetMind AI'da açıp bulguyu okuduğunuzu onaylayın. Bir saat içinde "
+        "onaylanmazsa klinik yöneticinize de bildirim gider.\n\n"
+        f"Vakayı Aç: {link}\n\n"
+        "VetMind AI\n\n"
+        "---\n"
+        "Bu e-posta otomatik olarak gönderilmiştir. Bağlantı yalnızca bu vakaya erişim yetkisi "
+        "olan hesaplarla açılır; e-postada hasta veya sağlık verisi bulunmaz.\n"
+    )
+    return OutgoingMail(to=to, subject=CRITICAL_SUBJECT, body=body)
+
+
+def deliver_critical_email(
+    case: CaseRecord, *, mailer: object | None, smtp_configured: bool, public_base_url: str
+) -> str:
+    """One email to the submitting vet when a critical finding is flagged. Never blocks approval."""
+    to = submitting_vet_email(case)
+    if to is None or mailer is None:
+        return "skipped"
+    link = f"{public_base_url.rstrip('/')}/vakalar/{case.case_id}"
+    mail = build_critical_email(to=to, link=link)
+    if not smtp_configured:
+        mailer.send(mail)  # type: ignore[attr-defined]  # dev log mailer keeps it in the outbox
+        log.warning("critical email not delivered (no SMTP) case=%s", case.case_id)
+        return "not_configured"
+    try:
+        mailer.send(mail, raise_on_error=True)  # type: ignore[attr-defined]
+    except Exception as exc:  # noqa: BLE001 — the in-app notice and escalation still stand
+        log.warning("critical email failed case=%s: %s", case.case_id, type(exc).__name__)
+        return "failed"
+    append_activity(case, kind="critical_email_sent", actor_subject="system")
+    log.info("critical email sent case=%s", case.case_id)
+    return "sent"

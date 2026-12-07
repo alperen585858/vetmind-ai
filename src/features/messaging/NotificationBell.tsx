@@ -171,7 +171,11 @@ export function NotificationBell() {
             ) : (
               <ul className="divide-y divide-slate-100">
                 {items.map((n) => {
-                  const slaHot = n.kind === 'sla_warning' || n.kind === 'sla_overdue' || n.kind === 'review_reminder'
+                  const slaHot =
+                    n.kind === 'sla_warning' ||
+                    n.kind === 'sla_overdue' ||
+                    n.kind === 'review_reminder' ||
+                    n.kind.startsWith('critical_')
                   const unreadCls = n.read_at
                     ? ''
                     : slaHot

@@ -148,6 +148,28 @@ export interface BackendStructuredClinicalHistory {
   neuro_exam?: Record<string, string | string[] | boolean | number | null> | null
 }
 
+/** Urgent result the radiologist flagged; open until the clinic confirms it. */
+export interface BackendCriticalFinding {
+  note: string
+  flagged_by: string
+  flagged_at: string
+  report_version?: number | null
+  acknowledged_by?: string | null
+  acknowledged_at?: string | null
+}
+
+/** Follow-up study the radiologist recommended with the approved report. */
+export interface BackendFollowUpPlan {
+  due_date: string
+  weeks: number
+  reason?: string | null
+  set_by: string
+  set_at: string
+  dismissed_by?: string | null
+  dismissed_at?: string | null
+  dismiss_reason?: string | null
+}
+
 export interface BackendCaseSummary {
   case_id: string
   patient_name: string
@@ -192,6 +214,8 @@ export interface BackendCaseSummary {
   vet_verified?: boolean
   current_report_version?: number | null
   report_version_count?: number
+  critical_finding?: BackendCriticalFinding | null
+  follow_up?: BackendFollowUpPlan | null
 }
 
 export interface BackendCaseRecord {
@@ -277,6 +301,8 @@ export interface BackendCaseRecord {
   internal_notes?: BackendClinicalNoteEntry[]
   info_requests?: BackendInfoRequest[]
   attachment_refs?: BackendAttachmentRef[]
+  critical_finding?: BackendCriticalFinding | null
+  follow_up?: BackendFollowUpPlan | null
 }
 
 export interface VetCase {
@@ -294,6 +320,8 @@ export interface VetCase {
   createdAtIso?: string
   /** Clinic patient record this study belongs to, when linked. */
   patientId?: string
+  criticalFinding?: BackendCriticalFinding
+  followUp?: BackendFollowUpPlan
   clinic: string
   vetName: string
   ai?: AIAssessment

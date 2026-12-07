@@ -34,6 +34,11 @@ const ACTIVITY_KINDS = new Set([
   'radiologist_assigned',
   'radiologist_unassigned',
   'report_approved',
+  'critical_finding',
+  'critical_acknowledged',
+  'follow_up_planned',
+  'follow_up_dismissed',
+  'critical_email_sent',
 ])
 
 /** Who did it (#69): the person's name where known, "System" for automatic steps. */

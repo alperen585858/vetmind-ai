@@ -1,0 +1,52 @@
+import type { BackendAnatomicalRegion, BackendCaseRecord, BackendModality, BackendSpecies } from '../types'
+import { request } from './client'
+
+/** Critical results the clinic has not confirmed yet and open follow-up studies. */
+
+export interface CareCriticalItem {
+  case_id: string
+  patient_name: string
+  species: BackendSpecies
+  modality: BackendModality
+  anatomical_region: BackendAnatomicalRegion
+  note: string
+  flagged_by: string
+  flagged_at: string
+}
+
+export type FollowUpState = 'overdue' | 'due_soon' | 'scheduled'
+
+export interface CareFollowUpItem {
+  case_id: string
+  patient_name: string
+  patient_id?: string | null
+  species: BackendSpecies
+  modality: BackendModality
+  anatomical_region: BackendAnatomicalRegion
+  due_date: string
+  weeks: number
+  reason?: string | null
+  set_by: string
+  state: FollowUpState
+  days_left: number
+}
+
+export interface CareOverview {
+  critical: CareCriticalItem[]
+  follow_ups: CareFollowUpItem[]
+}
+
+export async function getCareOverview(opts?: { signal?: AbortSignal }): Promise<CareOverview> {
+  return request('/care/overview', { signal: opts?.signal })
+}
+
+export async function acknowledgeCritical(caseId: string): Promise<BackendCaseRecord> {
+  return request(`/care/cases/${encodeURIComponent(caseId)}/critical/ack`, { method: 'POST' })
+}
+
+export async function dismissFollowUp(caseId: string, reason?: string): Promise<BackendCaseRecord> {
+  return request(`/care/cases/${encodeURIComponent(caseId)}/follow-up/dismiss`, {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason?.trim() || null }),
+  })
+}
