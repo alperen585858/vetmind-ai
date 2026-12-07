@@ -68,6 +68,10 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Code: `backend/app/services/care_alerts.py`, `backend/app/api/care.py`,
   `src/features/care/*`, `src/features/expert/workspace/ApprovalCare.tsx`,
   `src/features/admin/dashboard/CareQualityCard.tsx`; tests `backend/tests/test_care_alerts.py`.
+- **Report templates** (Şablon) for radiologists: whole-report templates in user settings
+  (`report_templates`, max 50), filtered by modality/region, undo after apply — both wide
+  reading room (`LiveReportEditor`) and narrow layout. `workspace/ReportTemplates.tsx`.
+- Note: saved phrases (Hazır metin) still exist only in the wide (≥1280px) reading room.
 - Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
   are never emailed.
 
