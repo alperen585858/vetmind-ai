@@ -136,3 +136,37 @@ def test_report_phrases_are_personal_and_validated(tmp_path: Path) -> None:
     # Clearing the list works.
     res = client.put("/api/v1/settings/me", json={"report_phrases": []}, headers=expert)
     assert res.status_code == 200 and res.json()["report_phrases"] == []
+
+
+def test_report_templates_are_personal_and_validated(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    expert = _hdr(client, "expert@demo.local")
+    assert client.get("/api/v1/settings/me", headers=expert).json()["report_templates"] == []
+
+    tpl = {
+        "name": " Normal toraks grafisi ",
+        "modality": "XRAY",
+        "region": "THORAX",
+        "sections": {"bulgular": " Kardiyak silüet normal. ", "degerlendirme": "Normal toraks."},
+    }
+    saved = client.put("/api/v1/settings/me", json={"report_templates": [tpl]}, headers=expert)
+    assert saved.status_code == 200, saved.text
+    got = saved.json()["report_templates"][0]
+    assert got["name"] == "Normal toraks grafisi" and got["template_id"]
+    assert got["sections"]["bulgular"] == "Kardiyak silüet normal." and got["sections"]["oneriler"] == ""
+    # Phrases and templates are independent lists.
+    client.put("/api/v1/settings/me", json={"report_phrases": []}, headers=expert)
+    assert len(client.get("/api/v1/settings/me", headers=expert).json()["report_templates"]) == 1
+    assert client.get("/api/v1/settings/me", headers=_hdr(client)).json()["report_templates"] == []
+
+    bad = [
+        [{"name": "", "sections": {"bulgular": "x"}}],
+        [{"name": "Boş", "sections": {"bulgular": "   "}}],
+        [{"name": "a", "sections": {"bulgular": "x" * 8001}}],
+        [{"name": "a", "sections": {"nope": "x"}}],
+        [{"name": "a", "template_id": "s", "sections": {"bulgular": "x"}}, {"name": "b", "template_id": "s", "sections": {"bulgular": "y"}}],
+        [{"name": f"t{i}", "sections": {"bulgular": "x"}} for i in range(51)],
+    ]
+    for body in bad:
+        res = client.put("/api/v1/settings/me", json={"report_templates": body}, headers=expert)
+        assert res.status_code == 422, body

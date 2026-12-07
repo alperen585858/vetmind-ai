@@ -3274,7 +3274,22 @@
     "approveWarnSerious": "{n} serious warnings in the warnings card are still open (AI findings tab).",
     "approveWarnConflict": "{n} sentences contradict a finding.",
     "approveWarnCheck": "{n} sentences need a look.",
-    "approveWarnTail": "You can check the underlined sentences in the Report tab before approving."
+    "approveWarnTail": "You can check the underlined sentences in the Report tab before approving.",
+    "templates": {
+      "button": "Template",
+      "title": "Report templates",
+      "undo": "Undo \"{name}\"",
+      "saveTitle": "Save this report as a template",
+      "name": "Template name",
+      "namePlaceholder": "E.g. Normal thorax radiograph",
+      "onlyStudy": "Suggest only for {study}",
+      "saveHint": "Filled sections are saved. Applying changes only the sections the template has text for.",
+      "anyStudy": "Any study",
+      "delete": "Delete template {name}",
+      "empty": "No templates yet. Save a report you write often (e.g. normal findings) as a template, then fill every section in one click.",
+      "saveCurrent": "Save this report as a template",
+      "full": "Up to {max} templates can be saved."
+    }
   },
   "historyTab": {
     "askTitle": "Ask the vet",

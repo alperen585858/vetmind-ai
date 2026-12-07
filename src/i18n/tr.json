@@ -3274,7 +3274,22 @@
     "approveWarnSerious": "Uyarı kartında bakılmamış {n} ciddi uyarı var (AI bulguları sekmesi).",
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
-    "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın."
+    "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın.",
+    "templates": {
+      "button": "Şablon",
+      "title": "Rapor şablonları",
+      "undo": "\"{name}\" geri al",
+      "saveTitle": "Bu raporu şablon olarak kaydet",
+      "name": "Şablon adı",
+      "namePlaceholder": "Örn. Normal toraks grafisi",
+      "onlyStudy": "Yalnız {study} için öner",
+      "saveHint": "Dolu bölümler kaydedilir. Uygularken yalnız şablonda yazılı bölümler değişir.",
+      "anyStudy": "Her tetkik",
+      "delete": "{name} şablonunu sil",
+      "empty": "Henüz şablonunuz yok. Sık yazdığınız bir raporu (örn. normal bulgular) şablon olarak kaydedin; sonra tek tıkla tüm bölümleri doldurun.",
+      "saveCurrent": "Bu raporu şablon olarak kaydet",
+      "full": "En fazla {max} şablon kaydedilebilir."
+    }
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",

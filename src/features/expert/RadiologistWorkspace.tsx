@@ -73,6 +73,7 @@ import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
 import { createReviewActions } from './workspace/reviewActions'
 import { EMPTY_APPROVAL_CARE, type ApprovalCare } from './workspace/ApprovalCare'
+import { TemplateMenu } from './workspace/ReportTemplates'
 import { countReportableEvidence, useCaseFrames, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 
 export default function RadiologistWorkspace() {
@@ -897,6 +898,7 @@ export default function RadiologistWorkspace() {
                     frames={frames}
                     onShowFinding={showFindingAlias}
                     highlight={highlight}
+                    study={{ modality: c.modality, region: c.anatomicalRegion }}
                   />
                   {comparisonBlock}
                   {pdfSection}
@@ -1035,6 +1037,15 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('report')}
         >
           <div className="space-y-4">
+            {!immutable && text ? (
+              <div className="flex justify-end">
+                <TemplateMenu
+                  value={text}
+                  onChange={setText}
+                  study={{ modality: c.modality, region: c.anatomicalRegion }}
+                />
+              </div>
+            ) : null}
             <ReportDocumentEditor
               caseData={c}
               value={text}
