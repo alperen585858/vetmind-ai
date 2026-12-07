@@ -926,6 +926,8 @@
       "rowPriorityAssign": "Öncelik / Atama",
       "analysisFailedDefault": "Onaylanabilir AI taslak yoktur. Bu, uzman revizyon talebi değildir.",
       "manualReviewDefault": "Desteklenmeyen vaka — yapay zekâ taslağı onaylanamaz. Manuel taslak başlatılabilir.",
+      "retryAnalysis": "Yeniden analiz et",
+      "retryAnalysisHint": "Görüntüler aynı kalır; AI analizi baştan çalışır.",
       "startManualDraft": "Manuel taslak başlat",
       "revisionRequest": "Uzman revizyon talebi:",
       "analysisFailedTitle": "Yapay zekâ analizi başarısız:",

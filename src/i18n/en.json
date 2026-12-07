@@ -926,6 +926,8 @@
       "rowPriorityAssign": "Priority / assignment",
       "analysisFailedDefault": "No approvable AI draft. This is not a specialist revision request.",
       "manualReviewDefault": "Unsupported case — the AI draft cannot be approved. You may start a manual draft.",
+      "retryAnalysis": "Run analysis again",
+      "retryAnalysisHint": "Same images; the AI analysis starts over.",
       "startManualDraft": "Start manual draft",
       "revisionRequest": "Specialist revision request:",
       "analysisFailedTitle": "AI analysis failed:",

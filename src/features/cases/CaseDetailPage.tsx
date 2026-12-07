@@ -10,6 +10,7 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
+  RefreshCw,
   Microscope,
   Paperclip,
   Sparkles,
@@ -191,6 +192,44 @@ export default function CaseDetail() {
     )
   }
 
+  /** Re-run the AI pipeline (radiologist: any finished case; vet: a failed analysis). */
+  const resendToAi = () => {
+    const caseKey = c.backendCaseId || c.id
+    if (!caseKey.startsWith('case-') || resendingAi) return
+    const openRevisionFirst = c.status === 'onaylandi'
+    setResendingAi(true)
+    void resendCaseToAI(caseKey, { openRevisionFirst, cancelBackendOnAbort: true })
+      .then(async (result) => {
+        await hydrateBackendCase(caseKey)
+        pushToast({
+          tone: result.outcome === 'failed' ? 'error' : 'success',
+          title:
+            result.outcome === 'failed'
+              ? t('cases.detail.toastResendFailed')
+              : t('cases.detail.toastResendOk'),
+          body:
+            result.outcome === 'failed'
+              ? result.job.error_message || undefined
+              : openRevisionFirst
+                ? t('cases.detail.toastResendBodyRevision')
+                : t('cases.detail.toastResendBodyDraft'),
+        })
+        nav(`/vakalar/${c.id}/isleme`)
+      })
+      .catch((err) => {
+        if (err instanceof PollingCancelledError) {
+          pushToast({ tone: 'info', title: t('cases.detail.toastAnalysisStopped') })
+          return
+        }
+        pushToast({
+          tone: 'error',
+          title: t('cases.detail.toastResendSendFailed'),
+          body: toastErrorBody(err, t),
+        })
+      })
+      .finally(() => setResendingAi(false))
+  }
+
   return (
     <>
       <section
@@ -307,42 +346,7 @@ export default function CaseDetail() {
                     <Sparkles className="h-4 w-4" />
                   )
                 }
-                onClick={() => {
-                  const caseKey = c.backendCaseId || c.id
-                  if (!caseKey.startsWith('case-') || resendingAi) return
-                  const openRevisionFirst = c.status === 'onaylandi'
-                  setResendingAi(true)
-                  void resendCaseToAI(caseKey, { openRevisionFirst, cancelBackendOnAbort: true })
-                    .then(async (result) => {
-                      await hydrateBackendCase(caseKey)
-                      pushToast({
-                        tone: result.outcome === 'failed' ? 'error' : 'success',
-                        title:
-                          result.outcome === 'failed'
-                            ? t('cases.detail.toastResendFailed')
-                            : t('cases.detail.toastResendOk'),
-                        body:
-                          result.outcome === 'failed'
-                            ? result.job.error_message || undefined
-                            : openRevisionFirst
-                              ? t('cases.detail.toastResendBodyRevision')
-                              : t('cases.detail.toastResendBodyDraft'),
-                      })
-                      nav(`/vakalar/${c.id}/isleme`)
-                    })
-                    .catch((err) => {
-                      if (err instanceof PollingCancelledError) {
-                        pushToast({ tone: 'info', title: t('cases.detail.toastAnalysisStopped') })
-                        return
-                      }
-                      pushToast({
-                        tone: 'error',
-                        title: t('cases.detail.toastResendSendFailed'),
-                        body: toastErrorBody(err, t),
-                      })
-                    })
-                    .finally(() => setResendingAi(false))
-                }}
+                onClick={resendToAi}
               >
                 {resendingAi
                   ? t('cases.detail.aiRunning')
@@ -377,6 +381,19 @@ export default function CaseDetail() {
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>
                 {t('cases.detail.startManualDraft')}
               </Button>
+            )}
+            {role === 'vet' && Boolean(c.backendCaseId || c.id.startsWith('case-')) && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={resendingAi}
+                  icon={resendingAi ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  onClick={resendToAi}
+                >
+                  {t('cases.detail.retryAnalysis')}
+                </Button>
+                <span className="text-xs text-rose-800/80">{t('cases.detail.retryAnalysisHint')}</span>
+              </div>
             )}
           </div>
         </div>
