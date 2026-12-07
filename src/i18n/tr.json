@@ -2668,7 +2668,10 @@
       "studies": "Tetkik geçmişi",
       "noStudies": "Bu hastaya bağlı tetkik yok.",
       "saved": "Hasta kaydı güncellendi",
-      "saveFailed": "Hasta kaydı kaydedilemedi"
+      "saveFailed": "Hasta kaydı kaydedilemedi",
+      "critical": "Kritik bulgu",
+      "criticalOpen": "Kritik bulgu · okunmadı",
+      "followUpDue": "Kontrol: {date}"
     },
     "searchLabel": "Kayıtlı hasta ara",
     "searchPlaceholder": "Ad, mikroçip veya klinik no",

@@ -160,3 +160,21 @@ def test_clinic_insights_report_care_quality(tmp_path: Path) -> None:
     later = datetime.now(timezone.utc) + timedelta(days=8)
     q = build_care_quality(box.repo.list_cases(), now=later)
     assert (q.follow_ups_open, q.follow_ups_overdue, q.follow_ups_due_90d, q.follow_ups_done_90d) == (1, 1, 1, 0)
+
+
+def test_patient_history_shows_critical_and_open_follow_up(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    pid = c.post("/api/v1/patients", json={"name": "Pax", "species": "canine"}, headers=_hdr(vet)).json()["patient_id"]
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    assert c.put(f"/api/v1/cases/{cid}/patient", json={"patient_id": pid}, headers=_hdr(vet)).status_code == 200
+    _approve(c, cid, exp, critical_note="Pnömotoraks", follow_up_weeks=4)
+
+    study = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"][0]
+    assert study["critical_note"] == "Pnömotoraks" and study["critical_open"] is True
+    assert study["follow_up_due"]
+
+    c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet))
+    c.post(f"/api/v1/care/cases/{cid}/follow-up/dismiss", json={}, headers=_hdr(vet))
+    study = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"][0]
+    assert study["critical_open"] is False and study["follow_up_due"] is None

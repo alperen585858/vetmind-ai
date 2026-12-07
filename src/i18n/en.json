@@ -2668,7 +2668,10 @@
       "studies": "Study history",
       "noStudies": "No studies are linked to this patient.",
       "saved": "Patient record updated",
-      "saveFailed": "Could not save the patient record"
+      "saveFailed": "Could not save the patient record",
+      "critical": "Critical finding",
+      "criticalOpen": "Critical finding · not read",
+      "followUpDue": "Follow-up: {date}"
     },
     "searchLabel": "Search registered patients",
     "searchPlaceholder": "Name, microchip or clinic no.",

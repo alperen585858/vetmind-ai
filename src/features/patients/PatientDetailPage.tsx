@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { FilePlus2, FileText, History, Loader2, PawPrint, PenLine } from 'lucide-react'
+import { AlertOctagon, CalendarClock, FilePlus2, FileText, History, Loader2, PawPrint, PenLine } from 'lucide-react'
 import { getPatientStudies, updatePatient } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
@@ -243,6 +243,26 @@ export default function PatientDetailPage() {
                             <StatusBadge status={status} />
                           </span>
                         </span>
+                        {s.critical_note || s.follow_up_due ? (
+                          <span className="mt-1.5 flex flex-wrap gap-1.5">
+                            {s.critical_note ? (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ${
+                                  s.critical_open ? 'bg-rose-50 text-rose-800 ring-rose-200' : 'bg-slate-50 text-slate-600 ring-slate-200'
+                                }`}
+                              >
+                                <AlertOctagon className="h-3.5 w-3.5" aria-hidden />
+                                {s.critical_open ? t('patients.page.criticalOpen') : t('patients.page.critical')}
+                              </span>
+                            ) : null}
+                            {s.follow_up_due ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800 ring-1 ring-teal-200">
+                                <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+                                {t('patients.page.followUpDue', { date: dateFmt.format(new Date(`${s.follow_up_due}T00:00:00Z`)) })}
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : null}
                         {s.impression_excerpt ? (
                           <span className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-slate-600">
                             <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
