@@ -809,6 +809,20 @@
     "speciesUnit": "cases"
   },
   "cases": {
+    "csv": {
+      "button": "Download CSV",
+      "hint": "Download the cases on screen (filters applied) as a file Excel can open",
+      "done": "{count} cases downloaded as CSV",
+      "caseNo": "Case no",
+      "species": "Species",
+      "breed": "Breed",
+      "owner": "Owner",
+      "modality": "Modality",
+      "priority": "Priority",
+      "submittedAt": "Submitted",
+      "submittedBy": "Submitted by",
+      "approvedAt": "Approved"
+    },
     "title": "Cases",
     "newCase": "New case",
     "searchPlaceholder": "Search patient, owner, or ID…",

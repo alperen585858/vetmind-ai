@@ -809,6 +809,20 @@
     "speciesUnit": "vaka"
   },
   "cases": {
+    "csv": {
+      "button": "CSV indir",
+      "hint": "Ekrandaki vakaları (filtreler uygulanmış) Excel'de açılabilen dosya olarak indir",
+      "done": "{count} vaka CSV olarak indirildi",
+      "caseNo": "Vaka no",
+      "species": "Tür",
+      "breed": "Irk",
+      "owner": "Hayvan sahibi",
+      "modality": "Modalite",
+      "priority": "Öncelik",
+      "submittedAt": "Gönderim",
+      "submittedBy": "Gönderen",
+      "approvedAt": "Onay tarihi"
+    },
     "title": "Vakalar",
     "newCase": "Yeni vaka",
     "searchPlaceholder": "Hasta, sahip veya ID ara…",
