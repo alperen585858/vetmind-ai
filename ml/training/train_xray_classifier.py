@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 """Offline XR classifier training (CPU-safe tiny loop).
 
+Multi-label: one image can carry several findings at once, so each label gets its
+own sigmoid and the loss is binary cross-entropy per label (not softmax / cross-
+entropy, which would force exactly one finding per image). This matches inference,
+which applies sigmoid and judges every label on its own cut.
+
+Export rows are one per evidence mark; they are grouped per image (SOP instance +
+frame, else case) into a multi-hot target. ``label_value=0`` rows (a mark the expert
+rejected) are explicit negatives. Labels nobody mentioned for an image are negatives
+by default (the radiologist read the whole image) or ignored with
+``--unmentioned ignore``. Patients are split train/val/test (never frames); per-label
+cuts are tuned on val and stored as ``label_thresholds`` in the checkpoint.
+
 Requires: pip install -r backend/requirements-vision.txt
 
 This script does NOT run inside FastAPI and never auto-promotes into the
@@ -45,17 +57,65 @@ def _label_of(row: dict[str, Any]) -> str | None:
     return None
 
 
-def _synthetic_chw(evidence_id: str, label_index: int, size: int = 32):
+def _label_value(row: dict[str, Any]) -> int:
+    """1 = finding present on this image, 0 = expert rejected it here."""
+    val = row.get("label_value", 1)
+    return 0 if val in (0, "0", False) else 1
+
+
+def _image_key(row: dict[str, Any]) -> str:
+    """Rows of the same image share one target vector."""
+    sop = row.get("sop_instance_uid")
+    if isinstance(sop, str) and sop.strip():
+        return f"{sop.strip()}#{row.get('frame_index') or 0}"
+    return str(row.get("case_id") or row.get("evidence_id") or row.get("finding_id") or "")
+
+
+def build_multilabel_targets(
+    labeled: list[tuple[dict[str, Any], str]],
+    label_names: list[str],
+    *,
+    unmentioned: str = "negative",
+) -> list[dict[str, Any]]:
+    """Group rows per image into multi-hot targets + a mask of labels we know about.
+
+    A positive beats a rejection of the same label on the same image (the radiologist
+    may reject the AI box and draw their own).
+    """
+    idx = {name: i for i, name in enumerate(label_names)}
+    images: dict[str, dict[str, Any]] = {}
+    for row, lab in labeled:
+        key = _image_key(row)
+        img = images.setdefault(
+            key,
+            {"key": key, "patient_id": str(row.get("patient_id") or key), "pos": set(), "neg": set()},
+        )
+        (img["pos"] if _label_value(row) == 1 else img["neg"]).add(idx[lab])
+    out: list[dict[str, Any]] = []
+    for img in images.values():
+        target = [0.0] * len(label_names)
+        mask = [1.0 if unmentioned == "negative" else 0.0] * len(label_names)
+        for j in img["neg"]:
+            mask[j] = 1.0
+        for j in img["pos"]:
+            target[j] = 1.0
+            mask[j] = 1.0
+        out.append({**img, "target": target, "mask": mask})
+    return sorted(out, key=lambda r: r["key"])
+
+
+def _synthetic_chw(image_key: str, positive: list[int], size: int = 32):
     """Deterministic synthetic image so training works without DICOM pixels."""
     import numpy as np
 
-    digest = hashlib.sha256(f"{evidence_id}|{label_index}".encode("utf-8")).digest()
+    digest = hashlib.sha256(image_key.encode("utf-8")).digest()
     seed = int.from_bytes(digest[:8], "little") % (2**32 - 1)
     rng = np.random.default_rng(seed)
     img = rng.random((1, size, size), dtype=np.float32)
-    # Paint a weak class cue so the tiny net can fit in a few epochs.
-    band = (label_index * 3) % size
-    img[:, band : band + 2, :] = 0.9
+    # Paint a weak cue per present finding so the tiny net can fit in a few epochs.
+    for label_index in positive:
+        band = (label_index * 3) % size
+        img[:, band : band + 2, :] = 0.9
     return img
 
 
@@ -72,6 +132,13 @@ def main() -> int:
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--lr", type=float, default=1e-2)
+    parser.add_argument(
+        "--unmentioned",
+        choices=("negative", "ignore"),
+        default="negative",
+        help="Labels not marked on an image: treat as absent (default) or leave out of the loss",
+    )
+    parser.add_argument("--split-salt", default="vetmind-ml", help="Patient split salt (match the export)")
     parser.add_argument("--run-dir", default="", help="Optional ml/runs/<id> directory for experiment manifest")
     parser.add_argument(
         "--allow-empty-fallback",
@@ -82,9 +149,10 @@ def main() -> int:
 
     repo = _repo_root()
     sys.path.insert(0, str(repo / "backend"))
+    sys.path.insert(0, str(repo))
 
-    from app.models.entrypoints.xray_monai import TinyXRClassifier, save_tiny_checkpoint
     from app.models.entrypoints._common import require_torch
+    from app.models.entrypoints.xray_monai import TinyXRClassifier, save_tiny_checkpoint
 
     torch = require_torch()
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -121,34 +189,81 @@ def main() -> int:
                 label_names.append(lab)
     else:
         label_names = labels_sorted
-    label_to_idx = {name: i for i, name in enumerate(label_names)}
+
+    from ml.evaluation.metrics import best_f1_threshold, binary_auroc, macro_f1
+    from ml.evaluation.patient_split import assert_no_patient_leakage, split_patients
+
+    images = build_multilabel_targets(labeled, label_names, unmentioned=args.unmentioned)
+    splits = split_patients([im["patient_id"] for im in images], salt=args.split_salt)
+    assert_no_patient_leakage(splits)
+    part = {pid: name for name, pids in splits.items() for pid in pids}
+    train_imgs = [im for im in images if part[im["patient_id"]] == "train"]
+    val_imgs = [im for im in images if part[im["patient_id"]] == "val"]
+    test_imgs = [im for im in images if part[im["patient_id"]] == "test"]
+    if not train_imgs:
+        # Too few patients for a split (fixtures, smoke runs): train on all, no val metrics.
+        train_imgs, val_imgs, test_imgs = images, [], []
+
+    def _tensors(group: list[dict[str, Any]]):
+        x = torch.stack(
+            [
+                torch.from_numpy(
+                    _synthetic_chw(im["key"], [j for j, t in enumerate(im["target"]) if t == 1.0])
+                )
+                for im in group
+            ]
+        ).to(device)
+        y = torch.tensor([im["target"] for im in group], dtype=torch.float32, device=device)
+        m = torch.tensor([im["mask"] for im in group], dtype=torch.float32, device=device)
+        return x, y, m
 
     torch.manual_seed(args.seed)
     module = TinyXRClassifier(num_classes=len(label_names)).to(device)
     module.net.train()
     opt = torch.optim.Adam(module.net.parameters(), lr=args.lr)
-    loss_fn = torch.nn.CrossEntropyLoss()
-
-    xs = []
-    ys = []
-    for row, lab in labeled:
-        idx = label_to_idx[lab]
-        arr = _synthetic_chw(str(row.get("evidence_id") or row.get("finding_id") or lab), idx)
-        xs.append(torch.from_numpy(arr))
-        ys.append(idx)
-    x = torch.stack(xs).to(device)
-    y = torch.tensor(ys, dtype=torch.long, device=device)
+    x, y, m = _tensors(train_imgs)
+    # Rare findings: weight positives by negatives/positives per label (clipped).
+    n_pos = (y * m).sum(dim=0)
+    n_neg = ((1 - y) * m).sum(dim=0)
+    pos_weight = (n_neg / n_pos.clamp_min(1.0)).clamp(1.0, 50.0)
+    loss_fn = torch.nn.BCEWithLogitsLoss(reduction="none", pos_weight=pos_weight)
 
     started = time.time()
     last_loss = None
     for epoch in range(max(1, args.epochs)):
         opt.zero_grad(set_to_none=True)
         logits = module.forward(x)
-        loss = loss_fn(logits, y)
+        loss = (loss_fn(logits, y) * m).sum() / m.sum().clamp_min(1.0)
         loss.backward()
         opt.step()
         last_loss = float(loss.detach().cpu().item())
         print(f"epoch={epoch + 1}/{args.epochs} loss={last_loss:.4f} device={device}")
+
+    label_thresholds: dict[str, float] = {}
+    val_metrics: dict[str, Any] = {"n_images": len(val_imgs)}
+    if val_imgs:
+        module.net.eval()
+        vx, vy, vm = _tensors(val_imgs)
+        with torch.no_grad():
+            probs = torch.sigmoid(module.forward(vx)).cpu().tolist()
+        truth, mask = vy.cpu().tolist(), vm.cpu().tolist()
+        per_label: dict[str, Any] = {}
+        for j, name in enumerate(label_names):
+            ps = [probs[i][j] for i in range(len(probs)) if mask[i][j] == 1.0]
+            ys = [int(truth[i][j]) for i in range(len(probs)) if mask[i][j] == 1.0]
+            cut, f1 = best_f1_threshold(ps, ys)
+            if any(ys):
+                label_thresholds[name] = round(cut, 4)
+            per_label[name] = {"n": len(ys), "n_pos": sum(ys), "auroc": binary_auroc(ps, ys), "f1": f1}
+        cuts = [label_thresholds.get(n, 0.5) for n in label_names]
+        preds = [[1 if p >= c else 0 for p, c in zip(row, cuts)] for row in probs]
+        val_metrics.update(
+            {
+                "macro_f1_tuned": macro_f1([[int(t) for t in row] for row in truth], preds),
+                "per_label": per_label,
+            }
+        )
+        print(f"val images={len(val_imgs)} macro_f1={val_metrics['macro_f1_tuned']:.3f}")
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -158,12 +273,17 @@ def main() -> int:
         "architecture": "tiny_xr_classifier",
         "label_names": label_names,
         "num_classes": len(label_names),
+        "task": "multi_label",
+        "label_thresholds": label_thresholds,
         "clinically_approved": False,
         "state_dict": module.state_dict(),
         "train_meta": {
             "epochs": args.epochs,
             "final_loss": last_loss,
             "n_rows": len(labeled),
+            "n_images": {"train": len(train_imgs), "val": len(val_imgs), "test": len(test_imgs)},
+            "loss": "bce_with_logits_masked",
+            "unmentioned": args.unmentioned,
             "device": device,
             "synthetic_pixels": True,
             "source_jsonl": str(Path(args.jsonl).resolve()) if args.jsonl else None,
@@ -183,6 +303,10 @@ def main() -> int:
         "production_routing": "never_auto_promote_gemini_path",
         "n_rows": len(labeled),
         "label_names": label_names,
+        "task": "multi_label",
+        "n_images": {"train": len(train_imgs), "val": len(val_imgs), "test": len(test_imgs)},
+        "val_metrics": val_metrics,
+        "label_thresholds": label_thresholds,
         "epochs": args.epochs,
         "final_loss": last_loss,
         "duration_s": round(time.time() - started, 3),

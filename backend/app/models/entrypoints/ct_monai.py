@@ -17,6 +17,7 @@ from typing import Any
 from app.models.entrypoint import InferenceRequest, InferenceResult
 from app.models.entrypoints._common import (
     checkpoint_label_names,
+    checkpoint_label_thresholds,
     load_prepared_array,
     require_torch,
     scores_to_classification,
@@ -104,6 +105,7 @@ class CTMonaiEntrypoint:
         )
         payload = self._cached.payload
         self._label_names = checkpoint_label_names(payload, _DEFAULT_LABELS)
+        self._label_thresholds = checkpoint_label_thresholds(payload, self._label_names)
         self._clinically_approved = bool(
             isinstance(payload, dict) and payload.get("clinically_approved") is True
         )
@@ -169,6 +171,7 @@ class CTMonaiEntrypoint:
                 label_names=self._label_names,
                 scores=scores,
                 threshold=self.score_threshold,
+                label_thresholds=getattr(self, "_label_thresholds", None),
             )
             segmentation = None
         except (InferenceFailedError, ModelUnavailableError):

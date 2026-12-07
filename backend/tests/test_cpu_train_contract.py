@@ -91,3 +91,37 @@ def test_train_script_refuses_unlabeled_jsonl_without_fallback(tmp_path: Path) -
     assert proc.returncode != 0
     assert "No labeled rows" in (proc.stderr + proc.stdout)
     assert not out.exists()
+
+
+ML_FIXTURE = REPO / "ml" / "datasets" / "fixtures" / "tiny_export_multilabel.jsonl"
+
+
+def test_train_script_is_multi_label_with_val_cuts(tmp_path: Path) -> None:
+    out = tmp_path / "ml.pt"
+    run_dir = tmp_path / "run"
+    proc = subprocess.run(
+        [sys.executable, str(TRAIN_SCRIPT), "--jsonl", str(ML_FIXTURE), "--out", str(out),
+         "--epochs", "30", "--seed", "0", "--run-dir", str(run_dir)],
+        cwd=str(REPO), capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+    import torch
+
+    payload = torch.load(out, map_location="cpu", weights_only=False)
+    assert payload["task"] == "multi_label"
+    assert payload["train_meta"]["loss"] == "bce_with_logits_masked"
+    assert len(payload["label_names"]) == 3
+    n = payload["train_meta"]["n_images"]
+    assert n["train"] > 0 and n["val"] > 0
+    assert n["train"] + n["val"] + n["test"] == 40  # one target per image, not per mark
+    assert all(0.0 < v < 1.0 for v in payload["label_thresholds"].values())
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["val_metrics"]["n_images"] == n["val"]
+    assert "per_label" in manifest["val_metrics"]
+
+    # The checkpoint loads in the inference entrypoint and can report several findings.
+    sys.path.insert(0, str(REPO / "backend"))
+    from app.models.entrypoints._common import checkpoint_label_thresholds
+
+    assert checkpoint_label_thresholds(payload, payload["label_names"]) == payload["label_thresholds"]

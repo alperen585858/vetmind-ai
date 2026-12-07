@@ -42,3 +42,13 @@ python ml/training/train_xray_classifier.py \
 - Uses **synthetic pixels** when DICOM pixel paths are absent (software gate only).
 - Writes `clinically_approved=false` checkpoint + `ml/runs/*/manifest.json`.
 - Refuses unlabeled JSONL unless `--allow-empty-fallback` (wiring smoke only).
+- **Multi-label.** One image can have several findings, so each label has its own sigmoid and the loss is
+  masked binary cross-entropy (`BCEWithLogitsLoss`, `pos_weight` for rare findings). Softmax / cross-entropy
+  would force exactly one finding per image and would not match inference, which applies sigmoid.
+- Export rows (one per mark) are grouped per image (SOP instance + frame, else case) into a multi-hot target.
+  Export with `include_negatives: true` to get rejected marks as `label_value: 0` rows (hard negatives).
+  Labels not mentioned for an image count as absent; `--unmentioned ignore` leaves them out of the loss.
+- Patients are split train / val / test (never frames). Per-label cuts are tuned on val (best F1) and stored
+  as `label_thresholds` in the checkpoint; the entrypoints use them instead of a flat 0.5. Val AUROC / F1 per
+  label go into the run manifest. Fixture with several findings per image:
+  `ml/datasets/fixtures/tiny_export_multilabel.jsonl`.

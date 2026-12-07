@@ -92,3 +92,29 @@ def test_patient_split_no_leakage() -> None:
 def test_export_skips_cases_not_marked_for_training() -> None:
     case = _case("p-unmarked", verified=True).model_copy(update={"training_opt_in": False})
     assert iter_export_rows([case], dataset_version="ds-1.0.0") == []
+
+
+def _rejected(pid: str, *, by_expert: bool) -> CaseRecord:
+    case = _case(pid, verified=False)
+    ev = case.structured_findings.findings[0].evidence_references[0]
+    if by_expert:
+        ev = set_expert_verification(ev, status="rejected", expert_id="dr-verify")
+    else:
+        ev = ev.model_copy(update={"review_status": "rejected"})
+    finding = case.structured_findings.findings[0].model_copy(update={"evidence_references": [ev]})
+    sf = case.structured_findings.model_copy(update={"findings": [finding]})
+    return case.model_copy(update={"structured_findings": sf})
+
+
+def test_rejected_marks_are_never_exported_as_positives() -> None:
+    cases = [_rejected("r1", by_expert=True), _rejected("r2", by_expert=False)]
+    for policy in ("verified_only", "accepted_or_verified", "all"):
+        assert iter_export_rows(cases, dataset_version="ds", policy=policy) == []
+
+
+def test_rejected_marks_become_negatives_on_request() -> None:
+    cases = [_case("p1", verified=True), _rejected("r1", by_expert=True), _rejected("r2", by_expert=False)]
+    strict = iter_export_rows(cases, dataset_version="ds", policy="verified_only", include_negatives=True)
+    assert sorted((r.case_id, r.label_value) for r in strict) == [("case-p1", 1), ("case-r1", 0)]
+    loose = iter_export_rows(cases, dataset_version="ds", policy="all", include_negatives=True)
+    assert sorted((r.case_id, r.label_value) for r in loose) == [("case-p1", 1), ("case-r1", 0), ("case-r2", 0)]

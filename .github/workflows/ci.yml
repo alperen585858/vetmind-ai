@@ -150,6 +150,11 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m pytest ml/tests -q --tb=short -p no:cacheprovider
+      - name: XR classifier train contract (multi-label, torch)
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python -m pytest tests/test_cpu_train_contract.py -q --tb=short -p no:cacheprovider
 
   e2e:
     name: E2E (Playwright · desktop + mobile + protected)

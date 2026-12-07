@@ -37,6 +37,8 @@ class TrainingExportBody(BaseModel):
     case_ids: Optional[list[str]] = Field(default=None, max_length=500)
     max_cases: int = Field(default=200, ge=1, le=2000)
     include_splits: bool = True
+    # Rejected marks as label_value=0 rows (hard negatives for multi-label training).
+    include_negatives: bool = False
     split_salt: str = Field(default="vetmind-ml", min_length=1, max_length=64)
     train_frac: float = Field(default=0.7, gt=0.0, lt=1.0)
     val_frac: float = Field(default=0.15, ge=0.0, lt=1.0)
@@ -71,7 +73,12 @@ def post_training_export(
 
     policy: VerificationFilter = body.policy  # type: ignore[assignment]
     try:
-        rows = iter_export_rows(cases, dataset_version=body.dataset_version, policy=policy)
+        rows = iter_export_rows(
+            cases,
+            dataset_version=body.dataset_version,
+            policy=policy,
+            include_negatives=body.include_negatives,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
