@@ -1251,6 +1251,7 @@
       "vet_report_email_sent": "Rapor e-postası gönderildi",
       "review_reminder": "Radyoloğa hatırlatma gönderildi",
       "radiologist_assigned": "Radyolog atandı",
+      "radiologist_unassigned": "Radyolog ataması kaldırıldı",
       "report_approved": "Rapor onaylandı"
     },
     "cardAllHint": "Tüm vakalarınız",

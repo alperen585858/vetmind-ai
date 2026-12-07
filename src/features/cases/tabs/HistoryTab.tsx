@@ -35,7 +35,7 @@ function emailStatusLabel(status: VetCase['vetEmailDeliveryStatus'], t: (k: stri
 /** Icon and colour for one timeline step. */
 function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIcon; cls: string } {
   if (kind === 'review_reminder') return { Icon: BellRing, cls: 'bg-amber-100 text-amber-700' }
-  if (kind === 'radiologist_assigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
+  if (kind === 'radiologist_assigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
   if (kind === 'report_delivered' || kind === 'vet_report_email_sent' || kind === 'report_approved') return { Icon: CheckCircle2, cls: 'bg-emerald-100 text-emerald-700' }
   if (kind === 'case_cancelled') return { Icon: XCircle, cls: 'bg-rose-100 text-rose-700' }
   if (kind === 'case_message' || kind.startsWith('info_request')) return { Icon: MessageSquare, cls: 'bg-sky-100 text-sky-700' }

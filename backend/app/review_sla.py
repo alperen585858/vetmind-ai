@@ -53,10 +53,12 @@ def apply_review_sla(
     *,
     now: datetime | None = None,
     restart: bool = False,
+    auto_assign: bool = True,
 ) -> bool:
     """
     Ensure review_due_at is set while the case awaits expert response.
-    Returns True when the case object was mutated.
+    Returns True when the case object was mutated. ``auto_assign=False`` keeps an
+    unassigned case unassigned (someone just cleared the assignment by hand).
     """
     now = now or _now()
     changed = False
@@ -71,7 +73,7 @@ def apply_review_sla(
         case.awaiting_review_since = now
         changed = True
 
-    if not case.assigned_reviewer_id and _auto_assigner is not None and _auto_assigner(case):
+    if auto_assign and not case.assigned_reviewer_id and _auto_assigner is not None and _auto_assigner(case):
         changed = True
 
     due = compute_review_due_at(case.awaiting_review_since, case.priority)

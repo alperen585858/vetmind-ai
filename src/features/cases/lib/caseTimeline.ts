@@ -32,6 +32,7 @@ const ACTIVITY_KINDS = new Set([
   'vet_report_email_sent',
   'review_reminder',
   'radiologist_assigned',
+  'radiologist_unassigned',
   'report_approved',
 ])
 

@@ -61,8 +61,12 @@ class CaseLifecycleMixin:
                 actor_subject=actor,
                 detail=case.assigned_reviewer_id,
             )
+        # Clearing the radiologist by hand must stick: automatic assignment leaves the case alone.
+        cleared = prev_assignee is not None and not case.assigned_reviewer_id
+        if cleared:
+            append_activity(case, kind="radiologist_unassigned", actor_subject=actor, detail=prev_assignee)
         if case.status in OPEN_REVIEW_STATUSES or prev_priority != case.priority:
-            apply_review_sla(case)
+            apply_review_sla(case, auto_assign=not cleared)
         case.updated_at = _now()
         saved = self._repo.save_case(case)
         self._emit_audit("case.assign", principal=principal, resource=case_id)

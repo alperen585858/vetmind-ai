@@ -26,6 +26,8 @@ from app.http_errors import api_error
 from app.integrations.pacs import (
     PacsAuthError,
     StowFormatError,
+    pacs_principal,
+    pacs_scope,
     parse_stow_body,
     receive_instances,
     token_from_headers,
@@ -48,7 +50,7 @@ def _unauthorized() -> HTTPException:
 
 async def _stow(request: Request, container: AppContainer) -> JSONResponse:
     try:
-        clinic_id = container.pacs_tokens.verify(token_from_headers(request.headers.get("authorization")))
+        scope = container.pacs_tokens.verify(token_from_headers(request.headers.get("authorization")))
     except PacsAuthError:
         container.audit.record(
             event_type="pacs.stow",
@@ -75,17 +77,19 @@ async def _stow(request: Request, container: AppContainer) -> JSONResponse:
     result = await asyncio.to_thread(
         receive_instances,
         instances=instances,
-        clinic_id=clinic_id,
+        clinic_id=scope,
         dicom_service=container.dicom,
         repo=container.repo,
         quarantine=container.quarantine,
+        max_files=_MAX_FILES,
+        max_total_bytes=_MAX_TOTAL_BYTES,
     )
     container.audit.record(
         event_type="pacs.stow",
-        actor=f"pacs:{clinic_id or 'default'}",
+        actor=f"pacs:{scope or 'default'}",
         resource=",".join(result.ingest_ids) or "dicomweb",
         outcome=AuditOutcome.SUCCESS if result.stored else AuditOutcome.ERROR,
-        clinic_id=clinic_id,
+        clinic_id=pacs_principal(scope).clinic_id,
         detail=f"stored={len(result.stored)} failed={len(result.failed)}",
     )
     return JSONResponse(status_code=result.status_code(), content=result.as_dicom_json(), media_type=DICOM_JSON)
@@ -190,7 +194,7 @@ def pacs_status(
     container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> PacsStatus:
-    info = container.pacs_tokens.status(principal.clinic_id)
+    info = container.pacs_tokens.status(_scope(container, principal))
     return PacsStatus(configured=bool(info.get("configured")), last_used_at=info.get("last_used_at"))
 
 
@@ -207,6 +211,10 @@ class PacsConnection(BaseModel):
     token: Optional[str] = None  # only in the answer that creates it
 
 
+def _scope(container: AppContainer, principal: AuthPrincipal) -> Optional[str]:
+    return pacs_scope(principal, isolation=container.settings.tenant_isolation)
+
+
 def _stow_url(container: AppContainer) -> str:
     return f"{container.settings.public_base_url.rstrip('/')}/api/v1/dicomweb"
 
@@ -214,7 +222,8 @@ def _stow_url(container: AppContainer) -> str:
 def require_key_manager(principal: AuthPrincipal = Depends(require_auth)) -> AuthPrincipal:
     """The key belongs to the whole clinic: a vet inside a clinic may not replace it.
 
-    Clinic owners and admins manage it; a vet without a clinic is their own clinic.
+    Clinic owners and admins manage it; a vet without a clinic gets a key of their own
+    (``pacs_scope``): studies sent with it reach only their inbox.
     """
     if principal.role in {"vet", "expert"} and principal.clinic_id:
         raise HTTPException(
@@ -233,7 +242,7 @@ def get_connection(
     container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> PacsConnection:
-    return _connection(container, principal.clinic_id)
+    return _connection(container, _scope(container, principal))
 
 
 @router.post(
@@ -245,14 +254,14 @@ def create_token(
     container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> PacsConnection:
-    token = container.pacs_tokens.create(principal.clinic_id, actor=principal.subject)
+    token = container.pacs_tokens.create(_scope(container, principal), actor=principal.subject)
     container.audit.record(
         event_type="pacs.key_created",
         actor=principal.subject,
         resource="pacs-connection",
         clinic_id=principal.clinic_id,
     )
-    return _connection(container, principal.clinic_id, token=token)
+    return _connection(container, _scope(container, principal), token=token)
 
 
 @router.delete(
@@ -264,11 +273,11 @@ def revoke_token(
     container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> PacsConnection:
-    container.pacs_tokens.revoke(principal.clinic_id, actor=principal.subject)
+    container.pacs_tokens.revoke(_scope(container, principal), actor=principal.subject)
     container.audit.record(
         event_type="pacs.key_revoked",
         actor=principal.subject,
         resource="pacs-connection",
         clinic_id=principal.clinic_id,
     )
-    return _connection(container, principal.clinic_id)
+    return _connection(container, _scope(container, principal))

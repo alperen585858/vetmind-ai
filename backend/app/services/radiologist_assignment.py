@@ -16,12 +16,12 @@ clinic is skipped. Manual assignment always stays possible and is never overwrit
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority
+from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority, sla_hours_for
 from app.schemas.case import CaseRecord
 from app.services.activity import append_activity
 from app.services.app_settings_store import AppSettingsStore
@@ -71,6 +71,14 @@ def rule_matches(rule: AssignmentRule, case: CaseRecord) -> bool:
     return True
 
 
+_ASSIGNMENT_KINDS = frozenset({"radiologist_assigned", "radiologist_unassigned"})
+
+
+def _assigned_by_hand(case: CaseRecord) -> bool:
+    """Someone assigned or cleared the radiologist themselves: their choice stands."""
+    return any(e.kind in _ASSIGNMENT_KINDS and e.actor_subject != AUTO_ACTOR for e in case.activity)
+
+
 class RadiologistAssigner:
     def __init__(
         self,
@@ -79,11 +87,13 @@ class RadiologistAssigner:
         repo: CaseRepository,
         *,
         tenant_isolation: bool,
+        notifications: Any = None,
     ) -> None:
         self._settings = settings_store
         self._users = users
         self._repo = repo
         self._isolation = tenant_isolation
+        self._notifications = notifications
 
     # ------------------------------------------------------------------ policy
     def policy(self) -> AssignmentPolicy:
@@ -142,6 +152,8 @@ class RadiologistAssigner:
         """Called when a case is waiting for review. Mutates ``case``; True when assigned."""
         if case.assigned_reviewer_id or case.status not in OPEN_REVIEW_STATUSES:
             return False
+        if _assigned_by_hand(case):
+            return False
         try:
             reviewer, reason = self.choose(case)
         except Exception:  # never block the analysis pipeline on assignment
@@ -151,4 +163,26 @@ class RadiologistAssigner:
             return False
         case.assigned_reviewer_id = reviewer
         append_activity(case, kind="radiologist_assigned", actor_subject=AUTO_ACTOR, detail=f"{reviewer} ({reason})")
+        self._notify_assignee(case)
         return True
+
+    def _notify_assignee(self, case: CaseRecord) -> None:
+        """Same message a manual assignment sends (CaseLifecycleMixin.update_assignment)."""
+        if self._notifications is None or not case.assigned_reviewer_id:
+            return
+        urgent = is_urgent_priority(case.priority)
+        title = "STAT atama" if case.priority == "stat" else ("Acil atama" if urgent else "Radyolog ataması")
+        try:
+            self._notifications.notify(
+                recipient_subject=case.assigned_reviewer_id,
+                kind="urgent_assignment" if urgent else "radiologist_assigned",
+                title=title,
+                body=f"{case.patient_name} · {case.case_id} · yanıt süresi {sla_hours_for(case.priority)} saat",
+                link_path=f"/vakalar/{case.case_id}/calisma",
+                # Same key as a manual assignment, so the radiologist is told once.
+                dedupe_key=f"radiologist_assigned:{case.case_id}:{case.assigned_reviewer_id}",
+                case_id=case.case_id,
+                clinic_id=case.clinic_id,
+            )
+        except Exception:  # a notification failure must not undo the assignment
+            _log.exception("Could not notify %s about auto-assigned case %s", case.assigned_reviewer_id, case.case_id)

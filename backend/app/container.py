@@ -479,6 +479,7 @@ class AppContainer:
             self.workflow_store,
             self.repo,
             tenant_isolation=self.settings.tenant_isolation,
+            notifications=self.notifications,
         )
         set_auto_assigner(self.radiologist_assigner.auto_assign)
         # Issue #107: TOTP two-step sign-in (opt-in; demo accounts exempt).
