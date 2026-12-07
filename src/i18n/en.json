@@ -131,6 +131,7 @@
     "Düşük": "Low"
   },
   "nav": {
+    "patients": "Patients",
     "menuAria": "Main menu",
     "dashboard": "Dashboard",
     "expertOverview": "Overview",
@@ -2891,6 +2892,31 @@
     "usageSeconds": "{v} s"
   },
   "patients": {
+    "page": {
+      "title": "Patients",
+      "subtitle": "Your clinic's patient records and every study of each patient",
+      "loadFailed": "Could not load patients. Refresh the page.",
+      "noMatch": "No patient matches your search.",
+      "empty": "No patient records yet",
+      "emptyHint": "A record is created when you send a new case.",
+      "updated": "Last updated {when}",
+      "notFound": "Patient not found",
+      "back": "Back to patients",
+      "studyCount": "{n} studies",
+      "newStudy": "Send a new study",
+      "record": "Patient record",
+      "species": "Species / breed",
+      "sex": "Sex",
+      "age": "Age",
+      "ageYears": "{n} years",
+      "name": "Name",
+      "breed": "Breed",
+      "birthDate": "Date of birth",
+      "studies": "Study history",
+      "noStudies": "No studies are linked to this patient.",
+      "saved": "Patient record updated",
+      "saveFailed": "Could not save the patient record"
+        },
     "searchLabel": "Search registered patients",
     "searchPlaceholder": "Name, microchip or clinic no.",
     "searchHint": "If the animal has been here before, pick it: this study joins its history. Otherwise a new patient record is created.",

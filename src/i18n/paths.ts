@@ -33,6 +33,7 @@ const TR_TO_EN: Record<string, string> = {
   'model-performansi': 'model-performance',
   ayarlar: 'settings',
   'rapor-baglanti': 'report-link',
+  hastalar: 'patients',
 }
 
 const EN_TO_TR: Record<string, string> = Object.fromEntries(
@@ -100,6 +101,8 @@ export const APP_ROUTE_PAIRS: { tr: string; en: string }[] = [
   { tr: 'ayarlar', en: 'settings' },
   { tr: 'guvenlik', en: 'security' },
   { tr: 'pacs', en: 'pacs' },
+  { tr: 'hastalar', en: 'patients' },
+  { tr: 'hastalar/:id', en: 'patients/:id' },
 ]
 
 export const PUBLIC_ROUTE_PAIRS: { tr: string; en: string }[] = [

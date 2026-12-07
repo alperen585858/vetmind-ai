@@ -24,6 +24,7 @@ import {
   Wallet,
   X,
   Inbox,
+  PawPrint,
 } from 'lucide-react'
 import { startTransition, useEffect, type ReactNode } from 'react'
 import { useApp } from './AppContext'
@@ -71,6 +72,7 @@ export function Sidebar({
       { to: '/', label: t('nav.dashboard'), icon: <LayoutDashboard className={ic} /> },
       { to: '/vakalar/yeni', label: t('nav.newCase'), icon: <FilePlus2 className={ic} /> },
       { to: '/vakalar', label: t('nav.cases'), icon: <FolderOpen className={ic} /> },
+      { to: '/hastalar', label: t('nav.patients'), icon: <PawPrint className={ic} /> },
       { to: '/pacs', label: t('nav.pacsInbox'), icon: <Inbox className={ic} />, badge: pacsCount },
       { to: '/mesajlar', label: t('nav.messages'), icon: <MessageSquare className={ic} /> },
     ],
@@ -85,6 +87,7 @@ export function Sidebar({
     clinic_owner: [
       { to: '/', label: t('nav.clinicBoard'), icon: <LayoutDashboard className={ic} /> },
       { to: '/vakalar', label: t('nav.clinicCases'), icon: <FolderOpen className={ic} /> },
+      { to: '/hastalar', label: t('nav.patients'), icon: <PawPrint className={ic} /> },
       { to: '/ekibim', label: t('nav.clinicTeam'), icon: <Users className={ic} /> },
       { to: '/pacs', label: t('nav.pacsInbox'), icon: <Inbox className={ic} />, badge: pacsCount },
       { to: '/mesajlar', label: t('nav.expertMessages'), icon: <MessageSquare className={ic} /> },

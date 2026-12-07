@@ -131,6 +131,7 @@
     "Düşük": "Düşük"
   },
   "nav": {
+    "patients": "Hastalar",
     "menuAria": "Ana menü",
     "dashboard": "Kontrol Paneli",
     "expertOverview": "Genel Bakış",
@@ -2891,6 +2892,31 @@
     "usageSeconds": "{v} sn"
   },
   "patients": {
+    "page": {
+      "title": "Hastalar",
+      "subtitle": "Kliniğinizin hasta kayıtları ve her hastanın tüm tetkikleri",
+      "loadFailed": "Hasta listesi yüklenemedi. Sayfayı yenileyin.",
+      "noMatch": "Aramaya uyan hasta yok.",
+      "empty": "Henüz hasta kaydı yok",
+      "emptyHint": "Yeni vaka gönderdiğinizde hasta kaydı kendiliğinden açılır.",
+      "updated": "Son güncelleme {when}",
+      "notFound": "Hasta bulunamadı",
+      "back": "Hastalara dön",
+      "studyCount": "{n} tetkik",
+      "newStudy": "Yeni tetkik gönder",
+      "record": "Hasta kaydı",
+      "species": "Tür / ırk",
+      "sex": "Cinsiyet",
+      "age": "Yaş",
+      "ageYears": "{n} yaş",
+      "name": "Ad",
+      "breed": "Irk",
+      "birthDate": "Doğum tarihi",
+      "studies": "Tetkik geçmişi",
+      "noStudies": "Bu hastaya bağlı tetkik yok.",
+      "saved": "Hasta kaydı güncellendi",
+      "saveFailed": "Hasta kaydı kaydedilemedi"
+        },
     "searchLabel": "Kayıtlı hasta ara",
     "searchPlaceholder": "Ad, mikroçip veya klinik no",
     "searchHint": "Hayvan daha önce geldiyse seçin; bu tetkik onun geçmişine eklenir. Seçmezseniz yeni hasta kaydı açılır.",

@@ -62,3 +62,11 @@ export function relativeAge(earlier: Date, later: Date): { unit: 'day' | 'week' 
   if (months < 24) return { unit: 'month', value: months }
   return { unit: 'year', value: Math.floor(months / 12) }
 }
+
+/** Report text without finding citations ("… artışı [F4], …" → "… artışı, …") for short previews. */
+export function stripCitations(text: string): string {
+  return text
+    .replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
+    .replace(/\s+([,.;:])/g, '$1')
+    .trim()
+}
