@@ -71,6 +71,8 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - **Report templates** (Şablon) for radiologists: whole-report templates in user settings
   (`report_templates`, max 50), filtered by modality/region, undo after apply — both wide
   reading room (`LiveReportEditor`) and narrow layout. `workspace/ReportTemplates.tsx`.
+- Patient history (Hastalar → hasta) shows per-study chips: critical finding (red while
+  unread) and open follow-up date (`PriorStudy.critical_note/critical_open/follow_up_due`).
 - Note: saved phrases (Hazır metin) still exist only in the wide (≥1280px) reading room.
 - Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
   are never emailed.
