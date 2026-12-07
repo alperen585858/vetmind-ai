@@ -1,6 +1,8 @@
+import { createTranslator, loadLocale } from '../../i18n'
 import { describe, expect, it } from 'vitest'
 import {
   formatSlaRemaining,
+  slaLabelsFromT,
   isSlaAttention,
   remainingMs,
   slaHoursForPriority,
@@ -28,6 +30,18 @@ describe('reviewSla', () => {
     expect(formatSlaRemaining('2026-10-29T14:30:00.000Z', now)).toContain('kaldı')
     expect(formatSlaRemaining('2026-10-29T10:00:00.000Z', now)).toBe('Süresi geçmiş')
     expect(remainingMs(undefined)).toBeNull()
+  })
+
+  it('says how late an overdue case is and uses days for long spans', async () => {
+    await loadLocale('en')
+    const now = Date.parse('2026-10-29T12:00:00.000Z')
+    const tr = slaLabelsFromT(createTranslator('tr'))
+    const en = slaLabelsFromT(createTranslator('en'))
+    expect(formatSlaRemaining('2026-10-29T10:30:00.000Z', now, tr)).toBe('1 sa 30 dk gecikti')
+    expect(formatSlaRemaining('2026-10-27T09:00:00.000Z', now, tr)).toBe('2 gün 3 sa gecikti')
+    expect(formatSlaRemaining('2026-10-26T12:00:00.000Z', now, en)).toBe('3d overdue')
+    expect(formatSlaRemaining('2026-10-31T11:00:00.000Z', now, tr)).toBe('1 gün 23 sa kaldı')
+    expect(formatSlaRemaining('2026-10-29T12:20:00.000Z', now, tr)).toBe('20 dk kaldı')
   })
 
   it('flags attention within 12h', () => {

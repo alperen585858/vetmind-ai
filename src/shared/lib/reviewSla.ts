@@ -54,6 +54,24 @@ export type SlaFormatLabels = {
   hoursMins?: (h: number, m: number) => string
   minsOnly?: (m: number) => string
   remainingSuffix?: string
+  /** "2 gün 3 sa gecikti": how late an overdue case is. Without it: just ``overdue``. */
+  overdueBy?: (late: string) => string
+  daysHours?: (d: number, h: number) => string
+  daysOnly?: (d: number) => string
+}
+
+/** Duration as days+hours from a day up, else hours+minutes / minutes. */
+function durationLabel(ms: number, labels?: SlaFormatLabels): string {
+  const totalMin = Math.max(1, Math.floor(ms / 60_000))
+  const d = Math.floor(totalMin / 1440)
+  const h = Math.floor((totalMin % 1440) / 60)
+  const m = totalMin % 60
+  if (d > 0) {
+    if (h === 0) return labels?.daysOnly?.(d) ?? `${d} gün`
+    return labels?.daysHours?.(d, h) ?? `${d} gün ${h} sa`
+  }
+  if (h > 0) return labels?.hoursMins?.(h, m) ?? `${h} sa ${m} dk`
+  return labels?.minsOnly?.(m) ?? `${m} dk`
 }
 
 /** Build SLA labels from `t('cases.detail.sla*')` keys. */
@@ -63,6 +81,9 @@ export function slaLabelsFromT(t: (key: string, params?: Record<string, string |
     hoursMins: (h, m) => t('cases.detail.slaHoursMins', { h, m }),
     minsOnly: (m) => t('cases.detail.slaMins', { m }),
     remainingSuffix: t('cases.detail.slaRemainingSuffix'),
+    overdueBy: (late) => t('cases.detail.slaOverdueBy', { late }),
+    daysHours: (d, h) => t('cases.detail.slaDaysHours', { d, h }),
+    daysOnly: (d) => t('cases.detail.slaDays', { d }),
   }
 }
 
@@ -73,13 +94,11 @@ export function formatSlaRemaining(
 ): string {
   const rem = remainingMs(reviewDueAt, now)
   if (rem == null) return '—'
-  if (rem <= 0) return labels?.overdue ?? 'Süresi geçmiş'
-  const h = Math.floor(rem / 3_600_000)
-  const m = Math.floor((rem % 3_600_000) / 60_000)
-  const label =
-    h > 0
-      ? labels?.hoursMins?.(h, m) ?? `${h} sa ${m} dk`
-      : labels?.minsOnly?.(Math.max(1, m)) ?? `${Math.max(1, m)} dk`
+  if (rem <= 0) {
+    if (labels?.overdueBy) return labels.overdueBy(durationLabel(-rem, labels))
+    return labels?.overdue ?? 'Süresi geçmiş'
+  }
+  const label = durationLabel(rem, labels)
   const suffix = labels?.remainingSuffix ?? 'kaldı'
   return `${label} ${suffix}`.trim()
 }
