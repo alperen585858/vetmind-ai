@@ -24,6 +24,12 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
   clinic is admin-only, but `candidates()` offered it to every radiologist (auto-assign,
   balancing, `/reassign`, `assignable-reviewers`) → the radiologist was notified, then got
   404. `candidates()` now uses `tenancy.can_access_owned` — one rule for "who can see it".
+- **CI fix — main was red.** The mypy ratchet failed on a84ab48 (incremental PACS merge):
+  `_earlier_parsed` in `dicom_service.py` reused one variable for a dict and for bytes.
+  Renamed; baseline updated (one old error also fixed).
+- Merged green Dependabot PRs #237, #241, #243, #245. #240 (Actions) needs a token with
+  `workflow` scope — user must merge. #246–#248 (rq 3 / torch / torchxrayvision floors)
+  left for a deliberate decision; #244 fails CI.
 
 ## CURRENT IMPLEMENTATION STATUS
 
@@ -45,7 +51,7 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 1. Continue route-by-route audit of non-case resources (documents, messaging, pacs).
 2. Walk the main user journeys in the browser preview (vet upload → analyze → radiologist
    review → owner report link) and fix UX friction.
-3. Open dependabot PRs (#237–#248): check which pass CI and merge the safe ones.
+3. Decide on #246–#248 floor bumps; look at why #244 (react-test-renderer) fails.
 
 ## TEST RESULTS
 
