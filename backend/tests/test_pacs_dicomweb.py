@@ -260,23 +260,61 @@ def test_part_that_would_exceed_the_study_limit_keeps_what_was_received(containe
     assert len(entry.quarantined_files) == 3
 
 
-def test_failed_merge_puts_the_earlier_parts_back(container, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_failed_merge_keeps_the_entry_and_a_retry_completes_it(container, monkeypatch: pytest.MonkeyPatch) -> None:
     files = [_vet_named(d) for _, d in brain_mri_study_files(4)]
     _receive(container, files[:2])
-    real_upload = container.dicom.upload
+    real_save = container.repo.save_ingestion
+    calls = {"n": 0}
 
-    def failing_once(**kwargs):
-        if len(kwargs["files"]) == 4:
-            raise RuntimeError("scanner unavailable")
-        return real_upload(**kwargs)
+    def failing_save(record):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("database unavailable")  # after the new files were written
+        return real_save(record)
 
-    monkeypatch.setattr(container.dicom, "upload", failing_once)
+    monkeypatch.setattr(container.repo, "save_ingestion", failing_save)
     with pytest.raises(RuntimeError):
         _receive(container, files[2:])
     (entry,) = _pending(container)
     assert entry.study.instance_count == 2 and entry.received_parts == 1
     for ref in entry.quarantined_files:
-        container.quarantine.read_file(ref.relative_path)  # bytes are back on disk
+        container.quarantine.read_file(ref.relative_path)
+
+    _receive(container, files[2:])  # the PACS retries the part
+    (entry,) = _pending(container)
+    assert entry.study.instance_count == 4 and entry.received_parts == 2
+    paths = [i.quarantine_relative_path for s in entry.study.series for i in s.instances]
+    assert len(set(paths)) == 4 and all(paths)
+
+
+def test_later_parts_only_process_their_own_files(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.services.dicom_service as svc_module
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(6)]
+    _receive(container, files[:2])
+    parsed_sizes: list[int] = []
+    real_parse = svc_module.parse_dicom_bytes
+    monkeypatch.setattr(
+        svc_module, "parse_dicom_bytes", lambda data, name: parsed_sizes.append(1) or real_parse(data, name)
+    )
+    real_store = container.quarantine.store_files
+    stored_counts: list[int] = []
+
+    def counting_store(ingest_id, files, **kw):
+        stored_counts.append(len(files))
+        return real_store(ingest_id, files, **kw)
+
+    monkeypatch.setattr(container.quarantine, "store_files", counting_store)
+    _receive(container, files[2:4])
+    _receive(container, files[4:6])
+    assert stored_counts == [2, 2] and len(parsed_sizes) == 4  # never the earlier files again
+    (entry,) = _pending(container)
+    assert entry.study.instance_count == 6 and len(entry.quarantined_files) == 6
+    by_uid = {i.sop_instance_uid: i.quarantine_relative_path for s in entry.study.series for i in s.instances}
+    for data in files:
+        uid = str(pydicom.dcmread(io.BytesIO(data), stop_before_pixels=True).SOPInstanceUID)
+        _, stored = container.quarantine.read_file(by_uid[uid])
+        assert pydicom.dcmread(io.BytesIO(stored), stop_before_pixels=True).SOPInstanceUID == uid
 
 
 def test_clinicless_vet_gets_a_key_and_inbox_of_their_own() -> None:
