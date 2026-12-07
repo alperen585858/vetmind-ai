@@ -8,6 +8,7 @@ import {
   AlertCircle,
   FileSearch,
   FileText,
+  History,
   Image as ImageIcon,
   Loader2,
   RefreshCw,
@@ -254,6 +255,15 @@ export default function CaseDetail() {
             <p className="mt-0.5 text-sm text-slate-500">
               {[speciesLabel(c.patient.species, t), c.patient.breed, c.patient.age || c.patient.weight ? ageWeightLabel(c.patient.age, c.patient.weight, t) : '', sexLabel(c.patient.sex, t), moduleLabel(c.module, t), fmtDate(c.createdAt, locale)].filter((part) => part && part !== '—').join(' · ')}
               <span className="ml-2 font-mono text-xs text-slate-400">{c.no}</span>
+              {c.patientId && role !== 'admin' ? (
+                <LocalizedLink
+                  to={`/hastalar/${encodeURIComponent(c.patientId)}`}
+                  className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                >
+                  <History className="h-3.5 w-3.5" aria-hidden />
+                  {t('cases.detail.patientHistory')}
+                </LocalizedLink>
+              ) : null}
             </p>
           </div>
         <div className="flex flex-wrap gap-2 empty:hidden">

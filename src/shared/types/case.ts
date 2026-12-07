@@ -292,6 +292,8 @@ export interface VetCase {
   createdAt: string
   /** Full submission timestamp from the backend (ISO, UTC); createdAt keeps only the day. */
   createdAtIso?: string
+  /** Clinic patient record this study belongs to, when linked. */
+  patientId?: string
   clinic: string
   vetName: string
   ai?: AIAssessment
