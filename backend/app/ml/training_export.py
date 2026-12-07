@@ -38,6 +38,8 @@ class TrainingExportRow:
     study_instance_uid: str | None = None
     modality: str | None = None
     finding_code: str | None = None
+    # 1 = the finding is on this image, 0 = an expert rejected it here (hard negative).
+    label_value: int = 1
 
 
 def _stable_anon_patient_key(*parts: str | None) -> str:
@@ -76,7 +78,15 @@ def iter_export_rows(
     *,
     dataset_version: str,
     policy: VerificationFilter = "verified_only",
+    include_negatives: bool = False,
 ) -> list[TrainingExportRow]:
+    """One row per evidence mark.
+
+    With ``include_negatives`` a rejected mark is also exported, as ``label_value=0``:
+    the radiologist said this finding is *not* on this image, which is the most useful
+    negative a multi-label model can get. Under ``verified_only`` only an expert rejection
+    counts; otherwise a reviewer rejection counts too.
+    """
     if not dataset_version.strip():
         raise ValueError("dataset_version is required")
     rows: list[TrainingExportRow] = []
@@ -92,11 +102,19 @@ def iter_export_rows(
             for ev in finding.evidence_references:
                 acceptance = ev.review_status
                 verification = ev.expert_verification_status
-                if policy == "verified_only" and verification != "verified":
-                    continue
-                if policy == "accepted_or_verified":
-                    if acceptance not in {"accepted", "edited"} and verification != "verified":
+                if verification == "rejected" or (
+                    policy != "verified_only" and acceptance == "rejected"
+                ):
+                    if not include_negatives:
                         continue
+                    label_value = 0
+                else:
+                    label_value = 1
+                    if policy == "verified_only" and verification != "verified":
+                        continue
+                    if policy == "accepted_or_verified":
+                        if acceptance not in {"accepted", "edited"} and verification != "verified":
+                            continue
                 modality = None
                 if case.modality is not None:
                     modality = str(getattr(case.modality, "value", case.modality))
@@ -122,6 +140,7 @@ def iter_export_rows(
                         study_instance_uid=study_uid or ev.study_instance_uid,
                         modality=modality,
                         finding_code=getattr(finding, "finding_code", None) or None,
+                        label_value=label_value,
                     )
                 )
     return rows
@@ -132,8 +151,11 @@ def export_jsonl(
     *,
     dataset_version: str,
     policy: VerificationFilter = "verified_only",
+    include_negatives: bool = False,
 ) -> str:
-    rows = iter_export_rows(cases, dataset_version=dataset_version, policy=policy)
+    rows = iter_export_rows(
+        cases, dataset_version=dataset_version, policy=policy, include_negatives=include_negatives
+    )
     return "\n".join(json.dumps(asdict(r), ensure_ascii=False) for r in rows)
 
 

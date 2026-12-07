@@ -68,12 +68,21 @@ def scores_to_classification(
     label_names: list[str],
     scores: list[float],
     threshold: float = 0.5,
+    label_thresholds: dict[str, float] | None = None,
 ) -> ClassificationOutput:
+    """Multi-label: each label is judged on its own (sigmoid score vs. its own cut).
+
+    ``label_thresholds`` are per-label cuts tuned on a validation split (stored in the
+    checkpoint by the training script); a label without one uses ``threshold``.
+    """
+    cuts = label_thresholds or {}
     labels: list[ClassificationLabel] = []
+    above: list[ClassificationLabel] = []
     for name, score in zip(label_names, scores):
+        cut = cuts.get(name, threshold)
         status = (
             FindingStatus.SUSPECTED
-            if score >= threshold
+            if score >= cut
             else FindingStatus.UNCERTAIN
         )
         labels.append(
@@ -83,15 +92,26 @@ def scores_to_classification(
                 finding_status=status,
             )
         )
-    # Prefer labels above threshold; if none, keep empty (no invented findings).
-    kept = [lab for lab in labels if (lab.score or 0.0) >= threshold]
-    top = None
-    if kept:
-        top = max(kept, key=lambda lab: lab.score or 0.0).label
-    elif labels:
-        # Still expose top raw label only as UNCERTAIN below threshold → omit from kept
-        top = None
-    return ClassificationOutput(labels=kept, top_label=top)
+        if status == FindingStatus.SUSPECTED:
+            above.append(labels[-1])
+    # Only labels over their cut are reported; none over → empty (no invented findings).
+    top = max(above, key=lambda lab: lab.score or 0.0).label if above else None
+    return ClassificationOutput(labels=above, top_label=top)
+
+
+def checkpoint_label_thresholds(payload: Any, label_names: list[str]) -> dict[str, float]:
+    """Per-label cuts from a checkpoint (``label_thresholds``); bad values are dropped."""
+    if not isinstance(payload, dict):
+        return {}
+    raw = payload.get("label_thresholds")
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, float] = {}
+    for name in label_names:
+        val = raw.get(name)
+        if isinstance(val, (int, float)) and 0.0 < float(val) < 1.0:
+            out[name] = float(val)
+    return out
 
 
 def checkpoint_label_names(payload: Any, default: list[str]) -> list[str]:
