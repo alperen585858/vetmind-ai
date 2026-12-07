@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.review_sla import OPEN_REVIEW_STATUSES, sla_hours_for
 from app.schemas.case import CaseRecord, CaseSummary
 from app.schemas.enums import CaseLifecycleStatus
+from app.services.care_alerts import CareQuality, build_care_quality
 
 
 class PeriodStats(BaseModel):
@@ -57,6 +58,7 @@ class ClinicInsights(BaseModel):
     generated_at: datetime
     weekly: WeeklySummary
     radiologists: list[RadiologistPerformance] = Field(default_factory=list)
+    care: CareQuality = Field(default_factory=CareQuality)
 
 
 def _aware(dt: datetime | None) -> datetime | None:
@@ -173,4 +175,10 @@ def build_clinic_insights(
         for who, r in rows.items()
     ]
     perf.sort(key=lambda p: (-p.approved_30d, p.display_name.lower()))
-    return ClinicInsights(clinic_id=clinic_id, generated_at=now, weekly=weekly, radiologists=perf)
+    return ClinicInsights(
+        clinic_id=clinic_id,
+        generated_at=now,
+        weekly=weekly,
+        radiologists=perf,
+        care=build_care_quality(mine, now=now),
+    )

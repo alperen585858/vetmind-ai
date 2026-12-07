@@ -37,9 +37,10 @@ from app.schemas.report import (
     WarningVerdict,
 )
 from app.services.activity import append_activity
+from app.services.care_alerts import apply_approval_care, critical_recipients
 from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
-from app.services.report_email import deliver_vet_report_email
+from app.services.report_email import deliver_critical_email, deliver_vet_report_email
 from app.services.report_versioning import (
     apply_reject_or_revision,
     assert_mutable_for_edit,
@@ -783,6 +784,7 @@ class ReportApplication(HostBound):
             actor_subject=feedback.reviewer_id,
             detail=f"v{report.version}",
         )
+        apply_approval_care(case, feedback, report_version=report.version, now=_now())
         case.review_history.append(feedback)
         case.updated_at = _now()
         deliver_vet_report_email(
@@ -792,6 +794,14 @@ class ReportApplication(HostBound):
             smtp_configured=self._smtp_configured,
             public_base_url=self._public_base_url,
         )
+        if feedback.critical_note and case.critical_finding is not None:
+            # An urgent result also goes by email (link only), in case the vet is not in the app.
+            deliver_critical_email(
+                case,
+                mailer=self._mailer,
+                smtp_configured=bool(self._smtp_configured),
+                public_base_url=str(self._public_base_url),
+            )
         saved = self._repo.save_case(case)
         self._record_radiologist_payout(saved, feedback.reviewer_id)
         # In-app notice for the submitting vet (pet owners are not platform users).
@@ -808,6 +818,21 @@ class ReportApplication(HostBound):
                 case_id=saved.case_id,
                 clinic_id=saved.clinic_id,
             )
+        if feedback.critical_note and saved.critical_finding is not None:
+            # Urgent result: the referring vet hears at once and must confirm they read it.
+            for recipient in critical_recipients(saved):
+                if recipient == feedback.reviewer_id:
+                    continue
+                self._notify(
+                    recipient_subject=recipient,
+                    kind="critical_finding",
+                    title=f"Kritik bulgu: {saved.patient_name}",
+                    body=saved.critical_finding.note,
+                    link_path=f"/vakalar/{saved.case_id}",
+                    dedupe_key=f"critical_finding:{saved.case_id}:v{report.version}:{recipient}",
+                    case_id=saved.case_id,
+                    clinic_id=saved.clinic_id,
+                )
         # Surface email failure to the submitting vet in-app (never silent).
         if saved.vet_email_delivery_status == "failed" and saved.owner_subject:
             self._notify(

@@ -72,6 +72,8 @@ import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
 import { createReviewActions } from './workspace/reviewActions'
+import { EMPTY_APPROVAL_CARE, type ApprovalCare } from './workspace/ApprovalCare'
+import { TemplateMenu } from './workspace/ReportTemplates'
 import { countReportableEvidence, useCaseFrames, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 
 export default function RadiologistWorkspace() {
@@ -92,6 +94,7 @@ export default function RadiologistWorkspace() {
   const [reason, setReason] = useState('')
   const [reasonCodes, setReasonCodes] = useState<string[]>([])
   const [rememberLesson, setRememberLesson] = useState(true)
+  const [approvalCare, setApprovalCare] = useState<ApprovalCare>(EMPTY_APPROVAL_CARE)
   const [regenerating, setRegenerating] = useState(false)
   const [resendingAi, setResendingAi] = useState(false)
   const [evidenceFocus, setEvidenceFocus] = useState<EvidenceFocus | null>(null)
@@ -443,6 +446,8 @@ export default function RadiologistWorkspace() {
     reason,
     reasonCodes,
     rememberLesson,
+    approvalCare,
+    resetApprovalCare: () => setApprovalCare(EMPTY_APPROVAL_CARE),
     setReason,
     setReasonCodes,
     setModal,
@@ -859,6 +864,8 @@ export default function RadiologistWorkspace() {
         onClose={() => setModal(null)}
         onRegenerate={() => void regenerateWithAI()}
         onDecide={(action) => void decide(action)}
+        care={approvalCare}
+        setCare={setApprovalCare}
       />
     </>
   )
@@ -891,6 +898,7 @@ export default function RadiologistWorkspace() {
                     frames={frames}
                     onShowFinding={showFindingAlias}
                     highlight={highlight}
+                    study={{ modality: c.modality, region: c.anatomicalRegion }}
                   />
                   {comparisonBlock}
                   {pdfSection}
@@ -1029,6 +1037,15 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('report')}
         >
           <div className="space-y-4">
+            {!immutable && text ? (
+              <div className="flex justify-end">
+                <TemplateMenu
+                  value={text}
+                  onChange={setText}
+                  study={{ modality: c.modality, region: c.anatomicalRegion }}
+                />
+              </div>
+            ) : null}
             <ReportDocumentEditor
               caseData={c}
               value={text}

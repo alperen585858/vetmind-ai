@@ -98,11 +98,24 @@ export type RadiologistPerformance = {
   daily_approved: number[]
 }
 
+/** Critical results and follow-up studies: how reliably the clinic closes the loop. */
+export type ClinicCareQuality = {
+  critical_30d: number
+  critical_open: number
+  critical_ack_median_minutes: number | null
+  follow_ups_open: number
+  follow_ups_overdue: number
+  follow_ups_due_90d: number
+  follow_ups_done_90d: number
+  follow_ups_dismissed_90d: number
+}
+
 export type ClinicInsights = {
   clinic_id: string
   generated_at: string
   weekly: { this_week: ClinicPeriodStats; last_week: ClinicPeriodStats }
   radiologists: RadiologistPerformance[]
+  care?: ClinicCareQuality
 }
 
 /** Clinic owner: weekly summary and radiologist performance. */

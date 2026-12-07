@@ -55,6 +55,28 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Case page shows a "Hasta geçmişi" link when the study is linked to a patient record
   (`VetCase.patientId`).
 
+### Session 2026-12-07 (pass 2) — branch `feat/product-pass-2-20261207`, PR #258
+- **Critical findings** (kritik bulgu): radiologist flags on approval (`ReviewFeedback.critical_note`)
+  → vet notified in app + link-only email → red banner on case page until "Okudum"
+  (`POST /api/v1/care/cases/{id}/critical/ack`, referring roles only) → radiologist told it
+  was read; unconfirmed after 1 h → clinic owners notified (SLA sweep, deduped).
+- **Follow-up recall** (kontrol çekimi): `follow_up_weeks` + reason on approval → case card
+  with "Kontrol tetkiki gönder" / "Gerek yok"; "Takip listesi" on vet + clinic-owner
+  dashboards (`GET /api/v1/care/overview`); due-date reminder; a newer study for the same
+  animal (patient_id, else clinic+name+species) completes it.
+- **Takip kalitesi** card in clinic insights (`ClinicInsights.care`).
+- Code: `backend/app/services/care_alerts.py`, `backend/app/api/care.py`,
+  `src/features/care/*`, `src/features/expert/workspace/ApprovalCare.tsx`,
+  `src/features/admin/dashboard/CareQualityCard.tsx`; tests `backend/tests/test_care_alerts.py`.
+- **Report templates** (Şablon) for radiologists: whole-report templates in user settings
+  (`report_templates`, max 50), filtered by modality/region, undo after apply — both wide
+  reading room (`LiveReportEditor`) and narrow layout. `workspace/ReportTemplates.tsx`.
+- Patient history (Hastalar → hasta) shows per-study chips: critical finding (red while
+  unread) and open follow-up date (`PriorStudy.critical_note/critical_open/follow_up_due`).
+- Note: saved phrases (Hazır metin) still exist only in the wide (≥1280px) reading room.
+- Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
+  are never emailed.
+
 ## CURRENT IMPLEMENTATION STATUS
 
 Mature codebase: ~177 API routes, tenancy checks on every case-scoped route, 768 frontend
@@ -72,7 +94,9 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. Merge PR #257 once CI is green (checked: no E2E test counts sidebar items).
+1. Merge PR #258 when CI is green.
+1b. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
+   dropping 254 unused i18n strings: first load 160.2 → 157.0 KB gzip).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
    exists) — consider running it on the dev DB or offering "link to patient" in bulk.
 3. Decide on #246–#248 floor bumps; #244 (react-test-renderer) fails only on the old

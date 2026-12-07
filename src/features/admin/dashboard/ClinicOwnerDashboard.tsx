@@ -1,5 +1,7 @@
 import { AWAITING_REPORT_FILTER, isAwaitingReport } from '../../cases/lib/caseStatusMap'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
+import { CareBoard } from '../../care/CareBoard'
+import { CareQualityCard } from './CareQualityCard'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import {
@@ -174,8 +176,11 @@ export function ClinicOwnerDashboard() {
         </div>
       </section>
 
+      <CareBoard />
+
       <OverdueStrip cases={cases} />
       <WeeklySummaryCard insights={insights} />
+      <CareQualityCard quality={insights?.care} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}

@@ -90,6 +90,8 @@ class CaseListingMixin:
             or (c.draft_report.version if c.draft_report is not None else None),
             report_version_count=len(getattr(c, "report_versions", None) or [])
             or (1 if c.draft_report is not None else 0),
+            critical_finding=c.critical_finding,
+            follow_up=c.follow_up,
         )
 
     def list_cases(self, *, principal: AuthPrincipal | None = None) -> list[CaseSummary]:

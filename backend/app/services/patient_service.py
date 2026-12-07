@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import HTTPException, status
 
@@ -186,7 +186,8 @@ class PatientService:
     ) -> PatientStudies:
         patient = self.get(patient_id, principal=principal)
         rows: list[PriorStudy] = []
-        for case in sorted(self.patient_cases(patient_id, principal=principal), key=self._sort_key, reverse=True):
+        cases = self.patient_cases(patient_id, principal=principal)
+        for case in sorted(cases, key=self._sort_key, reverse=True):
             if relative_to is not None and case.case_id == relative_to.case_id:
                 continue
             approved = self._approved(case)
@@ -205,12 +206,26 @@ class PatientService:
                     has_dicom=bool(case.dicom_ingest_id),
                     approved_report_version=approved.version if approved else None,
                     impression_excerpt=(impression[:EXCERPT_CHARS] + "…") if len(impression) > EXCERPT_CHARS else (impression or None),
+                    critical_note=case.critical_finding.note if case.critical_finding else None,
+                    critical_open=bool(case.critical_finding and case.critical_finding.acknowledged_at is None),
+                    follow_up_due=self._open_follow_up_due(case, cases),
                 )
             )
         if relative_to is not None:
             # Comparable studies first, each group newest first (sort is stable).
             rows.sort(key=lambda r: not r.comparable)
         return PatientStudies(patient=patient, studies=rows)
+
+    @staticmethod
+    def _open_follow_up_due(case: CaseRecord, cases: list[CaseRecord]) -> date | None:
+        plan = case.follow_up
+        if plan is None or plan.dismissed_at is not None:
+            return None
+        if any(
+            o.case_id != case.case_id and o.cancelled_at is None and o.created_at > plan.set_at for o in cases
+        ):
+            return None  # a newer study of this animal was the control
+        return plan.due_date
 
     def prior_for_report(self, case: CaseRecord) -> CaseRecord | None:
         """Most recent *approved* earlier study of the same patient, modality and region.

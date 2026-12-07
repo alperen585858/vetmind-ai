@@ -36,6 +36,60 @@ class ReportPhrase(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+MAX_REPORT_TEMPLATES = 50
+
+
+class ReportTemplateSections(BaseModel):
+    """Text for each report section; empty sections are left as they are when applied."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    klinikOzet: str = Field(default="", max_length=4000)
+    bulgular: str = Field(default="", max_length=8000)
+    degerlendirme: str = Field(default="", max_length=4000)
+    ayiriciTanilar: str = Field(default="", max_length=4000)
+    oneriler: str = Field(default="", max_length=4000)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class ReportTemplate(BaseModel):
+    """A whole-report starting point ("Normal toraks grafisi"), optionally for one study type."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    template_id: str = Field(default_factory=lambda: uuid4().hex[:12], min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=80)
+    # None: offered for every modality / region.
+    modality: Optional[str] = Field(default=None, max_length=20)
+    region: Optional[str] = Field(default=None, max_length=40)
+    sections: ReportTemplateSections
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("sections")
+    @classmethod
+    def _not_empty(cls, value: ReportTemplateSections) -> ReportTemplateSections:
+        if not any(value.model_dump().values()):
+            raise ValueError("A template needs text in at least one section.")
+        return value
+
+    report_templates: Optional[list[ReportTemplate]] = Field(default=None, max_length=MAX_REPORT_TEMPLATES)
+
+    @field_validator("report_templates")
+    @classmethod
+    def _unique_template_ids(cls, value: Optional[list[ReportTemplate]]) -> Optional[list[ReportTemplate]]:
+        if value is not None and len({t.template_id for t in value}) != len(value):
+            raise ValueError("Duplicate template_id in report_templates.")
+        return value
+
+
 class UserSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -51,6 +105,7 @@ class UserSettings(BaseModel):
     # falls back to the case owner / deployment default (see CaseService).
     language: Optional[Literal["tr", "en"]] = None
     report_phrases: list[ReportPhrase] = Field(default_factory=list, max_length=MAX_REPORT_PHRASES)
+    report_templates: list[ReportTemplate] = Field(default_factory=list, max_length=MAX_REPORT_TEMPLATES)
     updated_at: datetime = Field(default_factory=utcnow)
 
 
@@ -73,4 +128,13 @@ class UserSettingsUpdate(BaseModel):
     def _unique_ids(cls, value: Optional[list[ReportPhrase]]) -> Optional[list[ReportPhrase]]:
         if value is not None and len({p.phrase_id for p in value}) != len(value):
             raise ValueError("Duplicate phrase_id in report_phrases.")
+        return value
+
+    report_templates: Optional[list[ReportTemplate]] = Field(default=None, max_length=MAX_REPORT_TEMPLATES)
+
+    @field_validator("report_templates")
+    @classmethod
+    def _unique_template_ids(cls, value: Optional[list[ReportTemplate]]) -> Optional[list[ReportTemplate]]:
+        if value is not None and len({t.template_id for t in value}) != len(value):
+            raise ValueError("Duplicate template_id in report_templates.")
         return value

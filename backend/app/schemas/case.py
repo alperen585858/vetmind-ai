@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal, Optional
 from uuid import uuid4
 
@@ -157,6 +157,39 @@ class ReviewFeedback(BaseModel):
     edited_findings: Optional[str] = None
     edited_impression: Optional[str] = None
     edited_recommendations: Optional[str] = None
+    # Approval only: urgent result the referring vet must acknowledge, and a recommended
+    # follow-up study ("4 hafta sonra kontrol çekimi").
+    critical_note: Optional[str] = Field(default=None, max_length=500)
+    follow_up_weeks: Optional[int] = Field(default=None, ge=1, le=104)
+    follow_up_reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class CriticalFinding(BaseModel):
+    """Result the radiologist flagged as urgent; open until the referring side acknowledges it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    note: str = Field(min_length=1, max_length=500)
+    flagged_by: str
+    flagged_at: datetime = Field(default_factory=utcnow)
+    report_version: Optional[int] = None
+    acknowledged_by: Optional[str] = None
+    acknowledged_at: Optional[datetime] = None
+
+
+class FollowUpPlan(BaseModel):
+    """Follow-up imaging the radiologist recommended with the approved report."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    due_date: date
+    weeks: int = Field(ge=1, le=104)
+    reason: Optional[str] = Field(default=None, max_length=300)
+    set_by: str
+    set_at: datetime = Field(default_factory=utcnow)
+    dismissed_by: Optional[str] = None
+    dismissed_at: Optional[datetime] = None
+    dismiss_reason: Optional[str] = Field(default=None, max_length=300)
 
 
 class ReportDraftUpdate(BaseModel):
@@ -314,6 +347,8 @@ class CaseRecord(BaseModel):
     training_opt_in: bool = False
     training_marked_by: Optional[str] = None
     training_marked_at: Optional[datetime] = None
+    critical_finding: Optional[CriticalFinding] = None
+    follow_up: Optional[FollowUpPlan] = None
 
 
 class CaseSummary(BaseModel):
@@ -364,6 +399,8 @@ class CaseSummary(BaseModel):
     # Report revision signal for list UIs (approved v1 stays locked; v2+ = revised).
     current_report_version: Optional[int] = None
     report_version_count: int = 0
+    critical_finding: Optional[CriticalFinding] = None
+    follow_up: Optional[FollowUpPlan] = None
 
 
 class CaseCancelRequest(BaseModel):

@@ -1186,7 +1186,12 @@
       "review_reminder": "Radyoloğa hatırlatma gönderildi",
       "radiologist_assigned": "Radyolog atandı",
       "radiologist_unassigned": "Radyolog ataması kaldırıldı",
-      "report_approved": "Rapor onaylandı"
+      "report_approved": "Rapor onaylandı",
+      "critical_finding": "Kritik bulgu bildirildi",
+      "critical_acknowledged": "Kritik bulgu okundu",
+      "follow_up_planned": "Kontrol çekimi önerildi",
+      "follow_up_dismissed": "Kontrol önerisi kapatıldı",
+      "critical_email_sent": "E-posta ile kritik bulgu bildirildi"
     },
     "cardAllHint": "Tüm vakalarınız",
     "cardInProgressHint": "Rapor bekleniyor",
@@ -2663,7 +2668,10 @@
       "studies": "Tetkik geçmişi",
       "noStudies": "Bu hastaya bağlı tetkik yok.",
       "saved": "Hasta kaydı güncellendi",
-      "saveFailed": "Hasta kaydı kaydedilemedi"
+      "saveFailed": "Hasta kaydı kaydedilemedi",
+      "critical": "Kritik bulgu",
+      "criticalOpen": "Kritik bulgu · okunmadı",
+      "followUpDue": "Kontrol: {date}"
     },
     "searchLabel": "Kayıtlı hasta ara",
     "searchPlaceholder": "Ad, mikroçip veya klinik no",
@@ -3269,7 +3277,22 @@
     "approveWarnSerious": "Uyarı kartında bakılmamış {n} ciddi uyarı var (AI bulguları sekmesi).",
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
-    "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın."
+    "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın.",
+    "templates": {
+      "button": "Şablon",
+      "title": "Rapor şablonları",
+      "undo": "\"{name}\" geri al",
+      "saveTitle": "Bu raporu şablon olarak kaydet",
+      "name": "Şablon adı",
+      "namePlaceholder": "Örn. Normal toraks grafisi",
+      "onlyStudy": "Yalnız {study} için öner",
+      "saveHint": "Dolu bölümler kaydedilir. Uygularken yalnız şablonda yazılı bölümler değişir.",
+      "anyStudy": "Her tetkik",
+      "delete": "{name} şablonunu sil",
+      "empty": "Henüz şablonunuz yok. Sık yazdığınız bir raporu (örn. normal bulgular) şablon olarak kaydedin; sonra tek tıkla tüm bölümleri doldurun.",
+      "saveCurrent": "Bu raporu şablon olarak kaydet",
+      "full": "En fazla {max} şablon kaydedilebilir."
+    }
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",
@@ -3424,5 +3447,65 @@
     "loading": "Radyologlar yükleniyor…",
     "none": "Bu vakayı alabilecek başka aktif radyolog yok.",
     "done": "Vaka yeni radyoloğa atandı"
+  },
+  "care": {
+    "approve": {
+      "critical": "Kritik bulgu — veterinere hemen bildir",
+      "criticalHint": "Veteriner anında bildirim alır ve okuduğunu onaylaması gerekir. 1 saat içinde okunmazsa klinik yöneticisine de iletilir.",
+      "criticalNote": "Kritik bulgu (kısa)",
+      "criticalPlaceholder": "Örn. Pnömotoraks; acil müdahale gerekebilir.",
+      "followUp": "Kontrol çekimi öner",
+      "followUpNone": "Kontrol gerekmiyor",
+      "weeks": "{n} hafta sonra",
+      "sixMonths": "6 ay sonra",
+      "followUpReason": "Neden? (isteğe bağlı)",
+      "followUpPlaceholder": "Örn. Kırık iyileşmesini izlemek için"
+    },
+    "critical": {
+      "title": "Kritik bulgu",
+      "body": "Radyolog bu sonucu acil olarak işaretledi.",
+      "by": "{name} · {when}",
+      "ack": "Okudum, gereğini yapacağım",
+      "acking": "Kaydediliyor…",
+      "acked": "Kritik bulgu {name} tarafından okundu · {when}",
+      "ackFailed": "Onay kaydedilemedi"
+    },
+    "followUp": {
+      "title": "Kontrol çekimi önerildi",
+      "due": "{date} ({weeks} hafta)",
+      "overdue": "{n} gün geçti",
+      "dueToday": "Bugün",
+      "dueIn": "{n} gün kaldı",
+      "send": "Kontrol tetkiki gönder",
+      "dismiss": "Gerek yok",
+      "dismissReason": "Neden gerek yok? (isteğe bağlı)",
+      "dismissConfirm": "Öneriyi kapat",
+      "dismissed": "Kontrol önerisi kapatıldı",
+      "dismissFailed": "Öneri kapatılamadı",
+      "closedNote": "Kontrol önerisi kapatıldı · {when}"
+    },
+    "board": {
+      "title": "Takip listesi",
+      "critical": "Okunmamış kritik bulgular",
+      "followUps": "Kontrol zamanı gelenler",
+      "later": "Planlanan kontroller",
+      "empty": "Takip bekleyen hasta yok.",
+      "viewCase": "Vakayı aç"
+    },
+    "quality": {
+      "title": "Takip kalitesi",
+      "hint": "Acil bulgular ve kontrol çekimleri: döngü kapanıyor mu?",
+      "critical": "Kritik bulgu (30 gün)",
+      "criticalOpen": "{n} tanesi okunmadı",
+      "allRead": "Hepsi okundu",
+      "ackTime": "Okunma süresi",
+      "ackTimeNote": "Bildirimden onaya (ortanca)",
+      "openFollowUps": "Açık kontroller",
+      "overdue": "{n} tanesi gecikti",
+      "noneOverdue": "Geciken yok",
+      "compliance": "Kontrol uyumu",
+      "complianceNote": "Son 90 gün: {done} / {due} kontrol yapıldı",
+      "noneDue": "Son 90 günde zamanı gelen yok"
+    }
   }
 }

@@ -1,0 +1,397 @@
+"""Critical-result communication and follow-up imaging recall.
+
+Two things a radiologist can attach to an approved report:
+
+* **Critical finding** — an urgent result. The referring vet gets an immediate notice and the
+  case shows a red banner until someone at the clinic confirms they read it. Unconfirmed after
+  ``CRITICAL_ESCALATE_AFTER`` the clinic owners are told as well.
+* **Follow-up plan** — "kontrol çekimi N hafta sonra". The clinic sees open follow-ups (due
+  soon / overdue) and the vet is reminded on the due date. A follow-up counts as done as soon as
+  a newer study is sent for the same animal; the vet can also close it ("gerek yok").
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import Iterable, Literal, Optional
+
+from fastapi import HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.auth.principal import AuthPrincipal
+from app.http_errors import api_error
+from app.schemas.case import (
+    CaseRecord,
+    CaseSummary,
+    CriticalFinding,
+    FollowUpPlan,
+    ReviewFeedback,
+)
+from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
+from app.services.activity import append_activity
+
+CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
+DUE_SOON_DAYS = 7
+# Roles at the referring clinic who may confirm a critical result.
+ACK_ROLES = frozenset({"vet", "clinic_owner", "admin", "demo"})
+
+FollowUpState = Literal["overdue", "due_soon", "scheduled"]
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _clean(text: Optional[str]) -> str:
+    return " ".join((text or "").split())
+
+
+def apply_approval_care(
+    case: CaseRecord, feedback: ReviewFeedback, *, report_version: int, now: datetime
+) -> None:
+    """Copy the approval's critical flag / follow-up recommendation onto the case.
+
+    A later approval without a flag leaves an earlier one in place: a revised report does not
+    make an already-communicated urgent result disappear.
+    """
+    note = _clean(feedback.critical_note)
+    if note:
+        case.critical_finding = CriticalFinding(
+            note=note[:500],
+            flagged_by=feedback.reviewer_id,
+            flagged_at=now,
+            report_version=report_version,
+        )
+        append_activity(case, kind="critical_finding", actor_subject=feedback.reviewer_id, detail=note[:280])
+    if feedback.follow_up_weeks:
+        weeks = int(feedback.follow_up_weeks)
+        reason = _clean(feedback.follow_up_reason)[:300] or None
+        case.follow_up = FollowUpPlan(
+            due_date=(now + timedelta(weeks=weeks)).date(),
+            weeks=weeks,
+            reason=reason,
+            set_by=feedback.reviewer_id,
+            set_at=now,
+        )
+        append_activity(
+            case,
+            kind="follow_up_planned",
+            actor_subject=feedback.reviewer_id,
+            detail=f"{weeks} hafta" + (f" · {reason}" if reason else ""),
+        )
+
+
+def critical_recipients(case: CaseRecord) -> list[str]:
+    """Who hears about an urgent result first: the vet who sent the study."""
+    return [case.owner_subject or "vet@demo.local"]
+
+
+def critical_open(case: CaseRecord) -> bool:
+    return case.critical_finding is not None and case.critical_finding.acknowledged_at is None
+
+
+def _patient_key(case: CaseRecord | CaseSummary) -> tuple[str, ...]:
+    if case.patient_id:
+        return ("id", case.patient_id)
+    species = case.species.value if hasattr(case.species, "value") else str(case.species)
+    return ("name", case.clinic_id or "", _clean(case.patient_name).casefold(), species)
+
+
+@dataclass(frozen=True)
+class _Later:
+    case_id: str
+    created_at: datetime
+
+
+def later_study_index(cases: Iterable[CaseRecord | CaseSummary]) -> dict[tuple[str, ...], list[_Later]]:
+    index: dict[tuple[str, ...], list[_Later]] = {}
+    for c in cases:
+        if c.status == CaseLifecycleStatus.CANCELLED or getattr(c, "cancelled_at", None) is not None:
+            continue
+        index.setdefault(_patient_key(c), []).append(_Later(c.case_id, c.created_at))
+    return index
+
+
+def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...], list[_Later]]) -> Optional[str]:
+    """Case id of the newer study that fulfils this follow-up, if any."""
+    plan = case.follow_up
+    if plan is None:
+        return None
+    for later in index.get(_patient_key(case), []):
+        if later.case_id != case.case_id and later.created_at > plan.set_at:
+            return later.case_id
+    return None
+
+
+def follow_up_state(plan: FollowUpPlan, today: date) -> FollowUpState:
+    if plan.due_date <= today:
+        return "overdue"
+    if (plan.due_date - today).days <= DUE_SOON_DAYS:
+        return "due_soon"
+    return "scheduled"
+
+
+class CriticalItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: str
+    patient_name: str
+    species: Species
+    modality: Modality
+    anatomical_region: AnatomicalRegion
+    note: str
+    flagged_by: str
+    flagged_at: datetime
+
+
+class FollowUpItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: str
+    patient_name: str
+    patient_id: Optional[str] = None
+    species: Species
+    modality: Modality
+    anatomical_region: AnatomicalRegion
+    due_date: date
+    weeks: int
+    reason: Optional[str] = None
+    set_by: str
+    state: FollowUpState
+    days_left: int
+
+
+class CareOverview(BaseModel):
+    """Everything on the referring side's "to do" list: urgent results and due follow-ups."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    critical: list[CriticalItem] = Field(default_factory=list)
+    follow_ups: list[FollowUpItem] = Field(default_factory=list)
+
+
+class FollowUpDismiss(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class CareAlertsMixin:
+    """Mixed into CaseService (needs ``_repo``, ``get_case``, ``_notify``, ``_emit_audit``)."""
+
+    def care_overview(self, *, principal: AuthPrincipal | None = None, today: date | None = None) -> CareOverview:
+        from app.auth.tenancy import can_access_owned
+
+        today = today or _now().date()
+        all_cases = self._repo.list_cases()  # type: ignore[attr-defined]
+        visible = [
+            c
+            for c in all_cases
+            if principal is None
+            or can_access_owned(principal, c, isolation=self._tenant_isolation)  # type: ignore[attr-defined]
+        ]
+        index = later_study_index(visible)
+        out = CareOverview()
+        for c in visible:
+            if c.status != CaseLifecycleStatus.APPROVED:
+                continue
+            if critical_open(c):
+                cf = c.critical_finding
+                assert cf is not None
+                out.critical.append(
+                    CriticalItem(
+                        case_id=c.case_id,
+                        patient_name=c.patient_name,
+                        species=c.species,
+                        modality=c.modality,
+                        anatomical_region=c.anatomical_region,
+                        note=cf.note,
+                        flagged_by=cf.flagged_by,
+                        flagged_at=cf.flagged_at,
+                    )
+                )
+            plan = c.follow_up
+            if plan is None or plan.dismissed_at is not None or follow_up_done_by(c, index):
+                continue
+            out.follow_ups.append(
+                FollowUpItem(
+                    case_id=c.case_id,
+                    patient_name=c.patient_name,
+                    patient_id=c.patient_id,
+                    species=c.species,
+                    modality=c.modality,
+                    anatomical_region=c.anatomical_region,
+                    due_date=plan.due_date,
+                    weeks=plan.weeks,
+                    reason=plan.reason,
+                    set_by=plan.set_by,
+                    state=follow_up_state(plan, today),
+                    days_left=(plan.due_date - today).days,
+                )
+            )
+        out.critical.sort(key=lambda i: i.flagged_at)
+        out.follow_ups.sort(key=lambda i: i.due_date)
+        return out
+
+    def _require_referring_side(self, principal: AuthPrincipal) -> None:
+        if principal.via != "disabled" and principal.role not in ACK_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("care_not_allowed", "Bu işlemi gönderen klinik yapabilir."),
+            )
+
+    def acknowledge_critical(self, case_id: str, *, principal: AuthPrincipal) -> CaseRecord:
+        case = self.get_case(case_id, principal=principal)  # type: ignore[attr-defined]
+        self._require_referring_side(principal)
+        cf = case.critical_finding
+        if cf is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("no_critical_finding", "Bu vakada kritik bulgu işareti yok."),
+            )
+        if cf.acknowledged_at is not None:
+            return case  # idempotent: a second click changes nothing
+        now = _now()
+        case.critical_finding = cf.model_copy(update={"acknowledged_by": principal.subject, "acknowledged_at": now})
+        append_activity(case, kind="critical_acknowledged", actor_subject=principal.subject)
+        case.updated_at = now
+        saved = self._repo.save_case(case)  # type: ignore[attr-defined]
+        self._emit_audit("case.critical_ack", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
+        if cf.flagged_by and cf.flagged_by != principal.subject:
+            self._notify(  # type: ignore[attr-defined]
+                recipient_subject=cf.flagged_by,
+                kind="critical_acknowledged",
+                title="Kritik bulgu okundu",
+                body=f"{saved.patient_name}: klinik kritik bulguyu okudu.",
+                link_path=f"/vakalar/{saved.case_id}/calisma",
+                dedupe_key=f"critical_ack:{saved.case_id}:{cf.flagged_at.isoformat()}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
+        return saved
+
+    def dismiss_follow_up(
+        self, case_id: str, payload: FollowUpDismiss, *, principal: AuthPrincipal
+    ) -> CaseRecord:
+        case = self.get_case(case_id, principal=principal)  # type: ignore[attr-defined]
+        self._require_referring_side(principal)
+        plan = case.follow_up
+        if plan is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("no_follow_up", "Bu vakada kontrol önerisi yok."),
+            )
+        if plan.dismissed_at is not None:
+            return case
+        now = _now()
+        reason = _clean(payload.reason)[:300] or None
+        case.follow_up = plan.model_copy(
+            update={"dismissed_by": principal.subject, "dismissed_at": now, "dismiss_reason": reason}
+        )
+        append_activity(case, kind="follow_up_dismissed", actor_subject=principal.subject, detail=reason)
+        case.updated_at = now
+        saved = self._repo.save_case(case)  # type: ignore[attr-defined]
+        self._emit_audit("case.follow_up_dismiss", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
+        return saved
+
+    def _emit_care_reminders(self, cases: list[CaseRecord], now: datetime) -> int:
+        """Run with the SLA sweep: due follow-ups and unconfirmed critical results."""
+        emitted = 0
+        today = now.date()
+        index: dict[tuple[str, ...], list[_Later]] | None = None
+        for c in cases:
+            if c.status != CaseLifecycleStatus.APPROVED:
+                continue
+            cf = c.critical_finding
+            if cf is not None and cf.acknowledged_at is None and now - cf.flagged_at >= CRITICAL_ESCALATE_AFTER:
+                for owner in self._clinic_owner_subjects(c.clinic_id):  # type: ignore[attr-defined]
+                    self._notify(  # type: ignore[attr-defined]
+                        recipient_subject=owner,
+                        kind="critical_unacknowledged",
+                        title=f"Kritik bulgu okunmadı: {c.patient_name}",
+                        body=f"Radyoloğun acil bulgusu 1 saattir onay bekliyor. {cf.note[:200]}",
+                        link_path=f"/vakalar/{c.case_id}",
+                        dedupe_key=f"critical_unack:{c.case_id}:{cf.flagged_at.isoformat()}:{owner}",
+                        case_id=c.case_id,
+                        clinic_id=c.clinic_id,
+                    )
+                    emitted += 1
+            plan = c.follow_up
+            if plan is None or plan.dismissed_at is not None or plan.due_date > today:
+                continue
+            if index is None:
+                index = later_study_index(cases)
+            if follow_up_done_by(c, index):
+                continue
+            recipient = c.owner_subject or "vet@demo.local"
+            self._notify(  # type: ignore[attr-defined]
+                recipient_subject=recipient,
+                kind="follow_up_due",
+                title=f"Kontrol çekimi zamanı: {c.patient_name}",
+                body=(
+                    f"Radyolog {plan.weeks} hafta sonra kontrol önerdi"
+                    + (f" ({plan.reason})" if plan.reason else "")
+                    + "."
+                ),
+                link_path=f"/vakalar/{c.case_id}",
+                dedupe_key=f"follow_up_due:{c.case_id}:{plan.due_date.isoformat()}",
+                case_id=c.case_id,
+                clinic_id=c.clinic_id,
+            )
+            emitted += 1
+        return emitted
+
+
+class CareQuality(BaseModel):
+    """How reliably the clinic closes the loop on urgent results and follow-ups."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    critical_30d: int = 0
+    critical_open: int = 0
+    # Median minutes from the radiologist's flag to the clinic's confirmation (last 30 days).
+    critical_ack_median_minutes: Optional[float] = None
+    follow_ups_open: int = 0
+    follow_ups_overdue: int = 0
+    # Follow-ups that fell due in the last 90 days: share done with a new study.
+    follow_ups_due_90d: int = 0
+    follow_ups_done_90d: int = 0
+    follow_ups_dismissed_90d: int = 0
+
+
+def build_care_quality(cases: list[CaseRecord | CaseSummary], *, now: datetime) -> CareQuality:
+    today = now.date()
+    index = later_study_index(cases)
+    out = CareQuality()
+    ack_minutes: list[float] = []
+    for c in cases:
+        if c.status != CaseLifecycleStatus.APPROVED:
+            continue
+        cf = c.critical_finding
+        if cf is not None:
+            if cf.acknowledged_at is None:
+                out.critical_open += 1
+            if now - cf.flagged_at <= timedelta(days=30):
+                out.critical_30d += 1
+                if cf.acknowledged_at is not None:
+                    ack_minutes.append(max(0.0, (cf.acknowledged_at - cf.flagged_at).total_seconds() / 60))
+        plan = c.follow_up
+        if plan is None:
+            continue
+        done = follow_up_done_by(c, index) is not None
+        if plan.dismissed_at is None and not done:
+            out.follow_ups_open += 1
+            out.follow_ups_overdue += plan.due_date <= today
+        if today - timedelta(days=90) <= plan.due_date <= today:
+            out.follow_ups_due_90d += 1
+            if done:
+                out.follow_ups_done_90d += 1
+            elif plan.dismissed_at is not None:
+                out.follow_ups_dismissed_90d += 1
+    if ack_minutes:
+        ack_minutes.sort()
+        mid = len(ack_minutes) // 2
+        median = ack_minutes[mid] if len(ack_minutes) % 2 else (ack_minutes[mid - 1] + ack_minutes[mid]) / 2
+        out.critical_ack_median_minutes = round(median, 1)
+    return out

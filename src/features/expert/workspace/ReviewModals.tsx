@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { AlertTriangle, EyeOff, Loader2, Sparkles } from 'lucide-react'
+import { ApprovalCareFields, approvalCareReady, type ApprovalCare } from './ApprovalCare'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Button } from '../../../shared/ui/Button'
 import { Modal } from '../../../shared/ui/Modal'
@@ -82,6 +83,8 @@ export function DecisionModal({
   onClose,
   onRegenerate,
   onDecide,
+  care,
+  setCare,
 }: {
   modal: ReviewModal
   immutable: boolean
@@ -99,6 +102,9 @@ export function DecisionModal({
   onClose: () => void
   onRegenerate: () => void
   onDecide: (action: 'approve' | 'reject' | 'request_revision') => void
+  /** Critical result / follow-up chosen with the approval (approve modal only). */
+  care?: ApprovalCare
+  setCare?: (next: ApprovalCare) => void
 }) {
   const { t } = useLocale()
   const reasonCodeOptions = useMemo(
@@ -144,6 +150,7 @@ export function DecisionModal({
               {t('review.workspace.approveEvidenceCount', { count: reportableEvidenceCount })}
             </p>
           )}
+          {care && setCare ? <ApprovalCareFields care={care} onChange={setCare} /> : null}
         </div>
       ) : (
         <>
@@ -221,7 +228,10 @@ export function DecisionModal({
         <Button
           size="sm"
           variant={modal === 'reddedildi' ? 'danger' : 'primary'}
-          disabled={regenerating || (modal !== 'approve' && modal !== null && !reasonOk)}
+          disabled={
+            regenerating ||
+            (modal === 'approve' ? Boolean(care && !approvalCareReady(care)) : modal !== null && !reasonOk)
+          }
           onClick={() => onDecide(modal === 'approve' ? 'approve' : modal === 'revizyon' ? 'request_revision' : 'reject')}
         >
           {modal === 'approve'

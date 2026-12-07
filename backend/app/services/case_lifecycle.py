@@ -174,7 +174,8 @@ class CaseLifecycleMixin:
         """Backfill missing review_due_at and notify assignees when time is low/overdue."""
         emitted = 0
         now = _now()
-        for case in self._repo.list_cases():
+        cases = self._repo.list_cases()
+        for case in cases:
             if case.status not in OPEN_REVIEW_STATUSES:
                 if clear_review_sla(case):
                     case.updated_at = now
@@ -229,6 +230,9 @@ class CaseLifecycleMixin:
                     clinic_id=case.clinic_id,
                 )
                 emitted += 1
+        care = getattr(self, "_emit_care_reminders", None)
+        if care is not None:
+            emitted += care(cases, now)
         return emitted
 
     def get_case(self, case_id: str, *, principal: AuthPrincipal | None = None) -> CaseRecord:

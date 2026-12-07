@@ -42,6 +42,10 @@ export interface BackendPriorStudy {
   has_dicom: boolean
   approved_report_version?: number | null
   impression_excerpt?: string | null
+  critical_note?: string | null
+  critical_open?: boolean
+  /** Open follow-up study (YYYY-MM-DD); null once done or closed. */
+  follow_up_due?: string | null
 }
 
 export interface BackendPatientMatch {

@@ -22,6 +22,7 @@ import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { getClinicDashboard } from '../../../shared/api'
 import { AnalysisTasksBanner } from '../../analysis/AnalysisTaskWidgets'
 import { PacsInboxCard } from '../../pacs/PacsInboxCard'
+import { CareBoard } from '../../care/CareBoard'
 import type { ClinicDashboardStats, VetCase } from '../../../shared/types'
 import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
 import { VetPipeline } from './VetPipeline'
@@ -141,6 +142,9 @@ export function VetDashboard() {
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </LocalizedLink>
       ) : null}
+
+      {/* Critical results to confirm and follow-up studies that are due */}
+      <CareBoard />
 
       {/* Studies the clinic's PACS sent (only when there are some) */}
       <PacsInboxCard />

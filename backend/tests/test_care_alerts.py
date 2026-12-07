@@ -1,0 +1,180 @@
+"""Critical results must be confirmed by the clinic; follow-up studies are recalled when due."""
+
+from datetime import timedelta
+from pathlib import Path
+
+from tests.test_phase6_e2e_journey import _auth_client, _demo_upload_confirm_analyze, _hdr, _token
+
+
+def _kinds(c, subject: str) -> list[str]:
+    return [n.kind for n in c.app.state.container.notification_store.list_for(subject)]
+
+
+def _approve(c, cid: str, exp: str, **extra) -> dict:
+    res = c.post(
+        f"/api/v1/cases/{cid}/review",
+        json={"reviewer_id": "x", "action": "approve", **extra},
+        headers=_hdr(exp),
+    )
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def test_critical_finding_reaches_the_vet_and_needs_confirmation(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp, vet_b = (_token(c, e) for e in ("vet@demo.local", "expert@demo.local", "vet-b@demo.local"))
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    case = _approve(c, cid, exp, critical_note="  Pnömotoraks;  acil  müdahale gerekir. ", follow_up_weeks=4)
+
+    assert case["critical_finding"]["note"] == "Pnömotoraks; acil müdahale gerekir."
+    assert case["critical_finding"]["acknowledged_at"] is None
+    assert case["follow_up"]["weeks"] == 4
+    assert "critical_finding" in _kinds(c, "vet@demo.local")
+
+    overview = c.get("/api/v1/care/overview", headers=_hdr(vet)).json()
+    assert [i["case_id"] for i in overview["critical"]] == [cid]
+    assert overview["follow_ups"][0]["state"] == "scheduled"
+    assert overview["follow_ups"][0]["days_left"] == 28
+    # Another clinic sees nothing and cannot confirm.
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet_b)).json() == {"critical": [], "follow_ups": []}
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet_b)).status_code == 404
+    # Confirming is the referring clinic's job, not the radiologist's.
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(exp)).status_code == 403
+
+    res = c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet))
+    assert res.status_code == 200, res.text
+    assert res.json()["critical_finding"]["acknowledged_by"] == "vet@demo.local"
+    assert "critical_acknowledged" in _kinds(c, "expert@demo.local")
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["critical"] == []
+    activity = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
+    assert {"critical_finding", "follow_up_planned", "critical_acknowledged"} <= set(activity)
+
+
+def test_unconfirmed_critical_result_escalates_to_the_clinic_owner(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, critical_note="Mide dilatasyonu-volvulus şüphesi")
+    box = c.app.state.container
+
+    box.cases.backfill_and_emit_sla_warnings()
+    assert "critical_unacknowledged" not in _kinds(c, "clinic-owner@demo.local")
+
+    case = box.repo.get_case(cid)
+    case.critical_finding = case.critical_finding.model_copy(
+        update={"flagged_at": case.critical_finding.flagged_at - timedelta(hours=2)}
+    )
+    box.repo.save_case(case)
+    box.cases.backfill_and_emit_sla_warnings()
+    box.cases.backfill_and_emit_sla_warnings()  # deduplicated: one notice, not one per sweep
+    assert _kinds(c, "clinic-owner@demo.local").count("critical_unacknowledged") == 1
+
+
+def test_due_follow_up_reminds_the_vet_and_can_be_closed(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, follow_up_weeks=2, follow_up_reason="Kırık iyileşmesi")
+    box = c.app.state.container
+
+    case = box.repo.get_case(cid)
+    case.follow_up = case.follow_up.model_copy(update={"due_date": case.follow_up.due_date - timedelta(days=15)})
+    box.repo.save_case(case)
+    box.cases.backfill_and_emit_sla_warnings()
+    assert "follow_up_due" in _kinds(c, "vet@demo.local")
+    item = c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"][0]
+    assert item["state"] == "overdue" and item["reason"] == "Kırık iyileşmesi"
+
+    assert c.post(f"/api/v1/care/cases/{cid}/follow-up/dismiss", json={}, headers=_hdr(exp)).status_code == 403
+    res = c.post(f"/api/v1/care/cases/{cid}/follow-up/dismiss", json={"reason": "Sahip istemedi"}, headers=_hdr(vet))
+    assert res.status_code == 200, res.text
+    assert res.json()["follow_up"]["dismiss_reason"] == "Sahip istemedi"
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
+
+
+def test_new_study_for_the_same_animal_completes_the_follow_up(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, follow_up_weeks=6)
+    assert len(c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]) == 1
+
+    _demo_upload_confirm_analyze(c, headers=_hdr(vet))  # the control study arrives
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
+
+
+def test_approval_without_flags_sets_nothing_and_ack_without_flag_conflicts(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    case = _approve(c, cid, exp, critical_note="   ")
+    assert case["critical_finding"] is None and case["follow_up"] is None
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet)).status_code == 409
+    bad = c.post(
+        f"/api/v1/cases/{cid}/review",
+        json={"reviewer_id": "x", "action": "approve", "follow_up_weeks": 0},
+        headers=_hdr(exp),
+    )
+    assert bad.status_code == 422
+
+
+def test_critical_finding_emails_the_vet_without_health_data(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    outbox = c.app.state.container.mailer.outbox
+    before = len(outbox)
+    _approve(c, cid, exp, critical_note="Pnömotoraks")
+    mails = [m for m in list(outbox)[before:] if "kritik bulgu" in m.subject.lower()]
+    assert len(mails) == 1
+    assert mails[0].to == "vet@demo.local"
+    assert f"/vakalar/{cid}" in mails[0].body
+    assert "Pnömotoraks" not in mails[0].body  # the note stays in the app
+
+
+def test_clinic_insights_report_care_quality(tmp_path: Path) -> None:
+    from datetime import datetime, timezone
+
+    from app.services.care_alerts import build_care_quality
+
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    owner = _token(c, "clinic-owner@demo.local")
+    acked = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, acked, exp, critical_note="Acil", follow_up_weeks=1)
+    open_one = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, open_one, exp, critical_note="Acil 2")
+    assert c.post(f"/api/v1/care/cases/{acked}/critical/ack", headers=_hdr(vet)).status_code == 200
+
+    care = c.get("/api/v1/clinic/insights", headers=_hdr(owner)).json()["care"]
+    assert care["critical_30d"] == 2
+    assert care["critical_open"] == 1
+    assert care["critical_ack_median_minutes"] is not None
+    # The second upload came after the first follow-up was set: it counts as the control study.
+    assert care["follow_ups_open"] == 0
+
+    box = c.app.state.container
+    case = box.repo.get_case(acked)
+    case.follow_up = case.follow_up.model_copy(update={"set_at": datetime.now(timezone.utc)})
+    box.repo.save_case(case)
+    later = datetime.now(timezone.utc) + timedelta(days=8)
+    q = build_care_quality(box.repo.list_cases(), now=later)
+    assert (q.follow_ups_open, q.follow_ups_overdue, q.follow_ups_due_90d, q.follow_ups_done_90d) == (1, 1, 1, 0)
+
+
+def test_patient_history_shows_critical_and_open_follow_up(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    pid = c.post("/api/v1/patients", json={"name": "Pax", "species": "canine"}, headers=_hdr(vet)).json()["patient_id"]
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    assert c.put(f"/api/v1/cases/{cid}/patient", json={"patient_id": pid}, headers=_hdr(vet)).status_code == 200
+    _approve(c, cid, exp, critical_note="Pnömotoraks", follow_up_weeks=4)
+
+    study = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"][0]
+    assert study["critical_note"] == "Pnömotoraks" and study["critical_open"] is True
+    assert study["follow_up_due"]
+
+    c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet))
+    c.post(f"/api/v1/care/cases/{cid}/follow-up/dismiss", json={}, headers=_hdr(vet))
+    study = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"][0]
+    assert study["critical_open"] is False and study["follow_up_due"] is None

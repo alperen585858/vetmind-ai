@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react'
+import { AlertOctagon, CalendarClock, ChevronRight, ClipboardList } from 'lucide-react'
+import { getCareOverview, type CareOverview } from '../../shared/api'
+import { studyLabel } from '../../shared/lib/displayClean'
+import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
+import { fromBackendSpecies } from '../patients/patientLib'
+import { LocalizedLink } from '../../shared/shell/LocalizedLink'
+import { useLocale } from '../../shared/shell/LocaleContext'
+import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
+import { dueLabel, splitFollowUps } from './careLib'
+
+const SHOWN = 5
+
+/**
+ * Dashboard "Takip listesi": urgent results nobody confirmed yet and follow-up studies that
+ * are due. Hidden when there is nothing to follow up.
+ */
+export function CareBoard() {
+  const { t, locale } = useLocale()
+  const [data, setData] = useState<CareOverview | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getCareOverview({ signal: controller.signal })
+      .then(setData)
+      .catch(() => {
+        if (!controller.signal.aborted) setData(null)
+      })
+    return () => controller.abort()
+  }, [])
+
+  if (!data) return null
+  const { due, later } = splitFollowUps(data.follow_ups)
+  if (!data.critical.length && !due.length && !later.length) return null
+  const count = data.critical.length + due.length
+
+  const row = (
+    key: string,
+    caseId: string,
+    species: string,
+    name: string,
+    detail: string,
+    badge: { text: string; cls: string },
+  ) => (
+    <li key={key}>
+      <LocalizedLink
+        to={`/vakalar/${caseId}`}
+        aria-label={`${name} · ${t('care.board.viewCase')}`}
+        className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-teal-50/60 focus-visible:bg-teal-50/60 focus-visible:outline-none"
+      >
+        <SpeciesIcon3D species={fromBackendSpecies(species as never)} size={30} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-slate-900">{name}</span>
+          <span className="block truncate text-xs text-slate-500">{detail}</span>
+        </span>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>{badge.text}</span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden />
+      </LocalizedLink>
+    </li>
+  )
+
+  return (
+    <section aria-labelledby="care-board-title" className="vm-fade-up">
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <h2 id="care-board-title" className="flex items-center gap-2 font-display text-base font-semibold text-navy-900">
+          <ClipboardList className="h-4 w-4 text-teal-700" aria-hidden />
+          {t('care.board.title')}
+          {count ? (
+            <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{count}</span>
+          ) : null}
+        </h2>
+      </div>
+      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        {data.critical.length ? (
+          <div className="border-b border-rose-100 bg-rose-50/40">
+            <p className="flex items-center gap-1.5 px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-rose-700">
+              <AlertOctagon className="h-3.5 w-3.5" aria-hidden /> {t('care.board.critical')}
+            </p>
+            <ul className="divide-y divide-rose-100/70">
+              {data.critical.slice(0, SHOWN).map((i) =>
+                row(`c-${i.case_id}`, i.case_id, i.species, i.patient_name, i.note, {
+                  text: fmtDateTimeLocal(i.flagged_at, locale),
+                  cls: 'bg-rose-100 text-rose-800',
+                }),
+              )}
+            </ul>
+          </div>
+        ) : null}
+        {due.length ? (
+          <div>
+            <p className="flex items-center gap-1.5 px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-amber-700">
+              <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {t('care.board.followUps')}
+            </p>
+            <ul className="divide-y divide-slate-100">
+              {due.slice(0, SHOWN).map((i) =>
+                row(
+                  `f-${i.case_id}`,
+                  i.case_id,
+                  i.species,
+                  i.patient_name,
+                  [studyLabel(t, i.modality, i.anatomical_region), i.reason].filter(Boolean).join(' · '),
+                  {
+                    text: dueLabel(i.days_left, t),
+                    cls: i.state === 'overdue' ? 'bg-amber-100 text-amber-800' : 'bg-teal-50 text-teal-800',
+                  },
+                ),
+              )}
+            </ul>
+          </div>
+        ) : null}
+        {later.length ? (
+          <div className={due.length || data.critical.length ? 'border-t border-slate-100' : ''}>
+            <p className="flex items-center gap-1.5 px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {t('care.board.later')}
+            </p>
+            <ul className="divide-y divide-slate-100">
+              {later.slice(0, 3).map((i) =>
+                row(
+                  `l-${i.case_id}`,
+                  i.case_id,
+                  i.species,
+                  i.patient_name,
+                  [studyLabel(t, i.modality, i.anatomical_region), i.reason].filter(Boolean).join(' · '),
+                  { text: fmtDate(i.due_date, locale), cls: 'bg-slate-100 text-slate-600' },
+                ),
+              )}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}

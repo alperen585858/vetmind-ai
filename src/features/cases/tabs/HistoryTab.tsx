@@ -12,8 +12,7 @@ import {
   Sparkles,
   UserCheck,
   XCircle,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, AlertOctagon, CalendarClock } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
@@ -35,6 +34,10 @@ function emailStatusLabel(status: VetCase['vetEmailDeliveryStatus'], t: (k: stri
 /** Icon and colour for one timeline step. */
 function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIcon; cls: string } {
   if (kind === 'review_reminder') return { Icon: BellRing, cls: 'bg-amber-100 text-amber-700' }
+  if (kind === 'critical_finding') return { Icon: AlertOctagon, cls: 'bg-rose-100 text-rose-700' }
+  if (kind === 'critical_email_sent') return { Icon: AlertOctagon, cls: 'bg-rose-50 text-rose-600' }
+  if (kind === 'critical_acknowledged') return { Icon: CheckCircle2, cls: 'bg-rose-50 text-rose-700' }
+  if (kind.startsWith('follow_up')) return { Icon: CalendarClock, cls: 'bg-teal-100 text-teal-700' }
   if (kind === 'radiologist_assigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
   if (kind === 'report_delivered' || kind === 'vet_report_email_sent' || kind === 'report_approved') return { Icon: CheckCircle2, cls: 'bg-emerald-100 text-emerald-700' }
   if (kind === 'case_cancelled') return { Icon: XCircle, cls: 'bg-rose-100 text-rose-700' }

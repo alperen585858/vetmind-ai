@@ -164,6 +164,15 @@ export type ReportPhrase = {
   section: import('../types').SectionKey | null
 }
 
+/** A radiologist's whole-report template; modality / region null = any study. */
+export type ReportTemplate = {
+  template_id: string
+  name: string
+  modality?: string | null
+  region?: string | null
+  sections: Partial<Record<import('../types').SectionKey, string>>
+}
+
 export type BackendUserSettings = {
   subject: string
   display_name: string
@@ -177,6 +186,7 @@ export type BackendUserSettings = {
   language: 'tr' | 'en' | null
   /** Missing from older backends. */
   report_phrases?: ReportPhrase[]
+  report_templates?: ReportTemplate[]
   updated_at: string
 }
 
@@ -191,6 +201,8 @@ export type BackendUserSettingsUpdate = Partial<{
   language: 'tr' | 'en'
   /** Replaces the whole list. */
   report_phrases: Array<Omit<ReportPhrase, 'phrase_id'> & { phrase_id?: string }>
+  /** Replaces the whole list. */
+  report_templates: Array<Omit<ReportTemplate, 'template_id'> & { template_id?: string }>
 }>
 
 export async function getUserSettings(): Promise<BackendUserSettings> {

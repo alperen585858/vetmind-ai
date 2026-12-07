@@ -47,6 +47,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
+from app.services.care_alerts import CareAlertsMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
@@ -65,7 +66,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin):
+class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
     """Case records, assignment, and lifecycle.
 
     Analysis, reporting, and collaboration live on dedicated services.

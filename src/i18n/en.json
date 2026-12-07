@@ -1186,7 +1186,12 @@
       "review_reminder": "Reminder sent to the radiologist",
       "radiologist_assigned": "Radiologist assigned",
       "radiologist_unassigned": "Radiologist unassigned",
-      "report_approved": "Report approved"
+      "report_approved": "Report approved",
+      "critical_finding": "Critical finding reported",
+      "critical_acknowledged": "Critical finding acknowledged",
+      "follow_up_planned": "Follow-up study recommended",
+      "follow_up_dismissed": "Follow-up recommendation closed",
+      "critical_email_sent": "Critical finding emailed"
     },
     "cardAllHint": "All your cases",
     "cardInProgressHint": "Waiting for a report",
@@ -2663,7 +2668,10 @@
       "studies": "Study history",
       "noStudies": "No studies are linked to this patient.",
       "saved": "Patient record updated",
-      "saveFailed": "Could not save the patient record"
+      "saveFailed": "Could not save the patient record",
+      "critical": "Critical finding",
+      "criticalOpen": "Critical finding · not read",
+      "followUpDue": "Follow-up: {date}"
     },
     "searchLabel": "Search registered patients",
     "searchPlaceholder": "Name, microchip or clinic no.",
@@ -3269,7 +3277,22 @@
     "approveWarnSerious": "{n} serious warnings in the warnings card are still open (AI findings tab).",
     "approveWarnConflict": "{n} sentences contradict a finding.",
     "approveWarnCheck": "{n} sentences need a look.",
-    "approveWarnTail": "You can check the underlined sentences in the Report tab before approving."
+    "approveWarnTail": "You can check the underlined sentences in the Report tab before approving.",
+    "templates": {
+      "button": "Template",
+      "title": "Report templates",
+      "undo": "Undo \"{name}\"",
+      "saveTitle": "Save this report as a template",
+      "name": "Template name",
+      "namePlaceholder": "E.g. Normal thorax radiograph",
+      "onlyStudy": "Suggest only for {study}",
+      "saveHint": "Filled sections are saved. Applying changes only the sections the template has text for.",
+      "anyStudy": "Any study",
+      "delete": "Delete template {name}",
+      "empty": "No templates yet. Save a report you write often (e.g. normal findings) as a template, then fill every section in one click.",
+      "saveCurrent": "Save this report as a template",
+      "full": "Up to {max} templates can be saved."
+    }
   },
   "historyTab": {
     "askTitle": "Ask the vet",
@@ -3424,5 +3447,65 @@
     "loading": "Loading radiologists…",
     "none": "No other active radiologist can take this case.",
     "done": "Case assigned to the new radiologist"
+  },
+  "care": {
+    "approve": {
+      "critical": "Critical finding — notify the vet now",
+      "criticalHint": "The vet is notified at once and must confirm they read it. If unread after 1 hour the clinic manager is told too.",
+      "criticalNote": "Critical finding (short)",
+      "criticalPlaceholder": "E.g. Pneumothorax; urgent intervention may be needed.",
+      "followUp": "Recommend a follow-up study",
+      "followUpNone": "No follow-up needed",
+      "weeks": "In {n} weeks",
+      "sixMonths": "In 6 months",
+      "followUpReason": "Why? (optional)",
+      "followUpPlaceholder": "E.g. To monitor fracture healing"
+    },
+    "critical": {
+      "title": "Critical finding",
+      "body": "The radiologist flagged this result as urgent.",
+      "by": "{name} · {when}",
+      "ack": "I have read it and will act",
+      "acking": "Saving…",
+      "acked": "Critical finding read by {name} · {when}",
+      "ackFailed": "Could not save the confirmation"
+    },
+    "followUp": {
+      "title": "Follow-up study recommended",
+      "due": "{date} ({weeks} weeks)",
+      "overdue": "{n} days overdue",
+      "dueToday": "Today",
+      "dueIn": "{n} days left",
+      "send": "Send follow-up study",
+      "dismiss": "Not needed",
+      "dismissReason": "Why not needed? (optional)",
+      "dismissConfirm": "Close recommendation",
+      "dismissed": "Follow-up recommendation closed",
+      "dismissFailed": "Could not close the recommendation",
+      "closedNote": "Follow-up recommendation closed · {when}"
+    },
+    "board": {
+      "title": "Follow-up list",
+      "critical": "Unread critical findings",
+      "followUps": "Follow-ups due",
+      "later": "Planned follow-ups",
+      "empty": "No patients waiting for follow-up.",
+      "viewCase": "Open case"
+    },
+    "quality": {
+      "title": "Follow-up quality",
+      "hint": "Urgent results and follow-up studies: is the loop closed?",
+      "critical": "Critical findings (30 days)",
+      "criticalOpen": "{n} not read yet",
+      "allRead": "All read",
+      "ackTime": "Time to read",
+      "ackTimeNote": "Notice to confirmation (median)",
+      "openFollowUps": "Open follow-ups",
+      "overdue": "{n} overdue",
+      "noneOverdue": "None overdue",
+      "compliance": "Follow-up compliance",
+      "complianceNote": "Last 90 days: {done} / {due} done",
+      "noneDue": "None due in the last 90 days"
+    }
   }
 }

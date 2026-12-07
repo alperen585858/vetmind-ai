@@ -180,6 +180,9 @@ export async function submitBackendReview(caseId: string, payload: {
   edited_findings?: string
   edited_impression?: string
   edited_recommendations?: string
+  critical_note?: string
+  follow_up_weeks?: number
+  follow_up_reason?: string
 }): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/cases/${caseId}/review`, {
     method: 'POST',

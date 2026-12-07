@@ -4,6 +4,7 @@ import { AlertTriangle, BookOpen, CircleCheck, Eye, PenLine, RotateCcw, ShieldCh
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { getSectionLabels } from '../../../shared/demo/clinic'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './ReportPhrases'
+import { TemplateMenu, type StudyKind } from './ReportTemplates'
 import { autoWindow, renderFrameToCanvas, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import { displayFindingDescription } from '../../../shared/lib/displayClean'
 import {
@@ -49,6 +50,7 @@ export function LiveReportEditor({
   frames,
   onShowFinding,
   highlight,
+  study,
 }: {
   value: ReportSections
   onChange: (next: ReportSections) => void
@@ -60,6 +62,8 @@ export function LiveReportEditor({
   onShowFinding: (alias: string) => void
   /** A sentence to mark in yellow and scroll to (from a warning's "show sentence"); ``nonce`` re-triggers. */
   highlight?: ReportHighlight | null
+  /** Study type, so matching report templates are offered first. */
+  study?: StudyKind
 }) {
   const { t } = useLocale()
   const labels = getSectionLabels(t)
@@ -105,6 +109,7 @@ export function LiveReportEditor({
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500">{disabled ? t('readingRoom.reportLocked') : t('readingRoom.reportHint')}</p>
+        {!disabled ? <TemplateMenu value={value} onChange={onChange} study={study ?? {}} /> : null}
         {aiDraft && !disabled ? (
           <button
             type="button"

@@ -331,11 +331,8 @@ def _seed_one(container: AppContainer, p: DemoPatient, now: datetime) -> str:
         action = ReviewAction.APPROVE if p.stage == "approved" else ReviewAction.REQUEST_REVISION
         container.cases.submit_review(
             case_id,
-            ReviewFeedback(
-                reviewer_id=DEMO_EXPERT,
-                action=action,
-                comment=p.review_comment,
-                **p.review_edits,
+            ReviewFeedback.model_validate(
+                {"reviewer_id": DEMO_EXPERT, "action": action, "comment": p.review_comment, **p.review_edits}
             ),
         )
     return case_id

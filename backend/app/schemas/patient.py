@@ -109,6 +109,11 @@ class PriorStudy(BaseModel):
     has_dicom: bool = False
     approved_report_version: Optional[int] = None
     impression_excerpt: Optional[str] = None
+    # Radiologist's urgent result on this study (open until the clinic confirmed it).
+    critical_note: Optional[str] = None
+    critical_open: bool = False
+    # Recommended follow-up study, still open (not done with a newer study, not closed).
+    follow_up_due: Optional[date] = None
 
 
 class PatientStudies(BaseModel):

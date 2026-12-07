@@ -1,5 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import type { TranslateFn } from '../../../i18n'
+import { approvalCarePayload, type ApprovalCare } from './ApprovalCare'
 import type { useApp } from '../../../shared/shell/AppContext'
 import type { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../../shared/lib/apiErrors'
@@ -29,6 +30,8 @@ export interface ReviewActionContext {
   reason: string
   reasonCodes: string[]
   rememberLesson: boolean
+  approvalCare: ApprovalCare
+  resetApprovalCare: () => void
   setReason: (v: string) => void
   setReasonCodes: (v: string[]) => void
   setModal: (m: ReviewModal) => void
@@ -60,6 +63,8 @@ export function createReviewActions(ctx: ReviewActionContext) {
     reason,
     reasonCodes,
     rememberLesson,
+    approvalCare,
+    resetApprovalCare,
     setReason,
     setReasonCodes,
     setModal,
@@ -137,9 +142,11 @@ export function createReviewActions(ctx: ReviewActionContext) {
           edited_findings: text.bulgular,
           edited_impression: text.degerlendirme,
           edited_recommendations: text.oneriler,
+          ...approvalCarePayload(approvalCare),
         })
         await hydrateBackendCase(caseKey)
         setModal(null)
+        resetApprovalCare()
         setReason('')
         setReasonCodes([])
         // Approval stands even if the report-ready email to the vet failed (issue #90).
