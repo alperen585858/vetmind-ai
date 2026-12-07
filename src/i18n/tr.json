@@ -3605,5 +3605,20 @@
     "footnote": "Radyolog yalnızca kendi kliniğinin vakalarını görebildiği için başka kliniğin radyoloğu atanmaz. Elle yapılan atamalar değiştirilmez.",
     "save": "Kaydet",
     "saved": "Atama kuralları kaydedildi"
+  },
+  "reassign": {
+    "title": "Radyoloğu değiştir",
+    "change": "Değiştir",
+    "assign": "Radyolog ata",
+    "pick": "Vakayı alacak radyolog",
+    "openCases": "{count} açık vaka",
+    "reason": "Neden (isteğe bağlı)",
+    "reasonPlaceholder": "ör. Radyolog izinde, süre doldu",
+    "note": "Yeni radyoloğa bildirim gider; değişiklik vaka geçmişine kaydedilir. Yalnızca bu vakayı görebilen radyologlar listelenir.",
+    "save": "Radyoloğu değiştir",
+    "cancel": "Vazgeç",
+    "loading": "Radyologlar yükleniyor…",
+    "none": "Bu vakayı alabilecek başka aktif radyolog yok.",
+    "done": "Vaka yeni radyoloğa atandı"
   }
 }

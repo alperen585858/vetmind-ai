@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN
+from app.auth.visibility import case_for_principal
 from app.container import AppContainer
 from app.http_errors import api_error
+from app.schemas.case import CaseAssignmentUpdate, CaseRecord
+from app.schemas.enums import CaseLifecycleStatus
 from app.security.audit import AuditOutcome
+from app.services.activity import append_activity
 from app.services.radiologist_assignment import AssignmentPolicy
 
 router = APIRouter(
@@ -72,3 +76,90 @@ def save_assignment(
         detail=f"enabled={policy.enabled} rules={len(policy.rules)} balance={policy.balance_rest}",
     )
     return _settings(container)
+
+
+# ------------------------------------------------------------------ change one case's radiologist
+
+case_router = APIRouter(prefix="/api/v1/cases", tags=["radiologist-assignment"], dependencies=[Depends(require_auth)])
+
+_REASSIGN_ROLES = {"admin", "clinic_owner", "vet", "expert", "service", "demo"}
+_CLOSED = {
+    CaseLifecycleStatus.APPROVED,
+    CaseLifecycleStatus.REJECTED,
+    CaseLifecycleStatus.CANCELLED,
+}
+
+
+class ReassignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str = Field(min_length=3, max_length=254)
+    reason: Optional[str] = Field(default=None, max_length=280)
+
+
+def _allowed(principal: AuthPrincipal) -> None:
+    if principal.role not in _REASSIGN_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("reassign_forbidden", "Radyolog değiştirme yetkiniz yok."),
+        )
+
+
+@case_router.get("/{case_id}/assignable-reviewers", response_model=list[AssignableRadiologist])
+def assignable_reviewers(
+    case_id: str,
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> list[AssignableRadiologist]:
+    """Radiologists who may take this case (active, and able to see its clinic)."""
+    _allowed(principal)
+    case = container.cases.get_case(case_id, principal=principal)
+    assigner = container.radiologist_assigner
+    allowed = set(assigner.candidates(case))
+    load = assigner._open_load()  # noqa: SLF001
+    return [
+        AssignableRadiologist(email=u.email, display_name=u.display_name, clinic_id=u.clinic_id, open_cases=load.get(u.email, 0))
+        for u in assigner._radiologists()  # noqa: SLF001
+        if u.email in allowed
+    ]
+
+
+@case_router.post("/{case_id}/reassign", response_model=CaseRecord)
+def reassign_case(
+    case_id: str,
+    payload: ReassignRequest,
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> CaseRecord:
+    """Give an open case to another radiologist. The new one is notified; the change is logged."""
+    _allowed(principal)
+    case = container.cases.get_case(case_id, principal=principal)
+    if case.status in _CLOSED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error("case_closed", "Sonuçlanmış vakanın radyoloğu değiştirilemez."),
+        )
+    target = payload.reviewer_id.strip().lower()
+    if target not in set(container.radiologist_assigner.candidates(case)):
+        raise HTTPException(
+            status_code=422,
+            detail=api_error("reviewer_not_allowed", "Bu radyolog bu vakayı alamaz (pasif veya başka klinikte)."),
+        )
+    previous = case.assigned_reviewer_id
+    if previous == target:
+        return case_for_principal(case, principal)
+
+    container.cases.update_assignment(case_id, CaseAssignmentUpdate(assigned_reviewer_id=target), principal=principal)
+    saved = container.cases.get_case(case_id, principal=principal)
+    detail = f"{previous or '—'} → {target}" + (f" · {payload.reason.strip()}" if payload.reason and payload.reason.strip() else "")
+    append_activity(saved, kind="radiologist_reassigned", actor_subject=principal.subject, detail=detail)
+    saved = container.repo.save_case(saved)
+    container.audit.record(
+        event_type="case.reassign",
+        actor=principal.subject,
+        resource=case_id,
+        outcome=AuditOutcome.SUCCESS,
+        clinic_id=saved.clinic_id,
+        detail=detail,
+    )
+    return case_for_principal(saved, principal)

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
+import { ReassignReviewer, canReassign } from '../ReassignReviewer'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
@@ -178,7 +179,19 @@ export function Overview({ c }: { c: VetCase }) {
     [t('cases.detail.rowAgeWeight'), p.age || p.weight ? ageWeightLabel(p.age, p.weight, t) : ''],
     [t('reports.doc.owner'), savedOwnerName],
     [t('cases.detail.rowClinicVet'), [displayClinic(c.clinic), c.vetName].filter(Boolean).join(' · ')],
-    [t('summaryTab.specialist'), c.assignedReviewerId ? reviewerDisplay(c, t) : ''],
+    [
+      t('summaryTab.specialist'),
+      canReassign(role, c.status, c.fromBackend && caseKey.startsWith('case-')) ? (
+        <>
+          {c.assignedReviewerId ? reviewerDisplay(c, t) : t('cases.unassigned')}
+          <ReassignReviewer caseId={caseKey} currentId={c.assignedReviewerId} onDone={() => void hydrateBackendCase(caseKey)} />
+        </>
+      ) : c.assignedReviewerId ? (
+        reviewerDisplay(c, t)
+      ) : (
+        ''
+      ),
+    ],
   ]
   const clinicalRows: [string, ReactNode][] = [
     [t('cases.detail.rowComplaint'), cleanClinicalHistory(c.clinical.complaint)],

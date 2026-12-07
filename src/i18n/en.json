@@ -3605,5 +3605,20 @@
     "footnote": "A radiologist only sees their own clinic's cases, so someone from another clinic is never assigned. Manual assignments are never changed.",
     "save": "Save",
     "saved": "Assignment rules saved"
+  },
+  "reassign": {
+    "title": "Change radiologist",
+    "change": "Change",
+    "assign": "Assign radiologist",
+    "pick": "Radiologist to take the case",
+    "openCases": "{count} open cases",
+    "reason": "Reason (optional)",
+    "reasonPlaceholder": "e.g. radiologist on leave, deadline passed",
+    "note": "The new radiologist is notified and the change is recorded in the case history. Only radiologists who can see this case are listed.",
+    "save": "Change radiologist",
+    "cancel": "Cancel",
+    "loading": "Loading radiologists…",
+    "none": "No other active radiologist can take this case.",
+    "done": "Case assigned to the new radiologist"
   }
 }
