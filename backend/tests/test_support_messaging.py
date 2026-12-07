@@ -242,3 +242,34 @@ def test_clinic_manager_cannot_message_other_clinic_vet(tmp_path: Path) -> None:
         headers=_hdr(manager),
     )
     assert res.status_code == 404, res.text
+
+
+def test_thread_can_only_link_a_case_the_sender_can_open(tmp_path: Path) -> None:
+    from app.schemas.case import CaseRecord
+    from app.schemas.enums import AnatomicalRegion, Modality, Species
+
+    client = _client(tmp_path)
+    repo = client.app.state.container.repo
+    for case_id, clinic in (("case-own", "clinic-demo-a"), ("case-other", "clinic-demo-b")):
+        repo.save_case(
+            CaseRecord(
+                case_id=case_id,
+                patient_name="Pax",
+                species=Species.CANINE,
+                modality=Modality.MR,
+                anatomical_region=AnatomicalRegion.BRAIN,
+                clinic_id=clinic,
+            )
+        )
+    vet = _hdr(_token(client, "vet@demo.local"))
+    body = {
+        "channel": "radiologist",
+        "recipient_subject": "expert@demo.local",
+        "subject": "Vaka sorusu",
+        "body": "Bu vaka hakkında bir sorum var.",
+    }
+    other = client.post("/api/v1/messages/threads", json={**body, "related_case_id": "case-other"}, headers=vet)
+    assert other.status_code == 404, other.text
+    own = client.post("/api/v1/messages/threads", json={**body, "related_case_id": "case-own"}, headers=vet)
+    assert own.status_code == 201, own.text
+    assert own.json()["thread"]["related_case_id"] == "case-own"
