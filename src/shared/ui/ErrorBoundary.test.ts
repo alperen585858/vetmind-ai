@@ -1,12 +1,10 @@
 import { createElement, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
-import { createTranslator } from '../../i18n'
 import { ErrorBoundary } from './ErrorBoundary'
 
-vi.mock('../shell/LocaleContext', () => ({
-  useLocale: () => ({ locale: 'tr', t: createTranslator('tr') }),
-}))
+// No LocaleProvider on purpose: the crash card is the last safety net and must render
+// even when the provider is missing (it falls back to the stored / default locale).
 
 it('renders children until something throws, then the crash card (#124)', () => {
   const b = new ErrorBoundary({ children: createElement('p', null, 'page'), resetKey: '/a' })

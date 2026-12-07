@@ -3435,6 +3435,20 @@
     }
   },
   "readingRoom": {
+    "phrases": {
+      "button": "Hazır metin",
+      "title": "Hazır metinler",
+      "openFor": "{section} için hazır metinler",
+      "empty": "Henüz hazır metniniz yok. Bu bölüme sık yazdığınız bir metni yazıp aşağıdan kaydedin; sonraki raporlarda tek tıkla eklenir.",
+      "noMatch": "Aramaya uyan hazır metin yok.",
+      "search": "Hazır metin ara",
+      "saveCurrent": "Bu bölümdeki metni hazır metin olarak kaydet",
+      "saveTitle": "Hazır metin olarak kaydet",
+      "name": "Kısa ad",
+      "onlyHere": "Yalnızca {section} bölümünde göster",
+      "delete": "{title} hazır metnini sil",
+      "full": "En fazla {max} hazır metin kaydedilebilir."
+    },
     "tabReport": "Rapor",
     "tabFindings": "AI bulguları",
     "tabPatient": "Hasta",

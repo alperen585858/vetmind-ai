@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { AlertTriangle, BookOpen, CircleCheck, Eye, PenLine, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { getSectionLabels } from '../../../shared/demo/clinic'
+import { appendPhrase, PhraseMenu, useReportPhrases } from './ReportPhrases'
 import { autoWindow, renderFrameToCanvas, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import { displayFindingDescription } from '../../../shared/lib/displayClean'
 import {
@@ -64,6 +65,7 @@ export function LiveReportEditor({
   const labels = getSectionLabels(t)
   const [editing, setEditing] = useState<SectionKey | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
+  const phrases = useReportPhrases(!disabled)
   const verdicts = useMemo(() => draft?.verification?.verdicts ?? [], [draft?.verification])
   const summary = useMemo(() => checkSummary(value, verdicts), [value, verdicts])
 
@@ -117,10 +119,21 @@ export function LiveReportEditor({
 
       {KEYS.map((key) => (
         <section key={key}>
-          <h3 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-teal-700">
-            {labels[key]}
-            {!disabled && editing !== key ? <PenLine className="h-3 w-3 text-slate-300" aria-hidden /> : null}
-          </h3>
+          <div className="mb-1.5 flex items-center gap-2">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-teal-700">
+              {labels[key]}
+              {!disabled && editing !== key ? <PenLine className="h-3 w-3 text-slate-300" aria-hidden /> : null}
+            </h3>
+            {!disabled ? (
+              <PhraseMenu
+                section={key}
+                sectionLabel={labels[key]}
+                currentText={value[key] ?? ''}
+                api={phrases}
+                onInsert={(text) => onChange({ ...value, [key]: appendPhrase(value[key] ?? '', text) })}
+              />
+            ) : null}
+          </div>
           {editing === key && !disabled ? (
             <EditBox
               value={value[key] ?? ''}

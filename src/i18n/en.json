@@ -3435,6 +3435,20 @@
     }
   },
   "readingRoom": {
+    "phrases": {
+      "button": "Phrases",
+      "title": "Saved phrases",
+      "openFor": "Saved phrases for {section}",
+      "empty": "No saved phrases yet. Write text you often use in this section, then save it below; it is one click away in later reports.",
+      "noMatch": "No saved phrase matches your search.",
+      "search": "Search phrases",
+      "saveCurrent": "Save this section's text as a phrase",
+      "saveTitle": "Save as a phrase",
+      "name": "Short name",
+      "onlyHere": "Only show in {section}",
+      "delete": "Delete phrase {title}",
+      "full": "You can save up to {max} phrases."
+    },
     "tabReport": "Report",
     "tabFindings": "AI findings",
     "tabPatient": "Patient",

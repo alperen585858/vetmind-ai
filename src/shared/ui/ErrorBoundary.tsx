@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react'
-import { useLocale } from '../shell/LocaleContext'
+import { useLocaleOrFallback } from '../shell/LocaleContext'
 
 /**
  * Catches render errors so one broken page does not blank the whole app (#124).
@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<
 }
 
 function CrashCard({ fullScreen = false }: { fullScreen?: boolean }) {
-  const { t } = useLocale()
+  const { t } = useLocaleOrFallback()
   return (
     <div className={`flex items-center justify-center p-6 ${fullScreen ? 'min-h-screen bg-slate-50' : 'min-h-[50vh]'}`}>
       <div role="alert" className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">

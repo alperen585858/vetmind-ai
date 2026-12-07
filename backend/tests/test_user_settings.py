@@ -98,3 +98,41 @@ def test_settings_persist_in_sqlite(tmp_path: Path) -> None:
     c2 = TestClient(create_app(AppContainer(settings=settings)))
     headers2 = _hdr(c2)
     assert c2.get("/api/v1/settings/me", headers=headers2).json()["display_name"] == "Persisted"
+
+
+def test_report_phrases_are_personal_and_validated(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    expert = _hdr(client, "expert@demo.local")
+    assert client.get("/api/v1/settings/me", headers=expert).json()["report_phrases"] == []
+
+    phrases = [
+        {"title": " Normal toraks ", "text": " Kardiyak silüet normal sınırlarda. ", "section": "bulgular"},
+        {"title": "Kontrol", "text": "4 hafta sonra kontrol grafisi önerilir."},
+    ]
+    saved = client.put("/api/v1/settings/me", json={"report_phrases": phrases}, headers=expert)
+    assert saved.status_code == 200, saved.text
+    got = saved.json()["report_phrases"]
+    assert [p["title"] for p in got] == ["Normal toraks", "Kontrol"]
+    assert got[0]["text"] == "Kardiyak silüet normal sınırlarda." and got[0]["section"] == "bulgular"
+    assert got[1]["section"] is None and got[0]["phrase_id"] != got[1]["phrase_id"]
+
+    # Other settings updates leave the phrases alone.
+    client.put("/api/v1/settings/me", json={"compact_sidebar": True}, headers=expert)
+    assert len(client.get("/api/v1/settings/me", headers=expert).json()["report_phrases"]) == 2
+    # Each user has their own list.
+    assert client.get("/api/v1/settings/me", headers=_hdr(client)).json()["report_phrases"] == []
+
+    bad = [
+        [{"title": "", "text": "x"}],
+        [{"title": "a", "text": "x", "section": "nope"}],
+        [{"title": "a", "text": "x" * 2001}],
+        [{"title": "a", "text": "x", "phrase_id": "same"}, {"title": "b", "text": "y", "phrase_id": "same"}],
+        [{"title": f"p{i}", "text": "x"} for i in range(101)],
+    ]
+    for body in bad:
+        res = client.put("/api/v1/settings/me", json={"report_phrases": body}, headers=expert)
+        assert res.status_code == 422, body
+
+    # Clearing the list works.
+    res = client.put("/api/v1/settings/me", json={"report_phrases": []}, headers=expert)
+    assert res.status_code == 200 and res.json()["report_phrases"] == []
