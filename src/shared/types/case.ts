@@ -290,6 +290,8 @@ export interface VetCase {
   module: string
   priority: Priority
   createdAt: string
+  /** Full submission timestamp from the backend (ISO, UTC); createdAt keeps only the day. */
+  createdAtIso?: string
   clinic: string
   vetName: string
   ai?: AIAssessment

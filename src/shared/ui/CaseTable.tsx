@@ -4,7 +4,7 @@ import { ChevronRight, Clock } from 'lucide-react'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../lib/reviewSla'
 import type { VetCase } from '../types'
 import { PriorityBadge, StatusBadge } from './StatusBadge'
-import { fmtDate } from '../lib/format'
+import { fmtDate, fmtDateTimeLocal } from '../lib/format'
 import { useLocale } from '../shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import { modalityLabel, studyLabel } from '../lib/displayClean'
@@ -73,6 +73,8 @@ export function CaseTable({
             const urgent = showPriority && (c.priority === 'STAT' || c.priority === 'Acil')
             const breed = c.patient.breed && !['—', '-'].includes(c.patient.breed.trim()) ? c.patient.breed : ''
             const reviewer = c.assignedReviewerId ? reviewerDisplay(c, t) : ''
+            // With the time, in local time: several studies of one patient on one day stay apart.
+            const submitted = c.createdAtIso ? fmtDateTimeLocal(c.createdAtIso, locale) : fmtDate(c.createdAt, locale)
             return (
               <tr
                 key={c.id}
@@ -140,6 +142,8 @@ export function CaseTable({
                 </td>
                 <td className={cell}>
                   <StatusBadge status={c.status} />
+                  {/* Below 2xl there is no room for a date column: the date sits under the status. */}
+                  <p className="mt-1 whitespace-nowrap text-xs text-slate-400 2xl:hidden">{submitted}</p>
                 </td>
                 {showDue ? (
                   <td className={cell}>
@@ -155,7 +159,7 @@ export function CaseTable({
                     )}
                   </td>
                 ) : null}
-                <td className={`${cell} hidden whitespace-nowrap text-slate-500 2xl:table-cell`}>{fmtDate(c.createdAt, locale)}</td>
+                <td className={`${cell} hidden whitespace-nowrap text-slate-500 2xl:table-cell`}>{submitted}</td>
                 <td className={`${cell} pr-5`}>
                   <div className="flex justify-end">
                     <button
