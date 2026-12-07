@@ -118,6 +118,34 @@ def test_manual_assignment_and_closed_cases_are_left_alone(box: AppContainer) ->
     assert draft.assigned_reviewer_id is None
 
 
+def test_auto_assigned_radiologist_is_notified_once(box: AppContainer) -> None:
+    _policy(box, balance_rest=False, rules=[AssignmentRule(reviewer_id="expert@demo.local")])
+    case = _case("notify-1", priority="urgent")
+    apply_review_sla(case)
+    box.repo.save_case(case)
+    inbox = [n for n in box.notification_store.list_for("expert@demo.local") if n.case_id == "notify-1"]
+    assert len(inbox) == 1 and inbox[0].kind == "urgent_assignment"
+    assert inbox[0].link_path == "/vakalar/notify-1/calisma"
+
+
+def test_clearing_the_radiologist_by_hand_sticks(box: AppContainer) -> None:
+    from app.auth.principal import AuthPrincipal
+    from app.schemas.case import CaseAssignmentUpdate
+
+    _policy(box, balance_rest=True)
+    case = _case("clear-1")
+    apply_review_sla(case)
+    assert case.assigned_reviewer_id == "expert@demo.local"
+    box.repo.save_case(case)
+    owner = AuthPrincipal(subject="admin@demo.local", role="admin", via="jwt", clinic_id=None)
+    saved = box.cases.update_assignment("clear-1", CaseAssignmentUpdate(assigned_reviewer_id=""), principal=owner)
+    assert saved.assigned_reviewer_id is None
+    assert saved.activity[-1].kind == "radiologist_unassigned"
+    # The periodic SLA pass does not pick someone again.
+    box.cases.backfill_and_emit_sla_warnings()
+    assert box.repo.get_case("clear-1").assigned_reviewer_id is None
+
+
 def test_unknown_radiologist_is_rejected(box: AppContainer) -> None:
     with pytest.raises(ValueError):
         _policy(box, rules=[AssignmentRule(reviewer_id="ghost@nowhere")])

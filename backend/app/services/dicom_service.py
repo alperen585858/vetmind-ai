@@ -15,6 +15,7 @@ from app.dicom.ingest import ingest_dicom_files
 from app.dicom.llm_classifier import MetadataLLMClassifier
 from app.feedback.store import FeedbackStore
 from app.http_errors import api_error
+from app.integrations.pacs import pacs_owner
 from app.models.model_input_builder import build_imaging_model_input
 from app.routing.capabilities import ModelCapability, default_capabilities
 from app.schemas.case import CaseRecord
@@ -104,7 +105,12 @@ class DicomService:
         """
         scan_uploads_or_raise(self._malware_scanner, files)
         ingest_id = ingest_id or f"dicom-{uuid4().hex[:12]}"
-        owner = principal.subject if principal and principal.via not in {"disabled", "pacs"} else None
+        if principal is None or principal.via == "disabled":
+            owner = None
+        elif principal.via == "pacs":
+            owner = pacs_owner(principal)  # the vet behind a user-scoped key, else nobody
+        else:
+            owner = principal.subject
         clinic = principal.clinic_id if principal and principal.via != "disabled" else None
         stored = self._quarantine.store_files(
             ingest_id,

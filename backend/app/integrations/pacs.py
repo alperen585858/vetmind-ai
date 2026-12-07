@@ -10,8 +10,13 @@ A PACS usually sends a study in several requests (one per series or per few MB).
 with the same StudyInstanceUID that arrive while the study is still waiting in the inbox
 are merged into one ingestion, without duplicating instances already received.
 
-Keys: ``vmp.<clinic>.<secret>``. Only a SHA-256 of the key is stored (app settings
-store, one entry per clinic); creating a new key replaces the old one.
+Keys: ``vmp.<scope>.<secret>``. The scope is the clinic, or ``user:<email>`` for a vet
+without a clinic under tenant isolation (their studies belong to them alone). Only a
+SHA-256 of the key is stored (app settings store, one entry per scope); creating a new
+key replaces the old one.
+
+Receiving is serialized in-process (one uvicorn worker): parallel parts of one study
+would otherwise both rebuild the same inbox entry and lose each other's instances.
 """
 
 from __future__ import annotations
@@ -20,14 +25,17 @@ import base64
 import hashlib
 import hmac
 import io
+import logging
 import re
 import secrets
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from app.auth.principal import AuthPrincipal
+from app.auth.tenancy import principal_is_global
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.enums import Species
 
@@ -36,6 +44,10 @@ DEFAULT_CLINIC_KEY = "_default"  # auth off / single-clinic installs
 _SETTINGS_KEY = "pacs_token:{}"
 # Parts of one study arriving later than this start a new inbox entry.
 MERGE_WINDOW = timedelta(hours=24)
+USER_SCOPE_PREFIX = "user:"
+
+_log = logging.getLogger(__name__)
+_RECEIVE_LOCK = threading.Lock()
 
 
 class PacsAuthError(Exception):
@@ -136,8 +148,29 @@ def token_from_headers(authorization: str | None) -> str | None:
     return None
 
 
-def pacs_principal(clinic_id: str | None) -> AuthPrincipal:
-    return AuthPrincipal(subject=f"pacs:{_clinic_key(clinic_id)}", role="service", via="pacs", clinic_id=clinic_id)
+def pacs_scope(principal: AuthPrincipal, *, isolation: bool) -> str | None:
+    """Whose key and inbox: the clinic, or the vet alone when they have no clinic.
+
+    Under tenant isolation a study with neither clinic nor owner is visible to admins
+    only, and every clinic-less vet would share (and overwrite) one default key.
+    """
+    if principal.clinic_id:
+        return principal.clinic_id
+    if isolation and not principal_is_global(principal):
+        return f"{USER_SCOPE_PREFIX}{principal.subject}"
+    return None
+
+
+def pacs_principal(scope: str | None) -> AuthPrincipal:
+    """Who the received study belongs to. A user-scoped key files it under that vet."""
+    if scope and scope.startswith(USER_SCOPE_PREFIX):
+        return AuthPrincipal(subject=scope[len(USER_SCOPE_PREFIX):], role="service", via="pacs", clinic_id=None)
+    return AuthPrincipal(subject=f"pacs:{_clinic_key(scope)}", role="service", via="pacs", clinic_id=scope)
+
+
+def pacs_owner(principal: AuthPrincipal) -> str | None:
+    """Owner subject of a PACS ingestion: the vet for a user-scoped key, else nobody."""
+    return None if principal.subject.startswith("pacs:") else principal.subject
 
 
 # ------------------------------------------------------------------------- multipart
@@ -282,7 +315,7 @@ class StowResult:
 
 
 def _pending_pacs_ingestion(
-    repo: Any, *, clinic_id: str | None, study_uid: str, now: datetime
+    repo: Any, *, clinic_id: str | None, owner: str | None, study_uid: str, now: datetime
 ) -> DicomIngestionRecord | None:
     if not study_uid:
         return None
@@ -292,6 +325,7 @@ def _pending_pacs_ingestion(
             and not record.accepted
             and not record.dismissed
             and record.clinic_id == clinic_id
+            and record.owner_subject == owner
             and record.study is not None
             and record.study.study_instance_uid == study_uid
             and (record.last_received_at or record.created_at) >= now - MERGE_WINDOW
@@ -307,9 +341,36 @@ def receive_instances(
     dicom_service: Any,
     repo: Any,
     quarantine: Any,
+    max_files: int | None = None,
+    max_total_bytes: int | None = None,
 ) -> StowResult:
-    """Group instances by study and add each group to the inbox (new or merged entry)."""
-    principal = pacs_principal(clinic_id)
+    """Group instances by study and add each group to the inbox (new or merged entry).
+
+    ``clinic_id`` is the key's scope (see ``pacs_scope``). ``max_files`` /
+    ``max_total_bytes`` cap the merged study, the same limits a browser upload has.
+    """
+    with _RECEIVE_LOCK:
+        return _receive(
+            instances=instances,
+            principal=pacs_principal(clinic_id),
+            dicom_service=dicom_service,
+            repo=repo,
+            quarantine=quarantine,
+            max_files=max_files,
+            max_total_bytes=max_total_bytes,
+        )
+
+
+def _receive(
+    *,
+    instances: list[bytes],
+    principal: AuthPrincipal,
+    dicom_service: Any,
+    repo: Any,
+    quarantine: Any,
+    max_files: int | None,
+    max_total_bytes: int | None,
+) -> StowResult:
     result = StowResult()
     groups: OrderedDict[str, list[tuple[InstanceHeader | None, bytes]]] = OrderedDict()
     for data in instances:
@@ -320,11 +381,14 @@ def receive_instances(
         groups.setdefault(header.study_uid, []).append((header, data))
 
     now = _now()
+    owner = pacs_owner(principal)
     for study_uid, items in groups.items():
         first = items[0][0]
         assert first is not None
-        existing = _pending_pacs_ingestion(repo, clinic_id=clinic_id, study_uid=study_uid, now=now)
-        files: list[tuple[str, bytes]] = []
+        existing = _pending_pacs_ingestion(
+            repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
+        )
+        old_files: list[tuple[str, bytes]] = []
         seen: set[str] = set()
         if existing is not None:
             for ref in existing.quarantined_files:
@@ -337,7 +401,8 @@ def receive_instances(
                 if key in seen:
                     continue
                 seen.add(key)
-                files.append((ref.original_filename, old))
+                old_files.append((ref.original_filename, old))
+        files = list(old_files)
         new_refs: list[tuple[str, str]] = []
         for header, data in items:
             assert header is not None
@@ -347,20 +412,40 @@ def receive_instances(
             seen.add(header.sop_instance_uid)
             files.append((f"{header.sop_instance_uid}.dcm", data))
 
+        too_many = max_files is not None and len(files) > max_files
+        too_big = max_total_bytes is not None and sum(len(d) for _, d in files) > max_total_bytes
+        if too_many or too_big:
+            # The study as a whole would exceed the upload limits: refuse this part and
+            # keep what the inbox already holds untouched.
+            result.failed.extend(new_refs)
+            if existing is not None:
+                result.ingest_ids.append(existing.ingest_id)
+            continue
+
+        common: dict[str, Any] = {
+            "patient_name": (existing.patient_name if existing else first.patient_name) or "PACS çalışması",
+            "species": existing.species if existing else first.species,
+            "breed": existing.breed if existing else first.breed,
+            "principal": principal,
+            "ingest_id": existing.ingest_id if existing else None,
+            "source": "pacs",
+            "created_at": existing.created_at if existing else None,
+        }
         if existing is not None:
             # All bytes are in memory above; rebuild the entry from scratch under the same ID.
             quarantine.remove_ingest(existing.ingest_id)
-        response = dicom_service.upload(
-            files=files,
-            patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
-            species=existing.species if existing else first.species,
-            breed=existing.breed if existing else first.breed,
-            principal=principal,
-            ingest_id=existing.ingest_id if existing else None,
-            source="pacs",
-            created_at=existing.created_at if existing else None,
-            received_parts=(existing.received_parts if existing else 0) + 1,
-        )
+        try:
+            response = dicom_service.upload(
+                files=files, received_parts=(existing.received_parts if existing else 0) + 1, **common
+            )
+        except Exception:
+            if existing is not None and old_files:
+                # Put back what the inbox held before this part, then report the failure.
+                try:
+                    dicom_service.upload(files=old_files, received_parts=existing.received_parts, **common)
+                except Exception:
+                    _log.exception("Could not restore PACS ingestion %s after a failed merge", existing.ingest_id)
+            raise
         result.ingest_ids.append(response.ingest_id)
         if response.blocked:
             result.failed.extend(new_refs)

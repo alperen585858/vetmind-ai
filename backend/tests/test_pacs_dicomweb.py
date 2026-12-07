@@ -216,3 +216,102 @@ def test_vets_see_connection_status_and_last_send(client: TestClient) -> None:
     status = client.get("/api/v1/pacs/status").json()
     assert status["configured"] is True and status["last_used_at"]
     assert "token" not in status and "key_hint" not in status
+
+
+# ---------------------------------------------------------------- merge safety / scope
+
+
+def _pending(container) -> list:
+    return [r for r in container.repo.list_ingestions(limit=500) if r.source == "pacs" and not r.dismissed]
+
+
+def _receive(container, instances: list[bytes], scope: str | None = None, **limits):
+    from app.integrations.pacs import receive_instances
+
+    return receive_instances(
+        instances=instances,
+        clinic_id=scope,
+        dicom_service=container.dicom,
+        repo=container.repo,
+        quarantine=container.quarantine,
+        **limits,
+    )
+
+
+def test_parallel_parts_of_one_study_end_in_one_complete_entry(container) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(6)]
+    parts = [files[0:2], files[2:4], files[4:6]]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(lambda p: _receive(container, p), parts))
+    pending = _pending(container)
+    assert len(pending) == 1
+    assert pending[0].study.instance_count == 6 and pending[0].received_parts == 3
+
+
+def test_part_that_would_exceed_the_study_limit_keeps_what_was_received(container) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(4)]
+    _receive(container, files[:3], max_files=3)
+    result = _receive(container, files[3:], max_files=3)
+    assert result.status_code() == 409 and not result.stored
+    (entry,) = _pending(container)
+    assert entry.study.instance_count == 3 and entry.received_parts == 1
+    assert len(entry.quarantined_files) == 3
+
+
+def test_failed_merge_puts_the_earlier_parts_back(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(4)]
+    _receive(container, files[:2])
+    real_upload = container.dicom.upload
+
+    def failing_once(**kwargs):
+        if len(kwargs["files"]) == 4:
+            raise RuntimeError("scanner unavailable")
+        return real_upload(**kwargs)
+
+    monkeypatch.setattr(container.dicom, "upload", failing_once)
+    with pytest.raises(RuntimeError):
+        _receive(container, files[2:])
+    (entry,) = _pending(container)
+    assert entry.study.instance_count == 2 and entry.received_parts == 1
+    for ref in entry.quarantined_files:
+        container.quarantine.read_file(ref.relative_path)  # bytes are back on disk
+
+
+def test_clinicless_vet_gets_a_key_and_inbox_of_their_own() -> None:
+    from app.auth.principal import AuthPrincipal
+    from app.integrations.pacs import pacs_scope
+
+    solo = AuthPrincipal(subject="vet@solo", role="vet", via="jwt", clinic_id=None)
+    other = AuthPrincipal(subject="vet@other", role="vet", via="jwt", clinic_id=None)
+    admin = AuthPrincipal(subject="admin@x", role="admin", via="jwt", clinic_id=None)
+    clinic_vet = AuthPrincipal(subject="vet@a", role="vet", via="jwt", clinic_id="clinic-a")
+    assert pacs_scope(solo, isolation=True) == "user:vet@solo"
+    assert pacs_scope(other, isolation=True) != pacs_scope(solo, isolation=True)
+    assert pacs_scope(clinic_vet, isolation=True) == "clinic-a"
+    assert pacs_scope(admin, isolation=True) is None
+    assert pacs_scope(solo, isolation=False) is None
+
+    svc = PacsTokenService(InMemoryAppSettingsStore())
+    mine = svc.create(pacs_scope(solo, isolation=True), actor="vet@solo")
+    theirs = svc.create(pacs_scope(other, isolation=True), actor="vet@other")
+    assert svc.verify(mine) == "user:vet@solo"  # the other vet's key did not replace it
+    assert svc.verify(theirs) == "user:vet@other"
+
+
+def test_user_scoped_study_belongs_to_that_vet_only(container) -> None:
+    from app.auth.principal import AuthPrincipal
+    from app.auth.tenancy import can_access_owned
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2], scope="user:vet@solo")
+    (entry,) = _pending(container)
+    assert entry.owner_subject == "vet@solo" and entry.clinic_id is None
+    solo = AuthPrincipal(subject="vet@solo", role="vet", via="jwt", clinic_id=None)
+    other = AuthPrincipal(subject="vet@other", role="vet", via="jwt", clinic_id=None)
+    assert can_access_owned(solo, entry, isolation=True)
+    assert not can_access_owned(other, entry, isolation=True)
+    # A second part merges into the same vet's entry, not a clinic-less shared one.
+    _receive(container, files[2:], scope="user:vet@solo")
+    assert len(_pending(container)) == 1

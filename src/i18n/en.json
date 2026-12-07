@@ -1251,6 +1251,7 @@
       "vet_report_email_sent": "Report e-mail sent",
       "review_reminder": "Reminder sent to the radiologist",
       "radiologist_assigned": "Radiologist assigned",
+      "radiologist_unassigned": "Radiologist unassigned",
       "report_approved": "Report approved"
     },
     "cardAllHint": "All your cases",
