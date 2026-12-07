@@ -55,6 +55,22 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Case page shows a "Hasta geçmişi" link when the study is linked to a patient record
   (`VetCase.patientId`).
 
+### Session 2026-12-07 (pass 2) — branch `feat/product-pass-2-20261207`, PR #258
+- **Critical findings** (kritik bulgu): radiologist flags on approval (`ReviewFeedback.critical_note`)
+  → vet notified in app + link-only email → red banner on case page until "Okudum"
+  (`POST /api/v1/care/cases/{id}/critical/ack`, referring roles only) → radiologist told it
+  was read; unconfirmed after 1 h → clinic owners notified (SLA sweep, deduped).
+- **Follow-up recall** (kontrol çekimi): `follow_up_weeks` + reason on approval → case card
+  with "Kontrol tetkiki gönder" / "Gerek yok"; "Takip listesi" on vet + clinic-owner
+  dashboards (`GET /api/v1/care/overview`); due-date reminder; a newer study for the same
+  animal (patient_id, else clinic+name+species) completes it.
+- **Takip kalitesi** card in clinic insights (`ClinicInsights.care`).
+- Code: `backend/app/services/care_alerts.py`, `backend/app/api/care.py`,
+  `src/features/care/*`, `src/features/expert/workspace/ApprovalCare.tsx`,
+  `src/features/admin/dashboard/CareQualityCard.tsx`; tests `backend/tests/test_care_alerts.py`.
+- Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
+  are never emailed.
+
 ## CURRENT IMPLEMENTATION STATUS
 
 Mature codebase: ~177 API routes, tenancy checks on every case-scoped route, 768 frontend
@@ -72,7 +88,8 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
+1. Merge PR #258 when CI is green.
+1b. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
    dropping 254 unused i18n strings: first load 160.2 → 157.0 KB gzip).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
    exists) — consider running it on the dev DB or offering "link to patient" in bulk.
