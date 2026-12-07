@@ -310,7 +310,6 @@ app/services/case_service.py: "object" has no attribute "save_figure_specs"  [at
 app/services/case_service.py: "object" has no attribute "set_training_opt_in"  [attr-defined]
 app/services/case_service.py: "object" has no attribute "set_warning_verdict"  [attr-defined]
 app/services/case_service.py: "object" has no attribute "submit_review"  [attr-defined]
-app/services/dicom_service.py: Incompatible types in assignment (expression has type "QuarantineFileRef | None", variable has type "QuarantineFileRef")  [assignment]
 app/services/messaging_service.py: Argument "restorable_until" to "SupportMessageView" has incompatible type "datetime | timedelta | None"; expected "datetime | None"  [arg-type]
 app/services/messaging_service.py: Unsupported operand types for + ("None" and "timedelta")  [operator]
 app/services/model_decisions.py: Argument 14 to "ModelDecision" has incompatible type "**dict[str, object]"; expected "MissedFinding | None"  [arg-type]
