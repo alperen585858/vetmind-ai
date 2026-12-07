@@ -4,4 +4,4 @@
 #   pip install -r requirements.txt -r requirements-chroma.txt
 # Note #112: chromadb 1.5.9 has known advisories without a fixed release yet; never expose
 # a Chroma server outside the backend's network.
-chromadb>=1.0,<2
+chromadb>=1.5.9,<2
