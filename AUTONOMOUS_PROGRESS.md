@@ -72,7 +72,8 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. Merge PR #257 once CI is green (checked: no E2E test counts sidebar items).
+1. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
+   dropping 254 unused i18n strings: first load 160.2 → 157.0 KB gzip).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
    exists) — consider running it on the dev DB or offering "link to patient" in bulk.
 3. Decide on #246–#248 floor bumps; #244 (react-test-renderer) fails only on the old
