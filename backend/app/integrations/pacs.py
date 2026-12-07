@@ -388,21 +388,16 @@ def _receive(
         existing = _pending_pacs_ingestion(
             repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
         )
-        old_files: list[tuple[str, bytes]] = []
+        # What the entry already holds, from its record: no need to read those files back.
         seen: set[str] = set()
+        held_bytes = 0
+        held_files = 0
         if existing is not None:
-            for ref in existing.quarantined_files:
-                try:
-                    _, old = quarantine.read_file(ref.relative_path)
-                except (FileNotFoundError, ValueError):
-                    continue
-                old_header = read_header(old)
-                key = old_header.sop_instance_uid if old_header else ref.sha256
-                if key in seen:
-                    continue
-                seen.add(key)
-                old_files.append((ref.original_filename, old))
-        files = list(old_files)
+            held_files = len(existing.quarantined_files)
+            held_bytes = sum(ref.size_bytes for ref in existing.quarantined_files)
+            for series in existing.study.series if existing.study else []:
+                seen.update(inst.sop_instance_uid for inst in series.instances)
+        files: list[tuple[str, bytes]] = []
         new_refs: list[tuple[str, str]] = []
         for header, data in items:
             assert header is not None
@@ -412,8 +407,8 @@ def _receive(
             seen.add(header.sop_instance_uid)
             files.append((f"{header.sop_instance_uid}.dcm", data))
 
-        too_many = max_files is not None and len(files) > max_files
-        too_big = max_total_bytes is not None and sum(len(d) for _, d in files) > max_total_bytes
+        too_many = max_files is not None and held_files + len(files) > max_files
+        too_big = max_total_bytes is not None and held_bytes + sum(len(d) for _, d in files) > max_total_bytes
         if too_many or too_big:
             # The study as a whole would exceed the upload limits: refuse this part and
             # keep what the inbox already holds untouched.
@@ -421,31 +416,25 @@ def _receive(
             if existing is not None:
                 result.ingest_ids.append(existing.ingest_id)
             continue
+        if existing is not None and not files:
+            # Only resent instances: nothing to add, the PACS still gets a success answer.
+            result.ingest_ids.append(existing.ingest_id)
+            result.stored.extend(new_refs)
+            continue
 
-        common: dict[str, Any] = {
-            "patient_name": (existing.patient_name if existing else first.patient_name) or "PACS çalışması",
-            "species": existing.species if existing else first.species,
-            "breed": existing.breed if existing else first.breed,
-            "principal": principal,
-            "ingest_id": existing.ingest_id if existing else None,
-            "source": "pacs",
-            "created_at": existing.created_at if existing else None,
-        }
-        if existing is not None:
-            # All bytes are in memory above; rebuild the entry from scratch under the same ID.
-            quarantine.remove_ingest(existing.ingest_id)
-        try:
-            response = dicom_service.upload(
-                files=files, received_parts=(existing.received_parts if existing else 0) + 1, **common
-            )
-        except Exception:
-            if existing is not None and old_files:
-                # Put back what the inbox held before this part, then report the failure.
-                try:
-                    dicom_service.upload(files=old_files, received_parts=existing.received_parts, **common)
-                except Exception:
-                    _log.exception("Could not restore PACS ingestion %s after a failed merge", existing.ingest_id)
-            raise
+        # A later part is added to the entry (only the new files are processed); on a
+        # failure the entry keeps exactly what it held before.
+        response = dicom_service.upload(
+            files=files,
+            patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
+            species=existing.species if existing else first.species,
+            breed=existing.breed if existing else first.breed,
+            principal=principal,
+            source="pacs",
+            created_at=existing.created_at if existing else None,
+            received_parts=(existing.received_parts if existing else 0) + 1,
+            append_to=existing,
+        )
         result.ingest_ids.append(response.ingest_id)
         if response.blocked:
             result.failed.extend(new_refs)

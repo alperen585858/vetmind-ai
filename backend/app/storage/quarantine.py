@@ -38,6 +38,12 @@ def _safe_filename(name: str, index: int) -> str:
     return f"{index:04d}_{cleaned}"
 
 
+def _sidecar_name(name: str) -> str:
+    if not re.fullmatch(r"[a-z_]{1,40}", name):
+        raise ValueError("Invalid sidecar name.")
+    return f"_{name}.bin"  # stored names are "0000_…": no clash with a DICOM file
+
+
 def validate_ingest_id(ingest_id: str) -> str:
     """Reject path traversal and unsafe ingest identifiers."""
     if not ingest_id or not _SAFE_INGEST.match(ingest_id):
@@ -81,19 +87,30 @@ class QuarantineStore:
         owner_subject: str | None = None,
         clinic_id: str | None = None,
         scrub_identity: bool | None = None,
+        append: bool = False,
     ) -> list[QuarantineFileRef]:
-        """Write bytes to quarantine and return stable refs. Empty list is a no-op."""
+        """Write bytes to quarantine and return stable refs. Empty list is a no-op.
+
+        ``append`` adds the files to an ingest that already holds some (a PACS study
+        arriving in parts): earlier files stay untouched, the manifest lists all of them,
+        and only the new refs are returned.
+        """
         if not files:
             return []
         directory = self.ingest_dir(ingest_id)
+        earlier: list[dict] = []
+        manifest_path = directory / "manifest.json"
+        if append and manifest_path.is_file():
+            earlier = list(json.loads(manifest_path.read_text(encoding="utf-8")).get("files") or [])
+        offset = len(earlier)
         refs: list[QuarantineFileRef] = []
         do_scrub = self.scrub_identity if scrub_identity is None else scrub_identity
-        for index, (filename, data) in enumerate(files):
+        for index, (filename, data) in enumerate(files, start=offset):
             if self.max_file_bytes is not None and len(data) > self.max_file_bytes:
                 raise ValueError(f"File exceeds quarantine max_file_bytes ({self.max_file_bytes}).")
             kind_hint = "unknown"
-            if content_kinds is not None and index < len(content_kinds):
-                kind_hint = content_kinds[index]
+            if content_kinds is not None and index - offset < len(content_kinds):
+                kind_hint = content_kinds[index - offset]
             if do_scrub and (kind_hint == "dicom" or filename.lower().endswith((".dcm", ".dicom"))):
                 from app.dicom.anonymize import scrub_dicom_bytes
 
@@ -102,8 +119,8 @@ class QuarantineStore:
             target = directory / stored
             target.write_bytes(self.encryptor.encrypt(data))
             kind = "unknown"
-            if content_kinds is not None and index < len(content_kinds):
-                kind = content_kinds[index]
+            if content_kinds is not None and index - offset < len(content_kinds):
+                kind = content_kinds[index - offset]
             digest = hashlib.sha256(data).hexdigest()
             rel = f"{ingest_id}/{stored}"
             refs.append(
@@ -122,7 +139,7 @@ class QuarantineStore:
             "root": str(self.root),
             "owner_subject": owner_subject,
             "clinic_id": clinic_id,
-            "files": [asdict(r) for r in refs],
+            "files": earlier + [asdict(r) for r in refs],
             "note": "Quarantine store — bytes retained for future authorized adapters. Not clinical PACS.",
             "encryption": "none" if isinstance(self.encryptor, NullEncryptor) else "aes-256-gcm",
         }
@@ -131,6 +148,20 @@ class QuarantineStore:
             encoding="utf-8",
         )
         return refs
+
+    def save_sidecar(self, ingest_id: str, name: str, payload: object) -> None:
+        """Small JSON next to an ingest's files, encrypted like them (it may hold headers)."""
+        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        (self.ingest_dir(ingest_id) / _sidecar_name(name)).write_bytes(self.encryptor.encrypt(data))
+
+    def load_sidecar(self, ingest_id: str, name: str) -> object | None:
+        path = self.ingest_dir(ingest_id) / _sidecar_name(name)
+        if not path.is_file():
+            return None
+        try:
+            return json.loads(self.encryptor.decrypt(path.read_bytes()).decode("utf-8"))
+        except Exception:  # noqa: BLE001 — a damaged cache is rebuilt by the caller
+            return None
 
     def resolve(self, relative_path: str) -> Path:
         """Resolve a relative quarantine path; reject traversal outside the store root."""

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.dicom.classifier import classify_study
-from app.dicom.parser import parse_dicom_bytes
+from app.dicom.parser import ParsedInstance, parse_dicom_bytes
 from app.dicom.validator import validate_parsed_instances
 from app.schemas.dicom import (
     ClassificationSuggestion,
@@ -64,7 +64,17 @@ def ingest_dicom_files(
             block_reason=empty.block_reason,
         )
 
-    parsed = [parse_dicom_bytes(data, filename) for filename, data in files]
+    return ingest_parsed(
+        [parse_dicom_bytes(data, filename) for filename, data in files], llm_classifier=llm_classifier
+    )
+
+
+def ingest_parsed(
+    parsed: list[ParsedInstance], *, llm_classifier: MetadataLLMClassifier | None = None
+) -> DicomIngestResult:
+    """Validate and classify already parsed instances (list order = upload index)."""
+    if not parsed:
+        return ingest_dicom_files([], llm_classifier=llm_classifier)
     for upload_index, item in enumerate(parsed):
         # Ties each instance to its own uploaded bytes; file names repeat across series.
         item.extras["upload_index"] = upload_index

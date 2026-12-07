@@ -11,8 +11,9 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import assert_case_access, can_access_owned
 from app.dicom.clinic_corrections import apply_learned, header_key, learn_from_corrections
-from app.dicom.ingest import ingest_dicom_files
+from app.dicom.ingest import ingest_parsed
 from app.dicom.llm_classifier import MetadataLLMClassifier
+from app.dicom.parser import ParsedInstance, parse_dicom_bytes
 from app.feedback.store import FeedbackStore
 from app.http_errors import api_error
 from app.integrations.pacs import pacs_owner
@@ -97,13 +98,19 @@ class DicomService:
         source: str = "upload",
         created_at: datetime | None = None,
         received_parts: int = 0,
+        append_to: DicomIngestionRecord | None = None,
     ) -> DicomUploadResponse:
         """Validate, classify and quarantine one study.
 
-        ``ingest_id`` re-ingests an existing PACS ingestion with more files (the caller has
-        already cleared its quarantine folder); ``source`` / ``received_parts`` describe it.
+        ``append_to`` adds ``files`` to that existing ingestion (a PACS study arriving in
+        parts, same ``ingest_id``): only the new files are scanned, scrubbed, encrypted and
+        written; the earlier ones are read back from a parsed-header cache, so each part
+        costs what it brings rather than the whole study again. ``source`` /
+        ``received_parts`` describe the ingestion.
         """
         scan_uploads_or_raise(self._malware_scanner, files)
+        if append_to is not None:
+            ingest_id = append_to.ingest_id
         ingest_id = ingest_id or f"dicom-{uuid4().hex[:12]}"
         if principal is None or principal.via == "disabled":
             owner = None
@@ -112,14 +119,21 @@ class DicomService:
         else:
             owner = principal.subject
         clinic = principal.clinic_id if principal and principal.via != "disabled" else None
-        stored = self._quarantine.store_files(
+        earlier_parsed = self._earlier_parsed(append_to) if append_to is not None else []
+        new_refs = self._quarantine.store_files(
             ingest_id,
             files,
             content_kinds=["dicom"] * len(files),
             owner_subject=owner,
             clinic_id=clinic,
+            append=append_to is not None,
         )
-        result = ingest_dicom_files(files, llm_classifier=self._metadata_classifier)
+        earlier_refs = list(append_to.quarantined_files) if append_to is not None else []
+        stored: list = earlier_refs + list(new_refs)
+        parsed = earlier_parsed + [parse_dicom_bytes(data, name) for name, data in files]
+        result = ingest_parsed(parsed, llm_classifier=self._metadata_classifier)
+        if stored:
+            self._save_parsed(ingest_id, stored, parsed)
         if self._feedback is not None and result.classification is not None and not result.blocked:
             # The clinic's own earlier corrections for studies with the same headers (ISS-CLS-03).
             events = self._feedback.list_events(clinic_id=clinic, limit=10_000)
@@ -144,7 +158,7 @@ class DicomService:
                     if ref is not None:
                         inst.quarantine_relative_path = ref.relative_path
 
-        q_refs = [
+        q_refs = earlier_refs + [
             QuarantineObjectRef(
                 original_filename=r.original_filename,
                 stored_filename=r.stored_filename,
@@ -153,7 +167,7 @@ class DicomService:
                 sha256=r.sha256,
                 content_kind=r.content_kind,
             )
-            for r in stored
+            for r in new_refs
         ]
         quarantine_dir = str(self._quarantine.ingest_dir(ingest_id)) if stored else None
 
@@ -199,6 +213,38 @@ class DicomService:
             quarantine_dir=quarantine_dir,
             quarantined_file_count=len(q_refs),
         )
+
+    # Parsed headers of an ingestion's files, in quarantine order (encrypted sidecar).
+    _PARSED_SIDECAR = "parsed_headers"
+
+    def _save_parsed(self, ingest_id: str, refs: list, parsed: list[ParsedInstance]) -> None:
+        rows = []
+        for ref, item in zip(refs, parsed):
+            row = dict(vars(item))  # flat dataclass: a shallow copy is enough
+            row["modality"] = item.modality.value if item.modality else None
+            row["extras"] = {}
+            rows.append({"path": ref.relative_path, "parsed": row})
+        self._quarantine.save_sidecar(ingest_id, self._PARSED_SIDECAR, rows)
+
+    def _earlier_parsed(self, record: DicomIngestionRecord) -> list[ParsedInstance]:
+        """Headers of the files the ingestion already holds; re-read only if the cache is off."""
+        refs = record.quarantined_files
+        rows = self._quarantine.load_sidecar(record.ingest_id, self._PARSED_SIDECAR)
+        if isinstance(rows, list) and [r.get("path") for r in rows] == [ref.relative_path for ref in refs]:
+            out = []
+            for r in rows:
+                data = dict(r["parsed"])
+                data["modality"] = Modality(data["modality"]) if data.get("modality") else None
+                out.append(ParsedInstance(**data))
+            return out
+        out = []
+        for ref in refs:
+            try:
+                _, data = self._quarantine.read_file(ref.relative_path)
+            except (FileNotFoundError, ValueError):
+                data = b""
+            out.append(parse_dicom_bytes(data, ref.original_filename))
+        return out
 
     def get_ingestion(
         self, ingest_id: str, *, principal: AuthPrincipal | None = None
