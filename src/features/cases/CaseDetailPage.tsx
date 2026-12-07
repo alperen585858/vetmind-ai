@@ -468,7 +468,11 @@ export default function CaseDetail() {
           <>
             <Overview c={c} />
             {(c.backendCaseId || c.id.startsWith('case-')) && (
-              <PriorStudiesPanel caseId={c.backendCaseId || c.id} canLink={role === 'vet' || role === 'admin'} />
+              <PriorStudiesPanel
+                caseId={c.backendCaseId || c.id}
+                canLink={role === 'vet' || role === 'admin'}
+                onLinked={() => void hydrateBackendCase(c.id)}
+              />
             )}
             {(c.backendCaseId || c.id.startsWith('case-')) && c.status === 'onaylandi' && (
               // Issue #113: plain-language note for the owner (vet writes, radiologist reads).
