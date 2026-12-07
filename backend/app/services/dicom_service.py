@@ -240,10 +240,10 @@ class DicomService:
         out = []
         for ref in refs:
             try:
-                _, data = self._quarantine.read_file(ref.relative_path)
+                _, raw = self._quarantine.read_file(ref.relative_path)
             except (FileNotFoundError, ValueError):
-                data = b""
-            out.append(parse_dicom_bytes(data, ref.original_filename))
+                raw = b""
+            out.append(parse_dicom_bytes(raw, ref.original_filename))
         return out
 
     def get_ingestion(

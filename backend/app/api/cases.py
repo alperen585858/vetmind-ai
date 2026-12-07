@@ -9,6 +9,8 @@ from app.api.download_headers import attachment_header
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_CASE_WRITE, CAP_CLINIC_MANAGE, CAP_DICOM, CAP_REVIEW
 from app.auth.visibility import case_for_principal
+from app.container import AppContainer
+from app.http_errors import api_error
 from app.schemas.case import (
     AiChatAsk,
     AiChatResponse,
@@ -259,10 +261,27 @@ def update_assignment(
     payload: CaseAssignmentUpdate,
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_auth),
+    container: AppContainer = Depends(get_container),
 ) -> CaseRecord:
-    """Vet (cases:write) or radiologist (review) may assign / set priority."""
+    """Vet (cases:write) or radiologist (review) may assign / set priority.
+
+    With sign-in on, the new radiologist must be an active radiologist who can see the
+    case (same rule as ``/reassign``): otherwise a typo or another clinic's user would
+    receive the assignment notice — with the patient's name — for a case they cannot open.
+    """
     if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Assignment not allowed.")
+    target = (payload.assigned_reviewer_id or "").strip().lower()
+    if target and principal.via != "disabled":
+        case = service.get_case(case_id, principal=principal)
+        if target != (case.assigned_reviewer_id or "").lower() and target not in set(
+            container.radiologist_assigner.candidates(case)
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error("reviewer_not_allowed", "Bu radyolog bu vakayı alamaz (pasif veya başka klinikte)."),
+            )
+        payload = payload.model_copy(update={"assigned_reviewer_id": target})
     return case_for_principal(service.update_assignment(case_id, payload, principal=principal), principal)
 
 

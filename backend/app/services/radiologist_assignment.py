@@ -21,6 +21,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.auth.principal import AuthPrincipal
+from app.auth.tenancy import can_access_owned
 from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority, sla_hours_for
 from app.schemas.case import CaseRecord
 from app.services.activity import append_activity
@@ -120,10 +122,18 @@ class RadiologistAssigner:
 
     def candidates(self, case: CaseRecord) -> list[str]:
         """Radiologists allowed to see this case."""
-        experts = self._radiologists()
-        if self._isolation and case.clinic_id is not None:
-            experts = [u for u in experts if u.clinic_id == case.clinic_id]
-        return [u.email for u in experts]
+        # Same rule as opening the case (tenancy.can_access_owned): a case with no clinic
+        # is admin-only under isolation, so nobody is offered it rather than someone who
+        # would be notified and then get "case not found".
+        return [
+            u.email
+            for u in self._radiologists()
+            if can_access_owned(
+                AuthPrincipal(subject=u.email, role=u.role, via="jwt", clinic_id=u.clinic_id),
+                case,
+                isolation=self._isolation,
+            )
+        ]
 
     def _open_load(self) -> dict[str, int]:
         load: dict[str, int] = {}
