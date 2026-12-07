@@ -50,6 +50,10 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Radiologist dashboard header translated (was "RADİOLOGY").
 - statusNote no longer falls back to "MR · BRAIN" (was shown as rejection reason).
 - Crash screen renders without LocaleProvider (`useLocaleOrFallback`).
+- Messaging: a new thread's `related_case_id` must be a case the sender can open (404
+  otherwise) — `backend/app/api/messaging.py`, test in `test_support_messaging.py`.
+- Case page shows a "Hasta geçmişi" link when the study is linked to a patient record
+  (`VetCase.patientId`).
 
 ## CURRENT IMPLEMENTATION STATUS
 
@@ -68,12 +72,10 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. Merge PR #257 once CI is green (E2E may need the new sidebar item if a test counts items).
+1. Merge PR #257 once CI is green (checked: no E2E test counts sidebar items).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
    exists) — consider running it on the dev DB or offering "link to patient" in bulk.
-3. Messaging: `related_case_id` on a new thread is not access-checked (only an id label;
-   low risk) — validate it against the sender's visible cases.
-4. Decide on #246–#248 floor bumps; look at why #244 (react-test-renderer) fails.
+3. Decide on #246–#248 floor bumps; look at why #244 (react-test-renderer) fails.
 
 ## TEST RESULTS
 
@@ -93,6 +95,7 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
   compare, audited denials, clinic-scoped inbox/key routes) — no exploitable issue found.
 - CSV export prefixes = + - @ cells to block spreadsheet formula injection.
 
+- Fixed: new message threads could reference another clinic's case id.
 - Fixed: cross-clinic assignment / patient-name leak via notification (above).
 - Checked, OK: public report links (256-bit tokens in request body, audited, specific
   snapshot only), case/evidence/report/owner-summary routes all pass the principal through
@@ -104,7 +107,8 @@ None this session.
 
 ## NEW FEATURES IMPLEMENTED
 
-None this session (fixes only).
+Radiologist saved phrases, Hastalar (patient search + history) pages, case list CSV
+export, vet re-run of failed analysis, case → patient history link (see COMPLETED WORK).
 
 ## FUTURE IMPROVEMENT OPPORTUNITIES
 
