@@ -98,13 +98,25 @@ def test_never_assigns_across_clinics(box: AppContainer) -> None:
 
 
 def test_least_loaded_radiologist_gets_the_rest(box: AppContainer) -> None:
+    from app.schemas.workflow import ManagedUser
+
+    box.workflow_store.save_user(ManagedUser(email="expert-a2@demo.local", role="expert", clinic_id=CLINIC_A))
     _policy(box, balance_rest=True)
-    busy = _case("busy", clinic=None)
+    busy = _case("busy")
     busy.assigned_reviewer_id = "expert@demo.local"
     box.repo.save_case(busy)
-    case = _case("c5", clinic=None)  # unscoped case: every radiologist is a candidate
+    case = _case("c5")
     apply_review_sla(case)
-    assert case.assigned_reviewer_id == "expert-b@demo.local"
+    assert case.assigned_reviewer_id == "expert-a2@demo.local"
+
+
+def test_case_without_clinic_is_not_offered_to_radiologists(box: AppContainer) -> None:
+    # Under isolation only admins can open a case with no clinic: assigning it would
+    # notify a radiologist about a case that then says "not found".
+    _policy(box, balance_rest=True)
+    case = _case("c-orphan", clinic=None)
+    apply_review_sla(case)
+    assert case.assigned_reviewer_id is None
 
 
 def test_manual_assignment_and_closed_cases_are_left_alone(box: AppContainer) -> None:
@@ -191,7 +203,13 @@ def test_reassign_checks_the_radiologist_and_logs_the_change(box: AppContainer) 
     cross = client.post("/api/v1/cases/case-reassign1/reassign", json={"reviewer_id": "expert-b@demo.local"}, headers=admin)
     assert cross.status_code == 422
 
-    box.repo.save_case(_case("case-reassign2", clinic=None))
+    # A case with no clinic is admin-only under isolation: no radiologist could open it.
+    box.repo.save_case(_case("case-orphan", clinic=None))
+    assert client.get("/api/v1/cases/case-orphan/assignable-reviewers", headers=admin).json() == []
+    orphan = client.post("/api/v1/cases/case-orphan/reassign", json={"reviewer_id": "expert@demo.local"}, headers=admin)
+    assert orphan.status_code == 422
+
+    box.repo.save_case(_case("case-reassign2", clinic="clinic-demo-b"))
     ok = client.post(
         "/api/v1/cases/case-reassign2/reassign",
         json={"reviewer_id": "expert-b@demo.local", "reason": "İzinde"},
@@ -215,3 +233,29 @@ def test_closed_cases_and_unknown_people_cannot_be_reassigned(box: AppContainer)
     assert res.status_code == 422
     res = client.post("/api/v1/cases/case-open/reassign", json={"reviewer_id": "expert@demo.local"}, headers=owner)
     assert res.status_code == 200, res.text
+
+
+def test_assignment_patch_only_accepts_radiologists_who_can_see_the_case(box: AppContainer) -> None:
+    """PATCH /assignment used to take any string: another clinic's radiologist (or a typo)
+    got the assignment notice with the patient's name for a case they cannot open."""
+    client = TestClient(create_app(box))
+    vet = _token(client, "vet@demo.local")
+    box.repo.save_case(_case("case-patch1"))
+
+    for bad in ("expert-b@demo.local", "ghost@x.y", "vet@demo.local"):
+        res = client.patch("/api/v1/cases/case-patch1/assignment", json={"assigned_reviewer_id": bad}, headers=vet)
+        assert res.status_code == 422, (bad, res.text)
+    assert box.repo.get_case("case-patch1").assigned_reviewer_id is None
+    assert not [n for n in box.notification_store.list_for("expert-b@demo.local") if n.case_id == "case-patch1"]
+
+    ok = client.patch(
+        "/api/v1/cases/case-patch1/assignment", json={"assigned_reviewer_id": " Expert@demo.local "}, headers=vet
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["assigned_reviewer_id"] == "expert@demo.local"
+
+    # Priority-only updates and clearing the radiologist still work.
+    res = client.patch("/api/v1/cases/case-patch1/assignment", json={"priority": "urgent"}, headers=vet)
+    assert res.status_code == 200 and res.json()["assigned_reviewer_id"] == "expert@demo.local"
+    res = client.patch("/api/v1/cases/case-patch1/assignment", json={"assigned_reviewer_id": ""}, headers=vet)
+    assert res.status_code == 200 and res.json()["assigned_reviewer_id"] is None
