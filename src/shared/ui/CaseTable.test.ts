@@ -40,3 +40,27 @@ it('lists cases without Study/Analysis columns or a View button, with the expert
   expect(html).not.toContain('Görüntüle')
   expect(html).toContain('Aç')
 })
+
+it('shows the submission date with the local time, under the status below 2xl', () => {
+  const row = summaryToVetCase({
+    case_id: 'case-date',
+    patient_name: 'Pax',
+    species: 'canine',
+    modality: 'MR',
+    anatomical_region: 'BRAIN',
+    status: 'awaiting_review',
+    created_at: '2026-11-23T10:05:00Z',
+    series_count: 1,
+    instance_count: 1,
+  })
+  expect(row.createdAtIso).toBe('2026-11-23T10:05:00Z')
+  const html = renderToStaticMarkup(
+    createElement(StaticRouter, { location: '/vakalar', children: createElement(CaseTable, { cases: [row] }) }),
+  )
+  const local = new Date('2026-11-23T10:05:00Z')
+  const clock = `${String(local.getHours()).padStart(2, '0')}:${String(local.getMinutes()).padStart(2, '0')}`
+  expect(html).toContain(`· ${clock}`)
+  // Once in the 2xl-only column and once under the status badge.
+  expect(html.split(`· ${clock}`).length - 1).toBe(2)
+  expect(html).toContain('2xl:hidden')
+})

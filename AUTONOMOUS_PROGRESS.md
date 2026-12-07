@@ -31,6 +31,30 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
   `workflow` scope — user must merge. #246–#248 (rq 3 / torch / torchxrayvision floors)
   left for a deliberate decision; #244 fails CI.
 
+### Session 2026-12-07 (continued) — branch `feat/product-pass-20261207`, PR #257
+- #256 (assignment fixes + mypy fix) merged after green CI.
+- **Hazır metinler (saved phrases)** for radiologists in the reading room: insert into a
+  section, save the section text (section-only or global), search, delete. Stored in
+  `UserSettings.report_phrases` (max 100, validated, JSON payload → no migration).
+  Files: `src/features/expert/workspace/ReportPhrases.tsx`, `LiveReportEditor.tsx`,
+  `backend/app/schemas/user_settings.py`.
+- **Hastalar page** (`/hastalar`, `/patients`): patient search, patient record (vet can
+  edit), full study history, "Yeni tetkik gönder" → `/vakalar/yeni?hasta=<id>` prefill.
+  Files: `src/features/patients/PatientsPage.tsx`, `PatientDetailPage.tsx`, `routes.tsx`.
+- **Case list CSV export** (filtered rows; Excel BOM + `;`; formula-injection safe):
+  `src/features/cases/lib/caseCsv.ts`.
+- **Vet can re-run a failed AI analysis** ("Yeniden analiz et") — shares the radiologist's
+  resend function in `CaseDetailPage.tsx`.
+- Case list shows submission date + local time under the status below 2xl (no extra width).
+- SLA labels say how late ("2 gün 3 sa gecikti") and use days for long spans.
+- Radiologist dashboard header translated (was "RADİOLOGY").
+- statusNote no longer falls back to "MR · BRAIN" (was shown as rejection reason).
+- Crash screen renders without LocaleProvider (`useLocaleOrFallback`).
+- Messaging: a new thread's `related_case_id` must be a case the sender can open (404
+  otherwise) — `backend/app/api/messaging.py`, test in `test_support_messaging.py`.
+- Case page shows a "Hasta geçmişi" link when the study is linked to a patient record
+  (`VetCase.patientId`).
+
 ## CURRENT IMPLEMENTATION STATUS
 
 Mature codebase: ~177 API routes, tenancy checks on every case-scoped route, 768 frontend
@@ -48,10 +72,12 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. Continue route-by-route audit of non-case resources (documents, messaging, pacs).
-2. Walk the main user journeys in the browser preview (vet upload → analyze → radiologist
-   review → owner report link) and fix UX friction.
-3. Decide on #246–#248 floor bumps; look at why #244 (react-test-renderer) fails.
+1. Merge PR #257 once CI is green (checked: no E2E test counts sidebar items).
+2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
+   exists) — consider running it on the dev DB or offering "link to patient" in bulk.
+3. Decide on #246–#248 floor bumps; #244 (react-test-renderer) fails only on the old
+   dicom_service mypy error already fixed on main — it needs `@dependabot rebase`
+   (posting that comment was blocked for Claude; the user can post it).
 
 ## TEST RESULTS
 
@@ -66,6 +92,12 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## SECURITY FINDINGS
 
+- Reviewed 2026-12-07: documents (ingest + attach both access-checked), messaging
+  (recipient allow-list, 404 for outsiders), PACS (per-clinic HMAC keys, constant-time
+  compare, audited denials, clinic-scoped inbox/key routes) — no exploitable issue found.
+- CSV export prefixes = + - @ cells to block spreadsheet formula injection.
+
+- Fixed: new message threads could reference another clinic's case id.
 - Fixed: cross-clinic assignment / patient-name leak via notification (above).
 - Checked, OK: public report links (256-bit tokens in request body, audited, specific
   snapshot only), case/evidence/report/owner-summary routes all pass the principal through
@@ -77,7 +109,8 @@ None this session.
 
 ## NEW FEATURES IMPLEMENTED
 
-None this session (fixes only).
+Radiologist saved phrases, Hastalar (patient search + history) pages, case list CSV
+export, vet re-run of failed analysis, case → patient history link (see COMPLETED WORK).
 
 ## FUTURE IMPROVEMENT OPPORTUNITIES
 

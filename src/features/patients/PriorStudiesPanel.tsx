@@ -18,7 +18,16 @@ const ComparisonViewer = lazy(() => import('./ComparisonViewer').then((m) => ({ 
  * Issue #108: the same animal's other studies, shown on the case page and the radiologist
  * workspace. Comparable studies (same modality and region) come first.
  */
-export function PriorStudiesPanel({ caseId, canLink }: { caseId: string; canLink: boolean }) {
+export function PriorStudiesPanel({
+  caseId,
+  canLink,
+  onLinked,
+}: {
+  caseId: string
+  canLink: boolean
+  /** Called after the case was linked to (or unlinked from) a patient record. */
+  onLinked?: () => void
+}) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
   const [data, setData] = useState<BackendCasePriorStudies | null>(null)
@@ -50,6 +59,7 @@ export function PriorStudiesPanel({ caseId, canLink }: { caseId: string; canLink
         title: patient ? t('patients.linkedToast', { name: patient.name }) : t('patients.unlinkedToast'),
       })
       load()
+      onLinked?.()
     } catch (err) {
       pushToast({ tone: 'error', title: t('patients.linkFailed'), body: toastErrorBody(err, t) })
     } finally {

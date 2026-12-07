@@ -8,8 +8,10 @@ import {
   AlertCircle,
   FileSearch,
   FileText,
+  History,
   Image as ImageIcon,
   Loader2,
+  RefreshCw,
   Microscope,
   Paperclip,
   Sparkles,
@@ -191,6 +193,44 @@ export default function CaseDetail() {
     )
   }
 
+  /** Re-run the AI pipeline (radiologist: any finished case; vet: a failed analysis). */
+  const resendToAi = () => {
+    const caseKey = c.backendCaseId || c.id
+    if (!caseKey.startsWith('case-') || resendingAi) return
+    const openRevisionFirst = c.status === 'onaylandi'
+    setResendingAi(true)
+    void resendCaseToAI(caseKey, { openRevisionFirst, cancelBackendOnAbort: true })
+      .then(async (result) => {
+        await hydrateBackendCase(caseKey)
+        pushToast({
+          tone: result.outcome === 'failed' ? 'error' : 'success',
+          title:
+            result.outcome === 'failed'
+              ? t('cases.detail.toastResendFailed')
+              : t('cases.detail.toastResendOk'),
+          body:
+            result.outcome === 'failed'
+              ? result.job.error_message || undefined
+              : openRevisionFirst
+                ? t('cases.detail.toastResendBodyRevision')
+                : t('cases.detail.toastResendBodyDraft'),
+        })
+        nav(`/vakalar/${c.id}/isleme`)
+      })
+      .catch((err) => {
+        if (err instanceof PollingCancelledError) {
+          pushToast({ tone: 'info', title: t('cases.detail.toastAnalysisStopped') })
+          return
+        }
+        pushToast({
+          tone: 'error',
+          title: t('cases.detail.toastResendSendFailed'),
+          body: toastErrorBody(err, t),
+        })
+      })
+      .finally(() => setResendingAi(false))
+  }
+
   return (
     <>
       <section
@@ -215,6 +255,15 @@ export default function CaseDetail() {
             <p className="mt-0.5 text-sm text-slate-500">
               {[speciesLabel(c.patient.species, t), c.patient.breed, c.patient.age || c.patient.weight ? ageWeightLabel(c.patient.age, c.patient.weight, t) : '', sexLabel(c.patient.sex, t), moduleLabel(c.module, t), fmtDate(c.createdAt, locale)].filter((part) => part && part !== '—').join(' · ')}
               <span className="ml-2 font-mono text-xs text-slate-400">{c.no}</span>
+              {c.patientId && role !== 'admin' ? (
+                <LocalizedLink
+                  to={`/hastalar/${encodeURIComponent(c.patientId)}`}
+                  className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                >
+                  <History className="h-3.5 w-3.5" aria-hidden />
+                  {t('cases.detail.patientHistory')}
+                </LocalizedLink>
+              ) : null}
             </p>
           </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
@@ -307,42 +356,7 @@ export default function CaseDetail() {
                     <Sparkles className="h-4 w-4" />
                   )
                 }
-                onClick={() => {
-                  const caseKey = c.backendCaseId || c.id
-                  if (!caseKey.startsWith('case-') || resendingAi) return
-                  const openRevisionFirst = c.status === 'onaylandi'
-                  setResendingAi(true)
-                  void resendCaseToAI(caseKey, { openRevisionFirst, cancelBackendOnAbort: true })
-                    .then(async (result) => {
-                      await hydrateBackendCase(caseKey)
-                      pushToast({
-                        tone: result.outcome === 'failed' ? 'error' : 'success',
-                        title:
-                          result.outcome === 'failed'
-                            ? t('cases.detail.toastResendFailed')
-                            : t('cases.detail.toastResendOk'),
-                        body:
-                          result.outcome === 'failed'
-                            ? result.job.error_message || undefined
-                            : openRevisionFirst
-                              ? t('cases.detail.toastResendBodyRevision')
-                              : t('cases.detail.toastResendBodyDraft'),
-                      })
-                      nav(`/vakalar/${c.id}/isleme`)
-                    })
-                    .catch((err) => {
-                      if (err instanceof PollingCancelledError) {
-                        pushToast({ tone: 'info', title: t('cases.detail.toastAnalysisStopped') })
-                        return
-                      }
-                      pushToast({
-                        tone: 'error',
-                        title: t('cases.detail.toastResendSendFailed'),
-                        body: toastErrorBody(err, t),
-                      })
-                    })
-                    .finally(() => setResendingAi(false))
-                }}
+                onClick={resendToAi}
               >
                 {resendingAi
                   ? t('cases.detail.aiRunning')
@@ -371,12 +385,25 @@ export default function CaseDetail() {
           <div>
             <p>
               <strong>{t('cases.detail.analysisFailedTitle')}</strong>{' '}
-              {c.statusNote ?? t('cases.detail.analysisFailedDefault')}
+              {c.statusNote?.trim() || t('cases.detail.analysisFailedDefault')}
             </p>
             {role === 'expert' && (
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>
                 {t('cases.detail.startManualDraft')}
               </Button>
+            )}
+            {role === 'vet' && Boolean(c.backendCaseId || c.id.startsWith('case-')) && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={resendingAi}
+                  icon={resendingAi ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  onClick={resendToAi}
+                >
+                  {t('cases.detail.retryAnalysis')}
+                </Button>
+                <span className="text-xs text-rose-800/80">{t('cases.detail.retryAnalysisHint')}</span>
+              </div>
             )}
           </div>
         </div>
@@ -395,7 +422,7 @@ export default function CaseDetail() {
           <div>
             <p>
               <strong>{t('cases.detail.manualReviewTitle')}</strong>{' '}
-              {c.statusNote ?? t('cases.detail.manualReviewDefault')}
+              {c.statusNote?.trim() || t('cases.detail.manualReviewDefault')}
             </p>
             {role === 'expert' && (
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>
@@ -441,7 +468,11 @@ export default function CaseDetail() {
           <>
             <Overview c={c} />
             {(c.backendCaseId || c.id.startsWith('case-')) && (
-              <PriorStudiesPanel caseId={c.backendCaseId || c.id} canLink={role === 'vet' || role === 'admin'} />
+              <PriorStudiesPanel
+                caseId={c.backendCaseId || c.id}
+                canLink={role === 'vet' || role === 'admin'}
+                onLinked={() => void hydrateBackendCase(c.id)}
+              />
             )}
             {(c.backendCaseId || c.id.startsWith('case-')) && c.status === 'onaylandi' && (
               // Issue #113: plain-language note for the owner (vet writes, radiologist reads).

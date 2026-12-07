@@ -116,6 +116,11 @@ def create_thread(
     service=Depends(_messaging),
 ) -> SupportThreadDetail:
     subject, role = _demo_actor(request, principal)
+    case_id = (payload.related_case_id or "").strip()
+    if case_id and principal.via != "disabled":
+        # The case link is shown to the recipient: only a case the sender can open may be
+        # attached (404 like every other cross-clinic case lookup).
+        get_container(request).cases.get_case(case_id, principal=principal)
     return service.create_thread(
         payload, principal=principal, actor_subject=subject, actor_role=role
     )

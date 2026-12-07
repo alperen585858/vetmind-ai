@@ -102,3 +102,16 @@ export function useLocale() {
   if (!v) throw new Error('useLocale must be used within LocaleProvider')
   return v
 }
+
+/**
+ * For the crash screen only: it must render even when the provider is missing (an error
+ * above it, or a hot reload that replaced this module). Falls back to the stored locale.
+ */
+export function useLocaleOrFallback(): Pick<LocaleContextValue, 't' | 'locale'> {
+  const v = useContext(Ctx)
+  return useMemo(() => {
+    if (v) return v
+    const locale = readStoredLocale()
+    return { locale, t: createTranslator(locale) }
+  }, [v])
+}

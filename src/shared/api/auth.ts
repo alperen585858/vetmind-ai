@@ -156,6 +156,14 @@ export async function backendAuthStatus(): Promise<{
   return request('/auth/status')
 }
 
+/** A radiologist's saved report text ("hazır metin"); ``section`` null = any section. */
+export type ReportPhrase = {
+  phrase_id: string
+  title: string
+  text: string
+  section: import('../types').SectionKey | null
+}
+
 export type BackendUserSettings = {
   subject: string
   display_name: string
@@ -167,6 +175,8 @@ export type BackendUserSettings = {
   compact_sidebar: boolean
   /** null until the user picks a language (client keeps its own locale). */
   language: 'tr' | 'en' | null
+  /** Missing from older backends. */
+  report_phrases?: ReportPhrase[]
   updated_at: string
 }
 
@@ -179,6 +189,8 @@ export type BackendUserSettingsUpdate = Partial<{
   message_alerts: boolean
   compact_sidebar: boolean
   language: 'tr' | 'en'
+  /** Replaces the whole list. */
+  report_phrases: Array<Omit<ReportPhrase, 'phrase_id'> & { phrase_id?: string }>
 }>
 
 export async function getUserSettings(): Promise<BackendUserSettings> {

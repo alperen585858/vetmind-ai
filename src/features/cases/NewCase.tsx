@@ -29,6 +29,7 @@ import {
   pipelineToAssessment,
   confirmDocumentAndAnalyze,
   createPatient,
+  getPatient,
   getDicomIngestion,
   toBackendSpecies,
   uploadDicomDemo,
@@ -291,6 +292,25 @@ export default function NewCase() {
       region === 'CERVICAL' || region === 'THORAX' || region === 'BRAIN' || region === 'THORACOLUMBAR' ? region : 'BRAIN',
     )
   }
+  // Opened from a patient record ("Yeni tetkik gönder", ?hasta=<patient_id>): start with that animal.
+  const [hastaId] = useState(() =>
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hasta'),
+  )
+  useEffect(() => {
+    if (!hastaId) return
+    let cancelled = false
+    getPatient(hastaId)
+      .then((record) => {
+        if (!cancelled) pickPatient(record)
+      })
+      .catch(() => {
+        /* Unknown or not visible: the vet simply fills in the form. */
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the id in the URL
+  }, [hastaId])
   // Opened from "Studies from the PACS" (?pacs=<ingest_id>): the images are already on the
   // server, so fill in the animal and the classification and skip the upload.
   const [pacsIngestId] = useState(() =>

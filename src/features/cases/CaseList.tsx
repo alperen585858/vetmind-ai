@@ -4,6 +4,7 @@ import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import {
   AlertCircle,
   AlertTriangle,
+  Download,
   FilePlus2,
   FolderOpen,
   RefreshCw,
@@ -20,6 +21,7 @@ import { STATUS_META, STATUS_ORDER } from '../../shared/ui/StatusBadge'
 import type { CaseStatus, VetCase } from '../../shared/types'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER, isAwaitingReport, isOverdueCase } from './lib/caseStatusMap'
 import { reviewerDisplay } from '../../shared/lib/reviewer'
+import { casesToCsv, downloadCsv } from './lib/caseCsv'
 
 type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
 const MODALITIES: ModalityFilter[] = ['', 'MR', 'CT', 'XR']
@@ -83,7 +85,7 @@ function expertKey(c: VetCase): string {
 
 export default function CaseList() {
   const { cases, role, refreshBackendCases, backendSyncing, pushToast } = useApp()
-  const { t, intlLocale } = useLocale()
+  const { t, intlLocale, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [q, setQ] = useState('')
   const [searchParams] = useSearchParams()
@@ -164,6 +166,13 @@ export default function CaseList() {
     )
   }, [cases, q, status, species, modality, expert, sender, urgentOnly, intlLocale, t])
 
+  /** The rows on screen (all filters applied), for the clinic's own records. */
+  const exportCsv = () => {
+    const stamp = new Date().toISOString().slice(0, 10)
+    downloadCsv(`vetmind-vakalar-${stamp}.csv`, casesToCsv(filtered, t, locale))
+    pushToast({ tone: 'success', title: t('cases.csv.done', { count: String(filtered.length) }) })
+  }
+
   const onSync = async () => {
     const r = await refreshBackendCases()
     if (r.ok) {
@@ -237,6 +246,16 @@ export default function CaseList() {
             >
               <RefreshCw className={`h-4 w-4 ${backendSyncing ? 'animate-spin' : ''}`} aria-hidden />
               {t('common.refresh')}
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={!filtered.length}
+              title={t('cases.csv.hint')}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              {t('cases.csv.button')}
             </button>
             {role === 'vet' && (
               <button
