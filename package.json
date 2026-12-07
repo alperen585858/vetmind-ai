@@ -34,22 +34,22 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "^1.65.1",
-    "@types/qrcode": "^1.5.5",
+    "@playwright/test": "^1.65.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "18.3.11",
     "@types/react-dom": "18.3.0",
     "@types/react-test-renderer": "^18.3.1",
-    "@vitejs/plugin-react": "6.3.0",
-    "autoprefixer": "10.4.20",
+    "@vitejs/plugin-react": "6.3.1",
+    "autoprefixer": "10.7.1",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "postcss": "8.5.34",
     "react-test-renderer": "^18.3.1",
     "tailwindcss": "3.4.13",
     "typescript": "5.6.2",
     "typescript-eslint": "8.74.0",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vitest": "^5.1.2"
   }
 }
