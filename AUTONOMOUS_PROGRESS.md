@@ -75,7 +75,9 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 1. Merge PR #257 once CI is green (checked: no E2E test counts sidebar items).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
    exists) — consider running it on the dev DB or offering "link to patient" in bulk.
-3. Decide on #246–#248 floor bumps; look at why #244 (react-test-renderer) fails.
+3. Decide on #246–#248 floor bumps; #244 (react-test-renderer) fails only on the old
+   dicom_service mypy error already fixed on main — it needs `@dependabot rebase`
+   (posting that comment was blocked for Claude; the user can post it).
 
 ## TEST RESULTS
 
