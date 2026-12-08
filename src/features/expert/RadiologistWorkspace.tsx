@@ -74,6 +74,8 @@ import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/Re
 import { createReviewActions } from './workspace/reviewActions'
 import { EMPTY_APPROVAL_CARE, type ApprovalCare } from './workspace/ApprovalCare'
 import { TemplateMenu } from './workspace/ReportTemplates'
+import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
+import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 
 export default function RadiologistWorkspace() {
@@ -118,6 +120,9 @@ export default function RadiologistWorkspace() {
   const annotateLabelOptions = useAnnotateLabelOptions(c, locale)
   // Wide screens get the reading room (image beside the report); narrow ones keep one column.
   const wide = useMediaQuery('(min-width: 1280px)')
+  // The wide reading room loads its own phrases inside LiveReportEditor.
+  const phrases = useReportPhrases(!wide)
+  const sectionLabels = getSectionLabels(t)
   const [roomTab, setRoomTab] = useState('report')
   const onWarningVerdict = useWarningVerdict(c)
   const minorChecks = useMinorChecks()
@@ -1054,6 +1059,15 @@ export default function RadiologistWorkspace() {
               aiDraft={c.aiDraft ?? null}
               findings={c.backendFindings}
               frames={frames}
+              sectionAction={(key) => (
+                <PhraseMenu
+                  section={key}
+                  sectionLabel={sectionLabels[key]}
+                  currentText={text[key] ?? ''}
+                  api={phrases}
+                  onInsert={(add) => setText({ ...text, [key]: appendPhrase(text[key] ?? '', add) })}
+                />
+              )}
             />
             {comparisonBlock}
           </div>

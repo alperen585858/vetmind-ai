@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { approverDisplay } from '../lib/reviewer'
 import { speciesLabel } from '../lib/patientLabels'
 import { BadgeCheck, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react'
@@ -62,6 +62,7 @@ export function ReportDocumentEditor({
   findings,
   frames,
   className = '',
+  sectionAction,
 }: {
   caseData: VetCase
   value: ReportSections
@@ -72,6 +73,8 @@ export function ReportDocumentEditor({
   findings?: BackendFindings | null
   frames?: DicomFramePreview[]
   className?: string
+  /** Small control beside a section heading (e.g. the radiologist's saved phrases). */
+  sectionAction?: (key: SectionKey) => ReactNode
 }) {
   const deskRef = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
@@ -248,9 +251,10 @@ export function ReportDocumentEditor({
           <section className="space-y-7 px-8 py-6">
             {DOC_KEYS.map((key) => (
               <div key={key} className="group">
-                <h3 className="mb-2 border-b border-slate-100 pb-1 text-sm font-semibold uppercase tracking-wide text-teal-700">
-                  {sectionLabels[key]}
-                </h3>
+                <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{sectionLabels[key]}</h3>
+                  {!disabled && sectionAction ? sectionAction(key) : null}
+                </div>
                 <div
                   className={`rounded-sm transition ${
                     disabled
