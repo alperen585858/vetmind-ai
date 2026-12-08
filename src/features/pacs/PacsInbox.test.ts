@@ -42,3 +42,12 @@ it('lists waiting studies and tells vets when there is no connection', async () 
   expect(text(tree)).toContain('pacs.notConnectedHint')
   expect(text(tree)).not.toContain('pacs.emptyTitle')
 })
+
+it('warns when part of the study is already in a case', async () => {
+  api.list.mockResolvedValue([
+    { ingest_id: 'i2', patient_name: 'Boncuk', species: 'feline', series_count: 1, instance_count: 2, received_parts: 1, created_at: '2026-12-07T09:00:00Z', blocked: false, related_case_id: 'VM-2026-0042' },
+  ])
+  api.status.mockResolvedValue({ configured: true, last_used_at: '2026-12-07T09:00:00Z' })
+  const tree = await render()
+  expect(text(tree)).toContain('pacs.relatedCase')
+})

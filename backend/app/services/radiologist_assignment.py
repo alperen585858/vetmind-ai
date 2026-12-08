@@ -16,6 +16,9 @@ clinic is skipped. Manual assignment always stays possible and is never overwrit
 from __future__ import annotations
 
 import logging
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -97,9 +100,40 @@ class RadiologistAssigner:
         self._repo = repo
         self._isolation = tenant_isolation
         self._notifications = notifications
+        # Per-thread cache while a sweep assigns many cases (see ``batch``).
+        self._local = threading.local()
+
+    # ------------------------------------------------------------------- batch
+    @contextmanager
+    def batch(self) -> Iterator[None]:
+        """Assign many cases with one read of the policy, the radiologists and their load.
+
+        The SLA sweep calls ``auto_assign`` once per unassigned open case; without this each
+        call re-read every open case and every user. Inside the block the load counts the
+        assignments made so far, so balancing gives the same answer as one-by-one.
+        """
+        outer = getattr(self._local, "cache", None)
+        if outer is None:
+            self._local.cache = {}
+        try:
+            yield
+        finally:
+            if outer is None:
+                self._local.cache = None
+
+    def _cached(self, key: str, compute):  # type: ignore[no-untyped-def]
+        cache = getattr(self._local, "cache", None)
+        if cache is None:
+            return compute()
+        if key not in cache:
+            cache[key] = compute()
+        return cache[key]
 
     # ------------------------------------------------------------------ policy
     def policy(self) -> AssignmentPolicy:
+        return self._cached("policy", self._read_policy)
+
+    def _read_policy(self) -> AssignmentPolicy:
         raw = self._settings.get(SETTINGS_KEY)
         if not raw:
             return AssignmentPolicy()
@@ -119,7 +153,9 @@ class RadiologistAssigner:
 
     # -------------------------------------------------------------- candidates
     def _radiologists(self) -> list:
-        return [u for u in self._users.list_users() if u.role == "expert" and u.active]
+        return self._cached(
+            "radiologists", lambda: [u for u in self._users.list_users() if u.role == "expert" and u.active]
+        )
 
     def candidates(self, case: CaseRecord) -> list[str]:
         """Radiologists allowed to see this case."""
@@ -144,6 +180,9 @@ class RadiologistAssigner:
         return [r for r in self.candidates(case) if r in same]
 
     def _open_load(self) -> dict[str, int]:
+        return self._cached("load", self._count_open_load)
+
+    def _count_open_load(self) -> dict[str, int]:
         load: dict[str, int] = {}
         statuses = frozenset(getattr(st, "value", st) for st in OPEN_REVIEW_STATUSES)
         for c in self._repo.query_cases(CaseQuery(statuses=statuses)):
@@ -181,6 +220,9 @@ class RadiologistAssigner:
         if not reviewer:
             return False
         case.assigned_reviewer_id = reviewer
+        cache = getattr(self._local, "cache", None)
+        if cache is not None and "load" in cache:
+            cache["load"][reviewer] = cache["load"].get(reviewer, 0) + 1  # the next pick sees it
         append_activity(case, kind="radiologist_assigned", actor_subject=AUTO_ACTOR, detail=f"{reviewer} ({reason})")
         self._notify_assignee(case)
         return True

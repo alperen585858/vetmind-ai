@@ -73,6 +73,11 @@ export function PacsStudyList({
                   {when(item.last_received_at ?? item.created_at)}
                 </span>
                 {item.blocked ? <span className="block truncate text-xs text-rose-700">{t('pacs.blocked')}</span> : null}
+                {item.related_case_id ? (
+                  <span className="block truncate text-xs text-amber-700">
+                    {t('pacs.relatedCase', { caseId: item.related_case_id })}
+                  </span>
+                ) : null}
               </span>
               {readOnly ? null : (
                 <span className="hidden shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 group-hover:bg-teal-100 sm:inline">

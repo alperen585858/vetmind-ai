@@ -27,6 +27,7 @@ class RetentionPolicy:
     reports_days: int | None = None  # None = retain forever (preferred for approved)
     logs_days: int = 90
     preserve_approved_reports: bool = True
+    unconfirmed_days: int | None = None  # uploads that never became a case
 
 
 @dataclass(frozen=True)
@@ -141,6 +142,56 @@ def apply_case_retention(
         skipped_blocked=skipped,
         dry_run=dry_run,
     )
+
+
+def plan_unconfirmed_ingestions(
+    repo, policy: RetentionPolicy, *, now: datetime | None = None
+) -> list[RetentionPlanItem]:
+    """DICOM and document uploads never confirmed into a case, idle past ``unconfirmed_days``.
+
+    Abandoned browser uploads and dismissed PACS studies otherwise keep identifiable DICOM
+    in quarantine forever. Anything linked to a case (``accepted`` / ``case_id``) is kept.
+    """
+    from app.services.ingestion_columns import DISMISSED, PENDING, IngestionQuery
+
+    if policy.unconfirmed_days is None:
+        return []
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=policy.unconfirmed_days)).isoformat()
+    reason = f"Not confirmed into a case; idle for more than {policy.unconfirmed_days} days"
+    items: list[RetentionPlanItem] = []
+    stale = repo.query_ingestions(IngestionQuery(states=frozenset({PENDING, DISMISSED}), touched_before=cutoff))
+    for record in stale:
+        if record.accepted or record.case_id:
+            continue
+        items.append(RetentionPlanItem(kind="unconfirmed_dicom", target=record.ingest_id, reason=reason))
+    for record in repo.list_document_ingestions(created_before=cutoff):
+        if record.accepted or record.case_id:
+            continue
+        items.append(RetentionPlanItem(kind="unconfirmed_document", target=record.ingest_id, reason=reason))
+    return items
+
+
+def apply_unconfirmed_retention(
+    repo,
+    policy: RetentionPolicy,
+    *,
+    quarantine: QuarantineStore | None,
+    dry_run: bool = True,
+    now: datetime | None = None,
+) -> RetentionApplySummary:
+    """Delete (or list) stale unconfirmed uploads: quarantine folder first, then the record."""
+    plan = plan_unconfirmed_ingestions(repo, policy, now=now)
+    applied: list[str] = []
+    for item in plan:
+        if dry_run:
+            applied.append(f"would_delete:{item.kind}:{item.target}")
+            continue
+        if quarantine is not None:
+            quarantine.remove_ingest(item.target)
+        repo.delete_ingestion(item.target)
+        applied.append(f"deleted:{item.kind}:{item.target}")
+    return RetentionApplySummary(planned=plan, applied=applied, skipped_blocked=[], dry_run=dry_run)
 
 
 def cleanup_temp_under_quarantine(

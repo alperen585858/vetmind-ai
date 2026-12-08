@@ -131,6 +131,7 @@ class AppContainer:
             artifacts_days=self.settings.retention_artifacts_days,
             reports_days=self.settings.retention_reports_days,
             logs_days=self.settings.retention_logs_days,
+            unconfirmed_days=self.settings.retention_unconfirmed_days,
             preserve_approved_reports=True,
         )
 
