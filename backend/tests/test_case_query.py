@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -16,8 +17,22 @@ from app.schemas.case import CaseRecord, CriticalFinding, FollowUpPlan, PeerRevi
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
 from app.services.case_columns import CaseQuery, TenantScope, apply_query, case_columns, scope_for_principal
 from app.services.repository import InMemoryCaseRepository
-from app.services.sqlite_repository import SqliteCaseRepository
-from app.storage.sql import run_migrations, sqlite_url
+from app.services.sqlite_repository import SqlCaseRepository, SqliteCaseRepository
+from app.storage.sql import Database, run_migrations, sqlite_url
+
+PG_URL = os.getenv("VETMIND_TEST_DATABASE_URL")
+BACKENDS = ["sqlite", pytest.param("postgres", marks=pytest.mark.postgres)]
+
+
+def _fresh_postgres() -> Database:
+    if not PG_URL:
+        pytest.skip("Set VETMIND_TEST_DATABASE_URL to run the Postgres parity tests.")
+    import psycopg
+
+    with psycopg.connect(PG_URL, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA public CASCADE")
+        conn.execute("CREATE SCHEMA public")
+    return Database(PG_URL)
 
 CLINICS = ["clinic-a", "clinic-b", "clinic-c", None]
 PEOPLE = ["vet@a.local", "vet@b.local", "Expert@A.local", "expert@b.local", None]
@@ -44,7 +59,8 @@ def _synthetic_cases(n: int, seed: int = 7) -> list[CaseRecord]:
             assigned_reviewer_id=rnd.choice(PEOPLE),
             patient_id=rnd.choice(["pat-1", "pat-2", None]),
             # Same timestamp for some rows: order must fall back to case_id identically everywhere.
-            created_at=BASE + timedelta(minutes=rnd.randint(0, 40)),
+            # Some with microseconds: isoformat drops ".000000", which must still sort right.
+            created_at=BASE + timedelta(minutes=rnd.randint(0, 40), microseconds=rnd.choice([0, 0, 1, 250000])),
             review_due_at=BASE + timedelta(days=2) if rnd.random() < 0.4 else None,
         )
         if rnd.random() < 0.3:
@@ -99,11 +115,16 @@ QUERIES = [
 ]
 
 
-@pytest.fixture(scope="module")
-def repos(tmp_path_factory) -> tuple[list[CaseRecord], InMemoryCaseRepository, SqliteCaseRepository]:
+@pytest.fixture(scope="module", params=BACKENDS)
+def repos(request, tmp_path_factory) -> tuple[list[CaseRecord], InMemoryCaseRepository, SqlCaseRepository]:
     cases = _synthetic_cases(240)
     mem = InMemoryCaseRepository()
-    sql = SqliteCaseRepository(tmp_path_factory.mktemp("cq") / "cases.sqlite3")
+    if request.param == "postgres":
+        db = _fresh_postgres()
+        run_migrations(db.url)
+        sql: SqlCaseRepository = SqlCaseRepository(db.connect())
+    else:
+        sql = SqliteCaseRepository(tmp_path_factory.mktemp("cq") / "cases.sqlite3")
     for c in cases:
         mem.save_case(c)
         sql.save_case(c)
@@ -150,25 +171,43 @@ def test_columns_follow_every_save(tmp_path: Path) -> None:
     assert repo.count_cases(CaseQuery(clinic_ids=frozenset({"clinic-b"}))) == 1
 
 
-def test_migration_0007_backfills_existing_rows(tmp_path: Path) -> None:
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_migration_0007_backfills_existing_rows(tmp_path: Path, backend: str) -> None:
     """Rows written before 0007 (payload only) get their columns on upgrade; nothing is lost."""
-    db = tmp_path / "old.sqlite3"
-    run_migrations(sqlite_url(db), "0006_rag_pgvector")
     cases = _synthetic_cases(60, seed=11)
-    with sqlite3.connect(db) as conn:
-        for c in cases:
-            conn.execute(
-                "INSERT INTO cases (case_id, created_at, payload) VALUES (?, ?, ?)",
-                (c.case_id, c.created_at.isoformat(), c.model_dump_json()),
-            )
-    run_migrations(sqlite_url(db), "head")
-    with sqlite3.connect(db) as conn:
-        conn.row_factory = sqlite3.Row
-        rows = {r["case_id"]: dict(r) for r in conn.execute("SELECT * FROM cases")}
+    if backend == "postgres":
+        import psycopg
+        from psycopg.rows import dict_row
+
+        url = _fresh_postgres().url
+        run_migrations(url, "0006_rag_pgvector")
+        with psycopg.connect(PG_URL, autocommit=True) as conn:
+            for c in cases:
+                conn.execute(
+                    "INSERT INTO cases (case_id, created_at, payload) VALUES (%s, %s, %s::jsonb)",
+                    (c.case_id, c.created_at.isoformat(), c.model_dump_json()),
+                )
+        run_migrations(url, "head")
+        with psycopg.connect(PG_URL, row_factory=dict_row) as conn:
+            rows = {r["case_id"]: r for r in conn.execute("SELECT * FROM cases").fetchall()}
+    else:
+        db = tmp_path / "old.sqlite3"
+        run_migrations(sqlite_url(db), "0006_rag_pgvector")
+        with sqlite3.connect(db) as conn:
+            for c in cases:
+                conn.execute(
+                    "INSERT INTO cases (case_id, created_at, payload) VALUES (?, ?, ?)",
+                    (c.case_id, c.created_at.isoformat(), c.model_dump_json()),
+                )
+        run_migrations(sqlite_url(db), "head")
+        with sqlite3.connect(db) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = {r["case_id"]: dict(r) for r in conn.execute("SELECT * FROM cases")}
     assert len(rows) == len(cases)
     for c in cases:
         row = rows[c.case_id]
-        assert json.loads(row["payload"])["case_id"] == c.case_id
+        payload = row["payload"] if isinstance(row["payload"], dict) else json.loads(row["payload"])
+        assert payload["case_id"] == c.case_id
         expected = case_columns(c)
         # The migration copies timestamps exactly as stored in JSON; compare them as instants.
         for key in ("review_due_at", "updated_at"):
