@@ -13,6 +13,7 @@ from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun, StoredModelRuns
+from app.services.case_columns import COLUMN_NAMES, CaseQuery, case_columns, sql_where
 from app.storage.sql import Database, SqlConnection
 
 # Model runs live in their own row of ``jobs`` ("runs:<job_id>") instead of a new table or a new
@@ -43,15 +44,20 @@ class SqlCaseRepository:
         with self._lock:
             payload = case.model_dump_json()
             created = case.created_at.isoformat()
+            cols = case_columns(case)
+            names = ", ".join(COLUMN_NAMES)
+            marks = ", ".join("?" for _ in COLUMN_NAMES)
+            updates = ", ".join(f"{n} = excluded.{n}" for n in COLUMN_NAMES)
             self._conn.execute(
-                """
-                INSERT INTO cases (case_id, created_at, payload)
-                VALUES (?, ?, ?)
+                f"""
+                INSERT INTO cases (case_id, created_at, payload, {names})
+                VALUES (?, ?, ?, {marks})
                 ON CONFLICT(case_id) DO UPDATE SET
                     created_at = excluded.created_at,
-                    payload = excluded.payload
+                    payload = excluded.payload,
+                    {updates}
                 """,
-                (case.case_id, created, payload),
+                (case.case_id, created, payload, *(cols[n] for n in COLUMN_NAMES)),
             )
             self._conn.commit()
             return case
@@ -72,6 +78,25 @@ class SqlCaseRepository:
                 "SELECT payload FROM cases ORDER BY created_at DESC"
             ).fetchall()
             return [CaseRecord.model_validate_json(r["payload"]) for r in rows]
+
+    def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
+        """Filtered, ordered, paged read; only matching rows are loaded and parsed."""
+        where, args = sql_where(query)
+        direction = "ASC" if query.order == "created_asc" else "DESC"
+        sql = f"SELECT payload FROM cases WHERE {where} ORDER BY created_at {direction}, case_id {direction}"
+        if query.limit is not None or query.offset:
+            # SQLite and Postgres both accept LIMIT -1/ALL-free form with a huge limit.
+            sql += " LIMIT ? OFFSET ?"
+            args = [*args, int(query.limit) if query.limit is not None else 2**62, int(query.offset)]
+        with self._lock:
+            rows = self._conn.execute(sql, tuple(args)).fetchall()
+        return [CaseRecord.model_validate_json(r["payload"]) for r in rows]
+
+    def count_cases(self, query: CaseQuery) -> int:
+        where, args = sql_where(query.unpaged())
+        with self._lock:
+            row = self._conn.execute(f"SELECT COUNT(*) AS n FROM cases WHERE {where}", tuple(args)).fetchone()
+        return int(row["n"] if row is not None else 0)
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         with self._lock:

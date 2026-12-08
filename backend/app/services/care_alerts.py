@@ -30,6 +30,7 @@ from app.schemas.case import (
 )
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
 from app.services.activity import append_activity
+from app.services.case_columns import CaseQuery
 
 CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
@@ -184,7 +185,10 @@ class CareAlertsMixin:
         from app.auth.tenancy import can_access_owned
 
         today = today or _now().date()
-        all_cases = self._repo.list_cases()  # type: ignore[attr-defined]
+        from app.services.case_columns import scope_for_principal
+
+        scope = scope_for_principal(principal, isolation=self._tenant_isolation)  # type: ignore[attr-defined]
+        all_cases = self._repo.query_cases(CaseQuery(scope=scope))  # type: ignore[attr-defined]
         visible = [
             c
             for c in all_cases
@@ -295,10 +299,18 @@ class CareAlertsMixin:
         self._emit_audit("case.follow_up_dismiss", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
         return saved
 
-    def _emit_care_reminders(self, cases: list[CaseRecord], now: datetime) -> int:
-        """Run with the SLA sweep: due follow-ups and unconfirmed critical results."""
+    def _emit_care_reminders(self, now: datetime) -> int:
+        """Run with the SLA sweep: due follow-ups and unconfirmed critical results.
+
+        Loads only approved cases with open care items, and for the "was the control study
+        done?" check only the cases of those clinics: never the whole database.
+        """
         emitted = 0
         today = now.date()
+        repo = self._repo  # type: ignore[attr-defined]
+        cases = repo.query_cases(CaseQuery(care_open=True))
+        if not cases:
+            return 0
         index: dict[tuple[str, ...], list[_Later]] | None = None
         for c in cases:
             if c.status != CaseLifecycleStatus.APPROVED:
@@ -321,7 +333,8 @@ class CareAlertsMixin:
             if plan is None or plan.dismissed_at is not None or plan.due_date > today:
                 continue
             if index is None:
-                index = later_study_index(cases)
+                clinics = frozenset(x.clinic_id for x in cases if x.clinic_id)
+                index = later_study_index(repo.query_cases(CaseQuery(clinic_ids=clinics)) if clinics else cases)
             if follow_up_done_by(c, index):
                 continue
             recipient = c.owner_subject or "vet@demo.local"

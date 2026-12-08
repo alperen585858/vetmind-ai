@@ -26,6 +26,7 @@ from app.schemas.workflow import (
     ManagedUserUpdate,
 )
 from app.security.audit import AuditOutcome
+from app.services.case_columns import CaseQuery
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
 from app.services.monthly_report import MonthlyReport, build_monthly_report, monthly_report_csv, parse_month
 from app.services.peer_review import peer_stats_by_radiologist
@@ -130,7 +131,7 @@ def clinic_insights(
         display_name=service.staff_display_name,
         radiologists=service.clinic_radiologists(clinic),
         peer_stats=peer_stats_by_radiologist(
-            [c for c in container.repo.list_cases() if c.clinic_id == clinic], now=datetime.now(timezone.utc)
+            container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}))), now=datetime.now(timezone.utc)
         ),
     )
 
@@ -153,7 +154,7 @@ def clinic_monthly_report(
     if first > now.date():
         raise HTTPException(status_code=422, detail=api_error("future_month", "That month has not started yet."))
     report = build_monthly_report(
-        container.repo.list_cases(), clinic_id=clinic, month=first, display_name=service.staff_display_name, now=now
+        container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}))), clinic_id=clinic, month=first, display_name=service.staff_display_name, now=now
     )
     if format == "csv":
         container.audit.record(

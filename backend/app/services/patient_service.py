@@ -23,6 +23,7 @@ from app.schemas.patient import (
     PriorStudy,
 )
 from app.security.audit import AuditLogger, AuditOutcome
+from app.services.case_columns import CaseQuery
 from app.services.patient_store import PatientStore
 
 _TR_FOLD = str.maketrans({"ı": "i", "İ": "i", "ş": "s", "Ş": "s", "ğ": "g", "Ğ": "g",
@@ -179,7 +180,7 @@ class PatientService:
 
     def patient_cases(self, patient_id: str, *, principal: AuthPrincipal) -> list[CaseRecord]:
         return [
-            c for c in self._cases.list_cases()
+            c for c in self._cases.query_cases(CaseQuery(patient_id=patient_id))
             if c.patient_id == patient_id and self._case_visible(c, principal)
         ]
 
@@ -240,7 +241,7 @@ class PatientService:
         current_key = self._sort_key(case)
         current_uid = _study_uid(case)
         best: CaseRecord | None = None
-        for other in self._cases.list_cases():
+        for other in self._cases.query_cases(CaseQuery(patient_id=case.patient_id)):
             if (
                 other.case_id == case.case_id
                 # The same study uploaded again (a re-read, a test) is not an earlier exam.
@@ -371,7 +372,7 @@ class PatientService:
                     detail=api_error("patient_merge_cross_clinic", "Patients of different clinics cannot be merged."),
                 )
             moved = 0
-            for case in self._cases.list_cases():
+            for case in self._cases.query_cases(CaseQuery(patient_id=duplicate_id)):
                 if case.patient_id == duplicate_id:
                     self._cases.save_case(case.model_copy(update={"patient_id": keep_id}))
                     moved += 1

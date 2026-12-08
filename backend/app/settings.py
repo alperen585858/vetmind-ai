@@ -159,6 +159,9 @@ class Settings:
     # Phase 5 — security / privacy / performance
     deployment_mode: str = "demo"  # demo | protected
     tenant_isolation: bool = False
+    # Request paths (bell poll, worklist) re-run the expert SLA sweep at most this often per
+    # process. Due dates are set on every status change; the sweep only warns and backfills.
+    sla_sweep_interval_s: float = 60.0
     allow_insecure_demo: bool = False
     # Built-in *@demo.local seed accounts (shared password). None = only in demo mode.
     # Protected mode keeps them off unless set explicitly (tests / local readiness runs).

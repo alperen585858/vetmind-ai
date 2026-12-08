@@ -27,6 +27,7 @@ from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority, sla_hours_f
 from app.schemas.case import CaseRecord
 from app.services.activity import append_activity
 from app.services.app_settings_store import AppSettingsStore
+from app.services.case_columns import CaseQuery
 from app.services.repository import CaseRepository
 from app.services.workflow_store import WorkflowStore
 
@@ -144,7 +145,8 @@ class RadiologistAssigner:
 
     def _open_load(self) -> dict[str, int]:
         load: dict[str, int] = {}
-        for c in self._repo.list_cases():
+        statuses = frozenset(getattr(st, "value", st) for st in OPEN_REVIEW_STATUSES)
+        for c in self._repo.query_cases(CaseQuery(statuses=statuses)):
             if c.status in OPEN_REVIEW_STATUSES and c.assigned_reviewer_id:
                 load[c.assigned_reviewer_id] = load.get(c.assigned_reviewer_id, 0) + 1
         return load

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
@@ -27,6 +29,7 @@ from app.schemas.enums import (
     CaseLifecycleStatus,
 )
 from app.services.activity import append_activity
+from app.services.case_columns import CaseQuery
 from app.services.case_ids import canonicalize_case_id
 
 _log = logging.getLogger(__name__)
@@ -170,11 +173,31 @@ class CaseLifecycleMixin:
             )
         return len(owners)
 
+    sla_sweep_interval_s: float = 60.0
+    _sla_swept_at: float | None = None
+    _sla_sweep_lock = threading.Lock()
+
+    def sweep_sla_if_due(self) -> int:
+        """Request-path entry: run the SLA sweep at most once per ``sla_sweep_interval_s``."""
+        mono = time.monotonic()
+        with self._sla_sweep_lock:
+            last = self._sla_swept_at
+            if last is not None and mono - last < self.sla_sweep_interval_s:
+                return 0
+            self._sla_swept_at = mono
+        return self.backfill_and_emit_sla_warnings()
+
     def backfill_and_emit_sla_warnings(self) -> int:
         """Backfill missing review_due_at and notify assignees when time is low/overdue."""
         emitted = 0
         now = _now()
-        cases = self._repo.list_cases()
+        # Only cases the sweep can act on: open reviews, plus closed ones that still carry a due
+        # date to clear. Not the whole database.
+        open_ids = {getattr(st, "value", st) for st in OPEN_REVIEW_STATUSES}
+        repo = self._repo
+        cases = repo.query_cases(CaseQuery(statuses=frozenset(open_ids)))
+        seen = {c.case_id for c in cases}
+        cases += [c for c in repo.query_cases(CaseQuery(has_review_due=True)) if c.case_id not in seen]
         for case in cases:
             if case.status not in OPEN_REVIEW_STATUSES:
                 if clear_review_sla(case):
@@ -232,7 +255,7 @@ class CaseLifecycleMixin:
                 emitted += 1
         care = getattr(self, "_emit_care_reminders", None)
         if care is not None:
-            emitted += care(cases, now)
+            emitted += care(now)
         return emitted
 
     def get_case(self, case_id: str, *, principal: AuthPrincipal | None = None) -> CaseRecord:

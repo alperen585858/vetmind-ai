@@ -12,6 +12,7 @@ from app.schemas.case import (
 from app.schemas.enums import (
     CaseLifecycleStatus,
 )
+from app.services.case_columns import CaseQuery, scope_for_principal
 
 
 class CaseListingMixin:
@@ -97,9 +98,13 @@ class CaseListingMixin:
     def list_cases(self, *, principal: AuthPrincipal | None = None) -> list[CaseSummary]:
         summaries: list[CaseSummary] = []
         names: dict[str, str | None] = {}
-        for c in self._repo.list_cases():
+        # Scoped in the store (other clinics' rows are never loaded); the tenancy check below
+        # stays as the authoritative gate.
+        isolation = self._tenant_isolation
+        scope = scope_for_principal(principal, isolation=isolation)
+        for c in self._repo.query_cases(CaseQuery(scope=scope)):
             if principal is not None and not can_access_owned(
-                principal, c, isolation=self._tenant_isolation
+                principal, c, isolation=isolation
             ):
                 continue
             # Pet owners only see finalized (approved) cases linked to them.
@@ -126,7 +131,7 @@ class CaseListingMixin:
         q: str | None = None,
     ) -> list[CaseSummary]:
         """Radiologist worklist: tenant-filtered summaries with optional filters."""
-        self.backfill_and_emit_sla_warnings()
+        self.sweep_sla_if_due()  # type: ignore[attr-defined]
         rows = self.list_cases(principal=principal)
         status_l = (status or "").strip().lower()
         modality_l = (modality or "").strip().upper()
