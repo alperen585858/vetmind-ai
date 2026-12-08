@@ -88,7 +88,8 @@ team card. Hidden from the referring vet in the case API, the activity API and t
 Approved reports are never changed by it. (Subspecialty routing was already covered by
 `AssignmentRule` modality/region rules, so it was dropped from the backlog.)
 
-1. Saved phrases in the narrow (<1280px) workspace layout (templates already there).
+Done: saved phrases in the narrow (<1280px) workspace layout (feat/narrow-phrases-20261208).
+
 2. Bulk "link old cases to patients" for admins/clinic owners (wraps patients_backfill).
 3. Monthly clinic quality report (PDF/CSV) from insights + care + peer review.
 4. Peer review follow-ups: blind mode option (hide the original report until scored);
