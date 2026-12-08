@@ -46,6 +46,14 @@ class _Clock:
 def test_a_lease_has_one_holder_until_it_expires(db: Database) -> None:
     clock = _Clock()
     a, b = LeaseStore(db.connect(), clock=clock), LeaseStore(db.connect(), clock=clock)
+    try:
+        _one_holder(a, b, clock)
+    finally:
+        a.close()
+        b.close()
+
+
+def _one_holder(a: LeaseStore, b: LeaseStore, clock: _Clock) -> None:
     assert a.try_claim("sla_sweep", 60) is True
     assert b.try_claim("sla_sweep", 60) is False
     assert a.try_claim("sla_sweep", 60) is False  # once per interval, even for the holder
@@ -70,6 +78,8 @@ def test_simultaneous_claims_have_exactly_one_winner(db: Database) -> None:
         t.start()
     for t in threads:
         t.join()
+    for s in stores:
+        s.close()
     assert sorted(wins) == [False] * 7 + [True]
 
 

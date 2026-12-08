@@ -65,3 +65,8 @@ class LeaseStore:
                 return held[0] if held else None
             row = self._conn.execute("SELECT holder FROM job_leases WHERE name = ?", (name,)).fetchone()
             return (row["holder"] or None) if row else None
+
+    def close(self) -> None:
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()

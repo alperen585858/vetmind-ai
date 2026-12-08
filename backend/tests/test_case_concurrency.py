@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import threading
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -29,8 +30,20 @@ PG_URL = os.getenv("VETMIND_TEST_DATABASE_URL")
 
 
 @pytest.fixture(params=["sqlite", pytest.param("postgres", marks=pytest.mark.postgres)])
-def repo(request, tmp_path: Path) -> SqlCaseRepository:
-    if request.param == "sqlite":
+def repo(request, tmp_path: Path) -> Iterator[SqlCaseRepository]:
+    store = _open(request.param, tmp_path)
+    yield store
+    for extra in _opened:
+        extra.close()
+    _opened.clear()
+    store.close()  # CI's shared PostgreSQL has a connection limit
+
+
+_opened: list[SqlCaseRepository] = []
+
+
+def _open(kind: str, tmp_path: Path) -> SqlCaseRepository:
+    if kind == "sqlite":
         return SqliteCaseRepository(tmp_path / "c.sqlite3")
     if not PG_URL:
         pytest.skip("Set VETMIND_TEST_DATABASE_URL to run the Postgres tests.")
@@ -199,7 +212,9 @@ def test_unretried_path_answers_409_instead_of_overwriting(tmp_path: Path) -> No
 def _pooled(repo: SqlCaseRepository) -> SqlCaseRepository:
     """The same database through a 4-connection repository (SQLite stays at one)."""
     with repo._lock as conn:
-        return SqlCaseRepository(type(conn)(conn.url), pool_size=4)
+        pooled = SqlCaseRepository(type(conn)(conn.url), pool_size=4)
+    _opened.append(pooled)
+    return pooled
 
 
 def test_pool_gives_each_thread_its_own_connection_and_nests(repo: SqlCaseRepository) -> None:

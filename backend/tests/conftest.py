@@ -1,3 +1,4 @@
+import gc
 import os
 
 # app.main builds an app at import time; tests never touch the real database (#102).
@@ -21,6 +22,15 @@ from app.schemas.case import CaseCreate
 from app.schemas.enums import AnatomicalRegion, MockScenario, Modality, Species
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
+
+
+@pytest.fixture(autouse=True)
+def _release_postgres_connections(request: pytest.FixtureRequest):
+    """App containers hold several PostgreSQL connections in reference cycles; collect them
+    after each Postgres test so the shared CI server (max_connections=100) is not exhausted."""
+    yield
+    if request.node.get_closest_marker("postgres") is not None:
+        gc.collect()
 
 
 @pytest.fixture(autouse=True)
