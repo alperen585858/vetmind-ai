@@ -90,6 +90,15 @@ class PeerReviewItem(BaseModel):
     assigned_at: datetime
 
 
+class PeerReviewResult(PeerReviewItem):
+    """A finished second read, for the clinic manager's drill-down."""
+
+    reviewer_id: str
+    score: PeerReviewScore
+    comment: Optional[str] = None
+    completed_at: datetime
+
+
 def sampled(case_id: str, version: int, rate_percent: int) -> bool:
     """Deterministic pick: the same report version is always in or out of the sample."""
     if rate_percent <= 0:
@@ -260,6 +269,41 @@ class PeerReviewService:
             )
         items.sort(key=lambda i: i.assigned_at)
         return items
+
+    def results(
+        self, clinic_id: str, *, radiologist: Optional[str] = None, days: int = 90, differences_only: bool = True
+    ) -> list[PeerReviewResult]:
+        """Finished second reads in one clinic (newest first), optionally for one original radiologist."""
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        who = (radiologist or "").strip().lower()
+        out: list[PeerReviewResult] = []
+        for c in self._repo.list_cases():
+            pr = c.peer_review
+            if c.clinic_id != clinic_id or pr is None or pr.completed_at is None or pr.score is None:
+                continue
+            if pr.completed_at < since or (differences_only and pr.score == "agree"):
+                continue
+            if who and (pr.original_reviewer_id or "").lower() != who:
+                continue
+            out.append(
+                PeerReviewResult(
+                    case_id=c.case_id,
+                    patient_name=c.patient_name,
+                    species=c.species,
+                    modality=c.modality,
+                    anatomical_region=c.anatomical_region,
+                    report_version=pr.report_version,
+                    original_reviewer_id=pr.original_reviewer_id,
+                    source=pr.source,
+                    assigned_at=pr.assigned_at,
+                    reviewer_id=pr.reviewer_id,
+                    score=pr.score,
+                    comment=pr.comment,
+                    completed_at=pr.completed_at,
+                )
+            )
+        out.sort(key=lambda r: r.completed_at, reverse=True)
+        return out[:200]
 
     def submit(self, case: CaseRecord, payload: PeerReviewSubmit, *, principal: AuthPrincipal) -> CaseRecord:
         pr = case.peer_review

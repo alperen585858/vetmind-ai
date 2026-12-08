@@ -85,6 +85,14 @@ def test_clinic_owner_sets_the_rate_and_approvals_are_sampled(tmp_path: Path) ->
     assert "peer_review_result" in _kinds(c, "clinic-owner@demo.local")
     assert c.post(f"/api/v1/peer-review/cases/{cid}", json=body, headers=_hdr(second)).status_code == 409
 
+    # The manager's drill-down lists the difference; vets and other clinics get nothing.
+    found = c.get("/api/v1/peer-review/results?radiologist=EXPERT@demo.local", headers=_hdr(owner)).json()
+    assert [(r["case_id"], r["score"], r["reviewer_id"]) for r in found] == [(cid, "major", SECOND)]
+    assert found[0]["comment"].startswith("Sol akciğerde")
+    assert c.get("/api/v1/peer-review/results?radiologist=someone@else", headers=_hdr(owner)).json() == []
+    assert c.get("/api/v1/peer-review/results", headers=_hdr(vet)).status_code == 403
+    assert c.get("/api/v1/peer-review/results", headers=_hdr(_token(c, "vet-b@demo.local"))).status_code == 403
+
     rows = c.get("/api/v1/clinic/insights", headers=_hdr(owner)).json()["radiologists"]
     mine = next(r for r in rows if r["subject"] == "expert@demo.local")
     assert (mine["peer_reviewed_90d"], mine["peer_major_90d"]) == (1, 1)

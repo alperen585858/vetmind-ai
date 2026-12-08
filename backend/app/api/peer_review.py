@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
@@ -11,7 +13,13 @@ from app.auth.visibility import case_for_principal
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord
-from app.services.peer_review import PeerReviewItem, PeerReviewPolicy, PeerReviewRequest, PeerReviewSubmit
+from app.services.peer_review import (
+    PeerReviewItem,
+    PeerReviewPolicy,
+    PeerReviewRequest,
+    PeerReviewResult,
+    PeerReviewSubmit,
+)
 
 router = APIRouter(prefix="/api/v1/peer-review", tags=["peer-review"], dependencies=[Depends(require_auth)])
 
@@ -54,6 +62,20 @@ def put_policy(
         clinic_id=principal.clinic_id,
     )
     return saved
+
+
+@router.get("/results", response_model=list[PeerReviewResult])
+def results(
+    radiologist: Optional[str] = Query(default=None, max_length=200),
+    days: int = Query(default=90, ge=1, le=365),
+    all_scores: bool = Query(default=False),
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+) -> list[PeerReviewResult]:
+    """Clinic manager: second reads that found a difference (or all with ``all_scores``)."""
+    return container.peer_review.results(
+        _clinic(principal), radiologist=radiologist, days=days, differences_only=not all_scores
+    )
 
 
 @router.get("/queue", response_model=list[PeerReviewItem])

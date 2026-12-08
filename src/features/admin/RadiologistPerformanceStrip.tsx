@@ -2,6 +2,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import type { RadiologistPerformance } from '../../shared/api'
 import { formatHours } from '../../shared/lib/formatHours'
 import { peerAgreement } from '../peerReview/peerReviewLib'
+import { PeerDifferences } from '../peerReview/PeerReviewWidgets'
 
 /** 14 small bars: reports approved per day (oldest → today). */
 function Sparkline({ values }: { values: number[] }) {
@@ -49,11 +50,11 @@ export function RadiologistPerformanceStrip({ perf }: { perf: RadiologistPerform
   return (
     <div className="mt-3 rounded-2xl bg-gradient-to-r from-slate-50 to-white px-3.5 py-3 ring-1 ring-slate-100">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{t('team.perfTitle')}</p>
-      <div className="mt-1.5 flex items-end justify-between gap-3">
-        <dl className="grid flex-1 grid-cols-3 gap-2">
+      <div className="mt-1.5 flex flex-wrap items-end justify-between gap-3">
+        <dl className="grid min-w-[14rem] flex-1 grid-cols-3 gap-2">
           <div>
             <dt className="text-[10px] font-medium text-slate-500">{t('team.perfAvg')}</dt>
-            <dd className="whitespace-nowrap font-display text-base font-bold tabular-nums text-[#102a43]">
+            <dd className="font-display text-base font-bold leading-tight tabular-nums text-[#102a43]">
               {perf?.avg_report_hours != null ? formatHours(perf.avg_report_hours, t) : dash}
             </dd>
           </div>
@@ -80,6 +81,9 @@ export function RadiologistPerformanceStrip({ perf }: { perf: RadiologistPerform
             <span className="ml-1.5 font-semibold text-rose-600">{t('team.perfPeerMajor', { n: perf.peer_major_90d })}</span>
           ) : null}
         </p>
+      ) : null}
+      {perf && (perf.peer_minor_90d ?? 0) + (perf.peer_major_90d ?? 0) > 0 ? (
+        <PeerDifferences subject={perf.subject} count={(perf.peer_minor_90d ?? 0) + (perf.peer_major_90d ?? 0)} />
       ) : null}
     </div>
   )

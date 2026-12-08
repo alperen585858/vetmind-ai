@@ -97,8 +97,11 @@ left for a person; clinic-scoped; audited) (feat/patient-backfill-20261208).
 Done: monthly clinic quality report (owner dashboard; month picker → Excel-friendly CSV; counts
 only, no patient data; export audited) (feat/monthly-report-20261208).
 
-4. Peer review follow-ups: blind mode option (hide the original report until scored);
-   per-radiologist discrepancy drill-down list for the owner.
+Done: per-radiologist second-read differences drill-down on the team card (feat/peer-differences-20261208);
+also fixed the crowded performance strip on narrow team cards.
+
+4. Peer review follow-up: blind mode (reader writes their own impression before seeing the
+   approved report). UI-level only: same-clinic radiologists can open the case anyway.
 Done: removed 412 unused translation keys (first load 159.4 → 154.8 KB gzip).
 
 5. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);
