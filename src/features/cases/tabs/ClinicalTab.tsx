@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
+import { useAuth } from '../../../shared/auth/AuthContext'
 import { ReassignReviewer, canReassign } from '../ReassignReviewer'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
@@ -46,6 +47,7 @@ function Row({ k, v }: { k: string; v: ReactNode }) {
 
 export function Overview({ c }: { c: VetCase }) {
   const { role, pushToast, hydrateBackendCase } = useApp()
+  const { session } = useAuth()
   const { t, locale } = useLocale()
   const isVet = role === 'vet' || role === 'clinic_owner'
   const isExpert = role === 'expert'
@@ -181,7 +183,10 @@ export function Overview({ c }: { c: VetCase }) {
     [t('cases.detail.rowClinicVet'), [displayClinic(c.clinic), c.vetName].filter(Boolean).join(' · ')],
     [
       t('summaryTab.specialist'),
-      canReassign(role, c.status, c.fromBackend && caseKey.startsWith('case-')) ? (
+      canReassign(role, c.status, c.fromBackend && caseKey.startsWith('case-'), {
+        assignedTo: c.assignedReviewerId,
+        me: session?.email,
+      }) ? (
         <>
           {c.assignedReviewerId ? reviewerDisplay(c, t) : t('cases.unassigned')}
           <ReassignReviewer caseId={caseKey} currentId={c.assignedReviewerId} onDone={() => void hydrateBackendCase(caseKey)} />

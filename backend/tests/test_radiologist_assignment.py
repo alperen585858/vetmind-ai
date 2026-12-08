@@ -250,6 +250,24 @@ def test_reassign_checks_the_radiologist_and_logs_the_change(box: AppContainer) 
     assert stored is not None and stored.assigned_reviewer_id == "expert-b@demo.local"
     last = stored.activity[-1]
     assert last.kind == "radiologist_reassigned" and "İzinde" in (last.detail or "")
+    # One timeline entry for the change, not an extra "radiologist_assigned" beside it.
+    assert [e.kind for e in stored.activity].count("radiologist_assigned") == 0
+
+
+def test_radiologist_cannot_take_a_colleagues_case(box: AppContainer) -> None:
+    client = TestClient(create_app(box))
+    expert = _token(client, "expert@demo.local")
+    case = _case("case-colleague")
+    case.assigned_reviewer_id = "colleague@demo.local"
+    box.repo.save_case(case)
+    res = client.post("/api/v1/cases/case-colleague/reassign", json={"reviewer_id": "expert@demo.local"}, headers=expert)
+    assert res.status_code == 403
+    assert res.json()["detail"]["code"] == "reassign_not_own_case"
+    # Their own case they may hand on (here: to themselves, a no-op).
+    case.assigned_reviewer_id = "expert@demo.local"
+    box.repo.save_case(case)
+    res = client.post("/api/v1/cases/case-colleague/reassign", json={"reviewer_id": "expert@demo.local"}, headers=expert)
+    assert res.status_code == 200, res.text
 
 
 def test_closed_cases_and_unknown_people_cannot_be_reassigned(box: AppContainer) -> None:

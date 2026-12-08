@@ -144,7 +144,14 @@ export function PatientBackfillCard({ onApplied }: { onApplied: () => void }) {
             <div>
               <p className="text-xs font-semibold text-slate-700">{t('patients.backfill.ambiguousTitle')}</p>
               <p className="text-xs text-slate-500">{t('patients.backfill.ambiguousHint')}</p>
-              <GroupList groups={data.ambiguous} detail={(g) => g.breeds.join(', ')} />
+              <GroupList
+                groups={data.ambiguous}
+                detail={(g) =>
+                  [g.breeds.join(', '), (g.owners ?? 0) > 1 ? t('patients.backfill.owners', { n: g.owners ?? 0 }) : '']
+                    .filter(Boolean)
+                    .join(' · ')
+                }
+              />
             </div>
           ) : null}
           {data.existing.length ? (
