@@ -21,4 +21,4 @@ Yalnızca `main` dalındaki en güncel sürüm güvenlik düzeltmesi alır.
 - Şifreler scrypt ile saklanır; iki adımlı giriş (TOTP) desteklenir.
 - Klinikler arası veri ayrımı, istek boyutu sınırı, güvenlik başlıkları (`docker/security-headers.conf`).
 - LLM'e giden metinde KVKK maskeleme; yakılmış metin içeren görüntüler dış servislere gönderilmez.
-- Bağımlılıklar CI'da `npm audit` / `pip-audit` ile ve haftalık Dependabot ile taranır.
+- Bağımlılıklar CI'da `npm audit` / `pip-audit` ile taranır.
