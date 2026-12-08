@@ -14,7 +14,7 @@ from app.container import AppContainer
 from app.http_errors import api_error
 from app.models.evidence_store import EvidenceArtifactStore
 from app.schemas.case import CaseActivityEvent, CaseRecord, ReportDraftUpdate, ReviewFeedback
-from app.schemas.enums import CaseLifecycleStatus, ReportStatus
+from app.schemas.enums import CaseLifecycleStatus, ReportStatus, ReviewAction
 from app.schemas.report import DraftReport, ReportFigureSpec, ReportVersionSnapshot, ReportVersionSummary
 from app.services.case_service import CaseService
 from app.services.pdf_report import build_approved_report_pdf
@@ -209,9 +209,14 @@ def submit_review(
     case_id: str,
     payload: ReviewFeedback,
     service: CaseService = Depends(get_case_service),
+    container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
 ) -> CaseRecord:
-    return service.submit_review(case_id, payload, principal=principal)
+    saved = service.submit_review(case_id, payload, principal=principal)
+    if payload.action == ReviewAction.APPROVE:
+        # The clinic's quality sample: some approved reports get a second read.
+        saved = container.peer_review.on_approved(saved)
+    return saved
 
 
 class RegenerateRequest(BaseModel):

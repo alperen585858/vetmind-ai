@@ -77,6 +77,25 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
   are never emailed.
 
+## PRIORITIZED BACKLOG (updated 2026-12-08)
+
+Done this cycle: **Peer review / ikinci okuma** (feat/peer-review-20261208) — clinic owner
+sets a sampling rate (0–100 %) on Ekibim; sampled or manually requested approved reports go
+to another radiologist of the same clinic (never the approver, never another clinic even
+with isolation off); score agree/minor/major with a required explanation for differences;
+results notify the original radiologist (and the owner on major); 90-day agreement on the
+team card. Hidden from the referring vet in the case API, the activity API and the UI.
+Approved reports are never changed by it. (Subspecialty routing was already covered by
+`AssignmentRule` modality/region rules, so it was dropped from the backlog.)
+
+1. Saved phrases in the narrow (<1280px) workspace layout (templates already there).
+2. Bulk "link old cases to patients" for admins/clinic owners (wraps patients_backfill).
+3. Monthly clinic quality report (PDF/CSV) from insights + care + peer review.
+4. Peer review follow-ups: blind mode option (hide the original report until scored);
+   per-radiologist discrepancy drill-down list for the owner.
+5. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);
+   mypy baseline (397).
+
 ## CURRENT IMPLEMENTATION STATUS
 
 Mature codebase: ~177 API routes, tenancy checks on every case-scoped route, 768 frontend
@@ -94,7 +113,7 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. Merge PR #258 when CI is green.
+1. PR #258 merged 2026-12-08 (all CI green).
 1b. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
    dropping 254 unused i18n strings: first load 160.2 → 157.0 KB gzip).
 2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`

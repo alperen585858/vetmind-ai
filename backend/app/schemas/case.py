@@ -192,6 +192,28 @@ class FollowUpPlan(BaseModel):
     dismiss_reason: Optional[str] = Field(default=None, max_length=300)
 
 
+PeerReviewScore = Literal["agree", "minor", "major"]
+
+
+class PeerReview(BaseModel):
+    """Second radiologist's quality read of an approved report (internal QA, never shown to vets).
+
+    It never changes the approved report: a correction goes through the normal revision flow.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str
+    report_version: int
+    original_reviewer_id: Optional[str] = None
+    source: Literal["sampled", "requested"] = "sampled"
+    requested_by: Optional[str] = None
+    assigned_at: datetime = Field(default_factory=utcnow)
+    score: Optional[PeerReviewScore] = None
+    comment: Optional[str] = Field(default=None, max_length=1000)
+    completed_at: Optional[datetime] = None
+
+
 class ReportDraftUpdate(BaseModel):
     """Save editable draft sections without approve/reject. Never touches immutable reports."""
 
@@ -349,6 +371,7 @@ class CaseRecord(BaseModel):
     training_marked_at: Optional[datetime] = None
     critical_finding: Optional[CriticalFinding] = None
     follow_up: Optional[FollowUpPlan] = None
+    peer_review: Optional[PeerReview] = None
 
 
 class CaseSummary(BaseModel):

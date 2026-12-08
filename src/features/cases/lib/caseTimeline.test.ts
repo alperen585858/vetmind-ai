@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createTranslator } from '../../../i18n'
-import { actorName, buildCaseTimeline } from './caseTimeline'
+import { actorName, buildCaseTimeline, visibleActivity } from './caseTimeline'
 
 const t = createTranslator('tr')
 
@@ -32,4 +32,14 @@ it('names the person instead of "System" where known (#69)', () => {
 it('keeps an unknown activity kind readable', () => {
   const [row] = buildCaseTimeline([], [{ event_id: 'x', kind: 'future_kind', actor_subject: 'system', at: '2026-11-20T09:00:00Z' }], t)
   expect(row.label).toBe('future_kind')
+})
+
+it('hides second-read steps from the referring vet', () => {
+  const events = [
+    { event_id: 'a', kind: 'report_approved', actor_subject: 'expert@demo.local', at: '2026-12-01T09:00:00Z' },
+    { event_id: 'b', kind: 'peer_review_assigned', actor_subject: 'system', at: '2026-12-01T09:01:00Z' },
+  ]
+  expect(visibleActivity(events, 'vet').map((e) => e.event_id)).toEqual(['a'])
+  expect(visibleActivity(events, 'clinic_owner')).toHaveLength(2)
+  expect(visibleActivity(events, 'expert')).toHaveLength(2)
 })

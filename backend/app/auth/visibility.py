@@ -20,8 +20,16 @@ def can_see_radiologist_fields(principal: AuthPrincipal | None) -> bool:
     return principal.role in RADIOLOGIST_VIEW_ROLES
 
 
+# Peer review (radiologist QA) is also for the clinic manager, never for the referring vet.
+PEER_REVIEW_VIEW_ROLES = RADIOLOGIST_VIEW_ROLES | {"clinic_owner"}
+
+
 def case_for_principal(case: CaseRecord, principal: AuthPrincipal | None) -> CaseRecord:
-    """Copy of ``case`` with internal notes and the AI chat removed for vets/owners."""
+    """Copy of ``case`` with radiologist-only material removed for vets/owners."""
     if can_see_radiologist_fields(principal):
         return case
-    return case.model_copy(update={"internal_notes": [], "ai_chat": []})
+    update: dict[str, object] = {"internal_notes": [], "ai_chat": []}
+    if principal is not None and principal.role not in PEER_REVIEW_VIEW_ROLES:
+        update["peer_review"] = None
+        update["activity"] = [e for e in case.activity if not e.kind.startswith("peer_review")]
+    return case.model_copy(update=update)

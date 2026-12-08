@@ -39,6 +39,8 @@ const ACTIVITY_KINDS = new Set([
   'follow_up_planned',
   'follow_up_dismissed',
   'critical_email_sent',
+  'peer_review_assigned',
+  'peer_review_completed',
 ])
 
 /** Who did it (#69): the person's name where known, "System" for automatic steps. */
@@ -46,6 +48,12 @@ export function actorName(subject: string | undefined, t: TranslateFn): string {
   const s = (subject ?? '').trim()
   if (!s || s === 'system' || s === 'Sistem' || s === 'anonymous') return t('cases.detail.actorSystem')
   return demoAccountName(s) ?? s
+}
+
+/** Second reads are radiologist QA: never shown to the referring vet (the API filters it too). */
+export function visibleActivity(activity: ActivityEvent[], role: string | null | undefined): ActivityEvent[] {
+  if (role === 'expert' || role === 'clinic_owner' || role === 'admin') return activity
+  return activity.filter((e) => !e.kind.startsWith('peer_review'))
 }
 
 /**

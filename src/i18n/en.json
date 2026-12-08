@@ -1191,7 +1191,9 @@
       "critical_acknowledged": "Critical finding acknowledged",
       "follow_up_planned": "Follow-up study recommended",
       "follow_up_dismissed": "Follow-up recommendation closed",
-      "critical_email_sent": "Critical finding emailed"
+      "critical_email_sent": "Critical finding emailed",
+      "peer_review_assigned": "Sent for a second read",
+      "peer_review_completed": "Second read completed"
     },
     "cardAllHint": "All your cases",
     "cardInProgressHint": "Waiting for a report",
@@ -2926,7 +2928,9 @@
     "profileCasesExpert": "Recently assigned cases",
     "profileNoCases": "No cases yet.",
     "close": "Close",
-    "inactive": "No sign-in for 30+ days"
+    "inactive": "No sign-in for 30+ days",
+    "perfPeer": "Last 90 days: {n} second reads, {pct}% agreement",
+    "perfPeerMajor": "{n} major"
   },
   "time": {
     "minutes": "{m} min",
@@ -3507,5 +3511,41 @@
       "complianceNote": "Last 90 days: {done} / {due} done",
       "noneDue": "None due in the last 90 days"
     }
+  },
+  "peerReview": {
+    "title": "Second read",
+    "requestHint": "Ask another radiologist in the clinic to read this approved report. The report itself does not change.",
+    "request": "Request second read",
+    "requested": "Second read requested",
+    "requestFailed": "Could not request a second read",
+    "sourceSampled": "Randomly sampled",
+    "sourceRequested": "Requested by manager",
+    "reader": "Reader: {name}",
+    "by": "Reported by {name}",
+    "waiting": "Waiting for the second radiologist.",
+    "scoreHint": "Read the images yourself, then compare with the approved report.",
+    "score": {
+      "agree": "Agree",
+      "minor": "Minor difference",
+      "major": "Major difference"
+    },
+    "scoreHelp": {
+      "agree": "Report is accurate and complete.",
+      "minor": "A gap that does not change care.",
+      "major": "Could affect the patient’s care."
+    },
+    "commentRequired": "Explanation (required)",
+    "commentOptional": "Note (optional)",
+    "noChangeNote": "Your score does not change the report; only the reporting radiologist and the clinic manager see it.",
+    "submit": "Submit review",
+    "saved": "Review saved",
+    "saveFailed": "Could not save the review",
+    "queueTitle": "Waiting for your second read",
+    "policyTitle": "Second reads",
+    "policyHint": "A share of approved reports goes to another radiologist in the clinic for a quality check.",
+    "rateOff": "Off",
+    "rate": "{n}% of reports",
+    "policySaved": "Second-read rate saved",
+    "policyFailed": "Could not save the rate"
   }
 }

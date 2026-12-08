@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import bind_reviewer_id
+from app.auth.visibility import case_for_principal
 from app.http_errors import api_error
 from app.llm.interfaces import LLMProviderError
 from app.review_sla import (
@@ -876,7 +877,8 @@ class ReportApplication(HostBound):
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> list[CaseActivityEvent]:
         case = self.get_case(case_id, principal=principal)
-        return list(case.activity)
+        # Same role filter as the case itself (peer-review steps are not for the vet).
+        return list(case_for_principal(case, principal).activity)
 
     @staticmethod
     def _apply_edits(report: DraftReport, feedback: ReviewFeedback) -> None:

@@ -1191,7 +1191,9 @@
       "critical_acknowledged": "Kritik bulgu okundu",
       "follow_up_planned": "Kontrol çekimi önerildi",
       "follow_up_dismissed": "Kontrol önerisi kapatıldı",
-      "critical_email_sent": "E-posta ile kritik bulgu bildirildi"
+      "critical_email_sent": "E-posta ile kritik bulgu bildirildi",
+      "peer_review_assigned": "İkinci okumaya gönderildi",
+      "peer_review_completed": "İkinci okuma tamamlandı"
     },
     "cardAllHint": "Tüm vakalarınız",
     "cardInProgressHint": "Rapor bekleniyor",
@@ -2926,7 +2928,9 @@
     "profileCasesExpert": "Son atanan vakalar",
     "profileNoCases": "Henüz vakası yok.",
     "close": "Kapat",
-    "inactive": "30+ gündür girmedi"
+    "inactive": "30+ gündür girmedi",
+    "perfPeer": "Son 90 gün: {n} ikinci okuma, %{pct} uyum",
+    "perfPeerMajor": "{n} önemli fark"
   },
   "time": {
     "minutes": "{m} dk",
@@ -3507,5 +3511,41 @@
       "complianceNote": "Son 90 gün: {done} / {due} kontrol yapıldı",
       "noneDue": "Son 90 günde zamanı gelen yok"
     }
+  },
+  "peerReview": {
+    "title": "İkinci okuma",
+    "requestHint": "Onaylı raporu klinikteki başka bir radyoloğun da okumasını isteyebilirsiniz. Rapor değişmez.",
+    "request": "İkinci okuma iste",
+    "requested": "İkinci okuma istendi",
+    "requestFailed": "İkinci okuma istenemedi",
+    "sourceSampled": "Rastgele seçildi",
+    "sourceRequested": "Yönetici istedi",
+    "reader": "Okuyan: {name}",
+    "by": "Raporlayan: {name}",
+    "waiting": "İkinci radyoloğun değerlendirmesi bekleniyor.",
+    "scoreHint": "Görüntüleri kendiniz okuyun, sonra onaylı raporla karşılaştırın.",
+    "score": {
+      "agree": "Katılıyorum",
+      "minor": "Küçük fark",
+      "major": "Önemli fark"
+    },
+    "scoreHelp": {
+      "agree": "Rapor doğru ve yeterli.",
+      "minor": "Tedaviyi değiştirmeyen bir eksik.",
+      "major": "Hastanın bakımını etkileyebilir."
+    },
+    "commentRequired": "Açıklama (gerekli)",
+    "commentOptional": "Not (isteğe bağlı)",
+    "noChangeNote": "Değerlendirmeniz raporu değiştirmez; yalnızca raporlayan radyolog ve klinik yöneticisi görür.",
+    "submit": "Değerlendirmeyi gönder",
+    "saved": "Değerlendirme kaydedildi",
+    "saveFailed": "Değerlendirme kaydedilemedi",
+    "queueTitle": "İkinci okuma bekleyenler",
+    "policyTitle": "İkinci okuma",
+    "policyHint": "Onaylanan raporların bir kısmı klinikteki başka bir radyoloğa kalite kontrolü için gider.",
+    "rateOff": "Kapalı",
+    "rate": "Raporların %{n}",
+    "policySaved": "İkinci okuma oranı kaydedildi",
+    "policyFailed": "Oran kaydedilemedi"
   }
 }
