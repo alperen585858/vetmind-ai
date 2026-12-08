@@ -34,6 +34,7 @@ import { buildTrend } from '../../../shared/lib/trend'
 import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
+import { MonthlyReportCard } from './MonthlyReportCard'
 
 function clinicGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -181,6 +182,7 @@ export function ClinicOwnerDashboard() {
       <OverdueStrip cases={cases} />
       <WeeklySummaryCard insights={insights} />
       <CareQualityCard quality={insights?.care} />
+      <MonthlyReportCard />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}

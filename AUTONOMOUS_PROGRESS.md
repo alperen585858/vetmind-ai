@@ -94,7 +94,9 @@ Done: bulk "link old cases to patients" card for clinic owners on Hastalar (prev
 same name+species in one clinic = one record; different breeds or a name already on file are
 left for a person; clinic-scoped; audited) (feat/patient-backfill-20261208).
 
-3. Monthly clinic quality report (PDF/CSV) from insights + care + peer review.
+Done: monthly clinic quality report (owner dashboard; month picker → Excel-friendly CSV; counts
+only, no patient data; export audited) (feat/monthly-report-20261208).
+
 4. Peer review follow-ups: blind mode option (hide the original report until scored);
    per-radiologist discrepancy drill-down list for the owner.
 5. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);

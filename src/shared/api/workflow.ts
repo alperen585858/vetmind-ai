@@ -1,4 +1,4 @@
-import { request } from './client'
+import { fetchWithAuth, request, throwIfNotOk } from './client'
 
 // --- Phase 14 role workflows ---
 
@@ -125,6 +125,13 @@ export type ClinicInsights = {
 /** Clinic owner: weekly summary and radiologist performance. */
 export async function getClinicInsights() {
   return request<ClinicInsights>('/clinic/insights')
+}
+
+/** Clinic owner: one calendar month (YYYY-MM) as an Excel-friendly CSV, counts only. */
+export async function downloadMonthlyReportCsv(month: string): Promise<Blob> {
+  const res = await fetchWithAuth(`/clinic/monthly-report?month=${encodeURIComponent(month)}&format=csv`)
+  await throwIfNotOk(res, 'Monthly report failed')
+  return res.blob()
 }
 
 /** Clinic owner: correct a member's name or switch vet <-> radiologist. */

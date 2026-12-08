@@ -3566,5 +3566,12 @@
     "rate": "{n}% of reports",
     "policySaved": "Second-read rate saved",
     "policyFailed": "Could not save the rate"
+  },
+  "monthlyReport": {
+    "title": "Monthly quality report",
+    "hint": "Report times, critical findings, follow-ups and second reads (CSV for Excel, no patient details).",
+    "month": "Month",
+    "download": "Download",
+    "failed": "Could not download the report"
   }
 }
