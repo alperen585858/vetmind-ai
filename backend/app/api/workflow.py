@@ -6,7 +6,8 @@ veterinarians open cases directly (``POST /api/v1/cases``).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
@@ -123,17 +124,34 @@ def clinic_insights(
     service=Depends(_workflow),
     container: AppContainer = Depends(get_container),
 ) -> ClinicInsights:
-    """Weekly summary and radiologist performance for the owner's clinic."""
+    """Weekly summary and radiologist performance for the owner's clinic.
+
+    Week/month figures: cached for a minute per owner (``generated_at`` says when they were
+    computed), so dashboard reloads do not recompute them over the clinic's history.
+    """
     clinic = service._owner_clinic(principal)
-    return build_clinic_insights(
+    key = (clinic, principal.subject)
+    cache = container.insights_cache
+    hit = cache.get(key)
+    if hit is not None and time.monotonic() - hit[0] < INSIGHTS_TTL_S:
+        return hit[1]
+    now = datetime.now(timezone.utc)
+    since = (now - timedelta(days=90)).isoformat()
+    result = build_clinic_insights(
         container.cases.list_cases(principal=principal),
         clinic_id=clinic,
         display_name=service.staff_display_name,
         radiologists=service.clinic_radiologists(clinic),
         peer_stats=peer_stats_by_radiologist(
-            container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}))), now=datetime.now(timezone.utc)
+            container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}), peer_completed_after=since)), now=now
         ),
+        now=now,
     )
+    cache[key] = (time.monotonic(), result)
+    return result
+
+
+INSIGHTS_TTL_S = 60.0
 
 
 @router.get("/clinic/monthly-report", response_model=MonthlyReport)

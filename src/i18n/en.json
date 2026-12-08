@@ -960,6 +960,7 @@
       "aria": "Case workflow",
       "stepsAria": "Progress steps"
     },
+    "capped": "Showing the newest {shown} cases (of {total}). Open older cases from the patient page.",
     "syncOkBody": "{count} cases loaded.",
     "syncFailBody": "The server may be unreachable.",
     "deleteConfirmTitle": "Are you sure you want to delete this case?",

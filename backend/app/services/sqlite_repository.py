@@ -3,9 +3,11 @@ document payloads. Not a full relational clinical schema."""
 
 from __future__ import annotations
 
+import json
+import logging
 import threading
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
@@ -13,7 +15,19 @@ from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun, StoredModelRuns
-from app.services.case_columns import COLUMN_NAMES, CaseQuery, case_columns, sql_where
+from app.services.case_columns import (
+    COLUMN_NAMES,
+    SUMMARY_VERSION,
+    CaseQuery,
+    case_columns,
+    like_escape,
+    message_rows,
+    order_by,
+    row_sort_key,
+    sql_where,
+    sql_where_parts,
+    summary_projection,
+)
 from app.storage.sql import Database, SqlConnection
 
 # Model runs live in their own row of ``jobs`` ("runs:<job_id>") instead of a new table or a new
@@ -23,6 +37,7 @@ from app.storage.sql import Database, SqlConnection
 _RUNS_ROW_PREFIX = "runs:"
 # One row per radiologist decision, for the same reason.
 _DECISION_ROW_PREFIX = "decision:"
+_log = logging.getLogger(__name__)
 
 
 class SqlCaseRepository:
@@ -40,27 +55,56 @@ class SqlCaseRepository:
         with self._lock:
             self._conn.close()
 
+    _UPSERT = (
+        f"INSERT INTO cases (case_id, created_at, payload, {', '.join(COLUMN_NAMES)}) "
+        f"VALUES (?, ?, ?, {', '.join('?' for _ in COLUMN_NAMES)}) "
+        "ON CONFLICT(case_id) DO UPDATE SET created_at = excluded.created_at, payload = excluded.payload, "
+        + ", ".join(f"{n} = excluded.{n}" for n in COLUMN_NAMES)
+    )
+
+    @staticmethod
+    def _row(case: CaseRecord) -> tuple:
+        cols = case_columns(case)
+        return (case.case_id, case.created_at.isoformat(), case.model_dump_json(), *(cols[n] for n in COLUMN_NAMES))
+
+    def _write(self, cases: list[CaseRecord]) -> None:
+        """Upsert ``cases`` and replace their message rows (caller holds the lock and commits)."""
+        self._conn.executemany(self._UPSERT, [self._row(c) for c in cases])
+        ids = [c.case_id for c in cases]
+        for i in range(0, len(ids), 500):
+            chunk = ids[i : i + 500]
+            self._conn.execute(
+                f"DELETE FROM case_messages WHERE case_id IN ({', '.join('?' for _ in chunk)})", tuple(chunk)
+            )
+        msgs = [row for c in cases for row in message_rows(c)]
+        if msgs:
+            self._conn.executemany(
+                "INSERT INTO case_messages (case_id, message_id, author_id, read_by) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(case_id, message_id) DO NOTHING",
+                msgs,
+            )
+
     def save_case(self, case: CaseRecord) -> CaseRecord:
         with self._lock:
-            payload = case.model_dump_json()
-            created = case.created_at.isoformat()
-            cols = case_columns(case)
-            names = ", ".join(COLUMN_NAMES)
-            marks = ", ".join("?" for _ in COLUMN_NAMES)
-            updates = ", ".join(f"{n} = excluded.{n}" for n in COLUMN_NAMES)
-            self._conn.execute(
-                f"""
-                INSERT INTO cases (case_id, created_at, payload, {names})
-                VALUES (?, ?, ?, {marks})
-                ON CONFLICT(case_id) DO UPDATE SET
-                    created_at = excluded.created_at,
-                    payload = excluded.payload,
-                    {updates}
-                """,
-                (case.case_id, created, payload, *(cols[n] for n in COLUMN_NAMES)),
-            )
-            self._conn.commit()
+            try:
+                self._write([case])
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
             return case
+
+    def save_cases(self, cases: list[CaseRecord]) -> int:
+        """Bulk upsert in one transaction (imports, backfills, benchmarks)."""
+        with self._lock:
+            try:
+                for i in range(0, len(cases), 1000):
+                    self._write(cases[i : i + 1000])
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+        return len(cases)
 
     def get_case(self, case_id: str) -> Optional[CaseRecord]:
         with self._lock:
@@ -81,9 +125,10 @@ class SqlCaseRepository:
 
     def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
         """Filtered, ordered, paged read; only matching rows are loaded and parsed."""
+        if query.limit is not None:
+            return [CaseRecord.model_validate_json(r["payload"]) for r in self._paged_rows(query, "payload")]
         where, args = sql_where(query)
-        direction = "ASC" if query.order == "created_asc" else "DESC"
-        sql = f"SELECT payload FROM cases WHERE {where} ORDER BY created_at {direction}, case_id {direction}"
+        sql = f"SELECT payload FROM cases WHERE {where} ORDER BY {order_by(query.order)}"
         if query.limit is not None or query.offset:
             # SQLite and Postgres both accept LIMIT -1/ALL-free form with a huge limit.
             sql += " LIMIT ? OFFSET ?"
@@ -91,6 +136,95 @@ class SqlCaseRepository:
         with self._lock:
             rows = self._conn.execute(sql, tuple(args)).fetchall()
         return [CaseRecord.model_validate_json(r["payload"]) for r in rows]
+
+    def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
+        """List rows (``summary_projection``) of matching cases, without parsing payloads.
+
+        Rows saved before the projection existed (or with an older version) are rebuilt from
+        the payload once and written back.
+        """
+        rows = self._paged_rows(query, "case_id, summary, summary_version")
+        out: list[dict[str, Any]] = []
+        stale: list[int] = []
+        for r in rows:
+            if r["summary"] is not None and r["summary_version"] == SUMMARY_VERSION:
+                out.append(json.loads(r["summary"]))
+            else:
+                stale.append(len(out))
+                out.append({"case_id": r["case_id"]})
+        if stale:
+            self._rebuild_summaries(out, stale)
+        return out
+
+    def _paged_rows(self, query: CaseQuery, columns: str) -> list[Any]:
+        """Rows of ``query`` in order. Paged reads of a multi-term tenant scope run one
+        index-ordered, LIMITed read per term and merge them (see ``sql_where_parts``)."""
+        parts = sql_where_parts(query) if query.limit is not None else [sql_where(query)]
+        order = order_by(query.order)
+        if len(parts) == 1:
+            where, args = parts[0]
+            sql = f"SELECT {columns} FROM cases WHERE {where} ORDER BY {order}"
+            if query.limit is not None or query.offset:
+                sql += " LIMIT ? OFFSET ?"
+                args = [*args, int(query.limit) if query.limit is not None else 2**62, int(query.offset)]
+            with self._lock:
+                return list(self._conn.execute(sql, tuple(args)).fetchall())
+        need = int(query.offset) + int(query.limit or 0)
+        keys = "case_id, created_at, priority_rank, review_due_at"
+        merged: list[Any] = []
+        with self._lock:
+            for where, args in parts:
+                merged += self._conn.execute(
+                    f"SELECT {columns}, {keys} FROM cases WHERE {where} ORDER BY {order} LIMIT ?", (*args, need)
+                ).fetchall()
+        merged.sort(key=lambda r: row_sort_key(query.order, r), reverse=query.order == "created_desc")
+        return merged[query.offset : need]
+
+    def _rebuild_summaries(self, out: list[dict[str, Any]], positions: list[int]) -> None:
+        ids = [out[i]["case_id"] for i in positions]
+        rebuilt: dict[str, dict[str, Any]] = {}
+        with self._lock:
+            for i in range(0, len(ids), 500):
+                chunk = ids[i : i + 500]
+                rows = self._conn.execute(
+                    f"SELECT payload FROM cases WHERE case_id IN ({', '.join('?' for _ in chunk)})", tuple(chunk)
+                ).fetchall()
+                for r in rows:
+                    case = CaseRecord.model_validate_json(r["payload"])
+                    proj = summary_projection(case)
+                    rebuilt[case.case_id] = proj
+                    # Only fill a missing/old projection; never overwrite a newer save.
+                    self._conn.execute(
+                        "UPDATE cases SET summary = ?, summary_version = ? WHERE case_id = ? "
+                        "AND (summary_version IS NULL OR summary_version <> ?)",
+                        (json.dumps(proj, separators=(",", ":")), SUMMARY_VERSION, case.case_id, SUMMARY_VERSION),
+                    )
+            self._conn.commit()
+        _log.info("case summaries rebuilt: %d", len(rebuilt))
+        for i in positions:
+            out[i] = rebuilt.get(out[i]["case_id"], out[i])
+        # A row deleted in between is dropped rather than returned half-empty.
+        out[:] = [o for o in out if "status" in o]
+
+    def count_by_status_priority(self, query: CaseQuery) -> dict[tuple[str, str], int]:
+        where, args = sql_where(query.unpaged())
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT status, priority, COUNT(*) AS n FROM cases WHERE {where} GROUP BY status, priority",
+                tuple(args),
+            ).fetchall()
+        return {(r["status"], r["priority"] or "normal"): int(r["n"]) for r in rows}
+
+    def count_unread_messages(self, query: CaseQuery, subject: str) -> int:
+        """Messages in matching cases that ``subject`` neither wrote nor read."""
+        where, args = sql_where(query.unpaged(), prefix="cases.")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) AS n FROM case_messages m JOIN cases ON cases.case_id = m.case_id "
+                f"WHERE {where} AND m.author_id <> ? AND m.read_by NOT LIKE ? ESCAPE '\\'",
+                (*args, subject, f"%|{like_escape(subject)}|%"),
+            ).fetchone()
+        return int(row["n"] if row is not None else 0)
 
     def count_cases(self, query: CaseQuery) -> int:
         where, args = sql_where(query.unpaged())
@@ -226,6 +360,7 @@ class SqlCaseRepository:
     def delete_case(self, case_id: str) -> bool:
         with self._lock:
             cur = self._conn.execute("DELETE FROM cases WHERE case_id = ?", (case_id,))
+            self._conn.execute("DELETE FROM case_messages WHERE case_id = ?", (case_id,))
             self._conn.execute("DELETE FROM jobs WHERE case_id = ?", (case_id,))
             self._conn.commit()
             return cur.rowcount > 0

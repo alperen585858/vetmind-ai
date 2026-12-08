@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Iterable, Literal, Optional
+from typing import Any, Iterable, Literal, Optional
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -88,7 +88,7 @@ def critical_recipients(case: CaseRecord) -> list[str]:
     return [case.owner_subject or "vet@demo.local"]
 
 
-def critical_open(case: CaseRecord) -> bool:
+def critical_open(case: CaseRecord | CaseSummary) -> bool:
     return case.critical_finding is not None and case.critical_finding.acknowledged_at is None
 
 
@@ -103,6 +103,28 @@ def _patient_key(case: CaseRecord | CaseSummary) -> tuple[str, ...]:
 class _Later:
     case_id: str
     created_at: datetime
+
+
+def _summaries(repo: Any, query: CaseQuery) -> list[CaseSummary]:
+    from app.services.case_columns import summary_from_projection
+
+    return [summary_from_projection(p) for p in repo.query_summaries(query)]
+
+
+def _later_candidates(repo: Any, scope: Any, open_items: list[CaseSummary]) -> list[CaseSummary]:
+    """Cases that could fulfil the follow-ups of ``open_items`` (same patient, same scope)."""
+    plans = [c for c in open_items if c.follow_up is not None]
+    if not plans:
+        return []
+    out: list[CaseSummary] = []
+    ids = frozenset(c.patient_id for c in plans if c.patient_id)
+    if ids:
+        out += _summaries(repo, CaseQuery(scope=scope, patient_ids=ids))
+    by_name = [c for c in plans if not c.patient_id]
+    if by_name:
+        since = min(c.follow_up.set_at for c in by_name if c.follow_up is not None)
+        out += _summaries(repo, CaseQuery(scope=scope, has_patient_id=False, created_after=since.isoformat()))
+    return out
 
 
 def later_study_index(cases: Iterable[CaseRecord | CaseSummary]) -> dict[tuple[str, ...], list[_Later]]:
@@ -187,15 +209,16 @@ class CareAlertsMixin:
         today = today or _now().date()
         from app.services.case_columns import scope_for_principal
 
-        scope = scope_for_principal(principal, isolation=self._tenant_isolation)  # type: ignore[attr-defined]
-        all_cases = self._repo.query_cases(CaseQuery(scope=scope))  # type: ignore[attr-defined]
+        isolation = self._tenant_isolation  # type: ignore[attr-defined]
+        scope = scope_for_principal(principal, isolation=isolation)
+        # Only open items are loaded (indexed care_open), then the later studies of just those
+        # patients — not the clinic's whole history.
         visible = [
-            c
-            for c in all_cases
-            if principal is None
-            or can_access_owned(principal, c, isolation=self._tenant_isolation)  # type: ignore[attr-defined]
+            s
+            for s in _summaries(self._repo, CaseQuery(scope=scope, care_open=True))  # type: ignore[attr-defined]
+            if principal is None or can_access_owned(principal, s, isolation=isolation)
         ]
-        index = later_study_index(visible)
+        index = later_study_index([*visible, *_later_candidates(self._repo, scope, visible)])  # type: ignore[attr-defined]
         out = CareOverview()
         for c in visible:
             if c.status != CaseLifecycleStatus.APPROVED:

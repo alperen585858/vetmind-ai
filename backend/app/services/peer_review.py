@@ -278,7 +278,8 @@ class PeerReviewService:
         since = datetime.now(timezone.utc) - timedelta(days=days)
         who = (radiologist or "").strip().lower()
         out: list[PeerReviewResult] = []
-        for c in self._repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic_id}))):
+        query = CaseQuery(clinic_ids=frozenset({clinic_id}), peer_completed_after=since.isoformat())
+        for c in self._repo.query_cases(query):
             pr = c.peer_review
             if c.clinic_id != clinic_id or pr is None or pr.completed_at is None or pr.score is None:
                 continue

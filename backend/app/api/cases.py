@@ -144,33 +144,52 @@ def create_case(
     return case_for_principal(service.create_case(payload, principal=principal), principal)
 
 
+_SORT = "^(created_desc|created_asc|priority|due)$"
+
+
 @router.get("", response_model=list[CaseSummary])
 def list_cases(
+    response: Response,
+    limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for every visible case."),
+    offset: int = Query(default=0, ge=0),
+    sort: str = Query(default="created_desc", pattern=_SORT),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[CaseSummary]:
-    return service.list_cases(principal=principal)
+    """Visible cases (tenant-scoped in SQL). ``X-Total-Count`` carries the unpaged total."""
+    rows, total = service.page_cases(principal=principal, limit=limit, offset=offset, sort=sort)
+    response.headers["X-Total-Count"] = str(total)
+    return rows
 
 
 @router.get("/worklist", response_model=list[CaseSummary])
 def list_worklist(
+    response: Response,
     status: str | None = Query(default=None),
     modality: str | None = Query(default=None),
     priority: str | None = Query(default=None),
     assigned_to: str | None = Query(default=None),
-    q: str | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
+    limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for the whole worklist."),
+    offset: int = Query(default=0, ge=0),
+    sort: str = Query(default="priority", pattern=_SORT),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[CaseSummary]:
-    """Radiologist worklist with search/filter (tenant-scoped)."""
-    return service.list_worklist(
+    """Radiologist worklist with search/filter (tenant-scoped). ``X-Total-Count`` = unpaged total."""
+    rows, total = service.page_worklist(
         principal=principal,
         status=status,
         modality=modality,
         priority=priority,
         assigned_to=assigned_to,
         q=q,
+        limit=limit,
+        offset=offset,
+        sort=sort,
     )
+    response.headers["X-Total-Count"] = str(total)
+    return rows
 
 
 @router.get("/dashboard", response_model=ClinicDashboardStats)

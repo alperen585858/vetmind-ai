@@ -13,9 +13,17 @@ import pytest
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
-from app.schemas.case import CaseRecord, CriticalFinding, FollowUpPlan, PeerReview
+from app.schemas.case import CaseMessage, CaseRecord, CriticalFinding, FollowUpPlan, PeerReview
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
-from app.services.case_columns import CaseQuery, TenantScope, apply_query, case_columns, scope_for_principal
+from app.services.case_columns import (
+    CaseQuery,
+    TenantScope,
+    apply_query,
+    case_columns,
+    scope_for_principal,
+    summary_projection,
+    unread_in_projection,
+)
 from app.services.repository import InMemoryCaseRepository
 from app.services.sqlite_repository import SqlCaseRepository, SqliteCaseRepository
 from app.storage.sql import Database, run_migrations, sqlite_url
@@ -63,6 +71,19 @@ def _synthetic_cases(n: int, seed: int = 7) -> list[CaseRecord]:
             created_at=BASE + timedelta(minutes=rnd.randint(0, 40), microseconds=rnd.choice([0, 0, 1, 250000])),
             review_due_at=BASE + timedelta(days=2) if rnd.random() < 0.4 else None,
         )
+        case.priority = rnd.choice(["normal", "normal", "urgent", "stat", "high"])
+        case.breed = rnd.choice([None, "Golden Retriever", "Tekir 50%_x"])
+        if rnd.random() < 0.1:
+            case.hidden_for = [rnd.choice(["vet@a.local", "expert@a.local"])]
+        for _ in range(rnd.choice([0, 0, 1, 2])):
+            case.messages.append(
+                CaseMessage(
+                    author_id=rnd.choice(["vet@a.local", "Expert@A.local", "expert@b.local"]),
+                    author_role="vet",
+                    body="synthetic",
+                    read_by=rnd.choice([[], ["vet@a.local"], ["expert@b.local", "vet@a.local"]]),
+                )
+            )
         if rnd.random() < 0.3:
             case.peer_review = PeerReview(
                 reviewer_id=rnd.choice(["Expert@A.local", "expert@b.local"]),
@@ -111,7 +132,37 @@ QUERIES = [
     CaseQuery(care_open=False, statuses=frozenset({"approved"})),
     CaseQuery(case_ids=frozenset({"case-00001", "case-00002", "missing"})),
     CaseQuery(scope=TenantScope()),
+    CaseQuery(order="priority"),
+    CaseQuery(order="due", limit=30, offset=5),
+    CaseQuery(modalities=frozenset({"MR"}), priorities=frozenset({"urgent", "stat"})),
+    CaseQuery(unassigned=True, order="priority"),
+    CaseQuery(unassigned=False, statuses=frozenset({"awaiting_review"})),
+    CaseQuery(search="synthetic 1"),
+    CaseQuery(search="CASE-0001"),
+    CaseQuery(search="50%_x"),  # LIKE wildcards are matched literally
+    CaseQuery(search="%"),
+    CaseQuery(not_hidden_for="vet@a.local"),
+    CaseQuery(patient_ids=frozenset({"pat-1", "nope"})),
+    CaseQuery(has_patient_id=False, created_after=(BASE + timedelta(minutes=20)).isoformat()),
+    CaseQuery(has_patient_id=True, order="created_asc"),
     *(CaseQuery(scope=scope_for_principal(p, isolation=True)) for p in PRINCIPALS),
+    CaseQuery(exclude_statuses=frozenset({"cancelled", "approved"})),
+    CaseQuery(peer_completed_after=(BASE - timedelta(days=1)).isoformat(), clinic_ids=frozenset({"clinic-a"})),
+    # Paged multi-term scopes are read per term and merged: every order, several pages.
+    *(
+        CaseQuery(scope=scope_for_principal(p, isolation=True), order=o, limit=7, offset=off)
+        for p in (PRINCIPALS[0], PRINCIPALS[5], PRINCIPALS[4])
+        for o in ("created_desc", "created_asc", "priority", "due")
+        for off in (0, 7, 30)
+    ),
+    CaseQuery(
+        scope=scope_for_principal(PRINCIPALS[2], isolation=True),
+        exclude_statuses=frozenset({"cancelled"}),
+        not_hidden_for="expert@a.local",
+        order="priority",
+        limit=10,
+        offset=10,
+    ),
 ]
 
 
@@ -140,6 +191,14 @@ def test_sql_and_memory_agree_with_reference(repos, query: CaseQuery) -> None:
     total = len(apply_query(query.unpaged(), cases))
     assert mem.count_cases(query.unpaged()) == total
     assert sql.count_cases(query.unpaged()) == total
+    # The list projection: same rows, same order, same content.
+    reference = [summary_projection(c) for c in apply_query(query, cases)]
+    assert mem.query_summaries(query) == reference
+    assert sql.query_summaries(query) == reference
+    # SQL aggregates (dashboard counters).
+    assert sql.count_by_status_priority(query) == mem.count_by_status_priority(query)
+    for who in ("vet@a.local", "Expert@A.local", "nobody@x.local"):
+        assert sql.count_unread_messages(query, who) == mem.count_unread_messages(query, who)
 
 
 @pytest.mark.parametrize("isolation", [True, False])
@@ -172,8 +231,8 @@ def test_columns_follow_every_save(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
-def test_migration_0007_backfills_existing_rows(tmp_path: Path, backend: str) -> None:
-    """Rows written before 0007 (payload only) get their columns on upgrade; nothing is lost."""
+def test_migrations_backfill_existing_rows(tmp_path: Path, backend: str) -> None:
+    """Rows written before 0007/0008 (payload only) get their columns on upgrade; nothing is lost."""
     cases = _synthetic_cases(60, seed=11)
     if backend == "postgres":
         import psycopg
@@ -215,8 +274,25 @@ def test_migration_0007_backfills_existing_rows(tmp_path: Path, backend: str) ->
             assert (got is None) == (want is None)
             if got is not None:
                 assert datetime.fromisoformat(got.replace("Z", "+00:00")) == datetime.fromisoformat(want)
-        for key in set(expected) - {"review_due_at", "updated_at"}:
+        for key in set(expected) - {"review_due_at", "updated_at", "summary", "summary_version"}:
             assert row[key] == expected[key], (c.case_id, key)
+        # The list projection is not built by the migration (it would need the app) ...
+        assert row["summary"] is None and row["summary_version"] is None
+    # ... the repository rebuilds it from the payload on first read and writes it back.
+    repo: SqlCaseRepository = (
+        SqlCaseRepository(Database(PG_URL).connect()) if backend == "postgres" else SqliteCaseRepository(db)  # type: ignore[arg-type]
+    )
+    by_id = {c.case_id: c for c in cases}
+    projections = repo.query_summaries(CaseQuery())
+    assert [p["case_id"] for p in projections] == [c.case_id for c in apply_query(CaseQuery(), cases)]
+    for proj in projections:
+        assert proj == summary_projection(by_id[proj["case_id"]])
+    assert repo.count_cases(CaseQuery()) == len(cases)
+    # Messages went to the side table: unread counters agree with the reference.
+    for who in ("vet@a.local", "expert@b.local"):
+        assert repo.count_unread_messages(CaseQuery(), who) == sum(
+            unread_in_projection(summary_projection(c), who) for c in cases
+        )
 
 
 def test_sqlite_store_with_auth_keeps_clinics_apart(tmp_path: Path) -> None:
@@ -261,6 +337,25 @@ def test_sqlite_store_with_auth_keeps_clinics_apart(tmp_path: Path) -> None:
         assert client.get(f"/api/v1/cases/{cid}", headers=vet_a).status_code == 404
     assert client.get("/api/v1/notifications", headers=vet_a).status_code == 200
     assert client.get("/api/v1/peer-review/queue", headers=exp_a).json() == []
+
+    # Paged list: X-Total-Count is the unpaged total; pages tile the full list in order.
+    full = client.get("/api/v1/cases", headers=vet_a).json()
+    page1 = client.get("/api/v1/cases?limit=1", headers=vet_a)
+    page2 = client.get("/api/v1/cases?limit=1&offset=1", headers=vet_a)
+    assert page1.headers["X-Total-Count"] == str(len(full)) == "2"
+    assert [r["case_id"] for r in page1.json() + page2.json()] == [r["case_id"] for r in full]
+    assert client.get("/api/v1/cases?limit=0", headers=vet_a).status_code == 422
+    assert client.get("/api/v1/cases?sort=payload", headers=vet_a).status_code == 422
+    # Another clinic's search never reaches clinic A's rows.
+    assert client.get("/api/v1/cases/worklist?q=synthpax", headers=exp_b).headers["X-Total-Count"] == str(
+        len(ids("/api/v1/cases/worklist", exp_b))
+    )
+
+    # Clinic insights: computed once per minute per owner.
+    owner = _hdr(_token(client, "clinic-owner@demo.local"))
+    first = client.get("/api/v1/clinic/insights", headers=owner).json()
+    again = client.get("/api/v1/clinic/insights", headers=owner).json()
+    assert first["generated_at"] == again["generated_at"]
 
 
 def test_request_path_sla_sweep_is_throttled(monkeypatch) -> None:

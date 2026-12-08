@@ -1,4 +1,4 @@
-from typing import Optional, Protocol
+from typing import Any, Optional, Protocol
 
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
@@ -6,7 +6,13 @@ from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
-from app.services.case_columns import CaseQuery, apply_query, case_matches
+from app.services.case_columns import (
+    CaseQuery,
+    apply_query,
+    case_matches,
+    summary_projection,
+    unread_in_projection,
+)
 from app.settings import Settings, load_settings
 
 
@@ -26,6 +32,14 @@ class CaseRepository(Protocol):
         ...
 
     def count_cases(self, query: CaseQuery) -> int: ...
+
+    def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
+        """List rows (``case_columns.summary_projection``) of matching cases, in query order."""
+        ...
+
+    def count_by_status_priority(self, query: CaseQuery) -> dict[tuple[str, str], int]: ...
+
+    def count_unread_messages(self, query: CaseQuery, subject: str) -> int: ...
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
 
@@ -86,6 +100,21 @@ class InMemoryCaseRepository:
 
     def count_cases(self, query: CaseQuery) -> int:
         return sum(1 for c in self._cases.values() if case_matches(query, c))
+
+    def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
+        return [summary_projection(c) for c in apply_query(query, self._cases.values())]
+
+    def count_by_status_priority(self, query: CaseQuery) -> dict[tuple[str, str], int]:
+        out: dict[tuple[str, str], int] = {}
+        for c in apply_query(query.unpaged(), self._cases.values()):
+            key = (getattr(c.status, "value", c.status), getattr(c, "priority", None) or "normal")
+            out[key] = out.get(key, 0) + 1
+        return out
+
+    def count_unread_messages(self, query: CaseQuery, subject: str) -> int:
+        return sum(
+            unread_in_projection(summary_projection(c), subject) for c in apply_query(query.unpaged(), self._cases.values())
+        )
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         self._jobs[job.job_id] = job
