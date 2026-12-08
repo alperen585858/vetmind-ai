@@ -90,7 +90,10 @@ Approved reports are never changed by it. (Subspecialty routing was already cove
 
 Done: saved phrases in the narrow (<1280px) workspace layout (feat/narrow-phrases-20261208).
 
-2. Bulk "link old cases to patients" for admins/clinic owners (wraps patients_backfill).
+Done: bulk "link old cases to patients" card for clinic owners on Hastalar (preview → confirm;
+same name+species in one clinic = one record; different breeds or a name already on file are
+left for a person; clinic-scoped; audited) (feat/patient-backfill-20261208).
+
 3. Monthly clinic quality report (PDF/CSV) from insights + care + peer review.
 4. Peer review follow-ups: blind mode option (hide the original report until scored);
    per-radiologist discrepancy drill-down list for the owner.

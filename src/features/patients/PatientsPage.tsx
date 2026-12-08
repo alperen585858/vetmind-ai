@@ -10,6 +10,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import type { BackendPatient } from '../../shared/types'
 import { fromBackendSpecies } from './patientLib'
+import { PatientBackfillCard } from './PatientBackfillCard'
 
 /**
  * Clinic patient records: find an animal by name, microchip or clinic number and open its
@@ -21,6 +22,7 @@ export default function PatientsPage() {
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<BackendPatient[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -40,11 +42,13 @@ export default function PatientsPage() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [query])
+  }, [query, reload])
 
   return (
     <div className="vm-fade-up space-y-5">
       <PageHeader title={t('patients.page.title')} subtitle={t('patients.page.subtitle')} />
+
+      <PatientBackfillCard onApplied={() => setReload((n) => n + 1)} />
 
       <label className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-teal-400">
         <Search className="h-4 w-4 text-slate-400" aria-hidden />

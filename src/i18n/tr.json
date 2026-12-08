@@ -2735,6 +2735,25 @@
       "update": "Kayıtlı hastayı güncelle",
       "saving": "Hasta kaydı güncelleniyor…",
       "saveFailed": "Hasta kaydı güncellenemedi. Bağlantıyı kontrol edip yeniden deneyin veya diğer seçeneklerden birini kullanın."
+    },
+    "backfill": {
+      "title": "Eski vakaları hasta kayıtlarına bağlayın",
+      "summary": "{cases} eski vaka henüz bir hasta kaydına bağlı değil; bunlardan {patients} hasta kaydı oluşturulabilir.",
+      "nothingAuto": "Otomatik oluşturulabilecek hasta kaydı kalmadı.",
+      "leftSummary": "{n} grup elle bağlanmayı bekliyor.",
+      "create": "Hasta kayıtlarını oluştur",
+      "confirm": "{patients} hasta kaydı oluşturulacak ve {cases} vaka bunlara bağlanacak. Aynı ad ve türdeki vakalar tek hasta sayılır.",
+      "confirmButton": "Oluştur",
+      "done": "{patients} hasta kaydı oluşturuldu, {cases} vaka bağlandı",
+      "failed": "Hasta kayıtları oluşturulamadı",
+      "details": "Ayrıntılar",
+      "plannedTitle": "Oluşturulacak kayıtlar",
+      "ambiguousTitle": "Farklı ırklar: iki ayrı hayvan olabilir",
+      "ambiguousHint": "Bunlar otomatik birleştirilmez; vaka sayfasından doğru hastaya bağlayın.",
+      "existingTitle": "Bu adla kayıtlı hasta zaten var",
+      "existingHint": "Aynı hayvan olup olmadığını vaka sayfasındaki \"Önceki tetkikler\" bölümünden kontrol edip bağlayın.",
+      "cases": "{n} vaka",
+      "more": "+{n} daha"
     }
   },
   "security": {

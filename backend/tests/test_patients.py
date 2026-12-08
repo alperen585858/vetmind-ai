@@ -319,3 +319,37 @@ def test_backfill_groups_cases_and_skips_ambiguous(client: TestClient, container
     assert container.repo.get_case(linked["case_id"]).patient_id == already["patient_id"]
     # Running again finds nothing new.
     assert backfill_patients(container.repo, container.patient_store).created == 0
+
+
+def test_manager_creates_patient_records_for_old_cases(tmp_path: Path) -> None:
+    client, container = _protected(tmp_path)
+    vet_a, vet_b = _hdr(client, "vet@demo.local"), _hdr(client, "vet-b@demo.local")
+    owner = _hdr(client, "clinic-owner@demo.local")
+    a1 = _case(client, vet_a, patient_name="Pamuk", species="feline", breed="Van")
+    _case(client, vet_a, patient_name="pamuk", species="feline", breed=None)
+    _case(client, vet_a, patient_name="Karabaş", species="canine", breed="Kangal")
+    _case(client, vet_a, patient_name="Karabas", species="canine", breed="Golden")
+    _patient(client, vet_a, name="Zeytin", microchip=None)
+    zeytin = _case(client, vet_a, patient_name="Zeytin", species="feline")
+    other = _case(client, vet_b, patient_name="Pamuk", species="feline")
+
+    # Vets and radiologists may not run it.
+    assert client.get("/api/v1/patients/backfill", headers=vet_a).status_code == 403
+    assert client.post("/api/v1/patients/backfill", headers=_hdr(client, "expert@demo.local")).status_code == 403
+
+    preview = client.get("/api/v1/patients/backfill", headers=owner).json()
+    assert (preview["applied"], preview["patients"], preview["cases"]) == (False, 1, 2)
+    assert [g["name"] for g in preview["planned"]] == ["Pamuk"]
+    assert [g["breeds"] for g in preview["ambiguous"]] == [["golden", "kangal"]]
+    assert [(g["name"], g["cases"]) for g in preview["existing"]] == [("Zeytin", 1)]
+    assert container.repo.get_case(a1["case_id"]).patient_id is None
+
+    done = client.post("/api/v1/patients/backfill", headers=owner).json()
+    assert (done["applied"], done["patients"], done["cases"]) == (True, 1, 2)
+    assert container.repo.get_case(a1["case_id"]).patient_id
+    # Only the owner's clinic; an existing record is never linked automatically.
+    assert container.repo.get_case(other["case_id"]).patient_id is None
+    assert container.repo.get_case(zeytin["case_id"]).patient_id is None
+    assert "patient.backfill" in {e["event_type"] for e in container.audit.list_events(limit=200)}
+    again = client.get("/api/v1/patients/backfill", headers=owner).json()
+    assert again["patients"] == 0
