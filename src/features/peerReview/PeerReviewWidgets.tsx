@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, ScanEye } from 'lucide-react'
+import { ChevronDown, ChevronRight, ScanEye } from 'lucide-react'
 import {
   getPeerReviewPolicy,
   getPeerReviewQueue,
+  getPeerReviewResults,
   PEER_REVIEW_RATES,
   savePeerReviewPolicy,
   type PeerReviewQueueItem,
+  type PeerReviewResult,
 } from '../../shared/api'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { studyLabel } from '../../shared/lib/displayClean'
@@ -120,5 +122,69 @@ export function PeerReviewPolicyCard() {
         </select>
       </label>
     </section>
+  )
+}
+
+/** Team card: open the second reads that differed from this radiologist's report. */
+export function PeerDifferences({ subject, count }: { subject: string; count: number }) {
+  const { t, locale } = useLocale()
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState<PeerReviewResult[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!open || rows) return
+    let cancelled = false
+    getPeerReviewResults(subject)
+      .then((r) => {
+        if (!cancelled) setRows(r)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, rows, subject])
+
+  return (
+    <div className="mt-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-800"
+      >
+        <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} aria-hidden />
+        {t('peerReview.showDifferences', { n: count })}
+      </button>
+      {open ? (
+        failed ? (
+          <p className="mt-1 text-xs text-rose-600">{t('peerReview.differencesFailed')}</p>
+        ) : rows === null ? (
+          <p className="mt-1 text-xs text-slate-400">{t('common.loading')}</p>
+        ) : (
+          <ul className="mt-1.5 space-y-1.5">
+            {rows.map((r) => (
+              <li key={r.case_id}>
+                <LocalizedLink
+                  to={`/vakalar/${r.case_id}`}
+                  className="block rounded-lg bg-white px-2.5 py-1.5 ring-1 ring-slate-200 transition hover:ring-indigo-200"
+                >
+                  <span className="flex items-center gap-2 text-xs">
+                    <span className={`font-semibold ${r.score === 'major' ? 'text-rose-700' : 'text-amber-700'}`}>
+                      {t(`peerReview.score.${r.score}`)}
+                    </span>
+                    <span className="truncate font-medium text-slate-800">{r.patient_name}</span>
+                    <span className="ml-auto shrink-0 text-slate-400">{fmtDateTimeLocal(r.completed_at, locale)}</span>
+                  </span>
+                  {r.comment ? <span className="mt-0.5 line-clamp-2 block text-xs text-slate-600">{r.comment}</span> : null}
+                </LocalizedLink>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
   )
 }

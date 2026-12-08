@@ -41,3 +41,16 @@ export async function submitPeerReview(caseId: string, score: PeerReviewScore, c
     body: JSON.stringify({ score, comment: comment.trim() || null }),
   })
 }
+
+export type PeerReviewResult = PeerReviewQueueItem & {
+  reviewer_id: string
+  score: PeerReviewScore
+  comment?: string | null
+  completed_at: string
+}
+
+/** Clinic manager: finished second reads that found a difference, optionally for one radiologist. */
+export async function getPeerReviewResults(radiologist?: string): Promise<PeerReviewResult[]> {
+  const q = radiologist ? `?radiologist=${encodeURIComponent(radiologist)}` : ''
+  return request(`/peer-review/results${q}`)
+}
