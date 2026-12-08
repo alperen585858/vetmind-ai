@@ -130,3 +130,29 @@ class PatientMatch(BaseModel):
 
     patient: PatientRecord
     reason: str  # dicom_patient_id | name_species
+
+
+class BackfillGroup(BaseModel):
+    """Old cases that share a patient name and species inside one clinic."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    species: str
+    cases: int = 0
+    breeds: list[str] = Field(default_factory=list)
+
+
+class PatientBackfill(BaseModel):
+    """Preview (or result) of creating patient records for cases that predate them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    applied: bool = False
+    patients: int = 0
+    cases: int = 0
+    planned: list[BackfillGroup] = Field(default_factory=list)
+    # Same name and species but different breeds: maybe two animals, left alone.
+    ambiguous: list[BackfillGroup] = Field(default_factory=list)
+    # A patient record with this name already exists: link from the case page.
+    existing: list[BackfillGroup] = Field(default_factory=list)

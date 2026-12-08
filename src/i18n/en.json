@@ -2735,6 +2735,25 @@
       "update": "Update registered patient",
       "saving": "Updating patient record…",
       "saveFailed": "The patient record could not be updated. Check the connection and retry, or choose another option."
+    },
+    "backfill": {
+      "title": "Link old cases to patient records",
+      "summary": "{cases} old cases have no patient record yet; {patients} patient records can be created from them.",
+      "nothingAuto": "No patient records left to create automatically.",
+      "leftSummary": "{n} groups need linking by hand.",
+      "create": "Create patient records",
+      "confirm": "{patients} patient records will be created and {cases} cases linked to them. Cases with the same name and species count as one animal.",
+      "confirmButton": "Create",
+      "done": "{patients} patient records created, {cases} cases linked",
+      "failed": "Could not create patient records",
+      "details": "Details",
+      "plannedTitle": "Records to create",
+      "ambiguousTitle": "Different breeds: may be two animals",
+      "ambiguousHint": "These are never merged automatically; link each case to the right patient from its page.",
+      "existingTitle": "A patient with this name already exists",
+      "existingHint": "Check on the case page (\"Prior studies\") whether it is the same animal, then link it.",
+      "cases": "{n} cases",
+      "more": "+{n} more"
     }
   },
   "security": {

@@ -13,6 +13,8 @@ from app.http_errors import api_error
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
 from app.schemas.patient import (
+    BackfillGroup,
+    PatientBackfill,
     PatientCreate,
     PatientMatch,
     PatientRecord,
@@ -313,6 +315,42 @@ class PatientService:
         return matches[:5]
 
     # --- merge ----------------------------------------------------------------------------
+
+    def backfill(self, *, principal: AuthPrincipal, apply: bool) -> PatientBackfill:
+        """Create patient records for the manager's old unlinked cases (preview unless ``apply``)."""
+        from app.patients_backfill import _ALL, backfill_patients
+
+        if principal.via != "disabled" and principal.role not in MERGE_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("patient_backfill_forbidden", "Only a clinic owner or admin can do this."),
+            )
+        scope: object = _ALL
+        if principal.role == "clinic_owner" or (self._isolation and principal.role != "admin"):
+            if not principal.clinic_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=api_error("clinic_required", "This needs a clinic."),
+                )
+            scope = principal.clinic_id
+        with self._lock:
+            report = backfill_patients(self._cases, self._store, dry_run=not apply, clinic_id=scope)
+        if apply and report.created:
+            self._record(
+                "patient.backfill",
+                principal,
+                "patients",
+                detail=f"patients={report.created} cases={report.linked_cases}",
+            )
+        cap = 100
+        return PatientBackfill(
+            applied=apply,
+            patients=report.created,
+            cases=report.linked_cases,
+            planned=[BackfillGroup(name=n, species=sp, cases=k) for _c, n, sp, k in report.planned[:cap]],
+            ambiguous=[BackfillGroup(name=n, species=sp, breeds=b) for _c, n, sp, b in report.ambiguous[:cap]],
+            existing=[BackfillGroup(name=n, species=sp, cases=k) for _c, n, sp, k in report.existing[:cap]],
+        )
 
     def merge(self, keep_id: str, duplicate_id: str, *, principal: AuthPrincipal) -> PatientRecord:
         if principal.via != "disabled" and principal.role not in MERGE_ROLES:

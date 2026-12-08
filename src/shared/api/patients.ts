@@ -51,3 +51,26 @@ export async function linkCasePatient(caseId: string, patientId: string | null):
     body: JSON.stringify({ patient_id: patientId }),
   })
 }
+
+/** Old cases that share a patient name and species inside one clinic. */
+export type PatientBackfillGroup = { name: string; species: string; cases: number; breeds: string[] }
+
+export type PatientBackfill = {
+  applied: boolean
+  patients: number
+  cases: number
+  planned: PatientBackfillGroup[]
+  /** Same name and species, different breeds: maybe two animals, left alone. */
+  ambiguous: PatientBackfillGroup[]
+  /** A patient record with this name already exists: link from the case page. */
+  existing: PatientBackfillGroup[]
+}
+
+/** Clinic owner / admin: what creating patient records for old cases would do. */
+export async function previewPatientBackfill(): Promise<PatientBackfill> {
+  return request('/patients/backfill')
+}
+
+export async function applyPatientBackfill(): Promise<PatientBackfill> {
+  return request('/patients/backfill', { method: 'POST' })
+}

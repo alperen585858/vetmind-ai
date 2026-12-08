@@ -15,6 +15,7 @@ from app.auth.visibility import case_for_principal
 from app.container import AppContainer
 from app.schemas.case import CaseRecord
 from app.schemas.patient import (
+    PatientBackfill,
     PatientCreate,
     PatientMatch,
     PatientMergeRequest,
@@ -63,6 +64,24 @@ def create_patient(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_WRITE)),
 ) -> PatientRecord:
     return container.patients.create(payload, principal=principal)
+
+
+@router.get("/patients/backfill", response_model=PatientBackfill)
+def preview_patient_backfill(
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> PatientBackfill:
+    """What "create patient records for old cases" would do; changes nothing."""
+    return container.patients.backfill(principal=principal, apply=False)
+
+
+@router.post("/patients/backfill", response_model=PatientBackfill)
+def apply_patient_backfill(
+    container: AppContainer = Depends(get_container),
+    # Clinic owners have no cases:write; the service checks the role.
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> PatientBackfill:
+    return container.patients.backfill(principal=principal, apply=True)
 
 
 @router.get("/patients/{patient_id}", response_model=PatientRecord)

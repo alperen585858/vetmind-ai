@@ -3,7 +3,8 @@
 Cases are grouped by clinic + name + species (accent/case-insensitive). A group becomes one
 patient only when it is unambiguous: if the same name and species in a clinic come with
 different breeds, it may be two animals, so the group is reported and left alone. Nothing is
-merged into an *existing* patient record either; those links stay a vet's decision.
+merged into an *existing* patient record either; those links stay a vet's decision (a group
+whose name and species already have a patient record in that clinic is reported and skipped).
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from app.schemas.case import CaseRecord
 from app.schemas.patient import PatientRecord
 from app.services.patient_service import fold
 
+_ALL = object()
+
 
 @dataclass
 class BackfillReport:
@@ -22,6 +25,10 @@ class BackfillReport:
     linked_cases: int = 0
     # (clinic_id, patient name, species, breeds seen) for groups left alone.
     ambiguous: list[tuple[str | None, str, str, list[str]]] = field(default_factory=list)
+    # (clinic_id, patient name, species, case count): a patient record with this name exists.
+    existing: list[tuple[str | None, str, str, int]] = field(default_factory=list)
+    # (clinic_id, patient name, species, case count) of the records created (or to be created).
+    planned: list[tuple[str | None, str, str, int]] = field(default_factory=list)
 
 
 def _group_key(case: CaseRecord) -> tuple[str | None, str, str]:
@@ -29,18 +36,32 @@ def _group_key(case: CaseRecord) -> tuple[str | None, str, str]:
     return (case.clinic_id, fold(case.patient_name), species)
 
 
-def backfill_patients(cases_repo, patient_store, *, dry_run: bool = False) -> BackfillReport:
+def _species(value) -> str:
+    return value.value if hasattr(value, "value") else str(value)
+
+
+def backfill_patients(cases_repo, patient_store, *, dry_run: bool = False, clinic_id=_ALL) -> BackfillReport:
+    """``clinic_id`` limits the run to one clinic (default: every clinic)."""
     report = BackfillReport()
     groups: dict[tuple[str | None, str, str], list[CaseRecord]] = defaultdict(list)
     for case in cases_repo.list_cases():
         if case.patient_id or not fold(case.patient_name):
             continue
+        if clinic_id is not _ALL and case.clinic_id != clinic_id:
+            continue
         groups[_group_key(case)].append(case)
+    on_file = {
+        (p.clinic_id, fold(p.name), _species(p.species)) for p in patient_store.list() if p.merged_into is None
+    }
 
-    for (clinic_id, _name, species), cases in sorted(groups.items(), key=lambda kv: str(kv[0])):
+    for key, cases in sorted(groups.items(), key=lambda kv: str(kv[0])):
+        clinic, _name, species = key
         breeds = sorted({fold(c.breed) for c in cases if fold(c.breed)})
         if len(breeds) > 1:
-            report.ambiguous.append((clinic_id, cases[0].patient_name, species, breeds))
+            report.ambiguous.append((clinic, cases[0].patient_name, species, breeds))
+            continue
+        if key in on_file:
+            report.existing.append((clinic, cases[0].patient_name, species, len(cases)))
             continue
         first = min(cases, key=lambda c: c.created_at)
         dicom_ids = list(
@@ -51,7 +72,7 @@ def backfill_patients(cases_repo, patient_store, *, dry_run: bool = False) -> Ba
             )
         )[-20:]
         patient = PatientRecord(
-            clinic_id=clinic_id,
+            clinic_id=clinic,
             owner_subject=first.owner_subject,
             name=" ".join(first.patient_name.split())[:120],
             species=first.species,
@@ -61,6 +82,7 @@ def backfill_patients(cases_repo, patient_store, *, dry_run: bool = False) -> Ba
         )
         report.created += 1
         report.linked_cases += len(cases)
+        report.planned.append((clinic, patient.name, species, len(cases)))
         if dry_run:
             continue
         patient_store.save(patient)

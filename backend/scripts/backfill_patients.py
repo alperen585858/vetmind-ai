@@ -36,6 +36,8 @@ def main() -> int:
     print(f"{verb} {report.created} patient(s) for {report.linked_cases} case(s).")
     for clinic, name, species, breeds in report.ambiguous:
         print(f"  left alone (maybe different animals): {clinic or '-'} / {name} / {species} / breeds: {', '.join(breeds)}")
+    for clinic, name, species, n in report.existing:
+        print(f"  left alone (a patient record with this name exists): {clinic or '-'} / {name} / {species} / {n} case(s)")
     return 0
 
 
