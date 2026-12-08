@@ -3566,5 +3566,12 @@
     "rate": "Raporların %{n}",
     "policySaved": "İkinci okuma oranı kaydedildi",
     "policyFailed": "Oran kaydedilemedi"
+  },
+  "monthlyReport": {
+    "title": "Aylık kalite raporu",
+    "hint": "Rapor süreleri, kritik bulgular, kontrol çekimleri ve ikinci okumalar (Excel için CSV, hasta bilgisi içermez).",
+    "month": "Ay",
+    "download": "İndir",
+    "failed": "Rapor indirilemedi"
   }
 }

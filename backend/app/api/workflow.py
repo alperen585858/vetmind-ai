@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_container
@@ -26,6 +27,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditOutcome
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
+from app.services.monthly_report import MonthlyReport, build_monthly_report, monthly_report_csv, parse_month
 from app.services.peer_review import peer_stats_by_radiologist
 
 router = APIRouter(prefix="/api/v1", tags=["workflow"], dependencies=[Depends(require_auth)])
@@ -131,6 +133,43 @@ def clinic_insights(
             [c for c in container.repo.list_cases() if c.clinic_id == clinic], now=datetime.now(timezone.utc)
         ),
     )
+
+
+@router.get("/clinic/monthly-report", response_model=MonthlyReport)
+def clinic_monthly_report(
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+):
+    """One calendar month of the owner's clinic: counts and times only, no patient data."""
+    clinic = service._owner_clinic(principal)
+    try:
+        first = parse_month(month)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=api_error("invalid_month", "Use YYYY-MM.")) from None
+    now = datetime.now(timezone.utc)
+    if first > now.date():
+        raise HTTPException(status_code=422, detail=api_error("future_month", "That month has not started yet."))
+    report = build_monthly_report(
+        container.repo.list_cases(), clinic_id=clinic, month=first, display_name=service.staff_display_name, now=now
+    )
+    if format == "csv":
+        container.audit.record(
+            event_type="clinic.monthly_report_export",
+            actor=principal.subject,
+            resource="/api/v1/clinic/monthly-report",
+            outcome=AuditOutcome.SUCCESS,
+            detail=f"month={report.month}",
+            clinic_id=clinic,
+        )
+        return Response(
+            content=monthly_report_csv(report),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="vetmind-kalite-{report.month}.csv"'},
+        )
+    return report
 
 
 @router.delete("/clinic/staff/{email}", response_model=ManagedUserPublic)
