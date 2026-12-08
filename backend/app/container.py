@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from typing import Any
 
 from app.auth.email_verification import EmailVerificationService, build_email_verification_store
 from app.auth.mailer import build_mailer
@@ -398,6 +399,8 @@ class AppContainer:
             ),
         )
         self.cases.sla_sweep_interval_s = self.settings.sla_sweep_interval_s
+        # (clinic, owner) -> (monotonic time, ClinicInsights); see api/workflow.clinic_insights.
+        self.insights_cache: dict[tuple[str, str], tuple[float, Any]] = {}
         self.dicom = DicomService(
             self.repo,
             self.quarantine,

@@ -83,9 +83,10 @@ would take tens of seconds. This is the most important commercial blocker.
 | phase | scope | status |
 |---|---|---|
 | A | Migration 0007: indexed `clinic_id, owner_subject, pet_owner_subject, status, assigned_reviewer, peer_reviewer_open, patient_id, review_due_at, updated_at, care_open` columns on `cases`, backfilled from payload. `CaseQuery` + `query_cases()/count_cases()` in all repositories. Hot read paths use scoped queries; tenant check kept in Python as second gate. SLA sweep limited to open-review cases and throttled to once a minute per process on request paths. | done (PR 1) |
-| B | Paginated `GET /cases` and worklist (`limit/offset/sort`, total count header) + frontend server-side paging/filtering for case list and worklist; `CaseStore` stops holding every case. List rows read a light summary projection instead of parsing the ~20 KB payload; dashboard / insights / care overview counters become SQL aggregates. | next |
-| C | Postgres connection pool (no global lock on Postgres), SQLite WAL; SLA sweep moved to a periodic background job with leader lock. | planned |
-| D | Remaining full scans (payouts, retention, training export, feedback) → streamed/batched queries. | planned |
+| B | Migration 0008: list projection (`summary`, versioned, rebuilt lazily for old rows), worklist columns (`modality, priority, priority_rank, search_text, hidden_for, peer_completed_at`), `case_messages` side table for unread counts. Paged `GET /cases` and `/cases/worklist` (`limit/offset/sort`, `X-Total-Count`), all worklist filters and search in SQL, dashboard counters as `GROUP BY`/`COUNT`, care overview bounded to open items + their patients, peer stats on finished second reads only, insights cached 60 s per owner. Multi-term tenant scopes read per term with index order and merged. Frontend store fills page by page (250) with a 5 000-case cap. | done (PR 2) |
+| C | Concurrency: Postgres connection pool and per-request connections (no process-wide lock), SQLite WAL + busy timeout, write transactions with optimistic version checks; SLA sweep / care reminders as a background job with a DB leader lock (multi-worker safe, idempotent). | next |
+| D | Remaining full scans (payouts, retention, training export, feedback, style examples, demo seed) → streamed/batched queries; insights computed from bounded windows instead of the clinic history. | planned |
+| E | Frontend: case list filters, counts and CSV export on the server; worklist screens use pages. | planned |
 
 ### Phase A result (same benchmark, same machine)
 
@@ -108,6 +109,50 @@ Tests: `tests/test_case_query.py` covers SQL vs in-memory vs reference parity fo
 filter, checks that scoping never hides a case `can_access_owned` allows (and loads nothing
 else under isolation), checks the 0007 backfill of pre-existing rows, runs an authenticated
 two-clinic flow on the SQLite store, and covers the sweep throttle.
+
+### Phase B result
+
+Benchmark v2 (`scripts/bench_case_store.py`): in-process app, JWT + tenant isolation on, 4
+clinics, synthetic data, p50/p95/p99 over 20 runs, case-table SQL statements per request,
+peak Python allocation per request, and a 10 s concurrent mixed workload (6 users: vets,
+radiologists and an owner of two clinics; ~15 % writes = case messages; reads = the pages
+the current UI requests). This machine had < 300 MB free disk, so the large scales use the
+`compact` payload (cases without a stored analysis, ~2 KB) — the list paths no longer read
+the payload, the detail request does.
+
+| request (single user, p50 / p95 ms) | 1 000 full, before B | 1 000 full | 5 000 compact |
+|---|---:|---:|---:|
+| vet `GET /cases?limit=50` | 90 / 101 (no paging) | 3.7 / 3.9 | 6.2 / 7.1 |
+| vet `GET /cases?limit=50&offset=500` | — | 3.9 / 4.4 | 7.8 / 8.8 |
+| vet `GET /cases/dashboard` | 87 / 168 | 3.8 / 4.9 | 7.9 / 13.8 |
+| expert `GET /cases/worklist?limit=50` | 86 / 115 (no paging) | 3.5 / 3.7 | 4.1 / 4.9 |
+| expert worklist search `q=` | — | 3.6 / 4.1 | 5.0 / 5.4 |
+| owner `GET /care/overview` | 58 / 121 | 1.7 / 1.8 | 3.1 / 4.1 |
+| owner `GET /clinic/insights` uncached | 124 / 131 | — | 26.5 / 78.1 |
+| vet `GET /cases` (whole list, legacy) | 84 / 118 | 6.6 / 7.3 | 25.5 / 66.6 |
+
+Concurrent mixed workload (6 users):
+
+| | 1 000 full, before B | 1 000 full | 5 000 compact |
+|---|---:|---:|---:|
+| throughput | 27 req/s (4 users) | 345 req/s | 305 req/s |
+| page requests p50 / p95 | 165 / 310 ms | 21–25 / 28–37 ms | 26–31 / 38–48 ms |
+| message write p50 / p95 | 213 / 397 ms | 27 / 58 ms | 32 / 64 ms |
+| errors | 0 | 0 | 0 |
+
+Allocation per paged request is ~0.5 MB regardless of clinic size (was ~31 MB at 1 000).
+
+Remaining bottlenecks (measured): (1) one process-wide lock and one connection per store
+serialise every query — concurrency is CPU/GIL-bound in one process and cannot use a second
+worker safely on SQLite yet (phase C); (2) `COUNT` for `X-Total-Count` is linear in the
+clinic's rows (fine at 5k, ~10× at 50k) — candidates: covering index or count only on the
+first page; (3) insights still read the clinic history when the cache is cold (phase D);
+(4) the SLA sweep runs inside a request once a minute (phase C).
+
+Tests: `tests/test_case_query.py` (189 incl. Postgres) checks SQL vs in-memory vs reference
+for every filter, sort order, multi-term paged scope and both aggregates; the 0007 + 0008
+backfill and lazy projection rebuild; the authenticated two-clinic API flow incl. paging,
+`X-Total-Count` and search isolation; the insights cache.
 
 Success measure: at 3 000 (and 30 000) cases the hot requests above stay roughly flat
 (target < 100 ms at 30k for scoped lists), with identical results and all tenant tests green.

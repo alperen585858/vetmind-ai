@@ -1,23 +1,27 @@
-"""Queryable case columns and the case query model (Initiative 1, phase A).
+"""Queryable case columns, the list projection and the case query model (Initiative 1).
 
 The case JSON payload stays the source of truth. ``case_columns`` derives the indexed SQL
-columns from it on every save (see migration 0007), and ``CaseQuery`` describes a filtered,
+columns from it on every save (migrations 0007/0008), and ``CaseQuery`` describes a filtered,
 ordered, paged read that every repository implements the same way: SQL for SQLite/Postgres,
-``case_matches`` for the in-memory store.
+``case_matches`` / ``apply_query`` for the in-memory store and as the reference in tests.
+
+``summary_projection`` is the list row stored next to the payload (phase B): lists, worklists
+and dashboards read it instead of parsing the full ~20 KB case document.
 
 Tenant scoping: ``scope_for_principal`` turns ``tenancy.can_access_owned`` into a query
-filter so other clinics' rows are never loaded. It may return a slight superset; callers keep
-``can_access_owned`` as the authoritative second gate.
+filter so other clinics' rows are never loaded. Callers keep ``can_access_owned`` as the
+authoritative second gate.
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field, replace
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import principal_is_global
-from app.schemas.case import CaseRecord
+from app.schemas.case import CaseRecord, CaseSummary
 
 COLUMN_NAMES = (
     "clinic_id",
@@ -30,7 +34,23 @@ COLUMN_NAMES = (
     "review_due_at",
     "updated_at",
     "care_open",
+    # 0008
+    "modality",
+    "priority",
+    "priority_rank",
+    "search_text",
+    "hidden_for",
+    "summary",
+    "summary_version",
+    "peer_completed_at",
 )
+
+# Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
+SUMMARY_VERSION = 1
+# Fields of CaseSummary that depend on who is asking; computed per request.
+PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages"})
+PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
+ORDERS = ("created_desc", "created_asc", "priority", "due")
 
 
 def _lower(value: object) -> Optional[str]:
@@ -41,6 +61,17 @@ def _lower(value: object) -> Optional[str]:
 def _status(case: CaseRecord) -> Optional[str]:
     st = case.status
     return getattr(st, "value", st) if st is not None else None
+
+
+def priority_rank(priority: Optional[str]) -> int:
+    return PRIORITY_RANK.get(priority or "normal", 9)
+
+
+def search_text(
+    case_id: str, patient_name: str, breed: Optional[str], referring_clinic: Optional[str], clinic_id: Optional[str]
+) -> str:
+    """What the worklist search box matches (substring, case-insensitive)."""
+    return " ".join([case_id, patient_name, breed or "", referring_clinic or "", clinic_id or ""]).lower()
 
 
 def care_open(case: CaseRecord) -> bool:
@@ -54,9 +85,77 @@ def care_open(case: CaseRecord) -> bool:
     return plan is not None and plan.dismissed_at is None
 
 
-def case_columns(case: CaseRecord) -> dict[str, Optional[str]]:
-    """Index columns for ``case`` (keep in step with migration 0007)."""
+def summary_projection(c: CaseRecord) -> dict[str, Any]:
+    """The list row of ``c`` without per-request fields, plus message read state (JSON-safe)."""
+    row = CaseSummary(
+        case_id=c.case_id,
+        patient_name=c.patient_name,
+        species=c.species,
+        breed=c.breed,
+        patient_age_years=c.patient_age_years,
+        modality=c.modality,
+        anatomical_region=c.anatomical_region,
+        status=c.status,
+        priority=getattr(c, "priority", None) or "normal",
+        assigned_reviewer_id=c.assigned_reviewer_id,
+        awaiting_review_since=c.awaiting_review_since,
+        review_due_at=c.review_due_at,
+        scenario=c.scenario,
+        created_at=c.created_at,
+        latest_job_id=c.latest_job_id,
+        classification_confirmed=c.classification_confirmed,
+        study_instance_uid=c.study.study_instance_uid
+        or (c.dicom_study.study_instance_uid if c.dicom_study else None),
+        series_count=c.study.series_count
+        if c.study.series_count is not None
+        else (c.dicom_study.series_count if c.dicom_study else None),
+        instance_count=c.study.instance_count
+        if c.study.instance_count is not None
+        else (c.dicom_study.instance_count if c.dicom_study else None),
+        owner_subject=c.owner_subject,
+        clinic_id=c.clinic_id,
+        referring_clinic=c.referring_clinic,
+        complaint=c.clinical_history_structured.complaint if c.clinical_history_structured else None,
+        report_available_at=c.report_available_at,
+        report_delivered_at=c.report_delivered_at,
+        report_viewed_at=c.report_viewed_at,
+        pet_id=c.pet_id,
+        patient_id=c.patient_id,
+        pet_owner_subject=c.pet_owner_subject,
+        owner_contact_name=c.owner_contact_name,
+        owner_contact_email=c.owner_contact_email,
+        owner_email_consent=bool(c.owner_email_consent),
+        owner_email_delivery_status=c.owner_email_delivery_status,
+        vet_email_delivery_status=c.vet_email_delivery_status,
+        submission_id=c.submission_id,
+        vet_verified=bool(c.vet_verified),
+        current_report_version=c.current_report_version
+        or (c.draft_report.version if c.draft_report is not None else None),
+        report_version_count=len(c.report_versions or []) or (1 if c.draft_report is not None else 0),
+        critical_finding=c.critical_finding,
+        follow_up=c.follow_up,
+    )
+    out = row.model_dump(mode="json", exclude=set(PER_REQUEST_FIELDS))
+    out["_msgs"] = [[m.author_id, list(m.read_by)] for m in c.messages]
+    out["_hidden_for"] = list(c.hidden_for)
+    return out
+
+
+def summary_from_projection(projection: dict[str, Any], **per_request: Any) -> CaseSummary:
+    """CaseSummary from a stored projection; per-request fields default to empty."""
+    row = {k: v for k, v in projection.items() if not k.startswith("_")}
+    row.update(per_request)
+    return CaseSummary.model_validate(row)
+
+
+def unread_in_projection(projection: dict[str, Any], subject: str) -> int:
+    return sum(1 for author, read_by in projection.get("_msgs") or [] if subject not in read_by and author != subject)
+
+
+def case_columns(case: CaseRecord) -> dict[str, Any]:
+    """Index columns for ``case`` (keep in step with migrations 0007/0008)."""
     pr = case.peer_review
+    priority = getattr(case, "priority", None) or "normal"
     return {
         "clinic_id": case.clinic_id,
         "owner_subject": case.owner_subject,
@@ -68,7 +167,20 @@ def case_columns(case: CaseRecord) -> dict[str, Optional[str]]:
         "review_due_at": case.review_due_at.isoformat() if case.review_due_at else None,
         "updated_at": case.updated_at.isoformat() if case.updated_at else None,
         "care_open": "1" if care_open(case) else None,
+        "modality": getattr(case.modality, "value", case.modality),
+        "priority": priority,
+        "priority_rank": priority_rank(priority),
+        "search_text": search_text(case.case_id, case.patient_name, case.breed, case.referring_clinic, case.clinic_id),
+        "hidden_for": ("|" + "|".join(case.hidden_for) + "|") if case.hidden_for else None,
+        "summary": json.dumps(summary_projection(case), separators=(",", ":")),
+        "summary_version": SUMMARY_VERSION,
+        "peer_completed_at": pr.completed_at.isoformat() if pr is not None and pr.completed_at else None,
     }
+
+
+def message_rows(case: CaseRecord) -> list[tuple[str, str, str, str]]:
+    """Rows of the ``case_messages`` side table (0008), used for unread counters in SQL."""
+    return [(case.case_id, m.message_id, m.author_id, "|" + "|".join(m.read_by) + "|") for m in case.messages]
 
 
 @dataclass(frozen=True)
@@ -87,25 +199,39 @@ class CaseQuery:
     scope: Optional[TenantScope] = None
     clinic_ids: Optional[frozenset[str]] = None
     statuses: Optional[frozenset[str]] = None
+    exclude_statuses: Optional[frozenset[str]] = None
     assigned_reviewer: Optional[str] = None  # compared lowercased
+    unassigned: Optional[bool] = None  # True: no reviewer assigned
     peer_reviewer_open: Optional[str] = None  # compared lowercased
     has_open_peer_review: Optional[bool] = None
+    peer_completed_after: Optional[str] = None  # ISO-8601 UTC; finished second reads since then
     patient_id: Optional[str] = None
+    patient_ids: Optional[frozenset[str]] = None
+    has_patient_id: Optional[bool] = None
+    created_after: Optional[str] = None  # ISO-8601 UTC; created_at >= this (inclusive)
     owner_subject: Optional[str] = None
     has_review_due: Optional[bool] = None
     care_open: Optional[bool] = None
-    order: str = "created_desc"  # created_desc | created_asc
+    modalities: Optional[frozenset[str]] = None
+    priorities: Optional[frozenset[str]] = None
+    search: Optional[str] = None  # substring of search_text (case-insensitive)
+    not_hidden_for: Optional[str] = None  # exclude cases this (lowercased) subject hid
+    order: str = "created_desc"  # see ORDERS
     limit: Optional[int] = None
     offset: int = 0
     # Extra internal knobs (not user input).
     case_ids: Optional[frozenset[str]] = field(default=None)
+
+    def __post_init__(self) -> None:
+        if self.order not in ORDERS:
+            raise ValueError(f"unknown order {self.order!r}")
 
     def unpaged(self) -> "CaseQuery":
         return replace(self, limit=None, offset=0)
 
 
 def scope_for_principal(principal: Optional[AuthPrincipal], *, isolation: bool) -> Optional[TenantScope]:
-    """SQL-side equivalent of ``can_access_owned`` (a superset is fine; never a subset)."""
+    """SQL-side equivalent of ``can_access_owned``: exactly the same rows."""
     if principal is None:
         return None
     if principal.role == "owner" and principal.via == "jwt":
@@ -129,40 +255,114 @@ def _scope_matches(scope: TenantScope, case: CaseRecord) -> bool:
 def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
     """Reference semantics of ``CaseQuery`` (in-memory repository and tests)."""
     cols = case_columns(case)
-    if query.scope is not None and not _scope_matches(query.scope, case):
-        return False
-    if query.clinic_ids is not None and case.clinic_id not in query.clinic_ids:
-        return False
-    if query.statuses is not None and cols["status"] not in query.statuses:
-        return False
-    if query.assigned_reviewer is not None and cols["assigned_reviewer"] != _lower(query.assigned_reviewer):
-        return False
-    if query.peer_reviewer_open is not None and cols["peer_reviewer_open"] != _lower(query.peer_reviewer_open):
-        return False
-    if query.has_open_peer_review is not None and (cols["peer_reviewer_open"] is not None) != query.has_open_peer_review:
-        return False
-    if query.patient_id is not None and case.patient_id != query.patient_id:
-        return False
-    if query.owner_subject is not None and case.owner_subject != query.owner_subject:
-        return False
-    if query.has_review_due is not None and (case.review_due_at is not None) != query.has_review_due:
-        return False
-    if query.care_open is not None and care_open(case) != query.care_open:
-        return False
-    if query.case_ids is not None and case.case_id not in query.case_ids:
-        return False
-    return True
+    checks = (
+        query.scope is None or _scope_matches(query.scope, case),
+        query.clinic_ids is None or case.clinic_id in query.clinic_ids,
+        query.statuses is None or cols["status"] in query.statuses,
+        query.exclude_statuses is None or cols["status"] not in query.exclude_statuses,
+        query.assigned_reviewer is None or cols["assigned_reviewer"] == _lower(query.assigned_reviewer),
+        query.unassigned is None or (cols["assigned_reviewer"] is None) == query.unassigned,
+        query.peer_reviewer_open is None or cols["peer_reviewer_open"] == _lower(query.peer_reviewer_open),
+        query.has_open_peer_review is None or (cols["peer_reviewer_open"] is not None) == query.has_open_peer_review,
+        query.peer_completed_after is None
+        or (cols["peer_completed_at"] is not None and cols["peer_completed_at"] >= query.peer_completed_after),
+        query.patient_id is None or case.patient_id == query.patient_id,
+        query.patient_ids is None or case.patient_id in query.patient_ids,
+        query.has_patient_id is None or (case.patient_id is not None) == query.has_patient_id,
+        query.created_after is None or case.created_at.isoformat() >= query.created_after,
+        query.owner_subject is None or case.owner_subject == query.owner_subject,
+        query.has_review_due is None or (case.review_due_at is not None) == query.has_review_due,
+        query.care_open is None or care_open(case) == query.care_open,
+        query.modalities is None or cols["modality"] in query.modalities,
+        query.priorities is None or cols["priority"] in query.priorities,
+        not query.search or query.search.lower() in cols["search_text"],
+        query.not_hidden_for is None or query.not_hidden_for not in case.hidden_for,
+        query.case_ids is None or case.case_id in query.case_ids,
+    )
+    return all(checks)
+
+
+def sort_key(order: str, case: CaseRecord) -> tuple:
+    if order == "priority":
+        return (priority_rank(getattr(case, "priority", None)), case.created_at, case.case_id)
+    if order == "due":
+        due = case.review_due_at
+        return (due is None, due or case.created_at, case.created_at, case.case_id)
+    return (case.created_at, case.case_id)
 
 
 def apply_query(query: CaseQuery, cases: Iterable[CaseRecord]) -> list[CaseRecord]:
     rows = [c for c in cases if case_matches(query, c)]
-    rows.sort(key=lambda c: (c.created_at, c.case_id), reverse=query.order != "created_asc")
+    rows.sort(key=lambda c: sort_key(query.order, c), reverse=query.order == "created_desc")
     rows = rows[query.offset :]
     return rows if query.limit is None else rows[: query.limit]
 
 
-def sql_where(query: CaseQuery) -> tuple[str, list[object]]:
-    """``WHERE`` clause (without the keyword) and parameters for ``query``; '1=1' when empty."""
+def order_by(order: str, prefix: str = "") -> str:
+    p = prefix
+    if order == "created_asc":
+        return f"{p}created_at ASC, {p}case_id ASC"
+    if order == "priority":
+        return f"{p}priority_rank ASC, {p}created_at ASC, {p}case_id ASC"
+    if order == "due":
+        return f"({p}review_due_at IS NULL) ASC, {p}review_due_at ASC, {p}created_at ASC, {p}case_id ASC"
+    return f"{p}created_at DESC, {p}case_id DESC"
+
+
+def _scope_terms(scope: TenantScope) -> list[tuple[str, str]]:
+    return [
+        (column, value)
+        for column, value in (
+            ("clinic_id", scope.clinic_id),
+            ("owner_subject", scope.subject),
+            ("pet_owner_subject", scope.pet_owner),
+        )
+        if value is not None
+    ]
+
+
+def sql_where_parts(query: CaseQuery) -> list[tuple[str, list[object]]]:
+    """``query`` as disjoint WHERE clauses, one per tenant-scope term (their union = the query).
+
+    "My clinic OR my own cases" cannot use the (clinic_id, created_at) index for ordering;
+    each term alone can, so a page is read as a few index-ordered, LIMITed reads and merged.
+    Term *i* excludes rows of terms before it (NULL-safe), so no row is returned twice.
+    """
+    terms = _scope_terms(query.scope) if query.scope is not None else []
+    if len(terms) <= 1:
+        return [sql_where(query)]
+    rest, rest_args = sql_where(replace(query, scope=None))
+    out: list[tuple[str, list[object]]] = []
+    for i, (column, value) in enumerate(terms):
+        clause = [f"{column} = ?"]
+        args: list[object] = [value]
+        for prev_col, prev_val in terms[:i]:
+            clause.append(f"({prev_col} IS NULL OR {prev_col} <> ?)")
+            args.append(prev_val)
+        out.append((" AND ".join([*clause, rest]), [*args, *rest_args]))
+    return out
+
+
+def row_sort_key(order: str, row: Any) -> tuple:
+    """Python mirror of ``order_by`` over selected columns (merging per-term reads)."""
+    if order == "priority":
+        return (row["priority_rank"] if row["priority_rank"] is not None else 9, row["created_at"], row["case_id"])
+    if order == "due":
+        due = row["review_due_at"]
+        return (due is None, due or "", row["created_at"], row["case_id"])
+    return (row["created_at"], row["case_id"])
+
+
+def like_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
+    """``WHERE`` clause (without the keyword) and parameters for ``query``; '1=1' when empty.
+
+    ``prefix`` qualifies column names (``"cases."``) when the query is joined.
+    """
+    p = prefix
     parts: list[str] = []
     args: list[object] = []
 
@@ -171,43 +371,70 @@ def sql_where(query: CaseQuery) -> tuple[str, list[object]]:
         if not vals:
             parts.append("1=0")
             return
-        parts.append(f"{column} IN ({', '.join('?' for _ in vals)})")
+        parts.append(f"{p}{column} IN ({', '.join('?' for _ in vals)})")
         args.extend(vals)
+
+    def _eq(column: str, value: object) -> None:
+        parts.append(f"{p}{column} = ?")
+        args.append(value)
+
+    def _null(column: str, is_null: bool) -> None:
+        parts.append(f"{p}{column} IS NULL" if is_null else f"{p}{column} IS NOT NULL")
 
     if query.scope is not None:
         ors: list[str] = []
-        if query.scope.clinic_id is not None:
-            ors.append("clinic_id = ?")
-            args.append(query.scope.clinic_id)
-        if query.scope.subject is not None:
-            ors.append("owner_subject = ?")
-            args.append(query.scope.subject)
-        if query.scope.pet_owner is not None:
-            ors.append("pet_owner_subject = ?")
-            args.append(query.scope.pet_owner)
+        for column, value in (
+            ("clinic_id", query.scope.clinic_id),
+            ("owner_subject", query.scope.subject),
+            ("pet_owner_subject", query.scope.pet_owner),
+        ):
+            if value is not None:
+                ors.append(f"{p}{column} = ?")
+                args.append(value)
         parts.append(f"({' OR '.join(ors)})" if ors else "1=0")
     if query.clinic_ids is not None:
         _in("clinic_id", query.clinic_ids)
     if query.statuses is not None:
         _in("status", query.statuses)
+    for st in sorted(query.exclude_statuses or ()):
+        parts.append(f"{p}status <> ?")
+        args.append(st)
     if query.assigned_reviewer is not None:
-        parts.append("assigned_reviewer = ?")
-        args.append(_lower(query.assigned_reviewer))
+        _eq("assigned_reviewer", _lower(query.assigned_reviewer))
+    if query.unassigned is not None:
+        _null("assigned_reviewer", query.unassigned)
     if query.peer_reviewer_open is not None:
-        parts.append("peer_reviewer_open = ?")
-        args.append(_lower(query.peer_reviewer_open))
+        _eq("peer_reviewer_open", _lower(query.peer_reviewer_open))
     if query.has_open_peer_review is not None:
-        parts.append("peer_reviewer_open IS NOT NULL" if query.has_open_peer_review else "peer_reviewer_open IS NULL")
+        _null("peer_reviewer_open", not query.has_open_peer_review)
+    if query.peer_completed_after is not None:
+        parts.append(f"{p}peer_completed_at >= ?")
+        args.append(query.peer_completed_after)
     if query.patient_id is not None:
-        parts.append("patient_id = ?")
-        args.append(query.patient_id)
+        _eq("patient_id", query.patient_id)
+    if query.patient_ids is not None:
+        _in("patient_id", query.patient_ids)
+    if query.has_patient_id is not None:
+        _null("patient_id", not query.has_patient_id)
+    if query.created_after is not None:
+        parts.append(f"{p}created_at >= ?")
+        args.append(query.created_after)
     if query.owner_subject is not None:
-        parts.append("owner_subject = ?")
-        args.append(query.owner_subject)
+        _eq("owner_subject", query.owner_subject)
     if query.has_review_due is not None:
-        parts.append("review_due_at IS NOT NULL" if query.has_review_due else "review_due_at IS NULL")
+        _null("review_due_at", not query.has_review_due)
     if query.care_open is not None:
-        parts.append("care_open IS NOT NULL" if query.care_open else "care_open IS NULL")
+        _null("care_open", not query.care_open)
+    if query.modalities is not None:
+        _in("modality", query.modalities)
+    if query.priorities is not None:
+        _in("priority", query.priorities)
+    if query.search:
+        parts.append(f"{p}search_text LIKE ? ESCAPE '\\'")
+        args.append(f"%{like_escape(query.search.lower())}%")
+    if query.not_hidden_for is not None:
+        parts.append(f"({p}hidden_for IS NULL OR {p}hidden_for NOT LIKE ? ESCAPE '\\')")
+        args.append(f"%|{like_escape(query.not_hidden_for)}|%")
     if query.case_ids is not None:
         _in("case_id", query.case_ids)
     return (" AND ".join(parts) or "1=1"), args

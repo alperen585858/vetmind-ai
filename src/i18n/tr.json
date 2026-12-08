@@ -960,6 +960,7 @@
       "aria": "Vaka iş akışı",
       "stepsAria": "İlerleme adımları"
     },
+    "capped": "En yeni {shown} vaka gösteriliyor (toplam {total}). Daha eski bir vaka için hasta sayfasını kullanın.",
     "syncOkBody": "{count} vaka yüklendi.",
     "syncFailBody": "Sunucuya ulaşılamıyor olabilir.",
     "deleteConfirmTitle": "Vakayı silmek istediğinize emin misiniz?",

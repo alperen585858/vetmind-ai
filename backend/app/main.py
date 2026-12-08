@@ -181,7 +181,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=[REQUEST_ID_HEADER],
+        expose_headers=[REQUEST_ID_HEADER, "X-Total-Count"],
     )
     # Outermost: the request ID exists before anything else runs (body limit, CORS, routes).
     app.add_middleware(RequestContextMiddleware)

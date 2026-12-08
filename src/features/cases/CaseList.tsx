@@ -84,7 +84,7 @@ function expertKey(c: VetCase): string {
 }
 
 export default function CaseList() {
-  const { cases, role, refreshBackendCases, backendSyncing, pushToast } = useApp()
+  const { cases, role, refreshBackendCases, backendSyncing, backendTotal, pushToast } = useApp()
   const { t, intlLocale, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [q, setQ] = useState('')
@@ -282,6 +282,12 @@ export default function CaseList() {
               {t('common.retry')}
             </Button>
           </div>
+        )}
+
+        {backendTotal !== null && backendTotal > cases.length && !backendSyncing && (
+          <p className="rounded-lg bg-slate-50 px-4 py-2 text-xs text-slate-600 ring-1 ring-slate-200">
+            {t('cases.capped', { shown: String(cases.length), total: String(backendTotal) })}
+          </p>
         )}
 
         {/* #81: approved reports are a view of the case list, not a separate page. */}

@@ -111,6 +111,38 @@ export async function listBackendCases(): Promise<BackendCaseSummary[]> {
   return request<BackendCaseSummary[]>('/cases')
 }
 
+export type CaseSort = 'created_desc' | 'created_asc' | 'priority' | 'due'
+export type CasePage = { items: BackendCaseSummary[]; total: number }
+
+function pageParams(params: URLSearchParams, page: { limit: number; offset?: number; sort?: CaseSort }) {
+  params.set('limit', String(page.limit))
+  if (page.offset) params.set('offset', String(page.offset))
+  if (page.sort) params.set('sort', page.sort)
+}
+
+async function requestPage(path: string, signal?: AbortSignal): Promise<CasePage> {
+  let total = Number.NaN
+  const items = await request<BackendCaseSummary[]>(path, {
+    signal,
+    onHeaders: (h) => {
+      total = Number(h.get('X-Total-Count'))
+    },
+  })
+  return { items, total: Number.isFinite(total) ? total : items.length }
+}
+
+/** One page of the visible cases, filtered and sorted on the server. */
+export async function pageBackendCases(page: {
+  limit: number
+  offset?: number
+  sort?: CaseSort
+  signal?: AbortSignal
+}): Promise<CasePage> {
+  const params = new URLSearchParams()
+  pageParams(params, page)
+  return requestPage(`/cases?${params}`, page.signal)
+}
+
 /** Permanent delete — administrators only, reason required (e.g. KVKK erasure). */
 export async function deleteBackendCase(caseId: string, reason: string): Promise<void> {
   const qs = new URLSearchParams({ reason })
@@ -148,6 +180,17 @@ export async function listBackendWorklist(filters?: {
   return request<BackendCaseSummary[]>(`/cases/worklist${qs ? `?${qs}` : ''}`, {
     signal: filters?.signal,
   })
+}
+
+/** One worklist page (STAT > urgent > normal, oldest first unless ``sort`` says otherwise). */
+export async function pageBackendWorklist(
+  page: { limit: number; offset?: number; sort?: CaseSort; signal?: AbortSignal },
+  filters?: { status?: string; modality?: string; priority?: string; assigned_to?: string; q?: string },
+): Promise<CasePage> {
+  const params = new URLSearchParams()
+  for (const [k, v] of Object.entries(filters ?? {})) if (v) params.set(k, v)
+  pageParams(params, page)
+  return requestPage(`/cases/worklist?${params}`, page.signal)
 }
 
 export async function updateCaseAssignment(

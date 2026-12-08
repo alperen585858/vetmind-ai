@@ -283,6 +283,8 @@ export type UploadProgress = (loaded: number, total: number) => void
 export type RequestOptions = RequestInit & {
   /** Report body upload progress (FormData only; switches the transport to XHR). */
   onUploadProgress?: UploadProgress
+  /** Called with the successful response's headers (e.g. X-Total-Count of a page). */
+  onHeaders?: (headers: Headers) => void
 }
 
 /** fetch() cannot report upload progress; XHR can. Resolves with a regular Response. */
@@ -317,7 +319,7 @@ function xhrSend(url: string, init: RequestOptions, headers: Headers): Promise<R
 
 export async function request<T>(path: string, init?: RequestOptions): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && init?.body instanceof FormData
-  const { onUploadProgress, ...fetchInit } = init ?? {}
+  const { onUploadProgress, onHeaders, ...fetchInit } = init ?? {}
   let sentToken: string | null = null
 
   const send = async (): Promise<Response> => {
@@ -380,6 +382,7 @@ export async function request<T>(path: string, init?: RequestOptions): Promise<T
       detail: rawDetail,
     })
   }
+  onHeaders?.(res.headers)
   if (res.status === 204 || res.headers.get('content-length') === '0') {
     return undefined as T
   }
