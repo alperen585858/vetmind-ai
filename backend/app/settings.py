@@ -17,6 +17,8 @@ class Settings:
     sqlite_path: Path
     quarantine_root: Path
     database_url: str | None = None
+    # PostgreSQL connections of the case store per process (SQLite always uses one).
+    db_pool_size: int = 4
     async_analyze_delay_ms: int = 400
     rag_backend: str = "embedding"  # "lexical" | "embedding"
     # Legacy JSON index: read once to migrate into pgvector / Chroma, or used when rag_store="json".
@@ -159,9 +161,12 @@ class Settings:
     # Phase 5 — security / privacy / performance
     deployment_mode: str = "demo"  # demo | protected
     tenant_isolation: bool = False
-    # Request paths (bell poll, worklist) re-run the expert SLA sweep at most this often per
-    # process. Due dates are set on every status change; the sweep only warns and backfills.
+    # The expert SLA sweep runs at most this often (across all workers, via a job lease). Due
+    # dates are set on every status change; the sweep only warns and backfills.
     sla_sweep_interval_s: float = 60.0
+    # Run periodic work (the SLA sweep) on a background thread of the API process. Off: request
+    # paths (bell poll, worklist) run it, throttled as above.
+    background_jobs: bool = True
     allow_insecure_demo: bool = False
     # Built-in *@demo.local seed accounts (shared password). None = only in demo mode.
     # Protected mode keeps them off unless set explicitly (tests / local readiness runs).
@@ -732,6 +737,9 @@ def load_settings() -> Settings:
         rq_queue=rq_queue,
         deployment_mode=deployment_mode,
         tenant_isolation=tenant_isolation,
+        db_pool_size=_env_min_one("VETMIND_DB_POOL_SIZE", 4),
+        sla_sweep_interval_s=_env_float("VETMIND_SLA_SWEEP_INTERVAL_S", 60.0),
+        background_jobs=_env_bool("VETMIND_BACKGROUND_JOBS", True),
         allow_insecure_demo=allow_insecure_demo,
         demo_accounts=demo_accounts,
         malware_scan_required=malware_scan_required,

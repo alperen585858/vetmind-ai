@@ -174,4 +174,4 @@ def build_repository(settings: Settings | None = None) -> CaseRepository:
     from app.storage.sql import connect_from_settings
 
     # Postgres (default) or the single SQLite file: same SQL, schema from migrations (#102).
-    return SqlCaseRepository(connect_from_settings(cfg))
+    return SqlCaseRepository(connect_from_settings(cfg), pool_size=cfg.db_pool_size)

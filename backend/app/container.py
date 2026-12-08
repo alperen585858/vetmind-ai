@@ -75,6 +75,7 @@ from app.services.workflow_service import WorkflowService
 from app.services.workflow_store import build_workflow_store
 from app.settings import Settings, demo_accounts_enabled, load_settings, validate_security_settings
 from app.storage.encryption import encryption_status
+from app.storage.leases import LeaseStore
 from app.storage.malware_scan import build_scanner
 from app.storage.quarantine import QuarantineStore
 from app.storage.sql import connect_from_settings
@@ -399,6 +400,10 @@ class AppContainer:
             ),
         )
         self.cases.sla_sweep_interval_s = self.settings.sla_sweep_interval_s
+        # One SLA sweep per interval across every worker sharing the database (memory mode is
+        # one process: the per-process throttle is enough).
+        self.leases = LeaseStore(connect_from_settings(self.settings)) if in_db else None
+        self.cases.leases = self.leases
         # (clinic, owner) -> (monotonic time, ClinicInsights); see api/workflow.clinic_insights.
         self.insights_cache: dict[tuple[str, str], tuple[float, Any]] = {}
         self.dicom = DicomService(

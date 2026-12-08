@@ -176,7 +176,8 @@ def test_runs_survive_in_the_database_and_old_jobs_still_load(tmp_path: Path) ->
     again.repo.save_job(again.repo.get_job(job_id))
     assert again.repo.list_model_runs(case_id) == stored
     # What older code reads must not contain anything new.
-    rows = again.repo._conn.execute("SELECT job_id, payload FROM jobs", ()).fetchall()
+    with again.repo._lock as conn:
+        rows = conn.execute("SELECT job_id, payload FROM jobs", ()).fetchall()
     job_rows = [r for r in rows if not r["job_id"].startswith("runs:")]
     assert len(rows) == 2 and "model_runs" not in job_rows[0]["payload"]
     assert again.repo.get_job("runs:" + job_id) is None
