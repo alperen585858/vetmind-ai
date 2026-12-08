@@ -174,6 +174,9 @@ class Settings:
     retention_artifacts_days: int | None = None
     retention_reports_days: int | None = None
     retention_logs_days: int = 90
+    # DICOM / document uploads that never became a case (abandoned uploads, dismissed PACS
+    # studies): deleted after this many days without activity. None = keep (env "0").
+    retention_unconfirmed_days: int | None = 30
     max_concurrent_analyze: int = 8
     analyze_gate_path: Path | None = None
     audit_log_path: Path | None = None
@@ -583,6 +586,13 @@ def load_settings() -> Settings:
         retention_temp_hours = 24
     retention_artifacts_days = _env_optional_int("VETMIND_RETENTION_ARTIFACTS_DAYS")
     retention_reports_days = _env_optional_int("VETMIND_RETENTION_REPORTS_DAYS")
+    unconfirmed_raw = (os.getenv("VETMIND_RETENTION_UNCONFIRMED_DAYS") or "").strip()
+    try:
+        retention_unconfirmed_days: int | None = int(unconfirmed_raw) if unconfirmed_raw else 30
+    except ValueError:
+        retention_unconfirmed_days = 30
+    if retention_unconfirmed_days is not None and retention_unconfirmed_days <= 0:
+        retention_unconfirmed_days = None
     try:
         retention_logs_days = int(os.getenv("VETMIND_RETENTION_LOGS_DAYS", "90"))
     except ValueError:
@@ -742,6 +752,7 @@ def load_settings() -> Settings:
         retention_artifacts_days=retention_artifacts_days,
         retention_reports_days=retention_reports_days,
         retention_logs_days=max(1, retention_logs_days),
+        retention_unconfirmed_days=retention_unconfirmed_days,
         max_concurrent_analyze=max_concurrent_analyze,
         analyze_gate_path=analyze_gate_path,
         audit_log_path=audit_log_path,

@@ -178,6 +178,8 @@ class DicomIngestionRecord(BaseModel):
     received_parts: int = 0
     last_received_at: Optional[datetime] = None
     dismissed: bool = False
+    # PACS: more of a study that a vet already turned into this case (parts sent late).
+    related_case_id: Optional[str] = None
 
 
 class DicomUploadResponse(BaseModel):

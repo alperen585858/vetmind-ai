@@ -17,6 +17,7 @@ from app.review_sla import (
     OPEN_REVIEW_STATUSES,
     WARN_WITHIN_HOURS,
     apply_review_sla,
+    auto_assign_batch,
     clear_review_sla,
     remaining_seconds,
     sla_hours_for,
@@ -189,6 +190,11 @@ class CaseLifecycleMixin:
 
     def backfill_and_emit_sla_warnings(self) -> int:
         """Backfill missing review_due_at and notify assignees when time is low/overdue."""
+        # One read of the assignment policy, radiologists and load for the whole sweep (#272).
+        with auto_assign_batch():
+            return self._sweep_sla()
+
+    def _sweep_sla(self) -> int:
         emitted = 0
         now = _now()
         # Only cases the sweep can act on: open reviews, plus closed ones that still carry a due

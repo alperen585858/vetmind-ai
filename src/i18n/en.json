@@ -2970,6 +2970,7 @@
     "study": "Study",
     "imageCount": "{count} images",
     "blocked": "This study has a problem. Open it to check.",
+    "relatedCase": "Part of this study is already in case {caseId}. Check it before opening a new case.",
     "open": "Create case",
     "dismiss": "Remove from list",
     "dismissConfirm": "Remove the study for {name} from the list? The images are not deleted.",

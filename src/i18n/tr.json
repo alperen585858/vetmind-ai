@@ -2970,6 +2970,7 @@
     "study": "Tetkik",
     "imageCount": "{count} görüntü",
     "blocked": "Bu tetkikte doğrulama sorunu var; açıp kontrol edin.",
+    "relatedCase": "Bu tetkikin bir kısmı zaten {caseId} vakasında. Yeni vaka açmadan önce kontrol edin.",
     "open": "Vaka oluştur",
     "dismiss": "Listeden kaldır",
     "dismissConfirm": "{name} tetkiki listeden kaldırılsın mı? Görüntüler silinmez.",

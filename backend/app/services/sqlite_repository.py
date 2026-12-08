@@ -28,6 +28,9 @@ from app.services.case_columns import (
     sql_where_parts,
     summary_projection,
 )
+from app.services.ingestion_columns import COLUMN_NAMES as INGESTION_COLUMNS
+from app.services.ingestion_columns import IngestionQuery, ingestion_columns
+from app.services.ingestion_columns import sql_where as ingestion_sql_where
 from app.storage.sql import Database, SqlConnection
 
 # Model runs live in their own row of ``jobs`` ("runs:<job_id>") instead of a new table or a new
@@ -299,15 +302,14 @@ class SqlCaseRepository:
         with self._lock:
             payload = record.model_dump_json()
             created = record.created_at.isoformat()
+            cols = ingestion_columns(record)
             self._conn.execute(
-                """
-                INSERT INTO ingestions (ingest_id, created_at, payload)
-                VALUES (?, ?, ?)
-                ON CONFLICT(ingest_id) DO UPDATE SET
-                    created_at = excluded.created_at,
-                    payload = excluded.payload
-                """,
-                (record.ingest_id, created, payload),
+                f"INSERT INTO ingestions (ingest_id, created_at, payload, {', '.join(INGESTION_COLUMNS)}) "
+                f"VALUES (?, ?, ?, {', '.join('?' for _ in INGESTION_COLUMNS)}) "
+                "ON CONFLICT(ingest_id) DO UPDATE SET created_at = excluded.created_at, "
+                "payload = excluded.payload, "
+                + ", ".join(f"{n} = excluded.{n}" for n in INGESTION_COLUMNS),
+                (record.ingest_id, created, payload, *(cols[n] for n in INGESTION_COLUMNS)),
             )
             self._conn.commit()
             return record
@@ -329,6 +331,24 @@ class SqlCaseRepository:
                 (max(1, limit),),
             ).fetchall()
         return [DicomIngestionRecord.model_validate_json(r["payload"]) for r in rows]
+
+    def query_ingestions(self, query: IngestionQuery) -> list[DicomIngestionRecord]:
+        where, args = ingestion_sql_where(query)
+        sql = f"SELECT payload FROM ingestions WHERE {where} ORDER BY touched_at DESC, ingest_id DESC"
+        if query.limit is not None:
+            sql += " LIMIT ?"
+            args = [*args, max(1, query.limit)]
+        with self._lock:
+            rows = self._conn.execute(sql, tuple(args)).fetchall()
+        return [DicomIngestionRecord.model_validate_json(r["payload"]) for r in rows]
+
+    def list_document_ingestions(self, *, created_before: str) -> list[DocumentIngestionRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload FROM document_ingestions WHERE created_at < ? ORDER BY created_at, ingest_id",
+                (created_before,),
+            ).fetchall()
+        return [DocumentIngestionRecord.model_validate_json(r["payload"]) for r in rows]
 
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord:
         with self._lock:

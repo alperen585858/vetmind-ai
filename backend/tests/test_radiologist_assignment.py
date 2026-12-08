@@ -158,6 +158,36 @@ def test_clearing_the_radiologist_by_hand_sticks(box: AppContainer) -> None:
     assert box.repo.get_case("clear-1").assigned_reviewer_id is None
 
 
+def test_sla_sweep_reads_load_once_and_still_balances(box: AppContainer, monkeypatch: pytest.MonkeyPatch) -> None:
+    _policy(box, balance_rest=True)
+    for i in range(6):
+        box.repo.save_case(_case(f"sweep-{i}", clinic=CLINIC_A))
+    assigner = box.radiologist_assigner
+    calls = {"load": 0, "users": 0}
+    real_load, real_users = assigner._count_open_load, box.workflow_store.list_users
+
+    def counting_load():
+        calls["load"] += 1
+        return real_load()
+
+    def counting_users(*a, **kw):
+        calls["users"] += 1
+        return real_users(*a, **kw)
+
+    monkeypatch.setattr(assigner, "_count_open_load", counting_load)
+    monkeypatch.setattr(box.workflow_store, "list_users", counting_users)
+    box.cases.backfill_and_emit_sla_warnings()
+    assert calls == {"load": 1, "users": 1}
+    picked = [box.repo.get_case(f"sweep-{i}").assigned_reviewer_id for i in range(6)]
+    eligible = set(assigner.candidates(_case("probe", clinic=CLINIC_A)))
+    assert set(picked) <= eligible and None not in picked
+    counts = [picked.count(r) for r in eligible]
+    assert max(counts) - min(counts) <= 1  # the batch counts its own picks
+    # Outside a sweep nothing is cached: a later call sees fresh data.
+    assigner.choose(_case("after", clinic=CLINIC_A))
+    assert calls["load"] == 2
+
+
 def test_unknown_radiologist_is_rejected(box: AppContainer) -> None:
     with pytest.raises(ValueError):
         _policy(box, rules=[AssignmentRule(reviewer_id="ghost@nowhere")])
