@@ -85,7 +85,7 @@ def iter_export_rows(
     With ``include_negatives`` a rejected mark is also exported, as ``label_value=0``:
     the radiologist said this finding is *not* on this image, which is the most useful
     negative a multi-label model can get. Under ``verified_only`` only an expert rejection
-    counts; otherwise a reviewer rejection counts too.
+    counts; otherwise a reviewer rejection counts too, unless an expert verified the mark.
     """
     if not dataset_version.strip():
         raise ValueError("dataset_version is required")
@@ -102,8 +102,9 @@ def iter_export_rows(
             for ev in finding.evidence_references:
                 acceptance = ev.review_status
                 verification = ev.expert_verification_status
+                # The expert's check outranks the reviewer's: a verified mark is never a negative.
                 if verification == "rejected" or (
-                    policy != "verified_only" and acceptance == "rejected"
+                    policy != "verified_only" and acceptance == "rejected" and verification != "verified"
                 ):
                     if not include_negatives:
                         continue

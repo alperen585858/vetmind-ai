@@ -77,7 +77,7 @@ def rule_matches(rule: AssignmentRule, case: CaseRecord) -> bool:
     return True
 
 
-_ASSIGNMENT_KINDS = frozenset({"radiologist_assigned", "radiologist_unassigned"})
+_ASSIGNMENT_KINDS = frozenset({"radiologist_assigned", "radiologist_reassigned", "radiologist_unassigned"})
 
 
 def _assigned_by_hand(case: CaseRecord) -> bool:

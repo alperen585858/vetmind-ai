@@ -53,14 +53,21 @@ export async function linkCasePatient(caseId: string, patientId: string | null):
 }
 
 /** Old cases that share a patient name and species inside one clinic. */
-export type PatientBackfillGroup = { name: string; species: string; cases: number; breeds: string[] }
+export type PatientBackfillGroup = {
+  name: string
+  species: string
+  cases: number
+  breeds: string[]
+  /** Distinct owners seen in an ambiguous group (0 or 1 = no owner conflict). */
+  owners?: number
+}
 
 export type PatientBackfill = {
   applied: boolean
   patients: number
   cases: number
   planned: PatientBackfillGroup[]
-  /** Same name and species, different breeds: maybe two animals, left alone. */
+  /** Same name and species, different breeds or owners: maybe two animals, left alone. */
   ambiguous: PatientBackfillGroup[]
   /** A patient record with this name already exists: link from the case page. */
   existing: PatientBackfillGroup[]

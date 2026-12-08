@@ -48,7 +48,11 @@ class CaseLifecycleMixin:
         payload: CaseAssignmentUpdate,
         *,
         principal: AuthPrincipal | None = None,
+        activity_kind: str = "radiologist_assigned",
+        activity_detail: str | None = None,
     ) -> CaseRecord:
+        """``activity_kind`` / ``activity_detail`` name the timeline entry for a new radiologist
+        (``/reassign`` logs one ``radiologist_reassigned`` entry with its reason, not two)."""
         case = self.get_case(case_id, principal=principal)
         prev_assignee = case.assigned_reviewer_id
         prev_priority = case.priority
@@ -61,9 +65,9 @@ class CaseLifecycleMixin:
         if case.assigned_reviewer_id and case.assigned_reviewer_id != prev_assignee:
             append_activity(
                 case,
-                kind="radiologist_assigned",
+                kind=activity_kind,
                 actor_subject=actor,
-                detail=case.assigned_reviewer_id,
+                detail=activity_detail or case.assigned_reviewer_id,
             )
         # Clearing the radiologist by hand must stick: automatic assignment leaves the case alone.
         cleared = prev_assignee is not None and not case.assigned_reviewer_id

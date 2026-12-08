@@ -22,6 +22,7 @@ from app.schemas.workflow import (
     ManagedUserPublic,
     ManagedUserUpdate,
 )
+from app.services.case_recipients import demo_vet_fallback
 from app.services.case_service import CaseService
 from app.services.dicom_service import DicomService
 from app.services.notification_service import NotificationService
@@ -217,7 +218,7 @@ class WorkflowService:
             ):
                 recipients.add(u.email)
         if not recipients:
-            recipients.add("vet@demo.local")
+            recipients.update(demo_vet_fallback(clinic_id))
         for email in recipients:
             self._notifications.notify(
                 recipient_subject=email,

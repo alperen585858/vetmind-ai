@@ -28,6 +28,7 @@ from app.schemas.workflow import (
     InfoRequestReply,
 )
 from app.services.activity import append_activity
+from app.services.case_recipients import submitting_vet
 from app.services.host_bound import HostBound
 from app.settings import Settings
 
@@ -304,9 +305,7 @@ class CaseCollaborationService(HostBound):
         saved = self._repo.save_case(case)
         recipients: set[str] = set()
         if to_role == "vet":
-            if saved.owner_subject:
-                recipients.add(saved.owner_subject)
-            recipients.add("vet@demo.local")
+            recipients.update(submitting_vet(saved))
         elif to_role == "expert":
             if saved.assigned_reviewer_id:
                 recipients.add(saved.assigned_reviewer_id)
