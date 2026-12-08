@@ -100,11 +100,12 @@ only, no patient data; export audited) (feat/monthly-report-20261208).
 Done: per-radiologist second-read differences drill-down on the team card (feat/peer-differences-20261208);
 also fixed the crowded performance strip on narrow team cards.
 
-4. Peer review follow-up: blind mode (reader writes their own impression before seeing the
-   approved report). UI-level only: same-clinic radiologists can open the case anyway.
 Done: removed 412 unused translation keys (first load 159.4 → 154.8 KB gzip).
 
-5. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);
+Remaining backlog (2026-12-08, after #259–#264):
+1. Peer review blind mode (reader writes their own impression before seeing the approved
+   report). UI-level only: same-clinic radiologists can open the case anyway → low value.
+2. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);
    mypy baseline (397).
 
 ## CURRENT IMPLEMENTATION STATUS
@@ -150,6 +151,8 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
   (recipient allow-list, 404 for outsiders), PACS (per-clinic HMAC keys, constant-time
   compare, audited denials, clinic-scoped inbox/key routes) — no exploitable issue found.
 - CSV export prefixes = + - @ cells to block spreadsheet formula injection.
+- Fixed 2026-12-08: the monthly quality report CSV wrote radiologist names unguarded; now
+  uses `csv_cell` like the audit export.
 
 - Fixed: new message threads could reference another clinic's case id.
 - Fixed: cross-clinic assignment / patient-name leak via notification (above).

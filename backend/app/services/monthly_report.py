@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.review_sla import sla_hours_for
 from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
+from app.security.audit_insights import csv_cell
 from app.services.care_alerts import follow_up_done_by, later_study_index
 from app.services.clinic_insights import PeriodStats, _approved_at, _aware, _period, _report_hours, _reviewer
 
@@ -218,7 +219,7 @@ def monthly_report_csv(report: MonthlyReport) -> str:
     for r in report.radiologists:
         w.writerow(
             [
-                r.display_name,
+                csv_cell(r.display_name),  # names are typed by people: no live formulas
                 r.approved,
                 _num(r.avg_report_hours),
                 _pct(r.on_time_rate),
