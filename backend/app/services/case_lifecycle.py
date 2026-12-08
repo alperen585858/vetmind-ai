@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+import random
 import threading
 import time
 from datetime import datetime, timezone
+from typing import Any, Callable, TypeVar
 
 from fastapi import HTTPException, status
 
@@ -30,12 +32,25 @@ from app.schemas.enums import (
 )
 from app.services.activity import append_activity
 from app.services.case_columns import CaseQuery
+from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
 from app.services.case_ids import canonicalize_case_id
 
 _log = logging.getLogger(__name__)
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+T = TypeVar("T")
+
+
+class _NoChange:
+    def __repr__(self) -> str:
+        return "NO_CHANGE"
+
+
+# Returned by a ``mutate_case`` callback when there is nothing to save.
+NO_CHANGE: object = _NoChange()
 
 
 class CaseLifecycleMixin:
@@ -174,17 +189,40 @@ class CaseLifecycleMixin:
         return len(owners)
 
     sla_sweep_interval_s: float = 60.0
+    # Set while app.workers.scheduler runs the sweep; requests then never pay for it.
+    sla_sweep_in_background: bool = False
+    # Shared with the other workers (app.storage.leases); None = this process decides alone.
+    leases: Any = None
     _sla_swept_at: float | None = None
     _sla_sweep_lock = threading.Lock()
 
-    def sweep_sla_if_due(self) -> int:
-        """Request-path entry: run the SLA sweep at most once per ``sla_sweep_interval_s``."""
+    def _save_if_unchanged(self, case: CaseRecord) -> bool:
+        """Background bookkeeping write: if a user changed the case meanwhile, skip it (the
+        next sweep re-reads it) instead of failing or overwriting their change."""
+        try:
+            self._repo.save_case(case)
+            return True
+        except ConcurrentCaseUpdate:
+            _log.info("sweep: %s changed meanwhile; skipped", case.case_id)
+            return False
+
+    def sweep_sla_if_due(self, *, background: bool = False) -> int:
+        """Run the SLA sweep at most once per ``sla_sweep_interval_s`` (across all workers).
+
+        Request paths call this as a fallback; it does nothing while the background scheduler
+        runs. The sweep is idempotent (notifications are de-duplicated), so a second run after
+        a crash or a lost lease only repeats harmless work.
+        """
+        if self.sla_sweep_in_background and not background:
+            return 0
         mono = time.monotonic()
         with self._sla_sweep_lock:
             last = self._sla_swept_at
             if last is not None and mono - last < self.sla_sweep_interval_s:
                 return 0
             self._sla_swept_at = mono
+        if self.leases is not None and not self.leases.try_claim("sla_sweep", self.sla_sweep_interval_s):
+            return 0  # another worker ran it within the interval
         return self.backfill_and_emit_sla_warnings()
 
     def backfill_and_emit_sla_warnings(self) -> int:
@@ -202,12 +240,13 @@ class CaseLifecycleMixin:
             if case.status not in OPEN_REVIEW_STATUSES:
                 if clear_review_sla(case):
                     case.updated_at = now
-                    self._repo.save_case(case)
+                    self._save_if_unchanged(case)
                 continue
 
             if apply_review_sla(case):
                 case.updated_at = now
-                self._repo.save_case(case)
+                if not self._save_if_unchanged(case):
+                    continue
 
             rem = remaining_seconds(case, now=now)
             if rem is None:
@@ -259,6 +298,39 @@ class CaseLifecycleMixin:
         return emitted
 
     def get_case(self, case_id: str, *, principal: AuthPrincipal | None = None) -> CaseRecord:
+        return self._get_case(case_id, principal=principal, audit=True)
+
+    def mutate_case(
+        self,
+        case_id: str,
+        apply: Callable[[CaseRecord], T],
+        *,
+        principal: AuthPrincipal | None = None,
+        attempts: int = 8,
+    ) -> tuple[CaseRecord, T]:
+        """Read the case, ``apply`` a change, save it; if someone else saved the case in
+        between, read it again and re-apply (the store refuses outdated writes).
+
+        ``apply`` must only change the case (side effects go after this call); it is re-run
+        on a retry. Returning ``NO_CHANGE`` skips the save. Access is checked on every read.
+        """
+        for attempt in range(attempts):
+            case = self._get_case(case_id, principal=principal, audit=attempt == 0)
+            result = apply(case)
+            if result is NO_CHANGE:
+                return case, result
+            try:
+                return self._repo.save_case(case), result
+            except ConcurrentCaseUpdate:
+                if attempt == attempts - 1:
+                    _log.warning("mutate_case: %s still contended after %d attempts", case_id, attempts)
+                    raise
+                time.sleep(random.uniform(0, 0.004 * 2**attempt))
+        raise AssertionError("unreachable")
+
+    retry_on_conflict = staticmethod(retry_on_conflict)
+
+    def _get_case(self, case_id: str, *, principal: AuthPrincipal | None, audit: bool) -> CaseRecord:
         case_id = canonicalize_case_id(case_id)
         case = self._repo.get_case(case_id)
         if case is None:
@@ -271,7 +343,8 @@ class CaseLifecycleMixin:
                 and case.status != CaseLifecycleStatus.APPROVED
             ):
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Case not found.")
-            self._emit_audit("case.read", principal=principal, resource=case_id)
+            if audit:
+                self._emit_audit("case.read", principal=principal, resource=case_id)
             # Radiologist-only fields are filtered on the response (app.auth.visibility),
             # never here: services save what get_case returns.
         return case

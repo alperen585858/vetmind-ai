@@ -28,6 +28,7 @@ from app.schemas.workflow import (
     InfoRequestReply,
 )
 from app.services.activity import append_activity
+from app.services.case_lifecycle import NO_CHANGE
 from app.services.host_bound import HostBound
 from app.settings import Settings
 
@@ -69,20 +70,23 @@ class CaseCollaborationService(HostBound):
         *,
         principal: AuthPrincipal | None = None,
     ) -> CaseMessageView:
-        case = self.get_case(case_id, principal=principal)
         author_id = principal.subject if principal and principal.via != "disabled" else "demo"
         author_role = principal.role if principal else "demo"
-        msg = CaseMessage(
-            case_id=case.case_id,
-            author_id=author_id,
-            author_role=author_role,
-            body=payload.body.strip(),
-            read_by=[author_id],
-        )
-        case.messages.append(msg)
-        append_activity(case, kind="case_message", actor_subject=author_id, detail=msg.message_id)
-        case.updated_at = _now()
-        self._repo.save_case(case)
+
+        def _add(case: CaseRecord) -> CaseMessage:
+            msg = CaseMessage(
+                case_id=case.case_id,
+                author_id=author_id,
+                author_role=author_role,
+                body=payload.body.strip(),
+                read_by=[author_id],
+            )
+            case.messages.append(msg)
+            append_activity(case, kind="case_message", actor_subject=author_id, detail=msg.message_id)
+            case.updated_at = _now()
+            return msg
+
+        case, msg = self.mutate_case(case_id, _add, principal=principal)
         self._emit_audit("case.message", principal=principal, resource=case_id)
         # Notify other authorized participants (not the author).
         recipients = {
@@ -117,18 +121,22 @@ class CaseCollaborationService(HostBound):
     def mark_messages_read(
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> list[CaseMessageView]:
-        case = self.get_case(case_id, principal=principal)
         if principal is None or principal.via == "disabled":
             return self.list_messages(case_id, principal=principal)
         subject = principal.subject
-        changed = False
-        for m in case.messages:
-            if m.author_id != subject and subject not in m.read_by:
-                m.read_by.append(subject)
-                changed = True
-        if changed:
+
+        def _mark(case: CaseRecord) -> object:
+            changed = False
+            for m in case.messages:
+                if m.author_id != subject and subject not in m.read_by:
+                    m.read_by.append(subject)
+                    changed = True
+            if not changed:
+                return NO_CHANGE
             case.updated_at = _now()
-            self._repo.save_case(case)
+            return None
+
+        self.mutate_case(case_id, _mark, principal=principal)
         return self.list_messages(case_id, principal=principal)
 
     def list_ai_chat(
@@ -235,7 +243,6 @@ class CaseCollaborationService(HostBound):
     ) -> CaseRecord:
         if principal.role not in {"vet", "clinic_owner", "admin", "demo", "service", "expert"} and principal.via != "disabled":
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
-        case = self.get_case(case_id, principal=principal)
         entry = ClinicalNoteEntry(
             body=payload.body.strip(),
             author_subject=principal.subject,
@@ -243,13 +250,16 @@ class CaseCollaborationService(HostBound):
             author_name=self._note_author_name(principal.subject),
             kind="clinical",
         )
-        # Notes stay a separate list (#68): the free-text history is not touched, so the
-        # complaint / history fields never show a raw "[<time> · <subject>]" stamp. Models
-        # read the notes as their own section (app.llm.clinical_notes).
-        case.clinical_notes_log = [*case.clinical_notes_log, entry]
-        append_activity(case, kind="clinical_note", actor_subject=principal.subject, detail=entry.note_id)
-        case.updated_at = _now()
-        saved = self._repo.save_case(case)
+
+        def _add(case: CaseRecord) -> None:
+            # Notes stay a separate list (#68): the free-text history is not touched, so the
+            # complaint / history fields never show a raw "[<time> · <subject>]" stamp. Models
+            # read the notes as their own section (app.llm.clinical_notes).
+            case.clinical_notes_log = [*case.clinical_notes_log, entry]
+            append_activity(case, kind="clinical_note", actor_subject=principal.subject, detail=entry.note_id)
+            case.updated_at = _now()
+
+        saved, _ = self.mutate_case(case_id, _add, principal=principal)
         recipients = {r for r in [saved.assigned_reviewer_id, saved.owner_subject] if r}
         for recipient in recipients:
             if recipient == principal.subject:
@@ -271,7 +281,6 @@ class CaseCollaborationService(HostBound):
     ) -> CaseRecord:
         if principal.role not in {"expert", "admin", "demo", "service"} and principal.via != "disabled":
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Internal notes are for radiologists.")
-        case = self.get_case(case_id, principal=principal)
         entry = ClinicalNoteEntry(
             body=payload.body.strip(),
             author_subject=principal.subject,
@@ -279,17 +288,19 @@ class CaseCollaborationService(HostBound):
             author_name=self._note_author_name(principal.subject),
             kind="internal",
         )
-        case.internal_notes = [*case.internal_notes, entry]
-        append_activity(case, kind="internal_note", actor_subject=principal.subject, detail=entry.note_id)
-        case.updated_at = _now()
-        return self._repo.save_case(case)
+
+        def _add(case: CaseRecord) -> None:
+            case.internal_notes = [*case.internal_notes, entry]
+            append_activity(case, kind="internal_note", actor_subject=principal.subject, detail=entry.note_id)
+            case.updated_at = _now()
+
+        return self.mutate_case(case_id, _add, principal=principal)[0]
 
     def create_info_request(
         self, case_id: str, payload: InfoRequestCreate, *, principal: AuthPrincipal
     ) -> CaseRecord:
         if principal.role not in {"expert", "vet", "clinic_owner", "admin", "demo", "service"} and principal.via != "disabled":
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
-        case = self.get_case(case_id, principal=principal)
         to_role = payload.to_role
         irq = InfoRequest(
             status="OPEN",
@@ -298,10 +309,13 @@ class CaseCollaborationService(HostBound):
             to_role=to_role,
             body=payload.body.strip(),
         )
-        case.info_requests = [*case.info_requests, irq]
-        append_activity(case, kind="info_request_opened", actor_subject=principal.subject, detail=irq.request_id)
-        case.updated_at = _now()
-        saved = self._repo.save_case(case)
+
+        def _open(case: CaseRecord) -> None:
+            case.info_requests = [*case.info_requests, irq]
+            append_activity(case, kind="info_request_opened", actor_subject=principal.subject, detail=irq.request_id)
+            case.updated_at = _now()
+
+        saved, _ = self.mutate_case(case_id, _open, principal=principal)
         recipients: set[str] = set()
         if to_role == "vet":
             if saved.owner_subject:
@@ -335,31 +349,32 @@ class CaseCollaborationService(HostBound):
         *,
         principal: AuthPrincipal,
     ) -> CaseRecord:
-        case = self.get_case(case_id, principal=principal)
-        found = False
-        updated: list[InfoRequest] = []
-        for irq in case.info_requests:
-            if irq.request_id == request_id:
-                if irq.status == "CLOSED":
-                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Info request is closed.")
-                found = True
-                updated.append(
-                    irq.model_copy(
-                        update={
-                            "status": "ANSWERED",
-                            "reply": payload.reply.strip(),
-                            "answered_at": _now(),
-                        }
+        def _answer(case: CaseRecord) -> None:
+            found = False
+            updated: list[InfoRequest] = []
+            for irq in case.info_requests:
+                if irq.request_id == request_id:
+                    if irq.status == "CLOSED":
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Info request is closed.")
+                    found = True
+                    updated.append(
+                        irq.model_copy(
+                            update={
+                                "status": "ANSWERED",
+                                "reply": payload.reply.strip(),
+                                "answered_at": _now(),
+                            }
+                        )
                     )
-                )
-            else:
-                updated.append(irq)
-        if not found:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Info request not found.")
-        case.info_requests = updated
-        append_activity(case, kind="info_request_answered", actor_subject=principal.subject, detail=request_id)
-        case.updated_at = _now()
-        saved = self._repo.save_case(case)
+                else:
+                    updated.append(irq)
+            if not found:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Info request not found.")
+            case.info_requests = updated
+            append_activity(case, kind="info_request_answered", actor_subject=principal.subject, detail=request_id)
+            case.updated_at = _now()
+
+        saved, _ = self.mutate_case(case_id, _answer, principal=principal)
         # Notify original requester
         for irq in saved.info_requests:
             if irq.request_id == request_id:
@@ -381,23 +396,25 @@ class CaseCollaborationService(HostBound):
     ) -> CaseRecord:
         if principal.role not in {"vet", "expert", "clinic_owner", "admin", "demo", "service"} and principal.via != "disabled":
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
-        case = self.get_case(case_id, principal=principal)
-        found = False
-        updated: list[InfoRequest] = []
-        target_from: str | None = None
-        for irq in case.info_requests:
-            if irq.request_id == request_id:
-                found = True
-                target_from = irq.from_subject
-                updated.append(irq.model_copy(update={"status": "CLOSED", "closed_at": _now()}))
-            else:
-                updated.append(irq)
-        if not found:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Info request not found.")
-        case.info_requests = updated
-        append_activity(case, kind="info_request_closed", actor_subject=principal.subject, detail=request_id)
-        case.updated_at = _now()
-        saved = self._repo.save_case(case)
+        def _close(case: CaseRecord) -> str | None:
+            found = False
+            updated: list[InfoRequest] = []
+            target: str | None = None
+            for irq in case.info_requests:
+                if irq.request_id == request_id:
+                    found = True
+                    target = irq.from_subject
+                    updated.append(irq.model_copy(update={"status": "CLOSED", "closed_at": _now()}))
+                else:
+                    updated.append(irq)
+            if not found:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Info request not found.")
+            case.info_requests = updated
+            append_activity(case, kind="info_request_closed", actor_subject=principal.subject, detail=request_id)
+            case.updated_at = _now()
+            return target
+
+        saved, target_from = self.mutate_case(case_id, _close, principal=principal)
         if target_from:
             self._notify(
                 recipient_subject=target_from,

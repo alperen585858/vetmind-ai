@@ -72,7 +72,8 @@ def test_model_runs_roundtrip_in_jsonb(tmp_path: Path) -> None:
     assert len(runs) == 2 and all(r.output_sha256 == output_digest(r.output) for r in runs)
     container.repo.save_job(container.repo.get_job(job_id))
     assert container.repo.list_model_runs(case_id) == {job_id: runs}
-    row = container.repo._conn.execute("SELECT payload FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+    with container.repo._lock as conn:
+        row = conn.execute("SELECT payload FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
     assert "model_runs" not in row["payload"]
     entry = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]
     assert len(entry["runs"]) == 2 and len(entry["conflicts"]) == 1

@@ -51,7 +51,7 @@ from app.main import create_app  # noqa: E402
 from app.schemas.case import CaseRecord  # noqa: E402
 from app.services.sqlite_repository import SqlCaseRepository, SqliteCaseRepository  # noqa: E402
 from app.settings import Settings  # noqa: E402
-from app.storage.sql import Database, run_migrations  # noqa: E402
+from app.storage.sql import Database, SqlConnection, run_migrations  # noqa: E402
 
 # (clinic_id, vets, radiologists) — the first two match the built-in demo accounts.
 CLINICS = [
@@ -102,7 +102,7 @@ def _app(tmp: Path, database_url: str | None) -> tuple[Callable[[], TestClient],
     repo: SqlCaseRepository
     if database_url:
         _reset_postgres(database_url)
-        repo = SqlCaseRepository(Database(database_url).connect())
+        repo = SqlCaseRepository(Database(database_url).connect(), pool_size=settings.db_pool_size)
     else:
         repo = SqliteCaseRepository(tmp / "bench.sqlite3")
     container = AppContainer(repo=repo, settings=settings)
@@ -213,15 +213,15 @@ class QueryCounter:
     def __init__(self, repo: SqlCaseRepository) -> None:
         self.n = 0
         self.on = False  # process-wide: endpoints run on worker threads (single-user phase only)
-        conn = repo._conn  # noqa: SLF001 — benchmark instrumentation only
-        orig = conn.execute
+        pool = repo._lock  # noqa: SLF001 — benchmark instrumentation only (the connection pool)
+        orig = SqlConnection.execute
 
-        def counted(sql: str, params: Any = ()) -> Any:
-            if self.on:
+        def counted(conn: SqlConnection, sql: str, params: Any = ()) -> Any:
+            if self.on and any(conn is c for c in pool._all):  # noqa: SLF001
                 self.n += 1
-            return orig(sql, params)
+            return orig(conn, sql, params)
 
-        conn.execute = counted  # type: ignore[method-assign]
+        SqlConnection.execute = counted  # type: ignore[method-assign]
 
     @contextmanager
     def counting(self) -> Iterator[None]:

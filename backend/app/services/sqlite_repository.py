@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import logging
-import threading
 from pathlib import Path
 from typing import Any, Optional
 
@@ -28,7 +27,8 @@ from app.services.case_columns import (
     sql_where_parts,
     summary_projection,
 )
-from app.storage.sql import Database, SqlConnection
+from app.services.case_errors import ConcurrentCaseUpdate
+from app.storage.sql import ConnectionPool, Database, SqlConnection
 
 # Model runs live in their own row of ``jobs`` ("runs:<job_id>") instead of a new table or a new
 # job field: code from before model runs can open the same database. It would stop at an unknown
@@ -44,22 +44,33 @@ class SqlCaseRepository:
     """Cases, jobs and ingestions in the shared VetMind database (Postgres, or SQLite for local
     dev). Versioned JSON documents (JSONB on Postgres); schema from Alembic migrations (#102)."""
 
-    def __init__(self, conn: SqlConnection) -> None:
-        self._conn = conn
-        # One connection is shared by FastAPI's threadpool: serialize every use of it.
-        # Without this, parallel requests (the workspace fires several at once) raised
-        # sqlite3.InterfaceError or read back None for existing rows.
-        self._lock = threading.RLock()
+    def __init__(self, conn: SqlConnection, *, pool_size: int = 1) -> None:
+        # FastAPI's threadpool calls in parallel. Each ``with self._lock:`` block gets a
+        # connection of its own for its thread (re-entrant), so a connection is never shared
+        # between threads (that raised sqlite3.InterfaceError / read back None). SQLite: one
+        # connection, i.e. serialized as before. PostgreSQL: ``pool_size`` run in parallel;
+        # concurrent writes to one case are caught by its row version (phase C).
+        self._lock = ConnectionPool(conn, size=pool_size if conn.dialect == "postgres" else 1)
+
+    @property
+    def _conn(self) -> SqlConnection:
+        return self._lock.current
 
     def close(self) -> None:
-        with self._lock:
-            self._conn.close()
+        self._lock.close()
 
     _UPSERT = (
         f"INSERT INTO cases (case_id, created_at, payload, {', '.join(COLUMN_NAMES)}) "
         f"VALUES (?, ?, ?, {', '.join('?' for _ in COLUMN_NAMES)}) "
         "ON CONFLICT(case_id) DO UPDATE SET created_at = excluded.created_at, payload = excluded.payload, "
         + ", ".join(f"{n} = excluded.{n}" for n in COLUMN_NAMES)
+        + ", row_version = cases.row_version + 1"
+    )
+    # Version-checked write of a case that was read from the store.
+    _UPDATE = (
+        "UPDATE cases SET created_at = ?, payload = ?, "
+        + ", ".join(f"{n} = ?" for n in COLUMN_NAMES)
+        + ", row_version = row_version + 1 WHERE case_id = ? AND row_version = ?"
     )
 
     @staticmethod
@@ -67,9 +78,8 @@ class SqlCaseRepository:
         cols = case_columns(case)
         return (case.case_id, case.created_at.isoformat(), case.model_dump_json(), *(cols[n] for n in COLUMN_NAMES))
 
-    def _write(self, cases: list[CaseRecord]) -> None:
-        """Upsert ``cases`` and replace their message rows (caller holds the lock and commits)."""
-        self._conn.executemany(self._UPSERT, [self._row(c) for c in cases])
+    def _write_messages(self, cases: list[CaseRecord]) -> None:
+        """Replace the message rows of ``cases`` (caller holds the lock and commits)."""
         ids = [c.case_id for c in cases]
         for i in range(0, len(ids), 500):
             chunk = ids[i : i + 500]
@@ -85,57 +95,82 @@ class SqlCaseRepository:
             )
 
     def save_case(self, case: CaseRecord) -> CaseRecord:
+        """Insert, or update. A case read from the store is only written if nobody changed it
+        since (row version); otherwise ``ConcurrentCaseUpdate`` and nothing is written."""
+        row = self._row(case)
+        expected = case._row_version
         with self._lock:
             try:
-                self._write([case])
+                if expected is None:
+                    # New case (or one built outside the store): plain upsert.
+                    self._conn.execute(self._UPSERT, row)
+                    got = self._conn.execute(
+                        "SELECT row_version FROM cases WHERE case_id = ?", (case.case_id,)
+                    ).fetchone()
+                    version = int(got["row_version"]) if got is not None else 0
+                else:
+                    cur = self._conn.execute(self._UPDATE, (*row[1:], case.case_id, expected))
+                    if cur.rowcount != 1:
+                        raise ConcurrentCaseUpdate(case.case_id)
+                    version = expected + 1
+                self._write_messages([case])
                 self._conn.commit()
             except Exception:
                 self._conn.rollback()
                 raise
-            return case
+        case._row_version = version
+        return case
 
     def save_cases(self, cases: list[CaseRecord]) -> int:
-        """Bulk upsert in one transaction (imports, backfills, benchmarks)."""
+        """Bulk upsert in one transaction (imports, backfills, benchmarks). Not version-checked."""
         with self._lock:
             try:
                 for i in range(0, len(cases), 1000):
-                    self._write(cases[i : i + 1000])
+                    chunk = cases[i : i + 1000]
+                    self._conn.executemany(self._UPSERT, [self._row(c) for c in chunk])
+                    self._write_messages(chunk)
                 self._conn.commit()
             except Exception:
                 self._conn.rollback()
                 raise
         return len(cases)
 
+    @staticmethod
+    def _load(row: Any) -> CaseRecord:
+        case = CaseRecord.model_validate_json(row["payload"])
+        case._row_version = int(row["row_version"]) if row["row_version"] is not None else 0
+        return case
+
     def get_case(self, case_id: str) -> Optional[CaseRecord]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT payload FROM cases WHERE case_id = ?",
+                "SELECT payload, row_version FROM cases WHERE case_id = ?",
                 (case_id,),
             ).fetchone()
             if row is None:
                 return None
-            return CaseRecord.model_validate_json(row["payload"])
+            return self._load(row)
 
     def list_cases(self) -> list[CaseRecord]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT payload FROM cases ORDER BY created_at DESC"
+                "SELECT payload, row_version FROM cases ORDER BY created_at DESC"
             ).fetchall()
-            return [CaseRecord.model_validate_json(r["payload"]) for r in rows]
+            return [self._load(r) for r in rows]
 
     def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
         """Filtered, ordered, paged read; only matching rows are loaded and parsed."""
         if query.limit is not None:
-            return [CaseRecord.model_validate_json(r["payload"]) for r in self._paged_rows(query, "payload")]
+            return [self._load(r) for r in self._paged_rows(query, "payload, row_version")]
         where, args = sql_where(query)
-        sql = f"SELECT payload FROM cases WHERE {where} ORDER BY {order_by(query.order)}"
+        sql = f"SELECT payload, row_version FROM cases WHERE {where} ORDER BY {order_by(query.order)}"
         if query.limit is not None or query.offset:
             # SQLite and Postgres both accept LIMIT -1/ALL-free form with a huge limit.
             sql += " LIMIT ? OFFSET ?"
             args = [*args, int(query.limit) if query.limit is not None else 2**62, int(query.offset)]
         with self._lock:
             rows = self._conn.execute(sql, tuple(args)).fetchall()
-        return [CaseRecord.model_validate_json(r["payload"]) for r in rows]
+        return [self._load(r) for r in rows]
 
     def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
         """List rows (``summary_projection``) of matching cases, without parsing payloads.
