@@ -73,3 +73,22 @@ def test_month_boundaries_and_csv_shape(tmp_path: Path) -> None:
     assert later.totals.cases_created == 0 and later.totals.reports_approved == 0
     text = monthly_report_csv(rep)
     assert text.startswith("﻿") and "Radyolog;Onaylanan" in text and "Dr. Test;1" in text
+
+
+def test_csv_neutralises_formula_like_names(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp)
+    now = datetime.now(timezone.utc)
+    rep = build_monthly_report(
+        [c.app.state.container.repo.get_case(cid)],
+        clinic_id="clinic-demo-a",
+        month=parse_month(now.strftime("%Y-%m")),
+        display_name=lambda s: '=HYPERLINK("http://evil.example","x")',
+        now=now,
+    )
+    lines = monthly_report_csv(rep).splitlines()
+    row = next(line for line in lines if "HYPERLINK" in line)
+    assert row.startswith("\"'=HYPERLINK")  # quoted by csv, then the apostrophe guard
+    assert not any(line.lstrip('"').startswith("=") for line in lines)
