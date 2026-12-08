@@ -265,7 +265,6 @@ app/services/case_lifecycle.py: "CaseLifecycleMixin" has no attribute "_tenant_i
 app/services/case_listing.py: "CaseListingMixin" has no attribute "_note_author_name"  [attr-defined]
 app/services/case_listing.py: "CaseListingMixin" has no attribute "_repo"  [attr-defined]
 app/services/case_listing.py: "CaseListingMixin" has no attribute "_tenant_isolation"  [attr-defined]
-app/services/case_listing.py: "CaseListingMixin" has no attribute "backfill_and_emit_sla_warnings"  [attr-defined]
 app/services/case_service.py: "object" has no attribute "_acquire_analyze_slot"  [attr-defined]
 app/services/case_service.py: "object" has no attribute "_approve_ai_draft"  [attr-defined]
 app/services/case_service.py: "object" has no attribute "_assert_analyzable"  [attr-defined]

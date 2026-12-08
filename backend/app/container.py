@@ -397,6 +397,7 @@ class AppContainer:
                 public_base_url=self.settings.public_base_url,
             ),
         )
+        self.cases.sla_sweep_interval_s = self.settings.sla_sweep_interval_s
         self.dicom = DicomService(
             self.repo,
             self.quarantine,

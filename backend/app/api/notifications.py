@@ -29,7 +29,7 @@ def list_notifications(
 ) -> NotificationListResponse:
     # Polling the bell also refreshes expert SLA clocks and warning notifications.
     try:
-        container.cases.backfill_and_emit_sla_warnings()
+        container.cases.sweep_sla_if_due()
     except Exception:  # noqa: BLE001 — never block the inbox on SLA scan
         _log.warning("list_notifications: ignored error", exc_info=True)
     return service.list_mine(principal=principal, unread_only=unread_only)

@@ -6,6 +6,7 @@ from app.schemas.documents import DocumentIngestionRecord
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
+from app.services.case_columns import CaseQuery, apply_query, case_matches
 from app.settings import Settings, load_settings
 
 
@@ -16,7 +17,15 @@ class CaseRepository(Protocol):
 
     def get_case(self, case_id: str) -> Optional[CaseRecord]: ...
 
-    def list_cases(self) -> list[CaseRecord]: ...
+    def list_cases(self) -> list[CaseRecord]:
+        """Every case of every clinic. Avoid on request paths: use ``query_cases``."""
+        ...
+
+    def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
+        """Cases matching ``query`` (filtered and paged in the store, newest first by default)."""
+        ...
+
+    def count_cases(self, query: CaseQuery) -> int: ...
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
 
@@ -71,6 +80,12 @@ class InMemoryCaseRepository:
 
     def list_cases(self) -> list[CaseRecord]:
         return sorted(self._cases.values(), key=lambda c: c.created_at, reverse=True)
+
+    def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
+        return apply_query(query, self._cases.values())
+
+    def count_cases(self, query: CaseQuery) -> int:
+        return sum(1 for c in self._cases.values() if case_matches(query, c))
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         self._jobs[job.job_id] = job

@@ -32,6 +32,7 @@ from app.http_errors import api_error
 from app.schemas.case import CaseRecord, PeerReview, PeerReviewScore
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
 from app.services.activity import append_activity
+from app.services.case_columns import CaseQuery
 
 SETTINGS_PREFIX = "peer_review:"
 RATE_CHOICES = (0, 5, 10, 20, 50, 100)
@@ -154,7 +155,7 @@ class PeerReviewService:
     # ------------------------------------------------------------- assignment
     def _open_load(self) -> dict[str, int]:
         load: dict[str, int] = {}
-        for c in self._repo.list_cases():
+        for c in self._repo.query_cases(CaseQuery(has_open_peer_review=True)):
             pr = c.peer_review
             if pr is not None and pr.completed_at is None:
                 load[pr.reviewer_id] = load.get(pr.reviewer_id, 0) + 1
@@ -248,7 +249,7 @@ class PeerReviewService:
     def queue(self, *, principal: AuthPrincipal) -> list[PeerReviewItem]:
         me = principal.subject.strip().lower()
         items: list[PeerReviewItem] = []
-        for c in self._repo.list_cases():
+        for c in self._repo.query_cases(CaseQuery(peer_reviewer_open=me)):
             pr = c.peer_review
             if pr is None or pr.completed_at is not None or pr.reviewer_id.lower() != me:
                 continue
@@ -277,7 +278,7 @@ class PeerReviewService:
         since = datetime.now(timezone.utc) - timedelta(days=days)
         who = (radiologist or "").strip().lower()
         out: list[PeerReviewResult] = []
-        for c in self._repo.list_cases():
+        for c in self._repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic_id}))):
             pr = c.peer_review
             if c.clinic_id != clinic_id or pr is None or pr.completed_at is None or pr.score is None:
                 continue
