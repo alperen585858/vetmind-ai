@@ -99,6 +99,8 @@ only, no patient data; export audited) (feat/monthly-report-20261208).
 
 4. Peer review follow-ups: blind mode option (hide the original report until scored);
    per-radiologist discrepancy drill-down list for the owner.
+Done: removed 412 unused translation keys (first load 159.4 → 154.8 KB gzip).
+
 5. Tech debt: `ruff format` drift; `_open_load()` full case scans (assigner + peer review);
    mypy baseline (397).
 
