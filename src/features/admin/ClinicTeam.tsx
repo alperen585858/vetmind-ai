@@ -6,6 +6,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { getClinicInsights, getClinicStats, type ClinicInsights } from '../../shared/api'
 import { RadiologistPerformanceStrip } from './RadiologistPerformanceStrip'
+import { PeerReviewPolicyCard } from '../peerReview/PeerReviewWidgets'
 import { useReviewerReminder } from './lib/useReviewerReminder'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
@@ -29,7 +30,7 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
-  const { cases, refreshBackendCases, backendSyncing } = useApp()
+  const { cases, refreshBackendCases, backendSyncing, role: myRole } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
@@ -123,6 +124,8 @@ export default function ClinicTeam() {
       </div>
 
       {tab === 'radyolog' ? (
+        <>
+        {myRole === 'clinic_owner' ? <div className="mb-4"><PeerReviewPolicyCard /></div> : null}
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {rad.rows.map((r) => (
             <PersonCard
@@ -169,6 +172,7 @@ export default function ClinicTeam() {
 
           {!rad.rows.length && !rad.unassigned.length ? <EmptyCard text={t('team.emptyRadiologists')} /> : null}
         </div>
+        </>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {vets.map((v) => (

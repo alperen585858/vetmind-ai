@@ -6,6 +6,8 @@ veterinarians open cases directly (``POST /api/v1/cases``).
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -24,6 +26,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditOutcome
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
+from app.services.peer_review import peer_stats_by_radiologist
 
 router = APIRouter(prefix="/api/v1", tags=["workflow"], dependencies=[Depends(require_auth)])
 
@@ -124,6 +127,9 @@ def clinic_insights(
         clinic_id=clinic,
         display_name=service.staff_display_name,
         radiologists=service.clinic_radiologists(clinic),
+        peer_stats=peer_stats_by_radiologist(
+            [c for c in container.repo.list_cases() if c.clinic_id == clinic], now=datetime.now(timezone.utc)
+        ),
     )
 
 

@@ -135,6 +135,13 @@ class RadiologistAssigner:
             )
         ]
 
+    def clinic_peers(self, case: CaseRecord) -> list[str]:
+        """Radiologists of the case's own clinic who may open it (for second reads)."""
+        if not case.clinic_id:
+            return []
+        same = {u.email for u in self._radiologists() if u.clinic_id == case.clinic_id}
+        return [r for r in self.candidates(case) if r in same]
+
     def _open_load(self) -> dict[str, int]:
         load: dict[str, int] = {}
         for c in self._repo.list_cases():

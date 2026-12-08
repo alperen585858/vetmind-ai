@@ -96,6 +96,10 @@ export type RadiologistPerformance = {
   overdue_cases: number
   /** Reports approved on each of the last 14 days, oldest first. */
   daily_approved: number[]
+  /** Second reads of this radiologist's reports finished in the last 90 days. */
+  peer_reviewed_90d?: number
+  peer_minor_90d?: number
+  peer_major_90d?: number
 }
 
 /** Critical results and follow-up studies: how reliably the clinic closes the loop. */

@@ -1,6 +1,7 @@
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { RadiologistPerformance } from '../../shared/api'
 import { formatHours } from '../../shared/lib/formatHours'
+import { peerAgreement } from '../peerReview/peerReviewLib'
 
 /** 14 small bars: reports approved per day (oldest → today). */
 function Sparkline({ values }: { values: number[] }) {
@@ -69,6 +70,17 @@ export function RadiologistPerformanceStrip({ perf }: { perf: RadiologistPerform
         </dl>
         <Sparkline values={perf?.daily_approved?.length ? perf.daily_approved : Array(14).fill(0)} />
       </div>
+      {perf?.peer_reviewed_90d ? (
+        <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
+          {t('team.perfPeer', {
+            n: perf.peer_reviewed_90d,
+            pct: Math.round((peerAgreement(perf.peer_reviewed_90d, perf.peer_minor_90d, perf.peer_major_90d) ?? 0) * 100),
+          })}
+          {perf.peer_major_90d ? (
+            <span className="ml-1.5 font-semibold text-rose-600">{t('team.perfPeerMajor', { n: perf.peer_major_90d })}</span>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   )
 }

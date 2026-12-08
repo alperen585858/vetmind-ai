@@ -33,6 +33,7 @@ from app.api.owner_summary import router as owner_summary_router
 from app.api.pacs import router as pacs_router
 from app.api.pacs import stow_router as dicomweb_router
 from app.api.patients import router as patients_router
+from app.api.peer_review import router as peer_review_router
 from app.api.radiologist_assignment import case_router as case_reassign_router
 from app.api.radiologist_assignment import router as radiologist_assignment_router
 from app.api.radiologist_payouts import router as radiologist_payouts_router
@@ -216,6 +217,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
     app.include_router(care_router)
+    app.include_router(peer_review_router)
 
     if metrics_allowed(
         enabled=settings.metrics_enabled, deployment_mode=settings.deployment_mode, token=settings.metrics_token

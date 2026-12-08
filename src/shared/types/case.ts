@@ -170,6 +170,19 @@ export interface BackendFollowUpPlan {
   dismiss_reason?: string | null
 }
 
+/** Second radiologist's quality read of an approved report (clinic manager / radiologists only). */
+export interface BackendPeerReview {
+  reviewer_id: string
+  report_version: number
+  original_reviewer_id?: string | null
+  source: 'sampled' | 'requested'
+  requested_by?: string | null
+  assigned_at: string
+  score?: 'agree' | 'minor' | 'major' | null
+  comment?: string | null
+  completed_at?: string | null
+}
+
 export interface BackendCaseSummary {
   case_id: string
   patient_name: string
@@ -303,6 +316,7 @@ export interface BackendCaseRecord {
   attachment_refs?: BackendAttachmentRef[]
   critical_finding?: BackendCriticalFinding | null
   follow_up?: BackendFollowUpPlan | null
+  peer_review?: BackendPeerReview | null
 }
 
 export interface VetCase {
@@ -322,6 +336,7 @@ export interface VetCase {
   patientId?: string
   criticalFinding?: BackendCriticalFinding
   followUp?: BackendFollowUpPlan
+  peerReview?: BackendPeerReview
   clinic: string
   vetName: string
   ai?: AIAssessment

@@ -62,6 +62,7 @@ from app.services.notification_store import build_notification_store
 from app.services.owner_summary_service import OwnerSummaryService
 from app.services.patient_service import PatientService
 from app.services.patient_store import build_patient_store
+from app.services.peer_review import PeerReviewService
 from app.services.ports import OwnerDelivery
 from app.services.radiologist_assignment import RadiologistAssigner
 from app.services.radiologist_payout_service import RadiologistPayoutService
@@ -482,6 +483,15 @@ class AppContainer:
             notifications=self.notifications,
         )
         set_auto_assigner(self.radiologist_assigner.auto_assign)
+        # Clinic-level second reads of approved reports (radiologist QA).
+        self.peer_review = PeerReviewService(
+            self.app_settings,
+            self.repo,
+            self.radiologist_assigner,
+            notifications=self.notifications,
+            clinic_owners=self.cases._clinic_owner_subjects,
+            tenant_isolation=self.settings.tenant_isolation,
+        )
         # Issue #107: TOTP two-step sign-in (opt-in; demo accounts exempt).
         self.mfa = MfaService(
             self.workflow_store,

@@ -12,7 +12,8 @@ import {
   Sparkles,
   UserCheck,
   XCircle,
-  type LucideIcon, AlertOctagon, CalendarClock } from 'lucide-react'
+  type LucideIcon, AlertOctagon, CalendarClock, ScanEye } from 'lucide-react'
+import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
@@ -20,7 +21,7 @@ import { ReportVersionCompare } from '../../../shared/ui/ReportVersionCompare'
 import { fmtDate } from '../../../shared/lib/format'
 import { listCaseActivity } from '../../../shared/api'
 import type { VetCase } from '../../../shared/types'
-import { buildCaseTimeline, type ActivityEvent } from '../lib/caseTimeline'
+import { buildCaseTimeline, visibleActivity, type ActivityEvent } from '../lib/caseTimeline'
 import { formatHours } from '../../../shared/lib/formatHours'
 
 function emailStatusLabel(status: VetCase['vetEmailDeliveryStatus'], t: (k: string) => string): string {
@@ -37,6 +38,7 @@ function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIc
   if (kind === 'critical_finding') return { Icon: AlertOctagon, cls: 'bg-rose-100 text-rose-700' }
   if (kind === 'critical_email_sent') return { Icon: AlertOctagon, cls: 'bg-rose-50 text-rose-600' }
   if (kind === 'critical_acknowledged') return { Icon: CheckCircle2, cls: 'bg-rose-50 text-rose-700' }
+  if (kind.startsWith('peer_review')) return { Icon: ScanEye, cls: 'bg-indigo-50 text-indigo-700' }
   if (kind.startsWith('follow_up')) return { Icon: CalendarClock, cls: 'bg-teal-100 text-teal-700' }
   if (kind === 'radiologist_assigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
   if (kind === 'report_delivered' || kind === 'vet_report_email_sent' || kind === 'report_approved') return { Icon: CheckCircle2, cls: 'bg-emerald-100 text-emerald-700' }
@@ -51,6 +53,7 @@ function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIc
 
 export function CaseHistoryPanel({ c }: { c: VetCase }) {
   const { t, locale } = useLocale()
+  const { role } = useApp()
   const nav = useLocalizedNavigate()
   const formatDuration = (ms: number) => formatHours(Math.max(0, ms) / 3_600_000, t)
   const versions = c.reportVersions ?? []
@@ -65,7 +68,7 @@ export function CaseHistoryPanel({ c }: { c: VetCase }) {
       .then(setActivity)
       .catch(() => setActivity([]))
   }, [c.backendCaseId, c.id])
-  const timeline = useMemo(() => buildCaseTimeline(c.timeline, activity, t), [c.timeline, activity, t])
+  const timeline = useMemo(() => buildCaseTimeline(c.timeline, visibleActivity(activity, role), t), [c.timeline, activity, role, t])
   const statusLabel = (st: string) => {
     const key = `historyTab.status.${st}`
     const label = t(key)

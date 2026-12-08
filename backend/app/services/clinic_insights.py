@@ -19,6 +19,7 @@ from app.review_sla import OPEN_REVIEW_STATUSES, sla_hours_for
 from app.schemas.case import CaseRecord, CaseSummary
 from app.schemas.enums import CaseLifecycleStatus
 from app.services.care_alerts import CareQuality, build_care_quality
+from app.services.peer_review import PeerStats
 
 
 class PeriodStats(BaseModel):
@@ -49,6 +50,10 @@ class RadiologistPerformance(BaseModel):
     overdue_cases: int = 0
     # Reports approved on each of the last 14 days, oldest first.
     daily_approved: list[int] = Field(default_factory=list)
+    # Second reads of this radiologist's reports finished in the last 90 days.
+    peer_reviewed_90d: int = 0
+    peer_minor_90d: int = 0
+    peer_major_90d: int = 0
 
 
 class ClinicInsights(BaseModel):
@@ -121,6 +126,7 @@ def build_clinic_insights(
     display_name: Callable[[str], str],
     radiologists: Iterable[str] = (),
     now: datetime | None = None,
+    peer_stats: Optional[dict[str, PeerStats]] = None,
 ) -> ClinicInsights:
     now = now or datetime.now(timezone.utc)
     # The caller passes only the cases this owner may see.
@@ -161,6 +167,7 @@ def build_clinic_insights(
         row["hours"].append(h)
         row["on_time"] += h <= sla_hours_for(c.priority)
 
+    peers: dict[str, PeerStats] = peer_stats or {}
     perf = [
         RadiologistPerformance(
             subject=who,
@@ -171,6 +178,9 @@ def build_clinic_insights(
             open_cases=r["open"],
             overdue_cases=r["overdue"],
             daily_approved=r["daily"],
+            peer_reviewed_90d=peers.get(who, PeerStats()).reviewed_90d,
+            peer_minor_90d=peers.get(who, PeerStats()).minor_90d,
+            peer_major_90d=peers.get(who, PeerStats()).major_90d,
         )
         for who, r in rows.items()
     ]

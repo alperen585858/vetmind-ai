@@ -22,6 +22,7 @@ import { Card } from '../../../shared/ui/Card'
 import { ExpertNodeAccent, ExpertWaveAccent } from '../../../shared/ui/ExpertBrandMark'
 import { ExpertWorklistTable, isUrgentCase } from '../ExpertWorklistTable'
 import { Button } from '../../../shared/ui/Button'
+import { PeerReviewQueueCard } from '../../peerReview/PeerReviewWidgets'
 import { isSlaAttention } from '../../../shared/lib/reviewSla'
 
 import { buildTrend } from '../../../shared/lib/trend'
@@ -293,6 +294,8 @@ export function ExpertDashboard() {
           )}
         </Card>
       </div>
+
+      <PeerReviewQueueCard />
 
       <section
         className="vm-fade-up overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
