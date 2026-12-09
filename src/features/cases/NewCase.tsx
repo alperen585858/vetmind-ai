@@ -115,9 +115,18 @@ export default function NewCase() {
   const [imagingConsent, setImagingConsent] = useState(false)
   const submitAbortRef = useRef<AbortController | null>(null)
 
-  const P = <K extends keyof Patient>(k: K, v: Patient[K]) => setPatient((p) => ({ ...p, [k]: v }))
+  // The profile link is a default. Any explicit choice in this wizard takes precedence.
+  const patientEdited = useRef(false)
+  const P = <K extends keyof Patient>(k: K, v: Patient[K]) => {
+    patientEdited.current = true
+    setPatient((p) => ({ ...p, [k]: v }))
+  }
   const patientLink = usePatientLink(patient, setPatient)
   const { linkedPatient, setLinkedPatient, pickPatient } = patientLink
+  const selectPatient = (record: Parameters<typeof pickPatient>[0]) => {
+    patientEdited.current = true
+    pickPatient(record)
+  }
   /** Chosen patient, or a new record for this animal. Never blocks the case if it fails. */
   const ensurePatientId = async (): Promise<string | null> => {
     if (linkedPatient) return matchingPatientId(patient, linkedPatient)
@@ -160,7 +169,7 @@ export default function NewCase() {
     demoFiles: UploadFile[],
     toast: { title: string; body: string },
   ) => {
-    setLinkedPatient(null)
+    selectPatient(null)
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
@@ -196,7 +205,7 @@ export default function NewCase() {
     )
 
   const fillDicomDemo = (kind: DicomDemoKind) => {
-    setLinkedPatient(null)
+    selectPatient(null)
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
     dicomSelectionVersion.current += 1
@@ -301,7 +310,7 @@ export default function NewCase() {
     let cancelled = false
     getPatient(hastaId)
       .then((record) => {
-        if (!cancelled) pickPatient(record)
+        if (!cancelled && !patientEdited.current) pickPatient(record)
       })
       .catch(() => {
         /* Unknown or not visible: the vet simply fills in the form. */
@@ -636,12 +645,12 @@ export default function NewCase() {
         {patientLink.conflict && linkedPatient && (
           <PatientLinkNotice patient={patient} record={linkedPatient}
             saving={patientLink.saving} saveFailed={patientLink.saveFailed}
-            onRestore={patientLink.restoreIdentity} onNewPatient={() => pickPatient(null)}
+            onRestore={patientLink.restoreIdentity} onNewPatient={() => selectPatient(null)}
             onUpdate={() => void patientLink.updateIdentity()} />
         )}
         {step === 0 && (
           <fieldset disabled={patientLink.saving}>
-            <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={pickPatient} />
+            <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={selectPatient} />
           </fieldset>
         )}
 
