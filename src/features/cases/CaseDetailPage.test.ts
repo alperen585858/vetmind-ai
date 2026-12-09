@@ -4,6 +4,7 @@ import { StaticRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import { createTranslator } from '../../i18n'
 import { summaryToVetCase } from '../../shared/lib/caseMapper'
+import { AuthProvider } from '../../shared/auth/AuthContext'
 import CaseDetail from './CaseDetailPage'
 
 const patient = summaryToVetCase({
@@ -23,11 +24,15 @@ vi.mock('../../shared/shell/LocaleContext', () => ({
   useLocale: () => ({ locale: 'tr', t: createTranslator('tr') }),
 }))
 
-it('renders the clinical overview for an old messages link even with unread messages', () => {
-  const html = renderToStaticMarkup(createElement(StaticRouter, {
-    location: '/vakalar/case-navigation?tab=mesajlar',
-    children: createElement(CaseDetail),
+function renderCase(location: string) {
+  return renderToStaticMarkup(createElement(StaticRouter, {
+    location,
+    children: createElement(AuthProvider, { children: createElement(CaseDetail) }),
   }))
+}
+
+it('renders the clinical overview for an old messages link even with unread messages', () => {
+  const html = renderCase('/vakalar/case-navigation?tab=mesajlar')
 
   expect(html).toContain('id="case-panel-genel"')
   expect(html).toContain('> Özet<')
@@ -38,10 +43,7 @@ it('renders the clinical overview for an old messages link even with unread mess
 })
 
 it('shows four tabs; an old history link opens Documents and history (#73)', () => {
-  const html = renderToStaticMarkup(createElement(StaticRouter, {
-    location: '/vakalar/case-navigation?tab=gecmis',
-    children: createElement(CaseDetail),
-  }))
+  const html = renderCase('/vakalar/case-navigation?tab=gecmis')
   const tabs = [...html.matchAll(/role="tab"[^>]*>(?:<svg[\s\S]*?<\/svg>)?\s*([^<]+)</g)].map((m) => m[1].trim())
   expect(tabs).toEqual(['Özet', 'Görüntüler', 'Rapor', 'Belgeler ve geçmiş'])
   expect(html).toContain('id="case-panel-belgeler"')
@@ -52,10 +54,7 @@ it('shows four tabs; an old history link opens Documents and history (#73)', () 
 })
 
 it('the overview shows translated modality/region and no status rows (#71)', () => {
-  const html = renderToStaticMarkup(createElement(StaticRouter, {
-    location: '/vakalar/case-navigation',
-    children: createElement(CaseDetail),
-  }))
+  const html = renderCase('/vakalar/case-navigation')
   expect(html).toContain('MR · Beyin')
   expect(html).not.toContain('MR · BRAIN')
   expect(html).not.toContain('Study UID')
