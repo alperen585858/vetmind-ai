@@ -10,13 +10,17 @@ vi.mock('../../shared/hooks/useLocalizedNavigate', () => ({ useLocalizedNavigate
 vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('../../shared/ui/SpeciesIcon3D', () => ({ SpeciesIcon3D: () => null }))
 
-afterEach(() => vi.unstubAllGlobals())
+let tree: ReturnType<typeof create>
+afterEach(async () => {
+  if (tree) await act(async () => tree.unmount())
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+})
 
-async function render() {
-  vi.stubGlobal('window', { setInterval: () => 1, clearInterval: () => undefined, confirm: () => true })
+async function render(poll = { refresh: () => {} }) {
+  vi.stubGlobal('window', { setInterval: (refresh: () => void) => { poll.refresh = refresh; return 1 }, clearInterval: () => undefined, confirm: () => true })
   vi.resetModules()
   const { default: PacsInbox } = await import('./PacsInbox')
-  let tree!: ReturnType<typeof create>
   await act(async () => { tree = create(createElement(PacsInbox)) })
   return tree
 }
@@ -50,4 +54,45 @@ it('warns when part of the study is already in a case', async () => {
   api.status.mockResolvedValue({ configured: true, last_used_at: '2026-12-07T09:00:00Z' })
   const tree = await render()
   expect(text(tree)).toContain('pacs.relatedCase')
+})
+
+it('distinguishes an initial request failure from a successful empty retry', async () => {
+  api.list.mockRejectedValueOnce(new Error('503')).mockResolvedValueOnce([])
+  api.status.mockResolvedValue({ configured: true })
+  const tree = await render()
+  expect(text(tree)).toContain('pacs.inboxUnavailable')
+  expect(text(tree)).not.toContain('pacs.emptyTitle')
+  const retry = tree.root.findByProps({ children: 'common.retry' })
+  await act(async () => retry.props.onClick())
+  expect(api.list).toHaveBeenCalledTimes(2)
+  expect(text(tree)).toContain('pacs.emptyTitle')
+  expect(text(tree)).not.toContain('pacs.inboxUnavailable')
+})
+
+it('retains the last successful list through a failed poll and replaces it on recovery', async () => {
+  api.list.mockResolvedValueOnce([{
+    ingest_id: 'retained', patient_name: 'Boncuk', species: 'feline', created_at: '2026-12-07T09:00:00Z',
+  }]).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
+  api.status.mockResolvedValue({ configured: true })
+  const poll = { refresh: () => {} }
+  const tree = await render(poll)
+  await act(async () => poll.refresh())
+  expect(text(tree)).toContain('Boncuk')
+  expect(text(tree)).toContain('pacs.inboxStale')
+  expect(text(tree)).not.toContain('pacs.emptyTitle')
+  await act(async () => poll.refresh())
+  expect(text(tree)).toContain('pacs.emptyTitle')
+  expect(text(tree)).not.toContain('pacs.inboxStale')
+  expect(text(tree)).not.toContain('Boncuk')
+})
+
+it('marks a previously empty snapshot as stale if the next poll fails', async () => {
+  api.list.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'))
+  api.status.mockResolvedValue({ configured: true })
+  const poll = { refresh: () => {} }
+  const tree = await render(poll)
+  expect(text(tree)).toContain('pacs.emptyTitle')
+  await act(async () => poll.refresh())
+  expect(text(tree)).toContain('pacs.inboxStale')
+  expect(text(tree)).not.toContain('pacs.emptyTitle')
 })
