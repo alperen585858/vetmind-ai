@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+import { loginAsVet } from './helpers/auth'
+
+test('the mobile drawer receives focus, traps Tab and returns focus on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await loginAsVet(page)
+  const trigger = page.getByRole('button', { name: 'Menüyü aç' })
+  const drawer = page.locator('#main-sidebar')
+  await expect(drawer).toBeHidden()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const close = drawer.getByRole('button', { name: 'Menüyü kapat' })
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  const logout = drawer.getByRole('button', { name: 'Çıkış yap' })
+  await expect(logout).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(drawer.getByRole('link').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(drawer).toBeHidden()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(drawer.getByRole('link').first()).toBeVisible()
+  await expect(trigger).toBeHidden()
+})
+
+test('resizing an open drawer to desktop clears its mobile-only state', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await loginAsVet(page)
+  const trigger = page.getByRole('button', { name: 'Menüyü aç' })
+  await trigger.click()
+  await expect(page.getByRole('dialog', { name: 'Ana menü' })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByRole('dialog', { name: 'Ana menü' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Ana menü' })).toBeVisible()
+  await page.setViewportSize({ width: 360, height: 720 })
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#main-sidebar')).toBeHidden()
+})
