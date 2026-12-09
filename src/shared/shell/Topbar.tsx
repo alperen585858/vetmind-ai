@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type RefObject, type ReactNode } from 'react'
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import { Check, ChevronDown, Menu, RefreshCcw } from 'lucide-react'
 import { useApp } from './AppContext'
@@ -18,8 +18,12 @@ export const ROLE_BADGE: Record<Role, string> = {
 
 export function Topbar({
   onMenu,
+  menuButton,
+  menuOpen,
   notificationSlot,
 }: {
+  menuButton: RefObject<HTMLButtonElement>
+  menuOpen: boolean
   onMenu: () => void
   notificationSlot?: ReactNode
 }) {
@@ -62,6 +66,9 @@ export function Topbar({
     <header className="vm-topbar-glass no-print sticky top-0 z-20 flex h-[4.25rem] items-center gap-3 px-4 sm:px-6">
       <button
         type="button"
+        ref={menuButton}
+        aria-controls="main-sidebar"
+        aria-expanded={menuOpen}
         onClick={onMenu}
         aria-label={t('topbar.openMenu')}
         className="min-h-11 min-w-11 rounded-md p-2 text-navy-700 hover:bg-slate-100 lg:hidden"
