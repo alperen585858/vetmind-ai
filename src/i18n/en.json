@@ -3001,6 +3001,8 @@
     "pageTitle": "Incoming Studies",
     "pageHint": "Studies received automatically from your PACS and modalities that have not been turned into a case yet.",
     "refresh": "Refresh",
+    "inboxUnavailable": "The PACS inbox could not be loaded.",
+    "inboxStale": "The PACS inbox could not be refreshed. Showing the last successful result.",
     "noSendYet": "Connection active; no study received yet.",
     "notConnectedHint": "The clinic administrator configures the PACS connection in Settings → PACS connection.",
     "emptyTitle": "No studies waiting",

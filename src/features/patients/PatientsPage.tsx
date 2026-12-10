@@ -12,6 +12,11 @@ import type { BackendPatient } from '../../shared/types'
 import { fromBackendSpecies } from './patientLib'
 import { PatientBackfillCard } from './PatientBackfillCard'
 
+type SearchResult =
+  | { state: 'loading' }
+  | { state: 'failed' }
+  | { state: 'ready'; rows: BackendPatient[] }
+
 /**
  * Clinic patient records: find an animal by name, microchip or clinic number and open its
  * history. The backend returns the newest records first (max 50 per search).
@@ -20,8 +25,7 @@ export default function PatientsPage() {
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [query, setQuery] = useState('')
-  const [rows, setRows] = useState<BackendPatient[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<SearchResult>({ state: 'loading' })
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -29,13 +33,11 @@ export default function PatientsPage() {
     // Wait for typing to pause; the empty query lists the newest records.
     const timer = window.setTimeout(() => {
       searchPatients(query.trim(), { signal: controller.signal })
-        .then((r) => {
-          setRows(r)
-          setError(null)
+        .then((rows) => {
+          if (!controller.signal.aborted) setResult({ state: 'ready', rows })
         })
-        .catch((err: unknown) => {
-          if (controller.signal.aborted) return
-          setError(err instanceof Error ? err.message : String(err))
+        .catch(() => {
+          if (!controller.signal.aborted) setResult({ state: 'failed' })
         })
     }, query ? 250 : 0)
     return () => {
@@ -48,7 +50,10 @@ export default function PatientsPage() {
     <div className="vm-fade-up space-y-5">
       <PageHeader title={t('patients.page.title')} subtitle={t('patients.page.subtitle')} />
 
-      <PatientBackfillCard onApplied={() => setReload((n) => n + 1)} />
+      <PatientBackfillCard onApplied={() => {
+        setResult({ state: 'loading' })
+        setReload((n) => n + 1)
+      }} />
 
       <label className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-teal-400">
         <Search className="h-4 w-4 text-slate-400" aria-hidden />
@@ -56,20 +61,23 @@ export default function PatientsPage() {
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setResult({ state: 'loading' })
+          }}
           placeholder={t('patients.searchPlaceholder')}
           className="w-full border-0 bg-transparent p-0 text-sm focus:ring-0"
         />
       </label>
 
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-        {error ? (
+        {result.state === 'failed' ? (
           <p className="p-5 text-sm text-rose-700">{t('patients.page.loadFailed')}</p>
-        ) : rows === null ? (
-          <p className="flex items-center gap-2 p-5 text-sm text-slate-500" aria-busy="true">
+        ) : result.state === 'loading' ? (
+          <p className="flex items-center gap-2 p-5 text-sm text-slate-500" role="status">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('common.loading')}
           </p>
-        ) : rows.length === 0 ? (
+        ) : result.rows.length === 0 ? (
           <EmptyState
             icon={<PawPrint className="h-6 w-6" />}
             title={query ? t('patients.page.noMatch') : t('patients.page.empty')}
@@ -77,7 +85,7 @@ export default function PatientsPage() {
           />
         ) : (
           <ul className="divide-y divide-slate-100">
-            {rows.map((p) => {
+            {result.rows.map((p) => {
               const species = fromBackendSpecies(p.species)
               const ids = [
                 p.microchip ? `${t('patients.microchip')}: ${p.microchip}` : '',

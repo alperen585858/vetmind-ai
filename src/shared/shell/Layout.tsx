@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useApp } from './AppContext'
 import { LiveStreamConnector } from '../live/liveStream'
@@ -19,6 +19,8 @@ export function Layout({
 } = {}) {
   const { t } = useLocale()
   const [menu, setMenu] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeMenu = useCallback(() => setMenu(false), [])
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSE_KEY) === '1'
@@ -86,7 +88,8 @@ export function Layout({
       </a>
       <Sidebar
         open={menu}
-        onClose={() => setMenu(false)}
+        onClose={closeMenu}
+        menuButton={menuButton}
         collapsed={collapsed}
         onToggleCollapsed={toggleCollapsed}
       />
@@ -95,7 +98,7 @@ export function Layout({
           collapsed ? 'lg:pl-[64px]' : 'lg:pl-64'
         }`}
       >
-        <Topbar onMenu={() => setMenu(true)} notificationSlot={notificationSlot} />
+        <Topbar menuButton={menuButton} menuOpen={menu} onMenu={() => setMenu(true)} notificationSlot={notificationSlot} />
         <main
           id="main-content"
           tabIndex={-1}
