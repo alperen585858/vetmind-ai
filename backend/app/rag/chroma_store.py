@@ -109,7 +109,11 @@ def _doc_from_record(source_id: str, passage: str, vector: Any, meta: dict[str, 
 
 
 def _fingerprint(meta: dict[str, Any], passage: str, vector: list[float]) -> str:
-    h = hashlib.sha1(json.dumps(meta, sort_keys=True, ensure_ascii=False).encode())
+    # Content fingerprint for dedup/row identity, not a security hash.
+    h = hashlib.sha1(
+        json.dumps(meta, sort_keys=True, ensure_ascii=False).encode(),
+        usedforsecurity=False,
+    )
     h.update(passage.encode())
     h.update(json.dumps([round(v, 7) for v in vector]).encode())
     return h.hexdigest()
