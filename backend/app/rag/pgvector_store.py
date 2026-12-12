@@ -99,7 +99,11 @@ def _row_values(doc: IndexedDoc, *, seq: int, signature: str) -> list[Any]:
 def _fingerprint(values: list[Any], vector: list[float]) -> str:
     # The stored vector is float4; round so a doc read back compares equal to itself.
     meta = values[:-1]
-    h = hashlib.sha1(json.dumps(meta, sort_keys=False, ensure_ascii=False, default=str).encode())
+    # Content fingerprint for dedup/row identity, not a security hash.
+    h = hashlib.sha1(
+        json.dumps(meta, sort_keys=False, ensure_ascii=False, default=str).encode(),
+        usedforsecurity=False,
+    )
     h.update(json.dumps([round(float(v), 6) for v in vector]).encode())
     return h.hexdigest()
 
