@@ -22,7 +22,7 @@ alembic==1.20.1
 sqlalchemy==2.1.9
 reportlab==5.1.3
 Pillow==13.0.0
-cryptography==50.0.2
+cryptography==51.0.1
 # Observability (app/observability.py): /metrics and optional error tracking (VETMIND_SENTRY_DSN).
 prometheus-client==0.26.0
 sentry-sdk==3.0.2
