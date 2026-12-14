@@ -34,7 +34,11 @@ class DefaultDocumentTextAdapter:
             return _truncate(text)
 
         if kind == FileContentKind.PDF:
-            return _extract_pdf(data)
+            text, truncated = _extract_pdf(data)
+            # A scanned PDF has no text layer: read it like an image when OCR is attached.
+            if text == _NO_TEXT_LAYER and self._ocr_endpoint:
+                return _extract_via_ocr_stub(self._ocr_endpoint, kind, data, filename, timeout_s=self._ocr_timeout_s)
+            return text, truncated
 
         if kind in {FileContentKind.JPEG, FileContentKind.PNG}:
             if self._ocr_endpoint:
@@ -60,6 +64,7 @@ class DefaultDocumentTextAdapter:
         return f"[Unsupported/unknown file '{filename}' retained in quarantine only.]", False
 
 
+_NO_TEXT_LAYER = "[PDF contained no extractable text layer.]"
 _default_adapter = DefaultDocumentTextAdapter()
 
 
@@ -104,7 +109,7 @@ def _extract_pdf(data: bytes) -> tuple[str | None, bool]:
             parts.append(page.extract_text() or "")
         text = "\n".join(parts).strip()
         if not text:
-            return "[PDF contained no extractable text layer.]", False
+            return _NO_TEXT_LAYER, False
         return _truncate(text)
     except Exception as exc:  # noqa: BLE001
         _log.warning("_extract_pdf: ignored error", exc_info=True)
