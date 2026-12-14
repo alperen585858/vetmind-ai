@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from typing import Any, Iterable, Optional
 
 from app.auth.principal import AuthPrincipal
@@ -43,6 +44,8 @@ COLUMN_NAMES = (
     "summary",
     "summary_version",
     "peer_completed_at",
+    # 0012
+    "activity_at",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
@@ -83,6 +86,26 @@ def care_open(case: CaseRecord) -> bool:
         return True
     plan = case.follow_up
     return plan is not None and plan.dismissed_at is None
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def activity_at(case: CaseRecord) -> str:
+    """Latest date the clinic insights look at (Initiative 1, D): created, report approved,
+    critical result flagged, follow-up due. A case whose activity is older than the insight
+    windows and that is neither under review nor care-open cannot change them, so the cold
+    insights query skips it. Keep in step with migration 0012."""
+    times = [_utc(case.created_at)]
+    if case.report_available_at is not None:
+        times.append(_utc(case.report_available_at))
+    if case.critical_finding is not None:
+        times.append(_utc(case.critical_finding.flagged_at))
+    if case.follow_up is not None:
+        due = case.follow_up.due_date
+        times.append(datetime(due.year, due.month, due.day, tzinfo=timezone.utc))
+    return max(times).isoformat()
 
 
 def summary_projection(c: CaseRecord) -> dict[str, Any]:
@@ -175,6 +198,7 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "summary": json.dumps(summary_projection(case), separators=(",", ":")),
         "summary_version": SUMMARY_VERSION,
         "peer_completed_at": pr.completed_at.isoformat() if pr is not None and pr.completed_at else None,
+        "activity_at": activity_at(case),
     }
 
 
@@ -209,6 +233,9 @@ class CaseQuery:
     patient_ids: Optional[frozenset[str]] = None
     has_patient_id: Optional[bool] = None
     created_after: Optional[str] = None  # ISO-8601 UTC; created_at >= this (inclusive)
+    active_after: Optional[str] = None  # ISO-8601 UTC; activity_at >= this (see activity_at)
+    # (patient_id, ISO-8601 UTC) pairs: cases of that patient created at or after that time.
+    patients_since: Optional[tuple[tuple[str, str], ...]] = None
     owner_subject: Optional[str] = None
     has_review_due: Optional[bool] = None
     care_open: Optional[bool] = None
@@ -270,6 +297,9 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
         query.patient_ids is None or case.patient_id in query.patient_ids,
         query.has_patient_id is None or (case.patient_id is not None) == query.has_patient_id,
         query.created_after is None or case.created_at.isoformat() >= query.created_after,
+        query.active_after is None or cols["activity_at"] >= query.active_after,
+        query.patients_since is None
+        or any(case.patient_id == pid and case.created_at.isoformat() >= ts for pid, ts in query.patients_since),
         query.owner_subject is None or case.owner_subject == query.owner_subject,
         query.has_review_due is None or (case.review_due_at is not None) == query.has_review_due,
         query.care_open is None or care_open(case) == query.care_open,
@@ -419,6 +449,18 @@ def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
     if query.created_after is not None:
         parts.append(f"{p}created_at >= ?")
         args.append(query.created_after)
+    if query.active_after is not None:
+        parts.append(f"{p}activity_at >= ?")
+        args.append(query.active_after)
+    if query.patients_since is not None:
+        if not query.patients_since:
+            parts.append("1=0")
+        else:
+            parts.append(
+                "(" + " OR ".join(f"({p}patient_id = ? AND {p}created_at >= ?)" for _ in query.patients_since) + ")"
+            )
+            for pid, ts in sorted(query.patients_since):
+                args.extend((pid, ts))
     if query.owner_subject is not None:
         _eq("owner_subject", query.owner_subject)
     if query.has_review_due is not None:

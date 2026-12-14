@@ -169,6 +169,8 @@ def _clone(base: dict[str, Any], i: int, rnd: random.Random, now: datetime) -> C
         updated_at=created.isoformat(),
         assigned_reviewer_id=rnd.choice(rads) if status in {"awaiting_review", "manual_review", "approved"} else None,
         review_due_at=(created + timedelta(hours=48)).isoformat() if status in {"awaiting_review", "manual_review"} else None,
+        # Approved some hours after it was sent, not when the template was (insights windows).
+        report_available_at=(created + timedelta(hours=rnd.randint(2, 60))).isoformat() if status == "approved" else None,
         hidden_for=[vet] if rnd.random() < 0.01 else [],
         messages=[
             {
