@@ -6,6 +6,7 @@ import type {
   BackendFindings,
   BackendModality,
   AttachedDocType,
+  DocType,
   CaseDocument,
   CaseStatus,
   ClinicalInfo,
@@ -14,6 +15,7 @@ import type {
   Species,
   VetCase,
 } from '../types'
+import { DOC_TYPE_CODE } from '../types'
 import type { TranslateFn } from '../../i18n'
 import { translate } from '../../i18n'
 import { draftToSections, pipelineToAssessment } from '../api'
@@ -61,6 +63,11 @@ function neuroFromStructured(
 }
 
 const ATTACHED_DOC_KIND: Record<string, AttachedDocType> = { pdf: 'PDF', jpeg: 'Görsel', png: 'Görsel', text: 'Metin' }
+
+/** The vet's document label back from its backend code (#288). */
+function docTypeLabel(code: string | null | undefined): DocType | undefined {
+  return (Object.keys(DOC_TYPE_CODE) as DocType[]).find((label) => DOC_TYPE_CODE[label] === code)
+}
 
 export function speciesFromBackend(species: string): Species {
   if (species === 'feline') return 'Kedi'
@@ -365,7 +372,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     docs.push({
       id: `${r.case_id}-doc-${i}`,
       name: d.filename,
-      type: ATTACHED_DOC_KIND[d.content_kind] ?? 'Belge',
+      type: docTypeLabel(d.document_type) ?? ATTACHED_DOC_KIND[d.content_kind] ?? 'Belge',
       size: d.char_count ? `${d.char_count.toLocaleString('tr-TR')} karakter` : '—',
       pages: 1,
       rawText: (d.extracted_text ?? '') + (d.text_truncated ? ' …' : ''),

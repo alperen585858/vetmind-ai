@@ -138,7 +138,30 @@ function Panel({
       ) : state.empty ? (
         <p className="rounded-lg bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">{t('patients.compareNoImages')}</p>
       ) : (
-        <DicomViewer frames={state.frames} syncView={syncView} onViewChange={onViewChange} onMeasureMm={onMeasureMm} />
+        <>
+          <DicomViewer
+            frames={state.frames}
+            syncView={syncView}
+            syncSliceCount={state.total}
+            onViewChange={onViewChange}
+            onMeasureMm={onMeasureMm}
+          />
+          {/* Large studies load in parts: say how much is here and offer the rest (#292). */}
+          {state.total > state.frames.length && (
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+              <span>{t('patients.compareSlicesLoaded', { loaded: String(state.frames.length), total: String(state.total) })}</span>
+              <button
+                type="button"
+                disabled={state.loadingMore}
+                onClick={state.loadMore}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-50"
+              >
+                {state.loadingMore ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {t('dicom.loadMore')}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

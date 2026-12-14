@@ -91,6 +91,7 @@ export function DicomViewer({
   onLevelMapAdd,
   cropGetterRef,
   syncView = null,
+  syncSliceCount,
   onViewChange,
   onMeasureMm,
   fill = false,
@@ -137,6 +138,8 @@ export function DicomViewer({
   cropGetterRef?: { current: (() => FigureItem | null) | null }
   /** Issue #108 comparison: view to follow (slice by relative position, zoom/pan, W/L). */
   syncView?: ViewSyncState | null
+  /** Slices in the whole study when only part is loaded: sync positions use the full range (#292). */
+  syncSliceCount?: number
   /** Issue #108 comparison: reports user-driven view changes (not ones applied from syncView). */
   onViewChange?: (view: ViewSyncState) => void
   /** Issue #108 comparison: finished distance measurement in mm (null when uncalibrated). */
@@ -335,7 +338,8 @@ export function DicomViewer({
 
   useEffect(() => {
     if (!syncView || !viewable.length) return
-    const nextIndex = indexFor(syncView.position, viewable.length)
+    // Position over the whole study; a slice not loaded yet stays on the last loaded one.
+    const nextIndex = Math.min(indexFor(syncView.position, Math.max(syncSliceCount ?? 0, viewable.length)), viewable.length - 1)
     appliedSyncRef.current = { view: syncView, index: nextIndex }
     if (nextIndex !== safeIndex) syncWindowRef.current = { wc: syncView.wc, ww: syncView.ww }
     setIndex(nextIndex)
@@ -348,7 +352,14 @@ export function DicomViewer({
 
   useEffect(() => {
     if (!onViewChange || !frame) return
-    const view: ViewSyncState = { position: positionOf(safeIndex, viewable.length), zoom, panX: pan.x, panY: pan.y, wc, ww }
+    const view: ViewSyncState = {
+      position: positionOf(safeIndex, Math.max(syncSliceCount ?? 0, viewable.length)),
+      zoom,
+      panX: pan.x,
+      panY: pan.y,
+      wc,
+      ww,
+    }
     const applied = appliedSyncRef.current
     if (
       applied &&

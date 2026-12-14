@@ -64,10 +64,15 @@ export async function createAndAnalyzeCase(input: {
     neutered?: boolean
     neuro_exam?: Record<string, string | string[] | boolean | number | null>
   }
+  /** The vet's own classification, when the scenario alone does not say it (document cases). */
+  modality?: BackendModality
+  anatomicalRegion?: BackendAnatomicalRegion
   signal?: AbortSignal
   cancelBackendOnAbort?: boolean
 }): Promise<BackendPipelineResult> {
-  const { modality, anatomical_region } = scenarioRouting(input.scenario)
+  const routed = scenarioRouting(input.scenario)
+  const modality = input.modality ?? routed.modality
+  const anatomical_region = input.anatomicalRegion ?? routed.anatomical_region
   const created = await request<{ case_id: string }>('/cases', {
     method: 'POST',
     signal: input.signal,
