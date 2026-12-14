@@ -22,6 +22,8 @@ import type { CaseStatus, VetCase } from '../../shared/types'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER, isAwaitingReport, isOverdueCase } from './lib/caseStatusMap'
 import { reviewerDisplay } from '../../shared/lib/reviewer'
 import { casesToCsv, downloadCsv } from './lib/caseCsv'
+import { pageBackendCases } from '../../shared/api'
+import { summaryToVetCase } from '../../shared/lib/caseMapper'
 
 type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
 const MODALITIES: ModalityFilter[] = ['', 'MR', 'CT', 'XR']
@@ -140,9 +142,40 @@ export default function CaseList() {
     return { byStatus, total, review, approved, failed, pct, inProgress, overdue }
   }, [cases])
 
+  // Only the newest cases are loaded (CASE_STORE_CAP). When some are missing, a search also asks
+  // the server, which looks through every case this user may see (#306).
+  const capped = backendTotal !== null && backendTotal > cases.length
+  const [serverHits, setServerHits] = useState<{ q: string; rows: VetCase[] } | null>(null)
+  useEffect(() => {
+    const term = q.trim()
+    if (!capped || !term) {
+      setServerHits(null)
+      return
+    }
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => {
+      pageBackendCases({ limit: 200, q: term, signal: ctrl.signal })
+        .then((page) => setServerHits({ q: term, rows: page.items.map(summaryToVetCase) }))
+        .catch(() => undefined)
+    }, 300)
+    return () => {
+      ctrl.abort()
+      window.clearTimeout(timer)
+    }
+  }, [q, capped])
+  const searchPool = useMemo(() => {
+    if (!serverHits || serverHits.q !== q.trim()) return cases
+    const known = new Set(cases.map((c) => c.id))
+    return [...cases, ...serverHits.rows.filter((c) => !known.has(c.id))]
+  }, [cases, serverHits, q])
+  const fromServer = useMemo(
+    () => new Set(serverHits && serverHits.q === q.trim() ? serverHits.rows.map((c) => c.id) : []),
+    [serverHits, q],
+  )
+
   const filtered = useMemo(() => {
     const s = q.trim().toLocaleLowerCase(intlLocale)
-    return cases.filter(
+    return searchPool.filter(
       (c) =>
         // Cancelled drafts are kept but only shown when the "İptal edilenler" filter is on.
         (status === 'iptal' || c.status !== 'iptal') &&
@@ -160,11 +193,12 @@ export default function CaseList() {
         (!sender || c.submittedBy?.toLowerCase() === sender) &&
         (!urgentOnly || isOpenUrgent(c)) &&
         (!s ||
+          fromServer.has(c.id) ||
           [c.no, c.patient.name, c.patient.breed, c.modality, c.anatomicalRegion, c.assignedReviewerId ? reviewerDisplay(c, t) : '']
             .filter(Boolean)
             .some((f) => String(f).toLocaleLowerCase(intlLocale).includes(s))),
     )
-  }, [cases, q, status, species, modality, expert, sender, urgentOnly, intlLocale, t])
+  }, [searchPool, fromServer, q, status, species, modality, expert, sender, urgentOnly, intlLocale, t])
 
   /** The rows on screen (all filters applied), for the clinic's own records. */
   const exportCsv = () => {

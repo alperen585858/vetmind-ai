@@ -114,8 +114,9 @@ export async function listBackendCases(): Promise<BackendCaseSummary[]> {
 export type CaseSort = 'created_desc' | 'created_asc' | 'priority' | 'due'
 export type CasePage = { items: BackendCaseSummary[]; total: number }
 
-function pageParams(params: URLSearchParams, page: { limit: number; offset?: number; sort?: CaseSort }) {
+function pageParams(params: URLSearchParams, page: { limit: number; offset?: number; sort?: CaseSort; q?: string }) {
   params.set('limit', String(page.limit))
+  if (page.q) params.set('q', page.q)
   if (page.offset) params.set('offset', String(page.offset))
   if (page.sort) params.set('sort', page.sort)
 }
@@ -136,6 +137,8 @@ export async function pageBackendCases(page: {
   limit: number
   offset?: number
   sort?: CaseSort
+  /** Searches every visible case on the server, not only the pages loaded so far (#306). */
+  q?: string
   signal?: AbortSignal
 }): Promise<CasePage> {
   const params = new URLSearchParams()

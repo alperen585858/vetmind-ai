@@ -81,9 +81,15 @@ class CaseListingMixin:
         limit: int | None = None,
         offset: int = 0,
         sort: str = "created_desc",
+        q: str | None = None,
     ) -> tuple[list[CaseSummary], int]:
-        """Visible cases, newest first by default; ``(rows, total)`` (total counted in SQL)."""
-        query = replace(self._visible_query(principal), order=sort, limit=limit, offset=offset)
+        """Visible cases, newest first by default; ``(rows, total)`` (total counted in SQL).
+
+        ``q`` searches every visible case in SQL (case id, patient, breed, clinic), not only
+        the pages a client has loaded (#306)."""
+        search = (q or "").strip().lower()
+        base = self._visible_query(principal, search=search) if search else self._visible_query(principal)
+        query = replace(base, order=sort, limit=limit, offset=offset)
         rows = self._summaries(query, principal)
         total = len(rows) if limit is None and not offset else self._repo.count_cases(query)  # type: ignore[attr-defined]
         return rows, total
