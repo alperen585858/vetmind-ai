@@ -2424,6 +2424,7 @@
     "generate": "Create owner summary",
     "generating": "Writing…",
     "regenerate": "Create again",
+    "regenerateConfirm": "You have unsaved changes. Regenerating will discard these edits. Continue?",
     "draft": "Draft",
     "approved": "Approved",
     "sourceLlm": "Written by AI",

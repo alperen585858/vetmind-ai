@@ -2424,6 +2424,7 @@
     "generate": "Sahip için özet oluştur",
     "generating": "Hazırlanıyor…",
     "regenerate": "Yeniden oluştur",
+    "regenerateConfirm": "Kaydedilmemiş değişiklikleriniz var. Yeniden oluşturursanız bu düzenlemeler silinir. Devam edilsin mi?",
     "draft": "Taslak",
     "approved": "Onaylı",
     "sourceLlm": "Yapay zekâ ile yazıldı",
