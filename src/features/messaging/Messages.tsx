@@ -61,6 +61,7 @@ export default function Messages() {
   const me = (user?.email || '').toLowerCase()
 
   const [threads, setThreads] = useState<BackendSupportThreadSummary[]>([])
+  const [detailAttempt, setDetailAttempt] = useState(0)
   const [detail, setDetail] = useState<BackendSupportThreadDetail | null>(null)
   const [pending, setPending] = useState<UiMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -149,7 +150,8 @@ export default function Messages() {
     return () => {
       cancelled = true
     }
-  }, [threadId, loadDetail, pushToast, t])
+    // detailAttempt: a retry opens the same conversation again (#283).
+  }, [threadId, loadDetail, pushToast, t, detailAttempt])
 
   // --- live events -----------------------------------------------------------------------
 
@@ -491,7 +493,18 @@ export default function Messages() {
               <Loader2 className="h-4 w-4 animate-spin" /> {t('messages.loadingThread')}
             </div>
           ) : !detail || !thread ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-slate-500">{t('messages.threadOpenFailed')}</div>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-slate-500" role="alert">
+              <p>{t('messages.threadOpenFailed')}</p>
+              {/* On a phone the list is hidden here: the way back must stay (#283). */}
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button size="sm" onClick={() => setDetailAttempt((n) => n + 1)}>
+                  {t('common.retry')}
+                </Button>
+                <Button size="sm" variant="secondary" className="lg:hidden" onClick={() => navigate('/mesajlar')}>
+                  {t('messages.backToThreads')}
+                </Button>
+              </div>
+            </div>
           ) : (
             <>
               <ChatHeader
