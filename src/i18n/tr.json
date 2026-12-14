@@ -1491,6 +1491,7 @@
     "typingNamed": "{name} yazıyor…",
     "reconnecting": "Bağlantı yeniden kuruluyor…",
     "historyLabel": "Mesaj geçmişi",
+    "newBelow": "Yeni mesajlar",
     "deletedPlaceholder": "Bu mesaj silindi",
     "undo": "Geri al",
     "undoFailed": "Geri alınamadı",

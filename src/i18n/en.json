@@ -1491,6 +1491,7 @@
     "typingNamed": "{name} is typing…",
     "reconnecting": "Reconnecting…",
     "historyLabel": "Message history",
+    "newBelow": "New messages",
     "deletedPlaceholder": "This message was deleted",
     "undo": "Undo",
     "undoFailed": "Could not undo",
