@@ -38,6 +38,13 @@ services:
       VETMIND_LOG_FORMAT: json
       VETMIND_SENTRY_DSN: ${VETMIND_SENTRY_DSN:-}
       VETMIND_JWT_SECRET: ${VETMIND_JWT_SECRET:?set a strong secret ≥32 chars}
+      # Optional. Fernet key for TOTP secrets; empty derives it from JWT_SECRET (rotating
+      # JWT then forces 2FA re-enrol). Generate: python -c "from cryptography.fernet import
+      # Fernet; print(Fernet.generate_key().decode())"
+      VETMIND_MFA_ENCRYPTION_KEY: ${VETMIND_MFA_ENCRYPTION_KEY:-}
+      # Only needed if the frontend is served from a different origin; empty is fine behind
+      # the bundled nginx (same origin). Never "*" in protected mode (startup refuses it).
+      VETMIND_CORS_ORIGINS: ${VETMIND_CORS_ORIGINS:-}
       VETMIND_ALLOW_INSECURE_DEMO: "0"
       VETMIND_MALWARE_SCAN_REQUIRED: "1"
       VETMIND_MALWARE_SCANNER: clamav

@@ -141,6 +141,8 @@ class BackfillGroup(BaseModel):
     species: str
     cases: int = 0
     breeds: list[str] = Field(default_factory=list)
+    # Distinct owners seen in an ambiguous group (count only; names stay on the cases).
+    owners: int = 0
 
 
 class PatientBackfill(BaseModel):

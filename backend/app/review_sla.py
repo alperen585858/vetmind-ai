@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timedelta, timezone
 
 from app.schemas.case import CaseRecord
@@ -25,6 +26,14 @@ OPEN_REVIEW_STATUSES = frozenset(
 # Set by the app container: picks a radiologist for an unassigned case that starts
 # waiting for review (app.services.radiologist_assignment). None = manual only.
 _auto_assigner: Callable[[CaseRecord], bool] | None = None
+
+
+def auto_assign_batch() -> AbstractContextManager[object]:
+    """Group many ``apply_review_sla`` calls (the SLA sweep) so the assigner reads its
+    policy, radiologists and load once instead of once per case."""
+    owner = getattr(_auto_assigner, "__self__", None)
+    batch = getattr(owner, "batch", None)
+    return batch() if callable(batch) else nullcontext()
 
 
 def set_auto_assigner(fn: Callable[[CaseRecord], bool] | None) -> None:

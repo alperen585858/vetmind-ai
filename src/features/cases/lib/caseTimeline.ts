@@ -32,6 +32,7 @@ const ACTIVITY_KINDS = new Set([
   'vet_report_email_sent',
   'review_reminder',
   'radiologist_assigned',
+  'radiologist_reassigned',
   'radiologist_unassigned',
   'report_approved',
   'critical_finding',
@@ -74,7 +75,7 @@ export function buildCaseTimeline(milestones: TimelineEvent[], activity: Activit
       key: e.event_id,
       at: e.at,
       label: (ACTIVITY_KINDS.has(e.kind) ? t(`cases.activity.${e.kind}`) : e.kind) +
-        (e.kind === 'classification_updated' && e.detail ? ` — ${e.detail}` : ''),
+        ((e.kind === 'classification_updated' || e.kind === 'radiologist_reassigned') && e.detail ? ` — ${e.detail}` : ''),
       by: actorName(e.actor_subject, t),
       tone: 'action' as const,
       kind: e.kind,

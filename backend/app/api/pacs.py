@@ -33,6 +33,7 @@ from app.integrations.pacs import (
     token_from_headers,
 )
 from app.security.audit import AuditOutcome
+from app.services.ingestion_columns import PENDING, IngestionQuery
 
 stow_router = APIRouter(prefix="/api/v1/dicomweb", tags=["dicomweb"])
 router = APIRouter(prefix="/api/v1/pacs", tags=["pacs"], dependencies=[Depends(require_auth)])
@@ -127,6 +128,8 @@ class PacsInboxItem(BaseModel):
     last_received_at: Optional[datetime] = None
     blocked: bool = False
     block_reason: Optional[str] = None
+    # More of a study already confirmed into this case (sent after it was opened).
+    related_case_id: Optional[str] = None
 
 
 @router.get("/inbox", response_model=list[PacsInboxItem], dependencies=[Depends(require_capability(CAP_DICOM))])
@@ -136,9 +139,8 @@ def pacs_inbox(
 ) -> list[PacsInboxItem]:
     items: list[PacsInboxItem] = []
     isolation = container.settings.tenant_isolation
-    for record in container.repo.list_ingestions(limit=500):
-        if record.source != "pacs" or record.accepted or record.dismissed:
-            continue
+    # Every waiting PACS study (indexed), then the caller's own: the inbox has no size cap.
+    for record in container.repo.query_ingestions(IngestionQuery(source="pacs", states=frozenset({PENDING}))):
         if not can_access_owned(principal, record, isolation=isolation):
             continue
         study = record.study
@@ -160,6 +162,7 @@ def pacs_inbox(
                 last_received_at=record.last_received_at,
                 blocked=record.blocked,
                 block_reason=record.block_reason,
+                related_case_id=record.related_case_id,
             )
         )
     return items

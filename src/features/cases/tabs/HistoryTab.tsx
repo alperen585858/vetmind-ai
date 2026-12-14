@@ -40,7 +40,7 @@ function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIc
   if (kind === 'critical_acknowledged') return { Icon: CheckCircle2, cls: 'bg-rose-50 text-rose-700' }
   if (kind.startsWith('peer_review')) return { Icon: ScanEye, cls: 'bg-indigo-50 text-indigo-700' }
   if (kind.startsWith('follow_up')) return { Icon: CalendarClock, cls: 'bg-teal-100 text-teal-700' }
-  if (kind === 'radiologist_assigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
+  if (kind === 'radiologist_assigned' || kind === 'radiologist_reassigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }
   if (kind === 'report_delivered' || kind === 'vet_report_email_sent' || kind === 'report_approved') return { Icon: CheckCircle2, cls: 'bg-emerald-100 text-emerald-700' }
   if (kind === 'case_cancelled') return { Icon: XCircle, cls: 'bg-rose-100 text-rose-700' }
   if (kind === 'case_message' || kind.startsWith('info_request')) return { Icon: MessageSquare, cls: 'bg-sky-100 text-sky-700' }

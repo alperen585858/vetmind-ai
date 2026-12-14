@@ -125,6 +125,8 @@ export interface PacsInboxItem {
   last_received_at?: string | null
   blocked: boolean
   block_reason?: string | null
+  /** More of a study already opened as this case (the PACS sent it late). */
+  related_case_id?: string | null
 }
 
 /** What a vet sees about the clinic's PACS connection. */

@@ -26,7 +26,7 @@ import {
   Inbox,
   PawPrint,
 } from 'lucide-react'
-import { startTransition, useEffect, type ReactNode } from 'react'
+import { startTransition, useEffect, useRef, type RefObject, type ReactNode } from 'react'
 import { useApp } from './AppContext'
 import { useLocale } from './LocaleContext'
 import { Logo } from '../ui/Logo'
@@ -43,10 +43,12 @@ interface NavItem {
 export function Sidebar({
   open,
   onClose,
+  menuButton,
   collapsed,
   onToggleCollapsed,
 }: {
   open: boolean
+  menuButton: RefObject<HTMLButtonElement>
   onClose: () => void
   collapsed: boolean
   onToggleCollapsed: () => void
@@ -107,16 +109,42 @@ export function Sidebar({
       { to: '/ai-dersleri', label: t('nav.aiLessons'), icon: <GraduationCap className={ic} /> },
     ],
   }
+  const drawer = useRef<HTMLElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const items = role ? menus[role] : []
 
   useEffect(() => {
     if (!open) return
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const opener = menuButton.current
+    const onResize = () => { if (desktop.matches) onClose() }
+    desktop.addEventListener('change', onResize)
+    closeButton.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+      if (e.key !== 'Tab' || !drawer.current) return
+      const controls = [...drawer.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')]
+        .filter((element) => element.getClientRects().length > 0)
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last?.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first?.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      desktop.removeEventListener('change', onResize)
+      if (!desktop.matches) opener?.focus()
+    }
+  }, [open, onClose, menuButton])
 
   return (
     <>
@@ -128,10 +156,14 @@ export function Sidebar({
         />
       )}
       <aside
+        id="main-sidebar"
+        ref={drawer}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
         aria-label={t('nav.menuAria')}
         className={`vm-sidebar no-print fixed inset-y-0 left-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-navy-950 text-navy-100 transition-[width,transform] duration-200 ease-out lg:translate-x-0 ${
           collapsed ? 'lg:w-[64px]' : 'lg:w-64'
-        } w-64 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+        } w-64 ${open ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}`}
       >
         <div className={`flex items-start gap-2 pb-4 pt-5 ${collapsed ? 'lg:flex-col lg:items-center lg:px-2' : 'justify-between px-5'}`}>
           <div className={collapsed ? 'lg:flex lg:flex-col lg:items-center' : ''}>
@@ -189,6 +221,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={onClose}
+              ref={closeButton}
               aria-label={t('common.closeMenu')}
               className="rounded p-1 text-navy-300 hover:bg-navy-800 lg:hidden"
             >

@@ -16,7 +16,6 @@ from app.http_errors import api_error
 from app.schemas.case import CaseAssignmentUpdate, CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
 from app.security.audit import AuditOutcome
-from app.services.activity import append_activity
 from app.services.radiologist_assignment import AssignmentPolicy
 
 router = APIRouter(
@@ -146,14 +145,24 @@ def reassign_case(
             detail=api_error("reviewer_not_allowed", "Bu radyolog bu vakayı alamaz (pasif veya başka klinikte)."),
         )
     previous = case.assigned_reviewer_id
+    # A radiologist may hand on their own (or an unassigned) case, not take a colleague's away;
+    # moving someone else's case is the clinic's call (vet / clinic owner / admin).
+    if principal.role == "expert" and previous and previous.lower() != principal.subject.lower():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("reassign_not_own_case", "Yalnızca size atanmış vakayı devredebilirsiniz."),
+        )
     if previous == target:
         return case_for_principal(case, principal)
 
-    container.cases.update_assignment(case_id, CaseAssignmentUpdate(assigned_reviewer_id=target), principal=principal)
-    saved = container.cases.get_case(case_id, principal=principal)
     detail = f"{previous or '—'} → {target}" + (f" · {payload.reason.strip()}" if payload.reason and payload.reason.strip() else "")
-    append_activity(saved, kind="radiologist_reassigned", actor_subject=principal.subject, detail=detail)
-    saved = container.repo.save_case(saved)
+    saved = container.cases.update_assignment(
+        case_id,
+        CaseAssignmentUpdate(assigned_reviewer_id=target),
+        principal=principal,
+        activity_kind="radiologist_reassigned",
+        activity_detail=detail,
+    )
     container.audit.record(
         event_type="case.reassign",
         actor=principal.subject,

@@ -353,3 +353,22 @@ def test_user_scoped_study_belongs_to_that_vet_only(container) -> None:
     # A second part merges into the same vet's entry, not a clinic-less shared one.
     _receive(container, files[2:], scope="user:vet@solo")
     assert len(_pending(container)) == 1
+
+
+def test_late_parts_of_a_confirmed_study_point_to_its_case(client: TestClient, token: str) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    client.post("/api/v1/dicomweb/studies", content=_stow_body(files[:2]), headers=_headers(token))
+    (item,) = client.get("/api/v1/pacs/inbox").json()
+    assert item["related_case_id"] is None
+    confirmed = client.post(
+        f"/api/v1/dicom/ingestions/{item['ingest_id']}/confirm",
+        json={"accept_suggestion": True, "owner_name": "Demo Owner", "owner_email": "owner@demo.local",
+              "owner_email_consent": True},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    case_id = confirmed.json()["case_id"]
+
+    late = client.post("/api/v1/dicomweb/studies", content=_stow_body(files[2:]), headers=_headers(token))
+    assert late.status_code == 200, late.text
+    (new_item,) = client.get("/api/v1/pacs/inbox").json()
+    assert new_item["ingest_id"] != item["ingest_id"] and new_item["related_case_id"] == case_id

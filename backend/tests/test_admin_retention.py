@@ -82,3 +82,56 @@ def test_retention_dry_run_and_apply(tmp_path: Path) -> None:
     assert body_apply["dry_run"] is False
     assert any(a.startswith("deleted:dicom_ingest:") for a in body_apply["applied"])
     assert not ingest_path.exists()
+
+
+def test_unconfirmed_uploads_are_planned_and_deleted(tmp_path: Path) -> None:
+    from app.dicom.fixtures import brain_mri_study_files
+    from app.schemas.documents import DocumentIngestionRecord
+
+    client = _client(tmp_path)
+    container: AppContainer = client.app.state.container
+    old = datetime.now(timezone.utc) - timedelta(days=45)
+
+    def upload(name: str):
+        res = container.dicom.upload(files=brain_mri_study_files(2), patient_name=name, species=Species.CANINE)
+        return container.repo.get_ingestion(res.ingest_id)
+
+    stale = upload("Stale")
+    stale.created_at = old
+    container.repo.save_ingestion(stale)
+    dismissed = upload("Dismissed")
+    dismissed.created_at, dismissed.dismissed = old, True
+    container.repo.save_ingestion(dismissed)
+    kept_case = upload("InACase")
+    kept_case.created_at, kept_case.accepted, kept_case.case_id = old, True, "VM-1"
+    container.repo.save_ingestion(kept_case)
+    fresh = upload("Fresh")
+    doc = DocumentIngestionRecord(ingest_id="doc-old000001", patient_name="Doc", species=Species.FELINE)
+    doc.created_at = old
+    container.repo.save_document_ingestion(doc)
+
+    headers = {"Authorization": f"Bearer {_admin_token(client)}"}
+    plan = client.get("/api/v1/admin/retention/plan", headers=headers).json()
+    targets = {i["target"] for i in plan["unconfirmed_uploads"]["planned"]}
+    assert targets == {stale.ingest_id, dismissed.ingest_id, "doc-old000001"}
+    assert plan["policy"]["unconfirmed_days"] == 30
+    assert container.repo.get_ingestion(stale.ingest_id) is not None  # dry run changed nothing
+
+    applied = client.post("/api/v1/admin/retention/apply", headers=headers).json()
+    assert len(applied["unconfirmed_uploads"]["applied"]) == 3
+    assert container.repo.get_ingestion(stale.ingest_id) is None
+    assert container.repo.get_ingestion(dismissed.ingest_id) is None
+    assert container.repo.get_document_ingestion("doc-old000001") is None
+    assert not (container.quarantine.root / stale.ingest_id).exists()
+    assert container.repo.get_ingestion(kept_case.ingest_id) is not None
+    assert (container.quarantine.root / kept_case.ingest_id).exists()
+    assert container.repo.get_ingestion(fresh.ingest_id) is not None
+
+
+def test_unconfirmed_retention_can_be_turned_off(monkeypatch) -> None:
+    from app.settings import load_settings
+
+    monkeypatch.setenv("VETMIND_RETENTION_UNCONFIRMED_DAYS", "0")
+    assert load_settings().retention_unconfirmed_days is None
+    monkeypatch.setenv("VETMIND_RETENTION_UNCONFIRMED_DAYS", "")
+    assert load_settings().retention_unconfirmed_days == 30

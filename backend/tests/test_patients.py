@@ -310,7 +310,7 @@ def test_backfill_groups_cases_and_skips_ambiguous(client: TestClient, container
 
     report = backfill_patients(container.repo, container.patient_store)
     assert (report.created, report.linked_cases) == (1, 2)
-    assert [(s, b) for _c, _n, s, b in report.ambiguous] == [("canine", ["golden", "kangal"])]
+    assert [(s, b) for _c, _n, s, b, _o in report.ambiguous] == [("canine", ["golden", "kangal"])]
     pid = container.repo.get_case(a1["case_id"]).patient_id
     assert pid and container.repo.get_case(a2["case_id"]).patient_id == pid
     assert container.patient_store.get(pid).breed == "Van"
@@ -319,6 +319,20 @@ def test_backfill_groups_cases_and_skips_ambiguous(client: TestClient, container
     assert container.repo.get_case(linked["case_id"]).patient_id == already["patient_id"]
     # Running again finds nothing new.
     assert backfill_patients(container.repo, container.patient_store).created == 0
+
+
+def test_backfill_keeps_same_name_with_different_owners_apart(client: TestClient, container: AppContainer) -> None:
+    a = _case(client, patient_name="Boncuk", species="feline", breed=None, owner_name="Ayşe Yılmaz")
+    b = _case(client, patient_name="boncuk", species="feline", breed=None, owner_name="Mehmet Kaya")
+    c = _case(client, patient_name="Tarçın", species="feline", breed=None, owner_name="AYSE YILMAZ")
+    d = _case(client, patient_name="tarcin", species="feline", breed=None, owner_name=None, owner_email=None)  # no owner: no conflict
+
+    report = backfill_patients(container.repo, container.patient_store)
+    assert [(n.casefold(), o) for _c, n, _s, _b, o in report.ambiguous] == [("boncuk", 2)]
+    assert container.repo.get_case(a["case_id"]).patient_id is None
+    assert container.repo.get_case(b["case_id"]).patient_id is None
+    pid = container.repo.get_case(c["case_id"]).patient_id
+    assert pid and container.repo.get_case(d["case_id"]).patient_id == pid
 
 
 def test_manager_creates_patient_records_for_old_cases(tmp_path: Path) -> None:

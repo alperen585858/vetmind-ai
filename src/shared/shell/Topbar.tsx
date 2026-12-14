@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject, type ReactNode } from 'react'
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import { Check, ChevronDown, Menu, RefreshCcw } from 'lucide-react'
 import { useApp } from './AppContext'
@@ -18,8 +18,12 @@ export const ROLE_BADGE: Record<Role, string> = {
 
 export function Topbar({
   onMenu,
+  menuButton,
+  menuOpen,
   notificationSlot,
 }: {
+  menuButton: RefObject<HTMLButtonElement>
+  menuOpen: boolean
   onMenu: () => void
   notificationSlot?: ReactNode
 }) {
@@ -28,6 +32,9 @@ export function Topbar({
   const nav = useLocalizedNavigate()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const switchButton = useRef<HTMLButtonElement>(null)
+  const listbox = useRef<HTMLDivElement>(null)
+  const listboxId = useId()
   const showRoleSwitch = authMode.roleSwitchAllowed
 
   useEffect(() => {
@@ -36,12 +43,39 @@ export function Topbar({
     return () => document.removeEventListener('mousedown', h)
   }, [])
 
+  useEffect(() => {
+    if (open) listbox.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()
+  }, [open])
+
+  const onListKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      switchButton.current?.focus()
+      return
+    }
+    const options = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]')]
+    const index = options.indexOf(event.target as HTMLButtonElement)
+    if (index < 0) return
+    let next: number
+    switch (event.key) {
+      case 'Home': next = 0; break
+      case 'End': next = options.length - 1; break
+      case 'ArrowDown': next = (index + 1) % options.length; break
+      case 'ArrowUp': next = (index + options.length - 1) % options.length; break
+      default: return
+    }
+    event.preventDefault()
+    options[next].focus()
+  }
+
   if (!role || !user) return null
 
   const roleLabel = (r: Role) => t(`roles.${r}`)
 
   const switchRole = (r: Role) => {
     setOpen(false)
+    switchButton.current?.focus()
     if (r === role) return
     void (async () => {
       try {
@@ -62,6 +96,9 @@ export function Topbar({
     <header className="vm-topbar-glass no-print sticky top-0 z-20 flex h-[4.25rem] items-center gap-3 px-4 sm:px-6">
       <button
         type="button"
+        ref={menuButton}
+        aria-controls="main-sidebar"
+        aria-expanded={menuOpen}
         onClick={onMenu}
         aria-label={t('topbar.openMenu')}
         className="min-h-11 min-w-11 rounded-md p-2 text-navy-700 hover:bg-slate-100 lg:hidden"
@@ -73,9 +110,20 @@ export function Topbar({
         {notificationSlot}
 
         {showRoleSwitch ? (
-          <div className="relative" ref={ref}>
+          <div className="relative" ref={ref} onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+          }}>
             <button
               type="button"
+              ref={switchButton}
+              aria-label={t('topbar.switchRole')}
+              aria-controls={open ? listboxId : undefined}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  setOpen(true)
+                }
+              }}
               aria-expanded={open}
               aria-haspopup="listbox"
               onClick={() => setOpen((o) => !o)}
@@ -87,6 +135,9 @@ export function Topbar({
             {open && (
               <div
                 role="listbox"
+                id={listboxId}
+                ref={listbox}
+                onKeyDown={onListKey}
                 aria-label={t('topbar.roleSelect')}
                 className="absolute right-0 mt-2 w-72 animate-fade-up rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
               >
@@ -101,6 +152,7 @@ export function Topbar({
                     key={r}
                     type="button"
                     role="option"
+                    tabIndex={-1}
                     aria-selected={r === role}
                     onClick={() => switchRole(r)}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-slate-50 ${r === role ? 'bg-slate-50' : ''}`}

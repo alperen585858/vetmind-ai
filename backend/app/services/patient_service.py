@@ -349,7 +349,9 @@ class PatientService:
             patients=report.created,
             cases=report.linked_cases,
             planned=[BackfillGroup(name=n, species=sp, cases=k) for _c, n, sp, k in report.planned[:cap]],
-            ambiguous=[BackfillGroup(name=n, species=sp, breeds=b) for _c, n, sp, b in report.ambiguous[:cap]],
+            ambiguous=[
+                BackfillGroup(name=n, species=sp, breeds=b, owners=o) for _c, n, sp, b, o in report.ambiguous[:cap]
+            ],
             existing=[BackfillGroup(name=n, species=sp, cases=k) for _c, n, sp, k in report.existing[:cap]],
         )
 

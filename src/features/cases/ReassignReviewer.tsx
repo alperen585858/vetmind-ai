@@ -12,9 +12,19 @@ type Person = { email: string; display_name?: string | null; open_cases: number 
 
 const CLOSED = new Set(['onaylandi', 'reddedildi', 'iptal'])
 
-/** Whether the "change radiologist" control should be offered for this case. */
-export function canReassign(role: string | null | undefined, status: string, fromBackend?: boolean): boolean {
-  return Boolean(fromBackend) && !CLOSED.has(status) && ['admin', 'clinic_owner', 'vet', 'expert'].includes(role ?? '')
+/**
+ * Whether the "change radiologist" control should be offered for this case. A radiologist may
+ * only hand on a case that is theirs (or unassigned), the same rule the API applies.
+ */
+export function canReassign(
+  role: string | null | undefined,
+  status: string,
+  fromBackend?: boolean,
+  who?: { assignedTo?: string | null; me?: string | null },
+): boolean {
+  if (!fromBackend || CLOSED.has(status) || !['admin', 'clinic_owner', 'vet', 'expert'].includes(role ?? '')) return false
+  if (role !== 'expert' || !who?.assignedTo) return true
+  return who.assignedTo.toLowerCase() === (who.me ?? '').toLowerCase()
 }
 
 /** Small "Değiştir" button + dialog: pick another radiologist for an open case. */

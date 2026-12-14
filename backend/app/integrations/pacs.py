@@ -38,6 +38,7 @@ from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import principal_is_global
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.enums import Species
+from app.services.ingestion_columns import ACCEPTED, PENDING, IngestionQuery
 
 TOKEN_PREFIX = "vmp"
 DEFAULT_CLINIC_KEY = "_default"  # auth off / single-clinic installs
@@ -314,24 +315,47 @@ class StowResult:
         return out
 
 
+def _same_study(
+    repo: Any, *, clinic_id: str | None, owner: str | None, study_uid: str, states: frozenset[str], now: datetime
+) -> DicomIngestionRecord | None:
+    """Newest PACS ingestion of this study, scope and state that had a part in the merge window."""
+    if not study_uid:
+        return None
+    query = IngestionQuery(
+        source="pacs", states=states, scoped=True, clinic_id=clinic_id, owner_subject=owner, study_uid=study_uid
+    )
+    for record in repo.query_ingestions(query):
+        if (record.last_received_at or record.created_at) >= now - MERGE_WINDOW:
+            return record
+    return None
+
+
 def _pending_pacs_ingestion(
     repo: Any, *, clinic_id: str | None, owner: str | None, study_uid: str, now: datetime
 ) -> DicomIngestionRecord | None:
-    if not study_uid:
-        return None
-    for record in repo.list_ingestions(limit=500):
-        if (
-            record.source == "pacs"
-            and not record.accepted
-            and not record.dismissed
-            and record.clinic_id == clinic_id
-            and record.owner_subject == owner
-            and record.study is not None
-            and record.study.study_instance_uid == study_uid
-            and (record.last_received_at or record.created_at) >= now - MERGE_WINDOW
-        ):
-            return record
-    return None
+    return _same_study(
+        repo, clinic_id=clinic_id, owner=owner, study_uid=study_uid, states=frozenset({PENDING}), now=now
+    )
+
+
+def _link_to_earlier_case(
+    repo: Any, ingest_id: str, *, principal: AuthPrincipal, study_uid: str, now: datetime
+) -> None:
+    """A new entry for a study a vet already confirmed: say which case holds the rest."""
+    earlier = _same_study(
+        repo,
+        clinic_id=principal.clinic_id,
+        owner=pacs_owner(principal),
+        study_uid=study_uid,
+        states=frozenset({ACCEPTED}),
+        now=now,
+    )
+    if earlier is None or not earlier.case_id:
+        return
+    record = repo.get_ingestion(ingest_id)
+    if record is not None and record.related_case_id != earlier.case_id:
+        record.related_case_id = earlier.case_id
+        repo.save_ingestion(record)
 
 
 def receive_instances(
@@ -436,6 +460,8 @@ def _receive(
             append_to=existing,
         )
         result.ingest_ids.append(response.ingest_id)
+        if existing is None:
+            _link_to_earlier_case(repo, response.ingest_id, principal=principal, study_uid=study_uid, now=now)
         if response.blocked:
             result.failed.extend(new_refs)
         else:

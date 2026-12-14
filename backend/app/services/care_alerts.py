@@ -31,6 +31,7 @@ from app.schemas.case import (
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
 from app.services.activity import append_activity
 from app.services.case_columns import CaseQuery
+from app.services.case_recipients import submitting_vet
 
 CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
@@ -85,7 +86,7 @@ def apply_approval_care(
 
 def critical_recipients(case: CaseRecord) -> list[str]:
     """Who hears about an urgent result first: the vet who sent the study."""
-    return [case.owner_subject or "vet@demo.local"]
+    return submitting_vet(case)
 
 
 def critical_open(case: CaseRecord | CaseSummary) -> bool:
@@ -360,22 +361,22 @@ class CareAlertsMixin:
                 index = later_study_index(repo.query_cases(CaseQuery(clinic_ids=clinics)) if clinics else cases)
             if follow_up_done_by(c, index):
                 continue
-            recipient = c.owner_subject or "vet@demo.local"
-            self._notify(  # type: ignore[attr-defined]
-                recipient_subject=recipient,
-                kind="follow_up_due",
-                title=f"Kontrol çekimi zamanı: {c.patient_name}",
-                body=(
-                    f"Radyolog {plan.weeks} hafta sonra kontrol önerdi"
-                    + (f" ({plan.reason})" if plan.reason else "")
-                    + "."
-                ),
-                link_path=f"/vakalar/{c.case_id}",
-                dedupe_key=f"follow_up_due:{c.case_id}:{plan.due_date.isoformat()}",
-                case_id=c.case_id,
-                clinic_id=c.clinic_id,
-            )
-            emitted += 1
+            for recipient in submitting_vet(c):
+                self._notify(  # type: ignore[attr-defined]
+                    recipient_subject=recipient,
+                    kind="follow_up_due",
+                    title=f"Kontrol çekimi zamanı: {c.patient_name}",
+                    body=(
+                        f"Radyolog {plan.weeks} hafta sonra kontrol önerdi"
+                        + (f" ({plan.reason})" if plan.reason else "")
+                        + "."
+                    ),
+                    link_path=f"/vakalar/{c.case_id}",
+                    dedupe_key=f"follow_up_due:{c.case_id}:{plan.due_date.isoformat()}",
+                    case_id=c.case_id,
+                    clinic_id=c.clinic_id,
+                )
+                emitted += 1
         return emitted
 
 

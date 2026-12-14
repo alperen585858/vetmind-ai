@@ -118,3 +118,15 @@ def test_rejected_marks_become_negatives_on_request() -> None:
     assert sorted((r.case_id, r.label_value) for r in strict) == [("case-p1", 1), ("case-r1", 0)]
     loose = iter_export_rows(cases, dataset_version="ds", policy="all", include_negatives=True)
     assert sorted((r.case_id, r.label_value) for r in loose) == [("case-p1", 1), ("case-r1", 0), ("case-r2", 0)]
+
+
+def test_expert_verification_outranks_a_reviewer_rejection() -> None:
+    case = _case("v1", verified=True)
+    ev = case.structured_findings.findings[0].evidence_references[0].model_copy(update={"review_status": "rejected"})
+    finding = case.structured_findings.findings[0].model_copy(update={"evidence_references": [ev]})
+    case = case.model_copy(
+        update={"structured_findings": case.structured_findings.model_copy(update={"findings": [finding]})}
+    )
+    for policy in ("verified_only", "accepted_or_verified", "all"):
+        rows = iter_export_rows([case], dataset_version="ds", policy=policy, include_negatives=True)
+        assert [r.label_value for r in rows] == [1], policy

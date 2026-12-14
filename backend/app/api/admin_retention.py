@@ -12,6 +12,7 @@ from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
 from app.security.retention import (
     apply_case_retention,
+    apply_unconfirmed_retention,
     cleanup_temp_under_quarantine,
     cleanup_vision_artifacts,
     open_case_ids,
@@ -78,8 +79,12 @@ def retention_plan_dry_run(
         if art_days
         else []
     )
+    unconfirmed = apply_unconfirmed_retention(
+        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=True
+    )
     return {
         **_serialize_apply(summary),
+        "unconfirmed_uploads": _serialize_apply(unconfirmed),
         "temp_cleanup_would_remove": temp,
         "vision_artifacts_would_remove": vision,
         "policy": {
@@ -87,6 +92,7 @@ def retention_plan_dry_run(
             "reports_days": container.retention_policy.reports_days,
             "temp_hours": container.retention_policy.temp_hours,
             "artifacts_days": container.retention_policy.artifacts_days,
+            "unconfirmed_days": container.retention_policy.unconfirmed_days,
             "preserve_approved_reports": container.retention_policy.preserve_approved_reports,
         },
     }
@@ -120,12 +126,16 @@ def retention_apply(
         if art_days
         else []
     )
+    unconfirmed = apply_unconfirmed_retention(
+        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=False
+    )
     logs_trimmed = trim_audit_log(
         container.settings.audit_log_path,
         keep_days=container.retention_policy.logs_days,
     )
     return {
         **_serialize_apply(summary),
+        "unconfirmed_uploads": _serialize_apply(unconfirmed),
         "temp_cleanup_removed": temp_removed,
         "vision_artifacts_removed": vision_removed,
         "audit_log_lines_removed": logs_trimmed,

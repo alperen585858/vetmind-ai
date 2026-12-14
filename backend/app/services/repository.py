@@ -13,6 +13,7 @@ from app.services.case_columns import (
     summary_projection,
     unread_in_projection,
 )
+from app.services.ingestion_columns import IngestionQuery, ingestion_matches, touched_at
 from app.settings import Settings, load_settings
 
 
@@ -60,12 +61,20 @@ class CaseRepository(Protocol):
     def get_ingestion(self, ingest_id: str) -> Optional[DicomIngestionRecord]: ...
 
     def list_ingestions(self, *, limit: int = 500) -> list[DicomIngestionRecord]:
-        """Newest DICOM ingestions first (PACS inbox)."""
+        """Newest DICOM ingestions first."""
+        ...
+
+    def query_ingestions(self, query: IngestionQuery) -> list[DicomIngestionRecord]:
+        """DICOM ingestions matching ``query``, newest activity first (indexed in SQL)."""
         ...
 
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord: ...
 
     def get_document_ingestion(self, ingest_id: str) -> Optional[DocumentIngestionRecord]: ...
+
+    def list_document_ingestions(self, *, created_before: str) -> list[DocumentIngestionRecord]:
+        """Document ingestions created before an ISO-8601 UTC time (retention)."""
+        ...
 
     def delete_case(self, case_id: str) -> bool:
         """Remove a case and its analysis jobs. Used only by demo seed cleanup."""
@@ -145,12 +154,21 @@ class InMemoryCaseRepository:
         records = sorted(self._ingestions.values(), key=lambda r: r.created_at, reverse=True)
         return records[: max(1, limit)]
 
+    def query_ingestions(self, query: IngestionQuery) -> list[DicomIngestionRecord]:
+        rows = [r for r in self._ingestions.values() if ingestion_matches(query, r)]
+        rows.sort(key=lambda r: (touched_at(r), r.ingest_id), reverse=True)
+        return rows if query.limit is None else rows[: query.limit]
+
     def save_document_ingestion(self, record: DocumentIngestionRecord) -> DocumentIngestionRecord:
         self._document_ingestions[record.ingest_id] = record
         return record
 
     def get_document_ingestion(self, ingest_id: str) -> Optional[DocumentIngestionRecord]:
         return self._document_ingestions.get(ingest_id)
+
+    def list_document_ingestions(self, *, created_before: str) -> list[DocumentIngestionRecord]:
+        rows = [r for r in self._document_ingestions.values() if r.created_at.isoformat() < created_before]
+        return sorted(rows, key=lambda r: (r.created_at, r.ingest_id))
 
     def delete_case(self, case_id: str) -> bool:
         existed = self._cases.pop(case_id, None) is not None

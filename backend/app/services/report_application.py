@@ -39,6 +39,7 @@ from app.schemas.report import (
 )
 from app.services.activity import append_activity
 from app.services.care_alerts import apply_approval_care, critical_recipients
+from app.services.case_recipients import submitting_vet
 from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
 from app.services.report_email import deliver_critical_email, deliver_vet_report_email
@@ -600,7 +601,7 @@ class ReportApplication(HostBound):
             if feedback.action == ReviewAction.REQUEST_REVISION:
                 # Revision is radiologist <-> referring vet workflow; pet owners only see approved
                 # reports (owner-submitted cases have owner_subject == pet_owner_subject).
-                for recipient in {saved.owner_subject, "vet@demo.local"}:
+                for recipient in submitting_vet(saved):
                     if not recipient or recipient == feedback.reviewer_id or recipient == saved.pet_owner_subject:
                         continue
                     self._notify(
@@ -806,7 +807,7 @@ class ReportApplication(HostBound):
         saved = self._repo.save_case(case)
         self._record_radiologist_payout(saved, feedback.reviewer_id)
         # In-app notice for the submitting vet (pet owners are not platform users).
-        for recipient in {saved.owner_subject or "vet@demo.local"}:
+        for recipient in submitting_vet(saved):
             if not recipient or recipient == feedback.reviewer_id:
                 continue
             self._notify(

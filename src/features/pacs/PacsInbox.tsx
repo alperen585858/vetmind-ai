@@ -9,6 +9,7 @@ import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { PageHeader } from '../../shared/ui/PageHeader'
+import { PacsInboxNotice } from './PacsInboxNotice'
 import { PacsStudyList } from './PacsStudyList'
 import { usePacsInbox } from './usePacsInbox'
 
@@ -18,7 +19,7 @@ export default function PacsInbox() {
   const { role } = useApp()
   const nav = useLocalizedNavigate()
   const isOwner = role === 'clinic_owner'
-  const { items, reload, remove } = usePacsInbox()
+  const { items, failed, reload, remove } = usePacsInbox()
   const [status, setStatus] = useState<PacsStatus | null>(null)
 
   useEffect(() => {
@@ -79,11 +80,16 @@ export default function PacsInbox() {
         </Card>
       ) : null}
 
-      {items === null ? null : items.length === 0 ? (
+      {failed && <PacsInboxNotice hasSnapshot={items !== null} onRetry={reload} />}
+      {items === null && !failed && (
+        <p role="status" className="px-4 py-3 text-sm text-slate-600">{t('common.loading')}</p>
+      )}
+      {items?.length === 0 && !failed && (
         <Card>
           <EmptyState icon={<Inbox className="h-5 w-5" />} title={t('pacs.emptyTitle')} text={t('pacs.emptyHint')} />
         </Card>
-      ) : (
+      )}
+      {items && items.length > 0 && (
         <>
           {isOwner ? <p className="px-1 text-xs text-slate-500">{t('pacs.ownerReadOnly')}</p> : null}
           <PacsStudyList items={items} onRemoved={remove} readOnly={isOwner} />

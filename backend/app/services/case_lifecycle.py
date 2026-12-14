@@ -19,6 +19,7 @@ from app.review_sla import (
     OPEN_REVIEW_STATUSES,
     WARN_WITHIN_HOURS,
     apply_review_sla,
+    auto_assign_batch,
     clear_review_sla,
     remaining_seconds,
     sla_hours_for,
@@ -62,7 +63,11 @@ class CaseLifecycleMixin:
         payload: CaseAssignmentUpdate,
         *,
         principal: AuthPrincipal | None = None,
+        activity_kind: str = "radiologist_assigned",
+        activity_detail: str | None = None,
     ) -> CaseRecord:
+        """``activity_kind`` / ``activity_detail`` name the timeline entry for a new radiologist
+        (``/reassign`` logs one ``radiologist_reassigned`` entry with its reason, not two)."""
         case = self.get_case(case_id, principal=principal)
         prev_assignee = case.assigned_reviewer_id
         prev_priority = case.priority
@@ -75,9 +80,9 @@ class CaseLifecycleMixin:
         if case.assigned_reviewer_id and case.assigned_reviewer_id != prev_assignee:
             append_activity(
                 case,
-                kind="radiologist_assigned",
+                kind=activity_kind,
                 actor_subject=actor,
-                detail=case.assigned_reviewer_id,
+                detail=activity_detail or case.assigned_reviewer_id,
             )
         # Clearing the radiologist by hand must stick: automatic assignment leaves the case alone.
         cleared = prev_assignee is not None and not case.assigned_reviewer_id
@@ -227,6 +232,11 @@ class CaseLifecycleMixin:
 
     def backfill_and_emit_sla_warnings(self) -> int:
         """Backfill missing review_due_at and notify assignees when time is low/overdue."""
+        # One read of the assignment policy, radiologists and load for the whole sweep (#272).
+        with auto_assign_batch():
+            return self._sweep_sla()
+
+    def _sweep_sla(self) -> int:
         emitted = 0
         now = _now()
         # Only cases the sweep can act on: open reviews, plus closed ones that still carry a due

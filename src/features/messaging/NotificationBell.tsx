@@ -121,7 +121,7 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="md:relative" ref={ref}>
       <button
         type="button"
         className="relative rounded-full p-2 text-slate-500 hover:bg-slate-100"
@@ -139,10 +139,12 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-xl sm:w-96">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
+        <div role="region"
+          aria-label={t('notifications.title')}
+          className="absolute inset-x-3 top-full mt-2 rounded-xl border border-slate-200 bg-white shadow-xl md:left-auto md:right-0 md:w-96">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
             <p className="text-sm font-semibold text-navy-900">{t('notifications.title')}</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline disabled:opacity-40"
@@ -186,7 +188,7 @@ export function NotificationBell() {
                     <button
                       type="button"
                       onClick={() => void onClickItem(n)}
-                      className="min-w-0 flex-1 px-3 py-2.5 text-left hover:bg-slate-50"
+                      className="min-w-0 flex-1 break-words px-3 py-2.5 text-left hover:bg-slate-50"
                     >
                       <p className={`text-sm font-medium ${slaHot ? 'text-rose-800' : 'text-navy-900'}`}>{n.title}</p>
                       <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{n.body}</p>

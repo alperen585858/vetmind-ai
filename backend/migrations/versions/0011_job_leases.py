@@ -7,8 +7,8 @@ PostgreSQL and needs no extra service.
 
 Additive: one new table.
 
-Revision ID: 0010_job_leases
-Revises: 0009_case_row_version
+Revision ID: 0011_job_leases
+Revises: 0010_case_row_version
 Create Date: 2026-12-08
 """
 
@@ -17,8 +17,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0010_job_leases"
-down_revision = "0009_case_row_version"
+revision = "0011_job_leases"
+down_revision = "0010_case_row_version"
 branch_labels = None
 depends_on = None
 

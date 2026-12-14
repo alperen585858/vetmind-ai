@@ -7,8 +7,8 @@ write that started from an older version; busy paths re-read and retry.
 
 Additive: one column, default 0 for existing rows.
 
-Revision ID: 0009_case_row_version
-Revises: 0008_case_projection
+Revision ID: 0010_case_row_version
+Revises: 0009_ingestion_columns
 Create Date: 2026-12-08
 """
 
@@ -17,8 +17,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0009_case_row_version"
-down_revision = "0008_case_projection"
+revision = "0010_case_row_version"
+down_revision = "0009_ingestion_columns"
 branch_labels = None
 depends_on = None
 

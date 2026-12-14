@@ -2,7 +2,8 @@
 
 Cases are grouped by clinic + name + species (accent/case-insensitive). A group becomes one
 patient only when it is unambiguous: if the same name and species in a clinic come with
-different breeds, it may be two animals, so the group is reported and left alone. Nothing is
+different breeds or different owners (contact e-mail, else name), it may be two animals, so the
+group is reported and left alone. Cases without breed or owner do not count as a conflict. Nothing is
 merged into an *existing* patient record either; those links stay a vet's decision (a group
 whose name and species already have a patient record in that clinic is reported and skipped).
 """
@@ -23,8 +24,8 @@ _ALL = object()
 class BackfillReport:
     created: int = 0
     linked_cases: int = 0
-    # (clinic_id, patient name, species, breeds seen) for groups left alone.
-    ambiguous: list[tuple[str | None, str, str, list[str]]] = field(default_factory=list)
+    # (clinic_id, patient name, species, breeds seen, distinct owners seen) for groups left alone.
+    ambiguous: list[tuple[str | None, str, str, list[str], int]] = field(default_factory=list)
     # (clinic_id, patient name, species, case count): a patient record with this name exists.
     existing: list[tuple[str | None, str, str, int]] = field(default_factory=list)
     # (clinic_id, patient name, species, case count) of the records created (or to be created).
@@ -34,6 +35,11 @@ class BackfillReport:
 def _group_key(case: CaseRecord) -> tuple[str | None, str, str]:
     species = case.species.value if hasattr(case.species, "value") else str(case.species)
     return (case.clinic_id, fold(case.patient_name), species)
+
+
+def _owner_key(case: CaseRecord) -> str:
+    """Who the animal belongs to, as far as the case says: e-mail first, else name ('' = unknown)."""
+    return fold(case.owner_contact_email) or fold(case.owner_contact_name)
 
 
 def _species(value) -> str:
@@ -57,8 +63,9 @@ def backfill_patients(cases_repo, patient_store, *, dry_run: bool = False, clini
     for key, cases in sorted(groups.items(), key=lambda kv: str(kv[0])):
         clinic, _name, species = key
         breeds = sorted({fold(c.breed) for c in cases if fold(c.breed)})
-        if len(breeds) > 1:
-            report.ambiguous.append((clinic, cases[0].patient_name, species, breeds))
+        owners = {_owner_key(c) for c in cases} - {""}
+        if len(breeds) > 1 or len(owners) > 1:
+            report.ambiguous.append((clinic, cases[0].patient_name, species, breeds, len(owners)))
             continue
         if key in on_file:
             report.existing.append((clinic, cases[0].patient_name, species, len(cases)))
