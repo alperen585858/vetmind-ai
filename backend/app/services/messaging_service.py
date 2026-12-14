@@ -49,8 +49,11 @@ class MessagingService:
         tenant_isolation: bool = False,
         user_directory: object | None = None,
         live: object | None = None,
+        user_settings: object | None = None,
     ) -> None:
         self._store = store
+        # Optional UserSettingsStore: a recipient who turned message alerts off gets none (#305).
+        self._user_settings = user_settings
         self._notifications = notifications
         self._auth_users = auth_users if auth_users is not None else dict(DEMO_USERS)
         self._tenant_isolation = tenant_isolation
@@ -307,6 +310,8 @@ class MessagingService:
             recipients.update(self._subjects_for_role("admin", clinic_id=None))
         recipients.discard(author)
         for recipient in recipients:
+            if not self._wants_message_alerts(recipient):
+                continue  # the message is still in the conversation; only the alert is skipped
             self._notifications.notify(
                 recipient_subject=recipient,
                 kind="support_message",
@@ -318,6 +323,13 @@ class MessagingService:
                 submission_id=thread.related_submission_id,
                 clinic_id=thread.clinic_id,
             )
+
+    def _wants_message_alerts(self, subject: str) -> bool:
+        lookup = getattr(self._user_settings, "get_stored", None)
+        if lookup is None:
+            return True
+        stored = lookup(subject)
+        return stored is None or bool(stored.message_alerts)
 
     def list_threads(self, *, principal: AuthPrincipal) -> list[SupportThreadSummary]:
         if principal.role not in self.PARTICIPANT_ROLES and principal.via != "disabled":

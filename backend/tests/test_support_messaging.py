@@ -273,3 +273,33 @@ def test_thread_can_only_link_a_case_the_sender_can_open(tmp_path: Path) -> None
     own = client.post("/api/v1/messages/threads", json={**body, "related_case_id": "case-own"}, headers=vet)
     assert own.status_code == 201, own.text
     assert own.json()["thread"]["related_case_id"] == "case-own"
+
+
+def test_message_alerts_off_means_no_message_notification(tmp_path: Path) -> None:
+    """#305: the setting is honoured; the message itself still arrives, other kinds are unaffected."""
+    client = _client(tmp_path)
+    owner = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    off = client.put("/api/v1/settings/me", json={"message_alerts": False}, headers=_hdr(expert))
+    assert off.status_code == 200 and off.json()["message_alerts"] is False
+
+    def send(body: str) -> str:
+        res = client.post(
+            "/api/v1/messages/threads",
+            json={"channel": "radiologist", "recipient_subject": "expert@demo.local", "subject": "Soru", "body": body},
+            headers=_hdr(owner),
+        )
+        assert res.status_code == 201, res.text
+        return res.json()["thread"]["thread_id"]
+
+    def message_alerts() -> int:
+        items = client.get("/api/v1/notifications", headers=_hdr(expert)).json()["items"]
+        return sum(1 for i in items if i["kind"] == "support_message")
+
+    tid = send("Sessiz mesaj")
+    assert message_alerts() == 0
+    assert len(client.get(f"/api/v1/messages/threads/{tid}", headers=_hdr(expert)).json()["messages"]) == 1
+
+    client.put("/api/v1/settings/me", json={"message_alerts": True}, headers=_hdr(expert))
+    send("Sesli mesaj")
+    assert message_alerts() == 1

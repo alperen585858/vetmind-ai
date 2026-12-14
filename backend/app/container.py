@@ -465,6 +465,7 @@ class AppContainer:
             tenant_isolation=self.settings.tenant_isolation,
             user_directory=self.workflow_store,
             live=self.live_events,
+            user_settings=self.user_settings,
         )
         self.auth = AuthSettings(
             enabled=self.settings.auth_enabled,
