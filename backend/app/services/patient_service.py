@@ -23,6 +23,7 @@ from app.schemas.patient import (
     PriorStudy,
 )
 from app.security.audit import AuditLogger, AuditOutcome
+from app.services.care_alerts import follow_up_done_by, later_study_index
 from app.services.case_columns import CaseQuery
 from app.services.patient_store import PatientStore
 
@@ -152,16 +153,19 @@ class PatientService:
 
     def search(self, query: str | None, *, principal: AuthPrincipal) -> list[PatientRecord]:
         q = fold(query)
-        hits: list[PatientRecord] = []
+        exact: list[PatientRecord] = []
+        partial: list[PatientRecord] = []
         for p in reversed(self._store.list()):  # newest first
             if not self._visible(p, principal):
                 continue
             if q and not any(q in fold(v) for v in (p.name, p.microchip, p.clinic_patient_no, p.breed)):
                 continue
-            hits.append(p)
-            if len(hits) >= SEARCH_LIMIT:
-                break
-        return hits
+            # An exact microchip or clinic number beats any number of partial matches (#290).
+            if q and q in (fold(p.microchip), fold(p.clinic_patient_no)):
+                exact.append(p)
+            else:
+                partial.append(p)
+        return (exact + partial)[:SEARCH_LIMIT]
 
     # --- studies --------------------------------------------------------------------------
 
@@ -174,9 +178,10 @@ class PatientService:
     def _study_date(case: CaseRecord) -> str | None:
         return case.dicom_study.study_date if case.dicom_study and case.dicom_study.study_date else None
 
-    def _sort_key(self, case: CaseRecord) -> str:
-        # DICOM StudyDate (YYYYMMDD) when known, else the case creation date.
-        return self._study_date(case) or case.created_at.strftime("%Y%m%d%H%M%S")
+    def _sort_key(self, case: CaseRecord) -> tuple[str, datetime]:
+        # DICOM StudyDate (YYYYMMDD) when known, else the case creation day; ties (same day)
+        # go by case creation time, so the order is the same on every call.
+        return (self._study_date(case) or case.created_at.strftime("%Y%m%d"), case.created_at)
 
     def patient_cases(self, patient_id: str, *, principal: AuthPrincipal) -> list[CaseRecord]:
         return [
@@ -190,9 +195,12 @@ class PatientService:
         patient = self.get(patient_id, principal=principal)
         rows: list[PriorStudy] = []
         cases = self.patient_cases(patient_id, principal=principal)
+        current = self._sort_key(relative_to) if relative_to is not None else None
         for case in sorted(cases, key=self._sort_key, reverse=True):
             if relative_to is not None and case.case_id == relative_to.case_id:
                 continue
+            if current is not None and self._sort_key(case) >= current:
+                continue  # prior studies are only the ones before this case (#297)
             approved = self._approved(case)
             impression = approved.content.impression.text.strip() if approved else ""
             rows.append(
@@ -224,10 +232,9 @@ class PatientService:
         plan = case.follow_up
         if plan is None or plan.dismissed_at is not None:
             return None
-        if any(
-            o.case_id != case.case_id and o.cancelled_at is None and o.created_at > plan.set_at for o in cases
-        ):
-            return None  # a newer study of this animal was the control
+        # Same rule as the follow-up list (care_alerts), so both screens agree (#293).
+        if follow_up_done_by(case, later_study_index(cases)) is not None:
+            return None  # a newer study of this region was the control
         return plan.due_date
 
     def prior_for_report(self, case: CaseRecord) -> CaseRecord | None:

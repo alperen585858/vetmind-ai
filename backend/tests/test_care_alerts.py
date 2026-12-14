@@ -178,3 +178,31 @@ def test_patient_history_shows_critical_and_open_follow_up(tmp_path: Path) -> No
     c.post(f"/api/v1/care/cases/{cid}/follow-up/dismiss", json={}, headers=_hdr(vet))
     study = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"][0]
     assert study["critical_open"] is False and study["follow_up_due"] is None
+
+
+def test_unrelated_or_unsent_case_does_not_close_the_follow_up(tmp_path: Path) -> None:
+    """#293: only a sent study of the same region is the control; the list and the patient
+    history agree."""
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    pid = c.post("/api/v1/patients", json={"name": "Pax", "species": "canine"}, headers=_hdr(vet)).json()["patient_id"]
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    assert c.put(f"/api/v1/cases/{cid}/patient", json={"patient_id": pid}, headers=_hdr(vet)).status_code == 200
+    region = c.get(f"/api/v1/cases/{cid}", headers=_hdr(vet)).json()["anatomical_region"]
+    _approve(c, cid, exp, follow_up_weeks=4)
+
+    def still_open() -> tuple[int, bool]:
+        follow_ups = c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]
+        studies = c.get(f"/api/v1/patients/{pid}/studies", headers=_hdr(vet)).json()["studies"]
+        mine = next(s for s in studies if s["case_id"] == cid)
+        return len(follow_ups), mine["follow_up_due"] is not None
+
+    other_region = "THORAX" if region != "THORAX" else "ABDOMEN"
+    draft = c.post(
+        "/api/v1/cases",
+        json={"patient_name": "Pax", "species": "canine", "modality": "XR", "anatomical_region": other_region,
+              "patient_id": pid, "clinical_history": "Sentetik"},
+        headers=_hdr(vet),
+    )
+    assert draft.status_code == 201, draft.text
+    assert still_open() == (1, True)
