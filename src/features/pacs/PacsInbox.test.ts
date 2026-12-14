@@ -2,8 +2,8 @@ import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn() }))
-vi.mock('../../shared/api', () => ({ listPacsInbox: api.list, getPacsStatus: api.status, dismissPacsStudy: vi.fn() }))
+const api = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn(), dismiss: vi.fn() }))
+vi.mock('../../shared/api', () => ({ listPacsInbox: api.list, getPacsStatus: api.status, dismissPacsStudy: api.dismiss }))
 vi.mock('../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (k: string) => k, intlLocale: 'tr-TR' }) }))
 vi.mock('../../shared/shell/AppContext', () => ({ useApp: () => ({ pushToast: vi.fn() }) }))
 vi.mock('../../shared/hooks/useLocalizedNavigate', () => ({ useLocalizedNavigate: () => vi.fn() }))
@@ -95,4 +95,28 @@ it('marks a previously empty snapshot as stale if the next poll fails', async ()
   await act(async () => poll.refresh())
   expect(text(tree)).toContain('pacs.inboxStale')
   expect(text(tree)).not.toContain('pacs.emptyTitle')
+})
+
+it('a refresh that started before a dismissal does not bring the study back (#302)', async () => {
+  const pax = { ingest_id: 'gone', patient_name: 'Pax', species: 'canine', created_at: '2026-12-07T09:00:00Z' }
+  let late!: (rows: unknown[]) => void
+  api.list
+    .mockResolvedValueOnce([pax])
+    .mockImplementationOnce(() => new Promise((done) => { late = done }))
+    .mockResolvedValueOnce([])
+  api.status.mockResolvedValue({ configured: true })
+  api.dismiss.mockResolvedValue(undefined)
+  const poll = { refresh: () => {} }
+  const tree = await render(poll)
+  expect(text(tree)).toContain('Pax')
+
+  await act(async () => { void poll.refresh() }) // still waiting for the server
+  const dismiss = tree.root.findByProps({ 'aria-label': 'pacs.dismiss' })
+  await act(async () => dismiss.props.onClick())
+  expect(text(tree)).not.toContain('Pax')
+
+  await act(async () => late([pax])) // the stale answer arrives after the dismissal
+  expect(text(tree)).not.toContain('Pax')
+  await act(async () => poll.refresh())
+  expect(text(tree)).toContain('pacs.emptyTitle')
 })
