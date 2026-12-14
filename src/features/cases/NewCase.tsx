@@ -54,6 +54,7 @@ import {
   type UploadFile,
 } from './newCase/constants'
 import { PatientStep } from './newCase/PatientStep'
+import { measuresValid } from './newCase/measures'
 import { ClinicalStep } from './newCase/ClinicalStep'
 import { NeuroStep } from './newCase/NeuroStep'
 import { DocumentIntake } from './newCase/DocumentIntake'
@@ -415,12 +416,13 @@ export default function NewCase() {
   }
 
   // Only the patient's name and species are required; owner details are optional (issue #88).
-  const patientStepReady = Boolean(patient.name.trim() && patient.species) && !patientLink.conflict && !patientLink.saving
+  const patientStepReady =
+    Boolean(patient.name.trim() && patient.species) && measuresValid(patient) && !patientLink.conflict && !patientLink.saving
   const canNext = step !== 0 || patientStepReady
 
   const submit = async () => {
     // Guard all channels, including calls made after skipping directly to the summary.
-    if (patientLink.conflict || patientLink.saving) {
+    if (patientLink.conflict || patientLink.saving || !measuresValid(patient)) {
       setStep(0)
       return
     }
@@ -448,8 +450,7 @@ export default function NewCase() {
         .join('\n')
         .trim()
       const ownerName = patient.ownerName.trim() || undefined
-      const patientId = await ensurePatientId()
-      let result
+      // Every refusal comes before anything is written: a refused submit leaves no patient (#284).
       if (pipeline === 'dicom_metadata') {
         if (dicomFiles.length === 0 && !pendingDemoKind && !(dicomPreview && !dicomPreview.blocked)) {
           setSubmitting(false)
@@ -462,6 +463,14 @@ export default function NewCase() {
           setStep(3)
           return
         }
+      }
+      const picked = files.filter((f): f is UploadFile & { file: File } => Boolean(f.file))
+      const blobs = picked.map((f) => f.file)
+      const withDocuments = pipeline === 'document_context' && blobs.length > 0
+      // With documents the patient is made once the upload is accepted (a blocked one leaves none).
+      let patientId = withDocuments ? null : await ensurePatientId()
+      let result
+      if (pipeline === 'dicom_metadata') {
         // Hand off to the background analysis task (#98): upload → confirm → enqueue keep
         // running when the vet leaves the page; progress shows in the top bar.
         const pendingId = `pending-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
@@ -498,9 +507,7 @@ export default function NewCase() {
         nav(`/vakalar/${pendingId}/isleme`, { replace: true })
         return
       }
-      const picked = files.filter((f): f is UploadFile & { file: File } => Boolean(f.file))
-      const blobs = picked.map((f) => f.file)
-      if (pipeline === 'document_context' && blobs.length > 0) {
+      if (withDocuments) {
         const upload = await uploadDocuments({
           files: blobs,
           documentTypes: picked.map((f) => DOC_TYPE_CODE[f.type] ?? ''),
@@ -517,6 +524,7 @@ export default function NewCase() {
           pushToast({ tone: 'error', title: 'Belge yüklemesi engellendi', body: upload.block_reason ?? 'Yükleme hatası' })
           return
         }
+        patientId = await ensurePatientId()
         if (upload.rejected_files?.length) {
           pushToast({ tone: 'info', title: t('cases.detail.toastDocRejected'), body: upload.rejected_files.join(', ') })
         }
@@ -525,6 +533,9 @@ export default function NewCase() {
           cancelBackendOnAbort: true,
           ownerName,
           patientId,
+          patientAgeYears: patient.age || undefined,
+          priority: triage,
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
         })
       } else {
         // "Belge" without a file: the typed history stays the case's history and no document is

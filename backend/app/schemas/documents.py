@@ -5,6 +5,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.clinical import CasePriority, StructuredClinicalHistory
 from app.schemas.dicom import QuarantineObjectRef
 from app.schemas.enums import AnatomicalRegion, ClinicalDocumentType, FileContentKind, Modality, Species
 
@@ -78,6 +79,10 @@ class ConfirmDocumentRequest(BaseModel):
     clinical_history: Optional[str] = None
     modality: Optional[Modality] = None
     anatomical_region: Optional[AnatomicalRegion] = None
+    # What the New Case form collected (#285): kept on the case like the DICOM channel does.
+    patient_age_years: Optional[float] = Field(default=None, ge=0, le=80)
+    clinical_history_structured: Optional[StructuredClinicalHistory] = None
+    priority: Optional[CasePriority] = None
 
 
 class CaseDocumentContext(BaseModel):

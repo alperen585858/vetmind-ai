@@ -21,6 +21,8 @@ export function NotificationBell() {
   const [items, setItems] = useState<AppNotification[]>([])
   const [unread, setUnread] = useState(0)
   const [loading, setLoading] = useState(false)
+  // Last refresh failed: the last good list and badge stay, with a retry (#282).
+  const [failed, setFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -30,11 +32,9 @@ export function NotificationBell() {
       .then((res) => {
         setItems(res.items)
         setUnread(res.unread_count)
+        setFailed(false)
       })
-      .catch(() => {
-        setItems([])
-        setUnread(0)
-      })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }, [])
 
@@ -164,12 +164,20 @@ export function NotificationBell() {
             </div>
           </div>
           <div className="max-h-80 overflow-y-auto">
+            {failed && (
+              <div role="alert" className="flex items-center justify-between gap-2 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <span>{t('notifications.loadFailed')}</span>
+                <button type="button" className="font-semibold text-teal-700 hover:underline" onClick={refresh} disabled={loading}>
+                  {t('common.retry')}
+                </button>
+              </div>
+            )}
             {loading && !items.length ? (
               <p className="flex items-center gap-2 px-3 py-6 text-sm text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin" /> {t('common.loading')}
               </p>
             ) : items.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-slate-500">{t('notifications.empty')}</p>
+              failed ? null : <p className="px-3 py-6 text-center text-sm text-slate-500">{t('notifications.empty')}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {items.map((n) => {

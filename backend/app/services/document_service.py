@@ -250,9 +250,12 @@ class DocumentService:
             patient_name=patient_name,
             species=record.species,
             breed=record.breed,
+            patient_age_years=payload.patient_age_years,
             modality=modality,
             anatomical_region=region,
             clinical_history=" ".join(history_bits),
+            clinical_history_structured=payload.clinical_history_structured,
+            priority=payload.priority or "normal",
             referring_clinic=record.referring_clinic,
             owner_subject=record.owner_subject
             or (principal.subject if principal and principal.via != "disabled" else None),
