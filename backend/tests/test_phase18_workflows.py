@@ -136,6 +136,12 @@ def test_case_clinical_note_info_request_and_document_no_duplicate(tmp_path: Pat
     assert attached.json()["document_context"]["document_ingest_id"] == ingest_id
     after = client.get("/api/v1/cases", headers=_hdr(vet))
     assert len(after.json()) == n_before
+    # #291: retrying the same attach changes nothing (no second history event, same timestamp).
+    again = client.post(f"/api/v1/cases/{cid}/documents", json={"ingest_id": ingest_id}, headers=_hdr(vet))
+    assert again.status_code == 200
+    events = [e for e in again.json()["activity"] if e["kind"] == "document_attached"]
+    assert len(events) == 1 and again.json()["updated_at"] == attached.json()["updated_at"]
+    assert len(again.json()["attachment_refs"]) == len(attached.json()["attachment_refs"])
 
     internal = client.post(
         f"/api/v1/cases/{cid}/internal-notes",
