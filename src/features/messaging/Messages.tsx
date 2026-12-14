@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
+import { useFollowLog } from './useFollowLog'
 import {
+  ArrowDown,
   Loader2,
   MessageSquare,
   Plus,
@@ -213,10 +215,12 @@ export default function Messages() {
     [detail?.messages, pending],
   )
 
-  useEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length, threadId, typingName])
+  // Someone reading older messages keeps their place; a button offers the new ones (#307).
+  const { newBelow, scrollToEnd, onLogScroll } = useFollowLog(scrollRef, {
+    threadId,
+    size: messages.length + (typingName ? 1 : 0),
+    lastIsMine: messages[messages.length - 1]?.author_subject === me,
+  })
 
   // --- compose (new conversation) --------------------------------------------------------
 
@@ -505,7 +509,13 @@ export default function Messages() {
                 </div>
               )}
 
-              <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6" role="log" aria-label={t('messages.historyLabel')}>
+              <div
+                ref={scrollRef}
+                onScroll={onLogScroll}
+                className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6"
+                role="log"
+                aria-label={t('messages.historyLabel')}
+              >
                 <MessageLog
                   groups={groups}
                   me={me}
@@ -519,6 +529,18 @@ export default function Messages() {
                   onDiscard={discardFailed}
                 />
               </div>
+
+              {newBelow && (
+                <div className="flex justify-center pb-2">
+                  <button
+                    type="button"
+                    onClick={scrollToEnd}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-teal-700"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" /> {t('messages.newBelow')}
+                  </button>
+                </div>
+              )}
 
               {undo && undo.threadId === thread.thread_id && (
                 <div className="mx-auto mb-2 flex w-[calc(100%-1.5rem)] max-w-md items-center gap-3 rounded-xl bg-navy-950 px-4 py-2.5 text-sm text-white shadow-lg" role="status">
