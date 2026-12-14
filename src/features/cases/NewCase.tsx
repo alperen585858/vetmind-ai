@@ -186,7 +186,7 @@ export default function NewCase() {
 
   const fillSample = () =>
     applyDemoForm(SAMPLE_FORM, 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
-      title: 'Form örnek vaka ile dolduruldu',
+      title: t('newCase.toastSampleFilled'),
       body: 'Fındık — Beagle, akut pelvik parezi (doküman kanalı)',
     })
 
@@ -195,7 +195,7 @@ export default function NewCase() {
       BRAIN_BACKEND_FORM,
       'brain_mri_suspected',
       [{ id: 'brain-placeholder', name: 'synthetic_brain_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
-      { title: 'Brain MRI vakası', body: 'Form örnek verilerle dolduruldu.' },
+      { title: 'Brain MRI', body: t('newCase.toastSampleFilled') },
     )
 
   const fillCervicalBackend = () =>
@@ -203,7 +203,7 @@ export default function NewCase() {
       CERVICAL_BACKEND_FORM,
       'cervical_mri_suspected',
       [{ id: 'cerv-placeholder', name: 'synthetic_cervical_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
-      { title: 'Cervical MRI vakası', body: 'Form örnek verilerle dolduruldu.' },
+      { title: 'Cervical MRI', body: t('newCase.toastSampleFilled') },
     )
 
   const fillDicomDemo = (kind: DicomDemoKind) => {
@@ -247,7 +247,7 @@ export default function NewCase() {
     pushToast({
       tone: 'info',
       title: titles[kind],
-      body: 'Özet adımında “Onayla ve Analiz Çalıştır” ile devam edin.',
+      body: t('newCase.toastSampleNext'),
     })
     setStep(4)
   }
@@ -397,12 +397,12 @@ export default function NewCase() {
       setDicomPreview(upload)
       applyClassificationDefaults(upload)
       if (upload.blocked) {
-        pushToast({ tone: 'error', title: 'DICOM yüklemesi engellendi', body: upload.block_reason ?? 'Doğrulama hatası' })
+        pushToast({ tone: 'error', title: t('newCase.toastDicomBlocked'), body: upload.block_reason ?? t('newCase.toastValidationError') })
       } else {
         pushToast({
           tone: 'success',
-          title: 'Metadata sınıflandırması hazır',
-          body: 'Öneri klinik tanı değildir. Onayladıktan sonra analiz çalışır.',
+          title: t('newCase.toastClassificationReady'),
+          body: t('newCase.toastClassificationReadyBody'),
         })
       }
     } catch (err) {
@@ -521,7 +521,7 @@ export default function NewCase() {
         })
         if (upload.blocked) {
           setSubmitting(false)
-          pushToast({ tone: 'error', title: 'Belge yüklemesi engellendi', body: upload.block_reason ?? 'Yükleme hatası' })
+          pushToast({ tone: 'error', title: t('newCase.toastDocBlocked'), body: upload.block_reason ?? t('newCase.toastUploadError') })
           return
         }
         patientId = await ensurePatientId()
@@ -576,7 +576,7 @@ export default function NewCase() {
       setSubmitting(false)
       if (submitAbortRef.current === controller) submitAbortRef.current = null
       if (err instanceof PollingCancelledError || (err instanceof DOMException && err.name === 'AbortError')) {
-        pushToast({ tone: 'info', title: 'Analiz durduruldu' })
+        pushToast({ tone: 'info', title: t('newCase.toastStopped') })
         return
       }
       pushToast({ tone: 'error', title: t('apiErrors.unexpected'), body: toastErrorBody(err, t) })
@@ -622,7 +622,7 @@ export default function NewCase() {
           { date: done, label: timelineLabel, by: 'Sistem' },
         ],
       }))
-      pushToast({ tone, title, body: `${patient.name} vakası güncellendi.` })
+      pushToast({ tone, title, body: t('newCase.toastCaseUpdated', { name: patient.name }) })
     }, PIPELINE_MS)
     nav(`/vakalar/${id}/isleme`)
   }

@@ -4,6 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { DocumentIntake } from './DocumentIntake'
 import { measuresValid } from './measures'
 
+vi.mock('../../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (key: string) => key, locale: 'tr' }) }))
+
 it('opens the file picker from the keyboard (#287)', async () => {
   const click = vi.fn()
   let tree!: ReturnType<typeof create>
