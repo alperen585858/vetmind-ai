@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { neuroValueText } from './neuroExam'
+import { neuroValueText } from './neuroValueText'
 
 it('shows exam values in English without changing the stored Turkish value (#44)', () => {
   expect(neuroValueText('Ataksi', 'en')).toBe('Ataxia')

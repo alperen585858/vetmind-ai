@@ -1,7 +1,8 @@
 import { Brain, Sparkles, Square } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { regionLabel, studyLabel } from '../../../shared/lib/displayClean'
-import { cranialNervesText, isNeuroExamEmpty, neuroItemText, neuroValueText } from '../../../shared/lib/neuroExam'
+import { cranialNervesText, isNeuroExamEmpty, neuroItemText } from '../../../shared/lib/neuroExam'
+import { neuroValueText } from '../../../shared/lib/neuroValueText'
 import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import type { LocalizationHint } from '../../../shared/lib/neuroLocalization'
 import { Button } from '../../../shared/ui/Button'
@@ -75,7 +76,7 @@ export function SummaryStep({
   const nv = (value: string) => neuroValueText(value, locale)
   const notEntered = nv(NOT_ENTERED)
   const item = (value: string | null | undefined) => nv(neuroItemText(value, NOT_ENTERED))
-  const none = t('newCase.notSpecified')
+  const none = t('cases.detail.none')
   const instanceCount = instanceCountOf(dicomPreview)
   return (
     <div className="animate-fade-up space-y-5">
@@ -84,25 +85,25 @@ export function SummaryStep({
         <PatientCheckNotice check={patientCheck} formName={patient.name} formSpecies={patient.species} onEditPatient={() => goToStep(0)} />
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Summary title={t('newCase.sumPatient')} editLabel={t('newCase.edit')} onEdit={() => goToStep(0)} rows={[
-          [t('newCase.sumPatientName'), `${patient.name || '—'} (${speciesLabel(patient.species, t)})`],
+        <Summary title={t('cases.stepPatient')} editLabel={t('common.edit')} onEdit={() => goToStep(0)} rows={[
+          [t('cases.patient'), `${patient.name || '—'} (${speciesLabel(patient.species, t)})`],
           [t('newCase.sumBreed'), patient.breed || '—'],
-          [t('newCase.sumSex'), [sexLabel(patient.sex, t), patient.neutered == null ? '' : neuteredLabel(patient.neutered, t)].filter(Boolean).join(', ') || none],
-          [t('newCase.sumAgeWeight'), t('newCase.sumAgeWeightValue', { age: patient.age, weight: patient.weight })],
+          [t('cases.detail.rowSex'), [sexLabel(patient.sex, t), patient.neutered == null ? '' : neuteredLabel(patient.neutered, t)].filter(Boolean).join(', ') || none],
+          [t('cases.detail.rowAgeWeight'), t('newCase.sumAgeWeightValue', { age: patient.age, weight: patient.weight })],
           [t('newCase.sumOwner'), patient.ownerName.trim() || '—'],
         ]} />
-        <Summary title={t('newCase.sumClinical')} editLabel={t('newCase.edit')} onEdit={() => goToStep(1)} rows={[
+        <Summary title={t('cases.stepClinical')} editLabel={t('common.edit')} onEdit={() => goToStep(1)} rows={[
           [t('newCase.complaint'), clinical.complaint || '—'],
           [t('newCase.radiologistQuestions'), radiologistQuestions.trim() || '—'],
           [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).join(' · ') || none],
           [t('newCase.history'), clinical.history || '—'],
           [t('newCase.medications'), clinical.medications || '—'],
         ]} />
-        <Summary title={t('newCase.sumNeuro')} editLabel={t('newCase.edit')} onEdit={() => goToStep(2)} rows={
+        <Summary title={t('cases.stepNeuro')} editLabel={t('common.edit')} onEdit={() => goToStep(2)} rows={
           isNeuroExamEmpty(neuro)
             ? [[t('newCase.sumNeuroExam'), t('newCase.sumNeuroEmpty')]]
             : [
-                [t('newCase.sumConsciousness'), item(neuro.consciousness)],
+                [t('cases.detail.rowConsciousness'), item(neuro.consciousness)],
                 [t('newCase.neuroGait'), `${item(neuro.gait)}${neuro.limbs.length ? ` (${neuro.limbs.map(nv).join(', ')})` : ''}`],
                 [t('newCase.sumPostural'), `${item(neuro.posturalThoracic)} / ${item(neuro.posturalPelvic)}`],
                 [t('newCase.sumReflexes'), `${item(neuro.reflexThoracic)} / ${item(neuro.reflexPelvic)}`],
@@ -114,7 +115,7 @@ export function SummaryStep({
         } />
         <Summary
           title={intakeMode === 'dicom' ? `DICOM (${dicomFiles.length || instanceCount || 0})` : t('newCase.sumStudies', { count: files.length })}
-          editLabel={t('newCase.edit')}
+          editLabel={t('common.edit')}
           onEdit={() => goToStep(3)}
           rows={
             intakeMode === 'dicom'

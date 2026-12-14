@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '../../../shared/ui/Button'
-import { NORMAL_NEURO, NOT_EVALUATED, neuroValueText } from '../../../shared/lib/neuroExam'
+import { NORMAL_NEURO, NOT_EVALUATED } from '../../../shared/lib/neuroExam'
+import { neuroValueText } from '../../../shared/lib/neuroValueText'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { LocalizationHint } from '../../../shared/lib/neuroLocalization'
 import type { NeuroExam } from '../../../shared/types'
@@ -30,7 +31,7 @@ export function NeuroStep({
               {t('newCase.neuroAllNormal')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setNeuro(EMPTY_NEURO)}>
-              {t('newCase.neuroClear')}
+              {t('common.clear')}
             </Button>
           </div>
         </div>

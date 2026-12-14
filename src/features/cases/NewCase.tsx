@@ -397,7 +397,7 @@ export default function NewCase() {
       setDicomPreview(upload)
       applyClassificationDefaults(upload)
       if (upload.blocked) {
-        pushToast({ tone: 'error', title: t('newCase.toastDicomBlocked'), body: upload.block_reason ?? t('newCase.toastValidationError') })
+        pushToast({ tone: 'error', title: t('newCase.toastDicomBlocked'), body: upload.block_reason ?? t('dicom.validationError') })
       } else {
         pushToast({
           tone: 'success',
@@ -576,7 +576,7 @@ export default function NewCase() {
       setSubmitting(false)
       if (submitAbortRef.current === controller) submitAbortRef.current = null
       if (err instanceof PollingCancelledError || (err instanceof DOMException && err.name === 'AbortError')) {
-        pushToast({ tone: 'info', title: t('newCase.toastStopped') })
+        pushToast({ tone: 'info', title: t('cases.detail.toastAnalysisStopped') })
         return
       }
       pushToast({ tone: 'error', title: t('apiErrors.unexpected'), body: toastErrorBody(err, t) })
