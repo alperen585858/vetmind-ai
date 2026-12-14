@@ -48,3 +48,33 @@ def test_image_without_endpoint_returns_stub() -> None:
     text, _ = adapter.extract(FileContentKind.JPEG, b"\xff\xd8", "photo.jpg")
     assert text is not None
     assert "OCR/caption model not attached" in text
+
+
+def _blank_pdf() -> bytes:
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    out = BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_scanned_pdf_goes_to_ocr_when_configured() -> None:
+    """A PDF without a text layer (a scan) is read by OCR like an image, when OCR is attached."""
+    server = HTTPServer(("127.0.0.1", 0), _OcrHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        adapter = DefaultDocumentTextAdapter(ocr_endpoint=f"http://127.0.0.1:{server.server_address[1]}/ocr", ocr_timeout_s=5.0)
+        text, _ = adapter.extract(FileContentKind.PDF, _blank_pdf(), "scan.pdf")
+        assert text is not None and "Stub OCR line" in text
+    finally:
+        server.shutdown()
+
+
+def test_scanned_pdf_without_ocr_says_so() -> None:
+    text, _ = DefaultDocumentTextAdapter().extract(FileContentKind.PDF, _blank_pdf(), "scan.pdf")
+    assert text == "[PDF contained no extractable text layer.]"
