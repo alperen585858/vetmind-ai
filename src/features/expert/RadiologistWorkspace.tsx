@@ -376,7 +376,8 @@ export default function RadiologistWorkspace() {
 
   async function goAssigned(target: BackendCaseSummary | null) {
     if (!target) return
-    if (!immutable) await onSaveDraft({ silent: true })
+    // A failed save keeps the radiologist on this case with their text (the error toast says why).
+    if (!immutable && text && !(await onSaveDraft({ silent: true }))) return
     nav(`/vakalar/${target.case_id}/calisma`)
   }
 
