@@ -5,7 +5,7 @@ Running log for autonomous development sessions. Verify against the code before 
 ## PROJECT OVERVIEW
 
 VetMind AI — veterinary teleradiology platform (graduation project prototype).
-React 18 + TS + Vite + Tailwind frontend (`src/`), FastAPI modular monolith backend
+React 18 + TS + Vite + Tailwind frontend (React 19 ready in draft #325) (`src/`), FastAPI modular monolith backend
 (`backend/app/`, composition root `container.py`), PostgreSQL/SQLite/memory storage,
 thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 (`backend/app/auth/tenancy.py`). See `ARCHITECTURE.md`, `docs/TECHNICAL_DEBT.md`.
@@ -77,6 +77,40 @@ thread or RQ jobs, RAG, optional JWT auth + RBAC + clinic tenant isolation
 - Decision: no pet-owner recall emails — product is B2B and report_email.py states owners
   are never emailed.
 
+### Session 2026-12-14/15 — bug backlog, dependencies, Initiative 1 phase D
+- PR #268 (Initiative 1 phase C): migrations renumbered after main (0010 row version, 0011
+  job leases); Postgres CI "too many clients" fixed by closing each test's connections.
+- **Data-loss bugs** (PR #320): leaving a case saves the draft first (#294); regenerating
+  the owner summary asks before replacing edits (#300); explicit report version reads are
+  not blocked by the case status (#296); language switch keeps the page state (#299); the
+  case list searches every case on the server when the list is capped (#306).
+- **Backend bugs** (PR #321): patient search ranks exact microchip/clinic number first
+  (#290); prior studies are only earlier ones (#297); a follow-up is done only by a study of
+  the same region, never a draft (#293); insights use the first approval time (#301);
+  message alerts setting honoured (#305); attaching the same document twice adds nothing
+  (#291); unsupported files in a mixed upload are named back (#304).
+- **Frontend bugs** (PR #322): new messages below the fold show a "Yeni mesajlar" button
+  (#307); PACS refresh after dismiss covered by a test (#302); a report version that failed
+  to load cannot be printed as another version (#295); toggle chips expose aria-pressed (#289).
+- **Intake** (PR #323): no made-up clinical_note.txt when "Belge" has no file (#303); "stop"
+  reaches the document upload and cancels a half-made case (#298); the vet's document type is
+  stored per file (`document_type`) and shown again (#288); side-by-side comparison loads
+  past 96 slices and syncs over the whole study (#292).
+- **Dependencies:** Dependabot #312, #314 (lucide-react 1.x), #315, #316, #317 merged;
+  recharts 3 done in #324 (tooltip formatter types). React 19 (#325, replaces #318 which
+  bumped react without react-dom) passes tsc, 862 unit and 70 E2E tests but puts first-load
+  JS at 181.5 KB gzip over the 160 KB budget (react-dom 19 is ~22 KB larger) — left as a
+  draft with the numbers.
+- **Initiative 1 phase D** (PR #326): indexed `activity_at` column (migration 0012); cold
+  clinic insights read only cases active in 90 days, under review, care-open, and their
+  follow-up studies (bounded per patient). Same results as the full-history build (tested on
+  random three-year histories). 20k cases cold: p50 133 → 60 ms, p95 604 → 183 ms,
+  allocation 40.7 → 12.9 MB.
+- PR #193 (multi-VLM, not ours): merges cleanly with main, full backend suite green on the
+  merge; status posted on the PR, merge left to its owner.
+- Local dev Postgres: `scripts/backfill_patients.py` linked 13 demo cases to 9 new patient
+  records; two ambiguous groups ("deneme", "Pax") left for a person.
+
 ## PRIORITIZED BACKLOG (updated 2026-12-08)
 
 Done this cycle: **Peer review / ikinci okuma** (feat/peer-review-20261208) — clinic owner
@@ -125,17 +159,19 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## REMAINING PRIORITIES
 
-1. PR #258 merged 2026-12-08 (all CI green).
-1b. PR #257 merged 2026-12-07 after all CI checks passed (bundle budget fixed by
-   dropping 254 unused i18n strings: first load 160.2 → 157.0 KB gzip).
-2. Most old demo cases are not linked to patient records (`scripts/backfill_patients.py`
-   exists) — consider running it on the dev DB or offering "link to patient" in bulk.
-3. Decide on #246–#248 floor bumps; #244 (react-test-renderer) fails only on the old
-   dicom_service mypy error already fixed on main — it needs `@dependabot rebase`
-   (posting that comment was blocked for Claude; the user can post it).
+1. React 19 (#325): decide between trimming ~22 KB from first load (e.g. split tr.json by
+   page) or raising the bundle budget on purpose; then merge.
+2. A follow-up done by a later study stays `care_open` in the column, so care overview and
+   cold insights still read that patient's studies since the plan. Storing "done" on the
+   plan (set when a matching study is sent) would remove that read.
+3. Ambiguous patient groups on the dev DB ("deneme", "Pax") need a person to link.
+4. Tech debt: `ruff format` drift; `_open_load()` full case scans; mypy baseline (387).
 
 ## TEST RESULTS
 
+- 2026-12-15: vitest 106 files / 865 tests, tsc clean, eslint 0 errors (8 old warnings),
+  backend full pytest 0 failures, mypy gate no new errors (387 baseline), Playwright 70/70
+  on the React 19 branch; all merged PRs green on CI (incl. PostgreSQL job).
 - Frontend: `tsc --noEmit` clean, `eslint src` clean, vitest 92 files / 768 tests pass.
 - Backend: `ruff check` clean; `pip-audit -r requirements.txt` and `npm audit --omit=dev`
   report no known vulnerabilities; assignment-related suites pass (see PR for full run).
@@ -162,7 +198,8 @@ tests, large backend suite, CI with Postgres, E2E, ML smoke, mypy ratchet.
 
 ## PERFORMANCE IMPROVEMENTS
 
-None this session.
+- 2026-12-15, Initiative 1 phase D: cold clinic insights at 20k cases p50 133 → 60 ms,
+  p95 604 → 183 ms, peak allocation 40.7 → 12.9 MB (`docs/ENGINEERING_INITIATIVES.md`).
 
 ## NEW FEATURES IMPLEMENTED
 
