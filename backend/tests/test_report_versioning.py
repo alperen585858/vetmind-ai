@@ -134,3 +134,26 @@ def test_concurrent_approve_only_one_succeeds(client: TestClient) -> None:
         v for v in case.get("report_versions") or [] if v.get("status") == "approved"
     ]
     assert len(approved_versions) == 1
+
+
+def test_approved_version_pdf_survives_an_open_revision(client: TestClient) -> None:
+    """#296: v1 stays printable while v2 is being revised; the open draft never is."""
+    case_id = _analyze(client)
+    client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert-demo", "action": "approve", "comment": "v1 ok"},
+    )
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version=1").status_code == 200
+    revised = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert-demo", "action": "request_revision", "comment": "netleştirin"},
+    )
+    assert revised.status_code == 200, revised.text
+    open_version = revised.json()["draft_report"]["version"]
+
+    pdf = client.get(f"/api/v1/cases/{case_id}/report/pdf?version=1")
+    assert pdf.status_code == 200, pdf.text
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version={open_version}").status_code == 409
+    # Without a version the case itself must be approved.
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf").status_code == 409
