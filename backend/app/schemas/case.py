@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 from typing import Literal, Optional
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 # Phase 12: NORMAL / URGENT / STAT (+ legacy "high" retained for existing rows).
 from app.schemas.clinical import CasePriority, StructuredClinicalHistory
@@ -277,6 +277,10 @@ class CaseClassificationUpdate(BaseModel):
 
 class CaseRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    # Row version this object was read at (SQL stores; never serialised). Saving checks it, so
+    # a write based on an outdated read fails instead of silently overwriting newer data.
+    _row_version: Optional[int] = PrivateAttr(default=None)
 
     case_id: str
     created_at: datetime = Field(default_factory=utcnow)

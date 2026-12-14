@@ -130,7 +130,7 @@ jobs:
       - name: Schema from an empty database (alembic upgrade head)
         run: alembic -x url=$VETMIND_TEST_DATABASE_URL upgrade head
       - name: Store and API tests on PostgreSQL
-        run: python -m pytest -q --tb=short -m postgres tests/test_sql_stores.py tests/test_postgres_app.py tests/test_rag_pgvector.py tests/test_case_query.py
+        run: python -m pytest -q --tb=short -m postgres tests/test_sql_stores.py tests/test_postgres_app.py tests/test_rag_pgvector.py tests/test_case_query.py tests/test_case_concurrency.py tests/test_background_jobs.py
 
   ml-spine:
     name: ML spine segmentation (CPU smoke, synthetic data)

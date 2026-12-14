@@ -1,5 +1,7 @@
 import hmac
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -46,7 +48,7 @@ from app.api.workflow import router as workflow_router
 from app.auth.security import decode_token, resolve_jwt_identity, verify_api_key
 from app.container import AppContainer
 from app.demo_seed import ensure_demo_seed
-from app.http_errors import normalize_detail, validation_detail
+from app.http_errors import api_error, normalize_detail, validation_detail
 from app.observability import (
     METRICS_CONTENT_TYPE,
     REQUEST_ID_HEADER,
@@ -59,6 +61,8 @@ from app.observability import (
     render_metrics,
 )
 from app.security.body_limit import BodySizeLimitMiddleware
+from app.services.case_errors import ConcurrentCaseUpdate
+from app.workers.scheduler import BackgroundScheduler
 
 
 def _local_torch_health(c: AppContainer) -> dict[str, Any] | None:
@@ -99,7 +103,22 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     container = container or AppContainer()
     # Auth on / protected: no public API map (/docs, /redoc, /openapi.json).
     public_docs = not container.settings.auth_enabled and container.settings.deployment_mode == "demo"
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # Periodic work (SLA sweep) on a background thread instead of inside user requests.
+        scheduler = BackgroundScheduler(container) if container.settings.background_jobs else None
+        if scheduler is not None:
+            scheduler.start()
+        _app.state.scheduler = scheduler
+        try:
+            yield
+        finally:
+            if scheduler is not None:
+                scheduler.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         docs_url="/docs" if public_docs else None,
         redoc_url="/redoc" if public_docs else None,
         openapi_url="/openapi.json" if public_docs else None,
@@ -140,6 +159,19 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             content={"detail": jsonable_encoder(normalize_detail(exc.status_code, exc.detail))},
             headers=getattr(exc, "headers", None),
         )
+    @app.exception_handler(ConcurrentCaseUpdate)
+    async def _case_conflict(_request: Request, exc: ConcurrentCaseUpdate) -> JSONResponse:
+        # Two writes raced on one case: the later one was refused, nothing was overwritten.
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": api_error(
+                    "case_conflict", "This case was changed at the same time. Reload it and try again.",
+                    case_id=exc.case_id,
+                )
+            },
+        )
+
     @app.exception_handler(Exception)
     async def _unhandled_error(_request: Request, exc: Exception) -> JSONResponse:
         # Same error shape as the rest of the API, plus the request ID the user can report.

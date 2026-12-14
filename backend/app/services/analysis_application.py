@@ -26,6 +26,7 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns
 from app.security.audit import AuditOutcome
+from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
     attach_pipeline_draft,
@@ -172,7 +173,18 @@ class AnalysisApplication(HostBound):
     def _persist_pipeline_result(
         self, case_id: str, working: CaseRecord, result: PipelineResult
     ) -> PipelineResult:
-        """Merge pipeline outputs under lock; never clobber an approved immutable report."""
+        """Merge pipeline outputs onto the latest case; never clobber an approved immutable report.
+
+        A user may change the case while the analysis runs (a message, a note): the merge is
+        re-done on the newer version instead of failing the job or dropping their change.
+        """
+        return retry_on_conflict(
+            lambda: self._persist_pipeline_result_once(case_id, working, result), what=f"analysis result {case_id}"
+        )
+
+    def _persist_pipeline_result_once(
+        self, case_id: str, working: CaseRecord, result: PipelineResult
+    ) -> PipelineResult:
         with self._lock:
             latest = self._repo.get_case(case_id)
             if latest is None:

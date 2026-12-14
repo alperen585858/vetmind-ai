@@ -11,6 +11,7 @@ once per database per process, when ``Database.connect`` is first called.
 
 from __future__ import annotations
 
+import queue
 import sqlite3
 import threading
 from pathlib import Path
@@ -150,6 +151,15 @@ class SqlConnection:
                 self._conn.rollback()
                 raise
 
+    def in_transaction(self) -> bool:
+        if self._conn is None:
+            return False
+        if self.dialect == "sqlite":
+            return bool(self._conn.in_transaction)
+        from psycopg.pq import TransactionStatus
+
+        return bool(self._conn.info.transaction_status != TransactionStatus.IDLE)
+
     def commit(self) -> None:
         self._conn.commit()
 
@@ -158,6 +168,79 @@ class SqlConnection:
 
     def close(self) -> None:
         self._conn.close()
+
+
+class ConnectionPool:
+    """A few connections to one database, handed to one thread at a time.
+
+    ``with pool:`` gives the calling thread a connection until the block ends (it waits if all
+    are busy); nested blocks on the same thread share it, so a store method may call another
+    one, as with the ``RLock`` this replaces. ``pool.current`` is that connection.
+
+    SQLite stores use one connection (a single writer, as before). PostgreSQL stores use
+    ``size`` (``VETMIND_DB_POOL_SIZE``): requests no longer queue behind each other's queries.
+    Consistency across connections comes from the database (row versions on cases), not from
+    a process lock, so it also holds with several worker processes.
+
+    A connection goes back without an open transaction: if a block ended mid-transaction (an
+    exception between two writes) it is rolled back, so the next user never commits it.
+    """
+
+    def __init__(self, first: SqlConnection, size: int = 1) -> None:
+        self.url = first.url
+        self.dialect = first.dialect
+        self.size = max(1, int(size))
+        self._idle: queue.LifoQueue[SqlConnection] = queue.LifoQueue()
+        self._idle.put(first)
+        self._all = [first]
+        self._grow = threading.Lock()
+        self._local = threading.local()
+
+    @property
+    def current(self) -> SqlConnection:
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            raise RuntimeError("database connection used outside `with <pool>:`")
+        return conn
+
+    def _checkout(self) -> SqlConnection:
+        try:
+            return self._idle.get_nowait()
+        except queue.Empty:
+            pass
+        with self._grow:
+            if len(self._all) < self.size:
+                conn = SqlConnection(self.url)
+                self._all.append(conn)
+                return conn
+        return self._idle.get()
+
+    def __enter__(self) -> SqlConnection:
+        depth = getattr(self._local, "depth", 0)
+        if depth == 0:
+            self._local.conn = self._checkout()
+        self._local.depth = depth + 1
+        return self._local.conn
+
+    def __exit__(self, *exc: object) -> None:
+        self._local.depth -= 1
+        if self._local.depth:
+            return
+        conn = self._local.conn
+        self._local.conn = None
+        try:
+            if conn.in_transaction():
+                conn.rollback()
+        except Exception:  # a broken connection is reopened on its next use
+            pass
+        self._idle.put(conn)
+
+    def close(self) -> None:
+        for conn in self._all:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 class Database:

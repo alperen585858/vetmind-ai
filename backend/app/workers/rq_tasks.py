@@ -33,7 +33,10 @@ def run_analyze_job(case_id: str, job_id: str) -> None:
             job.outcome = PipelineOutcome.FAILED
             job.error_message = "RQ worker error: unexpected exception."
             container.repo.save_job(job)
-        latest = container.repo.get_case(case_id)
-        if latest is not None and latest.status == CaseLifecycleStatus.ANALYZING:
-            latest.status = CaseLifecycleStatus.FAILED
-            container.repo.save_case(latest)
+        def _mark_failed() -> None:
+            latest = container.repo.get_case(case_id)
+            if latest is not None and latest.status == CaseLifecycleStatus.ANALYZING:
+                latest.status = CaseLifecycleStatus.FAILED
+                container.repo.save_case(latest)
+
+        container.cases.retry_on_conflict(_mark_failed, what=f"rq failure {case_id}")

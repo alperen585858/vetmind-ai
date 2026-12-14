@@ -267,7 +267,8 @@
     "password_reused": "The new password must differ from the current one.",
     "reminder_recent": "A reminder for this case was already sent in the last hour.",
     "no_reviewer_assigned": "No radiologist is assigned to this case yet.",
-    "case_not_awaiting_report": "This case is not waiting for a report."
+    "case_not_awaiting_report": "This case is not waiting for a report.",
+    "case_conflict": "Someone else changed this case while you were working. Reload and try again; your change was not saved."
   },
   "auth": {
     "loginTitle": "Sign in",

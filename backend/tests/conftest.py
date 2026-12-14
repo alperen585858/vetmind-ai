@@ -1,4 +1,7 @@
+import contextlib
+import gc
 import os
+import weakref
 
 # app.main builds an app at import time; tests never touch the real database (#102).
 # Postgres-specific tests set VETMIND_TEST_DATABASE_URL and build their own stores.
@@ -21,6 +24,34 @@ from app.schemas.case import CaseCreate
 from app.schemas.enums import AnatomicalRegion, MockScenario, Modality, Species
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
+from app.storage.sql import SqlConnection
+
+
+@pytest.fixture(autouse=True)
+def _release_postgres_connections(request: pytest.FixtureRequest):
+    """App containers and connection pools hold PostgreSQL connections that tests never close;
+    close every one this test opened so the shared CI server (max_connections=100) is not
+    exhausted. A closed connection reopens on next use, so nothing that outlives a test breaks."""
+    if request.node.get_closest_marker("postgres") is None:
+        yield
+        return
+    opened: weakref.WeakSet[SqlConnection] = weakref.WeakSet()
+    original_open = SqlConnection._open
+
+    def _tracking_open(self: SqlConnection) -> None:
+        original_open(self)
+        if self.dialect == "postgres":
+            opened.add(self)
+
+    SqlConnection._open = _tracking_open  # type: ignore[method-assign]
+    try:
+        yield
+    finally:
+        SqlConnection._open = original_open  # type: ignore[method-assign]
+        for conn in list(opened):
+            with contextlib.suppress(Exception):
+                conn.close()
+        gc.collect()
 
 
 @pytest.fixture(autouse=True)
@@ -66,4 +97,3 @@ def make_payload(**kwargs) -> CaseCreate:
     )
     data.update(kwargs)
     return CaseCreate(**data)
-

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Modality, Species
+from app.services.case_errors import ConcurrentCaseUpdate
 from app.services.sqlite_repository import SqliteCaseRepository
 
 
@@ -32,6 +33,10 @@ def test_parallel_reads_and_writes_do_not_break_the_shared_connection(tmp_path: 
         ids.append(case.case_id)
 
     errors: list[BaseException] = []
+    saved: list[int] = []
+    # Saving an object another thread already saved since it was read is refused (phase C,
+    # row versions): that is the expected outcome of this race, not a connection failure.
+    refused: list[int] = []
     start = threading.Barrier(12)
 
     def worker(n: int) -> None:
@@ -42,7 +47,11 @@ def test_parallel_reads_and_writes_do_not_break_the_shared_connection(tmp_path: 
                 case = repo.get_case(cid)
                 assert case is not None
                 if j % 10 == 0:
-                    repo.save_case(case)
+                    try:
+                        repo.save_case(case)
+                        saved.append(1)
+                    except ConcurrentCaseUpdate:
+                        refused.append(1)
                 if j % 25 == 0:
                     assert len(repo.list_cases()) == len(ids)
         except BaseException as exc:  # noqa: BLE001 - collect for the assertion below
@@ -55,3 +64,4 @@ def test_parallel_reads_and_writes_do_not_break_the_shared_connection(tmp_path: 
         t.join()
     repo.close()
     assert errors == [], f"{len(errors)} thread(s) failed, first: {errors[0]!r}"
+    assert saved and len(saved) + len(refused) == 12 * 15

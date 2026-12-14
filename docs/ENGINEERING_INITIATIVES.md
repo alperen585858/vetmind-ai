@@ -84,7 +84,7 @@ would take tens of seconds. This is the most important commercial blocker.
 |---|---|---|
 | A | Migration 0007: indexed `clinic_id, owner_subject, pet_owner_subject, status, assigned_reviewer, peer_reviewer_open, patient_id, review_due_at, updated_at, care_open` columns on `cases`, backfilled from payload. `CaseQuery` + `query_cases()/count_cases()` in all repositories. Hot read paths use scoped queries; tenant check kept in Python as second gate. SLA sweep limited to open-review cases and throttled to once a minute per process on request paths. | done (PR 1) |
 | B | Migration 0008: list projection (`summary`, versioned, rebuilt lazily for old rows), worklist columns (`modality, priority, priority_rank, search_text, hidden_for, peer_completed_at`), `case_messages` side table for unread counts. Paged `GET /cases` and `/cases/worklist` (`limit/offset/sort`, `X-Total-Count`), all worklist filters and search in SQL, dashboard counters as `GROUP BY`/`COUNT`, care overview bounded to open items + their patients, peer stats on finished second reads only, insights cached 60 s per owner. Multi-term tenant scopes read per term with index order and merged. Frontend store fills page by page (250) with a 5 000-case cap. | done (PR 2) |
-| C | Concurrency: Postgres connection pool and per-request connections (no process-wide lock), SQLite WAL + busy timeout, write transactions with optimistic version checks; SLA sweep / care reminders as a background job with a DB leader lock (multi-worker safe, idempotent). | next |
+| C | Migration 0009 `row_version` on cases: a write that started from an older version is refused (`ConcurrentCaseUpdate`, HTTP 409 `case_conflict`), busy paths (messages, notes, reads, info requests, analysis results, RQ failures) re-read and retry via `mutate_case` / `retry_on_conflict`. Migration 0010 `job_leases`: the SLA sweep runs on a background thread (`app/workers/scheduler.py`, `VETMIND_BACKGROUND_JOBS`) and once per interval across all workers (lease), idempotent. Case store uses a per-thread connection pool (`ConnectionPool`; PostgreSQL `VETMIND_DB_POOL_SIZE`, default 4; SQLite stays one connection) instead of one connection behind a process lock; half-finished transactions are rolled back on release. | done (PR 3) |
 | D | Remaining full scans (payouts, retention, training export, feedback, style examples, demo seed) → streamed/batched queries; insights computed from bounded windows instead of the clinic history. | planned |
 | E | Frontend: case list filters, counts and CSV export on the server; worklist screens use pages. | planned |
 
@@ -148,6 +148,28 @@ worker safely on SQLite yet (phase C); (2) `COUNT` for `X-Total-Count` is linear
 clinic's rows (fine at 5k, ~10× at 50k) — candidates: covering index or count only on the
 first page; (3) insights still read the clinic history when the cache is cold (phase D);
 (4) the SLA sweep runs inside a request once a minute (phase C).
+
+### Phase C result
+
+Lost updates were a real bug, not only a scaling issue: every case write was "read the JSON
+document, change it, write it back", so two requests on the same case at once silently dropped
+one change. Measured with 6 users posting 90 messages to one case at once: **46 stored before,
+90/90 after**, 0 errors. A write that cannot be retried safely now answers 409 with a plain
+message ("Bu vaka siz çalışırken başka biri tarafından değiştirildi…") instead of overwriting.
+
+The SLA sweep no longer runs inside user requests; with several API workers only one runs it
+per interval (lease row, one conditional UPDATE, same on SQLite and PostgreSQL). A failing run
+is logged and retried on the next tick.
+
+Tests: `tests/test_case_concurrency.py` (outdated write refused, concurrent messages/notes/
+reads all kept, message during an analysis result kept, 409 path, pool per thread, rollback of
+a half-finished write) and `tests/test_background_jobs.py` (one lease holder, 8 simultaneous
+claimants → exactly one winner, two workers → one sweep, scheduler lifecycle and failure
+recovery); both run on SQLite and PostgreSQL in CI.
+
+Still open after C: SQLite remains single-writer (WAL is avoided for filesystem portability);
+`X-Total-Count` is linear in clinic size; cold insights read clinic history (phase D);
+benchmarks at 50k/100k cases need more free disk than this machine has (~140 MB).
 
 Tests: `tests/test_case_query.py` (189 incl. Postgres) checks SQL vs in-memory vs reference
 for every filter, sort order, multi-term paged scope and both aggregates; the 0007 + 0008
