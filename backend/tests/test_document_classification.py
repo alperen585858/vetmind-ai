@@ -94,3 +94,18 @@ def test_other_clinic_and_expert_cannot_edit_classification(tmp_path):
     stored.owner_subject = 'another-vet'
     container.repo.save_case(stored)
     assert client.patch(url, headers=vet, json=payload).status_code == 404
+
+
+def test_unsupported_file_in_a_mixed_upload_is_reported_not_counted(client):
+    """#304: only the supported document is stored and counted; the other is named back."""
+    uploaded = client.post('/api/v1/documents/upload', data={'patient_name': 'Pisi', 'species': 'feline'}, files=[
+        ('files', ('note.txt', b'Synthetic clinical note', 'text/plain')),
+        ('files', ('blob.bin', bytes(range(256)) * 4, 'application/octet-stream')),
+    ])
+    assert uploaded.status_code == 201, uploaded.text
+    body = uploaded.json()
+    assert body['rejected_files'] == ['blob.bin']
+    assert [d['filename'] for d in body['documents']] == ['note.txt'] and body['quarantined_file_count'] == 1
+    case = client.post(f"/api/v1/documents/ingestions/{body['ingest_id']}/confirm", json={}).json()
+    assert [d['filename'] for d in case['document_context']['documents']] == ['note.txt']
+    assert 'Attached 1 document(s)' in case['clinical_history']

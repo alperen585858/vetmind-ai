@@ -73,8 +73,9 @@ def _aware(dt: datetime | None) -> datetime | None:
 
 
 def _approved_at(case: CaseRecord | CaseSummary) -> datetime | None:
-    if case.status != CaseLifecycleStatus.APPROVED:
-        return None
+    """When the case's report was first approved. ``report_available_at`` is set on the first
+    approval and never moves, so an approval stays in its period after a revision is opened,
+    and a second approval of the same case is not counted again (one case, one report; #301)."""
     return _aware(case.report_available_at)
 
 

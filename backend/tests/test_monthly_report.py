@@ -92,3 +92,27 @@ def test_csv_neutralises_formula_like_names(tmp_path: Path) -> None:
     row = next(line for line in lines if "HYPERLINK" in line)
     assert row.startswith("\"'=HYPERLINK")  # quoted by csv, then the apostrophe guard
     assert not any(line.lstrip('"').startswith("=") for line in lines)
+
+
+def test_a_revision_does_not_take_back_this_months_approval(tmp_path: Path) -> None:
+    """#301: counting is per case at its first approval; reopening or re-approving changes nothing."""
+    c = _auth_client(tmp_path)
+    vet, exp, owner = (_token(c, e) for e in ("vet@demo.local", "expert@demo.local", "clinic-owner@demo.local"))
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp)
+
+    def approved() -> int:
+        rep = c.get(f"/api/v1/clinic/monthly-report?month={month}", headers=_hdr(owner)).json()
+        return rep["totals"]["reports_approved"]
+
+    assert approved() == 1
+    revised = c.post(
+        f"/api/v1/cases/{cid}/review",
+        json={"reviewer_id": "x", "action": "request_revision", "comment": "netleştir"},
+        headers=_hdr(exp),
+    )
+    assert revised.status_code == 200, revised.text
+    assert approved() == 1
+    _approve(c, cid, exp)
+    assert approved() == 1

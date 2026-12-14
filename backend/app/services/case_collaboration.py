@@ -449,6 +449,12 @@ class CaseCollaborationService(HostBound):
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Document already linked to case {record.case_id}.",
             )
+        if (
+            record.accepted
+            and record.case_id == case_id
+            and record.ingest_id in {a.ingest_id for a in case.attachment_refs}
+        ):
+            return case  # a retry of an attach that already succeeded: no second event or notice (#291)
         # Merge into document_context without creating a case.
         new_docs = list(record.documents)
         if case.document_context is None:

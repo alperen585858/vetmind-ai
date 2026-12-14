@@ -367,3 +367,22 @@ def test_manager_creates_patient_records_for_old_cases(tmp_path: Path) -> None:
     assert "patient.backfill" in {e["event_type"] for e in container.audit.list_events(limit=200)}
     again = client.get("/api/v1/patients/backfill", headers=owner).json()
     assert again["patients"] == 0
+
+
+def test_exact_clinic_number_beats_many_partial_matches(client: TestClient) -> None:
+    """#290: the limit is applied after exact microchip / clinic numbers are put first."""
+    target = _patient(client, name="Eski", microchip=None, clinic_patient_no="QA123")
+    for i in range(21):
+        _patient(client, name=f"Yeni {i}", microchip=None, clinic_patient_no=f"ZQA123{i}")
+    rows = client.get("/api/v1/patients", params={"q": "qa123"}).json()
+    assert len(rows) == 20 and rows[0]["patient_id"] == target["patient_id"]
+
+
+def test_prior_studies_are_only_earlier_ones(client: TestClient) -> None:
+    """#297: a case opened later is never listed as a prior study of an earlier one."""
+    pat = _patient(client)
+    first = _case(client, patient_id=pat["patient_id"], patient_name="Pamuk", species="feline")
+    second = _case(client, patient_id=pat["patient_id"], patient_name="Pamuk", species="feline")
+    assert client.get(f"/api/v1/cases/{first['case_id']}/prior-studies").json()["studies"] == []
+    later = client.get(f"/api/v1/cases/{second['case_id']}/prior-studies").json()["studies"]
+    assert [s["case_id"] for s in later] == [first["case_id"]] and later[0]["comparable"] is True

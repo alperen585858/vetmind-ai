@@ -61,6 +61,8 @@ class DocumentUploadResponse(BaseModel):
     documents: list[ExtractedDocument]
     quarantine_dir: Optional[str] = None
     quarantined_file_count: int = 0
+    # Files in the same upload that are not a supported document; never stored or counted (#304).
+    rejected_files: list[str] = Field(default_factory=list)
     note: str = (
         "Document ingest: files quarantined; text extracted when possible. "
         "No vision diagnosis. Confirm to create a case routed to the multimodal stub."

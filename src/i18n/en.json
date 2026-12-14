@@ -742,6 +742,7 @@
       "toastRequestFailed": "Could not open the request",
       "toastDocAttached": "Document attached to the case",
       "toastDocAttachedBody": "No new case was created.",
+      "toastDocRejected": "Unsupported files were not added",
       "rowSpeciesBreed": "Species / breed",
       "rowSex": "Sex",
       "neutered": "neutered",

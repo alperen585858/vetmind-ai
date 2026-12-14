@@ -104,6 +104,7 @@ def _patient_key(case: CaseRecord | CaseSummary) -> tuple[str, ...]:
 class _Later:
     case_id: str
     created_at: datetime
+    region: str
 
 
 def _summaries(repo: Any, query: CaseQuery) -> list[CaseSummary]:
@@ -128,22 +129,38 @@ def _later_candidates(repo: Any, scope: Any, open_items: list[CaseSummary]) -> l
     return out
 
 
+# A draft that was never sent (or a cancelled one) is not a control study (#293).
+_NOT_A_STUDY = frozenset(
+    {
+        CaseLifecycleStatus.CREATED.value,
+        CaseLifecycleStatus.AWAITING_CLASSIFICATION_CONFIRMATION.value,
+        CaseLifecycleStatus.CANCELLED.value,
+    }
+)
+
+
+def _value(v: object) -> str:
+    return str(v.value) if hasattr(v, "value") else str(v)
+
+
 def later_study_index(cases: Iterable[CaseRecord | CaseSummary]) -> dict[tuple[str, ...], list[_Later]]:
     index: dict[tuple[str, ...], list[_Later]] = {}
     for c in cases:
-        if c.status == CaseLifecycleStatus.CANCELLED or getattr(c, "cancelled_at", None) is not None:
+        if _value(c.status) in _NOT_A_STUDY or getattr(c, "cancelled_at", None) is not None:
             continue
-        index.setdefault(_patient_key(c), []).append(_Later(c.case_id, c.created_at))
+        index.setdefault(_patient_key(c), []).append(_Later(c.case_id, c.created_at, _value(c.anatomical_region)))
     return index
 
 
 def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...], list[_Later]]) -> Optional[str]:
-    """Case id of the newer study that fulfils this follow-up, if any."""
+    """Case id of the newer study that fulfils this follow-up, if any: a study of the same
+    animal and body region, sent after the plan was set. Drafts and other regions do not count."""
     plan = case.follow_up
     if plan is None:
         return None
+    region = _value(case.anatomical_region)
     for later in index.get(_patient_key(case), []):
-        if later.case_id != case.case_id and later.created_at > plan.set_at:
+        if later.case_id != case.case_id and later.created_at > plan.set_at and later.region == region:
             return later.case_id
     return None
 
