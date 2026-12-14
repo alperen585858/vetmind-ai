@@ -42,7 +42,7 @@ export function CaseFlowChart({ cases }: { cases: VetCase[] }) {
               contentStyle={TOOLTIP_STYLE}
               labelStyle={{ color: '#64748b' }}
               cursor={{ stroke: '#cbd5e1', strokeDasharray: '3 3' }}
-              formatter={(v: number) => [v, t('dashboard.flowTooltip')]}
+              formatter={(v) => [Number(v), t('dashboard.flowTooltip')]}
             />
             <Area
               type="monotone"

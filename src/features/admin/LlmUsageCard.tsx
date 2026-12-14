@@ -76,7 +76,7 @@ export function LlmUsageCard() {
                     <Tooltip
                       contentStyle={TOOLTIP_STYLE}
                       cursor={{ fill: 'rgba(148,163,184,0.12)' }}
-                      formatter={(v: number, key: string) => [compact.format(v), key === 'input' ? t('architecture.usageInput') : t('architecture.usageOutput')]}
+                      formatter={(v, key) => [compact.format(Number(v)), key === 'input' ? t('architecture.usageInput') : t('architecture.usageOutput')]}
                     />
                     <Bar dataKey="input" stackId="t" fill={INPUT_COLOR} stroke="#fff" strokeWidth={1} />
                     <Bar dataKey="output" stackId="t" fill={OUTPUT_COLOR} stroke="#fff" strokeWidth={1} radius={[4, 4, 0, 0]} />
