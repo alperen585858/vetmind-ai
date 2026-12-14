@@ -56,6 +56,8 @@ export function Checks({ options, value, onChange }: { options: string[]; value:
             key={o}
             type="button"
             onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
+            // Selected state for screen readers, not only the colour (#289).
+            aria-pressed={on}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition ${
               on ? 'bg-teal-600 text-white ring-teal-600' : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'
             }`}
