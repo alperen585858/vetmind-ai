@@ -69,6 +69,10 @@ export default function ApprovedReport() {
   const [reviseNote, setReviseNote] = useState('')
   const [revising, setRevising] = useState(false)
   const [versionSwitching, setVersionSwitching] = useState(false)
+  // The chosen version could not be loaded: what is on screen is another version, so printing and
+  // PDF stay off until it loads (#295).
+  const [versionFailed, setVersionFailed] = useState(false)
+  const [versionRetry, setVersionRetry] = useState(0)
   const [deliverBusy, setDeliverBusy] = useState(false)
   const [expertAsk, setExpertAsk] = useState('')
   const [expertAskBusy, setExpertAskBusy] = useState(false)
@@ -153,12 +157,14 @@ export default function ApprovedReport() {
     }
     let cancelled = false
     setVersionSwitching(true)
+    setVersionFailed(false)
     void getReportVersion(id, selectedVersion)
       .then((snap) => {
         if (!cancelled) setVersionDraft(snap.content)
       })
       .catch((err) => {
         if (cancelled) return
+        setVersionFailed(true)
         pushToast({
           tone: 'error',
           title: t('reports.versionLoadFailed'),
@@ -171,7 +177,8 @@ export default function ApprovedReport() {
     return () => {
       cancelled = true
     }
-  }, [id, selectedVersion, pushToast])
+  }, [id, selectedVersion, pushToast, versionRetry])
+  const versionNotShown = versionSwitching || versionFailed
 
   const c: VetCase | undefined = useMemo(() => {
     if (!base) return undefined
@@ -452,11 +459,11 @@ export default function ApprovedReport() {
                   <Button
                     icon={<Download className="h-4 w-4" />}
                     onClick={() => void downloadServerPdf()}
-                    disabled={!sections.length || pdfBusy}
+                    disabled={!sections.length || pdfBusy || versionNotShown}
                   >
                     {pdfBusy ? t('reports.preparingPdf') : t('reports.downloadPdf')}
                   </Button>
-                  <Button variant="secondary" onClick={() => window.print()} disabled={!sections.length}>
+                  <Button variant="secondary" onClick={() => window.print()} disabled={!sections.length || versionNotShown}>
                     {t('reports.print')}
                   </Button>
                 </>
@@ -582,6 +589,14 @@ export default function ApprovedReport() {
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               </span>
             ) : null}
+            {versionFailed && !versionSwitching ? (
+              <span role="alert" className="inline-flex items-center gap-2 text-xs text-rose-700">
+                {t('reports.versionNotShown', { version: String(selectedVersion) })}
+                <button type="button" className="font-semibold underline" onClick={() => setVersionRetry((n) => n + 1)}>
+                  {t('common.retry')}
+                </button>
+              </span>
+            ) : null}
           </div>
           <ReportRevisionSimple caseId={id} versions={sortedVersions} />
         </div>
@@ -590,7 +605,7 @@ export default function ApprovedReport() {
 
       <article
         className={`rounded-xl border border-slate-200 bg-white shadow-soft print:border-0 print:shadow-none ${
-          versionSwitching ? 'opacity-70 transition-opacity' : ''
+          versionNotShown ? 'opacity-70 transition-opacity' : ''
         }`}
       >
         <header

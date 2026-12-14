@@ -1374,6 +1374,7 @@
     "reviseModalBody": "Mevcut onaylı sürüm kilitli kalır. Yeni düzenlenebilir sürüm açılır; çalışma alanında düzenleyip yeniden onaylarsınız.",
     "reasonMinTen": "En az 10 karakter yazın.",
     "versionLoadFailed": "Sürüm yüklenemedi",
+    "versionNotShown": "v{version} yüklenemedi; ekrandaki başka bir sürüm. Yazdırma kapalı.",
     "statusApproved": "Onaylandı",
     "statusRejected": "Reddedildi",
     "statusRevision": "Revizyon istendi",

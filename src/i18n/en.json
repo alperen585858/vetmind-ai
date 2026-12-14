@@ -1374,6 +1374,7 @@
     "reviseModalBody": "The current approved version stays locked. A new editable version opens; edit and re-approve in the workspace.",
     "reasonMinTen": "Enter at least 10 characters.",
     "versionLoadFailed": "Could not load version",
+    "versionNotShown": "v{version} could not be loaded; another version is on screen. Printing is off.",
     "statusApproved": "Approved",
     "statusRejected": "Rejected",
     "statusRevision": "Revision requested",
