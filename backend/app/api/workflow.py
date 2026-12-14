@@ -138,7 +138,9 @@ def clinic_insights(
     now = datetime.now(timezone.utc)
     since = (now - timedelta(days=90)).isoformat()
     result = build_clinic_insights(
-        container.cases.list_cases(principal=principal),
+        # Cold cache: only cases that can move the figures (last 90 days, open reviews and care
+        # items, their follow-up studies), not the clinic's whole history (Initiative 1, D).
+        container.cases.insight_cases(principal=principal, since=now - timedelta(days=INSIGHTS_WINDOW_DAYS)),
         clinic_id=clinic,
         display_name=service.staff_display_name,
         radiologists=service.clinic_radiologists(clinic),
@@ -152,6 +154,8 @@ def clinic_insights(
 
 
 INSIGHTS_TTL_S = 60.0
+# Longest window the insights look back over (follow-ups due in the last 90 days).
+INSIGHTS_WINDOW_DAYS = 90
 
 
 @router.get("/clinic/monthly-report", response_model=MonthlyReport)

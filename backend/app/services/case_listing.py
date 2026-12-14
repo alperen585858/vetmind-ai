@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
+from datetime import datetime
 from types import SimpleNamespace
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
+from app.review_sla import OPEN_REVIEW_STATUSES
 from app.schemas.case import (
     CaseSummary,
     ClinicDashboardStats,
@@ -18,6 +20,8 @@ from app.schemas.enums import (
 from app.services.case_columns import CaseQuery, scope_for_principal, summary_from_projection, unread_in_projection
 
 _log = logging.getLogger(__name__)
+# Patients per follow-up candidate query (two SQL parameters each).
+_PATIENT_BATCH = 200
 
 
 class CaseListingMixin:
@@ -73,6 +77,51 @@ class CaseListingMixin:
 
     def list_cases(self, *, principal: AuthPrincipal | None = None) -> list[CaseSummary]:
         return self.page_cases(principal=principal)[0]
+
+    def insight_cases(self, *, principal: AuthPrincipal | None, since: datetime) -> list[CaseSummary]:
+        """The visible cases clinic insights can be affected by (Initiative 1, D).
+
+        Active since ``since`` (created, approved, flagged or follow-up due), under review, or
+        care-open, plus the later studies of their follow-ups. Insights built from these equal
+        insights built from every visible case as long as ``since`` covers their longest
+        window (90 days), but an old clinic history is not read.
+        """
+        base = self._visible_query(principal)
+        open_review = frozenset(s.value for s in OPEN_REVIEW_STATUSES)
+        queries = [
+            replace(base, active_after=since.isoformat()),
+            replace(base, statuses=open_review if base.statuses is None else base.statuses & open_review),
+            replace(base, care_open=True),
+        ]
+        found: dict[str, CaseSummary] = {}
+        for query in queries:
+            for row in self._summaries(query, principal):
+                found.setdefault(row.case_id, row)
+        # A control study is sent after its plan was set (care_alerts.follow_up_done_by), so only
+        # studies newer than the oldest plan that can still change a figure are read.
+        first_day = since.date()
+        plans = [
+            c
+            for c in found.values()
+            if c.follow_up is not None and (c.follow_up.dismissed_at is None or c.follow_up.due_date >= first_day)
+        ]
+        later: list[CaseQuery] = []
+        # Per patient: from that patient's oldest such plan on (not the clinic's oldest plan).
+        oldest: dict[str, datetime] = {}
+        for c in plans:
+            if c.patient_id and c.follow_up is not None:
+                at = c.follow_up.set_at
+                oldest[c.patient_id] = min(at, oldest.get(c.patient_id, at))
+        pairs = sorted((pid, at.isoformat()) for pid, at in oldest.items())
+        for i in range(0, len(pairs), _PATIENT_BATCH):
+            later.append(replace(base, patients_since=tuple(pairs[i : i + _PATIENT_BATCH])))
+        unnamed = [c.follow_up.set_at for c in plans if not c.patient_id and c.follow_up is not None]
+        if unnamed:
+            later.append(replace(base, has_patient_id=False, created_after=min(unnamed).isoformat()))
+        for query in later:
+            for row in self._summaries(query, principal):
+                found.setdefault(row.case_id, row)
+        return list(found.values())
 
     def page_cases(
         self,

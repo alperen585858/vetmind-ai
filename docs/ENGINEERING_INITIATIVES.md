@@ -146,7 +146,7 @@ Remaining bottlenecks (measured): (1) one process-wide lock and one connection p
 serialise every query — concurrency is CPU/GIL-bound in one process and cannot use a second
 worker safely on SQLite yet (phase C); (2) `COUNT` for `X-Total-Count` is linear in the
 clinic's rows (fine at 5k, ~10× at 50k) — candidates: covering index or count only on the
-first page; (3) insights still read the clinic history when the cache is cold (phase D);
+first page; (3) insights still read the clinic history when the cache is cold (phase D, done below);
 (4) the SLA sweep runs inside a request once a minute (phase C).
 
 ### Phase C result
@@ -170,6 +170,29 @@ recovery); both run on SQLite and PostgreSQL in CI.
 Still open after C: SQLite remains single-writer (WAL is avoided for filesystem portability);
 `X-Total-Count` is linear in clinic size; cold insights read clinic history (phase D);
 benchmarks at 50k/100k cases need more free disk than this machine has (~140 MB).
+
+### Phase D result
+
+Cold clinic insights no longer read the clinic's whole history. Migration 0012 adds an indexed
+`activity_at` column: the latest of created, report approved, critical result flagged and
+follow-up due. With an empty cache the insights read only (a) cases active in the last 90 days
+(their longest window), (b) cases under review, (c) care-open cases, and (d) the later
+studies of those follow-ups, bounded per patient by that patient's oldest plan (a control
+study is always sent after its plan). Insights built this way equal the ones built from every
+visible case: `tests/test_insights_cold.py` checks this on random three-year histories (memory
+and SQLite) and checks that the settled past is never loaded.
+
+Benchmark (`scripts/bench_case_store.py`, compact payload, cases spread over one year,
+approvals a few hours after sending), owner `GET /clinic/insights` with a cold cache:
+
+| | 5 000, before | 5 000, after | 20 000, before | 20 000, after |
+|---|---:|---:|---:|---:|
+| p50 / p95 ms | 25 / 61 | 14 / 15 | 133 / 604 | 60 / 183 |
+| peak allocation | 10.2 MB | 3.3 MB | 40.7 MB | 12.9 MB |
+
+The gain grows with the length of the history. Limit: a follow-up that was done by a later
+study (not dismissed) stays care-open in the column, so that patient's studies since the plan
+are still read; storing "done" on the plan would remove that.
 
 Tests: `tests/test_case_query.py` (189 incl. Postgres) checks SQL vs in-memory vs reference
 for every filter, sort order, multi-term paged scope and both aggregates; the 0007 + 0008
