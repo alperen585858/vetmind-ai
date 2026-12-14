@@ -31,6 +31,9 @@ function AddDocumentButton({ c }: { c: VetCase }) {
       await attachCaseDocument(caseKey, up.ingest_id)
       await hydrateBackendCase(caseKey)
       pushToast({ tone: 'success', title: t('cases.detail.toastDocAttached'), body: t('cases.detail.toastDocAttachedBody') })
+      if (up.rejected_files?.length) {
+        pushToast({ tone: 'info', title: t('cases.detail.toastDocRejected'), body: up.rejected_files.join(', ') })
+      }
     } catch (e) {
       pushToast({ tone: 'error', title: t('cases.detail.toastDocFailed'), body: toastErrorBody(e, t) })
     } finally {

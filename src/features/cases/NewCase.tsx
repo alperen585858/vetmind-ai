@@ -525,6 +525,9 @@ export default function NewCase() {
           pushToast({ tone: 'error', title: 'Belge yüklemesi engellendi', body: upload.block_reason ?? 'Yükleme hatası' })
           return
         }
+        if (upload.rejected_files?.length) {
+          pushToast({ tone: 'info', title: t('cases.detail.toastDocRejected'), body: upload.rejected_files.join(', ') })
+        }
         result = await confirmDocumentAndAnalyze(upload.ingest_id, {
           signal: controller.signal,
           cancelBackendOnAbort: true,

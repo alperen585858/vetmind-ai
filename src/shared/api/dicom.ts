@@ -110,6 +110,8 @@ export async function uploadDocuments(input: {
   block_reason?: string | null
   documents: { filename: string; content_kind: string; extracted_text?: string | null }[]
   quarantined_file_count: number
+  /** Files of the same upload that are not a supported document (not stored or counted, #304). */
+  rejected_files?: string[]
 }> {
   const form = new FormData()
   form.append('patient_name', input.patientName)

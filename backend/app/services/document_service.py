@@ -110,6 +110,13 @@ class DocumentService:
                 detail="Could not detect a supported document type (PDF, JPG, PNG, or text).",
             )
 
+        # Mixed upload: keep only the supported documents. An unknown file is reported back by
+        # name, but never stored, counted or used as context for the case (#304).
+        rejected = [name for (name, _), k in zip(files, kinds, strict=True) if k == FileContentKind.UNKNOWN]
+        kept = [(f, k) for f, k in zip(files, kinds, strict=True) if k != FileContentKind.UNKNOWN]
+        files = [f for f, _ in kept]
+        kinds = [k for _, k in kept]
+
         ingest_id = f"doc-{uuid4().hex[:12]}"
         stored = self._quarantine.store_files(
             ingest_id,
@@ -168,6 +175,7 @@ class DocumentService:
             documents=documents,
             quarantine_dir=quarantine_dir,
             quarantined_file_count=len(q_refs),
+            rejected_files=rejected,
         )
 
     def get_ingestion(

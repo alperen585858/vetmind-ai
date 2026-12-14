@@ -742,6 +742,7 @@
       "toastRequestFailed": "İstek açılamadı",
       "toastDocAttached": "Belge vakaya eklendi",
       "toastDocAttachedBody": "Yeni vaka oluşturulmadı.",
+      "toastDocRejected": "Desteklenmeyen dosyalar eklenmedi",
       "rowSpeciesBreed": "Tür / Irk",
       "rowSex": "Cinsiyet",
       "neutered": "kısırlaştırılmış",
