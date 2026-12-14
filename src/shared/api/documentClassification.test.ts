@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { uploadDocuments } from './dicom'
+import { confirmDocumentIngest, uploadDocuments } from './dicom'
 import { updateDocumentClassification } from './cases'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -35,4 +35,17 @@ it('sends one clinical document type per file (#288)', async () => {
   await uploadDocuments({ files, documentTypes: ['ct_report', ''], patientName: 'Pisi', species: 'Kedi' })
   const form = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as FormData
   expect(form.getAll('document_types')).toEqual(['ct_report', ''])
+})
+it('keeps age, priority and the structured history on a document case (#285)', async () => {
+  const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+  vi.stubGlobal('fetch', fetch)
+  await confirmDocumentIngest('doc-1', {
+    patientAgeYears: 4,
+    priority: 'stat',
+    clinicalHistoryStructured: { medications: 'Örnek ilaç' } as never,
+  })
+  const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+  expect(body).toEqual({ patient_age_years: 4, priority: 'stat', clinical_history_structured: { medications: 'Örnek ilaç' } })
+  await confirmDocumentIngest('doc-2')
+  expect(JSON.parse((fetch.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).toEqual({})
 })

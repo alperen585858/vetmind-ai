@@ -1805,6 +1805,7 @@
   "notifications": {
     "title": "Notifications",
     "empty": "No notifications",
+    "loadFailed": "Could not load notifications right now.",
     "markAll": "Mark all as read",
     "clearAll": "Clear all",
     "deleteAria": "Delete notification",
@@ -2051,6 +2052,7 @@
     "neutered": "Neutered status",
     "ageYears": "Age (years)",
     "weightKg": "Weight (kg)",
+    "notNegative": "Cannot be negative.",
     "ownerName": "Owner full name",
     "ownerPhone": "Owner phone",
     "complaint": "Presenting complaint",
@@ -2233,6 +2235,7 @@
       "emptyHint": "A record is created when you send a new case.",
       "updated": "Last updated {when}",
       "notFound": "Patient not found",
+      "detailLoadFailed": "Could not load this patient right now. Check the connection and try again.",
       "back": "Back to patients",
       "studyCount": "{n} studies",
       "newStudy": "Send a new study",

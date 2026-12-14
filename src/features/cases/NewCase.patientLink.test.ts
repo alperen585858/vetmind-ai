@@ -88,3 +88,28 @@ it('keeps an explicitly selected patient when the original profile arrives', asy
   expect(state.patientStep.patient.name).toBe('Boncuk')
   await act(async () => tree.unmount())
 })
+
+it('a submit refused for a missing DICOM leaves no patient record (#284)', async () => {
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(NewCase)) })
+  await act(async () => state.patientStep.setField('name', 'Yeni Hayvan'))
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(4))
+  await act(async () => state.summary.onSubmit())
+  expect(state.createPatient).not.toHaveBeenCalled()
+  expect(state.analyze).not.toHaveBeenCalled()
+  await act(async () => tree.unmount())
+})
+
+it('a negative weight keeps the wizard on the patient step and sends nothing (#286)', async () => {
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(NewCase)) })
+  await act(async () => state.patientStep.setField('name', 'Kilo Testi'))
+  await act(async () => state.patientStep.setField('weight', -7))
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(4))
+  expect(state.summary.patientStepReady).toBe(false)
+  await act(async () => state.summary.onSubmit())
+  expect(state.createPatient).not.toHaveBeenCalled()
+  expect(state.analyze).not.toHaveBeenCalled()
+  expect(tree.root.findByType(StepIndicator).props.current).toBe(0)
+  await act(async () => tree.unmount())
+})

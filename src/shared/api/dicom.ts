@@ -132,10 +132,21 @@ export async function uploadDocuments(input: {
   return request('/documents/upload', { method: 'POST', body: form, signal: input.signal })
 }
 
-export async function confirmDocumentIngest(ingestId: string): Promise<BackendCaseRecord> {
+/** What the New Case form collected, kept on the document case (#285). */
+export type DocumentCaseDetails = {
+  patientAgeYears?: number
+  priority?: 'normal' | 'high' | 'urgent' | 'stat'
+  clinicalHistoryStructured?: BackendCaseRecord['clinical_history_structured']
+}
+
+export async function confirmDocumentIngest(ingestId: string, details: DocumentCaseDetails = {}): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/documents/ingestions/${ingestId}/confirm`, {
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify({
+      ...(details.patientAgeYears !== undefined ? { patient_age_years: details.patientAgeYears } : {}),
+      ...(details.priority ? { priority: details.priority } : {}),
+      ...(details.clinicalHistoryStructured ? { clinical_history_structured: details.clinicalHistoryStructured } : {}),
+    }),
   })
 }
 
@@ -148,11 +159,15 @@ export async function confirmDocumentAndAnalyze(
     ownerName?: string
     /** Issue #108: link to this clinic patient before analysis (so the report can compare). */
     patientId?: string | null
-  },
+  } & DocumentCaseDetails,
 ): Promise<BackendPipelineResult> {
   // Stopped while the files were uploading: the upload never becomes a case (#298).
   opts?.signal?.throwIfAborted()
-  const caseRecord = await confirmDocumentIngest(ingestId)
+  const caseRecord = await confirmDocumentIngest(ingestId, {
+    patientAgeYears: opts?.patientAgeYears,
+    priority: opts?.priority,
+    clinicalHistoryStructured: opts?.clinicalHistoryStructured,
+  })
   if (opts?.signal?.aborted) {
     // Stopped while the case was being made: cancel that draft so nothing waits for a report.
     await cancelBackendCase(caseRecord.case_id, 'Gönderim kullanıcı tarafından durduruldu.').catch(() => undefined)

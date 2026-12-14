@@ -1805,6 +1805,7 @@
   "notifications": {
     "title": "Bildirimler",
     "empty": "Bildirim yok",
+    "loadFailed": "Bildirimler şu an alınamadı.",
     "markAll": "Tümünü okundu işaretle",
     "clearAll": "Tümünü sil",
     "deleteAria": "Bildirimi sil",
@@ -2051,6 +2052,7 @@
     "neutered": "Kısırlaştırma durumu",
     "ageYears": "Yaş (yıl)",
     "weightKg": "Kilo (kg)",
+    "notNegative": "Eksi değer olamaz.",
     "ownerName": "Sahip adı soyadı",
     "ownerPhone": "Sahip telefon",
     "complaint": "Başvuru şikâyeti",
@@ -2233,6 +2235,7 @@
       "emptyHint": "Yeni vaka gönderdiğinizde hasta kaydı kendiliğinden açılır.",
       "updated": "Son güncelleme {when}",
       "notFound": "Hasta bulunamadı",
+      "detailLoadFailed": "Hasta bilgileri şu an yüklenemedi. Bağlantıyı kontrol edip yeniden deneyin.",
       "back": "Hastalara dön",
       "studyCount": "{n} tetkik",
       "newStudy": "Yeni tetkik gönder",

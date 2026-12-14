@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertOctagon, CalendarClock, FilePlus2, FileText, History, Loader2, PawPrint, PenLine } from 'lucide-react'
-import { getPatientStudies, updatePatient } from '../../shared/api'
+import { ApiError, getPatientStudies, updatePatient } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { caseStatusFromLifecycle } from '../../shared/lib/caseMapper'
@@ -48,7 +48,8 @@ export default function PatientDetailPage() {
   const { role, pushToast } = useApp()
   const nav = useLocalizedNavigate()
   const [data, setData] = useState<BackendPatientStudies | null>(null)
-  const [failed, setFailed] = useState(false)
+  // 'missing': the record is gone (404); 'unreachable': any other failure, worth a retry (#281).
+  const [failed, setFailed] = useState<false | 'missing' | 'unreachable'>(false)
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Form | null>(null)
   const [saving, setSaving] = useState(false)
@@ -58,7 +59,7 @@ export default function PatientDetailPage() {
     setFailed(false)
     getPatientStudies(id)
       .then(setData)
-      .catch(() => setFailed(true))
+      .catch((err) => setFailed(err instanceof ApiError && err.status === 404 ? 'missing' : 'unreachable'))
   }, [id])
 
   useEffect(load, [load])
@@ -90,11 +91,18 @@ export default function PatientDetailPage() {
       <Card>
         <EmptyState
           icon={<PawPrint className="h-6 w-6" />}
-          title={t('patients.page.notFound')}
+          title={failed === 'missing' ? t('patients.page.notFound') : t('patients.page.detailLoadFailed')}
           action={
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => nav('/hastalar')}>
-              {t('patients.page.back')}
-            </Button>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {failed === 'unreachable' && (
+                <Button size="sm" onClick={load}>
+                  {t('common.retry')}
+                </Button>
+              )}
+              <Button size="sm" variant="secondary" onClick={() => nav('/hastalar')}>
+                {t('patients.page.back')}
+              </Button>
+            </div>
           }
         />
       </Card>

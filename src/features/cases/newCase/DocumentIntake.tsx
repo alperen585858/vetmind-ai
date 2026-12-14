@@ -28,7 +28,17 @@ export function DocumentIntake({
           onAddFiles(e.dataTransfer.files)
         }}
         onClick={() => inputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
+        // Reachable and usable from the keyboard, not only with a mouse (#287).
+        role="button"
+        tabIndex={0}
+        aria-label="Belge seç (PDF, JPG, PNG, TXT)"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            inputRef.current?.click()
+          }
+        }}
+        className={`flex cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
           drag ? 'border-teal-500 bg-teal-50' : 'border-slate-300 bg-slate-50/50 hover:border-teal-400 hover:bg-teal-50/40'
         }`}
       >
@@ -37,7 +47,18 @@ export function DocumentIntake({
         <p className="mt-1 text-xs text-slate-500">
           PDF, JPG, PNG, TXT · backend quarantine + metin çıkarma · tanı değil (pipeline: Doküman / multimodal)
         </p>
-        <input ref={inputRef} type="file" multiple className="hidden" onChange={(e) => onAddFiles(e.target.files)} />
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          tabIndex={-1}
+          className="hidden"
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            onAddFiles(e.target.files)
+            e.target.value = '' // the same file can be picked again after removing it
+          }}
+        />
       </div>
       {files.length > 0 && (
         <ul className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200">
