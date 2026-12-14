@@ -210,6 +210,20 @@ describe('attached documents (#70)', () => {
     expect(mapped.documents.every((d) => d.extracted.length === 0)).toBe(true)
   })
 
+  it("shows the vet's document type when one was saved (#288)", () => {
+    const mapped = recordToVetCase({
+      ...base,
+      study: { dicom_available: false },
+      document_context: {
+        documents: [
+          { filename: 'bt.pdf', content_kind: 'pdf', document_type: 'ct_report' },
+          { filename: 'eski.pdf', content_kind: 'pdf', document_type: null },
+        ],
+      },
+    } as unknown as BackendCaseRecord)
+    expect(mapped.documents.map((d) => d.type)).toEqual(['BT Raporu', 'PDF'])
+  })
+
   it('keeps the DICOM entry first and has no documents without a document context', () => {
     const withDicom = recordToVetCase({
       ...base,

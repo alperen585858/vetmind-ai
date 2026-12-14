@@ -24,6 +24,7 @@ from app.schemas.documents import (
 from app.schemas.enums import (
     AnatomicalRegion,
     CaseLifecycleStatus,
+    ClinicalDocumentType,
     FileContentKind,
     MockScenario,
     Modality,
@@ -67,6 +68,7 @@ class DocumentService:
         referring_clinic: str | None = None,
         modality_hint: Modality = Modality.OTHER,
         anatomical_region_hint: AnatomicalRegion = AnatomicalRegion.UNKNOWN,
+        document_types: list[ClinicalDocumentType | None] | None = None,
         principal: AuthPrincipal | None = None,
     ) -> DocumentUploadResponse:
         scan_uploads_or_raise(self._malware_scanner, files)
@@ -112,10 +114,12 @@ class DocumentService:
 
         # Mixed upload: keep only the supported documents. An unknown file is reported back by
         # name, but never stored, counted or used as context for the case (#304).
+        labels: list[ClinicalDocumentType | None] = list(document_types or []) + [None] * len(files)
         rejected = [name for (name, _), k in zip(files, kinds, strict=True) if k == FileContentKind.UNKNOWN]
-        kept = [(f, k) for f, k in zip(files, kinds, strict=True) if k != FileContentKind.UNKNOWN]
-        files = [f for f, _ in kept]
-        kinds = [k for _, k in kept]
+        kept = [(f, k, lab) for f, k, lab in zip(files, kinds, labels, strict=False) if k != FileContentKind.UNKNOWN]
+        files = [f for f, _, _ in kept]
+        kinds = [k for _, k, _ in kept]
+        labels = [lab for _, _, lab in kept]
 
         ingest_id = f"doc-{uuid4().hex[:12]}"
         stored = self._quarantine.store_files(
@@ -126,7 +130,7 @@ class DocumentService:
             clinic_id=clinic,
         )
         documents: list[ExtractedDocument] = []
-        for (filename, data), kind, ref in zip(files, kinds, stored, strict=True):
+        for (filename, data), kind, ref, label in zip(files, kinds, stored, labels, strict=True):
             text, truncated = extract_document_text(
                 kind, data, filename, adapter=self._document_adapter
             )
@@ -134,6 +138,7 @@ class DocumentService:
                 ExtractedDocument(
                     filename=filename,
                     content_kind=kind,
+                    document_type=label,
                     quarantine_relative_path=ref.relative_path,
                     extracted_text=text,
                     text_truncated=truncated,

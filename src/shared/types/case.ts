@@ -34,6 +34,13 @@ export type Species = 'Köpek' | 'Kedi' | 'Diğer'
 export type Priority = 'STAT' | 'Acil' | 'Yüksek' | 'Normal'
 export type Severity = 'Yüksek' | 'Orta' | 'Düşük'
 export type DocType = 'MR Raporu' | 'BT Raporu' | 'Laboratuvar Sonucu' | 'Önceki Rapor'
+/** Backend value of a DocType (#288); the label above is what the vet sees. */
+export const DOC_TYPE_CODE: Record<DocType, string> = {
+  'MR Raporu': 'mr_report',
+  'BT Raporu': 'ct_report',
+  'Laboratuvar Sonucu': 'lab_result',
+  'Önceki Rapor': 'prior_report',
+}
 /** Kind of a document attached to a backend case (PDF / image / text upload, #70). */
 export type AttachedDocType = 'PDF' | 'Görsel' | 'Metin' | 'Belge'
 
@@ -293,6 +300,8 @@ export interface BackendCaseRecord {
     documents: {
       filename: string
       content_kind: string
+      /** The vet's label (mr_report, ct_report, lab_result, prior_report), if given (#288). */
+      document_type?: string | null
       extracted_text?: string | null
       text_truncated?: boolean
       char_count?: number

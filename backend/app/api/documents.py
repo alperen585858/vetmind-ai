@@ -11,7 +11,7 @@ from app.schemas.documents import (
     DocumentIngestionRecord,
     DocumentUploadResponse,
 )
-from app.schemas.enums import AnatomicalRegion, Modality, Species
+from app.schemas.enums import AnatomicalRegion, ClinicalDocumentType, Modality, Species
 from app.services.document_service import DocumentService
 
 router = APIRouter(
@@ -34,6 +34,8 @@ async def upload_documents(
     referring_clinic: str | None = Form(default=None, max_length=200),
     modality_hint: Modality = Form(default=Modality.OTHER),
     anatomical_region_hint: AnatomicalRegion = Form(default=AnatomicalRegion.UNKNOWN),
+    # One per file, in the same order; "" for a file without a label (#288).
+    document_types: list[str] = Form(default_factory=list),
     service: DocumentService = Depends(get_document_service),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> DocumentUploadResponse:
@@ -42,6 +44,12 @@ async def upload_documents(
             status_code=413,  # Content Too Large (constant name differs across Starlette versions)
             detail=f"Too many files (max {_MAX_FILES}).",
         )
+    if len(document_types) > len(files):
+        raise HTTPException(status_code=422, detail="More document types than files.")
+    try:
+        labels = [ClinicalDocumentType(v) if v else None for v in document_types]
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Unknown document type.") from exc
     parsed: list[tuple[str, bytes]] = []
     for upload in files:
         # Read at most one byte past the limit: an oversized file is never loaded whole.
@@ -61,6 +69,7 @@ async def upload_documents(
         referring_clinic=referring_clinic,
         modality_hint=modality_hint,
         anatomical_region_hint=anatomical_region_hint,
+        document_types=labels,
         principal=principal,
     )
 

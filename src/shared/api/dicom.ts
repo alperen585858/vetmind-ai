@@ -13,7 +13,7 @@ import type {
 } from '../types'
 import { analyzeCaseAsyncAndWait, enqueueAnalyzeCase } from './analysis'
 import type { BackendAnalysisJob } from './analysis'
-import { toBackendSpecies, updateCaseOwner } from './cases'
+import { cancelBackendCase, toBackendSpecies, updateCaseOwner } from './cases'
 import { fetchWithAuth, request, throwIfNotOk, type UploadProgress } from './client'
 import { linkCasePatient } from './patients'
 
@@ -100,10 +100,14 @@ export async function uploadDocuments(input: {
   modalityHint?: BackendModality
   anatomicalRegionHint?: BackendAnatomicalRegion
   files: File[]
+  /** One label per file, same order (backend codes, see DOC_TYPE_CODE); '' = none (#288). */
+  documentTypes?: string[]
   patientName: string
   species: Species
   breed?: string
   clinicalHistory?: string
+  /** "Analizi durdur" during the upload stops it (#298). */
+  signal?: AbortSignal
 }): Promise<{
   ingest_id: string
   blocked: boolean
@@ -124,7 +128,8 @@ export async function uploadDocuments(input: {
   for (const file of input.files) {
     form.append('files', file, file.name)
   }
-  return request('/documents/upload', { method: 'POST', body: form })
+  for (const code of input.documentTypes ?? []) form.append('document_types', code)
+  return request('/documents/upload', { method: 'POST', body: form, signal: input.signal })
 }
 
 export async function confirmDocumentIngest(ingestId: string): Promise<BackendCaseRecord> {
@@ -145,7 +150,14 @@ export async function confirmDocumentAndAnalyze(
     patientId?: string | null
   },
 ): Promise<BackendPipelineResult> {
+  // Stopped while the files were uploading: the upload never becomes a case (#298).
+  opts?.signal?.throwIfAborted()
   const caseRecord = await confirmDocumentIngest(ingestId)
+  if (opts?.signal?.aborted) {
+    // Stopped while the case was being made: cancel that draft so nothing waits for a report.
+    await cancelBackendCase(caseRecord.case_id, 'Gönderim kullanıcı tarafından durduruldu.').catch(() => undefined)
+    opts.signal.throwIfAborted()
+  }
   if (opts?.ownerName?.trim()) {
     await updateCaseOwner(caseRecord.case_id, { owner_name: opts.ownerName.trim() })
   }

@@ -6,7 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.dicom import QuarantineObjectRef
-from app.schemas.enums import AnatomicalRegion, FileContentKind, Modality, Species
+from app.schemas.enums import AnatomicalRegion, ClinicalDocumentType, FileContentKind, Modality, Species
 
 DOCUMENT_SCHEMA_VERSION = "1.0.0"
 
@@ -20,6 +20,8 @@ class ExtractedDocument(BaseModel):
 
     filename: str
     content_kind: FileContentKind
+    # The vet's own label for the document; None when not given (older records, attach flow).
+    document_type: Optional[ClinicalDocumentType] = None
     quarantine_relative_path: str
     extracted_text: Optional[str] = None
     text_truncated: bool = False

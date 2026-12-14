@@ -74,6 +74,7 @@ import type {
   Priority,
   VetCase,
 } from '../../shared/types'
+import { DOC_TYPE_CODE } from '../../shared/types'
 
 export default function NewCase() {
   const { addCase, pushToast, updateCase, user } = useApp()
@@ -497,28 +498,19 @@ export default function NewCase() {
         nav(`/vakalar/${pendingId}/isleme`, { replace: true })
         return
       }
-      if (pipeline === 'document_context') {
-        const blobs = files.map((f) => f.file).filter((f): f is File => Boolean(f))
-        const payloadFiles =
-          blobs.length > 0
-            ? blobs
-            : [
-                new File(
-                  [
-                    `SYNTHETIC CLINICAL NOTE\nPatient: ${patient.name}\nSpecies: ${patient.species}\n\n${history}\n\nNot a real clinical document.`,
-                  ],
-                  'clinical_note.txt',
-                  { type: 'text/plain' },
-                ),
-              ]
+      const picked = files.filter((f): f is UploadFile & { file: File } => Boolean(f.file))
+      const blobs = picked.map((f) => f.file)
+      if (pipeline === 'document_context' && blobs.length > 0) {
         const upload = await uploadDocuments({
-          files: payloadFiles,
+          files: blobs,
+          documentTypes: picked.map((f) => DOC_TYPE_CODE[f.type] ?? ''),
           modalityHint: documentModality,
           anatomicalRegionHint: documentRegion,
           patientName: patient.name,
           species: patient.species,
           breed: patient.breed,
           clinicalHistory: history,
+          signal: controller.signal,
         })
         if (upload.blocked) {
           setSubmitting(false)
@@ -535,6 +527,9 @@ export default function NewCase() {
           patientId,
         })
       } else {
+        // "Belge" without a file: the typed history stays the case's history and no document is
+        // made up from it, so the case counts 0 documents (#303).
+        const noDocument = pipeline === 'document_context'
         result = await createAndAnalyzeCase({
           patientId,
           patientName: patient.name,
@@ -542,6 +537,7 @@ export default function NewCase() {
           breed: patient.breed,
           clinicalHistory: history,
           scenario: pipeline,
+          ...(noDocument ? { modality: documentModality, anatomicalRegion: documentRegion } : {}),
           patientAgeYears: patient.age || undefined,
           ownerName,
           priority: triage,

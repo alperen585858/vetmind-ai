@@ -135,6 +135,16 @@ class DicomValidationCode(str, Enum):
     PIXEL_DATA_PRESENT_IGNORED = "pixel_data_present_ignored"
 
 
+class ClinicalDocumentType(str, Enum):
+    """What the vet says a document is (MR report, lab result, ...), separate from its file
+    format (``FileContentKind``) (#288)."""
+
+    MR_REPORT = "mr_report"
+    CT_REPORT = "ct_report"
+    LAB_RESULT = "lab_result"
+    PRIOR_REPORT = "prior_report"
+
+
 class FileContentKind(str, Enum):
     DICOM = "dicom"
     PDF = "pdf"

@@ -109,3 +109,24 @@ def test_unsupported_file_in_a_mixed_upload_is_reported_not_counted(client):
     case = client.post(f"/api/v1/documents/ingestions/{body['ingest_id']}/confirm", json={}).json()
     assert [d['filename'] for d in case['document_context']['documents']] == ['note.txt']
     assert 'Attached 1 document(s)' in case['clinical_history']
+
+
+def test_clinical_document_type_is_kept_per_file(client):
+    """#288: the vet's label (CT report, lab result) travels with the file, apart from its format."""
+    uploaded = client.post('/api/v1/documents/upload', data={
+        'patient_name': 'Pisi', 'species': 'feline', 'document_types': ['ct_report', ''],
+    }, files=[
+        ('files', ('bt.txt', b'Synthetic CT report', 'text/plain')),
+        ('files', ('not.txt', b'Synthetic note', 'text/plain')),
+    ])
+    assert uploaded.status_code == 201, uploaded.text
+    docs = uploaded.json()['documents']
+    assert [(d['document_type'], d['content_kind']) for d in docs] == [('ct_report', 'text'), (None, 'text')]
+    case = client.post(f"/api/v1/documents/ingestions/{uploaded.json()['ingest_id']}/confirm", json={}).json()
+    again = client.get(f"/api/v1/cases/{case['case_id']}").json()
+    assert [d['document_type'] for d in again['document_context']['documents']] == ['ct_report', None]
+
+    bad = client.post('/api/v1/documents/upload', data={
+        'patient_name': 'Pisi', 'species': 'feline', 'document_types': ['xray_poem'],
+    }, files=[('files', ('a.txt', b'x', 'text/plain'))])
+    assert bad.status_code == 422
