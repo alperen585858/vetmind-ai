@@ -11,7 +11,7 @@ import {
   PencilLine,
   Timer,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Button } from '../../../shared/ui/Button'
@@ -28,7 +28,7 @@ import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
 import { VetPipeline } from './VetPipeline'
 import { latestCases, overviewCounts } from './vetDashboardStats'
 
-const TODO_META: Record<TodoKind, { short: string; icon: JSX.Element; tone: string }> = {
+const TODO_META: Record<TodoKind, { short: string; icon: ReactElement; tone: string }> = {
   failed: { short: 'dashboard.todoShortFailed', icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-rose-100 text-rose-700' },
   messages: { short: 'dashboard.todoShortMessages', icon: <MessageSquare className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-sky-100 text-sky-700' },
   report: { short: 'dashboard.todoShortReport', icon: <FileText className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-emerald-100 text-emerald-700' },
