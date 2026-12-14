@@ -180,9 +180,11 @@ export function OwnerSummaryCard({ caseId, canWrite }: { caseId: string; canWrit
                 variant="ghost"
                 icon={<RefreshCw className="h-3.5 w-3.5" />}
                 disabled={busy !== null}
-                onClick={() =>
+                onClick={() => {
+                  // Regenerating replaces the editor text: unsaved edits are only dropped on purpose.
+                  if (dirty && !window.confirm(t('ownerSummary.regenerateConfirm'))) return
                   void run('generate', async () => apply(await generateOwnerSummary(caseId, s.language)), 'ownerSummary.generateFailed')
-                }
+                }}
               >
                 {busy === 'generate' ? t('ownerSummary.generating') : t('ownerSummary.regenerate')}
               </Button>

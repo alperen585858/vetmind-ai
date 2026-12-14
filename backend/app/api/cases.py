@@ -153,11 +153,12 @@ def list_cases(
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for every visible case."),
     offset: int = Query(default=0, ge=0),
     sort: str = Query(default="created_desc", pattern=_SORT),
+    q: str | None = Query(default=None, max_length=200, description="Search every visible case."),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[CaseSummary]:
     """Visible cases (tenant-scoped in SQL). ``X-Total-Count`` carries the unpaged total."""
-    rows, total = service.page_cases(principal=principal, limit=limit, offset=offset, sort=sort)
+    rows, total = service.page_cases(principal=principal, limit=limit, offset=offset, sort=sort, q=q)
     response.headers["X-Total-Count"] = str(total)
     return rows
 

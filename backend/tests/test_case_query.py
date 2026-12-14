@@ -350,6 +350,12 @@ def test_sqlite_store_with_auth_keeps_clinics_apart(tmp_path: Path) -> None:
     assert client.get("/api/v1/cases/worklist?q=synthpax", headers=exp_b).headers["X-Total-Count"] == str(
         len(ids("/api/v1/cases/worklist", exp_b))
     )
+    # #306: the case list searches every visible case on the server, never another clinic's.
+    one = next(iter(a_ids))
+    found = client.get(f"/api/v1/cases?q={one.upper()}&limit=50", headers=vet_a)
+    assert [r["case_id"] for r in found.json()] == [one] and found.headers["X-Total-Count"] == "1"
+    assert client.get(f"/api/v1/cases?q={one}", headers=vet_b).json() == []
+    assert client.get("/api/v1/cases?q=" + "x" * 201, headers=vet_a).status_code == 422
 
     # Clinic insights: computed once per minute per owner.
     owner = _hdr(_token(client, "clinic-owner@demo.local"))

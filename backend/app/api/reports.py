@@ -267,7 +267,9 @@ def download_approved_report_pdf(
 ) -> Response:
     """Download a server-generated PDF of an immutable approved report version."""
     case = service.get_case(case_id, principal=principal)
-    if case.status != CaseLifecycleStatus.APPROVED:
+    # A version the radiologist approved and locked stays printable while a later revision is
+    # open (#296); without a version the case itself must be approved.
+    if version is None and case.status != CaseLifecycleStatus.APPROVED:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error("pdf_not_approved", "PDF only for approved cases."),
@@ -275,7 +277,7 @@ def download_approved_report_pdf(
     quarantine = container.quarantine
     if version is not None:
         snap = service.get_report_version(case_id, version, principal=principal)
-        if not snap.immutable:
+        if not snap.immutable or snap.status != ReportStatus.APPROVED:
             raise HTTPException(
                 status_code=409,
                 detail=api_error(
