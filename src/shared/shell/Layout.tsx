@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { PageLoader } from '../ui/PageLoader'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
+import { toCanonicalPath } from '../../i18n/paths'
 
 const COLLAPSE_KEY = 'vetmind.sidebar.collapsed'
 
@@ -30,6 +31,8 @@ export function Layout({
   })
   const { role, refreshBackendCases, pushToast } = useApp()
   const { pathname } = useLocation()
+  // Same page in TR and EN: switching language must not remount it and drop typed form data (#299).
+  const pageKey = toCanonicalPath(pathname)
 
   // Mobile drawer open → toasts step aside so they never cover the menu (e.g. "Çıkış yap"
   // right after the sign-in toast). Read by Toasts via the data attribute.
@@ -106,9 +109,9 @@ export function Layout({
         >
           {/* Keeps the sidebar and top bar on screen while a page chunk loads. */}
           {/* A crashing page shows an error card here; sidebar and top bar stay usable (#124). */}
-          <ErrorBoundary resetKey={pathname}>
+          <ErrorBoundary resetKey={pageKey}>
             <Suspense fallback={<PageLoader />}>
-              <div className="vm-page-enter" key={pathname}>
+              <div className="vm-page-enter" key={pageKey}>
                 <Outlet />
               </div>
             </Suspense>
