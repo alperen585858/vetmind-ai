@@ -2285,6 +2285,7 @@
     "syncScroll": "Senkron kaydır (dilim, zoom)",
     "syncWindow": "Pencere/seviye de senkron",
     "compareNoImages": "Bu tetkikte görüntülenecek DICOM yok.",
+    "compareSlicesLoaded": "{loaded} / {total} kesit yüklendi",
     "compareLoadFailed": "Görüntüler yüklenemedi.",
     "measureDelta": "Ölçüm farkı (bu tetkik − önceki): {delta}",
     "ago": {
