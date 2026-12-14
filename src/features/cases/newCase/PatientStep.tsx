@@ -52,10 +52,29 @@ export function PatientStep({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('newCase.ageYears')}>
-            <input type="number" min={0} className="input" value={patient.age || ''} onChange={(e) => P('age', Number(e.target.value))} />
+            <input
+              type="number"
+              min={0}
+              className="input"
+              aria-invalid={patient.age < 0}
+              aria-describedby={patient.age < 0 ? 'nc-age-error' : undefined}
+              value={patient.age || ''}
+              onChange={(e) => P('age', Number(e.target.value))}
+            />
+            {patient.age < 0 && <span id="nc-age-error" className="mt-1 block text-xs text-rose-600">{t('newCase.notNegative')}</span>}
           </Field>
           <Field label={t('newCase.weightKg')}>
-            <input type="number" min={0} step="0.1" className="input" value={patient.weight || ''} onChange={(e) => P('weight', Number(e.target.value))} />
+            <input
+              type="number"
+              min={0}
+              step="0.1"
+              className="input"
+              aria-invalid={patient.weight < 0}
+              aria-describedby={patient.weight < 0 ? 'nc-weight-error' : undefined}
+              value={patient.weight || ''}
+              onChange={(e) => P('weight', Number(e.target.value))}
+            />
+            {patient.weight < 0 && <span id="nc-weight-error" className="mt-1 block text-xs text-rose-600">{t('newCase.notNegative')}</span>}
           </Field>
         </div>
         <div className="md:col-span-2 xl:col-span-3">

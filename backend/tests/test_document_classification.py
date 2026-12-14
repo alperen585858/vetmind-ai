@@ -130,3 +130,24 @@ def test_clinical_document_type_is_kept_per_file(client):
         'patient_name': 'Pisi', 'species': 'feline', 'document_types': ['xray_poem'],
     }, files=[('files', ('a.txt', b'x', 'text/plain'))])
     assert bad.status_code == 422
+
+
+def test_document_case_keeps_age_priority_and_structured_history(client):
+    """#285: what the New Case form collected reaches the document case, as on the DICOM channel."""
+    uploaded = client.post('/api/v1/documents/upload', data={'patient_name': 'Pisi', 'species': 'feline'},
+                           files=[('files', ('not.txt', b'Synthetic note', 'text/plain'))])
+    assert uploaded.status_code == 201, uploaded.text
+    confirmed = client.post(f"/api/v1/documents/ingestions/{uploaded.json()['ingest_id']}/confirm", json={
+        'patient_age_years': 4,
+        'priority': 'stat',
+        'clinical_history_structured': {'medications': 'Synthetic drug', 'complaint': 'Pleji'},
+    })
+    assert confirmed.status_code == 200, confirmed.text
+    again = client.get(f"/api/v1/cases/{confirmed.json()['case_id']}").json()
+    assert again['patient_age_years'] == 4
+    assert again['priority'] == 'stat'
+    assert again['clinical_history_structured']['medications'] == 'Synthetic drug'
+    bad = client.post('/api/v1/documents/upload', data={'patient_name': 'Pisi', 'species': 'feline'},
+                      files=[('files', ('a.txt', b'x', 'text/plain'))])
+    refused = client.post(f"/api/v1/documents/ingestions/{bad.json()['ingest_id']}/confirm", json={'patient_age_years': -1})
+    assert refused.status_code == 422

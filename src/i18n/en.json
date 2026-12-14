@@ -2051,6 +2051,7 @@
     "neutered": "Neutered status",
     "ageYears": "Age (years)",
     "weightKg": "Weight (kg)",
+    "notNegative": "Cannot be negative.",
     "ownerName": "Owner full name",
     "ownerPhone": "Owner phone",
     "complaint": "Presenting complaint",

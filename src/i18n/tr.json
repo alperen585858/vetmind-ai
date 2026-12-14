@@ -2051,6 +2051,7 @@
     "neutered": "Kısırlaştırma durumu",
     "ageYears": "Yaş (yıl)",
     "weightKg": "Kilo (kg)",
+    "notNegative": "Eksi değer olamaz.",
     "ownerName": "Sahip adı soyadı",
     "ownerPhone": "Sahip telefon",
     "complaint": "Başvuru şikâyeti",
