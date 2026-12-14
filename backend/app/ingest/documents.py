@@ -34,11 +34,11 @@ class DefaultDocumentTextAdapter:
             return _truncate(text)
 
         if kind == FileContentKind.PDF:
-            text, truncated = _extract_pdf(data)
+            pdf_text, truncated = _extract_pdf(data)
             # A scanned PDF has no text layer: read it like an image when OCR is attached.
-            if text == _NO_TEXT_LAYER and self._ocr_endpoint:
+            if pdf_text == _NO_TEXT_LAYER and self._ocr_endpoint:
                 return _extract_via_ocr_stub(self._ocr_endpoint, kind, data, filename, timeout_s=self._ocr_timeout_s)
-            return text, truncated
+            return pdf_text, truncated
 
         if kind in {FileContentKind.JPEG, FileContentKind.PNG}:
             if self._ocr_endpoint:
