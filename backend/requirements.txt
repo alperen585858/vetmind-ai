@@ -2,10 +2,10 @@
 # build today and next month install the same thing. Python 3.12 (Dockerfile and CI).
 # Bump on purpose (Dependabot opens grouped PRs weekly), run the tests, commit.
 # Test tools: requirements-dev.txt.
-fastapi==0.165.1
+fastapi==0.166.0
 # Pulled in by FastAPI's telemetry; 1.46 changed get_logger() and breaks every request (CI, Dec 2026).
-opentelemetry-api==1.45.3
-uvicorn[standard]==0.55.0
+opentelemetry-api==1.46.1
+uvicorn[standard]==0.56.0
 pydantic==2.14.4
 python-dotenv==1.2.4
 httpx==0.29.0
@@ -16,10 +16,10 @@ pylibjpeg-libjpeg==2.5.0
 numpy==2.5.4
 python-multipart==0.0.34
 pypdf==6.21.4
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 # Schema migrations (#102); SQLAlchemy is only used by Alembic.
 alembic==1.20.1
-sqlalchemy==2.1.9
+sqlalchemy==2.1.10
 reportlab==5.1.3
 Pillow==13.0.0
 cryptography==50.0.2
