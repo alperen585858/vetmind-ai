@@ -13,16 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/pacs-confirm-race`
-Goal (owner, 2026-12-15): a PACS part that arrives while a vet confirms must not be lost.
-- Reproduced with four tests in `backend/tests/test_pacs_dicomweb.py`: lost part, undone confirmation, two cases from two confirmations, dismissed study that comes back.
-- Fixed with one lock (`INBOX_LOCK`) around receiving, confirming and dismissing. It covers one process, as the API runs by default. Several API processes would need a version check on the ingestion row, like `row_version` on cases.
-- Known gaps: a confirmation waits while a part is processed, including the optional AI classifier when it is switched on (not measured); retention deletes old entries without the lock, only after they were idle for days. Images lost before this fix are not recovered.
-- Next: CI and the owner's approval. Then P2 below.
+## Current batch: `fix/pacs-late-part-warning`
+Goal (owner, 2026-12-15): the "already in a case" warning stays when more late parts arrive.
+- Cause: `upload` builds the inbox record anew for each part and did not carry `related_case_id` over. Test and fix are in.
+- PR #336 (parts lost during confirmation) is merged. Its known gaps: the lock covers one API process; a confirmation waits while a part is processed, including the optional AI classifier when it is switched on (not measured); retention deletes old entries without the lock. Images lost before are not recovered.
+- Next: CI and the owner's approval. Then P3 needs the owner's decision.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
-- **P2, the "already in a case" warning disappears** when a second late part merges into a late inbox entry, because `related_case_id` is erased: risk of a duplicate case. Reproduced with a throwaway test on 2026-12-15.
 - **P3, the warning never appears** after 24 hours or when the first images were uploaded by hand. Decide first whether this is intended.
 
 Others:
