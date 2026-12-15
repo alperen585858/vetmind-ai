@@ -283,14 +283,14 @@ export function impact({ before, now, files, feature = false, diff = {} }) {
   return out
 }
 
-export function run({ base = 'origin/main', cwd = ROOT } = {}) {
+export function run({ base = 'origin/main', cwd = ROOT, branch = git(['branch', '--show-current'], { cwd }).trim() } = {}) {
   const from = mergeBase(base, 'HEAD', cwd)
   const files = changedFiles({ base, cwd })
   const now = tree(cwd)
   const diff = parseDiff(git(['-c', 'core.quotePath=false', 'diff', '--no-renames', '--no-ext-diff', '-U0', from], { cwd }))
   for (const f of files.filter((x) => x.untracked && isLivingDoc(x.path))) diff[f.path] = { added: now.text(f.path).split('\n'), removed: [] }
   const subjects = git(['log', '--no-merges', '--format=%s', `${from}..HEAD`], { cwd })
-  const feature = /^feat[(:!]/m.test(subjects) || /^feat\//.test(process.env.GITHUB_HEAD_REF || git(['branch', '--show-current'], { cwd }).trim())
+  const feature = /^feat[(:!]/m.test(subjects) || /^feat\//.test(branch)
   const found = impact({ before: tree(cwd, files, from), now, files, feature, diff })
   const ignored = (path) => !!git(['check-ignore', path, `${path}/x`], { cwd, allowFail: true }).trim()
   const reason = git(['log', '--format=%B', `${from}..HEAD`], { cwd }).match(/^Docs-impact:\s*none\s*[-–—:]\s*(\S.{9,})$/im)?.[1] ?? null
@@ -299,7 +299,8 @@ export function run({ base = 'origin/main', cwd = ROOT } = {}) {
 
 if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2)
-  const { wrong: errors, decide, reason } = run({ base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/main' })
+  // CI checks out a commit, not a branch, and names the branch here.
+  const { wrong: errors, decide, reason } = run({ base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/main', branch: process.env.GITHUB_HEAD_REF || undefined })
   for (const e of errors) console.error(`WRONG   ${e}`)
   for (const d of decide) console.log(`DECIDE  ${d}`)
   if (decide.length && reason) console.log(`Declared: no documentation impact - ${reason}`)

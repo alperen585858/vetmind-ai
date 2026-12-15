@@ -349,11 +349,14 @@ test('docs: agents and skills are described, and a changed one is looked at', ()
 })
 test('docs: the command fails on both kinds, and verify runs it', () => {
   const r = repo(PROJECT)
-  const call = () => spawnSync('node', ['scripts/quality/docs.mjs'], { cwd: r.dir, encoding: 'utf8' })
+  const call = (branch = '') => spawnSync('node', ['scripts/quality/docs.mjs'], { cwd: r.dir, encoding: 'utf8', env: { ...process.env, GITHUB_HEAD_REF: branch } })
   try {
     for (const f of ['docs', 'lib', 'app-map', 'integrity']) r.write(`scripts/quality/${f}.mjs`, readFileSync(join(ROOT, `scripts/quality/${f}.mjs`), 'utf8'))
     r.run('add', '-A'); r.run('commit', '-qm', 'scripts'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
     assert.equal(call().status, 0, call().stderr)
+    r.write('src/features/cases/List.tsx', 'export const List = 2\n')
+    assert.equal(call('fix/a').status, 0)
+    assert.match(call('feat/a').stdout, /CHANGELOG\.md/) // the branch name CI passes
     r.write('backend/app/api/cases.py', API.replace('question: str', 'question: str\n    trace: str'))
     assert.equal(call().status, 1)
     r.run('commit', '-qam', 'fix: x\n\nDocs-impact: none - internal tracing field')
