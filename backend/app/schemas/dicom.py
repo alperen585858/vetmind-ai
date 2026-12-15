@@ -1,10 +1,11 @@
 """Versioned DICOM metadata contracts (Phase 2B). Metadata only — no pixel diagnosis."""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
+from app.clock import utcnow
 from app.schemas.clinical import CasePriority, StructuredClinicalHistory
 from app.schemas.enums import (
     AnatomicalRegion,
@@ -18,9 +19,6 @@ from app.schemas.enums import (
 
 DICOM_SCHEMA_VERSION = "1.0.0"
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class DicomValidationIssue(BaseModel):

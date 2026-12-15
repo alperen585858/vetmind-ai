@@ -1,9 +1,9 @@
 import logging
 from collections.abc import Callable
-from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from app.clock import utcnow as _now
 from app.imaging.metadata_prep import MetadataOnlyPreparationPipeline
 from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProviderError
@@ -32,9 +32,6 @@ from app.validation.report_validator import ReportValidator
 
 _log = logging.getLogger(__name__)
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class AIOrchestrator:

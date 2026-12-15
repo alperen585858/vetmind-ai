@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -9,6 +8,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import bind_reviewer_id
 from app.auth.visibility import case_for_principal
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.llm.interfaces import LLMProviderError
 from app.review_sla import (
@@ -64,9 +64,6 @@ def _case_sops(case: CaseRecord) -> set[str]:
         return set()
     return {fr.sop_instance_uid for s in mi.series for fr in s.frames if fr.sop_instance_uid}
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class ReportApplication(HostBound):

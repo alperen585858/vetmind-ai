@@ -62,6 +62,7 @@ from app.observability import (
 )
 from app.security.body_limit import BodySizeLimitMiddleware
 from app.services.case_errors import ConcurrentCaseUpdate
+from app.storage.quarantine import DamagedManifestError
 from app.workers.scheduler import BackgroundScheduler
 
 
@@ -168,6 +169,20 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
                 "detail": api_error(
                     "case_conflict", "This case was changed at the same time. Reload it and try again.",
                     case_id=exc.case_id,
+                )
+            },
+        )
+
+    @app.exception_handler(DamagedManifestError)
+    async def _damaged_manifest(_request: Request, exc: DamagedManifestError) -> JSONResponse:
+        # A study's file list on disk is unreadable: say so instead of a bare 500.
+        log_unhandled(exc)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": api_error(
+                    "quarantine_manifest_damaged",
+                    "The stored file list of this study cannot be read. Ask an administrator to check the server storage.",
                 )
             },
         )

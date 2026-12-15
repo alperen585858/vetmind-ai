@@ -6,7 +6,7 @@ import logging
 import random
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Callable, TypeVar
 
 from fastapi import HTTPException, status
@@ -14,6 +14,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.auth.rbac import CAP_CASE_WRITE
 from app.auth.tenancy import assert_case_access
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.review_sla import (
     OPEN_REVIEW_STATUSES,
@@ -37,9 +38,6 @@ from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
 from app.services.case_ids import canonicalize_case_id
 
 _log = logging.getLogger(__name__)
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 T = TypeVar("T")

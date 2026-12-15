@@ -78,3 +78,26 @@ def test_prompt_block_says_style_only() -> None:
     assert "<example_report>" in text and text.index("<example_report>") < text.index("TASK")
     plain = build_user_prompt(gen.model_copy(update={"style_examples": []}), build_aliases(gen))
     assert "EXPERT REPORT EXAMPLES" not in plain
+
+
+def test_candidates_are_read_with_a_query_not_every_case() -> None:
+    from app.llm.style_examples import style_example_candidates
+    from app.schemas.enums import CaseLifecycleStatus
+    from app.services.repository import InMemoryCaseRepository
+
+    repo = InMemoryCaseRepository()
+    approved = _case("case-a", "Karabaş")
+    approved.status = CaseLifecycleStatus.APPROVED
+    pending = _case("case-b", "Boncuk")  # report approved but the case is still under review
+    ct = _case("case-c", "Pamuk")
+    ct.status = CaseLifecycleStatus.APPROVED
+    ct.modality = Modality.CT
+    for c in (approved, pending, ct):
+        repo.save_case(c)
+
+    def no_full_scan():  # noqa: ANN202
+        raise AssertionError("style examples must not load every case")
+
+    repo.list_cases = no_full_scan  # type: ignore[method-assign]
+    target = _case("case-new", "Mia", opt_in=False)
+    assert [c.case_id for c in style_example_candidates(repo, target)] == ["case-a"]

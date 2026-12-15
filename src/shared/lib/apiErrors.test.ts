@@ -31,6 +31,15 @@ describe('presentApiError', () => {
     expect(presentApiError(err, tEn).message).toContain('15')
   })
 
+  it('shows the rate limit text for the AI chat limit and the upload limits with their numbers', () => {
+    const chat = new ApiError({ status: 429, code: 'ai_chat_rate_limited', message: 'x', params: { minutes: 4 } })
+    expect(presentApiError(chat, tTr).message).toBe('Çok fazla deneme yapıldı. 4 dakika sonra tekrar deneyin.')
+    const big = new ApiError({ status: 413, code: 'upload_file_too_large', message: 'x', params: { limit_mb: 64 } })
+    expect(presentApiError(big, tTr).message).toContain('64 MB')
+    const many = new ApiError({ status: 413, code: 'upload_too_many_files', message: 'x', params: { max_files: 20 } })
+    expect(presentApiError(many, tEn).message).toContain('20')
+  })
+
   it('infers code from legacy English message', () => {
     const presented = presentApiError(new Error('Invalid email or password.'), tTr)
     expect(presented.code).toBe('invalid_credentials')

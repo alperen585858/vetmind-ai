@@ -66,12 +66,18 @@ function inferFromMessage(message: string): { code?: string; params?: Record<str
   return {}
 }
 
+// Codes that share the text of another (the Turkish locale is in the first-load bundle).
+const SAME_TEXT: Record<string, string> = {
+  ai_chat_rate_limited: 'rate_limited',
+  quarantine_manifest_damaged: 'server',
+}
+
 function lookupCode(
   t: TranslateFn,
   code: string,
   params?: Record<string, string | number>,
 ): string | undefined {
-  const key = `apiErrors.${code}`
+  const key = `apiErrors.${SAME_TEXT[code] ?? code}`
   const text = t(key, params)
   // createTranslator returns the key itself when missing
   if (!text || text === key) return undefined

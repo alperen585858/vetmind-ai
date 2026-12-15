@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
+from app.clock import utcnow as _now
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ExpertReviewStatus, ReportStatus, SourceKind
 from app.schemas.report import DraftReport, ReportVersionSnapshot, ReportVersionSummary
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def next_version_number(case: CaseRecord) -> int:

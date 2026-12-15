@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.clock import utcnow
 
 PayoutStatus = Literal["owed", "paid"]
 
@@ -14,9 +16,6 @@ PayoutStatus = Literal["owed", "paid"]
 RADIOLOGIST_CASE_FEE = 40
 RADIOLOGIST_CASE_CURRENCY = "EUR"
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class RadiologistCasePayout(BaseModel):

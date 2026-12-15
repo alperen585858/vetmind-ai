@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_container, get_dicom_service, require_demo_deployment
 from app.api.download_headers import attachment_header
+from app.api.upload_reading import read_uploads
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN, CAP_DICOM
 from app.auth.visibility import case_for_principal
@@ -97,30 +98,13 @@ async def upload_dicom(
             referring_clinic=referring_clinic,
             principal=principal,
         )
-    if len(files) > _MAX_FILES:
-        raise HTTPException(
-            status_code=413,  # Content Too Large (constant name differs across Starlette versions)
-            detail=f"Too many files (max {_MAX_FILES}).",
-        )
-
-    parsed_files: list[tuple[str, bytes]] = []
-    total_bytes = 0
-    for upload in files:
-        # Read at most one byte past the limit: an oversized file is never loaded whole.
-        data = await upload.read(_MAX_FILE_BYTES + 1)
-        if len(data) > _MAX_FILE_BYTES:
-            raise HTTPException(
-                status_code=413,  # Content Too Large (constant name differs across Starlette versions)
-                detail=f"File '{upload.filename}' exceeds {_MAX_FILE_BYTES} bytes.",
-            )
-        total_bytes += len(data)
-        if total_bytes > _MAX_TOTAL_BYTES:
-            raise HTTPException(
-                status_code=413,  # Content Too Large (constant name differs across Starlette versions)
-                detail=f"Total upload exceeds {_MAX_TOTAL_BYTES} bytes.",
-            )
-        name = upload.filename or "unnamed.dcm"
-        parsed_files.append((name, data))
+    parsed_files = await read_uploads(
+        files,
+        max_files=_MAX_FILES,
+        max_file_bytes=_MAX_FILE_BYTES,
+        max_total_bytes=_MAX_TOTAL_BYTES,
+        default_name="unnamed.dcm",
+    )
 
     return service.upload(
         files=parsed_files,

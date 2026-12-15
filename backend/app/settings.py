@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -837,6 +838,14 @@ def validate_security_settings(settings: Settings) -> None:
         except ValueError as exc:
             raise RuntimeError(f"VETMIND_ENCRYPTION_AT_REST={enc} needs a valid key: {exc}") from exc
     if settings.deployment_mode == "protected":
+        if settings.mfa_encryption_key is None:
+            # Not fatal (deployments that already store 2FA secrets under the derived key must
+            # keep starting), but a JWT secret rotation would then lock every 2FA user out.
+            logging.getLogger(__name__).warning(
+                "VETMIND_MFA_ENCRYPTION_KEY is not set: 2FA secrets are encrypted with a key derived "
+                "from VETMIND_JWT_SECRET, so rotating the JWT secret makes them unreadable. Set a "
+                "dedicated Fernet key before the first user enables 2FA."
+            )
         if not settings.malware_scan_required:
             raise RuntimeError(
                 "Protected deployment requires VETMIND_MALWARE_SCAN_REQUIRED=1 "

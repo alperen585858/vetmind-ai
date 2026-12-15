@@ -9,12 +9,13 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import HTTPException
 
 from app.auth.principal import AuthPrincipal
 from app.auth.security import DEMO_DISPLAY_NAMES, DEMO_USERS, DemoUserRecord
+from app.clock import utcnow as _now
 from app.schemas.messaging import (
     MessageRecipient,
     SupportMessage,
@@ -34,9 +35,6 @@ _log = logging.getLogger(__name__)
 # Subjects stored by auth-off demo sessions before messages were attributed to a person.
 LEGACY_DEMO_SUBJECTS = frozenset({"anonymous", "demo"})
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class MessagingService:

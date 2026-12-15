@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from collections.abc import Callable
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.auth.security import DEMO_DISPLAY_NAMES
+from app.clock import utcnow as _now
 from app.llm.interfaces import LLMProviderError
 from app.schemas.case import (
     AiChatAsk,
@@ -35,9 +36,6 @@ from app.settings import Settings
 
 _log = logging.getLogger(__name__)
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class CaseCollaborationService(HostBound):
@@ -153,11 +151,18 @@ class CaseCollaborationService(HostBound):
         *,
         settings: Settings,
         principal: AuthPrincipal | None = None,
+        admit: Callable[[], None] | None = None,
     ) -> AiChatResponse:
-        """Radiologist Q&A over case context (ChatGPT-style). Caps history at 40 turns."""
+        """Radiologist Q&A over case context (ChatGPT-style). Caps history at 40 turns.
+
+        ``admit`` runs after the case access check and before the model call (the per-user
+        question limit): a question about a case the user cannot open is not counted.
+        """
         from app.llm.case_chat import answer_case_question
 
         case = self.get_case(case_id, principal=principal)
+        if admit is not None:
+            admit()
         author_id = principal.subject if principal and principal.via != "disabled" else "demo"
         history = list(case.ai_chat or [])
         try:

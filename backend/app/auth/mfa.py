@@ -9,7 +9,6 @@ from __future__ import annotations
 import secrets
 import threading
 from dataclasses import dataclass
-from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 
@@ -17,6 +16,7 @@ from app.auth import totp
 from app.auth.mfa_crypto import MfaSecretBox, MfaSecretUnreadable
 from app.auth.passwords import hash_password, verify_password
 from app.auth.security import DEMO_USERS
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.schemas.workflow import ManagedUser
 
@@ -26,9 +26,6 @@ POLICY_ROLES = ("admin", "expert", "vet", "clinic_owner")
 POLICY_KEY = "mfa_policy"
 _BACKUP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o/1/l/i look-alikes
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _new_backup_code() -> str:

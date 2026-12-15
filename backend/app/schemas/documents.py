@@ -1,19 +1,17 @@
 """Document ingest contracts (PDF / JPG / PNG / text) — context for LLM, not diagnosis."""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.clock import utcnow
 from app.schemas.clinical import CasePriority, StructuredClinicalHistory
 from app.schemas.dicom import QuarantineObjectRef
 from app.schemas.enums import AnatomicalRegion, ClinicalDocumentType, FileContentKind, Modality, Species
 
 DOCUMENT_SCHEMA_VERSION = "1.0.0"
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class ExtractedDocument(BaseModel):

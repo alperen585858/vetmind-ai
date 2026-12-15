@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -34,6 +35,7 @@ from app.schemas.workflow import (
     InfoRequestReply,
 )
 from app.security.audit import AuditOutcome
+from app.security.rate_limit import AI_CHAT_PER_USER
 from app.services.case_collaboration import CaseCollaborationService
 from app.services.case_service import CaseService
 
@@ -263,7 +265,24 @@ def ask_ai_chat(
 ) -> AiChatResponse:
     """Ask a question about the case; answer uses findings/draft context + configured LLM."""
     container = get_container(request)
-    return service.ask_ai_chat(case_id, payload, settings=container.settings, principal=principal)
+
+    def admit() -> None:
+        # Each question is one LLM call on the model server the analyses also use.
+        wait = container.rate_limiter.acquire("ai_chat_user", principal.subject, AI_CHAT_PER_USER)
+        if wait is None:
+            return
+        minutes = max(1, math.ceil(wait / 60))
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=api_error(
+                "ai_chat_rate_limited",
+                f"Too many AI chat questions. Try again in {minutes} min.",
+                minutes=minutes,
+            ),
+            headers={"Retry-After": str(wait)},
+        )
+
+    return service.ask_ai_chat(case_id, payload, settings=container.settings, principal=principal, admit=admit)
 
 
 @router.delete("/{case_id}/ai-chat", response_model=list[AiChatTurn])

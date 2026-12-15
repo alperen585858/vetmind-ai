@@ -24,6 +24,9 @@ from typing import Any, AsyncIterator, Awaitable, Callable
 
 HEARTBEAT_S = 15.0
 QUEUE_MAX = 200
+# Open streams per user (tabs, devices). One more closes the oldest instead of piling up.
+MAX_STREAMS_PER_SUBJECT = 8
+_CLOSE = {"type": "closed", "reason": "too_many_streams"}
 
 
 @dataclass
@@ -32,6 +35,7 @@ class _Subscriber:
     loop: asyncio.AbstractEventLoop
     queue: asyncio.Queue
     dropped: bool = False
+    closed: bool = False
 
 
 class LiveEventBroker:
@@ -42,8 +46,23 @@ class LiveEventBroker:
     def subscribe(self, subject: str) -> _Subscriber:
         sub = _Subscriber(subject=subject, loop=asyncio.get_running_loop(), queue=asyncio.Queue(QUEUE_MAX))
         with self._lock:
-            self._subs.setdefault(subject, []).append(sub)
+            subs = self._subs.setdefault(subject, [])
+            subs.append(sub)
+            evicted = subs[:-MAX_STREAMS_PER_SUBJECT] if len(subs) > MAX_STREAMS_PER_SUBJECT else []
+            del subs[: len(evicted)]
+        for old in evicted:
+            try:
+                old.loop.call_soon_threadsafe(self._close, old)
+            except RuntimeError:  # loop closed — that stream is already gone
+                continue
         return sub
+
+    @staticmethod
+    def _close(sub: _Subscriber) -> None:
+        sub.closed = True
+        if sub.queue.full():
+            sub.queue.get_nowait()  # make room so the close reaches the stream now
+        sub.queue.put_nowait(_CLOSE)
 
     def unsubscribe(self, sub: _Subscriber) -> None:
         with self._lock:
@@ -137,8 +156,12 @@ async def event_stream(
             try:
                 event = await asyncio.wait_for(sub.queue.get(), timeout=heartbeat_s)
             except asyncio.TimeoutError:
+                if sub.closed:
+                    break
                 yield ": ping\n\n"
                 continue
             yield format_sse(event)
+            if event is _CLOSE:
+                break
     finally:
         broker.unsubscribe(sub)
