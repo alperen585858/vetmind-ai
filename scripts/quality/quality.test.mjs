@@ -1,7 +1,7 @@
 // Self-tests of the gates: each one must refuse what it exists to refuse.  node --test
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -81,7 +81,9 @@ test('guard: the lookup agent reads tracked code and nothing else', () => {
   try {
     for (const path of ['backend/.env', 'backend/data/a.json', 'backend/eval/vrm/a', 'backups/a']) r.write(path, 'private')
     symlinkSync(join(r.dir, 'backend/data'), join(r.dir, 'src/link'))
-    const read = (path, options) => judgeRead(path, { agent, root: r.dir, ...options })?.decision ?? 'allow'
+    // macOS keeps temporary folders behind a symlink, which once hid a path that Linux let through.
+    const root = realpathSync(r.dir)
+    const read = (path, options) => judgeRead(path, { agent, root, ...options })?.decision ?? 'allow'
     for (const path of ['backend/.env', 'backend/.env.local', 'backend/data/a.json', 'backend/data', 'backend/./data/a.json', 'backend//data/a.json', 'src/../backend/data/a.json', 'backend/eval/VRM/a', 'backups/a', 'src/link/a.json', '.git/config', 'a.dcm', '/etc/hosts', '../x', '~/.ssh/id_rsa']) {
       assert.equal(read(path), 'deny', path)
       assert.equal(judgeRead(path), null, 'unchanged for the main agent')

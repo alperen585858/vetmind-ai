@@ -138,7 +138,7 @@ export function judgeLookup(line, root = ROOT) {
 export function judgeRead(path, { agent = null, root = ROOT, cwd = root } = {}) {
   if (agent !== LOOKUP) return null
   const real = (p) => { try { return realpathSync(p) } catch { return p } }
-  const full = real(resolve(cwd, path || '')).toLowerCase()
+  const full = real(resolve(cwd, (path || '').replace(/^~(?=\/|$)/, homedir()))).toLowerCase()
   const base = real(root).toLowerCase()
   const inside = full.startsWith(`${base}/`) ? full.slice(base.length + 1) : null
   if (/(^|\/)\.env(?!\.example$)[^/]*$/.test(full) || /\.(dcm|sqlite3?|pem|key)$/.test(full)) return deny('Secrets and real patient data are not part of an investigation.')
