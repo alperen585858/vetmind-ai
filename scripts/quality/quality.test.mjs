@@ -214,6 +214,9 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(stored('audit').verdict, 'REJECT', 'the newest report counts')
     assert.equal(viaApp(handback('APPROVE'), row({ type: 'text', text: 'I changed my mind, more to check.' })), 'block', 'an older approval is not reused')
     assert.equal(stored('audit').verdict, 'REJECT')
+    const early = row({ type: 'text', text: `VERDICT: APPROVE\nFINGERPRINT: ${id()}` })
+    assert.equal(viaApp(early, row({ type: 'tool_use', name: 'Bash', input: { command: 'ls' } })), 'block', 'a verdict written before more work is not final')
+    assert.equal(stored('audit').verdict, 'REJECT')
   } finally { r.done() }
 })
 test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {
