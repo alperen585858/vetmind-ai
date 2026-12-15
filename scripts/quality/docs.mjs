@@ -23,7 +23,7 @@ export function tree(cwd = ROOT, files = null, base = null) {
   const now = git(['ls-files', '-co', '--exclude-standard', '-z'], { cwd }).split('\0').filter((p) => p && existsSync(join(cwd, p)))
   const cache = new Map()
   const read = (path) => {
-    if (!cache.has(path)) cache.set(path, existsSync(join(cwd, path)) ? readFileSync(join(cwd, path), 'utf8') : '')
+    if (!cache.has(path)) cache.set(path, existsSync(join(cwd, path)) ? readFileSync(join(cwd, path), 'utf8').replace(/\r\n/g, '\n') : '')
     return cache.get(path)
   }
   if (!files) return { paths: now, text: read }
