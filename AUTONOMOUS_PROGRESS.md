@@ -10,7 +10,7 @@ Goal (owner, 2026-12-15): Claude chooses model, skills, order and parallel work 
 - Built: routing rules in `CLAUDE.md`, `parallel-work` skill, `npm run -s parallel`, file outlines in `where`, `PreCompact` instructions, hooks that follow a worktree.
 - Failed: `bashOutputMaxChars` to save context; it hides the end of failed output.
 - Not tested live: whether the sharper wording makes a fresh session use `investigate`. Look at the next real question.
-- Next: verify, audit, pull request. Then the owner decides the merge.
+- Verified and audited. Next: CI on the pull request, then the owner decides the merge.
 - On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix. Deferred to production readiness: branch protection.
 
 ## Open work
