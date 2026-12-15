@@ -202,6 +202,8 @@ Docker yoksa `VETMIND_STORAGE=sqlite` ile aynı tablolar tek dosyada (`backend/d
 | `npm run check:bundle` | `build` sonrası ilk yükleme JS bütçesi (gzip ≤ 160 KB, grafik parçası ilk açılışta yüklenemez). CI her PR'da çalıştırır |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest |
+| `npm run verify` | Değişikliğin gerektirdiği kontroller (`-- --quick`: birkaç saniyelik kısa hali) |
+| `npm run -s where -- <terim>` | Uç, ayar, sayfa, ekran metni, fonksiyon veya belge bölümünün dosya ve satırı |
 | `npm run backend:dev` | uvicorn (`.venv`), sahte (mock) LLM |
 | `npm run backend:dev:ai` | uvicorn + **gerçek model**: Ollama `qwen2.5:7b`, prompt v5, hakem açık (§4.4) |
 | `npm run backend:dev:vision` | `backend:dev:ai` + **gerçek röntgen modeli** (§4.5) |

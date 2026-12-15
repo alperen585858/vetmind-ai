@@ -6,6 +6,7 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 |---|---|---|
 | Criteria, risk, scope | main session (orchestrator and builder) | `scripts/quality/lib.mjs` sets the risk from the changed paths |
 | Run the checks the change needs | `npm run verify` (tester) | receipt for the exact content; `Stop` hook returns unverified work once |
+| Quick checks inside a batch | `npm run verify -- --quick` | recorded as `quick`: the `Stop` hook lets the batch continue, the auditor rejects it, and it never replaces a full result |
 | Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
 | Documentation | `scripts/quality/docs.mjs`, in `verify` and CI | fails when a document contradicts the code, or a changed contract has neither a document update nor a `Docs-impact:` line |
 | Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
@@ -22,6 +23,22 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 - **Medium**: other backend code, `src/shared`, case, patient, DICOM, reading room, report and care screens, or more than 80 changed lines.
 - **Low**: small UI changes, tests, texts, dependency bumps (CI, npm-audit and pip-audit judge those).
 
+## What the agent reads, and when
+Everything in the context window costs tokens on every later request and competes for attention. So each thing loads when it is needed, through the mechanism Claude Code has for it.
+
+| Loads | What | Mechanism |
+|---|---|---|
+| Always | purpose, batch rules, how to look things up, the "never" list | `CLAUDE.md`, limit 4500 characters, checked by `docs.mjs` |
+| When a matching file is opened | conventions for frontend, backend, tests, gates | `.claude/rules/*.md` with `paths`; `docs.mjs` refuses a rule without paths or with a pattern that matches nothing |
+| When a batch is finished | the closing procedure, with the current state filled in | `finish-batch` skill, with commands that run as it loads |
+| On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent. `guard.mjs` gives that agent git reads of tracked files, the lookup and the Read tool without private paths; every other command, search or edit tool is refused, whoever starts it |
+| On a term | file and line, a document section instead of the document | `npm run -s where -- <term>` |
+| At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, at most 4000 characters |
+
+The notes are shown only on the branch they name. After compaction `CLAUDE.md` and this snapshot come back by themselves; path rules return with the next matching file. The auditor gets `CLAUDE.md` and path rules like any agent, and nothing the builder wrote about the result except the repository itself.
+
+To remove a part: delete its file; the lookup is also one line in `package.json`, the snapshot one block in `session.mjs`.
+
 ## Documentation check
 Two questions, answered from the code and the diff; it never edits a document.
 
@@ -34,7 +51,7 @@ Two questions, answered from the code and the diff; it never edits a document.
 | Documented endpoint: path, parameters, request fields, access rule, status code; a response field removed or retyped | one of the documents that name it, or a declaration |
 | New setting | `backend/.env.example` or a document. Removed setting: no document may still name it |
 | Default of a documented setting; Docker services or ports; new npm script | one of the setup documents, or a declaration |
-| New page, feature folder, backend package, agent or skill | README §11, `docs/modularization.md`, `docs/ARCHITECTURE_MAP.md`, this page |
+| New page, feature folder, backend package, agent or skill; a path rule needs patterns that match | README §11, `docs/modularization.md`, `docs/ARCHITECTURE_MAP.md`, this page |
 | `feat` commit or branch that touches product code | a line under `[Yayımlanmadı]` in `CHANGELOG.md`, or a declaration |
 | Function bodies, styles, tests, a new response field | nothing |
 
@@ -50,9 +67,12 @@ Not seen: whether a sentence is right, response bodies built as plain dicts, beh
 - The guard reads commands; it is not a sandbox. A script that hides what it does can get past it. CI and the branch rule below are the parts a local machine cannot bypass.
 - **GitHub does not protect `main`.** Our account has no admin rights there. An admin should add a rule for `main`: require a pull request and the checks `Quality gates`, `Frontend`, `Backend unit suite`, `Backend regression gate`, `Backend on PostgreSQL`, `E2E`. Until then people without these hooks can push to it.
 - Skipped, focused or deleted tests, raised timeouts, lowered floors and a grown mypy baseline fail CI without a `Gate-change:` line. Suppressions and edits to gate files are only shown to the reviewer: they are often right.
+- The lookup agent's limits hold for the tools the guard sees (Bash, Read, Grep, Glob, Edit, Write). A connected MCP tool is not covered, and if the guard itself cannot start, Read, Grep and Glob stay open so that a person or the main agent can repair it. The main agent and the auditor can read private paths; rules, not the guard, keep them out.
 - A CI check that was skipped by its own condition counts as green for the merge guard.
 - Restoring or checking out a single file is not stopped, although it discards that file's edits.
+- A quick result quiets the `Stop` hook, so a batch can be left unfinished without a reminder. Its changes still cannot merge without CI and, at medium or high risk, the audit.
 - Unverified code left by an earlier session is not sent back by the `Stop` hook; the review and CI still see it.
+- Two sessions in one folder share its state: the `Stop` hook can ask one to verify what the other edited, once.
 - Git hooks apply to people only after `npm run hooks:install`.
 - The auditor is a different model from the same provider, so some blind spots are shared (see LESSONS). Clinical correctness still needs a specialist.
 - Passing these checks is not KVKK or medical device compliance.

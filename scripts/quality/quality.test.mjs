@@ -1,18 +1,19 @@
 // Self-tests of the gates: each one must refuse what it exists to refuse.  node --test
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { judgeCommand, judgeFile, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { judgeCommand, judgeFile, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
+import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
-import { endpoints, endpointsNamed, run as docs } from './docs.mjs'
+import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
-import { backendTests, plan, status } from './verify.mjs'
+import { keyLines, report, sections } from './where.mjs'
+import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
 const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
@@ -57,6 +58,55 @@ test('guard: the auditor cannot change anything', () => {
   for (const line of ['git -C x status', 'git -c k=v diff']) assert.equal(decision(line, { agent }), 'allow', line)
   assert.equal(decision('git -C x commit -m y', { agent }), 'deny')
   assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
+})
+test('guard: the lookup agent reads tracked code and nothing else', () => {
+  const agent = 'Explore'
+  for (const line of [
+    // writes and runs
+    'uniq a b', 'sort a -o b', 'sed -i "" s/a/b/ x', 'sed -n "w out" a', 'echo x > a', 'echo x >a', 'cat a 2>b', 'echo "$(cat a > b)"', 'tee a', 'cp a b', 'rm a', 'touch a', 'find . -delete', 'awk 1 a', 'git log | tee a', 'git log | xargs rm',
+    'python3 -c "1"', 'node -e "1"', 'node scripts/quality/verify.mjs', 'node x/scripts/quality/where.mjs', 'npm test', 'npm run verify', 'bash -c "git log"', 'curl https://x.y', 'gh pr merge 5', 'env git log', 'GIT_EXTERNAL_DIFF=x git diff',
+    'git checkout main', 'git commit -m x', 'git branch x', 'git config a b', 'git -c core.pager=x log', 'git -C /x log', 'git diff --output=a', 'git diff --outp=a', 'git log --ext-diff', 'git grep -Ovi x', 'git grep --open-files-in-pager=x y', 'git show --textconv x',
+    // private files
+    'cat backend/.env', 'cat .e?v', 'cat .en[v]', 'cat backend/./data/x', 'cat backend//data/x', 'cd backend && cat data/x', 'cd backend; cat data/a', 'cat backe*/data/x', 'f=.env; cat $f', 'grep x .env*', 'grep x *', 'cat backend/eval/VRM/a', 'grep -rn x backend', 'rg -uu x', 'head .env', 'head -5 .e?v', 'tail backend/data/x', 'wc -l backups/a',
+    'git diff /dev/null backend/.env', 'git diff ../x backend/.env', 'git diff ~/x backend/.env', 'git diff --no-index a backend/.env', 'git diff --no-ind a b', 'cd /tmp && git diff a b', 'cd backend && git diff a b', 'git grep --untracked x', 'git grep --no-exclude-standard x', 'git blame --contents backend/.env a', 'git ls-files -o', 'git ls-files --others', 'git diff {/dev/null,backend/.env}', 'git diff /dev/nul* backend/.env', 'git diff \\/dev/null backend/.env', 'git diff "/dev/null" backend/.env', 'git log\nrm a', 'git log & rm a',
+    'echo "/dev/null backend/.env" | xargs git diff', 'git log | command git diff', 'sudo git log', 'git blame --cont backend/.env a', 'git blame -S backend/.env a', 'git ls-files --oth', 'git ls-files --ign', 'git status -uall', 'git diff --orderfile=.env', 'git constructor', 'head 5', 'git grep -nOless x', 'git grep -f backend/.env src', 'git grep -nf backend/.env', 'git grep --file=backend/.env', 'git blame --ignore-revs-file=backend/.env a', 'git status --pathspec-from-file=backend/.env', 'git diff "--output=a"', 'head ".env"', 'git grep "a\\" > b "', 'git grep "a\\\\" > b', 'git grep "\\$(rm a)"',
+  ]) assert.equal(decision(line, { agent }), 'deny', line)
+  for (const line of [
+    `cd ${ROOT}; node scripts/quality/where.mjs "pacs" | cut -c1-220 | head -90; echo ======`, 'npm run -s where -- pacs', `node ${ROOT}/scripts/quality/where.mjs "Gelen Tetkikler"`, 'git grep -n "a > b" -- src', 'git grep -nE "@router\\.(get|post)\\(" -- backend/app', "git grep -nE 'def (a|b)\\(' -- backend | head -40", 'git log --oneline -5', 'git log --oneline main...HEAD -- src', 'git show HEAD:src/App.tsx | head -50', 'git diff origin/main...HEAD --stat', 'git ls-files "src/**/pacs*" 2>/dev/null | wc -l', 'git --no-pager log -3', 'git log -L 10,20:src/App.tsx', 'git log -S "foo" --oneline', 'git grep -n -A 3 x', 'git diff --name-only main', 'git grep -c x 2>&1 | tail -5',
+  ]) assert.equal(decision(line, { agent }), 'allow', line)
+  assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
+
+  const r = repo({ 'src/a.ts': 'x', 'backend/.env.example': 'x', 'backend/app/data.py': 'x' })
+  try {
+    for (const path of ['backend/.env', 'backend/data/a.json', 'backend/eval/vrm/a', 'backups/a']) r.write(path, 'private')
+    symlinkSync(join(r.dir, 'backend/data'), join(r.dir, 'src/link'))
+    // macOS keeps temporary folders behind a symlink, which once hid a path that Linux let through.
+    const root = realpathSync(r.dir)
+    const read = (path, options) => judgeRead(path, { agent, root, ...options })?.decision ?? 'allow'
+    for (const path of ['backend/.env', 'backend/.env.local', 'backend/data/a.json', 'backend/data', 'backend/./data/a.json', 'backend//data/a.json', 'src/../backend/data/a.json', 'backend/eval/VRM/a', 'backups/a', 'src/link/a.json', '.git/config', 'a.dcm', '/etc/hosts', '../x', '~/.ssh/id_rsa']) {
+      assert.equal(read(path), 'deny', path)
+      assert.equal(judgeRead(path), null, 'unchanged for the main agent')
+    }
+    assert.equal(read('data/a.json', { cwd: join(r.dir, 'backend') }), 'deny')
+    for (const path of ['src/a.ts', 'backend/.env.example', 'backend/app/data.py', join(r.dir, 'src/a.ts')]) assert.equal(read(path), 'allow', path)
+  } finally { r.done() }
+
+  // The process, with each tool as the app sends it.
+  const hook = (tool_name, tool_input, agent_type) => {
+    const out = spawnSync('node', [join(ROOT, '.claude/hooks/guard.mjs')], { input: JSON.stringify({ agent_type, tool_name, tool_input, cwd: ROOT }), encoding: 'utf8' })
+    assert.equal(out.status, 0, out.stderr)
+    return out.stdout ? JSON.parse(out.stdout).hookSpecificOutput.permissionDecision : 'allow'
+  }
+  for (const [tool, input] of [['Read', { file_path: 'backend/.env' }], ['Grep', { pattern: 'x', path: 'backend/data' }], ['Grep', { pattern: 'x', glob: '*.json' }], ['Glob', { pattern: 'backend/data/*' }]]) {
+    assert.equal(hook(tool, input, agent), 'deny', tool)
+    assert.equal(hook(tool, input), 'allow', 'unchanged for the main agent')
+    assert.equal(hook(tool, input, 'auditor'), 'allow', 'unchanged for the auditor')
+  }
+  assert.equal(hook('Read', { file_path: 'src/App.tsx' }, agent), 'allow')
+  assert.equal(hook('Read', undefined), 'allow', 'a broken input must not stop all reading')
+  assert.equal(hook('Read', undefined, agent), 'deny')
+  const entries = JSON.parse(readFileSync(join(ROOT, '.claude/settings.json'), 'utf8')).hooks.PreToolUse
+  assert.deepEqual(entries.map((e) => [e.matcher, e.hooks[0].onFailure]), [['Bash|Edit|Write|NotebookEdit', 'block'], ['Read|Grep|Glob', undefined]])
 })
 test('guard: from main, a bare push is a push to main', () => {
   for (const line of ['git push', 'git push origin', 'git push origin HEAD']) assert.equal(decision(line, { branch: () => 'main' }), 'deny', line)
@@ -183,6 +233,20 @@ test('verify: files no local check can prove are named, in the status too', () =
   const { missing } = plan(files, classify(files))
   assert.match(missing.join(), /docker-compose\.yml/)
   assert.match(status({ id: 'a', risk: classify(files) }, { id: 'a', result: 'passed', notRun: missing }, null).text, /NOT RUN: .*docker-compose/)
+})
+test('quick: lets a batch continue, and is never taken for verified', () => {
+  const risk = { level: 'high', reasons: ['x'] }
+  const quick = { id: 'n', result: 'quick', quick: true }
+  assert.equal(stopDecision({ id: 'n', risk, seen: { start: 'old' }, receipt: quick }), null)
+  assert.match(stopDecision({ id: 'n', risk, seen: { start: 'old' }, receipt: { result: 'failed', quick: true } }), /failed/)
+  assert.equal(status({ id: 'n', risk }, quick, null).verified, false)
+  assert.equal(mergeVerdict({ checks: [{ name: 'CI', state: 'SUCCESS' }], current: { id: 'n', risk }, audit: null }).decision, 'deny')
+  for (const result of ['failed', 'passed', 'partial']) assert.equal(keepsReceipt({ result, quick: false }), true, result)
+  assert.equal(keepsReceipt({ result: 'failed' }), true, 'a receipt from before quick runs existed')
+  for (const old of [null, quick]) assert.equal(keepsReceipt(old), false)
+  const files = [file('src/shared/ui/Button.tsx'), file('src/shared/lib/a.test.ts'), file('backend/app/api/cases.py'), file('backend/tests/test_api.py'), file('backend/tests/test_gone.py', 'D')]
+  const names = quickSteps(files, plan(files, risk).steps).map((s) => s.name)
+  assert.deepEqual(names, ['architecture', 'app map', 'documentation', 'typecheck', 'ruff', 'mypy', 'vitest (1 changed)', 'pytest (1 changed)'])
 })
 test('session hook, as a process: unverified work returns once, then the verdict is filed', () => {
   const r = repo({ 'src/features/expert/a.ts': 'one\n' })
@@ -333,6 +397,7 @@ test('docs: outdated, contradictory and copied statements', () => {
   const add = (line) => docsAfter({ 'README.md': (t) => `${t}\n${line}\n` }, 'docs: x').wrong
   assert.match(add('Uses Vite 5.'), /says Vite 5, package\.json has 8/)
   assert.match(add('Run `npm run start`.'), /no script "start"/)
+  assert.equal(add('Run `npm run -s dev`.'), '')
   assert.match(add('See `src/pages/Home.tsx`.'), /src\/pages\/Home\.tsx does not exist/)
   assert.match(add('[guide](docs/GUIDE.md)'), /docs\/GUIDE\.md does not exist/)
   assert.equal(add('`src/pages/Home.tsx` was removed. `api/cases.py` serves cases.'), '')
@@ -365,4 +430,79 @@ test('docs: the command fails on both kinds, and verify runs it', () => {
     assert.equal(call().status, 1)
   } finally { r.done() }
   assert.ok(plan([file('src/shared/ui/Button.tsx')], { level: 'low' }, { e2e: false }).steps.some((s) => s.name === 'documentation'))
+})
+
+test('rules: each pattern must match a file, and nothing loads always by accident', () => {
+  for (const [glob, path, yes] of [
+    ['src/**/*.{ts,tsx}', 'src/a.ts', true], ['src/**/*.{ts,tsx}', 'src/a/b/c.tsx', true], ['src/**/*.{ts,tsx}', 'src/a.css', false],
+    ['.claude/**', '.claude/rules/a.md', true], ['.claude/**', 'xclaude/a', false], ['src/*.ts', 'src/a/b.ts', false],
+  ]) assert.equal(globPattern(glob).test(path), yes, `${glob} ${path}`)
+  const rule = (paths) => docsAfter({ '.claude/rules/a.md': `---\npaths:\n${paths}---\n# A\n` }).wrong
+  assert.equal(rule('  - "src/**/*.tsx"\n'), '')
+  assert.match(rule('  - "src/**/*.tsx"\n  - "lib/**"\n'), /"lib\/\*\*" matches no file/)
+  assert.match(docsAfter({ '.claude/rules/a.md': '# A\n' }).wrong, /needs a "paths:" list/)
+  assert.match(docsAfter({ 'CLAUDE.md': 'x'.repeat(4501) }).wrong, /paid for in every session/)
+  assert.equal(classify([file('.claude/rules/a.md')]).level, 'high', 'rules steer the agent, so they are reviewed like gates')
+})
+test('where: one term gives file, line and section, not the file', () => {
+  const texts = {
+    'backend/app/api/cases.py': API,
+    'src/features/pacs/routes.tsx': "x\n...dualRoutes('pacs', 'pacs', <P />)",
+    'src/features/pacs/Inbox.tsx': "a\nt('pacs.title')\nexport function Inbox() {}",
+    'src/features/pacs/Inbox.test.tsx': 'export function Inbox() {}',
+    'src/i18n/tr.json': '{\n  "pacs": {\n    "title": "Gelen \\"İşler\\""\n  }\n}', 'src/i18n/en.json': '{\n  "pacs": {\n    "title": "Received"\n  }\n}',
+    'backend/app/settings.py': PROJECT['backend/app/settings.py'], 'backend/.env.example': PROJECT['backend/.env.example'],
+    'README.md': '# A\n## B\n```\n# not a heading\n```\nPOST /cases/{id}/ask\n## C\nend',
+  }
+  const repository = { paths: Object.keys(texts), text: (p) => texts[p] ?? '' }
+  const areas = { pacs: { paths: ['src/features/pacs/'], specs: ['e2e/pacs.spec.ts'] } }
+  const ask = (term) => report(term, repository, areas)
+  assert.match(ask('POST /cases/{id}/ask'), /cases\.py:12 {2}POST \/api\/v1\/cases\/\{\}\/ask[\s\S]*README\.md:2-6 {2}B/)
+  assert.match(ask('gelen "işler'), /tr\.json:3 {2}pacs\.title[\s\S]*Inbox\.tsx:2 {2}pacs\.title[\s\S]*e2e\/pacs\.spec\.ts/)
+  assert.match(ask('VETMIND_LIM'), /settings\.py:1 [\s\S]*\.env\.example:1 /)
+  assert.match(ask('/pacs'), /routes\.tsx:2 {2}\/pacs/)
+  assert.match(ask('inbox'), /Inbox\.tsx:3/)
+  assert.doesNotMatch(ask('inbox'), /Inbox\.test/)
+  assert.match(ask('nowhere'), /^nothing named/)
+  // Every entry of the real files, against the parsed content: the same text stands under many keys.
+  for (const path of ['src/i18n/tr.json', 'src/i18n/en.json']) {
+    const json = readFileSync(join(ROOT, path), 'utf8')
+    const lines = json.split('\n')
+    const at = keyLines(json)
+    let checked = 0
+    const walk = (value, key, floor) => {
+      for (const [k, v] of Object.entries(value)) {
+        const full = key ? `${key}.${k}` : k
+        const line = at.get(full)
+        assert.ok(line > floor && lines[line - 1].includes(`${JSON.stringify(k)}:`), full)
+        if (typeof v === 'string') { assert.ok(lines[line - 1].includes(JSON.stringify(v)), full); checked++ } else walk(v, full, line)
+      }
+    }
+    walk(JSON.parse(json), '', 0)
+    assert.ok(checked > 1000)
+    assert.equal(new Set(at.values()).size, at.size, 'two keys never share a line')
+  }
+  assert.deepEqual(sections('# A\nx\n# B\nx x', (l) => l.includes('x')).map((s) => [s.title, s.from, s.to]), [['A', 1, 2], ['B', 3, 4]])
+})
+test('start snapshot: facts of this branch only, short, and silent on an untouched main', () => {
+  const risk = { level: 'high' }
+  const facts = { branch: 'feat/a', commits: ['1 feat: x'], files: [file('src/features/pacs/a.ts')], risk, receipt: { result: 'quick' }, audit: null, notes: '' }
+  assert.equal(brief({ ...facts, commits: [], files: [] }), '')
+  assert.match(brief(facts), /feat\/a: 1 commit[\s\S]*src\/features\/pacs 1[\s\S]*exact content: quick\. Audit: not done/)
+  assert.ok(brief({ ...facts, commits: Array(500).fill('c'.repeat(300)), notes: 'n'.repeat(9000) }).length <= 4000)
+  const progress = '# P\n## Current batch: `feat/a`\nnext: b\n## Open work\nsecret'
+  assert.equal(batchNotes(progress, 'feat/a'), 'next: b')
+  for (const branch of ['feat/ab', 'main', '']) assert.equal(batchNotes(progress, branch), '', branch)
+  const r = repo({ 'src/a.ts': 'one\n', 'AUTONOMOUS_PROGRESS.md': progress })
+  try {
+    for (const path of ['scripts/quality/lib.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
+    r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    const start = (source) => spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), 'start'], { input: JSON.stringify({ session_id: 's', source }), encoding: 'utf8' })
+    assert.equal(start('startup').stdout, '')
+    r.run('switch', '-qc', 'feat/a'); r.write('src/a.ts', 'two\n'); r.write('CV.pdf', 'private'); r.run('commit', '-qam', 'feat: two')
+    const out = JSON.parse(start('compact').stdout).hookSpecificOutput
+    assert.equal(out.hookEventName, 'SessionStart')
+    assert.match(out.additionalContext, /feat: two[\s\S]*Checks on this exact content: none[\s\S]*next: b/)
+    assert.doesNotMatch(out.additionalContext, /\(root\)|secret/)
+  } finally { r.done() }
 })
