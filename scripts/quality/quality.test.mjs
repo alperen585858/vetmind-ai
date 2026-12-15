@@ -12,7 +12,7 @@ import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
-import { backendTests, plan, status } from './verify.mjs'
+import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
 const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
@@ -183,6 +183,20 @@ test('verify: files no local check can prove are named, in the status too', () =
   const { missing } = plan(files, classify(files))
   assert.match(missing.join(), /docker-compose\.yml/)
   assert.match(status({ id: 'a', risk: classify(files) }, { id: 'a', result: 'passed', notRun: missing }, null).text, /NOT RUN: .*docker-compose/)
+})
+test('quick: lets a batch continue, and is never taken for verified', () => {
+  const risk = { level: 'high', reasons: ['x'] }
+  const quick = { id: 'n', result: 'quick', quick: true }
+  assert.equal(stopDecision({ id: 'n', risk, seen: { start: 'old' }, receipt: quick }), null)
+  assert.match(stopDecision({ id: 'n', risk, seen: { start: 'old' }, receipt: { result: 'failed', quick: true } }), /failed/)
+  assert.equal(status({ id: 'n', risk }, quick, null).verified, false)
+  assert.equal(mergeVerdict({ checks: [{ name: 'CI', state: 'SUCCESS' }], current: { id: 'n', risk }, audit: null }).decision, 'deny')
+  for (const result of ['failed', 'passed', 'partial']) assert.equal(keepsReceipt({ result, quick: false }), true, result)
+  assert.equal(keepsReceipt({ result: 'failed' }), true, 'a receipt from before quick runs existed')
+  for (const old of [null, quick]) assert.equal(keepsReceipt(old), false)
+  const files = [file('src/shared/ui/Button.tsx'), file('src/shared/lib/a.test.ts'), file('backend/app/api/cases.py'), file('backend/tests/test_api.py'), file('backend/tests/test_gone.py', 'D')]
+  const names = quickSteps(files, plan(files, risk).steps).map((s) => s.name)
+  assert.deepEqual(names, ['architecture', 'app map', 'documentation', 'typecheck', 'ruff', 'mypy', 'vitest (1 changed)', 'pytest (1 changed)'])
 })
 test('session hook, as a process: unverified work returns once, then the verdict is filed', () => {
   const r = repo({ 'src/features/expert/a.ts': 'one\n' })

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs the checks the current change needs and records the result for exactly this content.
 //   npm run verify                 checks chosen from the changed files (documents included)
+//   npm run verify -- --quick      seconds, between the steps of a batch; never counts as verified
 //   npm run verify -- --full       whole backend suite and every mapped browser test
 //   npm run verify -- --no-e2e     skip the browser (recorded as "partial", not as passed)
 //   npm run verify -- --status     what is verified and audited right now
@@ -102,6 +103,20 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
   return { steps, missing }
 }
 
+/** The part of a plan that takes seconds, plus the tests this change touches. */
+export function quickSteps(files, steps) {
+  const fast = ['architecture', 'app map', 'documentation', 'gate self-tests', 'typecheck', 'ruff', 'mypy']
+  const tests = files.filter((f) => f.status !== 'D' && isTest(f.path)).map((f) => f.path)
+  const front = tests.filter((p) => /^src\/.*\.test\.tsx?$/.test(p))
+  const back = tests.filter((p) => /^backend\/tests\/test_[^/]+\.py$/.test(p)).map((p) => p.slice('backend/'.length))
+  const out = steps.filter((s) => fast.includes(s.name))
+  if (front.length) out.push({ name: `vitest (${front.length} changed)`, cmd: 'npx', args: ['--no-install', 'vitest', 'run', '--reporter=dot', ...front] })
+  if (back.length) out.push({ name: `pytest (${back.length} changed)`, cmd: PYTHON, args: ['-m', 'pytest', '-q', '--tb=short', '-p', 'no:cacheprovider', ...back], cwd: join(ROOT, 'backend') })
+  return out
+}
+/** A quick result never replaces the result of a full run on the same content. */
+export const keepsReceipt = (existing) => !!existing && !existing.quick
+
 function execute({ name, cmd, args, cwd = ROOT, env = {} }) {
   const started = Date.now()
   const r = spawnSync(cmd, args, { cwd, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: isWindows && cmd === 'npx' })
@@ -165,7 +180,10 @@ function main(argv) {
     return docs.ok ? 0 : 1
   }
   console.log(`risk: ${current.risk.level} (${current.risk.reasons.join(', ')})`)
-  const { steps, missing } = plan(current.files, current.risk, { full: argv.includes('--full'), e2e: !argv.includes('--no-e2e') })
+  const quick = argv.includes('--quick')
+  const planned = plan(current.files, current.risk, { full: argv.includes('--full'), e2e: !argv.includes('--no-e2e') })
+  const steps = quick ? quickSteps(current.files, planned.steps) : planned.steps
+  const missing = quick ? ['everything else: run "npm run verify" when the batch is complete'] : planned.missing
   const gate = integrity()
   const results = []
   gate.weakened.forEach((w) => console.log(`WEAKENED? ${w}`))
@@ -174,13 +192,16 @@ function main(argv) {
   let failed = gate.blockers.length > 0
   for (const step of failed ? [] : steps) {
     const r = execute(step)
+    // Documents are finished with the batch, so here they are a reminder.
+    if (quick && !r.ok && r.name === 'documentation') { console.log(`LATER documentation\n${r.output.trim()}`); continue }
     console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}  ${r.seconds}s`)
     if (!r.ok) console.log(r.output.trim().split('\n').slice(-40).join('\n'))
     results.push({ name: r.name, ok: r.ok, exit: r.exit, seconds: r.seconds, summary: r.output.trim().split('\n').slice(-2).join(' ').slice(0, 200) })
     if (!r.ok) { failed = true; break }
   }
   let red = { result: 'skipped', detail: 'an earlier check failed' }
-  if (!failed) {
+  if (quick) red = { result: 'skipped', detail: 'quick run' }
+  else if (!failed) {
     red = redCheck(current.files)
     console.log(`regression proof: ${red.result} - ${red.detail}`)
     const fix = /^fix\//.test(git(['branch', '--show-current']).trim())
@@ -190,9 +211,9 @@ function main(argv) {
   // A check that edits files, or an edit made meanwhile, must not inherit this result.
   if (snapshot().id !== current.id) { console.log('FAIL  the code changed while the checks ran; run verify again'); return 1 }
   const skipped = argv.includes('--no-e2e') && missing.some((m) => m.startsWith('browser'))
-  const result = failed ? 'failed' : skipped ? 'partial' : 'passed'
-  writeState(`verify-${current.id}`, { id: current.id, result, risk: current.risk, steps: results, notRun: missing, weakened: gate.weakened, regressionProof: red, at: new Date().toISOString() })
-  console.log(`\n${result.toUpperCase()}  ${current.id}${!failed && needsAudit(current.risk) ? '  - next: the auditor agent must review this content' : ''}`)
+  const result = failed ? 'failed' : quick ? 'quick' : skipped ? 'partial' : 'passed'
+  if (!quick || !keepsReceipt(readState(`verify-${current.id}`))) writeState(`verify-${current.id}`, { id: current.id, result, quick, risk: current.risk, steps: results, notRun: missing, weakened: gate.weakened, regressionProof: red, at: new Date().toISOString() })
+  console.log(`\n${result.toUpperCase()}  ${current.id}${!failed && !quick && needsAudit(current.risk) ? '  - next: the auditor agent must review this content' : ''}`)
   return failed ? 1 : 0
 }
 if (isMain(import.meta.url)) process.exit(main(process.argv.slice(2)))

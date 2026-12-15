@@ -7,7 +7,9 @@ import { changedFiles, classify, countChangedLines, fingerprint, needsAudit, rea
 export function stopDecision({ id, risk, seen, receipt, audit }) {
   if (!id || !seen || seen.start === id || seen.asked?.includes(id)) return null
   if (receipt?.result === 'failed') return 'The last verify run failed for this exact code. Fix the cause and run "npm run verify" again, or tell the user plainly that the task is not finished.'
-  if (!receipt) return 'Code changed in this session and nothing has been verified. Run "npm run verify". If it cannot run, tell the user which parts are unverified.'
+  if (!receipt) return 'Code changed in this session and nothing has been verified. Run "npm run verify", or "npm run verify -- --quick" if this is one step of a batch that is not complete. If it cannot run, tell the user which parts are unverified.'
+  // A batch in progress: full checks and the audit come once, at its end. The merge guard does not accept this.
+  if (receipt.result === 'quick') return null
   if (needsAudit(risk) && audit?.verdict === 'REJECT') return `The auditor rejected this content:\n${audit.report}\nFix the findings, or tell the user plainly that the task is not finished.`
   if (needsAudit(risk) && !audit) return `Checks: ${receipt.result}. Risk is ${risk.level}, so the auditor agent must review fingerprint ${id}. If the work is not ready for that, tell the user it is unaudited.`
   return null

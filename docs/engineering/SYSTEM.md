@@ -6,6 +6,7 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 |---|---|---|
 | Criteria, risk, scope | main session (orchestrator and builder) | `scripts/quality/lib.mjs` sets the risk from the changed paths |
 | Run the checks the change needs | `npm run verify` (tester) | receipt for the exact content; `Stop` hook returns unverified work once |
+| Quick checks inside a batch | `npm run verify -- --quick` | recorded as `quick`: the `Stop` hook lets the batch continue, the auditor rejects it, and it never replaces a full result |
 | Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
 | Documentation | `scripts/quality/docs.mjs`, in `verify` and CI | fails when a document contradicts the code, or a changed contract has neither a document update nor a `Docs-impact:` line |
 | Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
@@ -52,6 +53,7 @@ Not seen: whether a sentence is right, response bodies built as plain dicts, beh
 - Skipped, focused or deleted tests, raised timeouts, lowered floors and a grown mypy baseline fail CI without a `Gate-change:` line. Suppressions and edits to gate files are only shown to the reviewer: they are often right.
 - A CI check that was skipped by its own condition counts as green for the merge guard.
 - Restoring or checking out a single file is not stopped, although it discards that file's edits.
+- A quick result quiets the `Stop` hook, so a batch can be left unfinished without a reminder. Its changes still cannot merge without CI and, at medium or high risk, the audit.
 - Unverified code left by an earlier session is not sent back by the `Stop` hook; the review and CI still see it.
 - Git hooks apply to people only after `npm run hooks:install`.
 - The auditor is a different model from the same provider, so some blind spots are shared (see LESSONS). Clinical correctness still needs a specialist.
