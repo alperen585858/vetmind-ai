@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import datetime, timezone
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.feedback.store import FeedbackStore
 from app.llm.comparison import build_comparison, comparison_warnings
 from app.models.model_input_builder import build_imaging_model_input
@@ -62,9 +63,6 @@ from app.workers.job_backend import JobBackend, ThreadJobBackend
 
 _log = logging.getLogger(__name__)
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
 
 class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
     """Case records, assignment, and lifecycle.
@@ -90,6 +88,7 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         user_settings: object | None = None,
         default_report_language: str = "tr",
         evidence_store: object | None = None,
+        quarantine: object | None = None,
         radiologist_payouts: PayoutPort | None = None,
         owner_delivery: OwnerDeliveryPort | None = None,
         analysis: object | None = None,
@@ -108,6 +107,7 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         self._patients = None  # issue #108, set by bind_patients
         self._feedback = feedback
         self._evidence_store = evidence_store
+        self._quarantine = quarantine  # upload bytes removed on a permanent case delete (#339)
         self._notifications = notifications
         self._user_settings = user_settings
         lang = (default_report_language or "tr").strip().lower() or "tr"
@@ -461,8 +461,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         *,
         settings: Settings,
         principal: AuthPrincipal | None = None,
+        admit: Callable[[], None] | None = None,
     ) -> AiChatResponse:
-        return self.collaboration.ask_ai_chat(case_id, payload, settings=settings, principal=principal)
+        return self.collaboration.ask_ai_chat(case_id, payload, settings=settings, principal=principal, admit=admit)
 
     def clear_ai_chat(
         self, case_id: str, *, principal: AuthPrincipal | None = None

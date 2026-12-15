@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.llm.interfaces import LLMProviderError
 from app.llm.owner_summary import DISCLAIMER, _approved, generate_owner_summary
@@ -16,9 +15,6 @@ from app.security.audit import AuditOutcome
 # Who may create, edit and approve the note (radiologists read it).
 WRITE_ROLES = frozenset({"vet", "admin", "demo", "service"})
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def approved_version(case: CaseRecord) -> int | None:

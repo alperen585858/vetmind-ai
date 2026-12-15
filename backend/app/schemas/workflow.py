@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.clock import utcnow
 from app.schemas.enums import Species
 
 SubmissionStatus = Literal[
@@ -22,9 +23,6 @@ SubmissionStatus = Literal[
 ManagedRole = Literal["vet", "expert", "owner", "clinic_owner", "admin"]
 InfoRequestStatus = Literal["OPEN", "ANSWERED", "CLOSED"]
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class InfoRequest(BaseModel):

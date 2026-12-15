@@ -67,8 +67,6 @@ export async function analyzeCaseAsyncAndWait(
       if (terminal) {
         throwIfAborted(signal, job.job_id)
         if (status === 'failed' || status === 'cancelled' || status === 'timed_out') {
-          // Findings/report are often absent on failed jobs — never let those 404s mask the job error.
-          void request<BackendFindings | null>(`/cases/${caseId}/findings`, { signal }).catch(() => null)
           const detail =
             (polled.error_message && String(polled.error_message).trim()) ||
             `Async analyze ended with status=${status}.`

@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_document_service
+from app.api.upload_reading import check_file_count, read_uploads
 from app.auth.deps import require_auth, require_capability
 from app.auth.principal import AuthPrincipal
 from app.auth.rbac import CAP_DOCUMENTS
@@ -39,28 +41,19 @@ async def upload_documents(
     service: DocumentService = Depends(get_document_service),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> DocumentUploadResponse:
-    if len(files) > _MAX_FILES:
-        raise HTTPException(
-            status_code=413,  # Content Too Large (constant name differs across Starlette versions)
-            detail=f"Too many files (max {_MAX_FILES}).",
-        )
+    check_file_count(files, _MAX_FILES)
     if len(document_types) > len(files):
         raise HTTPException(status_code=422, detail="More document types than files.")
     try:
         labels = [ClinicalDocumentType(v) if v else None for v in document_types]
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="Unknown document type.") from exc
-    parsed: list[tuple[str, bytes]] = []
-    for upload in files:
-        # Read at most one byte past the limit: an oversized file is never loaded whole.
-        data = await upload.read(_MAX_FILE_BYTES + 1)
-        if len(data) > _MAX_FILE_BYTES:
-            raise HTTPException(
-                status_code=413,  # Content Too Large (constant name differs across Starlette versions)
-                detail=f"File '{upload.filename}' exceeds {_MAX_FILE_BYTES} bytes.",
-            )
-        parsed.append((upload.filename or "unnamed.bin", data))
-    return service.upload(
+    parsed = await read_uploads(
+        files, max_files=_MAX_FILES, max_file_bytes=_MAX_FILE_BYTES, default_name="unnamed.bin"
+    )
+    # Parsing, malware scan, encryption and classification are blocking work: off the event loop.
+    return await run_in_threadpool(
+        service.upload,
         files=parsed,
         patient_name=patient_name,
         species=species,

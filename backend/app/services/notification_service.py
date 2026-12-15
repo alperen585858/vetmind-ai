@@ -3,19 +3,16 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.schemas.notifications import AppNotification, NotificationKind, NotificationListResponse
 from app.services.notification_store import NotificationStore
 
 _log = logging.getLogger(__name__)
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class NotificationService:
@@ -88,6 +85,10 @@ class NotificationService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found.")
         self._store.delete(notification_id)
         return {"deleted": True}
+
+    def delete_for_case(self, case_id: str) -> int:
+        """Drop every notification about ``case_id`` (permanent case delete)."""
+        return self._store.delete_for_cases({case_id})
 
     def delete_all(self, *, principal: AuthPrincipal) -> dict[str, int]:
         return {"deleted": self._store.delete_all_for(principal.subject)}

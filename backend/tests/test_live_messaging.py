@@ -180,6 +180,28 @@ def test_event_stream_yields_ready_events_and_heartbeats() -> None:
     assert frames[3] == ": ping\n\n"
 
 
+def test_too_many_streams_close_the_oldest() -> None:
+    from app.services.live_events import MAX_STREAMS_PER_SUBJECT
+
+    async def run() -> list[str]:
+        broker = LiveEventBroker()
+
+        async def never() -> bool:
+            return False
+
+        first = event_stream(broker, "vet@demo.local", is_disconnected=never, heartbeat_s=5)
+        await first.__anext__()  # retry
+        await first.__anext__()  # ready (subscribed)
+        for _ in range(MAX_STREAMS_PER_SUBJECT):
+            broker.subscribe("vet@demo.local")
+        frames = [frame async for frame in first]
+        assert len(broker._subs["vet@demo.local"]) == MAX_STREAMS_PER_SUBJECT
+        return frames
+
+    frames = asyncio.run(asyncio.wait_for(run(), timeout=3))
+    assert frames == [format_sse({"type": "closed", "reason": "too_many_streams"})]
+
+
 # --- events pushed by the services -----------------------------------------------------
 
 

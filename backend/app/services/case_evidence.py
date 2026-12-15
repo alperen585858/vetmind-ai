@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.schemas.case import (
     CaseRecord,
 )
@@ -15,10 +14,6 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.services.activity import append_activity
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class CaseEvidenceMixin:

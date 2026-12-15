@@ -126,8 +126,6 @@ class DocumentService:
             ingest_id,
             files,
             content_kinds=[k.value for k in kinds],
-            owner_subject=owner,
-            clinic_id=clinic,
         )
         documents: list[ExtractedDocument] = []
         for (filename, data), kind, ref, label in zip(files, kinds, stored, labels, strict=True):

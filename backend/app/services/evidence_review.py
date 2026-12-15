@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
 
+from app.clock import utcnow as _now
 from app.imaging.geometry import map_bbox_inverse, steps_from_dicts, verify_bbox_roundtrip
 from app.ml.label_catalog import label_for
 from app.schemas.case import CaseRecord
@@ -24,9 +24,6 @@ ReviewAction = Literal["accept", "reject", "set_include", "edit", "verify", "unv
 class EvidenceReviewError(ValueError):
     pass
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def validate_persistable_bbox(bbox: BoundingBoxEvidence) -> BoundingBoxEvidence:

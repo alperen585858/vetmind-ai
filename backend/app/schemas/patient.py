@@ -7,17 +7,14 @@ through ``CaseRecord.patient_id``.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.clock import utcnow
 from app.schemas.enums import AnatomicalRegion, Modality, Species
-
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _clean(value: Optional[str]) -> Optional[str]:

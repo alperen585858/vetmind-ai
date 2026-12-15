@@ -124,8 +124,6 @@ class DicomService:
             ingest_id,
             files,
             content_kinds=["dicom"] * len(files),
-            owner_subject=owner,
-            clinic_id=clinic,
             append=append_to is not None,
         )
         earlier_refs = list(append_to.quarantined_files) if append_to is not None else []

@@ -6,14 +6,15 @@ import logging
 import random
 import threading
 import time
-from datetime import datetime, timezone
-from typing import Any, Callable, TypeVar
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.auth.rbac import CAP_CASE_WRITE
 from app.auth.tenancy import assert_case_access
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.review_sla import (
     OPEN_REVIEW_STATUSES,
@@ -34,13 +35,14 @@ from app.schemas.enums import (
 from app.services.activity import append_activity
 from app.services.care_alerts import reopen_follow_ups_done_by
 from app.services.case_columns import CaseQuery
+from app.services.case_erasure import erase_case_ingests
 from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
 from app.services.case_ids import canonicalize_case_id
 
-_log = logging.getLogger(__name__)
+if TYPE_CHECKING:
+    from app.services.repository import CaseRepository
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
+_log = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
@@ -57,6 +59,10 @@ NO_CHANGE: object = _NoChange()
 
 class CaseLifecycleMixin:
     """Lifecycle operations for CaseService."""
+
+    # Provided by CaseService; declared here so the type checker sees them.
+    _repo: CaseRepository
+    _emit_audit: Callable[..., None]
 
     def update_assignment(
         self,
@@ -446,8 +452,17 @@ class CaseLifecycleMixin:
                 detail=api_error("case_delete_reason_required", "A reason is required for permanent deletion."),
             )
         case_id = case.case_id
+        # Uploaded bytes and ingestion records first: once the case row is gone nothing
+        # points at them any more, and retention keeps linked ingests forever (#339).
+        erased = erase_case_ingests(self._repo, getattr(self, "_quarantine", None), case)
         self._repo.delete_case(case_id)
         reopen_follow_ups_done_by(self._repo, case)
+        tokens = getattr(self, "_report_view_tokens", None)
+        if tokens is not None:
+            tokens.revoke_case(case_id)  # type: ignore[attr-defined]
+        notifications = getattr(self, "_notifications", None)
+        if notifications is not None and hasattr(notifications, "delete_for_case"):
+            notifications.delete_for_case(case_id)
         store = self._evidence_store
         if store is not None and hasattr(store, "delete_case_artifacts"):
             try:
@@ -455,3 +470,5 @@ class CaseLifecycleMixin:
             except Exception:  # noqa: BLE001 — leftover files must not block the delete
                 _log.warning("delete_case: ignored error", exc_info=True)
         self._emit_audit("case.delete", principal=principal, resource=case_id, detail=clean)
+        # Ids only: which upload folders went, and any that must be removed by hand.
+        self._emit_audit("case.delete_files", principal=principal, resource=case_id, detail=erased.summary())

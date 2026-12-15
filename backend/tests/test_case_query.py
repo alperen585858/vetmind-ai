@@ -197,6 +197,13 @@ def test_sql_and_memory_agree_with_reference(repos, query: CaseQuery) -> None:
     assert sql.query_summaries(query) == reference
     # SQL aggregates (dashboard counters).
     assert sql.count_by_status_priority(query) == mem.count_by_status_priority(query)
+    by_reviewer: dict[str, int] = {}
+    for c in apply_query(query.unpaged(), cases):
+        if c.assigned_reviewer_id:
+            key = c.assigned_reviewer_id.lower()
+            by_reviewer[key] = by_reviewer.get(key, 0) + 1
+    assert mem.count_by_reviewer(query) == by_reviewer
+    assert sql.count_by_reviewer(query) == by_reviewer
     for who in ("vet@a.local", "Expert@A.local", "nobody@x.local"):
         assert sql.count_unread_messages(query, who) == mem.count_unread_messages(query, who)
 
@@ -228,6 +235,35 @@ def test_columns_follow_every_save(tmp_path: Path) -> None:
     repo.save_case(case)
     assert repo.count_cases(CaseQuery(clinic_ids=frozenset({"clinic-a"}))) == 0
     assert repo.count_cases(CaseQuery(clinic_ids=frozenset({"clinic-b"}))) == 1
+
+
+def test_message_rows_follow_every_save(tmp_path: Path) -> None:
+    """Rows are updated in place: a new read, a removed message and a bulk save all land."""
+    repo = SqliteCaseRepository(tmp_path / "c.sqlite3")
+    case = _synthetic_cases(1)[0].model_copy(update={"messages": []})
+    case.messages = [
+        CaseMessage(case_id=case.case_id, author_id="vet@a.local", author_role="vet", body="a", read_by=["vet@a.local"]),
+        CaseMessage(case_id=case.case_id, author_id="vet@a.local", author_role="vet", body="b", read_by=["vet@a.local"]),
+    ]
+    repo.save_case(case)
+
+    def rows() -> dict[str, str]:
+        with repo._lock:  # noqa: SLF001 — the side table itself is under test
+            got = repo._conn.execute(
+                "SELECT message_id, read_by FROM case_messages WHERE case_id = ?", (case.case_id,)
+            ).fetchall()
+        return {r["message_id"]: r["read_by"] for r in got}
+
+    first, second = case.messages
+    first.read_by.append("expert@a.local")
+    repo.save_case(case)
+    assert rows()[first.message_id] == "|vet@a.local|expert@a.local|"
+    case.messages = [first]
+    repo.save_case(case)
+    assert list(rows()) == [first.message_id]
+    case.messages = []
+    repo.save_cases([case])
+    assert rows() == {}
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
