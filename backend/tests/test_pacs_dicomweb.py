@@ -374,6 +374,17 @@ def test_late_parts_of_a_confirmed_study_point_to_its_case(client: TestClient, t
     assert new_item["ingest_id"] != item["ingest_id"] and new_item["related_case_id"] == case_id
 
 
+def test_every_late_part_keeps_pointing_to_the_case(container) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(4)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    case = _confirm(container, entry.ingest_id)
+    for count, part in enumerate((files[2:3], files[3:]), start=1):
+        _receive(container, part)
+        (late,) = [r for r in _pending(container) if not r.accepted]
+        assert late.received_parts == count and late.related_case_id == case.case_id
+
+
 # ------------------------------------------------------- a part and the vet at the same moment
 
 

@@ -28,6 +28,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Düzeltilenler
 - PACS'tan bir çalışmanın yeni parçası, veteriner o çalışmayı onaylarken ya da listeden kaldırırken gelirse artık
   kaybolmaz; onay ve kaldırma da geri alınmaz. Aynı anda iki kez onaylanan çalışma tek vaka olur.
+- Vakası açılmış bir çalışmanın ikinci ve sonraki geç parçalarında da "bu çalışmanın vakası var" uyarısı görünür.
 
 ## [0.2.0] - 2026-12-06
 

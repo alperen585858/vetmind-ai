@@ -190,6 +190,8 @@ class DicomService:
             source=source,
             received_parts=received_parts,
             last_received_at=_utcnow() if source == "pacs" else None,
+            # The record is built anew for every part; what is known about the earlier ones stays.
+            related_case_id=append_to.related_case_id if append_to is not None else None,
         )
         if created_at is not None:
             record.created_at = created_at
