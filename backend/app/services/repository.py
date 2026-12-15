@@ -9,6 +9,7 @@ from app.schemas.model_runs import ModelRun
 from app.services.case_columns import (
     CaseQuery,
     apply_query,
+    case_columns,
     case_matches,
     summary_projection,
     unread_in_projection,
@@ -33,6 +34,10 @@ class CaseRepository(Protocol):
         ...
 
     def count_cases(self, query: CaseQuery) -> int: ...
+
+    def count_by_reviewer(self, query: CaseQuery) -> dict[str, int]:
+        """Matching cases per assigned radiologist (lowercased e-mail); unassigned left out."""
+        ...
 
     def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
         """List rows (``case_columns.summary_projection``) of matching cases, in query order."""
@@ -109,6 +114,14 @@ class InMemoryCaseRepository:
 
     def count_cases(self, query: CaseQuery) -> int:
         return sum(1 for c in self._cases.values() if case_matches(query, c))
+
+    def count_by_reviewer(self, query: CaseQuery) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for c in self._cases.values():
+            reviewer = case_columns(c)["assigned_reviewer"]
+            if reviewer and case_matches(query, c):
+                counts[reviewer] = counts.get(reviewer, 0) + 1
+        return counts
 
     def query_summaries(self, query: CaseQuery) -> list[dict[str, Any]]:
         return [summary_projection(c) for c in apply_query(query, self._cases.values())]

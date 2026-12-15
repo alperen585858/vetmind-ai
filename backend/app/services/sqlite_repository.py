@@ -270,6 +270,17 @@ class SqlCaseRepository:
             row = self._conn.execute(f"SELECT COUNT(*) AS n FROM cases WHERE {where}", tuple(args)).fetchone()
         return int(row["n"] if row is not None else 0)
 
+
+    def count_by_reviewer(self, query: CaseQuery) -> dict[str, int]:
+        """One ``GROUP BY`` instead of loading every matching case (assignment load)."""
+        where, args = sql_where(query.unpaged())
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT assigned_reviewer, COUNT(*) AS n FROM cases WHERE ({where}) "
+                "AND assigned_reviewer IS NOT NULL GROUP BY assigned_reviewer",
+                tuple(args),
+            ).fetchall()
+        return {r["assigned_reviewer"]: int(r["n"]) for r in rows}
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         with self._lock:
             rows = [(job.job_id, job.case_id, job.model_dump_json())]

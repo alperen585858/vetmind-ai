@@ -197,6 +197,13 @@ def test_sql_and_memory_agree_with_reference(repos, query: CaseQuery) -> None:
     assert sql.query_summaries(query) == reference
     # SQL aggregates (dashboard counters).
     assert sql.count_by_status_priority(query) == mem.count_by_status_priority(query)
+    by_reviewer: dict[str, int] = {}
+    for c in apply_query(query.unpaged(), cases):
+        if c.assigned_reviewer_id:
+            key = c.assigned_reviewer_id.lower()
+            by_reviewer[key] = by_reviewer.get(key, 0) + 1
+    assert mem.count_by_reviewer(query) == by_reviewer
+    assert sql.count_by_reviewer(query) == by_reviewer
     for who in ("vet@a.local", "Expert@A.local", "nobody@x.local"):
         assert sql.count_unread_messages(query, who) == mem.count_unread_messages(query, who)
 
