@@ -17,6 +17,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 Goal (owner, 2026-12-15): a PACS part that arrives while a vet confirms must not be lost.
 - Reproduced with four tests in `backend/tests/test_pacs_dicomweb.py`: lost part, undone confirmation, two cases from two confirmations, dismissed study that comes back.
 - Fixed with one lock (`INBOX_LOCK`) around receiving, confirming and dismissing. It covers one process, as the API runs by default. Several API processes would need a version check on the ingestion row, like `row_version` on cases.
+- Known gaps: a confirmation waits while a part is processed, including the optional AI classifier when it is switched on (not measured); retention deletes old entries without the lock, only after they were idle for days. Images lost before this fix are not recovered.
 - Next: CI and the owner's approval. Then P2 below.
 
 ## Open work
@@ -31,6 +32,7 @@ Others:
 4. `_open_load()` scans every case per assignment; needs a count query at real volume.
 5. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
 6. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
+7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person
 - PR #193 (several VLMs): its owner merges it.
