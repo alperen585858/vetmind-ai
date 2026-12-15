@@ -418,7 +418,6 @@ class CaseLifecycleMixin:
             latest.updated_at = latest.cancelled_at
             append_activity(latest, kind="case_cancelled", actor_subject=principal.subject, detail=clean)
             saved = self._repo.save_case(latest)
-        reopen_follow_ups_done_by(self._repo, saved)
         self._emit_audit("case.cancel", principal=principal, resource=saved.case_id, detail=clean)
         return saved
 

@@ -169,23 +169,37 @@ def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...
 
 
 def reopen_follow_ups_done_by(repo: Any, gone: CaseRecord) -> int:
-    """``gone`` was cancelled or deleted: a plan it was recorded as fulfilling is open again
-    (back in care_open), so the next sweep looks for another control study or reminds the vet."""
-    if gone.patient_id:
-        query = CaseQuery(patient_ids=frozenset({gone.patient_id}))
-    else:
-        query = CaseQuery(has_patient_id=False, clinic_ids=frozenset({gone.clinic_id}) if gone.clinic_id else None)
+    """``gone`` was deleted: a plan it was recorded as fulfilling is open again (back in
+    care_open), so the next sweep looks for another control study or reminds the vet.
+    Never raises: the delete itself has already happened."""
+    from app.services.case_errors import ConcurrentCaseUpdate
+
+    try:
+        if gone.patient_id:
+            query = CaseQuery(patient_ids=frozenset({gone.patient_id}))
+        else:
+            query = CaseQuery(has_patient_id=False, clinic_ids=frozenset({gone.clinic_id}) if gone.clinic_id else None)
+        ids = [c.case_id for c in repo.query_cases(query) if c.follow_up and c.follow_up.done_by_case_id == gone.case_id]
+    except Exception:  # noqa: BLE001
+        _log.warning("could not look up follow-up plans after a case delete", exc_info=True)
+        return 0
     reopened = 0
-    for c in repo.query_cases(query):
-        plan = c.follow_up
-        if plan is None or plan.done_by_case_id != gone.case_id:
-            continue
-        c.follow_up = plan.model_copy(update={"done_by_case_id": None, "done_at": None})
-        try:
-            repo.save_case(c)
-            reopened += 1
-        except Exception:  # noqa: BLE001 - must not block the cancel or delete itself
-            _log.warning("could not reopen a follow-up plan after its control study went", exc_info=True)
+    for case_id in ids:
+        for _attempt in range(5):  # re-read on a concurrent save, like mutate_case
+            try:
+                c = repo.get_case(case_id)
+                plan = c.follow_up if c is not None else None
+                if plan is None or plan.done_by_case_id != gone.case_id:
+                    break
+                c.follow_up = plan.model_copy(update={"done_by_case_id": None, "done_at": None})
+                repo.save_case(c)
+                reopened += 1
+                break
+            except ConcurrentCaseUpdate:
+                continue
+            except Exception:  # noqa: BLE001
+                _log.warning("could not reopen a follow-up plan after a case delete", exc_info=True)
+                break
     return reopened
 
 
