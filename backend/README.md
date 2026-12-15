@@ -9,19 +9,17 @@ Klinik sistem değildir: gerçek Vision AI / VLM, ücretli LLM veya DICOM piksel
 | Gerçek | Mock / ertelenmiş |
 |--------|-------------------|
 | Case / job / report / review API | Klinik bulgu içeriği |
-| Quarantine disk store (local) | Virus scan / prod object store |
+| Quarantine disk store (local), isteğe bağlı şifreleme ve ClamAV | Prod object store |
 | Versiyonlu Pydantic sözleşmeleri | Paid veterinary LLM |
-| Capability tabanlı Model Router (MR/CT/XR/VLM) | Embedding modelleri (sentence-transformers) |
-| Orchestrator + Report Validator | Qdrant / vektör DB |
-| Lexical + hash-embedding RAG | — |
+| Capability tabanlı Model Router (MR/CT/XR/VLM) | — |
+| Orchestrator + Report Validator | — |
+| RAG: bge-m3 embedding + pgvector; hash / lexical / JSON yedek | — |
 | HTTP Vision adapter iskeleti | Eğitilmiş GPU model |
-| DICOM metadata ingest (pydicom) | PACS / piksel arşivi |
+| DICOM ingest (pydicom), PACS'tan STOW-RS ile alma | PACS'tan sorgulama / çekme |
 | PDF/text extract + image caption stub | OCR |
-| Async analyze (threading demo) | Celery / RQ / K8s worker |
 | SQLite / PostgreSQL JSON store | Full clinical relational schema |
 | Optional JWT + API key + RBAC | OAuth / SSO IdP |
 | Thread / optional RQ jobs | K8s autoscaled workers |
-| JSON vector store (on-disk) | Qdrant / pgvector |
 
 ## Kurulum
 
@@ -215,7 +213,7 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 
 1. Modular monolith; `CaseRepository` → memory (testler) / `SqlCaseRepository` (Postgres varsayılan, SQLite yerel); şema Alembic migration'ları.
 2. Remote Vision: `HttpRemoteVisionModel` + env endpoint; yoksa mock registry.
-3. RAG: hash-embedding cosine (varsayılan) veya lexical.
+3. RAG: bge-m3 embedding (varsayılan; Ollama yoksa hash) veya lexical.
 4. Auth kapalıyken RBAC no-op; açıkken JWT/API key + capability checks
    (`review` → expert/admin, `cases:write` → vet/admin, …).
 5. Provenance: `source_kind` (`mock` / `real` / `mixed`).
@@ -224,9 +222,8 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 ## Sonraki olası adımlar
 
 1. Gerçek şirket Vision / GPU serving (mock Vision HTTP yerine).
-2. Sentence-transformers + Qdrant/pgvector.
-3. OAuth/SSO IdP.
-4. K8s / managed queue.
+2. OAuth/SSO IdP.
+3. K8s / managed queue.
 
 Eşleşmeyen bulguların nedenleri raporun
 `generation.anatomy_terminology.unresolved` alanında bulgu kimliğiyle saklanır.

@@ -1,7 +1,7 @@
 # VetMind AI — Mimari ve Proje Dokümantasyonu
 
 > **Sürüm:** Backend `0.2.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
-> **Uyarı:** Klinik üretim sistemi değildir. Gerçek eğitilmiş Vision AI / VLM, ücretli LLM, PACS veya klinik validasyon yoktur. Mock çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur.
+> **Uyarı:** Klinik üretim sistemi değildir. Veteriner verisiyle eğitilmiş, klinik olarak doğrulanmış bir Vision AI / VLM yoktur; ücretli LLM varsayılan olarak kapalıdır. Mock çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur.
 
 Bu belge, depo yapısını, hedef veri akışını, backend/frontend mimarisini, API’yi, kalıcılığı, güvenlik modelini, yapılandırmayı, demo akışını ve uzatma noktalarını tek yerde toplar.
 
@@ -367,7 +367,7 @@ Kaynak: `backend/app/settings.py` ve `backend/.env.example`.
 | `VETMIND_AUTH_ENABLED` | `0` |
 | `VETMIND_API_KEY` | Servis anahtarı |
 | `VETMIND_JWT_SECRET` | Demo secret |
-| `VETMIND_JWT_TTL_SECONDS` | `43200` |
+| `VETMIND_JWT_TTL_SECONDS` | `900` |
 
 ### Opsiyonel altyapı
 
@@ -436,8 +436,8 @@ Alternatif: **Yeni Vaka** ile sentetik senaryolar (`ct_brain_suspected`, `xr_tho
 | Gerçek / üretim-şekilli | Mock / demo |
 |-------------------------|-------------|
 | REST API, Pydantic şemalar, case/job/ingestion kalıcılığı | Klinik bulgu içeriği, piksel tanısı |
-| Quarantine (yerel disk) | Virus scan, S3/GCS |
-| DICOM **metadata** parse/classify | PACS, klinik piksel arşivi |
+| Quarantine (yerel disk), isteğe bağlı AES-256-GCM ve ClamAV taraması | S3/GCS |
+| DICOM parse/classify, PACS'tan DICOMweb STOW-RS ile çalışma alma | PACS'tan sorgulama / çekme, klinik piksel arşivi |
 | Capability router + orchestrator | Eğitilmiş GPU Vision |
 | `ImagingModel` / `LLMProvider` protokolleri | Ücretli veterinary LLM |
 | `HttpRemoteVisionModel` HTTP sözleşmesi | Varsayılan mock Vision çıktıları |

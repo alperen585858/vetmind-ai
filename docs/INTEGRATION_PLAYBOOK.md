@@ -198,4 +198,4 @@ Bunlar `GET /api/v1/models/readiness` → `remaining_steps_to_first_real_model` 
 
 ## Ne bu kılavuzun dışında?
 
-Eğitilmiş klinik model, PACS, gerçek antivirüs motoru, disk şifreleme implementasyonu, hastane SSO, site görsel redesign.
+Eğitilmiş klinik model, hastane SSO, site görsel redesign. PACS'tan çalışma alma: [PACS_BAGLANTISI.md](PACS_BAGLANTISI.md).

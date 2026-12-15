@@ -19,7 +19,10 @@ src/
     analysis/       # Processing page
     reports/        # Report list/print; editor widgets live in shared/ui
     expert/         # Worklist and radiologist workspace
-    submissions/
+    care/           # Critical findings, follow-up reminders (embedded in case pages)
+    pacs/           # Received studies page, connection card
+    patients/       # Patient records, prior studies, comparison
+    peerReview/     # Second reading panel (embedded in case and expert pages)
     messaging/      # api.ts re-exports shared/api/messaging; NotificationBell
     rag-admin/      # demoKb.ts — KB seed + label helpers; SourcePanel
     admin/          # demoInfra.ts — service cards + module catalog
@@ -60,8 +63,10 @@ Flat folders are removed: `src/components/`, `src/lib/`, `src/data/`, `src/conte
 | analysis | `shared/api/analysis.ts` | `api/analysis.py`, `services/analysis_application.py` |
 | reports | `shared/api/reports.ts` | `api/reports.py`, `services/report_application.py` |
 | expert | cases + reports APIs | worklist / review |
-| submissions | `shared/api/workflow.ts`, `payments.ts` | `services/workflow_service.py`, payments |
-| payments | `shared/api/payments.ts` | demo payment step UI (`shared/ui/DemoPaymentStep.tsx`, used by submissions) |
+| care | `shared/api/care.ts` | `api/care.py`, `services/care_alerts.py` |
+| patients | `shared/api/patients.ts` | `api/patients.py` |
+| pacs | `shared/api/pacs.ts` | `api/pacs.py`, `integrations/pacs.py` |
+| peerReview | `shared/api/peerReview.ts` | `api/peer_review.py` |
 | messaging | `shared/api/messaging.ts` (feature facade: `features/messaging/api.ts`) | `services/messaging_facade.py` |
 | rag-admin | `shared/api/rag.ts` | `api/rag.py`, lessons |
 | admin | `shared/api/admin.ts` | users, payouts, retention, health |
@@ -105,7 +110,7 @@ These compatibility facades are gone. Call sites import the real module:
 ## Backend notes
 
 - Thin routers stay under `backend/app/api/`.
-- Bounded-context application services sit beside `CaseService`: analysis, reports, DICOM, documents, workflow, payments. `CaseService` remains the case CRUD / status owner.
+- Bounded-context application services sit beside `CaseService`: analysis, reports, DICOM, documents, workflow. `CaseService` remains the case CRUD / status owner.
 - Messaging is one object: `backend/app/services/messaging_facade.py` (support threads + case chat). HTTP paths are unchanged.
 - Inject narrow ports instead of post-init `bind_*` where practical.
 - `tests/test_import_cycles.py` must stay green.

@@ -38,7 +38,7 @@ VetMind AI, **multimodal / multi-model AI destekli veteriner teleradyoloji** pla
 
 - Eğitilmiş klinik Vision / VLM modeli yok (varsayılan: fixture mock)  
 - Ücretli / üretim LLM zorunlu değil (varsayılan: mock provider)  
-- PACS / DICOMweb entegrasyonu yok  
+- PACS'tan sorgulama / çekme yok; PACS çalışmayı DICOMweb STOW-RS ile gönderir ([PACS_BAGLANTISI.md](PACS_BAGLANTISI.md))  
 - Piksel seviyesinde çıkarım yok (`metadata_only=True`)  
 - Klinik validasyon bayrağı validator tarafından engellenir  
 
@@ -422,11 +422,11 @@ Health: `GET /api/v1/health` → `rag`, `job_backend`, `vision_endpoint`, `visio
 | Eğitilmiş Vision / VLM | ❌ | Sadece mock + HTTP adapter yüzeyi |
 | Piksel inference | ❌ | Authz var, decode/serve yok |
 | Klinik validasyon | ❌ | Validator bilinçli engeller |
-| PACS / DICOMweb | ❌ | Yok |
+| PACS / DICOMweb | Kısmi | STOW-RS ile alma var ([PACS_BAGLANTISI.md](PACS_BAGLANTISI.md)); sorgulama / çekme yok |
 | HL7 / FHIR | ❌ | Yok |
-| Gerçek embedding modeli | ❌ | Hash n-gram; sentence-transformers yok |
-| Managed vector DB | ❌ | JSON store; Qdrant/pgvector yok |
-| Multi-tenant izolasyon | ❌ | Yok |
+| Gerçek embedding modeli | ✅ | bge-m3 (Ollama); ulaşılamazsa hash |
+| Vektör veritabanı | ✅ | pgvector (PostgreSQL); JSON ve Chroma isteğe bağlı |
+| Multi-tenant izolasyon | ✅ | Klinik bazında (`backend/app/auth/tenancy.py`), `VETMIND_TENANT_ISOLATION` ile |
 | OAuth / SSO | ❌ | Demo auth |
 | Quarantine AV / encryption-at-rest | ❌ | Yerel disk |
 | Observability | ❌ | Tracing, drift, model version prod monitor yok |
@@ -526,4 +526,4 @@ VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance**
 
 ---
 
-*Bu belge kod durumuna göre güncellenmelidir. Audit detayları için `docs/audits/01_AI_ARCHITECTURE.md` kaynak kabul edilir.*
+*Bu belge kod durumuna göre güncellenmelidir. Audit detayları için `docs/arsiv/audits/01_AI_ARCHITECTURE.md` kaynak kabul edilir.*

@@ -7,14 +7,14 @@ Acıbadem Üniversitesi CSE 401/402 bitirme projesi · VRM Teknoloji iş birliğ
 | | |
 |---|---|
 | Backend sürüm | `0.2.0` |
-| Frontend | React 18 · TypeScript · Vite 5 · Tailwind · React Router 6 |
+| Frontend | React 18 · TypeScript · Vite 8 · Tailwind · React Router 7 |
 | Backend | Python 3.11+ · FastAPI · Pydantic · pydicom |
 | Kalıcılık | PostgreSQL (varsayılan, Alembic migration'ları) · SQLite (yerel geliştirme) · memory (testler) |
 | Jobs | Thread worker (varsayılan) · opsiyonel RQ + Redis |
 | Demo hazırlık | **GO** (sentetik veri) |
 | Klinik üretim / gerçek AI | **NO-GO** |
 
-> **Klinik sistem değildir.** Gerçek eğitilmiş Vision AI / VLM, ücretli LLM, PACS veya klinik validasyon yoktur. Varsayılan çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur. Bu README hızlı başlangıç + ürün durumunun tek giriş noktasıdır; derinlik için [ARCHITECTURE.md](ARCHITECTURE.md) ve [docs/](docs/) belgelerine bakın.
+> **Klinik sistem değildir.** Veteriner verisiyle eğitilmiş, klinik olarak doğrulanmış bir Vision AI / VLM yoktur; ücretli LLM varsayılan olarak kapalıdır. Varsayılan çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur. Bu README hızlı başlangıç + ürün durumunun tek giriş noktasıdır; derinlik için [ARCHITECTURE.md](ARCHITECTURE.md) ve [docs/](docs/) belgelerine bakın.
 
 ---
 
@@ -91,7 +91,7 @@ VetMind AI, veteriner klinikleri ile uzman teleradyolog arasında köprü kurmay
 |-----|----------|
 | Eğitilmiş klinik Vision / VLM | Varsayılan: fixture mock; piksel analizi yok (`metadata_only`). `VETMIND_VLM_ENABLED` ile genel amaçlı bir VLM (ör. Gemini) görüntüleri yorumlayabilir ama veterinerde eğitilmiş/valide değildir. Röntgen için insan verisiyle eğitilmiş demo modeli takılabilir (§4.5); MR / BT için eğitilmiş model yok. Eğitim/değerlendirme altyapısı `ml/` ve `evaluation/` altında hazır, etiketli veteriner verisi bekleniyor |
 | Ücretli / üretim LLM | Varsayılan `MockLLMProvider` |
-| PACS / DICOMweb | Yok |
+| PACS'tan sorgulama / çekme (QIDO, WADO, C-FIND) | Yok. PACS veya cihaz çalışmayı DICOMweb STOW-RS ile kendisi gönderebilir: [docs/PACS_BAGLANTISI.md](docs/PACS_BAGLANTISI.md) |
 | OCR | Doküman metin stub |
 | Klinik onaylı bilgi bankası | Anlamsal arama (bge-m3 + pgvector) var; kaynaklar derlenmiş seed metinler, klinik onaylı değil |
 | OAuth / SSO | Yok — e-posta + şifre ile sunucu hesapları (tarayıcıda hesap saklanmaz). Kayıtta e-posta doğrulaması var (#41) |
@@ -199,7 +199,7 @@ Docker yoksa `VETMIND_STORAGE=sqlite` ile aynı tablolar tek dosyada (`backend/d
 |--------|----------|
 | `npm run dev` | Vite UI (`--open`) |
 | `npm run build` | `tsc` + üretim build |
-| `npm run check:bundle` | `build` sonrası ilk yükleme JS bütçesi (gzip ≤ 160 KB, grafik parçası ilk açılışta yüklenemez). Henüz CI'da değil |
+| `npm run check:bundle` | `build` sonrası ilk yükleme JS bütçesi (gzip ≤ 160 KB, grafik parçası ilk açılışta yüklenemez). CI her PR'da çalıştırır |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest |
 | `npm run backend:dev` | uvicorn (`.venv`), sahte (mock) LLM |
@@ -209,6 +209,8 @@ Docker yoksa `VETMIND_STORAGE=sqlite` ile aynı tablolar tek dosyada (`backend/d
 | `npm run e2e` | Playwright (sistem Chrome; browser indirmez; Windows'ta da çalışır) |
 | `npm run e2e:ui` | Playwright UI mode |
 | `npm run build:share` | Paylaşım build (`dist-share`) |
+
+`VITE_ENABLE_DEMO_FIXTURES=1` ile başlatılan arayüz örnek DICOM setlerini ve "örnekle doldur" düğmelerini gösterir (yalnızca yerel deneme ve testler).
 
 ### 4.4 Gerçek yapay zekâ modeliyle çalıştırma (LLM)
 
@@ -961,12 +963,16 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 | `/raporlar/:id` | `reports/ApprovedReport.tsx` | vet, expert, clinic_owner | onaylı rapor + PDF |
 | `/raporlar` | yönlendirme → `/vakalar?durum=onaylandi` | — | eski bağlantı (#81) |
 | `/rapor-baglanti` | `reports/ReportLink.tsx` | herkes (bağlantıyla) | paylaşılan rapor |
+| `/hastalar`, `/hastalar/:id` | `patients/PatientsPage.tsx`, `patients/PatientDetailPage.tsx` | vet, clinic_owner, expert | hasta kaydı, hastanın tetkikleri |
+| `/pacs` | `pacs/PacsInbox.tsx` | vet, clinic_owner | gelen tetkikler, bağlantı durumu |
+| `/ekibim` | `admin/ClinicTeam.tsx` | clinic_owner | klinik ekibi |
 | `/dicom-yukle` | yönlendirme → `/vakalar/yeni` | — | eski bağlantı (#79); test build'inde eski sayfa |
-| `/mesajlar` | `messaging/Messages.tsx` | vet, expert, clinic_owner, admin | mesajlaşma |
+| `/mesajlar`, `/mesajlar/:threadId` | `messaging/Messages.tsx` | vet, expert, clinic_owner, admin | mesajlaşma |
 | `/ai-dersleri` | `rag-admin/AiLessons.tsx` | expert, admin | `/lessons` |
 | `/moduller`, `/bilgi-tabani` | `rag-admin/Modules.tsx`, `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
 | `/kullanicilar`, `/radyologlarim` | `admin/AdminUsers.tsx`, `admin/AdminRadiologists.tsx` | admin | kullanıcı yönetimi |
 | `/guvenlik` | `admin/SecurityAudit.tsx` | admin, clinic_owner (kendi kliniği) | `GET /admin/audit`, `/summary`, `/export.csv` |
+| `/ai-mimarisi` | `admin/AiArchitecture.tsx` | admin | çalışan AI hattının şeması |
 | `/sistem`, `/model-performansi` | `admin/SystemStatus.tsx`, `admin/ModelPerformance.tsx` | admin | `GET /health`, değerlendirme sonuçları |
 
 Rotalar her feature'ın `routes.tsx` dosyasında; `src/App.tsx` bunları bağlar. Rol kapısı: `src/shared/shell/routing.tsx` → `<Gate roles={[...]}>`.
@@ -990,7 +996,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 
 ## 12. API referansı
 
-Önek: `/api/v1`. Canlı şema: http://127.0.0.1:8000/docs
+Önek: `/api/v1`. Bütün uçların tam listesi koddan üretilir: http://127.0.0.1:8000/docs. Aşağıdaki tablo ana uçları açıklar.
 
 | Method | Path | Amaç |
 |--------|------|------|
@@ -1120,7 +1126,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_AUTH_ENABLED` | `0` | `1` → JWT/API key zorunlu |
 | `VETMIND_API_KEY` | — | `X-API-Key` |
 | `VETMIND_JWT_SECRET` | demo secret | Auth açıkken değiştirin |
-| `VETMIND_JWT_TTL_SECONDS` | `43200` | Token TTL |
+| `VETMIND_JWT_TTL_SECONDS` | `900` | Access token süresi (15 dk); refresh token ile yenilenir |
 | `VETMIND_DEPLOYMENT_MODE` | `demo` | `demo` \| `protected` |
 | `VETMIND_TENANT_ISOLATION` | off | Klinik izolasyonu |
 | `VETMIND_ALLOW_INSECURE_DEMO` | off | Auth kapalıyken anonim isteklere tam yetki (yalnızca yerel geliştirme); protected modda ve varsayılan JWT secret ile auth açıkken kabul edilmez |
@@ -1226,70 +1232,15 @@ Trace açmak için: `npx playwright show-trace <trace.zip>`.
 
 ## 16. Depo düzeni
 
-```text
-veteriner/
-├── README.md                      ← bu dosya (giriş noktası)
-├── ARCHITECTURE.md                genel mimari (derinlik)
-├── package.json
-├── playwright.config.ts
-├── vite.config.ts                 /api → :8000
-├── vitest.config.ts
-├── vercel.json                yalnızca statik arayüz önizlemesi: /api yönlendirmesi yok, backend'le çalışmaz
-├── index.html
-├── public/
-├── scripts/                       build-share.mjs vb.
-├── src/
-│   ├── App.tsx                    Router + Gate
-│   ├── main.tsx
-│   ├── types.ts
-│   ├── pages/                     Landing, Login, DicomUpload, Processing,
-│   │                              CaseList, CaseDetail, ExpertReview,
-│   │                              ApprovedReport, KnowledgeBase, SystemStatus, …
-│   ├── components/                Layout, DicomViewer, RagCitations, …
-│   ├── context/AppContext.tsx
-│   ├── lib/                       backend.ts, auth.ts, caseMapper.ts, …
-│   └── data/mock.ts               Yerel seed vakalar / KB
-├── e2e/
-│   ├── full-workflow.spec.ts
-│   ├── negative.spec.ts
-│   ├── demo-journey.spec.ts
-│   └── helpers/
-├── docs/
-│   ├── ARCHITECTURE_AND_LLM.md
-│   ├── PHASE_*.md
-│   └── audits/
-└── backend/
-    ├── README.md
-    ├── .env.example
-    ├── requirements.txt
-    ├── requirements-optional.txt  # redis, rq, psycopg
-    ├── docker-compose.yml         # Redis 7 (Postgres kök docker-compose.yml'de)
-    ├── migrations/                # Alembic şema migration'ları (#102)
-    ├── pytest.ini
-    ├── scripts/                   mock_vision_server, bench_dicom_synthetic
-    ├── data/                      runtime (gitignore)
-    ├── app/
-    │   ├── main.py
-    │   ├── container.py
-    │   ├── settings.py
-    │   ├── api/
-    │   ├── auth/
-    │   ├── services/
-    │   ├── storage/
-    │   ├── dicom/
-    │   ├── ingest/
-    │   ├── imaging/
-    │   ├── routing/
-    │   ├── models/
-    │   ├── orchestration/
-    │   ├── llm/
-    │   ├── rag/
-    │   ├── validation/
-    │   ├── workers/
-    │   ├── security/
-    │   └── schemas/
-    └── tests/
-```
+| Klasör | İçerik | Ayrıntı |
+|--------|--------|---------|
+| `src/` | React arayüzü: `features/` (ekranlar), `shared/` (ortak), `app/` (birleştirme) | [docs/modularization.md](docs/modularization.md) |
+| `backend/app/` | FastAPI uygulaması; birleştirme noktası `container.py` | [docs/ARCHITECTURE_MAP.md](docs/ARCHITECTURE_MAP.md) |
+| `backend/migrations/`, `backend/tests/`, `backend/eval/` | Alembic şema geçişleri, testler, değerlendirme setleri | [backend/README.md](backend/README.md) |
+| `e2e/` | Playwright testleri; rota ve rol haritası `e2e/app-map.json` | §15 |
+| `evaluation/`, `ml/`, `benchmarks/` | Çevrimdışı ölçüm ve eğitim; uygulama bunları içe aktarmaz | [docs/ARCHITECTURE_MAP.md](docs/ARCHITECTURE_MAP.md) |
+| `scripts/quality/`, `.claude/` | Değişiklik kontrolleri ve geliştirme ajanlarının kuralları | [docs/engineering/SYSTEM.md](docs/engineering/SYSTEM.md) |
+| `docs/` | Belgeler; `docs/arsiv/` yalnızca tarihçe | [docs/README.md](docs/README.md) |
 
 ---
 
