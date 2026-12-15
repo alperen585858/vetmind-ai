@@ -78,14 +78,15 @@ def search_text(
 
 
 def care_open(case: CaseRecord) -> bool:
-    """Approved case whose critical result is unconfirmed or whose follow-up is still pending."""
+    """Approved case whose critical result is unconfirmed or whose follow-up is still pending
+    (not dismissed, and no later study recorded as fulfilling it)."""
     if _status(case) != "approved":
         return False
     cf = case.critical_finding
     if cf is not None and cf.acknowledged_at is None:
         return True
     plan = case.follow_up
-    return plan is not None and plan.dismissed_at is None
+    return plan is not None and plan.dismissed_at is None and plan.done_by_case_id is None
 
 
 def _utc(value: datetime) -> datetime:
