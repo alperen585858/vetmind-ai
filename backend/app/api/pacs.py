@@ -178,11 +178,7 @@ def dismiss_inbox_item(
     container: AppContainer = Depends(get_container),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> None:
-    record = container.dicom.get_ingestion(ingest_id, principal=principal)
-    if record.source != "pacs":
-        raise HTTPException(status_code=404, detail=api_error("dicom_not_found", "DICOM ingestion not found."))
-    record.dismissed = True
-    container.repo.save_ingestion(record)
+    container.dicom.dismiss_from_inbox(ingest_id, principal=principal)
 
 
 class PacsStatus(BaseModel):

@@ -25,6 +25,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
   yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
+### Düzeltilenler
+- PACS'tan bir çalışmanın yeni parçası, veteriner o çalışmayı onaylarken ya da listeden kaldırırken gelirse artık
+  kaybolmaz; onay ve kaldırma da geri alınmaz. Aynı anda iki kez onaylanan çalışma tek vaka olur.
+
 ## [0.2.0] - 2026-12-06
 
 İlk etiketlenen sürüm. 21 Ekim 2026'dan bu yana birleşen ~150 PR'ın özeti.

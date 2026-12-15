@@ -16,7 +16,7 @@ from app.dicom.llm_classifier import MetadataLLMClassifier
 from app.dicom.parser import ParsedInstance, parse_dicom_bytes
 from app.feedback.store import FeedbackStore
 from app.http_errors import api_error
-from app.integrations.pacs import pacs_owner
+from app.integrations.pacs import INBOX_LOCK, pacs_owner
 from app.models.model_input_builder import build_imaging_model_input
 from app.routing.capabilities import ModelCapability, default_capabilities
 from app.schemas.case import CaseRecord
@@ -274,6 +274,29 @@ class DicomService:
         payload: ConfirmClassificationRequest,
         *,
         principal: AuthPrincipal | None = None,
+    ) -> CaseRecord:
+        """Open the case for an ingestion, once: confirming it again returns the same case."""
+        with INBOX_LOCK:
+            return self._confirm(ingest_id, payload, principal=principal)
+
+    def dismiss_from_inbox(self, ingest_id: str, *, principal: AuthPrincipal | None = None) -> None:
+        """Hide a PACS study from the inbox; its files stay until retention removes them."""
+        with INBOX_LOCK:
+            record = self.get_ingestion(ingest_id, principal=principal)
+            if record.source != "pacs":
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=api_error("dicom_not_found", "DICOM ingestion not found."),
+                )
+            record.dismissed = True
+            self._repo.save_ingestion(record)
+
+    def _confirm(
+        self,
+        ingest_id: str,
+        payload: ConfirmClassificationRequest,
+        *,
+        principal: AuthPrincipal | None,
     ) -> CaseRecord:
         # Pet owners may quarantine-upload only; clinical case binding requires vet (or demo/service).
         if (

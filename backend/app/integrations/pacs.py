@@ -48,7 +48,10 @@ MERGE_WINDOW = timedelta(hours=24)
 USER_SCOPE_PREFIX = "user:"
 
 _log = logging.getLogger(__name__)
-_RECEIVE_LOCK = threading.Lock()
+# Whoever changes an inbox entry reads it and saves it as a whole, so reading and saving happen
+# under this lock: a part arriving, a vet confirming, a vet dismissing. Otherwise the later save
+# drops what the other one wrote. It covers one process, like the API runs by default.
+INBOX_LOCK = threading.Lock()
 
 
 class PacsAuthError(Exception):
@@ -373,7 +376,7 @@ def receive_instances(
     ``clinic_id`` is the key's scope (see ``pacs_scope``). ``max_files`` /
     ``max_total_bytes`` cap the merged study, the same limits a browser upload has.
     """
-    with _RECEIVE_LOCK:
+    with INBOX_LOCK:
         return _receive(
             instances=instances,
             principal=pacs_principal(clinic_id),

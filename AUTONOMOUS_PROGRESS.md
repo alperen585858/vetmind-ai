@@ -13,9 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
+## Current batch: `fix/pacs-confirm-race`
+Goal (owner, 2026-12-15): a PACS part that arrives while a vet confirms must not be lost.
+- Reproduced with four tests in `backend/tests/test_pacs_dicomweb.py`: lost part, undone confirmation, two cases from two confirmations, dismissed study that comes back.
+- Fixed with one lock (`INBOX_LOCK`) around receiving, confirming and dismissing. It covers one process, as the API runs by default. Several API processes would need a version check on the ingestion row, like `row_version` on cases.
+- Next: CI and the owner's approval. Then P2 below.
+
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
-- **P1, images can be lost.** A part received while a vet confirms the study: either save can overwrite the other, so the case can miss images, or the study is pending again. Two confirmations at once can make two cases. From reading the code, not reproduced. `_RECEIVE_LOCK` in `pacs.py` covers receiving only; `confirm` in `dicom_service.py` saves a record it read earlier.
 - **P2, the "already in a case" warning disappears** when a second late part merges into a late inbox entry, because `related_case_id` is erased: risk of a duplicate case. Reproduced with a throwaway test on 2026-12-15.
 - **P3, the warning never appears** after 24 hours or when the first images were uploaded by hand. Decide first whether this is intended.
 
