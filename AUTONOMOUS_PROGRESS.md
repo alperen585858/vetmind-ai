@@ -4,12 +4,12 @@ Short state for the next session; git history has the details. Rewrite it, do no
 
 ## Current batch: `feat/agent-efficiency`
 Goal (owner, 2026-12-15): Claude chooses model, skills, order and parallel work itself, reads less, and continues after compaction. Demo-stage: proportionate, no new services, agents or packages. One pull request; the owner approves the merge in chat.
-- Stacked on PR #334 (`feat/context-efficiency`), audited and waiting for the owner. Merge that first.
+- PR #334 (`feat/context-efficiency`) is merged.
 - Decided: native mechanisms only. No router or orchestrator (Claude Code has none), no test-log filter (tests are 5% of the context). Model choice by measurement, in `docs/engineering/LESSONS.md`.
 - Failed: refusing dangerous commands one by one for the lookup agent (three rejected audits); it has a list of allowed ones now.
 - Built: routing rules in `CLAUDE.md`, `parallel-work` skill, `npm run -s parallel`, file outlines in `where`, output limit, `PreCompact` instructions, hooks that follow a worktree.
 - Not tested live: whether the sharper wording makes a fresh session use `investigate`. Look at the next real question.
-- Next: verify, audit, pull request. Then the owner decides both merges.
+- Next: verify, audit, pull request. Then the owner decides the merge.
 - On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix. Deferred to production readiness: branch protection.
 
 ## Open work
