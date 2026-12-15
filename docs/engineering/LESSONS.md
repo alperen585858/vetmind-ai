@@ -12,6 +12,7 @@ One row per lesson. Change a row before adding one.
 | `NewCase.tsx` fixed 14 times in a month | intake, patient and document rules in one page | browser tests when a change there is large | open: split when it next needs a large change |
 | 14 KB progress log, full suites at every session start | appended, never rewritten | short state file, targeted checks | in use |
 | The first version of these gates would have failed 13 of the last 40 pull requests, could check the wrong one before a merge, and did nothing in a symlinked folder | rules written from imagination; helpers tested, not the running hook | replay a new gate on merged history first; test hooks as processes; independent review found two of the three | fixed before merging |
+| The auditor's verdict was never filed, and `gh -R … pr merge` skipped the merge guard | the hook was tested with the documented input, not with what the app sends; options were expected only after the command | both covered by tests; a new hook counts as working only after one live run | fixed before merging |
 
 ## Research
 | Finding | Source | Evidence and limits | Decision |

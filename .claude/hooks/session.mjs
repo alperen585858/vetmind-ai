@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SessionStart: remembers the code as it was. Stop: if this session changed code and no check
 // result exists for it, sends the agent back once. SubagentStop: files the auditor's verdict.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { changedFiles, classify, countChangedLines, fingerprint, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
 
 export function stopDecision({ id, risk, seen, receipt, audit }) {
@@ -11,6 +11,23 @@ export function stopDecision({ id, risk, seen, receipt, audit }) {
   if (needsAudit(risk) && audit?.verdict === 'REJECT') return `The auditor rejected this content:\n${audit.report}\nFix the findings, or tell the user plainly that the task is not finished.`
   if (needsAudit(risk) && !audit) return `Checks: ${receipt.result}. Risk is ${risk.level}, so the auditor agent must review fingerprint ${id}. If the work is not ready for that, tell the user it is unaudited.`
   return null
+}
+/**
+ * The desktop app delivers a report through a SubagentHandback call, so the last message can be
+ * empty. The transcript is written by the app; only its newest report counts, never an older one.
+ */
+export function finalReport(message, transcript) {
+  if (/VERDICT:/.test(message || '')) return message
+  for (const line of (transcript || '').trim().split('\n').reverse()) {
+    let row
+    try { row = JSON.parse(line) } catch { continue }
+    if (row.type !== 'assistant' || !Array.isArray(row.message?.content)) continue
+    for (const block of [...row.message.content].reverse()) {
+      if (block.type === 'tool_use' && block.name === 'SubagentHandback') return block.input?.message || ''
+      if (block.type === 'text' && block.text?.trim()) return block.text
+    }
+  }
+  return message || ''
 }
 /** The verdict counts only when the auditor names the content that is there now. */
 export function readVerdict(message, id) {
@@ -32,9 +49,14 @@ function main(event) {
   }
   if (event === 'audit') {
     if (!id) return
-    const { verdict, error } = readVerdict(input.last_assistant_message, id)
-    if (error) { if (!input.stop_hook_active) console.log(JSON.stringify({ decision: 'block', reason: error })); return }
-    writeState(`audit-${id}`, { id, verdict, agent: input.agent_id, report: input.last_assistant_message.slice(0, 6000), at: new Date().toISOString() })
+    const path = input.agent_transcript_path
+    const report = finalReport(input.last_assistant_message, path && existsSync(path) ? readFileSync(path, 'utf8') : '')
+    const { verdict, error } = readVerdict(report, id)
+    if (error) {
+      console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
+      return
+    }
+    writeState(`audit-${id}`, { id, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
     return
   }
   const seen = readState(key)

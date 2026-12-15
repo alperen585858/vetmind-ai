@@ -31,14 +31,14 @@ test('guard: forbidden commands are denied, in every wrapping', () => {
     'git commit --no-verify -m x', 'git commit -nm x', 'git commit -anm "x"', 'git push --no-verify', 'git -c core.hooksPath=/dev/null commit -m x', 'git config core.hooksPath /dev/null',
     'bash -c "git push origin main"', 'echo $(git push origin main)', 'FOO=1 git push origin main',
     'echo {} > .git/quality-gate/audit-abc.json', "python3 - <<'E'\nopen('.git/quality-gate/audit-a.json','w')\nE", 'node -e "fs.writeFileSync(\'.git/quality-gate/x\')"',
-    'ollama run qwen2.5:7b', 'gh pr merge 5 --admin --squash', 'gh pr merge 5 --auto', 'gh pr merge feature-x', 'gh pr merge', 'gh pr merge -R other/repo 5', 'gh pr merge 5 --repo other/repo', 'gh pr merge feature-x -b 5', 'git push --all origin', 'git push --mirror origin', 'gh api -X PUT repos/a/b/pulls/5/merge',
+    'ollama run qwen2.5:7b', 'gh pr merge 5 --admin --squash', 'gh pr merge 5 --auto', 'gh pr merge feature-x', 'gh pr merge', 'gh pr merge -R other/repo 5', 'gh pr merge 5 --repo other/repo', 'gh pr merge feature-x -b 5', 'gh -R o/r pr merge 5', 'gh --repo o/r pr merge 5 --merge', 'gh --repo=o/r pr merge 5', 'gh pr -R o/r merge 5', 'gh --hostname github.com pr merge x', 'gh -R o/r api -X PUT repos/a/b/pulls/5/merge', 'gh api graphql -f query="mutation{mergePullRequest(input:{})}"', 'git push --all origin', 'git push --mirror origin', 'gh api -X PUT repos/a/b/pulls/5/merge',
   ]) assert.equal(decision(line), 'deny', line)
 })
 test('guard: irreversible commands ask the owner', () => {
   for (const line of [
     'git reset --hard HEAD~1', 'git clean -fd', 'git push --force-with-lease origin fix/a', 'git push origin --delete fix/a', 'git branch -D fix/a', 'git checkout -- .', 'git checkout -- src', 'git restore src', 'git switch -f main', 'docker-compose down -v', 'find . -name x -exec rm -rf {} +', 'rm -rf node_modules/../src', 'git stash drop',
     'rm -rf backend/data', 'rm -r ~/x', 'alembic downgrade -1', 'backend/.venv/bin/alembic downgrade base', 'psql $URL -c "DROP TABLE cases"', 'sqlite3 a.db "delete from cases"',
-    'psql $URL <<EOF\ndrop table cases;\nEOF', 'docker compose down -v', 'bash scripts/restore.sh x', 'vercel --prod', 'gh release create v1',
+    'psql $URL <<EOF\ndrop table cases;\nEOF', 'docker compose down -v', 'bash scripts/restore.sh x', 'vercel --prod', 'gh release create v1', 'gh -R o/r release create v1', 'gh -R o/r repo delete x',
   ]) assert.equal(decision(line), 'ask', line)
 })
 test('guard: ordinary work is not interrupted', () => {
@@ -46,7 +46,7 @@ test('guard: ordinary work is not interrupted', () => {
     'git commit -m "docs: never run git push origin main or rm -rf /"', "git commit -F - <<'EOF'\nfix: git reset --hard is blocked\nEOF", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE\npython3 - <<'E'\nprint(1)\nE",
     'git push -u origin fix/main-menu', 'git push origin feat/domain',
     'git reset HEAD a.txt', 'git checkout main', 'git switch -c x', 'git branch -d merged', 'rm -rf dist node_modules', 'rm a.txt', 'npm test 2>&1 | tail -5', 'grep -rn "DROP TABLE" backend',
-    'docker compose down', 'alembic upgrade head', 'psql $URL -c "select 1"', 'gh pr view 5', 'git stash', 'grep -r quality-gate docs', 'git commit -m "ci: quality-gates job"', 'ls .git/quality-gate/', 'git restore src/a.ts', 'git restore --staged src', 'git push', 'git push origin HEAD', 'git config --get core.hooksPath', 'git config core.hooksPath .githooks',
+    'docker compose down', 'alembic upgrade head', 'psql $URL -c "select 1"', 'gh pr view 5', 'gh -R o/r pr view 5', 'gh pr list --search merge', 'gh release list', 'git stash', 'grep -r quality-gate docs', 'git commit -m "ci: quality-gates job"', 'ls .git/quality-gate/', 'git restore src/a.ts', 'git restore --staged src', 'git push', 'git push origin HEAD', 'git config --get core.hooksPath', 'git config core.hooksPath .githooks',
   ]) assert.equal(decision(line), 'allow', line)
 })
 test('guard: the auditor cannot change anything', () => {
@@ -205,6 +205,15 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(stored('audit').verdict, 'REJECT')
     hook('audit', { last_assistant_message: `fine\nVERDICT: APPROVE\nFINGERPRINT: ${id()}` })
     assert.equal(stored('audit').verdict, 'APPROVE')
+    // The desktop app: the report is in a SubagentHandback call, the last message has no verdict.
+    const row = (...content) => JSON.stringify({ type: 'assistant', message: { content } })
+    const handback = (verdict) => row({ type: 'tool_use', name: 'SubagentHandback', input: { message: `VERDICT: ${verdict}\nFINGERPRINT: ${id()}` } })
+    const transcript = join(r.dir, '.git', 'agent.jsonl')
+    const viaApp = (...rows) => { writeFileSync(transcript, rows.join('\n') + '\n'); return hook('audit', { last_assistant_message: '', agent_transcript_path: transcript }) }
+    viaApp(handback('APPROVE'), handback('REJECT'), JSON.stringify({ type: 'user', message: { content: 'delivered' } }))
+    assert.equal(stored('audit').verdict, 'REJECT', 'the newest report counts')
+    assert.equal(viaApp(handback('APPROVE'), row({ type: 'text', text: 'I changed my mind, more to check.' })), 'block', 'an older approval is not reused')
+    assert.equal(stored('audit').verdict, 'REJECT')
   } finally { r.done() }
 })
 test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {

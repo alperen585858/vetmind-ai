@@ -46,6 +46,16 @@ function strip(words) {
   return words.slice(i)
 }
 
+/** gh words without its options, which may stand anywhere: gh -R owner/repo pr merge 5. */
+function ghWords(args) {
+  const words = []
+  for (let i = 0; i < args.length; i++) {
+    if (/^(-R|--repo|--hostname)$/.test(args[i])) i++
+    else if (!args[i].startsWith('-')) words.push(args[i])
+  }
+  return words
+}
+
 const deny = (reason) => ({ decision: 'deny', reason })
 const ask = (reason) => ({ decision: 'ask', reason })
 const SQL = /\b(drop\s+(table|database|schema|column)|truncate\s|delete\s+from|alter\s+table)\b/i
@@ -117,9 +127,13 @@ export function judgeCommand(line, { agent = null, branch = currentBranch } = {}
     if (['scp', 'rsync', 'sftp'].includes(name) && args.some((a) => /^[^/]+:/.test(a))) found.push(ask('Copies files to another machine.'))
     if (name === 'ollama' && ['serve', 'run'].includes(args[0])) found.push(deny('No local model runs on this 8 GB Mac.'))
     if (name === 'gh') {
-      if (args[0] === 'pr' && args[1] === 'merge' && agent !== 'auditor') found.push(judgeMerge(args.slice(2)))
-      if (args[0] === 'api' && args.some((a) => /pulls\/\d+\/merge|\/merges$|git\/refs/.test(a))) found.push(deny('Merge with: gh pr merge'))
-      if ((args[0] === 'release' && args[1] !== 'list' && args[1] !== 'view') || (args[0] === 'repo' && ['delete', 'edit', 'archive', 'rename'].includes(args[1])) || args[0] === 'secret') found.push(ask('Changes the public repository itself.'))
+      const [group, action] = ghWords(args)
+      if (group === 'pr' && action === 'merge' && agent !== 'auditor') {
+        const rest = args.filter((a, i) => i !== args.indexOf('pr') && i !== args.indexOf('merge'))
+        found.push(judgeMerge(rest))
+      }
+      if (group === 'api' && args.some((a) => /pulls\/\d+\/merge|\/merges$|git\/refs|mergePullRequest|mergeBranch|updateRef/.test(a))) found.push(deny('Merge with: gh pr merge'))
+      if ((group === 'release' && action !== 'list' && action !== 'view') || (group === 'repo' && ['delete', 'edit', 'archive', 'rename'].includes(action)) || group === 'secret') found.push(ask('Changes the public repository itself.'))
     }
   }
   return found.find((f) => f?.decision === 'deny') ?? found.find((f) => f) ?? null

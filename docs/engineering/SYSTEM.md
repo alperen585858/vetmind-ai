@@ -29,6 +29,7 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 - The guard reads commands; it is not a sandbox. A script that hides what it does can get past it. CI and the branch rule below are the parts a local machine cannot bypass.
 - **GitHub does not protect `main`.** Our account has no admin rights there. An admin should add a rule for `main`: require a pull request and the checks `Quality gates`, `Frontend`, `Backend unit suite`, `Backend regression gate`, `Backend on PostgreSQL`, `E2E`. Until then people without these hooks can push to it.
 - Skipped, focused or deleted tests, raised timeouts, lowered floors and a grown mypy baseline fail CI without a `Gate-change:` line. Suppressions and edits to gate files are only shown to the reviewer: they are often right.
+- A CI check that was skipped by its own condition counts as green for the merge guard.
 - Restoring or checking out a single file is not stopped, although it discards that file's edits.
 - Unverified code left by an earlier session is not sent back by the `Stop` hook; the review and CI still see it.
 - Git hooks apply to people only after `npm run hooks:install`.
