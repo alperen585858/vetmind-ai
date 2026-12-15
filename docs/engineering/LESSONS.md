@@ -15,6 +15,7 @@ One row per lesson. Change a row before adding one.
 | The auditor's verdict was never filed, and `gh -R … pr merge` skipped the merge guard | the hook was tested with the documented input, not with what the app sends; options were expected only after the command | both covered by tests; a new hook counts as working only after one live run | fixed before merging |
 | A median session read about 86,000 characters of tool output before its first edit; README was opened in 13 of 25 sessions and the translation files in 16 (local transcripts, 2026-12-15) | large files opened to find one thing | `where` lookup, path rules, `investigate` in a separate context | in use; effect not measured yet, run the same count after 20 more sessions |
 | A gate test passed locally and failed in CI | the code under test read `GITHUB_HEAD_REF` from the environment | the command reads it and passes it in; tests run with and without it | fixed |
+| "Read-only" was only a sentence in a skill, and the first guard for it still let the agent write with `uniq a b` and read `backend/data` | a list of what is forbidden always leaks | list what is possible instead, and refuse the rest; the review found it twice | fixed before merging |
 
 ## Research
 | Finding | Source | Evidence and limits | Decision |
@@ -36,7 +37,7 @@ Single observations, not averages. Characters, not tokens, unless stated.
 | Which document explains the review endpoint? | `README.md` 103,200 | 481, then the named section |
 | How does a PACS study become a case? (17 tool calls) | 210,900 read into the main context | 3,900 returned; the separate context peaked at 95,000 tokens |
 
-The "before" column is the whole file; part reads and grep cost less, so real savings are smaller. `investigate` moves the reading out of the main context and does not make it free. Seen live: a path rule loading with its file, both skills, the guard refusing a search by the lookup agent, and the start snapshot: a new session quoted branch, state and batch notes without using a tool. Not yet seen live: the snapshot after a compaction.
+The "before" column is the whole file; part reads and grep cost less, so real savings are smaller. `investigate` moves the reading out of the main context and does not make it free. Seen live: a path rule loading with its file, both skills, the guard refusing a search by the lookup agent, and the start snapshot: a new session quoted branch, state and batch notes without using a tool, and it came back after a compaction.
 
 ## Baseline, 2026-12-15 (commit 9ffe879)
 Frontend: 878 tests in 4 s, typecheck 6 s, lint 3 s (0 errors, 8 warnings). Backend: full suite 332 s, ruff clean, mypy 387 known errors. CI: 9-12 minutes; of the last 49 CI runs 30 passed, 13 were cancelled, 6 failed, all failures on branches. 141 features and 127 product fixes since 2026-11-15. No instructions file, hooks, agents or branch protection.

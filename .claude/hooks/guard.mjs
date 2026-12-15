@@ -2,9 +2,9 @@
 // PreToolUse guard. Denies what must never happen, asks the owner about what cannot be undone,
 // and lets a pull request merge only when its checks and its independent review are on record.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { needsAudit, readState, snapshot, git, ROOT, isMain } from '../../scripts/quality/lib.mjs'
 
 /** Splits a shell line into commands of words. Quotes are removed but mark the word as quoted text. */
@@ -99,42 +99,64 @@ const RECEIPTS = /quality-gate\/|\.git\/quality-gate/
 const READERS = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'jq', 'wc', 'git'])
 const touchesReceipts = ([command, ...args]) => [command, ...args].some((w) => RECEIPTS.test(w)) && !(READERS.has(command.split('/').pop()) && !args.some((w) => /(^|[^2&])>/.test(w)))
 const AUDITOR_READS = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base', 'cat-file', 'branch'])
-/** Secrets and folders that can hold real patient data. */
-const PRIVATE = /(^|[\/\s"'=])\.env(\.(?!example)[\w.]*)?(?=$|[\s"'])|backend\/(data|eval\/vrm)(\/|$)|(^|\/)(eval\/vrm|backups)(\/|$)/
-/** The agent behind the investigate skill: it looks things up and can do nothing else. */
+/**
+ * The agent behind the investigate skill looks things up and can do nothing else. A list of what
+ * is forbidden always leaks, so this is the short list of what is possible: git reads, which see
+ * tracked files only, the where lookup, and filters that get no file name.
+ */
 const LOOKUP = 'Explore'
-const LOOKUP_COMMANDS = new Set(['cat', 'head', 'tail', 'ls', 'wc', 'cut', 'sort', 'uniq', 'tr', 'nl', 'grep', 'rg', 'jq', 'sed', 'find', 'cd', 'pwd', 'echo', 'printf', 'true', 'git', 'node', 'npm'])
-const LOOKUP_GIT = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base', 'cat-file'])
-function judgeLookup([command, ...args]) {
-  const only = deny('This agent only looks things up: read commands, git history, and node scripts/quality/where.mjs.')
-  const has = (re) => args.some((a) => re.test(a))
-  if (!LOOKUP_COMMANDS.has(command)) return only
-  if (args.some((a) => PRIVATE.test(a))) return deny('Secrets and real patient data are not part of an investigation.')
-  if (command === 'git' && (!LOOKUP_GIT.has(args[subcommandAt(args)]) || has(/^(--output|-O|--open-files|--ext-diff|--textconv|--no-index|--no-exclude-standard|-c$)/))) return only
-  if (command === 'node' && !(/^(\S*\/)?scripts\/quality\/where\.mjs$/.test(args[0] ?? ''))) return only
-  if (command === 'npm' && !/^run (-s )?where( |$)/.test(args.join(' '))) return only
-  if (command === 'sed' && !(args[0] === '-n' && /^[\d,$;p\s]+$/.test(args[1] ?? '') && !args.slice(2).some((a) => a.startsWith('-')))) return only
-  if (command === 'find' && has(/^-(exec|execdir|ok|okdir|delete|fprint|fprintf|fprint0|fls)$/)) return only
-  if (command === 'sort' && has(/^(-\w*o|--output)/)) return only
-  if ((command === 'grep' && has(/^(-\w*[rR]\w*|--recursive|--dereference-recursive|--directories.*)$/)) || (command === 'rg' && has(/^(-\w*[u.]\w*|--no-ignore.*|--hidden|--unrestricted|--pre.*)$/))) return deny('Search with "git grep": it leaves out untracked files, which can be private.')
+const NO_LOOKUP = deny('This agent only looks things up. Use: node scripts/quality/where.mjs "<term>", git grep / ls-files / log / show / blame / diff, filters such as "| head -50", and the Read tool for files. Nothing else runs.')
+const LOOKUP_GIT = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base'])
+/** Options that write a file, run a program or read outside the tracked files; git accepts shortened names. */
+const GIT_ESCAPES = /^(--o(u|p|$)|--ext|--textc|--no-i|--no-e|--unt|--conten|-O|--others|--ignored|--file|--path|--ignore-revs|-\w*o\w*$)/
+export function judgeLookup(line, root = ROOT) {
+  const bare = line.replace(/'[^']*'/g, 'q').replace(/"[^"$`\\]*"/g, 'q').replace(/2>&1|2>\s*\/dev\/null/g, '')
+  // Expansions, redirections, assignments and escapes can turn an allowed command into another one.
+  if (/[$`<>\\{}()#!]|(^|[\s;&|])\w+=/.test(bare)) return NO_LOOKUP
+  // parse() looks through these words; xargs would hand an allowed command paths nobody checked.
+  if (bare.split(/[;&|\n]/).some((part) => WRAPPERS.has(part.trim().split(/\s/)[0]))) return NO_LOOKUP
+  for (const [command, ...args] of parse(line)) {
+    if (command === 'echo') continue
+    if (command === 'cd' && args.length === 1 && args[0].replace(/\/$/, '') === root) continue
+    if (command === 'node' && args[0]?.replace(`${root}/`, '') === 'scripts/quality/where.mjs') continue
+    if (command === 'npm' && /^run (-s )?where( |$)/.test(args.join(' '))) continue
+    if (['head', 'tail', 'wc', 'cut'].includes(command) && args.every((a) => /^-[\w,-]*$/.test(a) || /^[\d,-]+$/.test(a))) continue
+    if (command === 'git') {
+      const [sub, ...rest] = args[0] === '--no-pager' ? args.slice(1) : args
+      const listing = sub === 'ls-files' || sub === 'log' || sub === 'grep'
+      const escapes = rest.some((a) => GIT_ESCAPES.test(a) && !(listing && /^-\w*o\w*$/.test(a) && sub !== 'ls-files'))
+      // "git diff /dev/null file" compares files git does not know.
+      const outside = rest.some((a) => /^[/~]/.test(a) || /(^|\/)\.\.(\/|$)/.test(a))
+      // "git grep -nO" opens a program, "-f" reads patterns from any file.
+      const combined = sub === 'grep' && rest.some((a) => /^-\w*[Of]/.test(a))
+      if (LOOKUP_GIT.has(sub) && !escapes && !outside && !combined) continue
+    }
+    return NO_LOOKUP
+  }
   return null
 }
-/** Output into a file. A ">" inside quotes is text, unless the quotes hold a command. */
-const redirects = (line) => />/.test(line.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, (q) => (q[0] === '"' && /\$\(|`/.test(q) ? q : '')).replace(/\d?>&\d|[&\d]?>>?\s*\/dev\/null/g, ''))
-/** Reading tools. The main agent asks its user; the lookup agent has nobody to ask. */
-export const judgeRead = (path, { agent = null } = {}) => (agent === LOOKUP && PRIVATE.test(path) ? deny('Secrets and real patient data are not part of an investigation.') : null)
+/** Files the lookup agent may open: the project and session logs, never secrets or patient data, by real path. */
+export function judgeRead(path, { agent = null, root = ROOT, cwd = root } = {}) {
+  if (agent !== LOOKUP) return null
+  const real = (p) => { try { return realpathSync(p) } catch { return p } }
+  const full = real(resolve(cwd, path || '')).toLowerCase()
+  const base = real(root).toLowerCase()
+  const inside = full.startsWith(`${base}/`) ? full.slice(base.length + 1) : null
+  if (/(^|\/)\.env(?!\.example$)[^/]*$/.test(full) || /\.(dcm|sqlite3?|pem|key)$/.test(full)) return deny('Secrets and real patient data are not part of an investigation.')
+  if (inside === null) return full.startsWith('/private/tmp/claude-') ? null : NO_LOOKUP
+  return /^(backend\/data|backend\/eval\/vrm|eval\/vrm|backups|\.git)(\/|$)/.test(inside) ? deny('Secrets and real patient data are not part of an investigation.') : null
+}
 
 export function judgeCommand(line, { agent = null, branch = currentBranch } = {}) {
+  if (agent === LOOKUP) return judgeLookup(line)
   const found = []
   const commands = parse(line)
-  if (agent === LOOKUP && redirects(line)) found.push(deny('This agent only looks things up.'))
   // Text written into a file may name the receipts; a command word or an inline script may not.
   const scripts = [...line.matchAll(/^(.*)<<-?\s*(['"]?)(\w+)\2[^\n]*\n([\s\S]*?)\n\s*\3(?=\n|$)/gm)]
     .filter((m) => /(^|[\s;&|/])(python[\d.]*|node|perl|ruby|bash|sh|zsh)\s/.test(m[1])).map((m) => m[4])
   if (commands.some(touchesReceipts) || scripts.some((body) => RECEIPTS.test(body))) found.push(deny('Receipts are written only by verify.mjs and the auditor hook. Read them with: npm run verify -- --status'))
   for (const [command, ...args] of commands) {
     const name = command.split('/').pop()
-    if (agent === LOOKUP) found.push(judgeLookup([command, ...args]))
     if (agent === 'auditor') {
       const sub = args[subcommandAt(args)]
       if ((name === 'git' && !AUDITOR_READS.has(sub)) || ['rm', 'mv', 'cp', 'tee', 'touch', 'gh', 'patch', 'ln'].includes(name) || (['sed', 'perl'].includes(name) && args.some((a) => /^-[a-z]*i/.test(a)))) {
@@ -198,7 +220,7 @@ function judgeMerge(args) {
 }
 
 export function judgeFile(path, { agent = null } = {}) {
-  if (agent === LOOKUP) return deny('This agent only looks things up.')
+  if (agent === LOOKUP) return NO_LOOKUP
   if (agent === 'auditor') return deny('The auditor reviews and never changes anything.')
   if (/\/\.git\//.test(path)) return deny('Files under .git, including the receipts, are not edited by hand.')
   if (/\/\.env(\.(?!example)[^/]*)?$/.test(path) || /docker-compose\.protected\.yml$/.test(path)) return ask('This file holds real secrets.')
@@ -209,9 +231,14 @@ export function judgeFile(path, { agent = null } = {}) {
 function main() {
   const input = JSON.parse(readFileSync(0, 'utf8'))
   const agent = input.agent_type || null
-  const verdict = input.tool_name === 'Bash' ? judgeCommand(input.tool_input.command || '', { agent })
-    : ['Read', 'Grep', 'Glob'].includes(input.tool_name) ? judgeRead([input.tool_input.file_path, input.tool_input.path, input.tool_input.glob, input.tool_input.pattern].filter(Boolean).join(' '), { agent })
-    : judgeFile(input.tool_input.file_path || input.tool_input.notebook_path || '', { agent })
+  // No input at all is an error and blocks, except for reading, which only the lookup agent is limited in.
+  const given = input.tool_input ?? (['Read', 'Grep', 'Glob'].includes(input.tool_name) ? {} : null)
+  const path = given.file_path || given.notebook_path || ''
+  const verdict = input.tool_name === 'Bash' ? judgeCommand(given.command || '', { agent })
+    : input.tool_name === 'Read' ? judgeRead(path, { agent, cwd: input.cwd || ROOT })
+    // Their patterns override .gitignore, so a search could end in a private folder.
+    : ['Grep', 'Glob'].includes(input.tool_name) ? (agent === LOOKUP ? NO_LOOKUP : null)
+    : judgeFile(path, { agent })
   if (verdict) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: verdict.decision, permissionDecisionReason: verdict.reason } }))
 }
 if (isMain(import.meta.url)) {
