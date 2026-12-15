@@ -110,6 +110,31 @@ def test_least_loaded_radiologist_gets_the_rest(box: AppContainer) -> None:
     assert case.assigned_reviewer_id == "expert-a2@demo.local"
 
 
+def test_load_is_counted_in_the_store_not_by_loading_cases(
+    box: AppContainer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.schemas.workflow import ManagedUser
+
+    box.workflow_store.save_user(ManagedUser(email="expert-a2@demo.local", role="expert", clinic_id=CLINIC_A))
+    _policy(box, balance_rest=True)
+    for i in range(2):  # stored with other capitals: still the same radiologist
+        busy = _case(f"busy-{i}")
+        busy.assigned_reviewer_id = "Expert-A2@Demo.local"
+        box.repo.save_case(busy)
+    done = _case("done", status=CaseLifecycleStatus.APPROVED)
+    done.assigned_reviewer_id = "expert@demo.local"  # closed reviews are not load
+    box.repo.save_case(done)
+
+    def no_case_loading(*_a, **_kw):  # noqa: ANN002, ANN003, ANN202
+        raise AssertionError("the assignment load must not load every open case")
+
+    monkeypatch.setattr(box.repo, "query_cases", no_case_loading)
+    assert box.radiologist_assigner._count_open_load() == {"expert-a2@demo.local": 2}
+    case = _case("c6")
+    apply_review_sla(case)
+    assert case.assigned_reviewer_id == "expert@demo.local"
+
+
 def test_case_without_clinic_is_not_offered_to_radiologists(box: AppContainer) -> None:
     # Under isolation only admins can open a case with no clinic: assigning it would
     # notify a radiologist about a case that then says "not found".

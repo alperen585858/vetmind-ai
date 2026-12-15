@@ -183,12 +183,9 @@ class RadiologistAssigner:
         return self._cached("load", self._count_open_load)
 
     def _count_open_load(self) -> dict[str, int]:
-        load: dict[str, int] = {}
+        """Open reviews per radiologist (lowercased e-mail), counted in the store."""
         statuses = frozenset(getattr(st, "value", st) for st in OPEN_REVIEW_STATUSES)
-        for c in self._repo.query_cases(CaseQuery(statuses=statuses)):
-            if c.status in OPEN_REVIEW_STATUSES and c.assigned_reviewer_id:
-                load[c.assigned_reviewer_id] = load.get(c.assigned_reviewer_id, 0) + 1
-        return load
+        return self._repo.count_by_reviewer(CaseQuery(statuses=statuses))
 
     def choose(self, case: CaseRecord, policy: Optional[AssignmentPolicy] = None) -> tuple[Optional[str], str]:
         """(radiologist, reason) for this case, or (None, reason) when no rule applies."""
@@ -201,7 +198,7 @@ class RadiologistAssigner:
                 return rule.reviewer_id, f"rule {index}"
         if policy.balance_rest and allowed:
             load = self._open_load()
-            pick = min(sorted(allowed), key=lambda email: load.get(email, 0))
+            pick = min(sorted(allowed), key=lambda email: load.get(email.lower(), 0))
             return pick, "least loaded"
         return None, "no match"
 
