@@ -105,10 +105,11 @@ const AUDITOR_READS = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep',
  * tracked files only, the where lookup, and filters that get no file name.
  */
 const LOOKUP = 'Explore'
-const NO_LOOKUP = deny('This agent only looks things up. Use: node scripts/quality/where.mjs "<term>", git grep / ls-files / log / show / blame / diff, filters such as "| head -50", and the Read tool for files. Nothing else runs.')
-const LOOKUP_GIT = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base'])
-/** Options that write a file, run a program or read outside the tracked files; git accepts shortened names. */
-const GIT_ESCAPES = /^(--o(u|p|$)|--ext|--textc|--no-i|--no-e|--unt|--conten|-O|--others|--ignored|--file|--path|--ignore-revs|-\w*o\w*$)/
+const NO_LOOKUP = deny('This agent only looks things up. Use: node scripts/quality/where.mjs "<term>", git grep / ls-files / log / show / diff with common options, filters such as "| head -50", and the Read tool for files. Nothing else runs.')
+/** Exact options per command: git accepts shortened names, so a list of refused ones never closes. */
+const HISTORY = /^-(\d+|n\d*|[pswbiEF]|[MC]\d*|U\d+|[GSL].*)$/
+const LOOKUP_GIT = { log: HISTORY, show: HISTORY, diff: HISTORY, grep: /^-([nilchHwEFPGpWveI]+|[ABCm]\d*)$/, 'ls-files': /^-[cst]$/, 'ls-tree': /^-[rtd]+$/, 'rev-parse': /^$/, 'merge-base': /^$/ }
+const GIT_LONG = new Set(['', 'oneline', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'patch', 'no-patch', 'merges', 'no-merges', 'first-parent', 'reverse', 'graph', 'all', 'follow', 'cached', 'format', 'pretty', 'date', 'since', 'until', 'author', 'grep', 'diff-filter', 'unified', 'max-count', 'count', 'line-number', 'ignore-case', 'files-with-matches', 'fixed-strings', 'extended-regexp', 'perl-regexp', 'word-regexp', 'function-context', 'show-function', 'heading', 'break', 'and', 'or', 'not', 'no-color', 'short', 'abbrev-ref', 'abbrev-commit', 'show-toplevel'])
 export function judgeLookup(line, root = ROOT) {
   const bare = line.replace(/'[^']*'/g, 'q').replace(/"(?:[^"$`\\]|\\[^"$`\\\n])*"/g, 'q').replace(/2>&1|2>\s*\/dev\/null/g, '')
   // Expansions, redirections, assignments and escapes can turn an allowed command into another one.
@@ -120,16 +121,14 @@ export function judgeLookup(line, root = ROOT) {
     if (command === 'cd' && args.length === 1 && args[0].replace(/\/$/, '') === root) continue
     if (command === 'node' && args[0]?.replace(`${root}/`, '') === 'scripts/quality/where.mjs') continue
     if (command === 'npm' && /^run (-s )?where( |$)/.test(args.join(' '))) continue
-    if (['head', 'tail', 'wc', 'cut'].includes(command) && args.every((a) => /^-[\w,-]*$/.test(a) || /^[\d,-]+$/.test(a))) continue
+    if (['head', 'tail', 'wc', 'cut'].includes(command) && args.every((a, i) => /^-[\w,-]*$/.test(a) || (/^[\d,-]+$/.test(a) && /^-[ncf]$/.test(args[i - 1] ?? '')))) continue
     if (command === 'git') {
       const [sub, ...rest] = args[0] === '--no-pager' ? args.slice(1) : args
-      const listing = sub === 'ls-files' || sub === 'log' || sub === 'grep'
-      const escapes = rest.some((a) => GIT_ESCAPES.test(a) && !(listing && /^-\w*o\w*$/.test(a) && sub !== 'ls-files'))
+      const short = Object.hasOwn(LOOKUP_GIT, sub ?? '') ? LOOKUP_GIT[sub] : null
+      const known = (o) => (o.startsWith('--') ? GIT_LONG.has(o.slice(2).split('=')[0]) : short.test(o))
       // "git diff /dev/null file" compares files git does not know.
-      const outside = rest.some((a) => /^[/~]/.test(a) || /(^|\/)\.\.(\/|$)/.test(a))
-      // "git grep -nO" opens a program, "-f" reads patterns from any file.
-      const combined = sub === 'grep' && rest.some((a) => /^-\w*[Of]/.test(a))
-      if (LOOKUP_GIT.has(sub) && !escapes && !outside && !combined) continue
+      const outside = rest.some((o) => /^[/~]/.test(o) || /(^|\/)\.\.(\/|$)/.test(o))
+      if (short && !outside && rest.every((o) => !o.startsWith('-') || known(o))) continue
     }
     return NO_LOOKUP
   }

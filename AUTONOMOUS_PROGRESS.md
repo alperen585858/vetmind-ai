@@ -21,7 +21,7 @@ Goal (owner, 2026-12-15): better use of context, fewer repeated investigations. 
 ## Needs a person
 - PR #193 (several VLMs): its owner merges it.
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.
-- GitHub: `main` has no branch protection; a repository admin has to turn it on (`docs/engineering/SYSTEM.md`).
+- GitHub: `main` has no branch protection; deferred by the owner to production readiness (2026-12-15), then a repository admin turns it on (`docs/engineering/SYSTEM.md`).
 
 ## Decisions to keep
 - Who can be assigned a case has one source: `RadiologistAssigner.candidates()`, which uses `tenancy.can_access_owned`.
