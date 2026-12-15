@@ -11,7 +11,7 @@ import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
-import { ROOT, changedFiles, checkoutOf, classify, fingerprint } from './lib.mjs'
+import { ROOT, changedFiles, checkoutOf, classify, fingerprint, readState } from './lib.mjs'
 import { claimed, overview } from './parallel.mjs'
 import { keyLines, outline, report, sections } from './where.mjs'
 import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
@@ -275,6 +275,17 @@ test('session hook, as a process: unverified work returns once, then the verdict
     const row = (...content) => JSON.stringify({ type: 'assistant', message: { content } })
     const handback = (verdict) => row({ type: 'tool_use', name: 'SubagentHandback', input: { message: `VERDICT: ${verdict}\nFINGERPRINT: ${id()}` } })
     const transcript = join(r.dir, '.git', 'agent.jsonl')
+    const tree = `${r.dir}-tree`
+    try {
+      r.run('worktree', 'add', '-q', '-b', 'feat/other', tree)
+      writeFileSync(join(tree, 'src/features/expert/a.ts'), 'in the other checkout\n')
+      const there = fingerprint(changedFiles({ cwd: tree }))
+      assert.notEqual(there, id())
+      hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` })
+      assert.equal(readState(`audit-${there}`, r.dir).verdict, 'APPROVE')
+      writeFileSync(join(tree, 'src/features/expert/a.ts'), 'edited after the review\n')
+      assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
+    } finally { rmSync(tree, { recursive: true, force: true }); r.run('worktree', 'prune') }
     const viaApp = (...rows) => { writeFileSync(transcript, rows.join('\n') + '\n'); return hook('audit', { last_assistant_message: '', agent_transcript_path: transcript }) }
     viaApp(handback('APPROVE'), handback('REJECT'), JSON.stringify({ type: 'user', message: { content: 'delivered' } }))
     assert.equal(stored('audit').verdict, 'REJECT', 'the newest report counts')

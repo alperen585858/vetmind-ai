@@ -100,15 +100,18 @@ function main(event) {
     return
   }
   if (event === 'audit') {
-    if (!id) return
     const path = input.agent_transcript_path
     const report = finalReport(input.last_assistant_message, path && existsSync(path) ? readFileSync(path, 'utf8') : '')
-    const { verdict, error } = readVerdict(report, id)
+    // The review may be of another checkout: what counts is that some checkout holds exactly that content now.
+    const named = report.match(/^\W*FINGERPRINT:\W*([0-9a-f]{16})\b/m)?.[1]
+    const reviewed = named && named !== id && worktrees(cwd).some((w) => w.path !== cwd && fingerprint(changedFiles({ cwd: w.path })) === named) ? named : id
+    if (!reviewed) return
+    const { verdict, error } = readVerdict(report, reviewed)
     if (error) {
       console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
       return
     }
-    writeState(`audit-${id}`, { id, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
+    writeState(`audit-${reviewed}`, { id: reviewed, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
     return
   }
   const seen = readState(key)
