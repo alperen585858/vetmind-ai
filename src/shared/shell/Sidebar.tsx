@@ -31,7 +31,7 @@ import { useApp } from './AppContext'
 import { useLocale } from './LocaleContext'
 import { Logo } from '../ui/Logo'
 import type { Role } from '../types'
-import { usePacsInbox } from '../../features/pacs/usePacsInbox'
+import { usePacsInbox } from '../hooks/usePacsInbox'
 
 interface NavItem {
   to: string

@@ -25,6 +25,8 @@ export function finalReport(message, transcript) {
     for (const block of [...row.message.content].reverse()) {
       if (block.type === 'tool_use' && block.name === 'SubagentHandback') return block.input?.message || ''
       if (block.type === 'text' && block.text?.trim()) return block.text
+      // Still working when it stopped: whatever it wrote earlier was not its final word.
+      if (block.type === 'tool_use') return ''
     }
   }
   return message || ''

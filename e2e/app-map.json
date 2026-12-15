@@ -54,9 +54,9 @@
     "pacs": {
       "routes": ["pacs"],
       "roles": ["vet", "clinic_owner"],
-      "expect": "Waiting studies show a count; a failed refresh keeps the last list and offers a retry. No dedicated browser test yet: shell specs only.",
-      "paths": ["src/features/pacs/", "src/shared/pacs/", "backend/app/api/pacs.py"],
-      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/demo-journey.spec.ts"]
+      "expect": "Waiting studies show a count; a failed refresh keeps the last list and offers a retry.",
+      "paths": ["src/features/pacs/", "src/shared/hooks/usePacsInbox.ts", "backend/app/api/pacs.py"],
+      "specs": ["e2e/pacs-inbox.spec.ts"]
     },
     "admin": {
       "routes": ["kullanicilar", "radyologlarim", "sistem", "ekibim", "guvenlik", "ai-mimarisi", "model-performansi", "ai-dersleri", "moduller", "bilgi-tabani"],

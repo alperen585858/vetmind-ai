@@ -11,7 +11,7 @@ import { EmptyState } from '../../shared/ui/EmptyState'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { PacsInboxNotice } from './PacsInboxNotice'
 import { PacsStudyList } from './PacsStudyList'
-import { usePacsInbox } from './usePacsInbox'
+import { usePacsInbox } from '../../shared/hooks/usePacsInbox'
 
 /** Menu → "Gelen Tetkikler": every study the clinic's PACS sent that no case was made from yet. */
 export default function PacsInbox() {
