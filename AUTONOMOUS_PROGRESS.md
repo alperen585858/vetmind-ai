@@ -6,7 +6,7 @@ Short state for the next session; git history has the details. Rewrite it, do no
 Goal (owner, 2026-12-15): better use of context, fewer repeated investigations. Full checks, audit and one pull request at the end; the owner approves the merge in chat.
 - Built on PR #333 (documentation check), which also waits for the owner.
 - Done: batch workflow with `verify --quick`; `finish-batch` and `investigate` skills; path rules; `where` lookup; start snapshot.
-- Left: integrated test in a fresh session, measurements, full verify, audit, pull request.
+- Left: audit, pull request, the owner's approval; confirm the start snapshot in the first new session.
 - On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
 ## Open work
@@ -16,6 +16,7 @@ Goal (owner, 2026-12-15): better use of context, fewer repeated investigations. 
 4. `_open_load()` scans every case per assignment; needs a count query at real volume.
 5. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
 6. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
+7. PACS, from reading, not reproduced: (a) a third part that merges into a late inbox entry seems to lose `related_case_id`, so the "already in a case" warning disappears; (b) a part received while a vet confirms the study may overwrite the record as not accepted (`_RECEIVE_LOCK` covers receiving only). Start with a failing test.
 
 ## Needs a person
 - PR #193 (several VLMs): its owner merges it.
