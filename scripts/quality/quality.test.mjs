@@ -9,6 +9,7 @@ import { judgeCommand, judgeFile, mergeVerdict } from '../../.claude/hooks/guard
 import { readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
+import { endpoints, endpointsNamed, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
 import { backendTests, plan, status } from './verify.mjs'
@@ -236,4 +237,129 @@ test('fingerprint: same content committed or not; any code edit changes it; docu
     assert.notEqual(id(), before)
     assert.match(status({ id: id(), risk: { level: 'high', reasons: [] } }, { id: before, result: 'passed' }, { id: before, verdict: 'APPROVE' }).text, /not run on this content/)
   } finally { r.done() }
+})
+
+const API = `router = APIRouter(
+    prefix="/api/v1/cases",  # every case
+    dependencies=[Depends(require_auth)],
+)
+class Ask(BaseModel):
+    question: str
+class Answer(BaseModel):
+    """What the caller gets."""
+    text: str
+    score: float | None = None
+
+@router.post("/{case_id}/ask", response_model=Answer)
+def ask(case_id: str, body: Ask, service: AskService = Depends(get_ask_service)) -> Answer:
+    return service.ask(case_id, body)
+`
+const PROJECT = {
+  'backend/app/api/cases.py': API,
+  'backend/app/settings.py': 'x = int(os.getenv("VETMIND_LIMIT", "5"))\ny = int(os.getenv("VETMIND_TTL", str(15 * 60)))\n',
+  'backend/.env.example': '# VETMIND_LIMIT=5\n# VETMIND_TTL=900\n',
+  'src/features/cases/routes.tsx': "dualRoutes('vakalar', 'cases', <X />)",
+  'src/features/cases/List.tsx': 'export const List = 1\n',
+  'package.json': '{"scripts":{"dev":"vite"},"devDependencies":{"vite":"8.4.2"}}',
+  'README.md': '# App\nVite 8, start with `npm run dev`.\n\n| `/vakalar` | cases |\n\n| Method | Path |\n|---|---|\n| POST | `/cases/{id}/ask` |\n\n| `VETMIND_LIMIT` | `5` | limit |\n| `VETMIND_TTL` | `900` | seconds |\n',
+  'CHANGELOG.md': '## [Yayımlanmadı]\n',
+  'docs/ARCHITECTURE_MAP.md': '`backend/app/api/`\n',
+  'docs/modularization.md': '  features/\n    cases/  # cases\n  shared/\n',
+  'docs/engineering/SYSTEM.md': '`auditor`\n',
+  '.claude/agents/auditor.md': '---\nname: auditor\ndescription: reviews\n---\nbody\n',
+}
+/** Applies edits to a small project and returns what the documentation check says. */
+function docsAfter(edits, message = 'fix: change') {
+  const r = repo(PROJECT)
+  try {
+    for (const [path, edit] of Object.entries(edits)) r.write(path, typeof edit === 'function' ? edit(PROJECT[path]) : edit)
+    r.run('add', '-A'); r.run('commit', '-qm', message, '--allow-empty')
+    const { wrong, decide, reason } = docs({ cwd: r.dir })
+    return { wrong: wrong.join('\n'), decide: decide.join('\n'), reason }
+  } finally { r.done() }
+}
+const swap = (a, b) => (text) => { assert.ok(text.includes(a), a); return text.replace(a, b) }
+const QUIET = { wrong: '', decide: '', reason: null }
+
+test('docs: reads endpoints from the routers and from each way a document writes them', () => {
+  const tree = { paths: ['backend/app/api/cases.py'], text: () => API }
+  assert.deepEqual([...endpoints(tree).keys()], ['POST /api/v1/cases/{}/ask'])
+  assert.deepEqual(endpointsNamed('| GET / PUT | `/a/{id}` · `/b?x=1` |\ncall `POST /c/{n}/d`.').map((e) => `${e.method} ${e.path}`), ['GET /a/{}', 'GET /a/b', 'PUT /a/{}', 'PUT /a/b', 'POST /c/{}/d'])
+})
+test('docs: refactoring, styles and a new answer field ask for nothing', () => {
+  assert.deepEqual(docsAfter({}), QUIET)
+  assert.deepEqual(docsAfter({ 'backend/app/api/cases.py': swap('return service.ask(case_id, body)', 'answer = service.ask(case_id, body)\n    return answer') }, 'refactor: ask'), QUIET)
+  assert.deepEqual(docsAfter({ 'backend/app/api/cases.py': swap('service: AskService = Depends(get_ask_service)', 'asker: Asker = Depends(get_asker)') }), QUIET)
+  assert.deepEqual(docsAfter({ 'backend/app/api/cases.py': swap('    text: str\n', '    text: str\n    language: str = "tr"\n') }), QUIET)
+  assert.deepEqual(docsAfter({ 'src/features/cases/List.tsx': 'export const List = 2\n' }), QUIET)
+})
+test('docs: a changed contract of a documented endpoint names the document', () => {
+  for (const edit of [
+    swap('case_id: str, body', 'case_id: str, draft: bool, body'), // parameter
+    swap('question: str', 'question: str\n    language: str'), // request field
+    swap('    text: str\n', ''), // answer field removed
+    swap('score: float | None = None', 'score: str | None = None'), // answer field retyped
+    swap('response_model=Answer)', 'response_model=Answer, status_code=202)'),
+  ]) assert.match(docsAfter({ 'backend/app/api/cases.py': edit }).decide, /POST \/api\/v1\/cases\/\{\}\/ask .*-> README\.md/)
+  const updated = docsAfter({ 'backend/app/api/cases.py': swap('question: str', 'question: str\n    language: str'), 'README.md': (t) => `${t}\nThe question has a language.\n` })
+  assert.deepEqual(updated, QUIET)
+})
+test('docs: a declaration needs a reason, and never covers a false statement', () => {
+  const edit = { 'backend/app/api/cases.py': swap('question: str', 'question: str\n    trace: str') }
+  assert.equal(docsAfter(edit, 'fix: x\n\nDocs-impact: none').reason, null)
+  assert.equal(docsAfter(edit, 'fix: x\n\nDocs-impact: none - internal tracing field').reason, 'internal tracing field')
+  const moved = docsAfter({ 'backend/app/api/cases.py': swap('/ask"', '/question"') }, 'fix: x\n\nDocs-impact: none - only a rename')
+  assert.match(moved.wrong, /README\.md:\d+: no endpoint POST \/cases\/\{\}\/ask/)
+  assert.match(moved.wrong, /new endpoint POST \/api\/v1\/cases\/\{\}\/question is in no document/)
+})
+test('docs: a new feature needs its documents', () => {
+  const page = { 'src/features/pacs/routes.tsx': "dualRoutes('pacs', 'pacs', <P />)" }
+  const bare = docsAfter(page, 'feat: pacs page')
+  assert.match(bare.wrong, /page \/pacs is not in the route table/)
+  assert.match(bare.wrong, /src\/features\/pacs\/ is not described/)
+  assert.match(bare.decide, /CHANGELOG\.md/)
+  const complete = { ...page, 'README.md': (t) => `${t}| \`/pacs\` | studies |\n`, 'docs/modularization.md': swap('  shared/', '    pacs/  # studies\n  shared/'), 'CHANGELOG.md': (t) => `${t}- PACS page\n` }
+  assert.deepEqual(docsAfter(complete, 'feat: pacs page'), QUIET)
+})
+test('docs: settings and their defaults follow the code', () => {
+  const settings = 'backend/app/settings.py'
+  assert.match(docsAfter({ [settings]: (t) => `${t}z = os.getenv("VETMIND_NEW", "1")\n` }).wrong, /VETMIND_NEW is in no document/)
+  assert.deepEqual(docsAfter({ [settings]: (t) => `${t}z = os.getenv("VETMIND_NEW", "1")\n`, 'backend/.env.example': (t) => `${t}# VETMIND_NEW=1\n` }), QUIET)
+  assert.match(docsAfter({ [settings]: swap('"VETMIND_LIMIT", "5"', '"VETMIND_LIMIT", "9"') }).wrong, /default of VETMIND_LIMIT is "9" in the code, not "5"/)
+  assert.match(docsAfter({ [settings]: swap('15 * 60', '30 * 60') }).wrong, /default of VETMIND_TTL is "1800" in the code, not "900"/)
+  assert.match(docsAfter({ [settings]: 'x = 1\n' }).wrong, /nothing reads the setting VETMIND_LIMIT/)
+})
+test('docs: outdated, contradictory and copied statements', () => {
+  const add = (line) => docsAfter({ 'README.md': (t) => `${t}\n${line}\n` }, 'docs: x').wrong
+  assert.match(add('Uses Vite 5.'), /says Vite 5, package\.json has 8/)
+  assert.match(add('Run `npm run start`.'), /no script "start"/)
+  assert.match(add('See `src/pages/Home.tsx`.'), /src\/pages\/Home\.tsx does not exist/)
+  assert.match(add('[guide](docs/GUIDE.md)'), /docs\/GUIDE\.md does not exist/)
+  assert.equal(add('`src/pages/Home.tsx` was removed. `api/cases.py` serves cases.'), '')
+  const computed = { 'backend/app/settings.py': (t) => `${t}z = os.getenv("VETMIND_WHERE") or fallback()\n`, 'README.md': (t) => `${t}| \`VETMIND_WHERE\` | \`here\` |\n`, 'docs/OTHER.md': '| `VETMIND_WHERE` | `there` |\n' }
+  assert.match(docsAfter(computed).wrong, /default of VETMIND_WHERE is "there" here and "here" in README\.md/)
+  const passage = 'A long explanation that somebody copies into a second document, where the two copies will slowly stop saying the same thing about the product.'
+  assert.match(docsAfter({ 'README.md': (t) => `${t}\n${passage}\n`, 'docs/OTHER.md': `${passage}\n` }).wrong, /repeats a passage of/)
+  assert.deepEqual(docsAfter({ 'docs/arsiv/OLD.md': 'Vite 5, `src/pages/Home.tsx`, VETMIND_GONE\n' }), QUIET)
+})
+test('docs: agents and skills are described, and a changed one is looked at', () => {
+  assert.match(docsAfter({ '.claude/agents/helper.md': '---\nname: helper\ndescription: helps\n---\n' }).wrong, /helper\.md is not described/)
+  assert.match(docsAfter({ '.claude/agents/auditor.md': swap('description: reviews', 'description: reviews everything') }).decide, /auditor\.md/)
+  assert.deepEqual(docsAfter({ '.claude/agents/auditor.md': swap('body', 'a better body') }), QUIET)
+})
+test('docs: the command fails on both kinds, and verify runs it', () => {
+  const r = repo(PROJECT)
+  const call = () => spawnSync('node', ['scripts/quality/docs.mjs'], { cwd: r.dir, encoding: 'utf8' })
+  try {
+    for (const f of ['docs', 'lib', 'app-map', 'integrity']) r.write(`scripts/quality/${f}.mjs`, readFileSync(join(ROOT, `scripts/quality/${f}.mjs`), 'utf8'))
+    r.run('add', '-A'); r.run('commit', '-qm', 'scripts'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    assert.equal(call().status, 0, call().stderr)
+    r.write('backend/app/api/cases.py', API.replace('question: str', 'question: str\n    trace: str'))
+    assert.equal(call().status, 1)
+    r.run('commit', '-qam', 'fix: x\n\nDocs-impact: none - internal tracing field')
+    assert.equal(call().status, 0, call().stdout)
+    r.write('README.md', `${PROJECT['README.md']}\nVite 5\n`)
+    assert.equal(call().status, 1)
+  } finally { r.done() }
+  assert.ok(plan([file('src/shared/ui/Button.tsx')], { level: 'low' }, { e2e: false }).steps.some((s) => s.name === 'documentation'))
 })

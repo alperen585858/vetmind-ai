@@ -43,6 +43,7 @@ Backend kapsamı %85'in altına düşerse CI kırılır. Yeni kod testiyle gelir
 - Kullanıcının göreceği bir değişiklikse `CHANGELOG.md` içinde `[Yayımlanmadı]` altına bir satır.
 - Veritabanı şeması değiştiyse Alembic migration (`backend/migrations/versions/`).
 - Yeni ortam değişkeni varsa `backend/.env.example` içinde açıklaması.
+- Uç, ayar, sayfa veya kurulum değiştiyse ilgili belge aynı PR'da güncellenir. Hangi belge olduğunu `npm run verify` söyler; belge gerekmiyorsa commit mesajına `Docs-impact: none - <neden>` yazılır ([ayrıntı](docs/engineering/SYSTEM.md#documentation-check)).
 - Gerçek hasta verisi, DICOM dosyası, `.env` veya anahtar commit edilmez. Yedekler (`backups/`) git'e girmez.
 
 ## Sürüm çıkarma

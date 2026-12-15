@@ -8,5 +8,6 @@
 
 ## Kontrol listesi
 - [ ] Kullanıcının göreceği bir değişiklikse `CHANGELOG.md` içinde `[Yayımlanmadı]` altına bir satır eklendi
+- [ ] `npm run verify` belge kontrolü geçti: etkilenen belge güncellendi ya da commit mesajında `Docs-impact: none - <neden>` var
 - [ ] Gerçek hasta verisi, `.env` veya anahtar eklenmedi
 - [ ] Veritabanı şeması değiştiyse Alembic migration eklendi
