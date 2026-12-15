@@ -19,7 +19,7 @@ Goal (owner, 2026-12-15): Claude chooses model, skills, order and parallel work 
 4. `_open_load()` scans every case per assignment; needs a count query at real volume.
 5. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
 6. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
-7. PACS, from reading, not reproduced: (a) a third part that merges into a late inbox entry seems to lose `related_case_id`, so the "already in a case" warning disappears; (b) a part received while a vet confirms the study: either save can overwrite the other, so the part is lost or the study is pending again; two confirmations at once can make two cases (`_RECEIVE_LOCK` covers receiving only; `dicom_service.py` `confirm` saves a record it read earlier). Start with a failing test.
+7. PACS: (a) a second late part that merges into a late inbox entry erases `related_case_id`, so the "already in a case" warning disappears (reproduced with a throwaway test on 2026-12-15; the warning is also missing after 24 hours and when the first images were uploaded by hand); (b) from reading, not reproduced: a part received while a vet confirms the study: either save can overwrite the other, so the part is lost or the study is pending again; two confirmations at once can make two cases (`_RECEIVE_LOCK` covers receiving only; `dicom_service.py` `confirm` saves a record it read earlier). Start with a failing test.
 
 ## Needs a person
 - PR #193 (several VLMs): its owner merges it.
