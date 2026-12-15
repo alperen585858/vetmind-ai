@@ -32,6 +32,7 @@ from app.schemas.enums import (
     CaseLifecycleStatus,
 )
 from app.services.activity import append_activity
+from app.services.care_alerts import reopen_follow_ups_done_by
 from app.services.case_columns import CaseQuery
 from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
 from app.services.case_ids import canonicalize_case_id
@@ -411,6 +412,7 @@ class CaseLifecycleMixin:
             latest.updated_at = latest.cancelled_at
             append_activity(latest, kind="case_cancelled", actor_subject=principal.subject, detail=clean)
             saved = self._repo.save_case(latest)
+        reopen_follow_ups_done_by(self._repo, saved)
         self._emit_audit("case.cancel", principal=principal, resource=saved.case_id, detail=clean)
         return saved
 
@@ -445,6 +447,7 @@ class CaseLifecycleMixin:
             )
         case_id = case.case_id
         self._repo.delete_case(case_id)
+        reopen_follow_ups_done_by(self._repo, case)
         store = self._evidence_store
         if store is not None and hasattr(store, "delete_case_artifacts"):
             try:

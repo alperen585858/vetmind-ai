@@ -170,6 +170,27 @@ def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...
     return None
 
 
+def reopen_follow_ups_done_by(repo: Any, gone: CaseRecord) -> int:
+    """``gone`` was cancelled or deleted: a plan it was recorded as fulfilling is open again
+    (back in care_open), so the next sweep looks for another control study or reminds the vet."""
+    if gone.patient_id:
+        query = CaseQuery(patient_ids=frozenset({gone.patient_id}))
+    else:
+        query = CaseQuery(has_patient_id=False, clinic_ids=frozenset({gone.clinic_id}) if gone.clinic_id else None)
+    reopened = 0
+    for c in repo.query_cases(query):
+        plan = c.follow_up
+        if plan is None or plan.done_by_case_id != gone.case_id:
+            continue
+        c.follow_up = plan.model_copy(update={"done_by_case_id": None, "done_at": None})
+        try:
+            repo.save_case(c)
+            reopened += 1
+        except Exception:  # noqa: BLE001 - must not block the cancel or delete itself
+            _log.warning("could not reopen a follow-up plan after its control study went", exc_info=True)
+    return reopened
+
+
 def follow_up_state(plan: FollowUpPlan, today: date) -> FollowUpState:
     if plan.due_date <= today:
         return "overdue"
