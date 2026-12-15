@@ -60,7 +60,7 @@ function bracket(text, start) {
 const squeeze = (text) => text.replace(/#[^\n]*/g, '').replace(/\s+/g, ' ').replace(/,? ([)\]}])/g, '$1').replace(/([([{]) /g, '$1').trim()
 const shape = (path) => path.replace(/\{[^}]*\}/g, '{}').replace(/\/$/, '')
 
-/** "POST /api/v1/cases/{}/analyze" -> {contract, request, response} for every FastAPI route. */
+/** "POST /api/v1/cases/{}/analyze" -> {at, contract, request, response} for every FastAPI route. */
 export function endpoints({ paths, text }) {
   const found = new Map()
   for (const file of paths.filter((p) => /^backend\/app\/(api\/.*|main)\.py$/.test(p))) {
@@ -78,7 +78,7 @@ export function endpoints({ paths, text }) {
       const inputs = squeeze(signature).replace(/\w+: [^,()]+ = Depends\(get_\w+\)(, )?|\w+: (Request|Response|BackgroundTasks)(, )?/g, '').replace(/, \)$/, ')')
       const status = args.match(/status_code=([\w.]+)/)?.[1] ?? ''
       found.set(`${m[2].toUpperCase()} ${shape((prefixes[m[1]] ?? '') + path)}`, {
-        contract: `${inputs} ${status}`, request: inputs, response: `${args.match(/response_model=([\w[\], |]+)/)?.[1] ?? ''} ${returns}`,
+        at: `${file}:${source.slice(0, m.index).split('\n').length}`, contract: `${inputs} ${status}`, request: inputs, response: `${args.match(/response_model=([\w[\], |]+)/)?.[1] ?? ''} ${returns}`,
       })
     }
   }
@@ -151,6 +151,13 @@ export function endpointsNamed(doc) {
   })
   return out
 }
+/** Characters. Beside the size: instructions get lost in a long file. */
+const ALWAYS_LOADED = 4500
+export function globPattern(glob) {
+  const source = glob.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\{([^}]*)\}/g, (_, list) => `(${list.split(',').join('|')})`)
+    .replace(/\*\*\/|\*\*|\*|\?/g, (m) => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' })[m])
+  return new RegExp(`^${source}$`)
+}
 /** Documents may leave out /api/v1 or the resource in front: compare by ending. */
 const names = (route, { method, path }) => {
   const at = route.indexOf(' ')
@@ -185,7 +192,7 @@ export function wrong(now, ignored = () => false) {
     const at = (index) => `${doc}:${text.slice(0, index).split('\n').length}`
     for (const { method, path, line } of endpointsNamed(text)) if (!routes.some((r) => names(r, { method, path }))) out.push(`${doc}:${line}: no endpoint ${method} ${path} in backend/app/api`)
     for (const m of text.matchAll(/\b(VETMIND|VITE)_[A-Z0-9]+(_[A-Z0-9]+)*\b(?![_*])/g)) if (!known.has(m[0])) out.push(`${at(m.index)}: nothing reads the setting ${m[0]}`)
-    for (const m of text.matchAll(/\bnpm run ([\w:-]+)/g)) if (!pkg.scripts?.[m[1]]) out.push(`${at(m.index)}: package.json has no script "${m[1]}"`)
+    for (const m of text.matchAll(/\bnpm run (?:-s )?(\w[\w:-]*)/g)) if (!pkg.scripts?.[m[1]]) out.push(`${at(m.index)}: package.json has no script "${m[1]}"`)
     for (const m of text.matchAll(/\]\((?!https?:|mailto:|#)([^)\s#]+)(?:#[^)]*)?\)/g)) {
       const path = posix.normalize(posix.join(posix.dirname(doc), decodeURI(m[1])))
       if (!exists(path)) missing.push([at(m.index), path])
@@ -217,6 +224,14 @@ export function wrong(now, ignored = () => false) {
   const maps = MAPS.map(now.text).join('\n')
   for (const dir of modules(now)) if (!maps.includes(dir.startsWith('src/') ? ` ${dir.split('/').pop()}/ ` : `\`${dir}/`)) out.push(`${dir}/ is not described in ${MAPS[dir.startsWith('src/') ? 1 : 0]}`)
   for (const [, name] of now.text(MAPS[1]).split(/^ {2}features\//m)[1]?.split(/^ {2}\w/m)[0].matchAll(/^ {4}([\w-]+)\//gm) ?? []) if (!exists(`src/features/${name}`)) out.push(`${MAPS[1]}: lists src/features/${name}/, which does not exist`)
+  // A pattern that matches nothing is a rule that never loads, and nobody is told.
+  for (const path of now.paths.filter((p) => /^\.claude\/rules\/.*\.md$/.test(p))) {
+    const globs = [...(now.text(path).match(/^---\npaths:\n((?: {2}- .*\n)+)---/)?.[1] ?? '').matchAll(/- "([^"]+)"/g)].map((m) => m[1])
+    if (!globs.length) out.push(`${path}: needs a "paths:" list, or it loads in every session`)
+    for (const glob of globs) if (!now.paths.some((p) => globPattern(glob).test(p))) out.push(`${path}: "${glob}" matches no file, so the rule never loads for it`)
+  }
+  const always = now.text('CLAUDE.md').length
+  if (always > ALWAYS_LOADED) out.push(`CLAUDE.md has ${always} characters, limit ${ALWAYS_LOADED}: it is paid for in every session; move detail to .claude/rules/ or a skill`)
   for (const path of now.paths.filter((p) => /^\.claude\/(agents\/[^/]+\.md|skills\/[^/]+\/SKILL\.md)$/.test(p))) {
     const name = path.match(/agents\/([^/]+)\.md$/)?.[1] ?? path.split('/')[2]
     const head = now.text(path).match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''

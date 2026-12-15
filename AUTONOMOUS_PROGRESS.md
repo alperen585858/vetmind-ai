@@ -2,6 +2,13 @@
 
 Short state for the next session; git history has the details. Rewrite it, do not append. Full log until 2026-12-15: `docs/arsiv/AUTONOMOUS_PROGRESS_2026-12-15.md`.
 
+## Current batch: `feat/context-efficiency`
+Goal (owner, 2026-12-15): better use of context, fewer repeated investigations. Full checks, audit and one pull request at the end; the owner approves the merge in chat.
+- Built on PR #333 (documentation check), which also waits for the owner.
+- Done: batch workflow with `verify --quick`; `finish-batch` and `investigate` skills; path rules; `where` lookup; start snapshot.
+- Left: integrated test in a fresh session, measurements, full verify, audit, pull request.
+- On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
+
 ## Open work
 1. #44: English interface still shows Turkish in places; PR #330 covers the new-case screens.
 2. React 19 (draft PR #325): tests pass, but first load is 181.5 KB gzip against a budget of 160. Trim about 22 KB (for example split `tr.json` by page) or raise the budget on purpose.

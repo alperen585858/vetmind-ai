@@ -6,12 +6,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { judgeCommand, judgeFile, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
-import { endpoints, endpointsNamed, run as docs } from './docs.mjs'
+import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
+import { report, sections } from './where.mjs'
 import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
@@ -347,6 +348,7 @@ test('docs: outdated, contradictory and copied statements', () => {
   const add = (line) => docsAfter({ 'README.md': (t) => `${t}\n${line}\n` }, 'docs: x').wrong
   assert.match(add('Uses Vite 5.'), /says Vite 5, package\.json has 8/)
   assert.match(add('Run `npm run start`.'), /no script "start"/)
+  assert.equal(add('Run `npm run -s dev`.'), '')
   assert.match(add('See `src/pages/Home.tsx`.'), /src\/pages\/Home\.tsx does not exist/)
   assert.match(add('[guide](docs/GUIDE.md)'), /docs\/GUIDE\.md does not exist/)
   assert.equal(add('`src/pages/Home.tsx` was removed. `api/cases.py` serves cases.'), '')
@@ -379,4 +381,61 @@ test('docs: the command fails on both kinds, and verify runs it', () => {
     assert.equal(call().status, 1)
   } finally { r.done() }
   assert.ok(plan([file('src/shared/ui/Button.tsx')], { level: 'low' }, { e2e: false }).steps.some((s) => s.name === 'documentation'))
+})
+
+test('rules: each pattern must match a file, and nothing loads always by accident', () => {
+  for (const [glob, path, yes] of [
+    ['src/**/*.{ts,tsx}', 'src/a.ts', true], ['src/**/*.{ts,tsx}', 'src/a/b/c.tsx', true], ['src/**/*.{ts,tsx}', 'src/a.css', false],
+    ['.claude/**', '.claude/rules/a.md', true], ['.claude/**', 'xclaude/a', false], ['src/*.ts', 'src/a/b.ts', false],
+  ]) assert.equal(globPattern(glob).test(path), yes, `${glob} ${path}`)
+  const rule = (paths) => docsAfter({ '.claude/rules/a.md': `---\npaths:\n${paths}---\n# A\n` }).wrong
+  assert.equal(rule('  - "src/**/*.tsx"\n'), '')
+  assert.match(rule('  - "src/**/*.tsx"\n  - "lib/**"\n'), /"lib\/\*\*" matches no file/)
+  assert.match(docsAfter({ '.claude/rules/a.md': '# A\n' }).wrong, /needs a "paths:" list/)
+  assert.match(docsAfter({ 'CLAUDE.md': 'x'.repeat(4501) }).wrong, /paid for in every session/)
+  assert.equal(classify([file('.claude/rules/a.md')]).level, 'high', 'rules steer the agent, so they are reviewed like gates')
+})
+test('where: one term gives file, line and section, not the file', () => {
+  const texts = {
+    'backend/app/api/cases.py': API,
+    'src/features/pacs/routes.tsx': "x\n...dualRoutes('pacs', 'pacs', <P />)",
+    'src/features/pacs/Inbox.tsx': "a\nt('pacs.title')\nexport function Inbox() {}",
+    'src/features/pacs/Inbox.test.tsx': 'export function Inbox() {}',
+    'src/i18n/tr.json': '{\n  "pacs": {\n    "title": "Gelen \\"İşler\\""\n  }\n}', 'src/i18n/en.json': '{\n  "pacs": {\n    "title": "Received"\n  }\n}',
+    'backend/app/settings.py': PROJECT['backend/app/settings.py'], 'backend/.env.example': PROJECT['backend/.env.example'],
+    'README.md': '# A\n## B\n```\n# not a heading\n```\nPOST /cases/{id}/ask\n## C\nend',
+  }
+  const repository = { paths: Object.keys(texts), text: (p) => texts[p] ?? '' }
+  const areas = { pacs: { paths: ['src/features/pacs/'], specs: ['e2e/pacs.spec.ts'] } }
+  const ask = (term) => report(term, repository, areas)
+  assert.match(ask('POST /cases/{id}/ask'), /cases\.py:12 {2}POST \/api\/v1\/cases\/\{\}\/ask[\s\S]*README\.md:2-6 {2}B/)
+  assert.match(ask('gelen "işler'), /tr\.json:3 {2}pacs\.title[\s\S]*Inbox\.tsx:2 {2}pacs\.title[\s\S]*e2e\/pacs\.spec\.ts/)
+  assert.match(ask('VETMIND_LIM'), /settings\.py:1 [\s\S]*\.env\.example:1 /)
+  assert.match(ask('/pacs'), /routes\.tsx:2 {2}\/pacs/)
+  assert.match(ask('inbox'), /Inbox\.tsx:3/)
+  assert.doesNotMatch(ask('inbox'), /Inbox\.test/)
+  assert.match(ask('nowhere'), /^nothing named/)
+  assert.deepEqual(sections('# A\nx\n# B\nx x', (l) => l.includes('x')).map((s) => [s.title, s.from, s.to]), [['A', 1, 2], ['B', 3, 4]])
+})
+test('start snapshot: facts of this branch only, short, and silent on an untouched main', () => {
+  const risk = { level: 'high' }
+  const facts = { branch: 'feat/a', commits: ['1 feat: x'], files: [file('src/features/pacs/a.ts')], risk, receipt: { result: 'quick' }, audit: null, notes: '' }
+  assert.equal(brief({ ...facts, commits: [], files: [] }), '')
+  assert.match(brief(facts), /feat\/a: 1 commit[\s\S]*src\/features\/pacs 1[\s\S]*exact content: quick\. Audit: not done/)
+  assert.ok(brief({ ...facts, commits: Array(500).fill('c'.repeat(300)), notes: 'n'.repeat(9000) }).length <= 4000)
+  const progress = '# P\n## Current batch: `feat/a`\nnext: b\n## Open work\nsecret'
+  assert.equal(batchNotes(progress, 'feat/a'), 'next: b')
+  for (const branch of ['feat/ab', 'main', '']) assert.equal(batchNotes(progress, branch), '', branch)
+  const r = repo({ 'src/a.ts': 'one\n', 'AUTONOMOUS_PROGRESS.md': progress })
+  try {
+    for (const path of ['scripts/quality/lib.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
+    r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    const start = (source) => spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), 'start'], { input: JSON.stringify({ session_id: 's', source }), encoding: 'utf8' })
+    assert.equal(start('startup').stdout, '')
+    r.run('switch', '-qc', 'feat/a'); r.write('src/a.ts', 'two\n'); r.write('CV.pdf', 'private'); r.run('commit', '-qam', 'feat: two')
+    const out = JSON.parse(start('compact').stdout).hookSpecificOutput
+    assert.equal(out.hookEventName, 'SessionStart')
+    assert.match(out.additionalContext, /feat: two[\s\S]*Checks on this exact content: none[\s\S]*next: b/)
+    assert.doesNotMatch(out.additionalContext, /\(root\)|secret/)
+  } finally { r.done() }
 })

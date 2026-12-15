@@ -23,6 +23,22 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 - **Medium**: other backend code, `src/shared`, case, patient, DICOM, reading room, report and care screens, or more than 80 changed lines.
 - **Low**: small UI changes, tests, texts, dependency bumps (CI, npm-audit and pip-audit judge those).
 
+## What the agent reads, and when
+Everything in the context window costs tokens on every later request and competes for attention. So each thing loads when it is needed, through the mechanism Claude Code has for it.
+
+| Loads | What | Mechanism |
+|---|---|---|
+| Always | purpose, batch rules, how to look things up, the "never" list | `CLAUDE.md`, limit 4500 characters, checked by `docs.mjs` |
+| When a matching file is opened | conventions for frontend, backend, tests, gates | `.claude/rules/*.md` with `paths`; `docs.mjs` refuses a rule without paths or with a pattern that matches nothing |
+| When a batch is finished | the closing procedure, with the current state filled in | `finish-batch` skill, with commands that run as it loads |
+| On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent, read-only |
+| On a term | file and line, a document section instead of the document | `npm run -s where -- <term>` |
+| At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, at most 4000 characters |
+
+The notes are shown only on the branch they name. After compaction `CLAUDE.md` and this snapshot come back by themselves; path rules return with the next matching file. The auditor gets `CLAUDE.md` and path rules like any agent, and nothing the builder wrote about the result except the repository itself.
+
+To remove a part: delete its file; the lookup is also one line in `package.json`, the snapshot one block in `session.mjs`.
+
 ## Documentation check
 Two questions, answered from the code and the diff; it never edits a document.
 
@@ -35,7 +51,7 @@ Two questions, answered from the code and the diff; it never edits a document.
 | Documented endpoint: path, parameters, request fields, access rule, status code; a response field removed or retyped | one of the documents that name it, or a declaration |
 | New setting | `backend/.env.example` or a document. Removed setting: no document may still name it |
 | Default of a documented setting; Docker services or ports; new npm script | one of the setup documents, or a declaration |
-| New page, feature folder, backend package, agent or skill | README §11, `docs/modularization.md`, `docs/ARCHITECTURE_MAP.md`, this page |
+| New page, feature folder, backend package, agent or skill; a path rule needs patterns that match | README §11, `docs/modularization.md`, `docs/ARCHITECTURE_MAP.md`, this page |
 | `feat` commit or branch that touches product code | a line under `[Yayımlanmadı]` in `CHANGELOG.md`, or a declaration |
 | Function bodies, styles, tests, a new response field | nothing |
 
