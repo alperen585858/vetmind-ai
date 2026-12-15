@@ -110,7 +110,7 @@ const LOOKUP_GIT = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'l
 /** Options that write a file, run a program or read outside the tracked files; git accepts shortened names. */
 const GIT_ESCAPES = /^(--o(u|p|$)|--ext|--textc|--no-i|--no-e|--unt|--conten|-O|--others|--ignored|--file|--path|--ignore-revs|-\w*o\w*$)/
 export function judgeLookup(line, root = ROOT) {
-  const bare = line.replace(/'[^']*'/g, 'q').replace(/"[^"$`\\]*"/g, 'q').replace(/2>&1|2>\s*\/dev\/null/g, '')
+  const bare = line.replace(/'[^']*'/g, 'q').replace(/"(?:[^"$`\\]|\\[^"$`\\\n])*"/g, 'q').replace(/2>&1|2>\s*\/dev\/null/g, '')
   // Expansions, redirections, assignments and escapes can turn an allowed command into another one.
   if (/[$`<>\\{}()#!]|(^|[\s;&|])\w+=/.test(bare)) return NO_LOOKUP
   // parse() looks through these words; xargs would hand an allowed command paths nobody checked.
