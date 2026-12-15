@@ -45,3 +45,41 @@ def test_overlong_clinical_history_is_rejected(tmp_path: Path) -> None:
         files=files,
     )
     assert res.status_code == 422
+
+
+def test_uploads_run_off_the_event_loop(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#338: parsing, scanning and encrypting a study must not block every other request."""
+    import asyncio
+
+    from app.services.dicom_service import DicomService
+    from app.services.document_service import DocumentService
+
+    seen: list[str] = []
+
+    def record(original):  # noqa: ANN001, ANN202
+        def wrapped(self, **kwargs):  # noqa: ANN001, ANN003, ANN202
+            try:
+                asyncio.get_running_loop()
+                seen.append("event loop")
+            except RuntimeError:
+                seen.append("worker thread")
+            return original(self, **kwargs)
+
+        return wrapped
+
+    monkeypatch.setattr(DicomService, "upload", record(DicomService.upload))
+    monkeypatch.setattr(DocumentService, "upload", record(DocumentService.upload))
+    files = brain_mri_study_files(1)
+    dicom = client.post(
+        "/api/v1/dicom/upload",
+        data={"patient_name": "Loop Test", "species": "canine"},
+        files=[("files", (name, data, "application/dicom")) for name, data in files],
+    )
+    assert dicom.status_code == 201, dicom.text
+    doc = client.post(
+        "/api/v1/documents/upload",
+        data={"patient_name": "Loop Test", "species": "canine"},
+        files=[("files", ("note.txt", b"Synthetic clinical note.", "text/plain"))],
+    )
+    assert doc.status_code == 201, doc.text
+    assert seen == ["worker thread", "worker thread"]

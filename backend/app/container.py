@@ -390,6 +390,7 @@ class AppContainer:
             user_settings=self.user_settings,
             default_report_language=self.settings.llm_report_language,
             evidence_store=self.evidence_store,
+            quarantine=self.quarantine,
             radiologist_payouts=self.radiologist_payouts,
             owner_delivery=OwnerDelivery(
                 mailer=self.mailer,

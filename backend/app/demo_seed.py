@@ -27,6 +27,7 @@ from app.schemas.case import CaseAssignmentUpdate, CasePriority, ReviewFeedback,
 from app.schemas.dicom import ConfirmClassificationRequest
 from app.schemas.enums import ReviewAction, Species
 from app.schemas.patient import PatientRecord
+from app.services.case_erasure import linked_ingest_ids
 
 if TYPE_CHECKING:
     from app.container import AppContainer
@@ -351,13 +352,7 @@ def remove_demo_cases(container: AppContainer) -> int:
     doomed = [c for c in repo.list_cases() if c.demo_seed]
     ids = {c.case_id for c in doomed}
     for case in doomed:
-        ingest_ids = {ref.ingest_id for ref in case.attachment_refs}
-        if case.dicom_ingest_id:
-            ingest_ids.add(case.dicom_ingest_id)
-        if case.document_context is not None:
-            ingest_ids.add(case.document_context.document_ingest_id)
-            ingest_ids.update(case.document_context.additional_ingest_ids)
-        for ingest_id in ingest_ids:
+        for ingest_id in linked_ingest_ids(repo, case):
             repo.delete_ingestion(ingest_id)
             container.quarantine.remove_ingest(ingest_id)
         repo.delete_case(case.case_id)

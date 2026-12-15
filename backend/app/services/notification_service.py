@@ -86,5 +86,9 @@ class NotificationService:
         self._store.delete(notification_id)
         return {"deleted": True}
 
+    def delete_for_case(self, case_id: str) -> int:
+        """Drop every notification about ``case_id`` (permanent case delete)."""
+        return self._store.delete_for_cases({case_id})
+
     def delete_all(self, *, principal: AuthPrincipal) -> dict[str, int]:
         return {"deleted": self._store.delete_all_for(principal.subject)}

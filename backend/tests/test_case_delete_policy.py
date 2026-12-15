@@ -53,3 +53,31 @@ def test_admin_hard_deletes_case_with_its_files(tmp_path: Path) -> None:
     assert c.get(f"/api/v1/cases/{cid}", headers=_hdr(admin)).status_code == 404
     assert not working.exists()
     assert not frozen.parent.exists()
+
+
+def test_hard_delete_erases_uploaded_study_and_ingestion_record(tmp_path: Path) -> None:
+    """#339: the quarantined DICOM and its parsed headers go with the case (KVKK erasure)."""
+    c = _auth_client(tmp_path)
+    vet, admin = _token(c, "vet@demo.local"), _token(c, "admin@demo.local")
+    container = c.app.state.container
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    other = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    case = container.repo.get_case(cid)
+    ingest_id = case.dicom_ingest_id
+    folder = container.quarantine.root / ingest_id
+    assert ingest_id and folder.is_dir() and container.repo.get_ingestion(ingest_id) is not None
+    other_ingest = container.repo.get_case(other).dicom_ingest_id
+    # An ingest confirmed into another case, attached here as well, must survive.
+    from app.schemas.workflow import AttachmentRef
+
+    case.attachment_refs.append(AttachmentRef(kind="dicom", ingest_id=other_ingest, uploaded_by="vet@demo.local"))
+    container.repo.save_case(case)
+
+    assert c.delete(f"/api/v1/cases/{cid}?reason=KVKK silme talebi", headers=_hdr(admin)).status_code == 204
+    assert not folder.exists()
+    assert container.repo.get_ingestion(ingest_id) is None
+    assert (container.quarantine.root / other_ingest).is_dir()
+    assert container.repo.get_ingestion(other_ingest) is not None
+    assert c.get(f"/api/v1/cases/{other}/dicom/files", headers=_hdr(admin)).json()["files"]
+    files_event = [e for e in container.audit.list_events(limit=50) if e["event_type"] == "case.delete_files"]
+    assert files_event and files_event[0]["detail"] == f"ingests removed=1; kept (other case)={other_ingest}"
