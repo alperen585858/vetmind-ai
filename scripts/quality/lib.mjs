@@ -1,16 +1,21 @@
 // Shared helpers for the quality gates: what changed, how risky it is, and the receipts.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
+/** True when this module is the script being run, also through a symlinked folder. */
+export function isMain(url) {
+  return !!process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url))
+}
+
 export function git(args, { cwd = ROOT, input, allowFail = false } = {}) {
   try {
     return execFileSync('git', args, {
-      cwd, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
+      cwd, input, encoding: 'utf8', timeout: 20_000, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
     })
   } catch (error) {
     if (allowFail) return ''
@@ -24,7 +29,7 @@ export function mergeBase(base = 'origin/main', head = 'HEAD', cwd = ROOT) {
 
 /** Files that cannot change how the product or its gates behave. */
 const NOT_CODE = [/\.(md|pdf|txt|png|jpe?g|webp|svg)$/i, /^docs\//, /^tsconfig\.tsbuildinfo$/, /^[^/]+\.html$/, /^LICENSE/]
-const CODE_EXCEPTIONS = [/^\.claude\//, /^CLAUDE\.md$/, /^index\.html$/, /^backend\/(requirements[^/]*|mypy-baseline)\.txt$/, /requirements\.txt$/, /^backend\/app\//]
+const CODE_EXCEPTIONS = [/^\.claude\//, /^CLAUDE\.md$/, /^index\.html$/, /^docs\/AI_MIMARISI\.md$/, /^backend\/(requirements[^/]*|mypy-baseline)\.txt$/, /requirements\.txt$/, /^backend\/app\//]
 export const isCode = (path) => CODE_EXCEPTIONS.some((re) => re.test(path)) || !NOT_CODE.some((re) => re.test(path))
 
 /**
@@ -80,12 +85,12 @@ export const ACCESS_FILES = [
 ]
 const HIGH = [
   ...GATE_FILES, ...ACCESS_FILES,
-  /^backend\/migrations\//, /^backend\/app\/(storage|dicom|ingest|validation|workers)\//, /^backend\/app\/(settings|main|container|http_policy)\.py$/,
-  /^backend\/app\/api\/(cases|reports|report_links|workflow|pacs|documents|dicom|peer_review|training_export)\.py$/,
-  /^backend\/app\/services\/(report_|case_service|care_alerts|workflow|dicom_service|pdf_report|critical|radiologist_assign)/,
-  /^(Dockerfile|docker|backend\/Dockerfile)/, /^scripts\/(backup|restore)\.sh$/,
+  /^backend\/migrations\//, /^backend\/app\/(storage|dicom|ingest|validation|workers)\//, /^backend\/app\/(settings|main|container|http_policy|patients_backfill)\.py$/, /^backend\/alembic\.ini$/,
+  /^backend\/app\/api\/(cases|reports|report_links|workflow|pacs|documents|dicom|peer_review|training_export|patients|admin_\w+)\.py$/,
+  /^backend\/app\/services\/(repository|sqlite_repository|report_|case_|patient|care_alerts|workflow|dicom_service|pdf_report|critical|radiologist_assign)/,
+  /^(backend\/)?(Dockerfile|docker)/, /^scripts\/(backup|restore)\.sh$/,
 ]
-const MEDIUM = [/^backend\/app\//, /^backend\/scripts\//, /^src\/shared\//, /^src\/app\//, /^src\/features\/(auth|expert|reports|care)\//, /^(ml|evaluation)\//, /^vite\.config\.ts$/]
+const MEDIUM = [/^backend\/app\//, /^backend\/scripts\//, /^src\/shared\//, /^src\/app\//, /^src\/features\/(auth|expert|reports|care|cases|patients|dicom)\//, /^(ml|evaluation)\//, /^vite\.config\.ts$/]
 const DEPENDENCIES = /(^|\/)(package(-lock)?\.json|requirements[^/]*\.txt)$/
 const SMALL_UI_CHANGE = 80
 

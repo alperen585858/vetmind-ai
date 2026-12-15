@@ -17,8 +17,8 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 **Fingerprint**: a hash of every changed code file against `origin/main`. Committing does not change it; editing one line does, and that voids the checks and the review. Receipts are in `.git/quality-gate/`, on this machine only.
 
 ## Risk
-- **High**: sign-in and access, storage, migrations, DICOM intake, case/report/approval services, CI, hooks and the gates themselves.
-- **Medium**: other backend code, `src/shared`, reading room, reports, care, or more than 80 changed lines.
+- **High**: sign-in and access, storage, migrations, DICOM intake, case, patient, report and approval services, CI, Docker, hooks and the gates themselves.
+- **Medium**: other backend code, `src/shared`, case, patient, DICOM, reading room, report and care screens, or more than 80 changed lines.
 - **Low**: small UI changes, tests, texts, dependency bumps (CI, npm-audit and pip-audit judge those).
 
 ## What asks the owner, what is refused
@@ -28,6 +28,9 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 ## Limits
 - The guard reads commands; it is not a sandbox. A script that hides what it does can get past it. CI and the branch rule below are the parts a local machine cannot bypass.
 - **GitHub does not protect `main`.** Our account has no admin rights there. An admin should add a rule for `main`: require a pull request and the checks `Quality gates`, `Frontend`, `Backend unit suite`, `Backend regression gate`, `Backend on PostgreSQL`, `E2E`. Until then people without these hooks can push to it.
+- Skipped, focused or deleted tests, raised timeouts, lowered floors and a grown mypy baseline fail CI without a `Gate-change:` line. Suppressions and edits to gate files are only shown to the reviewer: they are often right.
+- Restoring or checking out a single file is not stopped, although it discards that file's edits.
+- Unverified code left by an earlier session is not sent back by the `Stop` hook; the review and CI still see it.
 - Git hooks apply to people only after `npm run hooks:install`.
 - The auditor is a different model from the same provider, so some blind spots are shared (see LESSONS). Clinical correctness still needs a specialist.
 - Passing these checks is not KVKK or medical device compliance.

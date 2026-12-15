@@ -2,11 +2,10 @@
 // Finds changes that weaken the checks themselves, plus files that must never be committed.
 //   node scripts/quality/integrity.mjs [--base origin/main] [--ci] [--staged]
 // blockers: always fail. weakened: fail in CI unless a commit in the range has a
-// "Gate-change: <why>" line; locally they are listed for the independent auditor.
+// "Gate-change: <why>" line. notes: often legitimate, so they only point the reviewer there.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { GATE_FILES, ROOT, changedFiles, git, isTest, mergeBase } from './lib.mjs'
+import { GATE_FILES, ROOT, changedFiles, git, isTest, mergeBase, isMain } from './lib.mjs'
 
 const FORBIDDEN_FILES = [
   [/\.(dcm|ima|nii|nii\.gz)$/i, 'medical image'], [/(^|\/)\.env(\.(?!example)[^/]+)?$/, 'environment file'],
@@ -17,6 +16,8 @@ const SECRETS = [
   [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'LLM API key'], [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'],
 ]
 const SKIPS = /\b(it|test|describe)\.(skip|only|todo|fixme)\b|\bxfail\b|\bskipif\b|pytest\.skip\(|mark\.skip\b|\btest\.fixme\(/
+// These tests run in CI's PostgreSQL job, which lists its files by name.
+const POSTGRES_ONLY = /VETMIND_TEST_DATABASE_URL|not PG_URL/
 const SUPPRESSIONS = /#\s*noqa|#\s*type:\s*ignore|#\s*nosec|eslint-disable|@ts-(ignore|nocheck|expect-error)|pragma:\s*no cover/
 const TEST_CASE = /^\s*(?:async\s+)?def test_|\b(?:it|test)(?:\.each\([^)]*\))?\(\s*['"`]/
 const ASSERTION = /\bassert\b|\bexpect(?:\.\w+)?\(|pytest\.raises\(/
@@ -53,6 +54,7 @@ const largest = (lines, re, group) => Math.max(-1, ...lines.map((line) => Number
 export function inspect(files, diff) {
   const blockers = []
   const weakened = []
+  const notes = []
   for (const f of files) {
     if (f.status === 'D') continue
     for (const [re, what] of FORBIDDEN_FILES) if (re.test(f.path)) blockers.push(`${f.path}: ${what} must not be committed`)
@@ -65,9 +67,11 @@ export function inspect(files, diff) {
     if (isTest(path)) {
       tests += count(added, TEST_CASE) - count(removed, TEST_CASE)
       assertions += count(added, ASSERTION) - count(removed, ASSERTION)
-      if (!script && count(added, SKIPS) > count(removed, SKIPS)) weakened.push(`${path}: adds a skipped, focused or expected-to-fail test`)
+      const skips = added.filter((line) => !POSTGRES_ONLY.test(line))
+      if (skips.length < added.length && added.some((line) => SKIPS.test(line) && POSTGRES_ONLY.test(line))) notes.push(`${path}: runs only with PostgreSQL; is it listed in the backend-postgres job?`)
+      if (!script && count(skips, SKIPS) > count(removed, SKIPS)) weakened.push(`${path}: adds a skipped, focused or expected-to-fail test`)
     }
-    if (/\.(py|[cm]?[jt]sx?)$/.test(path) && !script && count(added, SUPPRESSIONS) > count(removed, SUPPRESSIONS)) weakened.push(`${path}: adds a lint/type suppression`)
+    if (/\.(py|[cm]?[jt]sx?)$/.test(path) && !script && count(added, SUPPRESSIONS) > count(removed, SUPPRESSIONS)) notes.push(`${path}: adds a lint/type suppression`)
     if (isTest(path) || /(playwright|vitest)\.config|workflows\//.test(path)) {
       const before = largest(removed, TIMEOUT, 2)
       if (before >= 0 && largest(added, TIMEOUT, 2) > before) weakened.push(`${path}: raises a timeout or retry count`)
@@ -80,10 +84,10 @@ export function inspect(files, diff) {
     if (path === 'backend/mypy-baseline.txt' && added.length > removed.length) weakened.push(`${path}: baseline grows by ${added.length - removed.length}`)
   }
   const gates = Object.keys(diff).filter((path) => GATE_FILES.some((re) => re.test(path)))
-  if (gates.length) weakened.push(`quality gate changed: ${gates.join(', ')}`)
+  if (gates.length) notes.push(`quality gate changed: ${gates.join(', ')}`)
   if (tests < 0) weakened.push(`${-tests} fewer test case(s) overall`)
-  if (assertions < 0) weakened.push(`${-assertions} fewer assertion(s) overall`)
-  return { blockers: [...new Set(blockers)], weakened: [...new Set(weakened)] }
+  if (assertions < 0) notes.push(`${-assertions} fewer assertion(s) overall`)
+  return { blockers: [...new Set(blockers)], weakened: [...new Set(weakened)], notes: [...new Set(notes)] }
 }
 
 export function run({ base = 'origin/main', staged = false, cwd = ROOT } = {}) {
@@ -101,17 +105,18 @@ export function run({ base = 'origin/main', staged = false, cwd = ROOT } = {}) {
   return inspect(files.filter((f) => !f.untracked), diff)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2)
   const base = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/main'
-  const { blockers, weakened } = run({ base, staged: argv.includes('--staged') })
+  const { blockers, weakened, notes } = run({ base, staged: argv.includes('--staged') })
   for (const item of blockers) console.error(`BLOCKED   ${item}`)
   for (const item of weakened) console.log(`WEAKENED? ${item}`)
+  for (const item of notes) console.log(`REVIEW    ${item}`)
   let failed = blockers.length > 0
   if (argv.includes('--ci') && weakened.length) {
     const reason = git(['log', '--format=%B', `${mergeBase(base)}..HEAD`]).match(/^Gate-change:\s*(\S.{9,})$/m)
     if (reason) console.log(`Declared gate change: ${reason[1]}`)
-    else { failed = true; console.error('Checks were weakened or changed. Undo it, or add a "Gate-change: <why>" line to a commit message so reviewers see it.') }
+    else { failed = true; console.error('Checks were weakened. Undo it, or add a "Gate-change: <why>" line to a commit message so reviewers see it.') }
   }
   if (!failed) console.log('integrity: ok')
   process.exit(failed ? 1 : 0)

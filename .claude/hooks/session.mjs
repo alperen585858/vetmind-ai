@@ -2,8 +2,7 @@
 // SessionStart: remembers the code as it was. Stop: if this session changed code and no check
 // result exists for it, sends the agent back once. SubagentStop: files the auditor's verdict.
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
-import { changedFiles, classify, countChangedLines, fingerprint, needsAudit, readState, writeState } from '../../scripts/quality/lib.mjs'
+import { changedFiles, classify, countChangedLines, fingerprint, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
 
 export function stopDecision({ id, risk, seen, receipt, audit }) {
   if (!id || !seen || seen.start === id || seen.asked?.includes(id)) return null
@@ -47,7 +46,7 @@ function main(event) {
   writeState(key, { ...seen, asked: [...(seen.asked || []), id].slice(-50) })
   console.log(JSON.stringify({ decision: 'block', reason }))
 }
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (isMain(import.meta.url)) {
   // A broken helper must not trap the user in a session; the merge guard and CI still hold.
   try { main(process.argv[2]) } catch (error) { console.error(`quality hook: ${error.message}`); process.exit(1) }
 }

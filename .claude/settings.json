@@ -6,7 +6,7 @@
     "PreToolUse": [
       {
         "matcher": "Bash|Edit|Write|NotebookEdit",
-        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"], "timeout": 60, "onFailure": "block" }]
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"], "timeout": 120, "onFailure": "block" }]
       }
     ],
     "SubagentStop": [

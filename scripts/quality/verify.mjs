@@ -8,8 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { ROOT, git, isCode, isTest, mergeBase, needsAudit, readState, snapshot, writeState } from './lib.mjs'
+import { ROOT, git, isCode, isTest, mergeBase, needsAudit, readState, snapshot, writeState, isMain } from './lib.mjs'
 import { loadMap, specsFor } from './app-map.mjs'
 import { run as integrity } from './integrity.mjs'
 
@@ -86,6 +85,9 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
     if (any(/^backend\/app\//)) add('architecture diagram', [PYTHON, ['scripts/generate_architecture_doc.py', '--check']], backend)
   }
   if (any(/^evaluation\//)) add('evaluation tests', [PYTHON, ['-m', 'pytest', 'evaluation/tests', '-q', '--tb=short', '-p', 'no:cacheprovider']], { env: { PYTHONPATH: '.:backend' } })
+  for (const script of paths.filter((p) => p.endsWith('.sh') && existsSync(join(ROOT, p)))) add(`syntax ${script}`, ['bash', ['-n', script]])
+  const unchecked = paths.filter((p) => /(^|\/)(Dockerfile|docker[^/]*)|^\.github\/workflows\/|\.sh$|alembic\.ini$/.test(p))
+  if (unchecked.length) missing.push(`no local check proves these work: ${unchecked.join(', ')}`)
   if (any(/^ml\//)) missing.push('ML tests need torch; CI runs them')
   const { specs, protectedSpecs, mobile } = specsFor(full ? Object.values(loadMap()).flatMap((a) => a.paths) : paths)
   const wanted = full || risk.level === 'medium' || risk.level === 'high' || paths.some((p) => p.startsWith('e2e/'))
@@ -143,6 +145,7 @@ export function status(current, receipt, audit) {
   const text = [
     `fingerprint ${current.id} | risk ${current.risk.level} (${current.risk.reasons.join(', ')})`,
     `checks: ${receipt?.id === current.id ? receipt.result : 'not run on this content'}`,
+    ...(receipt?.id === current.id && receipt.notRun?.length ? receipt.notRun.map((m) => `NOT RUN: ${m}`) : []),
     `audit: ${!needsAudit(current.risk) ? 'not required' : audit?.id === current.id ? audit.verdict : 'required, not done on this content'}`,
   ].join('\n')
   return { verified, audited, text }
@@ -160,6 +163,7 @@ function main(argv) {
   const gate = integrity()
   const results = []
   gate.weakened.forEach((w) => console.log(`WEAKENED? ${w}`))
+  gate.notes.forEach((n) => console.log(`REVIEW  ${n}`))
   gate.blockers.forEach((b) => console.log(`BLOCKED ${b}`))
   let failed = gate.blockers.length > 0
   for (const step of failed ? [] : steps) {
@@ -185,4 +189,4 @@ function main(argv) {
   console.log(`\n${result.toUpperCase()}  ${current.id}${!failed && needsAudit(current.risk) ? '  - next: the auditor agent must review this content' : ''}`)
   return failed ? 1 : 0
 }
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) process.exit(main(process.argv.slice(2)))
+if (isMain(import.meta.url)) process.exit(main(process.argv.slice(2)))

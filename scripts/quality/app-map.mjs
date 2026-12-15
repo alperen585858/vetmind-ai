@@ -2,8 +2,7 @@
 // Keeps e2e/app-map.json true: every route and every browser test must be in it.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { ROOT } from './lib.mjs'
+import { ROOT, isMain } from './lib.mjs'
 
 export const loadMap = (root = ROOT) => JSON.parse(readFileSync(join(root, 'e2e/app-map.json'), 'utf8')).areas
 
@@ -39,7 +38,7 @@ export function specsFor(paths, areas = loadMap()) {
   }
   return { specs: [...specs].sort(), protectedSpecs: [...protectedSpecs].sort(), mobile }
 }
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (isMain(import.meta.url)) {
   const found = problems()
   found.forEach((p) => console.error(p))
   if (!found.length) console.log('app map: ok')

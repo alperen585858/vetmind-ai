@@ -5,8 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { needsAudit, readState, snapshot, git, ROOT } from '../../scripts/quality/lib.mjs'
+import { needsAudit, readState, snapshot, git, ROOT, isMain } from '../../scripts/quality/lib.mjs'
 
 /** Splits a shell line into commands of words. Quotes are removed but mark the word as quoted text. */
 export function parse(line) {
@@ -52,10 +51,15 @@ const ask = (reason) => ({ decision: 'ask', reason })
 const SQL = /\b(drop\s+(table|database|schema|column)|truncate\s|delete\s+from|alter\s+table)\b/i
 const SAFE_RM = /^(\.\/)?(node_modules|dist|dist-share|test-results|e2e-report|e2e\/\.data|coverage|\.ruff_cache|\.mypy_cache|\.pytest_cache)|__pycache__|^\/private\/tmp\/|^\/tmp\/|^\/var\/folders\/|^\$(S|TMPDIR|SCRATCH)\b/
 
-function judgeGit(args) {
-  // Skip global options: git -C dir -c key=value <subcommand>
+const currentBranch = () => git(['branch', '--show-current'], { allowFail: true }).trim()
+/** Index of the git subcommand, after global options such as -C dir and -c key=value. */
+function subcommandAt(args) {
   let i = 0
   while (args[i]?.startsWith('-')) i += args[i] === '-C' || args[i] === '-c' ? 2 : 1
+  return i
+}
+function judgeGit(args, branch) {
+  const i = subcommandAt(args)
   if (args.slice(0, i).some((a) => /core\.hookspath/i.test(a))) return deny('The repository hooks stay on.')
   const [sub, ...rest] = args.slice(i)
   const has = (...flags) => rest.some((a) => flags.includes(a))
@@ -64,46 +68,51 @@ function judgeGit(args) {
   if (sub === 'config' && rest.some((a) => /core\.hookspath/i.test(a)) && !rest.includes('.githooks') && !has('--get')) return deny('The repository hooks stay on.')
   if (sub === 'push') {
     const refs = rest.filter((a) => !a.startsWith('-')).slice(1)
-    if (refs.some((r) => /^\+?(.*:)?(refs\/heads\/)?(main|master)$/.test(r))) return deny('main only changes through a pull request.')
+    if (refs.some((r) => /^\+?(.*:)?(refs\/heads\/)?(main|master)$/.test(r)) || has('--all', '--mirror')
+      || (/^(main|master)$/.test(branch()) && (!refs.length || refs.includes('HEAD')) && !has('--tags', '--delete', '-d'))) return deny('main only changes through a pull request.')
     if (short('f') || rest.some((a) => a.startsWith('--force')) || refs.some((r) => r.startsWith('+'))) return ask('Force push rewrites the remote branch.')
     if (has('--delete', '-d') || refs.some((r) => r.startsWith(':'))) return ask('Deletes a remote branch.')
   }
   if (sub === 'reset' && has('--hard')) return ask('git reset --hard discards uncommitted work.')
   if (sub === 'clean' && (short('f') || has('--force'))) return ask('git clean permanently deletes untracked files.')
   if (sub === 'branch' && (short('D') || (has('--delete', '-d') && has('--force')))) return ask('Deletes a branch that may not be merged.')
-  if (sub === 'checkout' && (rest.includes('.') || has('-f', '--force'))) return ask('Discards uncommitted work.')
-  if (sub === 'restore' && rest.includes('.') && !has('--staged')) return ask('Discards uncommitted work.')
+  const folder = (a) => !a.startsWith('-') && !/\.\w+$/.test(a)
+  if (sub === 'switch' && has('-f', '--force', '--discard-changes')) return ask('Discards uncommitted work.')
+  if (sub === 'checkout' && (rest.includes('.') || has('-f', '--force') || (has('--') && rest.slice(rest.indexOf('--') + 1).some(folder)))) return ask('Discards uncommitted work.')
+  if (sub === 'restore' && rest.some(folder) && !has('--staged', '-S')) return ask('Discards uncommitted work.')
   if (sub === 'stash' && ['drop', 'clear'].includes(rest[0])) return ask('Deletes stashed work.')
   if (sub === 'filter-branch' || sub === 'filter-repo' || (sub === 'reflog' && rest[0] === 'expire')) return ask('Rewrites history.')
   return null
 }
 
-const RECEIPTS = /quality-gate(\/|\b)/
+const RECEIPTS = /quality-gate\/|\.git\/quality-gate/
+const READERS = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'jq', 'wc', 'git'])
+const touchesReceipts = ([command, ...args]) => [command, ...args].some((w) => RECEIPTS.test(w)) && !(READERS.has(command.split('/').pop()) && !args.some((w) => /(^|[^2&])>/.test(w)))
 const AUDITOR_READS = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base', 'cat-file', 'branch'])
-export function judgeCommand(line, { agent = null } = {}) {
+export function judgeCommand(line, { agent = null, branch = currentBranch } = {}) {
   const found = []
   const commands = parse(line)
   // Text written into a file may name the receipts; a command word or an inline script may not.
   const scripts = [...line.matchAll(/^(.*)<<-?\s*(['"]?)(\w+)\2[^\n]*\n([\s\S]*?)\n\s*\3(?=\n|$)/gm)]
     .filter((m) => /(^|[\s;&|/])(python[\d.]*|node|perl|ruby|bash|sh|zsh)\s/.test(m[1])).map((m) => m[4])
-  if (commands.some((words) => words.some((w) => RECEIPTS.test(w))) || scripts.some((body) => RECEIPTS.test(body))) found.push(deny('Receipts are written only by verify.mjs and the auditor hook. Read them with: npm run verify -- --status'))
+  if (commands.some(touchesReceipts) || scripts.some((body) => RECEIPTS.test(body))) found.push(deny('Receipts are written only by verify.mjs and the auditor hook. Read them with: npm run verify -- --status'))
   for (const [command, ...args] of commands) {
     const name = command.split('/').pop()
     if (agent === 'auditor') {
-      const sub = args.find((a) => !a.startsWith('-'))
+      const sub = args[subcommandAt(args)]
       if ((name === 'git' && !AUDITOR_READS.has(sub)) || ['rm', 'mv', 'cp', 'tee', 'touch', 'gh', 'patch', 'ln'].includes(name) || (['sed', 'perl'].includes(name) && args.some((a) => /^-[a-z]*i/.test(a)))) {
         found.push(deny('The auditor reviews and never changes anything.'))
       }
     }
-    if (name === 'git') found.push(judgeGit(args))
-    if (['bash', 'sh', 'zsh'].includes(name) && args.some((a) => /^-\w*c$/.test(a))) found.push(judgeCommand(args[args.findIndex((a) => /^-\w*c$/.test(a)) + 1] ?? '', { agent }))
-    if (name === 'eval') found.push(judgeCommand(args.join(' '), { agent }))
-    if (name === 'rm' && args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive') && args.some((a) => !a.startsWith('-') && !SAFE_RM.test(a))) found.push(ask('Permanently deletes a folder outside the build and cache folders.'))
-    if (name === 'find' && args.includes('-delete')) found.push(ask('Permanently deletes the files it finds.'))
+    if (name === 'git') found.push(judgeGit(args, branch))
+    if (['bash', 'sh', 'zsh'].includes(name) && args.some((a) => /^-\w*c$/.test(a))) found.push(judgeCommand(args[args.findIndex((a) => /^-\w*c$/.test(a)) + 1] ?? '', { agent, branch }))
+    if (name === 'eval') found.push(judgeCommand(args.join(' '), { agent, branch }))
+    if (name === 'rm' && args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive') && args.some((a) => !a.startsWith('-') && (!SAFE_RM.test(a) || a.includes('..')))) found.push(ask('Permanently deletes a folder outside the build and cache folders.'))
+    if (name === 'find' && (args.includes('-delete') || args.some((a, i) => /^-(exec|execdir|ok)$/.test(a) && /(^|\/)rm$/.test(args[i + 1] ?? '')))) found.push(ask('Permanently deletes the files it finds.'))
     if (name === 'alembic' && args.includes('downgrade')) found.push(ask('A downgrade can drop columns and their data.'))
     if (['psql', 'sqlite3', 'mysql'].includes(name) && SQL.test(line)) found.push(ask('Destructive SQL.'))
     if (['dropdb', 'pg_restore'].includes(name) || /(^|\/)restore\.sh$/.test(command) || args.some((a) => /scripts\/restore\.sh$/.test(a))) found.push(ask('Replaces or drops a database.'))
-    if (name === 'docker' && ((args.includes('down') && args.some((a) => a === '-v' || a === '--volumes')) || (args[0] === 'volume' && ['rm', 'prune'].includes(args[1])) || (args[0] === 'system' && args[1] === 'prune'))) found.push(ask('Deletes stored data volumes.'))
+    if ((name === 'docker' || name === 'docker-compose') && ((args.includes('down') && args.some((a) => a === '-v' || a === '--volumes')) || (args[0] === 'volume' && ['rm', 'prune'].includes(args[1])) || (args[0] === 'system' && args[1] === 'prune'))) found.push(ask('Deletes stored data volumes.'))
     if (['vercel', 'netlify', 'flyctl', 'kubectl', 'ansible-playbook'].includes(name) || (name === 'npm' && args[0] === 'publish')) found.push(ask('Deploys or publishes outside this machine.'))
     if (['scp', 'rsync', 'sftp'].includes(name) && args.some((a) => /^[^/]+:/.test(a))) found.push(ask('Copies files to another machine.'))
     if (name === 'ollama' && ['serve', 'run'].includes(args[0])) found.push(deny('No local model runs on this 8 GB Mac.'))
@@ -129,10 +138,12 @@ export function mergeVerdict({ checks, current, audit }) {
 function judgeMerge(args) {
   if (args.includes('--admin')) return deny('Required checks are not bypassed.')
   if (args.includes('--auto')) return deny('Merge after the checks have finished, not with --auto.')
-  const number = args.find((a) => /^(\d+|https:\/\/github\.com\/.*)$/.test(a))
+  // Only a number in first place: a branch name or another repository would be checked as the wrong PR.
+  const number = args[0]
+  if (!/^\d+$/.test(number ?? '') || args.some((a) => /^(-R|--repo)/.test(a))) return deny('Name the pull request by number: gh pr merge <number> --merge')
   try {
     const env = { ...process.env, PATH: `${process.env.PATH}:${join(homedir(), '.local/bin')}`, GH_CONFIG_DIR: process.env.GH_CONFIG_DIR || join(homedir(), '.gh-config') }
-    const pr = JSON.parse(execFileSync('gh', ['pr', 'view', ...(number ? [number] : []), '--json', 'number,headRefOid,baseRefName,statusCheckRollup'], { cwd: ROOT, env, encoding: 'utf8', timeout: 30000 }))
+    const pr = JSON.parse(execFileSync('gh', ['pr', 'view', number, '--json', 'number,headRefOid,baseRefName,statusCheckRollup'], { cwd: ROOT, env, encoding: 'utf8', timeout: 30000 }))
     git(['fetch', '--quiet', 'origin', pr.baseRefName, `pull/${pr.number}/head`])
     const range = { base: `origin/${pr.baseRefName}`, head: pr.headRefOid }
     const current = snapshot(range)
@@ -159,4 +170,7 @@ function main() {
   const verdict = input.tool_name === 'Bash' ? judgeCommand(input.tool_input.command || '', { agent }) : judgeFile(input.tool_input.file_path || input.tool_input.notebook_path || '', { agent })
   if (verdict) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: verdict.decision, permissionDecisionReason: verdict.reason } }))
 }
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main()
+if (isMain(import.meta.url)) {
+  // Only exit code 2 blocks the call, so any error in the guard ends there.
+  try { main() } catch (error) { console.error(`The command guard failed, so the call is blocked: ${error.message}`); process.exit(2) }
+}

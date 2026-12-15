@@ -3,8 +3,8 @@
 // architecture-baseline.json; a new one fails, and the list may only shrink (--update).
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix, relative, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { ROOT } from './lib.mjs'
+import { fileURLToPath } from 'node:url'
+import { ROOT, isMain } from './lib.mjs'
 
 const BASELINE = join(dirname(fileURLToPath(import.meta.url)), 'architecture-baseline.json')
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
@@ -37,7 +37,7 @@ export function compare(found, baseline) {
   return { added: found.filter((x) => !baseline.includes(x)), gone: baseline.filter((x) => !found.includes(x)) }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+if (isMain(import.meta.url)) {
   const found = scan()
   const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
   const { added, gone } = compare(found, baseline)
