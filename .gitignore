@@ -45,3 +45,6 @@ backups/
 # Local machine files: the protected compose file holds secrets (see docker-compose.protected.example.yml)
 docker-compose.protected.yml
 *.tsbuildinfo
+
+# Checkouts for parallel work (docs/engineering/SYSTEM.md)
+.claude/worktrees/

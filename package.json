@@ -16,6 +16,7 @@
     "test": "vitest run",
     "verify": "node scripts/quality/verify.mjs",
     "where": "node scripts/quality/where.mjs",
+    "parallel": "node scripts/quality/parallel.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "backend:dev": "node scripts/backend.mjs dev",
     "backend:dev:ai": "node scripts/backend.mjs ai",

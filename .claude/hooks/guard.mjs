@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { needsAudit, readState, snapshot, git, ROOT, isMain } from '../../scripts/quality/lib.mjs'
+import { checkoutOf, needsAudit, readState, snapshot, git, ROOT, isMain } from '../../scripts/quality/lib.mjs'
 
 /** Splits a shell line into commands of words. Quotes are removed but mark the word as quoted text. */
 export function parse(line) {
@@ -233,7 +233,8 @@ function main() {
   // No input at all is an error and blocks, except for reading, which only the lookup agent is limited in.
   const given = input.tool_input ?? (['Read', 'Grep', 'Glob'].includes(input.tool_name) ? {} : null)
   const path = given.file_path || given.notebook_path || ''
-  const verdict = input.tool_name === 'Bash' ? judgeCommand(given.command || '', { agent })
+  const branch = () => git(['branch', '--show-current'], { allowFail: true, cwd: checkoutOf(input.cwd) }).trim()
+  const verdict = input.tool_name === 'Bash' ? judgeCommand(given.command || '', { agent, branch })
     : input.tool_name === 'Read' ? judgeRead(path, { agent, cwd: input.cwd || ROOT })
     // Their patterns override .gitignore, so a search could end in a private folder.
     : ['Grep', 'Glob'].includes(input.tool_name) ? (agent === LOOKUP ? NO_LOOKUP : null)

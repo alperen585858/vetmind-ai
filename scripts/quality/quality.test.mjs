@@ -11,8 +11,9 @@ import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
-import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
-import { keyLines, report, sections } from './where.mjs'
+import { ROOT, changedFiles, checkoutOf, classify, fingerprint } from './lib.mjs'
+import { claimed, overview } from './parallel.mjs'
+import { keyLines, outline, report, sections } from './where.mjs'
 import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
@@ -249,7 +250,7 @@ test('quick: lets a batch continue, and is never taken for verified', () => {
 test('session hook, as a process: unverified work returns once, then the verdict is filed', () => {
   const r = repo({ 'src/features/expert/a.ts': 'one\n' })
   try {
-    for (const path of ['scripts/quality/lib.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
+    for (const path of ['scripts/quality/lib.mjs', 'scripts/quality/parallel.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
     r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
     const hook = (event, extra = {}) => {
       const out = spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), event], { input: JSON.stringify({ session_id: 's1', ...extra }), encoding: 'utf8' })
@@ -491,9 +492,10 @@ test('start snapshot: facts of this branch only, short, and silent on an untouch
   const progress = '# P\n## Current batch: `feat/a`\nnext: b\n## Open work\nsecret'
   assert.equal(batchNotes(progress, 'feat/a'), 'next: b')
   for (const branch of ['feat/ab', 'main', '']) assert.equal(batchNotes(progress, branch), '', branch)
+  assert.match(brief({ ...facts, notes: '', uncommitted: ['src/x.ts'], others: ['feat/z'] }), /Not committed: src\/x\.ts\n.*feat\/z[\s\S]*No notes for this branch[\s\S]*failed attempts[\s\S]*next step/)
   const r = repo({ 'src/a.ts': 'one\n', 'AUTONOMOUS_PROGRESS.md': progress })
   try {
-    for (const path of ['scripts/quality/lib.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
+    for (const path of ['scripts/quality/lib.mjs', 'scripts/quality/parallel.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
     r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
     const start = (source) => spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), 'start'], { input: JSON.stringify({ session_id: 's', source }), encoding: 'utf8' })
     assert.equal(start('startup').stdout, '')
@@ -503,4 +505,51 @@ test('start snapshot: facts of this branch only, short, and silent on an untouch
     assert.match(out.additionalContext, /feat: two[\s\S]*Checks on this exact content: none[\s\S]*next: b/)
     assert.doesNotMatch(out.additionalContext, /\(root\)|secret/)
   } finally { r.done() }
+})
+
+test('worktrees: hooks judge the checkout the work is in', () => {
+  const r = repo({ 'src/a.ts': 'one\n' })
+  const other = `${r.dir}-tree`
+  try {
+    r.run('worktree', 'add', '-q', '-b', 'feat/b', other)
+    const real = r.run('-C', other, 'rev-parse', '--show-toplevel').trim()
+    assert.equal(checkoutOf(other, r.dir), real)
+    assert.equal(checkoutOf(tmpdir(), r.dir), r.dir, 'another folder is not ours')
+    assert.equal(checkoutOf('/does/not/exist', r.dir), r.dir)
+    assert.equal(checkoutOf(undefined, r.dir), r.dir)
+    writeFileSync(join(other, 'src/a.ts'), 'two\n')
+    assert.deepEqual(changedFiles({ cwd: checkoutOf(other, r.dir) }).map((f) => f.path), ['src/a.ts'])
+    assert.deepEqual(changedFiles({ cwd: r.dir }), [])
+  } finally { rmSync(other, { recursive: true, force: true }); r.done() }
+})
+test('parallel: shared files, real conflicts and claimed paths', () => {
+  const r = repo({ 'src/a.ts': '1\n2\n3\n4\n5\n6\n7\n8\n9\n', 'src/b.ts': 'x\n' })
+  const trees = ['b', 'c', 'd'].map((n) => `${r.dir}-${n}`)
+  const commit = (dir, path, text) => { writeFileSync(join(dir, path), text); r.run('-C', dir, 'commit', '-qam', 'x') }
+  try {
+    trees.forEach((dir, i) => r.run('worktree', 'add', '-q', '-b', `feat/${'bcd'[i]}`, dir))
+    commit(trees[0], 'src/a.ts', 'B\n2\n3\n4\n5\n6\n7\n8\n9\n')
+    commit(trees[1], 'src/a.ts', '1\n2\n3\n4\n5\n6\n7\n8\nC\n')
+    commit(trees[2], 'src/a.ts', 'D\n2\n3\n4\n5\n6\n7\n8\n9\n')
+    writeFileSync(join(trees[2], 'src/b.ts'), 'not committed\n')
+    const { trees: all, pairs } = overview(r.dir)
+    const pair = (a, b) => pairs.find((p) => p.a.branch === a && p.b.branch === b)
+    assert.deepEqual([pair('feat/b', 'feat/c').shared, pair('feat/b', 'feat/c').conflicts], [['src/a.ts'], []])
+    assert.deepEqual(pair('feat/b', 'feat/d').conflicts, ['src/a.ts'])
+    assert.deepEqual(pair('main', 'feat/b').shared, [])
+    assert.deepEqual(claimed(['src/b.ts'], all), [{ branch: 'feat/d', files: ['src/b.ts'] }])
+    assert.deepEqual(claimed(['src/bb'], all), [])
+  } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }); r.done() }
+})
+test('where: a file answers with its outline', () => {
+  assert.match(outline('a.py', 'import x\n\ndef one():\n    pass\n\nclass Two:\n    async def three(self):\n        def inner():\n            pass\n'), /3-5 {2}def one[\s\S]*6-6 {2}class Two[\s\S]*7-10 {2}.*async def three/)
+  assert.match(outline('a.tsx', 'export function A() {\n  const go = useCallback(() => {}, [])\n  const n = 1\n}\n'), /1-1 {2}export function A\(\) \{\n {2}2-5 {4}const go/)
+  assert.match(outline('a.md', '# A\ntext\n## B\n'), /1-2 {2}A\n {2}3-4 {2}B/)
+  assert.doesNotMatch(outline('a.py', 'def one():\n    def inner():\n        pass\n'), /^ {2}3-/m)
+})
+test('compaction: the hook prints what the summary must keep, also without input', () => {
+  const out = spawnSync('node', [join(ROOT, '.claude/hooks/session.mjs'), 'compact'], { input: '', encoding: 'utf8' })
+  assert.equal(out.status, 0, out.stderr)
+  for (const part of [/approval/, /failed/, /file:line/, /verified/, /next/]) assert.match(out.stdout, part)
+  assert.ok(out.stdout.length < 2000)
 })

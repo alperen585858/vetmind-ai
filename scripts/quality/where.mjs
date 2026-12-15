@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Where is it? File and line for a term, so nobody has to open a 100 KB file to find one thing.
 //   npm run -s where -- /cases/{id}/review    endpoint       npm run -s where -- VETMIND_JWT      setting
+//   npm run -s where -- src/a/B.tsx            what is in a file, with line ranges
 //   npm run -s where -- "Gelen Tetkikler"     screen text    npm run -s where -- assertCaseAccess  definition
 import { ROOT, isMain, isTest } from './lib.mjs'
 import { loadMap, routesIn } from './app-map.mjs'
@@ -68,7 +69,20 @@ export function where(term, repo) {
   for (const s of docs) add('document', s.path, `${s.from}-${s.to}`, s.title)
   return { found, files: [...files] }
 }
+/** What is in a file, with line ranges, so that only the part that matters is read. */
+export function outline(path, text) {
+  const lines = text.split('\n')
+  const starts = path.endsWith('.md')
+    ? sections(text, () => true).map((s) => [s.from - 1, s.title])
+    : lines.flatMap((l, i) => {
+      const name = path.endsWith('.py')
+        ? l.match(/^(?: {4})?(?:async )?(?:def|class) \w+/) : l.match(/^(?:export )?(?:default )?(?:async )?(?:function|class|const|type|interface|enum) [\w$]+|^ {2}(?:const|function) \w+(?= = (?:use\w+|async )?\(| = use(?:Callback|Memo)|\()/)
+      return name ? [[i, l.slice(0, 110).trimEnd()]] : []
+    })
+  return [`${path}: ${lines.length} lines, ${text.length} characters`, ...starts.map(([i, name], n) => `  ${i + 1}-${starts[n + 1]?.[0] ?? lines.length}  ${name}`)].join('\n')
+}
 export function report(term, repo, areas = loadMap()) {
+  if (repo.paths.includes(term)) return outline(term, repo.text(term))
   const { found, files } = where(term, repo)
   const out = []
   for (const [kind, list] of Object.entries(found)) {
@@ -81,6 +95,6 @@ export function report(term, repo, areas = loadMap()) {
 }
 if (isMain(import.meta.url)) {
   const term = process.argv.slice(2).join(' ').trim()
-  if (term.length < 3) { console.error('usage: npm run -s where -- <endpoint | setting | page | screen text | name>'); process.exit(2) }
+  if (term.length < 3) { console.error('usage: npm run -s where -- <endpoint | setting | page | screen text | name | file path>'); process.exit(2) }
   console.log(report(term, tree(ROOT)))
 }
