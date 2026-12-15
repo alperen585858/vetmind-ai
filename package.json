@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "verify": "node scripts/quality/verify.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
     "backend:dev": "node scripts/backend.mjs dev",
     "backend:dev:ai": "node scripts/backend.mjs ai",
     "backend:dev:vision": "node scripts/backend.mjs vision",

@@ -23,6 +23,8 @@
 | [RELEASE_READINESS.md](RELEASE_READINESS.md) | Demo / protected / Goal A / Goal B için GO–NO-GO |
 | [ENGINEERING_STATUS.md](ENGINEERING_STATUS.md) | Olgunluk skorları ve kalite kapıları |
 | [MASTER_ROADMAP.md](MASTER_ROADMAP.md) | Workstream'ler ve kabul kriterleri |
+| [engineering/SYSTEM.md](engineering/SYSTEM.md) | Değişikliklerin nasıl doğrulandığı: kapılar, bağımsız inceleme, onay sınırları, geri alma |
+| [engineering/LESSONS.md](engineering/LESSONS.md) | Tekrarlayan hatalar, önlemleri ve araştırma notları |
 | [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | Öncelikli teknik borç kaydı |
 | [HEDEF_MIMARI_GAP_ISSUE_LISTESI.md](HEDEF_MIMARI_GAP_ISSUE_LISTESI.md) | Hedef mimariye göre eksikler ve issue listesi |
 | [FRONTEND_DESIGN_TOKENS.md](FRONTEND_DESIGN_TOKENS.md) | Arayüz renk/token değişkenleri |

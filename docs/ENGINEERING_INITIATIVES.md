@@ -1,6 +1,6 @@
 # VetMind AI — Major engineering initiatives (2026-12-08)
 
-This replaces the small-ticket backlog in `AUTONOMOUS_PROGRESS.md` as the source of
+This replaces the small-ticket backlog in `AUTONOMOUS_PROGRESS.md` (now in `docs/arsiv/`) as the source of
 development direction. Each initiative is multi-phase; a merged PR is a checkpoint.
 
 ## Phase 1 findings (measured, not assumed)

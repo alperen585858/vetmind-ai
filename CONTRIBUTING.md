@@ -11,6 +11,9 @@ Kurulum ve çalıştırma: [README.md §4](README.md). Bu sayfa bir değişikli�
 
 ## PR açmadan önce
 
+Bir kez: `npm run hooks:install` (gizli anahtar ve hasta dosyası commit'ini, `main`'e doğrudan push'u engeller).
+Her değişiklikte `npm run verify` hangi kontrollerin gerektiğini değişen dosyalardan seçer; tamamını CI çalıştırır. Ayrıntı: [docs/engineering/SYSTEM.md](docs/engineering/SYSTEM.md). Elle çalıştırmak isterseniz:
+
 Backend (`backend/` içinde):
 ```bash
 ruff check .

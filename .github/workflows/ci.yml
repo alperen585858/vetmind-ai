@@ -11,6 +11,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality-gates:
+    name: Quality gates (integrity · architecture · app map)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Gate self-tests
+        run: node --test scripts/quality/quality.test.mjs
+      - name: Import rules (docs/modularization.md)
+        run: node scripts/quality/architecture.mjs
+      - name: App map covers every route and browser test
+        run: node scripts/quality/app-map.mjs
+      - name: No weakened checks, secrets or patient files
+        if: github.event_name == 'pull_request'
+        run: node scripts/quality/integrity.mjs --ci --base origin/${{ github.base_ref }}
+
   frontend:
     name: Frontend (typecheck · vitest · build)
     runs-on: ubuntu-latest

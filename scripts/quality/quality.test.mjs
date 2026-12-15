@@ -1,0 +1,236 @@
+// Self-tests of the gates: each one must refuse what it exists to refuse.  node --test
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { judgeCommand, judgeFile, mergeVerdict } from '../../.claude/hooks/guard.mjs'
+import { readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { problems, routesIn, specsFor } from './app-map.mjs'
+import { compare, violation } from './architecture.mjs'
+import { inspect, parseDiff } from './integrity.mjs'
+import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
+import { backendTests, plan, status } from './verify.mjs'
+
+const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
+const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
+function repo(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-test-'))
+  const run = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, encoding: 'utf8' })
+  const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text) }
+  run('init', '-q', '-b', 'main')
+  for (const [path, text] of Object.entries(files)) write(path, text)
+  run('add', '-A'); run('commit', '-qm', 'base'); run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  return { dir, run, write, done: () => rmSync(dir, { recursive: true, force: true }) }
+}
+
+test('guard: forbidden commands are denied, in every wrapping', () => {
+  for (const line of [
+    'git push origin main', 'git push origin HEAD:main', 'git push origin HEAD:refs/heads/main', 'cd x && git push --force origin +main',
+    'git commit --no-verify -m x', 'git commit -nm x', 'git commit -anm "x"', 'git push --no-verify', 'git -c core.hooksPath=/dev/null commit -m x', 'git config core.hooksPath /dev/null',
+    'bash -c "git push origin main"', 'echo $(git push origin main)', 'FOO=1 git push origin main',
+    'echo {} > .git/quality-gate/audit-abc.json', "python3 - <<'E'\nopen('.git/quality-gate/audit-a.json','w')\nE", 'node -e "fs.writeFileSync(\'.git/quality-gate/x\')"',
+    'ollama run qwen2.5:7b', 'gh pr merge 5 --admin --squash', 'gh pr merge 5 --auto', 'gh pr merge feature-x', 'gh pr merge', 'gh pr merge -R other/repo 5', 'gh pr merge 5 --repo other/repo', 'gh pr merge feature-x -b 5', 'gh -R o/r pr merge 5', 'gh --repo o/r pr merge 5 --merge', 'gh --repo=o/r pr merge 5', 'gh pr -R o/r merge 5', 'gh --hostname github.com pr merge x', 'gh -R o/r api -X PUT repos/a/b/pulls/5/merge', 'gh api graphql -f query="mutation{mergePullRequest(input:{})}"', 'git push --all origin', 'git push --mirror origin', 'gh api -X PUT repos/a/b/pulls/5/merge',
+  ]) assert.equal(decision(line), 'deny', line)
+})
+test('guard: irreversible commands ask the owner', () => {
+  for (const line of [
+    'git reset --hard HEAD~1', 'git clean -fd', 'git push --force-with-lease origin fix/a', 'git push origin --delete fix/a', 'git branch -D fix/a', 'git checkout -- .', 'git checkout -- src', 'git restore src', 'git switch -f main', 'docker-compose down -v', 'find . -name x -exec rm -rf {} +', 'rm -rf node_modules/../src', 'git stash drop',
+    'rm -rf backend/data', 'rm -r ~/x', 'alembic downgrade -1', 'backend/.venv/bin/alembic downgrade base', 'psql $URL -c "DROP TABLE cases"', 'sqlite3 a.db "delete from cases"',
+    'psql $URL <<EOF\ndrop table cases;\nEOF', 'docker compose down -v', 'bash scripts/restore.sh x', 'vercel --prod', 'gh release create v1', 'gh -R o/r release create v1', 'gh -R o/r repo delete x',
+  ]) assert.equal(decision(line), 'ask', line)
+})
+test('guard: ordinary work is not interrupted', () => {
+  for (const line of [
+    'git commit -m "docs: never run git push origin main or rm -rf /"', "git commit -F - <<'EOF'\nfix: git reset --hard is blocked\nEOF", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE\npython3 - <<'E'\nprint(1)\nE",
+    'git push -u origin fix/main-menu', 'git push origin feat/domain',
+    'git reset HEAD a.txt', 'git checkout main', 'git switch -c x', 'git branch -d merged', 'rm -rf dist node_modules', 'rm a.txt', 'npm test 2>&1 | tail -5', 'grep -rn "DROP TABLE" backend',
+    'docker compose down', 'alembic upgrade head', 'psql $URL -c "select 1"', 'gh pr view 5', 'gh -R o/r pr view 5', 'gh pr list --search merge', 'gh release list', 'git stash', 'grep -r quality-gate docs', 'git commit -m "ci: quality-gates job"', 'ls .git/quality-gate/', 'git restore src/a.ts', 'git restore --staged src', 'git push', 'git push origin HEAD', 'git config --get core.hooksPath', 'git config core.hooksPath .githooks',
+  ]) assert.equal(decision(line), 'allow', line)
+})
+test('guard: the auditor cannot change anything', () => {
+  const agent = 'auditor'
+  for (const line of ['git commit -m x', 'git checkout main', 'sed -i "" s/a/b/ x', 'rm x', 'gh pr merge 5']) assert.equal(decision(line, { agent }), 'deny', line)
+  for (const line of ['git diff origin/main', 'npm run verify -- --status', 'grep -rn x src', 'npx vitest run']) assert.equal(decision(line, { agent }), 'allow', line)
+  for (const line of ['git -C x status', 'git -c k=v diff']) assert.equal(decision(line, { agent }), 'allow', line)
+  assert.equal(decision('git -C x commit -m y', { agent }), 'deny')
+  assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
+})
+test('guard: from main, a bare push is a push to main', () => {
+  for (const line of ['git push', 'git push origin', 'git push origin HEAD']) assert.equal(decision(line, { branch: () => 'main' }), 'deny', line)
+  assert.equal(decision('git push origin fix/a', { branch: () => 'main' }), 'allow')
+})
+test('guard: protected files', () => {
+  assert.equal(judgeFile('/r/.git/quality-gate/audit-a.json').decision, 'deny')
+  for (const path of ['/r/.env', '/r/backend/.env', '/r/backend/data/x.json', '/r/docker-compose.protected.yml']) assert.equal(judgeFile(path).decision, 'ask', path)
+  for (const path of ['/r/backend/.env.example', '/r/src/a.ts']) assert.equal(judgeFile(path), null, path)
+})
+test('guard: the hook process answers in the documented format and fails closed', () => {
+  const call = (input) => spawnSync('node', [join(ROOT, '.claude/hooks/guard.mjs')], { input, encoding: 'utf8' })
+  const out = JSON.parse(call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } })).stdout)
+  assert.equal(out.hookSpecificOutput.hookEventName, 'PreToolUse')
+  assert.equal(out.hookSpecificOutput.permissionDecision, 'deny')
+  assert.equal(call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'ls' } })).stdout, '')
+  const link = join(mkdtempSync(join(tmpdir(), 'gate-link-')), 'project')
+  symlinkSync(ROOT, link)
+  const viaLink = spawnSync('node', [join(link, '.claude/hooks/guard.mjs')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } }), encoding: 'utf8' })
+  assert.match(viaLink.stdout, /deny/, 'a symlinked project folder is guarded too')
+  for (const broken of ['not json', '{}', '{"tool_name":"Bash"}']) assert.equal(call(broken).status, 2, broken)
+})
+test('merge: needs green CI and an approval of exactly this content', () => {
+  const checks = [{ name: 'CI', state: 'SUCCESS' }]
+  const current = { id: 'a', risk: { level: 'high', reasons: ['x'], access: false } }
+  const approve = { id: 'a', verdict: 'APPROVE' }
+  const of = (change) => mergeVerdict({ checks, current, audit: approve, ...change })?.decision ?? 'allow'
+  assert.equal(of({}), 'allow')
+  assert.equal(of({ audit: null }), 'deny')
+  assert.equal(of({ audit: { id: 'a', verdict: 'REJECT' } }), 'deny')
+  assert.equal(of({ audit: { id: 'older', verdict: 'APPROVE' } }), 'deny')
+  assert.equal(of({ checks: [] }), 'deny')
+  for (const state of ['FAILURE', 'CANCELLED', 'IN_PROGRESS', '', undefined]) assert.equal(of({ checks: [...checks, { name: 'E2E', state }] }), 'deny', String(state))
+  assert.equal(of({ current: { ...current, risk: { ...current.risk, access: true } } }), 'ask')
+  assert.equal(of({ current: { ...current, destructiveMigration: true } }), 'ask')
+  assert.equal(of({ current: { id: 'a', risk: { level: 'low', reasons: [] } }, audit: null }), 'allow')
+})
+
+test('stop: unverified, failed, rejected and unaudited work goes back once', () => {
+  const risk = { level: 'high' }
+  const seen = { start: 'old', asked: [] }
+  const passed = { result: 'passed' }
+  assert.match(stopDecision({ id: 'n', risk, seen, receipt: null }), /nothing has been verified/)
+  assert.match(stopDecision({ id: 'n', risk, seen, receipt: { result: 'failed' } }), /failed/)
+  assert.match(stopDecision({ id: 'n', risk, seen, receipt: passed, audit: { verdict: 'REJECT', report: 'why' } }), /why/)
+  assert.match(stopDecision({ id: 'n', risk, seen, receipt: passed, audit: null }), /auditor/)
+  assert.equal(stopDecision({ id: 'n', risk, seen, receipt: passed, audit: { verdict: 'APPROVE' } }), null)
+  assert.equal(stopDecision({ id: 'n', risk, seen: { start: 'old', asked: ['n'] }, receipt: null }), null, 'asked once already')
+  assert.equal(stopDecision({ id: 'n', risk, seen: { start: 'n' }, receipt: null }), null, 'the session changed nothing')
+})
+test('audit: a verdict without the current fingerprint does not count', () => {
+  const id = '0123456789abcdef'
+  assert.deepEqual(readVerdict(`ok\nVERDICT: APPROVE\nFINGERPRINT: ${id}`, id), { verdict: 'APPROVE' })
+  assert.deepEqual(readVerdict(`**VERDICT: REJECT**\n**FINGERPRINT: ${id}**`, id), { verdict: 'REJECT' })
+  assert.ok(readVerdict('Looks good to me', id).error)
+  assert.ok(readVerdict('VERDICT: APPROVE\nFINGERPRINT: ffffffffffffffff', id).error)
+})
+
+test('integrity: blocks secrets and patient files', () => {
+  // Built from parts so this file does not trip the check itself.
+  const key = ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('')
+  const { blockers } = inspect([file('scan.dcm', 'A'), file('backend/.env', 'A'), file('backend/.env.example')], { 'src/a.ts': { added: [`const k = '${key}'`], removed: [] } })
+  assert.equal(blockers.length, 3)
+})
+test('integrity: sees each way of weakening a check', () => {
+  const weak = (path, added, removed = []) => inspect([file(path)], { [path]: { added, removed } }).weakened.length
+  assert.ok(weak('src/a.test.ts', ["it.skip('x', () => {"], ["it('x', () => {"]))
+  assert.ok(weak('e2e/a.spec.ts', ["test.only('x', () => {"]))
+  assert.ok(weak('backend/tests/test_a.py', ['@pytest.mark.xfail']))
+  assert.ok(weak('backend/tests/test_a.py', [], ['def test_a():']))
+  assert.equal(weak('backend/tests/test_a.py', ['        pytest.skip("Set VETMIND_TEST_DATABASE_URL to run")']), 0)
+  assert.match(inspect([], { 'backend/tests/test_a.py': { added: [], removed: ['    assert x == 1'] } }).notes.join(), /fewer assertion/)
+  const noted = inspect([file('backend/app/a.py')], { 'backend/app/a.py': { added: ['x = y  # type: ignore'], removed: [] }, '.github/workflows/ci.yml': { added: ['a'], removed: [] } })
+  assert.equal(noted.notes.length, 2)
+  assert.equal(noted.weakened.length, 0, 'shown to the reviewer, does not stop CI')
+  assert.ok(weak('e2e/a.spec.ts', ['timeout: 60_000'], ['timeout: 5_000']))
+  assert.ok(weak('backend/mypy-baseline.txt', ['new error']))
+  assert.ok(weak('scripts/check-bundle.mjs', ['const BUDGET_GZIP_KB = Number(x || 200)'], ['const BUDGET_GZIP_KB = Number(x || 160)']))
+  assert.equal(weak('src/a.ts', ['const a = 1']), 0)
+  assert.equal(weak('src/a.test.ts', ["it('y', () => {", 'expect(a).toBe(1)']), 0)
+})
+test('integrity: diff lines that look like headers stay content', () => {
+  const diff = parseDiff('diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1 +1 @@\n--- old comment\n+++ new\n')
+  assert.deepEqual(diff, { 'q.sql': { added: ['++ new'], removed: ['-- old comment'] } })
+})
+
+test('architecture: new cross-feature and shared-to-feature imports are violations', () => {
+  assert.ok(violation('src/features/a/X.tsx', '../b/y'))
+  assert.ok(violation('src/shared/shell/S.tsx', '../../features/b/y'))
+  assert.equal(violation('src/features/a/X.tsx', './lib/y'), null)
+  assert.equal(violation('src/features/a/X.tsx', '../../shared/api'), null)
+  assert.deepEqual(compare(['a', 'b'], ['b', 'c']), { added: ['a'], gone: ['c'] })
+})
+test('app map: complete, and picks the right browser tests', () => {
+  assert.deepEqual(problems(), [])
+  assert.deepEqual(routesIn("...dualRoutes(\n 'x/:id', 'y') <Route key=\"a\" path=\"/login\" />"), ['x/:id', '/login'])
+  assert.ok(specsFor(['src/features/messaging/Messages.tsx']).specs.includes('e2e/messaging.spec.ts'))
+  assert.ok(specsFor(['backend/app/auth/tenancy.py']).protectedSpecs.length)
+  assert.deepEqual(specsFor(['docs/x.md']).specs, [])
+})
+test('risk: clinical, access and gate files are high; documents are nothing', () => {
+  const level = (paths, lines = 10) => classify(paths.map((p) => file(p)), lines).level
+  for (const p of ['backend/app/auth/tenancy.py', 'backend/migrations/versions/0013_x.py', 'backend/app/services/repository.py', 'backend/app/api/patients.py', 'backend/docker-compose.yml', 'backend/app/services/report_application.py', '.github/workflows/ci.yml', 'scripts/quality/lib.mjs', 'CLAUDE.md', '.claude/agents/auditor.md']) assert.equal(level([p]), 'high', p)
+  assert.equal(level(['src/shared/lib/a.ts']), 'medium')
+  assert.equal(level(['src/features/messaging/A.tsx']), 'low')
+  assert.equal(level(['src/features/messaging/A.tsx'], 500), 'medium')
+  assert.equal(level(['src/i18n/tr.json', 'src/a.test.ts']), 'low')
+  assert.equal(level(['docs/a.md', 'x.pdf']), 'none')
+})
+test('verify: backend tests follow the import or the URL; shared code runs everything', () => {
+  assert.ok(backendTests(['backend/app/services/care_alerts.py']).includes('tests/test_care_alerts.py'))
+  assert.ok(backendTests(['backend/app/api/messaging.py']).includes('tests/test_support_messaging.py'))
+  assert.equal(backendTests(['backend/app/settings.py']), null)
+  assert.equal(backendTests(['backend/app/storage/x.py']), null)
+})
+test('verify: browser checks that are skipped are named', () => {
+  const files = [file('src/features/expert/RadiologistWorkspace.tsx')]
+  const risk = classify(files)
+  assert.ok(plan(files, risk).steps.some((s) => s.name.startsWith('browser')))
+  assert.match(plan(files, risk, { e2e: false }).missing.join(), /browser tests skipped/)
+})
+test('verify: files no local check can prove are named, in the status too', () => {
+  const files = [file('docker-compose.yml')]
+  const { missing } = plan(files, classify(files))
+  assert.match(missing.join(), /docker-compose\.yml/)
+  assert.match(status({ id: 'a', risk: classify(files) }, { id: 'a', result: 'passed', notRun: missing }, null).text, /NOT RUN: .*docker-compose/)
+})
+test('session hook, as a process: unverified work returns once, then the verdict is filed', () => {
+  const r = repo({ 'src/features/expert/a.ts': 'one\n' })
+  try {
+    for (const path of ['scripts/quality/lib.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
+    r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    const hook = (event, extra = {}) => {
+      const out = spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), event], { input: JSON.stringify({ session_id: 's1', ...extra }), encoding: 'utf8' })
+      assert.equal(out.status, 0, out.stderr)
+      return out.stdout ? JSON.parse(out.stdout).decision : null
+    }
+    const id = () => fingerprint(changedFiles({ cwd: r.dir }))
+    const stored = (name) => JSON.parse(readFileSync(join(r.dir, '.git/quality-gate', `${name}-${id()}.json`), 'utf8'))
+    hook('start')
+    assert.equal(hook('stop'), null, 'nothing changed')
+    r.write('src/features/expert/a.ts', 'two\n')
+    assert.equal(hook('stop'), 'block')
+    assert.equal(hook('stop'), null, 'only once')
+    assert.equal(hook('audit', { last_assistant_message: 'All good' }), 'block', 'no verdict given')
+    hook('audit', { last_assistant_message: `bad\nVERDICT: REJECT\nFINGERPRINT: ${id()}` })
+    assert.equal(stored('audit').verdict, 'REJECT')
+    hook('audit', { last_assistant_message: `fine\nVERDICT: APPROVE\nFINGERPRINT: ${id()}` })
+    assert.equal(stored('audit').verdict, 'APPROVE')
+    // The desktop app: the report is in a SubagentHandback call, the last message has no verdict.
+    const row = (...content) => JSON.stringify({ type: 'assistant', message: { content } })
+    const handback = (verdict) => row({ type: 'tool_use', name: 'SubagentHandback', input: { message: `VERDICT: ${verdict}\nFINGERPRINT: ${id()}` } })
+    const transcript = join(r.dir, '.git', 'agent.jsonl')
+    const viaApp = (...rows) => { writeFileSync(transcript, rows.join('\n') + '\n'); return hook('audit', { last_assistant_message: '', agent_transcript_path: transcript }) }
+    viaApp(handback('APPROVE'), handback('REJECT'), JSON.stringify({ type: 'user', message: { content: 'delivered' } }))
+    assert.equal(stored('audit').verdict, 'REJECT', 'the newest report counts')
+    assert.equal(viaApp(handback('APPROVE'), row({ type: 'text', text: 'I changed my mind, more to check.' })), 'block', 'an older approval is not reused')
+    assert.equal(stored('audit').verdict, 'REJECT')
+  } finally { r.done() }
+})
+test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {
+  const r = repo({ 'src/a.ts': 'one\n' })
+  try {
+    const id = (head = null) => fingerprint(changedFiles({ cwd: r.dir, head }))
+    assert.equal(id(), null)
+    r.write('src/a.ts', 'two\n'); r.write('src/new.ts', 'x\n')
+    const before = id()
+    assert.ok(before)
+    r.run('switch', '-qc', 'fix/x'); r.run('add', '-A'); r.run('commit', '-qm', 'x')
+    assert.equal(id(), before)
+    assert.equal(id('HEAD'), before)
+    r.write('docs/n.md', 'note\n')
+    assert.equal(id(), before)
+    r.write('src/a.ts', 'three\n')
+    assert.notEqual(id(), before)
+    assert.match(status({ id: id(), risk: { level: 'high', reasons: [] } }, { id: before, result: 'passed' }, { id: before, verdict: 'APPROVE' }).text, /not run on this content/)
+  } finally { r.done() }
+})
