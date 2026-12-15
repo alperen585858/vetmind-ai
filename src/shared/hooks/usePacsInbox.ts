@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { listPacsInbox } from '../../shared/api'
-import type { PacsInboxItem } from '../../shared/types'
+import { listPacsInbox } from '../api'
+import type { PacsInboxItem } from '../types'
 
 const REFRESH_MS = 60_000
 

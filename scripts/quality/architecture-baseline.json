@@ -33,6 +33,5 @@
   "src/features/pacs/PacsStudyList.tsx -> src/features/cases/newCase/pacsStudy",
   "src/features/peerReview/PeerReviewPanel.tsx -> src/features/cases/lib/caseTimeline",
   "src/features/peerReview/PeerReviewWidgets.tsx -> src/features/cases/lib/caseTimeline",
-  "src/features/peerReview/PeerReviewWidgets.tsx -> src/features/patients/patientLib",
-  "src/shared/shell/Sidebar.tsx -> src/features/pacs/usePacsInbox"
+  "src/features/peerReview/PeerReviewWidgets.tsx -> src/features/patients/patientLib"
 ]

@@ -3,7 +3,7 @@ import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { PacsInboxNotice } from './PacsInboxNotice'
 import { PacsStudyList } from './PacsStudyList'
-import { usePacsInbox } from './usePacsInbox'
+import { usePacsInbox } from '../../shared/hooks/usePacsInbox'
 
 const SHOWN = 4
 
