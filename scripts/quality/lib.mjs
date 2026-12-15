@@ -128,6 +128,15 @@ export function countChangedLines({ base = 'origin/main', head = null, cwd = ROO
   return total
 }
 
+/**
+ * The checkout a hook is asked about. Hook commands stay with the folder the session started in, also
+ * after it moved into a worktree; the input's cwd says where the work is. Another repository is not ours.
+ */
+export function checkoutOf(cwd, root = ROOT) {
+  if (!cwd || !existsSync(cwd)) return root
+  const common = (dir) => realpathSync(resolve(dir, git(['rev-parse', '--git-common-dir'], { cwd: dir }).trim()))
+  try { return common(cwd) === common(root) ? git(['rev-parse', '--show-toplevel'], { cwd }).trim() : root } catch { return root }
+}
 /** Receipts live inside .git: never committed, shared by nobody, and closed to agent edits by guard.mjs. */
 export function stateDir(cwd = ROOT) {
   const dir = resolve(cwd, git(['rev-parse', '--git-common-dir'], { cwd }).trim(), 'quality-gate')

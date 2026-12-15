@@ -1,7 +1,11 @@
 {
+  "worktree": { "symlinkDirectories": ["node_modules", "backend/.venv"] },
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "start"], "timeout": 20 }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "compact"], "timeout": 10 }] }
     ],
     "PreToolUse": [
       {

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// SessionStart: remembers the code as it was and tells the agent where the work stands. Stop: if this session changed code and no check
+// SessionStart: remembers the code as it was and tells the agent where the work stands. PreCompact: what
+// the summary must keep. Stop: if this session changed code and no check
 // result exists for it, sends the agent back once. SubagentStop: files the auditor's verdict.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, changedFiles, classify, countChangedLines, fingerprint, git, isCode, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
+import { changedFiles, checkoutOf, classify, countChangedLines, fingerprint, git, isCode, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
+import { worktrees } from '../../scripts/quality/parallel.mjs'
 
 export function stopDecision({ id, risk, seen, receipt, audit }) {
   if (!id || !seen || seen.start === id || seen.asked?.includes(id)) return null
@@ -49,7 +51,7 @@ export function batchNotes(progress, branch) {
   return part && branch && part.split('\n')[0].includes(`\`${branch}\``) ? part.split('\n').slice(1).join('\n').trim() : ''
 }
 /** Facts for the start of a session and after compaction. Nothing on an untouched main. */
-export function brief({ branch, commits, files, risk, receipt, audit, notes }) {
+export function brief({ branch, commits, files, risk, receipt, audit, notes, uncommitted = [], others = [] }) {
   if (!commits.length && !files.length) return ''
   const areas = {}
   for (const f of files) { const area = f.path.split('/').slice(0, f.path.startsWith('src/') ? 3 : -1).join('/') || '(root)'; areas[area] = (areas[area] || 0) + 1 }
@@ -59,23 +61,38 @@ export function brief({ branch, commits, files, risk, receipt, audit, notes }) {
     ...commits.slice(0, 10).map((c) => `- ${c}`), ...(commits.length > 10 ? [`- ... ${commits.length - 10} older`] : []),
     top.length ? `Changed files (${files.length}): ${top.slice(0, 8).map(([a, n]) => `${a} ${n}`).join(', ')}${top.length > 8 ? ', ...' : ''}` : '',
     risk.level === 'none' ? 'Only documents changed.' : `Risk ${risk.level}. Checks on this exact content: ${receipt?.result ?? 'none'}. Audit: ${needsAudit(risk) ? audit?.verdict ?? 'not done' : 'not required'}.`,
-    notes ? `Progress record of this batch (AUTONOMOUS_PROGRESS.md):\n${notes}` : '',
+    uncommitted.length ? `Not committed: ${uncommitted.slice(0, 8).join(', ')}${uncommitted.length > 8 ? `, ... ${uncommitted.length - 8} more` : ''}` : '',
+    others.length ? `Other checkouts of this repository are on: ${others.join(', ')}. Do not edit them from here.` : '',
+    notes ? `Progress record of this batch (AUTONOMOUS_PROGRESS.md):\n${notes}` : `No notes for this branch. Keep goal, decisions, failed attempts, what is left and the next step under "## Current batch: \`${branch}\`" in AUTONOMOUS_PROGRESS.md.`,
   ].filter(Boolean).join('\n').slice(0, 4000)
 }
 
+/** Instructions for the compaction summary. Git state and the batch notes come back by themselves afterwards. */
+export const KEEP = `Keep in the summary, in this order:
+1. The user's goal and every requirement, limit and approval still in force, in their own words. What is on hold or not approved stays marked so.
+2. Decisions with their reason, and approaches that failed with why, so that neither is investigated again.
+3. Findings with file:line. Measured results apart from estimates.
+4. What was verified on which commit, what was not, and what runs in the background.
+5. The next concrete step.
+Leave out: file contents and command output that can be read again, finished back-and-forth, and what AUTONOMOUS_PROGRESS.md already says.`
+
 function main(event) {
+  if (event === 'compact') { console.log(KEEP); return }
   const input = JSON.parse(readFileSync(0, 'utf8'))
-  const files = changedFiles()
+  const cwd = checkoutOf(input.cwd)
+  const files = changedFiles({ cwd })
   const id = fingerprint(files)
   const key = `session-${String(input.session_id).replace(/[^\w-]/g, '')}`
   if (event === 'start') {
     if (!readState(key)) writeState(key, { start: id, asked: [] })
-    const branch = git(['branch', '--show-current']).trim()
-    const progress = join(ROOT, 'AUTONOMOUS_PROGRESS.md')
+    const branch = git(['branch', '--show-current'], { cwd }).trim()
+    const progress = join(cwd, 'AUTONOMOUS_PROGRESS.md')
     const text = brief({
       // Personal files that were never added say nothing about the work.
-      branch, files: files.filter((f) => !f.untracked || isCode(f.path)), risk: classify(files, countChangedLines()),
-      commits: git(['log', '--no-merges', '--format=%h %s', 'origin/main..HEAD']).split('\n').filter(Boolean),
+      branch, files: files.filter((f) => !f.untracked || isCode(f.path)), risk: classify(files, countChangedLines({ cwd })),
+      commits: git(['log', '--no-merges', '--format=%h %s', 'origin/main..HEAD'], { cwd }).split('\n').filter(Boolean),
+      uncommitted: git(['diff', '--name-only', 'HEAD'], { cwd }).split('\n').filter(Boolean),
+      others: worktrees(cwd).filter((w) => w.path !== cwd && w.branch).map((w) => w.branch),
       receipt: id && readState(`verify-${id}`), audit: id && readState(`audit-${id}`),
       notes: existsSync(progress) ? batchNotes(readFileSync(progress, 'utf8'), branch) : '',
     })
@@ -83,22 +100,25 @@ function main(event) {
     return
   }
   if (event === 'audit') {
-    if (!id) return
     const path = input.agent_transcript_path
     const report = finalReport(input.last_assistant_message, path && existsSync(path) ? readFileSync(path, 'utf8') : '')
-    const { verdict, error } = readVerdict(report, id)
+    // The review may be of another checkout: what counts is that some checkout holds exactly that content now.
+    const named = report.match(/^\W*FINGERPRINT:\W*([0-9a-f]{16})\b/m)?.[1]
+    const reviewed = named && named !== id && worktrees(cwd).some((w) => w.path !== cwd && fingerprint(changedFiles({ cwd: w.path })) === named) ? named : id
+    if (!reviewed) return
+    const { verdict, error } = readVerdict(report, reviewed)
     if (error) {
       console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
       return
     }
-    writeState(`audit-${id}`, { id, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
+    writeState(`audit-${reviewed}`, { id: reviewed, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
     return
   }
   const seen = readState(key)
   if (!seen) { writeState(key, { start: id, asked: [] }); return }
   // Work still running in the background will wake the agent again.
   if (input.background_tasks?.length) return
-  const reason = stopDecision({ id, risk: classify(files, countChangedLines()), seen, receipt: id && readState(`verify-${id}`), audit: id && readState(`audit-${id}`) })
+  const reason = stopDecision({ id, risk: classify(files, countChangedLines({ cwd })), seen, receipt: id && readState(`verify-${id}`), audit: id && readState(`audit-${id}`) })
   if (!reason) return
   writeState(key, { ...seen, asked: [...(seen.asked || []), id].slice(-50) })
   console.log(JSON.stringify({ decision: 'block', reason }))
