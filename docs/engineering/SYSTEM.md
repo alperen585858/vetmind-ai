@@ -7,6 +7,7 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 | Criteria, risk, scope | main session (orchestrator and builder) | `scripts/quality/lib.mjs` sets the risk from the changed paths |
 | Run the checks the change needs | `npm run verify` (tester) | receipt for the exact content; `Stop` hook returns unverified work once |
 | Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
+| Documentation | `scripts/quality/docs.mjs`, in `verify` and CI | fails when a document contradicts the code, or a changed contract has neither a document update nor a `Docs-impact:` line |
 | Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
 | CI | GitHub Actions | `Quality gates` job plus the existing suites |
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
@@ -20,6 +21,26 @@ One agent was added, not five. Testing is deterministic, so a script does it bet
 - **High**: sign-in and access, storage, migrations, DICOM intake, case, patient, report and approval services, CI, Docker, hooks and the gates themselves.
 - **Medium**: other backend code, `src/shared`, case, patient, DICOM, reading room, report and care screens, or more than 80 changed lines.
 - **Low**: small UI changes, tests, texts, dependency bumps (CI, npm-audit and pip-audit judge those).
+
+## Documentation check
+Two questions, answered from the code and the diff; it never edits a document.
+
+1. **Is it true?** Endpoints, settings and their defaults, file paths, links, npm scripts and major versions named in current documents must exist in the code. Two documents may not give one setting different defaults.
+2. **What does this change mean for the documents?**
+
+| Change | Needs |
+|---|---|
+| New endpoint | a row in an API table (README §12 or the feature's document) |
+| Documented endpoint: path, parameters, request fields, access rule, status code; a response field removed or retyped | one of the documents that name it, or a declaration |
+| New setting | `backend/.env.example` or a document. Removed setting: no document may still name it |
+| Default of a documented setting; Docker services or ports; new npm script | one of the setup documents, or a declaration |
+| New page, feature folder, backend package, agent or skill | README §11, `docs/modularization.md`, `docs/ARCHITECTURE_MAP.md`, this page |
+| `feat` commit or branch that touches product code | a line under `[Yayımlanmadı]` in `CHANGELOG.md`, or a declaration |
+| Function bodies, styles, tests, a new response field | nothing |
+
+A declaration is a commit message line `Docs-impact: none - <why>`. It covers "needs a look", never a false statement, and the auditor judges the reason. Plans, research, results and `docs/arsiv/` describe one moment and are not checked.
+
+Not seen: whether a sentence is right, response bodies built as plain dicts, behaviour that changes without a signature, and endpoints that were already undocumented when this began (README §12 points to the generated schema for those). The auditor reads the meaning.
 
 ## What asks the owner, what is refused
 - **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files or patient data folders.

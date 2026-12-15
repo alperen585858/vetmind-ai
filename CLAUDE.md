@@ -6,8 +6,9 @@ Veterinary teleradiology. React/TypeScript in `src/`, FastAPI modular monolith i
 1. Branch (`fix/`, `feat/`, `chore/`, `docs/`). Write down the acceptance criteria before coding. For a bug, reproduce it first and write the test that fails.
 2. Build the smallest change that fixes the cause. Run single tests while working.
 3. `npm run verify` picks the checks from the diff and prints the risk. UI changes run in a real browser; `e2e/app-map.json` lists routes, roles and flows.
-4. Medium or high risk: the `auditor` agent reviews it. Give it the request and the criteria, not your opinion of the result. Fix what it rejects, verify again.
-5. Pull request, green CI, merge. The merge hook refuses unless every check is green and the review approved exactly this content.
+4. Documentation is part of the change. `verify` names the documents a changed endpoint, setting, page, module or agent affects. Update those in the same PR, from the code, and nothing else; if none needs it, commit with `Docs-impact: none - <why>`. Internal refactoring needs neither.
+5. Medium or high risk: the `auditor` agent reviews it. Give it the request and the criteria, not your opinion of the result. Fix what it rejects, verify again.
+6. Pull request, green CI, merge. The merge hook refuses unless every check is green and the review approved exactly this content.
 
 Report what was verified, what was not, and what is uncertain. "Not finished" is a fine answer; a false "done" is not. If a gate is wrong, fix the gate in its own commit with a `Gate-change: <why>` line; never go around it.
 

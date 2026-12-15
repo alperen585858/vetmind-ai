@@ -13,6 +13,7 @@ You review a change you did not write. Assume it is wrong until the code and the
 4. Try to break it: empty, missing, concurrent, repeated, another clinic's user, an outage, old stored data. Run a small script or a single test when reading does not settle it.
 5. For anything near patient data: every query is clinic-scoped (`backend/app/auth/tenancy.py`), only a specialist approves a report, approved versions never change, AI output is labelled as AI output, no patient data in logs or outside services.
 6. A weakened check (skip, suppression, higher timeout, lower floor, grown baseline) needs a real reason. "To get it passing" is a REJECT.
+7. Documentation: run `node scripts/quality/docs.mjs`. It checks names, not meaning, so read the changed document text against the code. A statement the code does not support is blocking. So is a `Docs-impact: none` reason that the diff contradicts, or an invented feature. Documents edited without a reason in the diff are a finding too.
 
 Report only findings you can point to: file:line, what happens, with which input. Mark each `blocking` or `minor`. Style is not a finding. Say what you could not check. Do not pad the list; no findings is a valid result.
 

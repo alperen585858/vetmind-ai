@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs the checks the current change needs and records the result for exactly this content.
-//   npm run verify                 checks chosen from the changed files
+//   npm run verify                 checks chosen from the changed files (documents included)
 //   npm run verify -- --full       whole backend suite and every mapped browser test
 //   npm run verify -- --no-e2e     skip the browser (recorded as "partial", not as passed)
 //   npm run verify -- --status     what is verified and audited right now
@@ -60,6 +60,7 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
   const add = (name, [cmd, args], options = {}) => steps.push({ name, cmd, args, ...options })
   add('architecture', ['node', ['scripts/quality/architecture.mjs']])
   add('app map', ['node', ['scripts/quality/app-map.mjs']])
+  add('documentation', ['node', ['scripts/quality/docs.mjs']])
   if (any(/^(scripts\/quality|\.claude|\.githooks)\//)) add('gate self-tests', ['node', ['--test', 'scripts/quality/quality.test.mjs']])
   const frontend = any(/^(src|e2e|public)\/|^(package(-lock)?\.json|tsconfig\.json|index\.html|[a-z]+\.config\.[jt]s)$/)
   if (frontend) {
@@ -157,7 +158,12 @@ function main(argv) {
     console.log(status(current, current.id && readState(`verify-${current.id}`), current.id && readState(`audit-${current.id}`)).text)
     return 0
   }
-  if (!current.id) { console.log('No code changes against origin/main; nothing to verify.'); return 0 }
+  if (!current.id) {
+    console.log('No code changes against origin/main; only the documentation check applies.')
+    const docs = execute({ name: 'documentation', cmd: 'node', args: ['scripts/quality/docs.mjs'] })
+    console.log(docs.output.trim())
+    return docs.ok ? 0 : 1
+  }
   console.log(`risk: ${current.risk.level} (${current.risk.reasons.join(', ')})`)
   const { steps, missing } = plan(current.files, current.risk, { full: argv.includes('--full'), e2e: !argv.includes('--no-e2e') })
   const gate = integrity()

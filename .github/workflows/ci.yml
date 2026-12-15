@@ -28,6 +28,8 @@ jobs:
         run: node scripts/quality/architecture.mjs
       - name: App map covers every route and browser test
         run: node scripts/quality/app-map.mjs
+      - name: Documents match the code; a changed contract says what it means for them
+        run: node scripts/quality/docs.mjs --base origin/${{ github.base_ref || 'main' }}
       - name: No weakened checks, secrets or patient files
         if: github.event_name == 'pull_request'
         run: node scripts/quality/integrity.mjs --ci --base origin/${{ github.base_ref }}

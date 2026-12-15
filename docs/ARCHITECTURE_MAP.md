@@ -28,7 +28,7 @@ flowchart TB
 |---------|------|------|
 | API | `backend/app/api/` | cases, dicom, analysis, reports, evidence, auth, rag, workflow, payments, messaging, notifications, settings, training_export, models |
 | Services | `backend/app/services/` | case, dicom, report_versioning, PDF, payment, messaging, workflow, evidence_review |
-| Orchestration | `backend/app/orchestration/` | `AIOrchestrator`, progress |
+| Orchestration | `backend/app/orchestration/` | `AIOrchestrator`, progress, model run records |
 | Models | `backend/app/models/` | adapters, `registry.py`, `local_torch.py`, `weight_cache.py`, `entrypoints/*_monai.py` |
 | LLM | `backend/app/llm/` | factory, gateway, grounding, structured output, chat providers |
 | RAG | `backend/app/rag/` | retriever, embeddings, vector_store, `relevance.py` |
@@ -37,6 +37,11 @@ flowchart TB
 | Routing | `backend/app/routing/` | capabilities, execution/scenario policy |
 | Auth | `backend/app/auth/` | JWT, API key, RBAC, tenancy, deps |
 | Storage | `backend/app/storage/` | quarantine, encryption protocol boundary |
+| Schemas | `backend/app/schemas/` | Pydantic contracts shared by API and services |
+| Validation | `backend/app/validation/` | report validator, image side check |
+| Documents | `backend/app/ingest/` | file type check, text from uploaded documents |
+| Integrations | `backend/app/integrations/` | `pacs.py`: DICOMweb STOW-RS receiver |
+| Feedback | `backend/app/feedback/` | append-only reject / revision / approve events |
 | ML export | `backend/app/ml/` | training_export, export_manifest |
 | Evaluation | `backend/app/evaluation/` | classification, rag, llm eval bridges |
 | Workers | `backend/app/workers/` | thread jobs, optional RQ / GPU worker sketch |
@@ -80,7 +85,7 @@ flowchart TB
 
 | Concern | Default | Optional |
 |---------|---------|----------|
-| Case store | SQLite / memory | Postgres via compose |
+| Case store | PostgreSQL | SQLite (local development), memory (tests) |
 | Jobs | Thread worker | RQ + Redis (`backend/docker-compose.yml`) |
 | Auth | **Disabled** (`auth_enabled=False`) | JWT + API key + protected mode |
 
