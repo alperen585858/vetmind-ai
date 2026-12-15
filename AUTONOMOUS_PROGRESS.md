@@ -4,9 +4,9 @@ Short state for the next session; git history has the details. Rewrite it, do no
 
 ## Current batch: `feat/context-efficiency`
 Goal (owner, 2026-12-15): better use of context, fewer repeated investigations. Full checks, audit and one pull request at the end; the owner approves the merge in chat.
-- Built on PR #333 (documentation check), which also waits for the owner.
-- Done: batch workflow with `verify --quick`; `finish-batch` and `investigate` skills; path rules; `where` lookup; start snapshot.
-- Left: audit, pull request, the owner's approval; confirm the start snapshot in the first new session.
+- PR #333 (documentation check) is merged.
+- Done: batch workflow with `verify --quick`; `finish-batch` and `investigate` skills; path rules; `where` lookup; start snapshot, confirmed in a fresh session.
+- Left: the owner's approval of the pull request; look once at the snapshot after a compaction.
 - On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
 ## Open work

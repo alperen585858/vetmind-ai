@@ -72,6 +72,7 @@ Not seen: whether a sentence is right, response bodies built as plain dicts, beh
 - Restoring or checking out a single file is not stopped, although it discards that file's edits.
 - A quick result quiets the `Stop` hook, so a batch can be left unfinished without a reminder. Its changes still cannot merge without CI and, at medium or high risk, the audit.
 - Unverified code left by an earlier session is not sent back by the `Stop` hook; the review and CI still see it.
+- Two sessions in one folder share its state: the `Stop` hook can ask one to verify what the other edited, once.
 - Git hooks apply to people only after `npm run hooks:install`.
 - The auditor is a different model from the same provider, so some blind spots are shared (see LESSONS). Clinical correctness still needs a specialist.
 - Passing these checks is not KVKK or medical device compliance.
