@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Answers one question about this codebase in a separate context and returns only the conclusion with file:line evidence. Use when the answer needs reading more than about five files or a large log - how something works across layers, why a failure happens, what a change would affect. Not for finding one thing (npm run where) and not for changing code.
+description: Answers one question about this codebase in a separate context and returns only the conclusion with file:line evidence. Use before opening source files yourself, for how something works across layers, why a failure happens, what a change or feature would touch, or what could go wrong. Not for finding one thing (npm run where) and not for changing code.
 argument-hint: "[one precise question, with what is already known]"
 context: fork
 agent: Explore
