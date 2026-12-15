@@ -426,7 +426,7 @@ Health: `GET /api/v1/health` → `rag`, `job_backend`, `vision_endpoint`, `visio
 | HL7 / FHIR | ❌ | Yok |
 | Gerçek embedding modeli | ✅ | bge-m3 (Ollama); ulaşılamazsa hash |
 | Vektör veritabanı | ✅ | pgvector (PostgreSQL); JSON ve Chroma isteğe bağlı |
-| Multi-tenant izolasyon | ✅ | Klinik bazında (`backend/app/auth/tenancy.py`), `VETMIND_TENANT_ISOLATION` ile |
+| Multi-tenant izolasyon | ✅ | Klinik bazında (`backend/app/auth/tenancy.py`), auth açıkken veya protected modda varsayılan olarak açık (`VETMIND_TENANT_ISOLATION`) |
 | OAuth / SSO | ❌ | Demo auth |
 | Quarantine AV / encryption-at-rest | ❌ | Yerel disk |
 | Observability | ❌ | Tracing, drift, model version prod monitor yok |

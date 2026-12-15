@@ -1128,7 +1128,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_JWT_SECRET` | demo secret | Auth açıkken değiştirin |
 | `VETMIND_JWT_TTL_SECONDS` | `900` | Access token süresi (15 dk); refresh token ile yenilenir |
 | `VETMIND_DEPLOYMENT_MODE` | `demo` | `demo` \| `protected` |
-| `VETMIND_TENANT_ISOLATION` | off | Klinik izolasyonu |
+| `VETMIND_TENANT_ISOLATION` | auth açıkken veya protected modda: on, aksi halde off | Klinik izolasyonu |
 | `VETMIND_ALLOW_INSECURE_DEMO` | off | Auth kapalıyken anonim isteklere tam yetki (yalnızca yerel geliştirme); protected modda ve varsayılan JWT secret ile auth açıkken kabul edilmez |
 | `VETMIND_DEMO_ACCOUNTS` | demo: on, protected: off | `*@demo.local` hesapları (`demo1234`) giriş yapabilir mi; protected'da yalnızca test için |
 | `VETMIND_MALWARE_SCANNER` | — | `clamav` = her DICOM/belge yüklemesi ClamAV daemon'ında taranır (virüs → 422, tarayıcıya ulaşılamazsa → 503). Protected modda zorunlu; `fake_clean` yalnızca testte |
