@@ -372,3 +372,99 @@ def test_late_parts_of_a_confirmed_study_point_to_its_case(client: TestClient, t
     assert late.status_code == 200, late.text
     (new_item,) = client.get("/api/v1/pacs/inbox").json()
     assert new_item["ingest_id"] != item["ingest_id"] and new_item["related_case_id"] == case_id
+
+
+# ------------------------------------------------------- a part and the vet at the same moment
+
+
+def _meanwhile(monkeypatch: pytest.MonkeyPatch, target, name: str, action):
+    """Run ``action`` in another thread in the middle of the first ``target.name`` call.
+
+    It gets time to finish there. When it has to wait for the running request instead, it
+    finishes afterwards. The returned function waits for it and gives its result.
+    """
+    from concurrent.futures import Future, ThreadPoolExecutor, wait
+
+    pool = ThreadPoolExecutor(1)
+    started: list[Future] = []
+    real = getattr(target, name)
+
+    def patched(*args, **kwargs):
+        if not started:
+            started.append(pool.submit(action))
+            wait(started, timeout=1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(target, name, patched)
+
+    def result():
+        assert started, f"{name} was never called"
+        try:
+            return started[0].result(timeout=10)
+        finally:
+            pool.shutdown()
+
+    return result
+
+
+def _confirm(container, ingest_id: str):
+    from app.schemas.dicom import ConfirmClassificationRequest
+
+    return container.dicom.confirm(ingest_id, ConfirmClassificationRequest(accept_suggestion=True))
+
+
+def _held_files(container) -> int:
+    return sum(len(r.quarantined_files) for r in container.repo.list_ingestions(limit=500))
+
+
+def test_a_part_arriving_while_the_vet_confirms_is_not_lost(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    late = _meanwhile(monkeypatch, container.repo, "save_case", lambda: _receive(container, files[2:]))
+    case = _confirm(container, entry.ingest_id)
+    assert late().stored  # the PACS was told the image is safe, so it has to be somewhere
+    assert _held_files(container) == 3
+    (waiting,) = [r for r in _pending(container) if not r.accepted]
+    assert waiting.related_case_id == case.case_id
+
+
+def test_a_confirmation_during_a_part_is_kept_and_has_every_image(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    confirmed = _meanwhile(
+        monkeypatch, container.quarantine, "store_files", lambda: _confirm(container, entry.ingest_id)
+    )
+    _receive(container, files[2:])
+    case = confirmed()
+    record = container.repo.get_ingestion(entry.ingest_id)
+    assert record.accepted and record.case_id == case.case_id
+    assert case.dicom_study.instance_count == 3
+
+
+def test_two_confirmations_at_once_make_one_case(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    _receive(container, [_vet_named(d) for _, d in brain_mri_study_files(2)])
+    (entry,) = _pending(container)
+    second = _meanwhile(monkeypatch, container.repo, "save_case", lambda: _confirm(container, entry.ingest_id))
+    first = _confirm(container, entry.ingest_id)
+    assert second().case_id == first.case_id
+    assert [c.case_id for c in container.repo.list_cases()] == [first.case_id]
+
+
+def test_a_study_dismissed_during_a_part_stays_dismissed(
+    client: TestClient, container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    dismissed = _meanwhile(
+        monkeypatch,
+        container.quarantine,
+        "store_files",
+        lambda: client.post(f"/api/v1/pacs/inbox/{entry.ingest_id}/dismiss"),
+    )
+    _receive(container, files[2:])
+    assert dismissed().status_code == 204
+    assert container.repo.get_ingestion(entry.ingest_id).dismissed
+    assert _held_files(container) == 3
