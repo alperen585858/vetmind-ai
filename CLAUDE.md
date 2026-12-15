@@ -12,6 +12,8 @@ Related changes form one batch: one branch, one pull request, one commit per log
 
 **At the end, once:** the `finish-batch` skill has the procedure: full checks, documentation, audit, one pull request. The merge hook refuses unless every check is green and the review approved exactly this content.
 
+Use one agent by default; a full backend suite or a repository-wide scan is not for a small change.
+
 Report what was verified, what was not, and what is uncertain. "Not finished" is a fine answer; a false "done" is not. If a gate is wrong, fix the gate in its own commit with a `Gate-change: <why>` line; never go around it.
 
 ## Finding things

@@ -31,7 +31,7 @@ Everything in the context window costs tokens on every later request and compete
 | Always | purpose, batch rules, how to look things up, the "never" list | `CLAUDE.md`, limit 4500 characters, checked by `docs.mjs` |
 | When a matching file is opened | conventions for frontend, backend, tests, gates | `.claude/rules/*.md` with `paths`; `docs.mjs` refuses a rule without paths or with a pattern that matches nothing |
 | When a batch is finished | the closing procedure, with the current state filled in | `finish-batch` skill, with commands that run as it loads |
-| On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent, read-only |
+| On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent. `guard.mjs` allows that agent a short list of read commands and refuses the private folders, whoever starts it |
 | On a term | file and line, a document section instead of the document | `npm run -s where -- <term>` |
 | At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, at most 4000 characters |
 
@@ -67,6 +67,7 @@ Not seen: whether a sentence is right, response bodies built as plain dicts, beh
 - The guard reads commands; it is not a sandbox. A script that hides what it does can get past it. CI and the branch rule below are the parts a local machine cannot bypass.
 - **GitHub does not protect `main`.** Our account has no admin rights there. An admin should add a rule for `main`: require a pull request and the checks `Quality gates`, `Frontend`, `Backend unit suite`, `Backend regression gate`, `Backend on PostgreSQL`, `E2E`. Until then people without these hooks can push to it.
 - Skipped, focused or deleted tests, raised timeouts, lowered floors and a grown mypy baseline fail CI without a `Gate-change:` line. Suppressions and edits to gate files are only shown to the reviewer: they are often right.
+- The lookup agent's limits hold for the tools the guard sees (Bash, Read, Grep, Glob, Edit, Write). A connected MCP tool is not covered.
 - A CI check that was skipped by its own condition counts as green for the merge guard.
 - Restoring or checking out a single file is not stopped, although it discards that file's edits.
 - A quick result quiets the `Stop` hook, so a batch can be left unfinished without a reminder. Its changes still cannot merge without CI and, at medium or high risk, the audit.

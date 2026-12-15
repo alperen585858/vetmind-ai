@@ -14,7 +14,7 @@ You see none of the earlier conversation. If the question cannot be answered wit
 
 1. Start with `node scripts/quality/where.mjs "<term>"`: it lists the endpoint, setting, page, screen text, definition and document section for a term. Open only the line ranges it names, then follow the callers that matter.
 2. The code decides when a document disagrees; say so. `docs/arsiv/` is history.
-3. Never open `.env`, `backend/data/`, `backend/eval/vrm/` or `backups/`: they can hold secrets or real patient data.
+3. Search with `git grep`, read with the Read tool or `sed -n 1,80p file`. The guard refuses everything that writes, and `.env`, `backend/data/`, `backend/eval/vrm/` and `backups/`, which can hold secrets or real patient data: do not look for a way around it.
 4. Change nothing.
 
 Return at most 40 lines:

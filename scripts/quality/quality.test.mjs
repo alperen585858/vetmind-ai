@@ -5,14 +5,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { judgeCommand, judgeFile, mergeVerdict } from '../../.claude/hooks/guard.mjs'
+import { judgeCommand, judgeFile, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
 import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, classify, fingerprint } from './lib.mjs'
-import { report, sections } from './where.mjs'
+import { keyLines, report, sections } from './where.mjs'
 import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
@@ -58,6 +58,26 @@ test('guard: the auditor cannot change anything', () => {
   for (const line of ['git -C x status', 'git -c k=v diff']) assert.equal(decision(line, { agent }), 'allow', line)
   assert.equal(decision('git -C x commit -m y', { agent }), 'deny')
   assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
+})
+test('guard: the lookup agent reads code and nothing else', () => {
+  const agent = 'Explore'
+  for (const line of [
+    'sed -i "" s/a/b/ x', 'sed -n "w out" a.ts', 'sed -n 1p -i a.ts', 'echo x > a.ts', 'echo x >a.ts', 'cat a >> b', 'cat a 2>b', 'echo "$(cat a > b)"', 'git checkout main', 'git commit -m x', 'git diff --output=a.ts', 'git -c core.pager=x log', 'git branch x', 'rm a', 'cp a b', 'tee a', 'python3 -c "open(1)"',
+    'node -e "x"', 'node scripts/quality/verify.mjs', 'npm test', 'npm run verify', 'find . -delete', 'find . -exec rm {} +', 'sort a -o b', 'cat a | xargs rm', 'echo $(rm a)', 'bash -c "rm a"', 'curl https://x.y', 'gh pr merge 5', 'awk 1 a',
+    'cat backend/.env', 'cat .env', 'cat .env.local', 'cat backend/data/x.json', 'cat /r/backend/eval/vrm/a', 'ls backups/', 'cd backend && cat data/../.env', 'grep -rn x backend', 'grep -nR x .', 'rg -uu x', 'rg --hidden x', 'git grep --no-index x',
+  ]) assert.equal(decision(line, { agent }), 'deny', line)
+  for (const line of [
+    'cd /r; node scripts/quality/where.mjs "pacs" | cut -c1-220 | head -90; echo ======', 'npm run -s where -- pacs', 'git grep -n "a > b" -- src', 'git log --oneline -5', 'git -C /r show HEAD:a.ts', 'sed -n 10,40p a.ts', 'sed -n "1,5p;9p" a.ts', 'grep -n "=>" a.ts 2>/dev/null', 'cat a.ts 2>&1 | wc -l', 'find src -name "*.ts"', 'cat backend/.env.example', 'ls src/shared', 'rg -n x src',
+  ]) assert.equal(decision(line, { agent }), 'allow', line)
+  assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
+  for (const path of ['/r/backend/.env', '/r/backend/data/a.json', '/r/backend/eval/vrm/x', '/r/backups/a']) {
+    assert.equal(judgeRead(path, { agent }).decision, 'deny', path)
+    assert.equal(judgeRead(path), null, 'unchanged for the main agent')
+  }
+  assert.equal(judgeRead('/r/backend/.env.example', { agent }), null)
+  const hook = spawnSync('node', [join(ROOT, '.claude/hooks/guard.mjs')], { input: JSON.stringify({ agent_type: agent, tool_name: 'Read', tool_input: { file_path: '/r/backend/.env' } }), encoding: 'utf8' })
+  assert.equal(JSON.parse(hook.stdout).hookSpecificOutput.permissionDecision, 'deny')
+  assert.match(readFileSync(join(ROOT, '.claude/settings.json'), 'utf8'), /"Bash\|Read\|Grep\|Glob\|Edit/)
 })
 test('guard: from main, a bare push is a push to main', () => {
   for (const line of ['git push', 'git push origin', 'git push origin HEAD']) assert.equal(decision(line, { branch: () => 'main' }), 'deny', line)
@@ -415,6 +435,24 @@ test('where: one term gives file, line and section, not the file', () => {
   assert.match(ask('inbox'), /Inbox\.tsx:3/)
   assert.doesNotMatch(ask('inbox'), /Inbox\.test/)
   assert.match(ask('nowhere'), /^nothing named/)
+  // Every entry of the real files, against the parsed content: the same text stands under many keys.
+  for (const path of ['src/i18n/tr.json', 'src/i18n/en.json']) {
+    const json = readFileSync(join(ROOT, path), 'utf8')
+    const lines = json.split('\n')
+    const at = keyLines(json)
+    let checked = 0
+    const walk = (value, key, floor) => {
+      for (const [k, v] of Object.entries(value)) {
+        const full = key ? `${key}.${k}` : k
+        const line = at.get(full)
+        assert.ok(line > floor && lines[line - 1].includes(`${JSON.stringify(k)}:`), full)
+        if (typeof v === 'string') { assert.ok(lines[line - 1].includes(JSON.stringify(v)), full); checked++ } else walk(v, full, line)
+      }
+    }
+    walk(JSON.parse(json), '', 0)
+    assert.ok(checked > 1000)
+    assert.equal(new Set(at.values()).size, at.size, 'two keys never share a line')
+  }
   assert.deepEqual(sections('# A\nx\n# B\nx x', (l) => l.includes('x')).map((s) => [s.title, s.from, s.to]), [['A', 1, 2], ['B', 3, 4]])
 })
 test('start snapshot: facts of this branch only, short, and silent on an untouched main', () => {

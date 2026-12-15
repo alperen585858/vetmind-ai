@@ -8,6 +8,16 @@ import { endpoints, isLivingDoc, tree } from './docs.mjs'
 
 const LIMIT = 8
 const flat = (value, key = '') => (typeof value === 'string' ? [[key, value]] : Object.entries(value ?? {}).flatMap(([k, v]) => flat(v, key ? `${key}.${k}` : k)))
+/** "a.b.c" -> line, for a translation file with one entry per line. The same text can stand under many keys. */
+export function keyLines(json) {
+  const out = new Map()
+  const path = []
+  json.split('\n').forEach((line, i) => {
+    const m = line.match(/^\s*"((?:[^"\\]|\\.)+)":\s*(\{\s*$)?/)
+    if (m) { path.push(m[1]); out.set(path.join('.'), i + 1); if (!m[2]) path.pop() } else if (/^\s*\}/.test(line)) path.pop()
+  })
+  return out
+}
 /** Sections of a document that contain the term: [{title, from, to, hits}]. */
 export function sections(text, has) {
   const lines = text.split('\n')
@@ -39,8 +49,11 @@ export function where(term, repo) {
   for (const path of code.filter((p) => p.endsWith('/routes.tsx'))) for (const r of routesIn(repo.text(path))) if (has(`/${r.replace(/^\//, '')}`) && needle.length > 2) add('page', path, repo.text(path).split('\n').findIndex((l) => l.includes(`'${r}'`)) + 1, `/${r.replace(/^\//, '')}`)
 
   const keys = new Set()
-  for (const path of ['src/i18n/tr.json', 'src/i18n/en.json']) for (const [key, value] of flat(JSON.parse(repo.text(path) || '{}'))) if (has(value) || key.toLowerCase() === term.toLowerCase()) { if (keys.size < LIMIT || keys.has(key)) keys.add(key)
-    add('text', path, repo.text(path).split('\n').findIndex((l) => l.includes(`"${key.split('.').pop()}": ${JSON.stringify(value)}`)) + 1, `${key} = ${value}`)
+  for (const path of ['src/i18n/tr.json', 'src/i18n/en.json']) {
+    const lines = keyLines(repo.text(path))
+    for (const [key, value] of flat(JSON.parse(repo.text(path) || '{}'))) if (has(value) || key.toLowerCase() === term.toLowerCase()) { if (keys.size < LIMIT || keys.has(key)) keys.add(key)
+      add('text', path, lines.get(key) ?? 0, `${key} = ${value}`)
+    }
   }
   const setting = /^(VETMIND|VITE)_/i.test(term)
   const word = /^[\w$]+$/.test(term) ? new RegExp(`^\\s*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?(?:def|class|function|const|type|interface|enum)\\s+\\w*${term}\\w*`, 'i') : null
