@@ -32,12 +32,22 @@ Everything in the context window costs tokens on every later request and compete
 | When a matching file is opened | conventions for frontend, backend, tests, gates | `.claude/rules/*.md` with `paths`; `docs.mjs` refuses a rule without paths or with a pattern that matches nothing |
 | When a batch is finished | the closing procedure, with the current state filled in | `finish-batch` skill, with commands that run as it loads |
 | On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent. `guard.mjs` gives that agent git reads of tracked files, the lookup and the Read tool without private paths; every other command, search or edit tool is refused, whoever starts it |
-| On a term | file and line, a document section instead of the document | `npm run -s where -- <term>` |
-| At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, at most 4000 characters |
+| On a term or a file path | file and line, a document section instead of the document, an outline with line ranges instead of the file | `npm run -s where -- <term>` |
+| After a long command | a preview and the path of the full output; a failed command is never shortened | `bashOutputMaxChars: 16000` in `.claude/settings.json` |
+| At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, with uncommitted files and other checkouts, at most 4000 characters |
+| In the compaction summary | requirements in the owner's words, decisions, failed attempts, what was verified, next step | `PreCompact` hook: its output becomes the instructions for the summary |
 
 The notes are shown only on the branch they name. After compaction `CLAUDE.md` and this snapshot come back by themselves; path rules return with the next matching file. The auditor gets `CLAUDE.md` and path rules like any agent, and nothing the builder wrote about the result except the repository itself.
 
-To remove a part: delete its file; the lookup is also one line in `package.json`, the snapshot one block in `session.mjs`.
+To remove a part: delete its file; the lookup is also one line in `package.json`, the snapshot and the summary instructions one block each in `session.mjs`.
+
+## How the agent chooses
+- **Model.** Claude Code has no router. What it has: a `model` on an agent or a forked skill, and a `model` parameter when Claude starts an agent. `CLAUDE.md` says which kind of work gets which model and when to move up; measurements are in `LESSONS.md`. Claude cannot change the model of its own session; that is the owner's setting.
+- **Skills.** Claude picks them from their descriptions, so each says what it is for and what it is not for. `CLAUDE.md` gives the order for larger work. There is no orchestrator.
+- **Parallel work.** The `parallel-work` skill holds the rules for what may run at the same time. `npm run -s parallel` lists the checkouts, the files two of them change and whether git can merge them; `npm run -s parallel -- <paths>` says whether somebody already changes a path. New worktrees share `node_modules` and `backend/.venv` through `worktree.symlinkDirectories`.
+- **Hooks in a worktree.** Claude Code runs hooks from the folder the session started in. `checkoutOf()` takes the worktree from the hook's input, so checks, audit and snapshot are about the code being changed. Receipts are keyed by content and shared: the same code is not verified twice.
+
+Not enforced: model choice and parallel work are instructions. A hook could only count, not judge. A worktree separates files, not permissions, ports or the development database.
 
 ## Documentation check
 Two questions, answered from the code and the diff; it never edits a document.
