@@ -1,5 +1,4 @@
 {
-  "bashOutputMaxChars": 16000,
   "worktree": { "symlinkDirectories": ["node_modules", "backend/.venv"] },
   "hooks": {
     "SessionStart": [

@@ -33,7 +33,7 @@ Everything in the context window costs tokens on every later request and compete
 | When a batch is finished | the closing procedure, with the current state filled in | `finish-batch` skill, with commands that run as it loads |
 | On a question that needs many files | only the conclusion with evidence; the reading stays in a separate context | `investigate` skill: `context: fork` in the built-in Explore agent. `guard.mjs` gives that agent git reads of tracked files, the lookup and the Read tool without private paths; every other command, search or edit tool is refused, whoever starts it |
 | On a term or a file path | file and line, a document section instead of the document, an outline with line ranges instead of the file | `npm run -s where -- <term>` |
-| After a long command | a preview and the path of the full output; a failed command is never shortened | `bashOutputMaxChars: 16000` in `.claude/settings.json` |
+| From a long command | exit code, failing lines and the end; everything else stays in a scratch file | a line in `CLAUDE.md`. `bashOutputMaxChars` is left alone on purpose: it also cuts failed output, see `LESSONS.md` |
 | At start, resume and after compaction | branch, commits, state of checks and audit, and the notes of this batch | `SessionStart` hook, from git and the "Current batch" part of `AUTONOMOUS_PROGRESS.md`, with uncommitted files and other checkouts, at most 4000 characters |
 | In the compaction summary | requirements in the owner's words, decisions, failed attempts, what was verified, next step | `PreCompact` hook: its output becomes the instructions for the summary |
 

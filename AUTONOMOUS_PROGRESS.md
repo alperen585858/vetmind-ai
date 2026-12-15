@@ -7,7 +7,8 @@ Goal (owner, 2026-12-15): Claude chooses model, skills, order and parallel work 
 - PR #334 (`feat/context-efficiency`) is merged.
 - Decided: native mechanisms only. No router or orchestrator (Claude Code has none), no test-log filter (tests are 5% of the context). Model choice by measurement, in `docs/engineering/LESSONS.md`.
 - Failed: refusing dangerous commands one by one for the lookup agent (three rejected audits); it has a list of allowed ones now.
-- Built: routing rules in `CLAUDE.md`, `parallel-work` skill, `npm run -s parallel`, file outlines in `where`, output limit, `PreCompact` instructions, hooks that follow a worktree.
+- Built: routing rules in `CLAUDE.md`, `parallel-work` skill, `npm run -s parallel`, file outlines in `where`, `PreCompact` instructions, hooks that follow a worktree.
+- Failed: `bashOutputMaxChars` to save context; it hides the end of failed output.
 - Not tested live: whether the sharper wording makes a fresh session use `investigate`. Look at the next real question.
 - Next: verify, audit, pull request. Then the owner decides the merge.
 - On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix. Deferred to production readiness: branch protection.
