@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -89,7 +90,8 @@ async def upload_dicom(
     principal: AuthPrincipal = Depends(require_auth),
 ) -> DicomUploadResponse:
     if not files:
-        return service.upload(
+        return await run_in_threadpool(
+            service.upload,
             files=[],
             patient_name=patient_name,
             species=species,
@@ -106,7 +108,9 @@ async def upload_dicom(
         default_name="unnamed.dcm",
     )
 
-    return service.upload(
+    # Parsing, malware scan, encryption and classification are blocking work: off the event loop.
+    return await run_in_threadpool(
+        service.upload,
         files=parsed_files,
         patient_name=patient_name,
         species=species,

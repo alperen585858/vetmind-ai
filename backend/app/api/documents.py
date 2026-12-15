@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_document_service
 from app.api.upload_reading import check_file_count, read_uploads
@@ -50,7 +51,9 @@ async def upload_documents(
     parsed = await read_uploads(
         files, max_files=_MAX_FILES, max_file_bytes=_MAX_FILE_BYTES, default_name="unnamed.bin"
     )
-    return service.upload(
+    # Parsing, malware scan, encryption and classification are blocking work: off the event loop.
+    return await run_in_threadpool(
+        service.upload,
         files=parsed,
         patient_name=patient_name,
         species=species,

@@ -88,6 +88,7 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         user_settings: object | None = None,
         default_report_language: str = "tr",
         evidence_store: object | None = None,
+        quarantine: object | None = None,
         radiologist_payouts: PayoutPort | None = None,
         owner_delivery: OwnerDeliveryPort | None = None,
         analysis: object | None = None,
@@ -106,6 +107,7 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         self._patients = None  # issue #108, set by bind_patients
         self._feedback = feedback
         self._evidence_store = evidence_store
+        self._quarantine = quarantine  # upload bytes removed on a permanent case delete (#339)
         self._notifications = notifications
         self._user_settings = user_settings
         lang = (default_report_language or "tr").strip().lower() or "tr"
