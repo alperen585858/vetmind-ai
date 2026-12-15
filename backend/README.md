@@ -58,7 +58,7 @@ cd .. && npm run backend:dev:vision             # backend with Ollama LLM + this
 
 Full Turkish guide: root `README.md` §4.5.
 
-Offline training lives under repo-root `ml/` (never imported by FastAPI by default).
+Offline training lives under repo-root `ml/`. The backend uses only its patient split, when exporting training data.
 
 - API: http://127.0.0.1:8000  
 - OpenAPI: http://127.0.0.1:8000/docs  

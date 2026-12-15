@@ -1238,7 +1238,7 @@ Trace açmak için: `npx playwright show-trace <trace.zip>`.
 | `backend/app/` | FastAPI uygulaması; birleştirme noktası `container.py` | [docs/ARCHITECTURE_MAP.md](docs/ARCHITECTURE_MAP.md) |
 | `backend/migrations/`, `backend/tests/`, `backend/eval/` | Alembic şema geçişleri, testler, değerlendirme setleri | [backend/README.md](backend/README.md) |
 | `e2e/` | Playwright testleri; rota ve rol haritası `e2e/app-map.json` | §15 |
-| `evaluation/`, `ml/`, `benchmarks/` | Çevrimdışı ölçüm ve eğitim; uygulama bunları içe aktarmaz | [docs/ARCHITECTURE_MAP.md](docs/ARCHITECTURE_MAP.md) |
+| `evaluation/`, `ml/`, `benchmarks/` | Çevrimdışı ölçüm ve eğitim; uygulama yalnızca eğitim verisi dışa aktarırken `ml/evaluation/patient_split.py` dosyasını kullanır | [docs/ARCHITECTURE_MAP.md](docs/ARCHITECTURE_MAP.md) |
 | `scripts/quality/`, `.claude/` | Değişiklik kontrolleri ve geliştirme ajanlarının kuralları | [docs/engineering/SYSTEM.md](docs/engineering/SYSTEM.md) |
 | `docs/` | Belgeler; `docs/arsiv/` yalnızca tarihçe | [docs/README.md](docs/README.md) |
 
