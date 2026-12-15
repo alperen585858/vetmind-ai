@@ -54,7 +54,11 @@ Same two questions, read-only, one run each. Judged against the code by the main
 
 Decision: Haiku finds and traces, Sonnet answers "why" and "what could go wrong", Opus when completeness or architecture decides. Two questions are few; repeat with the next real ones. Opus ran with another prompt wrapper, so its context is not an exact comparison.
 
-What filled the context in past sessions (13.5 million characters): reading files in the shell 57%, git history 6%, browser 9%, tests 5%, CI logs 3%. So the work went into outlines and a limit, not into a test-log filter. Replayed on those sessions, the 16,000 limit would have kept up to 10% out; that is an upper bound, because some of it would have been opened again. Outlines: `NewCase.tsx` 31,500 characters to 1,425, `README.md` 103,200 to 2,447.
+What filled the context in past sessions (13.5 million characters): reading files in the shell 57%, git history 6%, browser 9%, tests 5%, CI logs 3%. So the work went into outlines and a limit, not into a test-log filter. Replayed on those sessions, the 16,000 limit would have kept up to 10% out; that is an upper bound, because some of it would have been opened again. In one live session with the limit, 123,700 characters of such output became 66,300 (previews plus what it opened again), for about five more calls.
+
+Live, without hints, in a fresh session (a question across layers plus the plan for two features): it used `where` and opened the `parallel-work` rules by itself, and did not use `investigate`: 146,000 characters read, context peak 138,000 tokens. The trigger in `CLAUDE.md` and the skill was then made concrete; that change has not been tested live. An agent with `isolation: "worktree"` (Haiku) got linked `node_modules` and `backend/.venv`, ran its test and committed on its own branch in 15 s.
+
+Outlines: `NewCase.tsx` 31,500 characters to 1,425, `README.md` 103,200 to 2,447.
 
 ## Baseline, 2026-12-15 (commit 9ffe879)
 Frontend: 878 tests in 4 s, typecheck 6 s, lint 3 s (0 errors, 8 warnings). Backend: full suite 332 s, ruff clean, mypy 387 known errors. CI: 9-12 minutes; of the last 49 CI runs 30 passed, 13 were cancelled, 6 failed, all failures on branches. 141 features and 127 product fixes since 2026-11-15. No instructions file, hooks, agents or branch protection.
