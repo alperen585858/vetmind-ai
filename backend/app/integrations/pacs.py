@@ -31,11 +31,12 @@ import secrets
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import principal_is_global
+from app.clock import utcnow as _now
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.enums import Species
 from app.services.ingestion_columns import ACCEPTED, PENDING, IngestionQuery
@@ -61,9 +62,6 @@ class PacsAuthError(Exception):
 class StowFormatError(Exception):
     """The request is not a multipart/related DICOM upload."""
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _clinic_key(clinic_id: str | None) -> str:

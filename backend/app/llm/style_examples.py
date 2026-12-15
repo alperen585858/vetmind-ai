@@ -11,7 +11,9 @@ from typing import Iterable
 
 from app.llm.privacy import case_known_values, redact_personal_data
 from app.schemas.case import CaseRecord
+from app.schemas.enums import CaseLifecycleStatus
 from app.schemas.report import ReportStatus
+from app.services.case_columns import CaseQuery
 
 MAX_EXAMPLES = 1
 MAX_EXAMPLE_CHARS = 3500
@@ -75,3 +77,17 @@ def select_style_examples(
         reverse=True,
     )
     return [(c.case_id, example_text(c)) for c in pool[:limit]]
+
+
+def style_example_candidates(repo, case: CaseRecord) -> list[CaseRecord]:  # noqa: ANN001 — CaseRepository
+    """Approved cases of the same modality, read with an indexed query instead of every case.
+
+    ``select_style_examples`` still applies the full rule (region, training opt-in, patient).
+    """
+    modality = _value(case.modality)
+    return repo.query_cases(
+        CaseQuery(
+            statuses=frozenset({CaseLifecycleStatus.APPROVED.value}),
+            modalities=frozenset({modality}) if modality else None,
+        )
+    )

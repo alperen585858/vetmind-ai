@@ -81,21 +81,39 @@ class SqlCaseRepository:
         cols = case_columns(case)
         return (case.case_id, case.created_at.isoformat(), case.model_dump_json(), *(cols[n] for n in COLUMN_NAMES))
 
-    def _write_messages(self, cases: list[CaseRecord]) -> None:
-        """Replace the message rows of ``cases`` (caller holds the lock and commits)."""
-        ids = [c.case_id for c in cases]
-        for i in range(0, len(ids), 500):
-            chunk = ids[i : i + 500]
+    # Unchanged message rows are not rewritten: most case saves touch no message at all.
+    _MESSAGE_UPSERT = (
+        "INSERT INTO case_messages (case_id, message_id, author_id, read_by) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(case_id, message_id) DO UPDATE SET author_id = excluded.author_id, "
+        "read_by = excluded.read_by "
+        "WHERE case_messages.author_id <> excluded.author_id OR case_messages.read_by <> excluded.read_by"
+    )
+    _MESSAGES_PER_DIFF = 500  # placeholders per NOT IN; above it the rows are replaced whole
+
+    def _write_messages(self, cases: list[CaseRecord], *, whole: bool = False) -> None:
+        """Bring the message rows of ``cases`` in line (caller holds the lock and commits).
+
+        ``whole`` replaces every row in a few statements (bulk imports of many cases)."""
+        replace_whole = [c.case_id for c in cases if whole or len(c.messages) > self._MESSAGES_PER_DIFF]
+        for i in range(0, len(replace_whole), 500):
+            chunk = replace_whole[i : i + 500]
             self._conn.execute(
                 f"DELETE FROM case_messages WHERE case_id IN ({', '.join('?' for _ in chunk)})", tuple(chunk)
             )
+        for c in cases:
+            if whole or len(c.messages) > self._MESSAGES_PER_DIFF:
+                continue
+            ids = [m.message_id for m in c.messages]
+            if ids:
+                self._conn.execute(
+                    f"DELETE FROM case_messages WHERE case_id = ? AND message_id NOT IN ({', '.join('?' for _ in ids)})",
+                    (c.case_id, *ids),
+                )
+            else:
+                self._conn.execute("DELETE FROM case_messages WHERE case_id = ?", (c.case_id,))
         msgs = [row for c in cases for row in message_rows(c)]
         if msgs:
-            self._conn.executemany(
-                "INSERT INTO case_messages (case_id, message_id, author_id, read_by) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(case_id, message_id) DO NOTHING",
-                msgs,
-            )
+            self._conn.executemany(self._MESSAGE_UPSERT, msgs)
 
     def save_case(self, case: CaseRecord) -> CaseRecord:
         """Insert, or update. A case read from the store is only written if nobody changed it
@@ -131,7 +149,7 @@ class SqlCaseRepository:
                 for i in range(0, len(cases), 1000):
                     chunk = cases[i : i + 1000]
                     self._conn.executemany(self._UPSERT, [self._row(c) for c in chunk])
-                    self._write_messages(chunk)
+                    self._write_messages(chunk, whole=True)
                 self._conn.commit()
             except Exception:
                 self._conn.rollback()

@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.clock import utcnow
+
 # ``clinic``: clinic manager <-> the clinic's own vets.
 MessageChannel = Literal["radiologist", "admin", "clinic"]
 ThreadStatus = Literal["open", "closed"]
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class SupportMessage(BaseModel):

@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
+from app.clock import utcnow
 
 MAX_REPORT_PHRASES = 100
 

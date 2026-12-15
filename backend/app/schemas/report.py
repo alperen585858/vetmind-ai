@@ -3,14 +3,12 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.clock import utcnow
 from app.schemas.enums import ExpertReviewStatus, ReportStatus, SourceKind
 from app.schemas.rag import RagPassage
 
 REPORT_SCHEMA_VERSION = "1.0.0"
 
-
-def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class AnatomyTermMatch(BaseModel):

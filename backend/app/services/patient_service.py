@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import threading
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
@@ -41,9 +42,6 @@ def fold(text: str | None) -> str:
     """Case- and accent-insensitive key ("Paşa" == "pasa")."""
     return " ".join((text or "").translate(_TR_FOLD).casefold().split())
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 _NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=api_error("patient_not_found", "Patient not found."))

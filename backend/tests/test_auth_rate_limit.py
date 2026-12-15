@@ -81,6 +81,30 @@ def test_key_table_is_bounded() -> None:
     assert len(rl._hits) == 3
 
 
+def test_flooding_new_keys_does_not_wipe_a_live_counter() -> None:
+    clock = [0.0]
+    rl = RateLimiter(max_keys=3, clock=lambda: clock[0])
+    for _ in range(5):
+        rl.hit("login_email", "victim", Limit(5, 900))  # least recently touched, still live
+    rl.hit("login_email", "old", Limit(5, 10))  # expires at t=10
+    clock[0] = 20.0
+    rl.hit("login_email", "spray-1", Limit(5, 10))
+    rl.hit("login_email", "spray-2", Limit(5, 10))  # over 3 keys: the expired "old" goes first
+    assert rl.retry_after("login_email", "victim", Limit(5, 900)) is not None
+
+
+def test_acquire_counts_and_refuses_in_one_step() -> None:
+    clock = [0.0]
+    rl = RateLimiter(clock=lambda: clock[0])
+    limit = Limit(2, 60)
+    assert rl.acquire("ai_chat_user", "u", limit) is None
+    assert rl.acquire("ai_chat_user", "u", limit) is None
+    assert rl.acquire("ai_chat_user", "u", limit) == 60
+    assert len(rl._hits[("ai_chat_user", "u")][1]) == 2  # the refused use is not counted
+    clock[0] = 61.0
+    assert rl.acquire("ai_chat_user", "u", limit) is None
+
+
 # --- login ------------------------------------------------------------------
 
 

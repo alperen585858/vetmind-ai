@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.clock import utcnow as _now
 from app.llm.privacy import redact_personal_data
 
 MAX_LESSON_CHARS = 500
@@ -28,9 +29,6 @@ DEFAULT_MAX_LESSONS = 3
 # Regions too broad to match on alone: also require the same modality.
 _BROAD_REGIONS = frozenset({"OTHER", "UNKNOWN"})
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class RevisionLesson(BaseModel):

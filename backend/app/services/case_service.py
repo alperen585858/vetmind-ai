@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import datetime, timezone
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.feedback.store import FeedbackStore
 from app.llm.comparison import build_comparison, comparison_warnings
 from app.models.model_input_builder import build_imaging_model_input
@@ -61,9 +62,6 @@ from app.workers.analyze_gate import AnalyzeGate, build_analyze_gate
 from app.workers.job_backend import JobBackend, ThreadJobBackend
 
 _log = logging.getLogger(__name__)
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
@@ -461,8 +459,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         *,
         settings: Settings,
         principal: AuthPrincipal | None = None,
+        admit: Callable[[], None] | None = None,
     ) -> AiChatResponse:
-        return self.collaboration.ask_ai_chat(case_id, payload, settings=settings, principal=principal)
+        return self.collaboration.ask_ai_chat(case_id, payload, settings=settings, principal=principal, admit=admit)
 
     def clear_ai_chat(
         self, case_id: str, *, principal: AuthPrincipal | None = None

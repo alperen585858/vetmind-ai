@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.orchestration.model_runs import conflicts_between_runs
 from app.orchestration.orchestrator import AIOrchestrator
@@ -32,10 +31,6 @@ from app.services.report_versioning import (
     attach_pipeline_draft,
 )
 from app.workers.job_backend import ThreadJobBackend
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class AnalysisApplication(HostBound):

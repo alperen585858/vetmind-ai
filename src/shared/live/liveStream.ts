@@ -103,6 +103,17 @@ async function connect() {
       emit(data)
     })
   }
+  // The server closed this stream because the user opened too many (tabs, devices). Do not
+  // reconnect right away — that would push out another one; wait until this tab is shown again.
+  es.addEventListener('closed', () => {
+    if (source !== es) return
+    es.close()
+    source = null
+    pausedForHidden = true
+    generation += 1
+    window.clearTimeout(retryTimer)
+    setStatus('idle')
+  })
   es.onerror = () => {
     es.close()
     if (source !== es) return // replaced or stopped already

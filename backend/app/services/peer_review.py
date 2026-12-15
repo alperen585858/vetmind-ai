@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord, PeerReview, PeerReviewScore
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
@@ -39,9 +40,6 @@ RATE_CHOICES = (0, 5, 10, 20, 50, 100)
 
 _log = logging.getLogger(__name__)
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class PeerReviewPolicy(BaseModel):

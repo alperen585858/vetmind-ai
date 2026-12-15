@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
+from app.clock import utcnow as _now
 from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
 
@@ -40,9 +41,6 @@ def set_auto_assigner(fn: Callable[[CaseRecord], bool] | None) -> None:
     global _auto_assigner
     _auto_assigner = fn
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def is_urgent_priority(priority: str | None) -> bool:

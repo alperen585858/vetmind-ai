@@ -13,13 +13,14 @@ Two things a radiologist can attach to an approved report:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Any, Iterable, Literal, Optional
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.principal import AuthPrincipal
+from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.schemas.case import (
     CaseRecord,
@@ -40,9 +41,6 @@ ACK_ROLES = frozenset({"vet", "clinic_owner", "admin", "demo"})
 
 FollowUpState = Literal["overdue", "due_soon", "scheduled"]
 
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _clean(text: Optional[str]) -> str:
