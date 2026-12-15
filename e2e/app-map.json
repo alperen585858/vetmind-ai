@@ -1,0 +1,77 @@
+{
+  "_readme": "Routes, roles and the browser test that proves each area. scripts/quality/verify.mjs picks specs from `paths`; scripts/quality/app-map.mjs fails when a route or spec is missing here. Sign-in helpers: e2e/helpers/auth.ts (demo), protectedAuth.ts (auth on). Data: e2e/.data is wiped per run, synthetic DICOM from backend/fixtures.",
+  "areas": {
+    "auth": {
+      "routes": ["/giris", "/login", "/kayit", "/register", "/sifremi-unuttum", "/sifre-sifirla", "/eposta-dogrula", "ayarlar"],
+      "roles": ["public", "vet", "expert", "clinic_owner", "admin"],
+      "expect": "Each demo role signs in to its own home; wrong password and expired links explain themselves; 2FA works with app and backup codes.",
+      "paths": ["src/features/auth/", "src/shared/auth/", "backend/app/auth/", "backend/app/api/auth.py"],
+      "specs": ["e2e/accounts.spec.ts", "e2e/demo-journey.spec.ts"],
+      "protected": ["e2e/protected.spec.ts", "e2e/mfa.protected.spec.ts"]
+    },
+    "cases": {
+      "routes": ["vakalar", "vakalar/yeni", "vakalar/:id", "vakalar/:id/isleme"],
+      "roles": ["vet", "expert", "clinic_owner"],
+      "expect": "Vet opens a case, uploads, sees progress; list search covers every case; an outage offers a retry instead of 'not found'; vets cannot open review pages.",
+      "paths": ["src/features/cases/", "src/features/analysis/", "src/features/care/", "backend/app/api/cases.py", "backend/app/api/care.py", "backend/app/api/analysis.py", "backend/app/api/documents.py", "backend/app/services/case_", "backend/app/services/care_"],
+      "specs": ["e2e/case-detail-navigation.spec.ts", "e2e/case-list-server-search.spec.ts", "e2e/case-qa-documents.spec.ts", "e2e/case-sources-tab.spec.ts", "e2e/clinical-notes.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts", "e2e/negative.spec.ts", "e2e/vet-ask-expert.spec.ts"]
+    },
+    "dicom": {
+      "routes": ["dicom-yukle"],
+      "roles": ["vet"],
+      "expect": "Synthetic studies upload, invalid files are refused with a reason, every slice is reachable, overlays and VHS tool draw and save.",
+      "paths": ["src/features/dicom/", "src/shared/dicom/", "backend/app/dicom/", "backend/app/ingest/", "backend/app/api/dicom.py", "backend/app/services/dicom_"],
+      "specs": ["e2e/dicom-upload-large-study.spec.ts", "e2e/annotation-overlays.spec.ts", "e2e/vhs-tool.spec.ts", "e2e/negative.spec.ts"]
+    },
+    "expert": {
+      "routes": ["vakalar/:id/inceleme", "vakalar/:id/calisma", "kuyruk", "ai-tekrar"],
+      "roles": ["expert"],
+      "expect": "Draft -> edit -> specialist approval is the only way to an approved report; a failed save keeps the text; AI output is marked as AI output.",
+      "paths": ["src/features/expert/", "src/features/peerReview/", "backend/app/api/workflow.py", "backend/app/api/peer_review.py", "backend/app/api/evidence.py"],
+      "specs": ["e2e/full-workflow.spec.ts", "e2e/workspace-save-before-leave.spec.ts", "e2e/model-runs.spec.ts"]
+    },
+    "reports": {
+      "routes": ["raporlar", "raporlar/:id", "/rapor-baglanti"],
+      "roles": ["vet", "expert", "clinic_owner", "public (signed link)"],
+      "expect": "Approved versions stay as they were; the version on screen is the one printed; PDF downloads.",
+      "paths": ["src/features/reports/", "backend/app/api/reports.py", "backend/app/api/report_links.py", "backend/app/api/owner_summary.py", "backend/app/services/report_", "backend/app/services/pdf_report.py"],
+      "specs": ["e2e/full-workflow.spec.ts", "e2e/report-version-print.spec.ts", "e2e/owner-summary.spec.ts"]
+    },
+    "patients": {
+      "routes": ["hastalar", "hastalar/:id"],
+      "roles": ["vet", "clinic_owner", "expert"],
+      "expect": "Records stay inside the clinic; prior studies are only earlier ones; an unclear match asks the person.",
+      "paths": ["src/features/patients/", "backend/app/api/patients.py"],
+      "specs": ["e2e/prior-studies.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts"]
+    },
+    "messaging": {
+      "routes": ["mesajlar", "mesajlar/:threadId"],
+      "roles": ["expert", "admin", "vet", "clinic_owner"],
+      "expect": "Messages reach only their recipient; a new message does not move the reader.",
+      "paths": ["src/features/messaging/", "backend/app/api/messaging.py", "backend/app/api/notifications.py", "backend/app/services/messaging_"],
+      "specs": ["e2e/messaging.spec.ts", "e2e/vet-ask-expert.spec.ts"]
+    },
+    "pacs": {
+      "routes": ["pacs"],
+      "roles": ["vet", "clinic_owner"],
+      "expect": "Waiting studies show a count; a failed refresh keeps the last list and offers a retry. No dedicated browser test yet: shell specs only.",
+      "paths": ["src/features/pacs/", "src/shared/pacs/", "backend/app/api/pacs.py"],
+      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/demo-journey.spec.ts"]
+    },
+    "admin": {
+      "routes": ["kullanicilar", "radyologlarim", "sistem", "ekibim", "guvenlik", "ai-mimarisi", "model-performansi", "ai-dersleri", "moduller", "bilgi-tabani"],
+      "roles": ["admin", "clinic_owner (ekibim, guvenlik)", "expert (ai-dersleri)"],
+      "expect": "Other roles are refused; a clinic owner sees only their own clinic; model numbers say what they do not prove.",
+      "paths": ["src/features/admin/", "src/features/rag-admin/", "backend/app/api/admin_", "backend/app/api/rag.py", "backend/app/api/lessons.py"],
+      "specs": ["e2e/security-audit.spec.ts", "e2e/model-review.spec.ts"]
+    },
+    "shell": {
+      "routes": [],
+      "roles": ["all"],
+      "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch.",
+      "paths": ["src/shared/shell/", "src/shared/ui/", "src/app/", "src/App.tsx", "src/index.css", "src/i18n/"],
+      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts"],
+      "mobile": true
+    }
+  }
+}

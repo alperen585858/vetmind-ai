@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+// Finds changes that weaken the checks themselves, plus files that must never be committed.
+//   node scripts/quality/integrity.mjs [--base origin/main] [--ci] [--staged]
+// blockers: always fail. weakened: fail in CI unless a commit in the range has a
+// "Gate-change: <why>" line; locally they are listed for the independent auditor.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { GATE_FILES, ROOT, changedFiles, git, isTest, mergeBase } from './lib.mjs'
+
+const FORBIDDEN_FILES = [
+  [/\.(dcm|ima|nii|nii\.gz)$/i, 'medical image'], [/(^|\/)\.env(\.(?!example)[^/]+)?$/, 'environment file'],
+  [/\.(pem|key|p12|pfx)$/i, 'private key'], [/\.(sqlite3?|db|dump)$/i, 'database file'], [/^(backups|backend\/(data|eval\/vrm))\//, 'patient data folder'],
+]
+const SECRETS = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key'], [/\bAKIA[0-9A-Z]{16}\b/, 'AWS key'], [/\bAIza[0-9A-Za-z_-]{35}\b/, 'Google API key'],
+  [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'LLM API key'], [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'],
+]
+const SKIPS = /\b(it|test|describe)\.(skip|only|todo|fixme)\b|\bxfail\b|\bskipif\b|pytest\.skip\(|mark\.skip\b|\btest\.fixme\(/
+const SUPPRESSIONS = /#\s*noqa|#\s*type:\s*ignore|#\s*nosec|eslint-disable|@ts-(ignore|nocheck|expect-error)|pragma:\s*no cover/
+const TEST_CASE = /^\s*(?:async\s+)?def test_|\b(?:it|test)(?:\.each\([^)]*\))?\(\s*['"`]/
+const ASSERTION = /\bassert\b|\bexpect(?:\.\w+)?\(|pytest\.raises\(/
+const TIMEOUT = /\b(timeout\w*|retries)\b["']?\s*[:=]\s*([\d_]+)/i
+const FLOORS = [[/cov-fail-under=(\d+)/, 'coverage floor', 'lower'], [/BUDGET_GZIP_KB\D+(\d+)/, 'bundle budget', 'higher']]
+
+/** Parses a unified diff into {path: {added: [], removed: []}}. */
+export function parseDiff(text) {
+  const out = {}
+  let current = null
+  let inHunk = false
+  let oldPath = null
+  for (const line of text.split('\n')) {
+    if (line.startsWith('diff --git ')) { inHunk = false; current = null; continue }
+    if (line.startsWith('@@')) { inHunk = true; continue }
+    if (!inHunk) {
+      if (line.startsWith('--- ')) oldPath = line.startsWith('--- a/') ? line.slice(6).trim() : null
+      if (line.startsWith('+++ ')) {
+        const path = line.startsWith('+++ b/') ? line.slice(6).trim() : oldPath
+        current = out[path] = { added: [], removed: [] }
+      }
+      continue
+    }
+    if (!current) continue
+    if (line.startsWith('+')) current.added.push(line.slice(1))
+    else if (line.startsWith('-')) current.removed.push(line.slice(1))
+  }
+  return out
+}
+
+const count = (lines, re) => lines.filter((line) => re.test(line)).length
+const largest = (lines, re, group) => Math.max(-1, ...lines.map((line) => Number((line.match(re)?.[group] ?? '-1').replaceAll('_', ''))))
+
+export function inspect(files, diff) {
+  const blockers = []
+  const weakened = []
+  for (const f of files) {
+    if (f.status === 'D') continue
+    for (const [re, what] of FORBIDDEN_FILES) if (re.test(f.path)) blockers.push(`${f.path}: ${what} must not be committed`)
+  }
+  let tests = 0
+  let assertions = 0
+  for (const [path, { added, removed }] of Object.entries(diff)) {
+    for (const [re, what] of SECRETS) if (added.some((line) => re.test(line))) blockers.push(`${path}: looks like a ${what}`)
+    const script = path.startsWith('scripts/quality/')
+    if (isTest(path)) {
+      tests += count(added, TEST_CASE) - count(removed, TEST_CASE)
+      assertions += count(added, ASSERTION) - count(removed, ASSERTION)
+      if (!script && count(added, SKIPS) > count(removed, SKIPS)) weakened.push(`${path}: adds a skipped, focused or expected-to-fail test`)
+    }
+    if (/\.(py|[cm]?[jt]sx?)$/.test(path) && !script && count(added, SUPPRESSIONS) > count(removed, SUPPRESSIONS)) weakened.push(`${path}: adds a lint/type suppression`)
+    if (isTest(path) || /(playwright|vitest)\.config|workflows\//.test(path)) {
+      const before = largest(removed, TIMEOUT, 2)
+      if (before >= 0 && largest(added, TIMEOUT, 2) > before) weakened.push(`${path}: raises a timeout or retry count`)
+    }
+    for (const [re, what, direction] of FLOORS) {
+      const before = largest(removed, re, 1)
+      const after = largest(added, re, 1)
+      if (before >= 0 && (after < 0 || (direction === 'lower' ? after < before : after > before))) weakened.push(`${path}: ${what} ${before} -> ${after < 0 ? 'removed' : after}`)
+    }
+    if (path === 'backend/mypy-baseline.txt' && added.length > removed.length) weakened.push(`${path}: baseline grows by ${added.length - removed.length}`)
+  }
+  const gates = Object.keys(diff).filter((path) => GATE_FILES.some((re) => re.test(path)))
+  if (gates.length) weakened.push(`quality gate changed: ${gates.join(', ')}`)
+  if (tests < 0) weakened.push(`${-tests} fewer test case(s) overall`)
+  if (assertions < 0) weakened.push(`${-assertions} fewer assertion(s) overall`)
+  return { blockers: [...new Set(blockers)], weakened: [...new Set(weakened)] }
+}
+
+export function run({ base = 'origin/main', staged = false, cwd = ROOT } = {}) {
+  const diffArgs = ['-c', 'core.quotePath=false', 'diff', '--no-renames', '--no-ext-diff', '-U0']
+  if (staged) {
+    const fields = git(['diff', '--cached', '--no-renames', '--name-status', '-z'], { cwd }).split('\0').filter(Boolean)
+    const files = []
+    for (let i = 0; i < fields.length; i += 2) files.push({ status: fields[i][0], path: fields[i + 1] })
+    return inspect(files, parseDiff(git([...diffArgs, '--cached'], { cwd })))
+  }
+  const files = changedFiles({ base, cwd })
+  const diff = parseDiff(git([...diffArgs, mergeBase(base, 'HEAD', cwd)], { cwd }))
+  for (const f of files.filter((x) => x.untracked && x.blob)) diff[f.path] = { added: readFileSync(join(cwd, f.path), 'utf8').split('\n'), removed: [] }
+  // Untracked personal files (PDFs, local compose files) are not part of the change until staged.
+  return inspect(files.filter((f) => !f.untracked), diff)
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const argv = process.argv.slice(2)
+  const base = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/main'
+  const { blockers, weakened } = run({ base, staged: argv.includes('--staged') })
+  for (const item of blockers) console.error(`BLOCKED   ${item}`)
+  for (const item of weakened) console.log(`WEAKENED? ${item}`)
+  let failed = blockers.length > 0
+  if (argv.includes('--ci') && weakened.length) {
+    const reason = git(['log', '--format=%B', `${mergeBase(base)}..HEAD`]).match(/^Gate-change:\s*(\S.{9,})$/m)
+    if (reason) console.log(`Declared gate change: ${reason[1]}`)
+    else { failed = true; console.error('Checks were weakened or changed. Undo it, or add a "Gate-change: <why>" line to a commit message so reviewers see it.') }
+  }
+  if (!failed) console.log('integrity: ok')
+  process.exit(failed ? 1 : 0)
+}

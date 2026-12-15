@@ -1,0 +1,37 @@
+# Verification system
+
+How a change gets from an idea to `main`, and what enforces each step. Daily rules are in `CLAUDE.md`; this page is for changing, auditing or removing the system.
+
+| Step | Who | Enforced by |
+|---|---|---|
+| Criteria, risk, scope | main session (orchestrator and builder) | `scripts/quality/lib.mjs` sets the risk from the changed paths |
+| Run the checks the change needs | `npm run verify` (tester) | receipt for the exact content; `Stop` hook returns unverified work once |
+| Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
+| Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
+| CI | GitHub Actions | `Quality gates` job plus the existing suites |
+| Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
+| Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |
+
+One agent was added, not five. Testing is deterministic, so a script does it better and for no tokens. Research is a step in the skill, not a standing agent.
+
+**Fingerprint**: a hash of every changed code file against `origin/main`. Committing does not change it; editing one line does, and that voids the checks and the review. Receipts are in `.git/quality-gate/`, on this machine only.
+
+## Risk
+- **High**: sign-in and access, storage, migrations, DICOM intake, case/report/approval services, CI, hooks and the gates themselves.
+- **Medium**: other backend code, `src/shared`, reading room, reports, care, or more than 80 changed lines.
+- **Low**: small UI changes, tests, texts, dependency bumps (CI, npm-audit and pip-audit judge those).
+
+## What asks the owner, what is refused
+- **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files or patient data folders.
+- **Refused**: pushing to `main`, skipping hooks, merging on red or pending CI or without the review, writing receipts by hand, local model runs.
+
+## Limits
+- The guard reads commands; it is not a sandbox. A script that hides what it does can get past it. CI and the branch rule below are the parts a local machine cannot bypass.
+- **GitHub does not protect `main`.** Our account has no admin rights there. An admin should add a rule for `main`: require a pull request and the checks `Quality gates`, `Frontend`, `Backend unit suite`, `Backend regression gate`, `Backend on PostgreSQL`, `E2E`. Until then people without these hooks can push to it.
+- Git hooks apply to people only after `npm run hooks:install`.
+- The auditor is a different model from the same provider, so some blind spots are shared (see LESSONS). Clinical correctness still needs a specialist.
+- Passing these checks is not KVKK or medical device compliance.
+- No background process runs. Reviews happen when asked for; only Dependabot and the weekly audits are scheduled.
+
+## Turning it off
+All of it: revert the merge commit, then `git config --unset core.hooksPath`. Only the agent hooks: delete `.claude/settings.json`. Only the CI job: remove `quality-gates` from `ci.yml`. The application does not depend on any of it.

@@ -41,3 +41,7 @@ backend/eval/vrm/
 coverage.xml
 # Backups hold patient data (scripts/backup.sh)
 backups/
+
+# Local machine files: the protected compose file holds secrets (see docker-compose.protected.example.yml)
+docker-compose.protected.yml
+*.tsbuildinfo
