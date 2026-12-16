@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
 
@@ -38,7 +39,13 @@ _log = logging.getLogger(__name__)
 
 
 
-class CaseCollaborationService(HostBound):
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostView as _HostBase
+else:
+    _HostBase = HostBound
+
+
+class CaseCollaborationService(_HostBase):
     """Case messages, AI chat, clinical notes, info requests, and document attach."""
 
     def list_messages(

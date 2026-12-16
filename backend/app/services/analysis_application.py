@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
@@ -32,8 +34,13 @@ from app.services.report_versioning import (
 )
 from app.workers.job_backend import ThreadJobBackend
 
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostView as _HostBase
+else:
+    _HostBase = HostBound
 
-class AnalysisApplication(HostBound):
+
+class AnalysisApplication(_HostBase):
     """Synchronous and queued analysis, job control, and findings reads."""
 
     def _acquire_analyze_slot(self) -> None:

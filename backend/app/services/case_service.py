@@ -4,6 +4,7 @@ import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -12,6 +13,7 @@ from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.feedback.store import FeedbackStore
 from app.llm.comparison import build_comparison, comparison_warnings
+from app.models.evidence_store import EvidenceArtifactStore
 from app.models.model_input_builder import build_imaging_model_input
 from app.orchestration.orchestrator import AIOrchestrator
 from app.schemas.case import (
@@ -53,6 +55,7 @@ from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
 from app.services.host_bound import HostBound
+from app.services.notification_service import NotificationService
 from app.services.owner_contact import clean_owner_name
 from app.services.ports import OwnerDelivery, OwnerDeliveryPort, PayoutPort
 from app.services.repository import CaseRepository
@@ -60,6 +63,11 @@ from app.settings import Settings
 from app.validation.report_validator import ReportValidator
 from app.workers.analyze_gate import AnalyzeGate, build_analyze_gate
 from app.workers.job_backend import JobBackend, ThreadJobBackend
+
+if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this module)
+    from app.services.analysis_application import AnalysisApplication
+    from app.services.case_collaboration import CaseCollaborationService
+    from app.services.report_application import ReportApplication
 
 _log = logging.getLogger(__name__)
 
@@ -84,16 +92,16 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         feedback: FeedbackStore | None = None,
         max_concurrent_analyze: int = 8,
         analyze_gate_path: Path | None = None,
-        notifications: object | None = None,
+        notifications: NotificationService | None = None,
         user_settings: object | None = None,
         default_report_language: str = "tr",
-        evidence_store: object | None = None,
+        evidence_store: EvidenceArtifactStore | None = None,
         quarantine: object | None = None,
         radiologist_payouts: PayoutPort | None = None,
         owner_delivery: OwnerDeliveryPort | None = None,
-        analysis: object | None = None,
-        reports: object | None = None,
-        collaboration: object | None = None,
+        analysis: AnalysisApplication | None = None,
+        reports: ReportApplication | None = None,
+        collaboration: CaseCollaborationService | None = None,
     ) -> None:
         self._repo = repo
         self._orchestrator = orchestrator
@@ -139,17 +147,17 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
     def _wire_contexts(
         self,
         *,
-        analysis: object | None,
-        reports: object | None,
-        collaboration: object | None,
+        analysis: AnalysisApplication | None,
+        reports: ReportApplication | None,
+        collaboration: CaseCollaborationService | None,
     ) -> None:
         from app.services.analysis_application import AnalysisApplication
         from app.services.case_collaboration import CaseCollaborationService
         from app.services.report_application import ReportApplication
 
-        self.analysis = analysis if analysis is not None else AnalysisApplication(self)
-        self.reports = reports if reports is not None else ReportApplication(self)
-        self.collaboration = (
+        self.analysis: AnalysisApplication = analysis if analysis is not None else AnalysisApplication(self)
+        self.reports: ReportApplication = reports if reports is not None else ReportApplication(self)
+        self.collaboration: CaseCollaborationService = (
             collaboration if collaboration is not None else CaseCollaborationService(self)
         )
 
@@ -502,7 +510,12 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         return self.reports.set_training_opt_in(case_id, opt_in, principal=principal)
 
     def set_warning_verdict(
-        self, case_id: str, warning: str, verdict: str | None, *, principal: AuthPrincipal | None = None
+        self,
+        case_id: str,
+        warning: str,
+        verdict: Literal["wrong", "useful"] | None,
+        *,
+        principal: AuthPrincipal | None = None,
     ) -> DraftReport:
         return self.reports.set_warning_verdict(case_id, warning, verdict, principal=principal)
 
@@ -596,19 +609,16 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
     def _approve_ai_draft(self, case: CaseRecord, feedback: ReviewFeedback) -> CaseRecord:
         return self.reports._approve_ai_draft(case, feedback)
 
-    def _deliver_owner_report_email(self, case: CaseRecord, *, report_version: int) -> None:
-        return self.reports._deliver_owner_report_email(case, report_version=report_version)
-
     def revoke_report_view_links(
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> CaseRecord:
         return self.reports.revoke_report_view_links(case_id, principal=principal)
 
-    def _notify(self, **kwargs) -> None:
+    def _notify(self, **kwargs: Any) -> None:
         nsvc = self._notifications
         if nsvc is None:
             return
-        nsvc.notify(**kwargs)  # type: ignore[union-attr]
+        nsvc.notify(**kwargs)
 
     def list_activity(
         self, case_id: str, *, principal: AuthPrincipal | None = None
