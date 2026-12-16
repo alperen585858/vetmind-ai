@@ -467,7 +467,8 @@ Klinik izolasyonu testleri ve vaka deposu benchmark'ı aynı çok klinikli örne
 üç klinik (A, B ve C), her klinikte iki hasta, her hastada 180 gün önce onaylanmış bir çalışma
 ve 2 gün önceki, incelemede bir çalışma. Elle yüklemek için (demo hesapları açık olmalı):
 `python scripts/seed_demo.py --world --staff-password '<güçlü şifre>'`. C kliniğinin
-veteriner ve radyoloğu bu şifreyle oluşturulur.
+veteriner ve radyoloğu bu şifreyle oluşturulur. Bu vakalar da demo vakası sayılır:
+`--reset` ve `--remove` onları da siler.
 
 Windows'ta `python` yerine `.\.venv\Scripts\python.exe`. Otomatik yükleme için backend'i
 `VETMIND_DEMO_SEED=1` ile başlatın; yalnızca **hiç vaka yokken** çalışır.

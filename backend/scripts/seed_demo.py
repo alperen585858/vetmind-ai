@@ -41,6 +41,12 @@ def main() -> int:
         return 1
 
     if args.world:
+        if not container.demo_accounts:
+            print(
+                "--world uses the built-in demo accounts of clinics A and B: set VETMIND_DEMO_ACCOUNTS=1.",
+                file=sys.stderr,
+            )
+            return 1
         if not args.staff_password:
             print("--world needs --staff-password for the clinic staff it creates.", file=sys.stderr)
             return 1

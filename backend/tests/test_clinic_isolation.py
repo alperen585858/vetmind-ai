@@ -13,6 +13,8 @@ Two checklists keep it complete:
 
 from __future__ import annotations
 
+import asyncio
+import json
 import re
 from dataclasses import dataclass, field
 
@@ -22,6 +24,7 @@ from fastapi.testclient import TestClient
 from app.container import AppContainer
 from app.demo_seed import CLINIC_WORLD, seed_clinic_world
 from app.main import create_app
+from app.services.live_events import LiveEventBroker, event_stream
 from app.services.repository import InMemoryCaseRepository
 from tests.test_phase6_e2e_journey import _hdr, _mem_settings
 
@@ -37,6 +40,7 @@ class Clinic:
     patient: str
     token: str = ""
     rad_token: str = ""
+    owner_token: str = ""  # clinic owner; the built-in demo set has one only in clinic A
     case_id: str = ""
     ingest_id: str = ""
     patient_id: str = ""
@@ -87,6 +91,10 @@ def seeded(tmp_path_factory) -> tuple[TestClient, dict[str, Clinic], World]:
             res = client.post("/api/v1/auth/login", json={"email": email, "password": password})
             assert res.status_code == 200, res.text
             setattr(clinic, attr, res.json()["access_token"])
+        if wc.clinic_id == "clinic-demo-a":
+            res = client.post("/api/v1/auth/login", json={"email": "clinic-owner@demo.local", "password": "demo1234"})
+            assert res.status_code == 200, res.text
+            clinic.owner_token = res.json()["access_token"]
         case = client.get(f"/api/v1/cases/{clinic.case_id}", headers=_hdr(clinic.token))
         clinic.job_id = case.json().get("latest_job_id") or ""
         assert clinic.job_id, case.text
@@ -238,15 +246,23 @@ def test_every_path_without_an_id_is_placed(world) -> None:
     assert not gone, f"listed but no longer served: {sorted(gone)}"
 
 
-@pytest.mark.parametrize("viewer", ["a", "b", "c"])
-def test_no_list_shows_another_clinics_case(world, viewer: str) -> None:
+VIEWERS = [(k, role) for k in "abc" for role in ("vet", "radiologist")] + [("a", "clinic_owner")]
+
+
+def _token_of(clinic: Clinic, role: str) -> str:
+    return {"vet": clinic.token, "radiologist": clinic.rad_token, "clinic_owner": clinic.owner_token}[role]
+
+
+@pytest.mark.parametrize("viewer,role", VIEWERS)
+def test_no_list_shows_another_clinics_case(world, viewer: str, role: str) -> None:
     client, clinics = world
     me = clinics[viewer]
+    token = _token_of(me, role)
     foreign = [m for k, c in clinics.items() if k != viewer for m in c.markers]
     params = {"/api/v1/rag/search": {"q": "Iso"}}
     leaks = []
     for path in sorted(CASE_DATA):
-        res = client.get(path, params=params.get(path, {}), headers=_hdr(me.token))
+        res = client.get(path, params=params.get(path, {}), headers=_hdr(token))
         assert res.status_code < 500, f"{path} -> {res.status_code}"
         seen = [m for m in foreign if m in res.text]
         if seen:
@@ -275,6 +291,24 @@ def test_world_is_the_shared_seed(world) -> None:
             client.get(f"/api/v1/cases/{cid}", headers=_hdr(clinic.token)).json()["status"] for cid in clinic.case_ids
         ]
         assert statuses.count("approved") == 2, statuses
+
+
+def test_counts_are_own_clinic_only(world) -> None:
+    """Counts hold no names or ids to search for: compare them with the clinic's own four cases
+    (two approved long-term studies, two recent ones under review)."""
+    client, clinics = world
+    for clinic in clinics.values():
+        for role in ("vet", "radiologist"):
+            dash = client.get("/api/v1/cases/dashboard", headers=_hdr(_token_of(clinic, role))).json()
+            assert (dash["active_cases"], dash["awaiting_review"], dash["completed_reports"]) == (2, 2, 2), (
+                clinic.clinic_id,
+                role,
+                dash,
+            )
+        assert len(client.get("/api/v1/cases", headers=_hdr(clinic.token)).json()) == 4
+        assert len(client.get("/api/v1/cases/worklist", headers=_hdr(clinic.rad_token)).json()) == 4
+    stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
+    assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats
 
 
 # --- notifications and live events ------------------------------------------------------
@@ -318,3 +352,56 @@ def test_live_events_reach_only_own_clinic_staff(seeded) -> None:
     for n in stored:
         if n.case_id:
             assert clinic_of.get(n.recipient_subject) == case_clinic[n.case_id], n
+
+
+def test_each_stream_carries_only_own_clinic_events(seeded) -> None:
+    """Open the live stream the way /live/stream does (ticket -> subject -> event_stream) for
+    every staff member, replay every event the seed published, and read what each stream got."""
+    client, clinics, world = seeded
+    container = world.container
+    clinic_of: dict[str, str] = {}
+    for clinic in clinics.values():
+        for email, token in ((clinic.vet, clinic.token), (clinic.radiologist, clinic.rad_token)):
+            res = client.post("/api/v1/messages/stream-ticket", headers=_hdr(token))
+            assert res.status_code == 200, res.text
+            identity = container.stream_tickets.consume(res.json()["ticket"])
+            assert identity is not None and identity.subject == email
+            clinic_of[identity.subject] = clinic.clinic_id
+    case_clinic = {cid: c.clinic_id for c in clinics.values() for cid in c.case_ids}
+    threads = {t.thread_id: t for t in container.messaging_store.list_threads()}
+    published = list(world.published)
+
+    async def never() -> bool:
+        return False
+
+    async def run() -> dict[str, list[dict]]:
+        broker = container.live_events
+        streams = {}
+        for email in clinic_of:
+            gen = event_stream(broker, email, is_disconnected=never, heartbeat_s=0.05)
+            await gen.__anext__()  # retry
+            await gen.__anext__()  # ready
+            streams[email] = gen
+        for subjects, event in published:
+            LiveEventBroker.publish(broker, subjects, event)  # the unwrapped publish
+        got: dict[str, list[dict]] = {}
+        for email, gen in streams.items():
+            got[email] = []
+            while not (frame := await gen.__anext__()).startswith(": ping"):
+                got[email].append(json.loads(frame.split("data: ", 1)[1]))
+            await gen.aclose()
+        return got
+
+    got = asyncio.run(run())
+    for email, events in got.items():
+        assert events, f"{email}: the stream got nothing, the check would prove nothing"
+        assert len(events) == sum(email in subjects for subjects, _ in published)
+        for event in events:
+            if "thread_id" in event:
+                thread = threads[event["thread_id"]]
+                assert case_clinic.get(thread.related_case_id or "") == clinic_of[email], (email, event)
+            else:
+                assert event.get("type") == "notification", event
+                mine = container.notification_store.list_for(email)
+                assert any(n.kind == event["kind"] for n in mine), (email, event)
+                assert all(case_clinic.get(n.case_id, clinic_of[email]) == clinic_of[email] for n in mine)
