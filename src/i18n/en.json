@@ -1055,7 +1055,7 @@
     "clearFilter": "Clear filter",
     "searchPlaceholder": "Search patient, case no or clinic",
     "assignedToMe": "Assigned to me",
-    "apiFallbackSubtitle": "Could not reach the server ({error}) · showing the local list",
+    "apiFallbackSubtitle": "Could not load the worklist ({error})",
     "loadingWorklist": "Loading worklist…",
     "loadFailed": "Could not load worklist",
     "emptySlaTitle": "No low-time cases",
@@ -1177,7 +1177,6 @@
       "factClinic": "Clinic",
       "factStudy": "Study"
     },
-    "staleFallbackBanner": "Could not load the server worklist — showing older local cache. Data may be stale.",
     "hideFromMyList": "Hide from my list",
     "urgentFilter": "Urgent / STAT",
     "filterModalityLabel": "Modality",

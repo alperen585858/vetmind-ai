@@ -376,9 +376,9 @@ class CaseListingMixin(_MixinBase):
         base = self._worklist_query(principal, status=status, modality=modality, q=q)
         queue = self._worklist_query(principal, status=status)
         me = (principal.subject or "").strip() if principal is not None else ""
-        count = self._repo.count_cases  # type: ignore[attr-defined]
+        count = self._repo.count_cases
         by_region: dict[str, int] = {}
-        for region, n in self._repo.count_by_column(queue, "anatomical_region").items():  # type: ignore[attr-defined]
+        for region, n in self._repo.count_by_column(queue, "anatomical_region").items():
             key = (region or "OTHER").upper()
             by_region[key] = by_region.get(key, 0) + n
         return {
@@ -388,7 +388,7 @@ class CaseListingMixin(_MixinBase):
             "mine": count(replace(base, assigned_reviewer=me)) if me else 0,
             "by_modality": {
                 (m or "").upper(): n
-                for m, n in self._repo.count_by_column(queue, "modality").items()  # type: ignore[attr-defined]
+                for m, n in self._repo.count_by_column(queue, "modality").items()
                 if m
             },
             "by_region": by_region,
