@@ -35,6 +35,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Yarım kalan mesaj:** vakaya ya da başka bir konuşmaya bakınca yazılmakta olan mesaj siliniyordu; artık dönünce yerinde duruyor. Yalnızca açık sayfanın belleğinde tutulur.
 - **Telefonda vakaya geçiş:** bir konuşmadan ilgili vakaya giden bağlantı telefonda görünmüyordu; artık görünüyor.
 - **Kaynak araması:** bilgi tabanı araması, en uygun kaynaklardan birini nadiren atlayabiliyordu; artık bütün kaynaklar tek tek karşılaştırılır.
 - **Görüntü üzerindeki kesit okları:** ok tuşuna basmak artık ölçümü silmez ve kalp skoru ya da omurilik ölçümüne fazladan nokta eklemez.
