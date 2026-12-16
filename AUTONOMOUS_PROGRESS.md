@@ -20,8 +20,8 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - The sending vet sees how long similar reports took in the last 90 days (five reports or more).
 - The clinic owner enters a radiologist's leave; automatic assignment skips them. Radiologists cannot set it themselves yet. Going back to code from before this batch fails on accounts with a leave date (`ManagedUser` refuses unknown fields): clear the dates first.
 - Clinics: the owner names the clinic once and new cases and reports carry it; a new clinic sees its first steps; the admin sees which clinics send fewer cases or none.
-- Apart from it: `fix/knowledge-search-exact` (the knowledge search missed a top passage in 1 of 40 runs; it also made CI fail by chance).
-- Next: the kit activation (`feat/ai-kit-autonomy`), then its first run: own dialogs instead of the browser's `confirm` in admin and PACS. Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
+- Merged meanwhile: the kit activation (#374; set-up and limits: `docs/engineering/AI_KIT.md`) and the exact knowledge search (#375, reviewed afterwards). The first autopilot run is #377.
+- Next: `feat/own-dialogs` (our own dialog instead of the browser's `confirm`). Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:

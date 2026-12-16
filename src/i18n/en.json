@@ -3043,6 +3043,8 @@
     "settingsTitle": "PACS connection",
     "settingsHint": "Let your modality or PACS send studies here on its own, so you don't have to upload them.",
     "loading": "Loading…",
+    "statusSilent": "No studies for {days} days",
+    "silentHint": "If this is unexpected, check that the device is on and connected.",
     "statusOn": "Connection active",
     "statusOff": "Not configured",
     "lastUsed": "Last received: {date}",
