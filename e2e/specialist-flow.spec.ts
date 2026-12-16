@@ -91,7 +91,7 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
     radiologist_questions: 'Kitle cerrahiye uygun mu?',
   })
   const saved = await request.put(`${API}/cases/${id}/report/draft`, {
-    data: { editor_id: 'expert@demo.local', findings: 'Sağ frontal lobda 12 mm kitle.', impression: 'Sol frontal lobda 12 mm kitle.' },
+    data: { editor_id: 'expert@demo.local', findings: 'Sağ frontal lobda 12 mm kitle.', impression: 'Sol frontal lobda 12 mm kitle.', recommendations: '4 hafta sonra kontrol MR önerilir.' },
   })
   expect(saved.ok(), await saved.text()).toBeTruthy()
 
@@ -105,6 +105,13 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
     await page.waitForTimeout(600) // the dialog has faded in
     await page.screenshot({ path: `${SHOTS}/final-look.png` })
   }
+  // The report names a repeat study; one press turns it into the clinic's reminder.
+  const reminder = dialog.getByRole('button', { name: 'Hatırlat: 4 hafta sonra' })
+  await reminder.scrollIntoViewIfNeeded()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/recheck.png` })
+  await reminder.click()
+  await expect(dialog.getByRole('combobox')).toHaveValue('4')
+  await expect(reminder).toHaveCount(0)
   // It points out; the decision stays with the specialist.
   await expect(dialog.getByRole('button', { name: /Onayı onayla/i })).toBeEnabled()
 })

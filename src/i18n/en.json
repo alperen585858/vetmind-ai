@@ -3128,6 +3128,8 @@
       "criticalNote": "Critical finding (short)",
       "criticalPlaceholder": "E.g. Pneumothorax; urgent intervention may be needed.",
       "followUp": "Recommend a follow-up study",
+      "recheckInText": "The report recommends a repeat study, but no reminder for the clinic is chosen.",
+      "recheckAdd": "Remind: {when}",
       "followUpNone": "No follow-up needed",
       "weeks": "In {n} weeks",
       "sixMonths": "In 6 months",

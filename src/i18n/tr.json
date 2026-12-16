@@ -3128,6 +3128,8 @@
       "criticalNote": "Kritik bulgu (kısa)",
       "criticalPlaceholder": "Örn. Pnömotoraks; acil müdahale gerekebilir.",
       "followUp": "Kontrol çekimi öner",
+      "recheckInText": "Rapor bir kontrol zamanı öneriyor ama kliniğe hatırlatma seçilmedi.",
+      "recheckAdd": "Hatırlat: {when}",
       "followUpNone": "Kontrol gerekmiyor",
       "weeks": "{n} hafta sonra",
       "sixMonths": "6 ay sonra",
