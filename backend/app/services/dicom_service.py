@@ -16,7 +16,7 @@ from app.dicom.llm_classifier import MetadataLLMClassifier
 from app.dicom.parser import ParsedInstance, parse_dicom_bytes
 from app.feedback.store import FeedbackStore
 from app.http_errors import api_error
-from app.integrations.pacs import INBOX_LOCK, pacs_owner
+from app.integrations.pacs import pacs_owner
 from app.models.model_input_builder import build_imaging_model_input
 from app.routing.capabilities import ModelCapability, default_capabilities
 from app.schemas.case import CaseRecord
@@ -38,6 +38,7 @@ from app.security.audit import AuditLogger, AuditOutcome
 from app.services.owner_contact import clean_owner_name
 from app.services.repository import CaseRepository
 from app.services.upload_scan import scan_uploads_or_raise
+from app.storage.key_lock import KeyLock, record_inbox_key
 from app.storage.malware_scan import MalwareScanner
 from app.storage.quarantine import QuarantineStore
 
@@ -65,8 +66,11 @@ class DicomService:
         malware_scanner: MalwareScanner | None = None,
         feedback: FeedbackStore | None = None,
         metadata_classifier: MetadataLLMClassifier | None = None,
+        inbox_lock: KeyLock | None = None,
     ) -> None:
         self._repo = repo
+        # Per PACS study (or upload), across API processes with PostgreSQL (#345).
+        self.inbox_lock = inbox_lock or KeyLock()
         self._quarantine = quarantine
         self._feedback = feedback
         # Optional LLM signal for the classifier (VETMIND_CLASSIFIER_LLM); None = rules only.
@@ -99,6 +103,7 @@ class DicomService:
         created_at: datetime | None = None,
         received_parts: int = 0,
         append_to: DicomIngestionRecord | None = None,
+        prescanned: bool = False,
     ) -> DicomUploadResponse:
         """Validate, classify and quarantine one study.
 
@@ -108,7 +113,8 @@ class DicomService:
         costs what it brings rather than the whole study again. ``source`` /
         ``received_parts`` describe the ingestion.
         """
-        scan_uploads_or_raise(self._malware_scanner, files)
+        if not prescanned:  # PACS scans a part before it takes the study's lock
+            scan_uploads_or_raise(self._malware_scanner, files)
         if append_to is not None:
             ingest_id = append_to.ingest_id
         ingest_id = ingest_id or f"dicom-{uuid4().hex[:12]}"
@@ -276,12 +282,16 @@ class DicomService:
         principal: AuthPrincipal | None = None,
     ) -> CaseRecord:
         """Open the case for an ingestion, once: confirming it again returns the same case."""
-        with INBOX_LOCK:
+        with self.inbox_lock.hold(self.inbox_key_of(ingest_id)):
             return self._confirm(ingest_id, payload, principal=principal)
+
+    def inbox_key_of(self, ingest_id: str) -> str:
+        """The lock key of an ingestion; access is checked inside the lock."""
+        return record_inbox_key(self._repo.get_ingestion(ingest_id), ingest_id)
 
     def dismiss_from_inbox(self, ingest_id: str, *, principal: AuthPrincipal | None = None) -> None:
         """Hide a PACS study from the inbox; its files stay until retention removes them."""
-        with INBOX_LOCK:
+        with self.inbox_lock.hold(self.inbox_key_of(ingest_id)):
             record = self.get_ingestion(ingest_id, principal=principal)
             if record.source != "pacs":
                 raise HTTPException(

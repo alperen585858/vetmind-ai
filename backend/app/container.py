@@ -75,6 +75,7 @@ from app.services.workflow_service import WorkflowService
 from app.services.workflow_store import build_workflow_store
 from app.settings import Settings, demo_accounts_enabled, load_settings, validate_security_settings
 from app.storage.encryption import encryption_status
+from app.storage.key_lock import KeyLock
 from app.storage.leases import LeaseStore
 from app.storage.malware_scan import build_scanner
 from app.storage.quarantine import QuarantineStore
@@ -417,6 +418,10 @@ class AppContainer:
             malware_scanner=self.malware_scanner,
             feedback=self.feedback,
             metadata_classifier=self.metadata_classifier,
+            # Per PACS study; with PostgreSQL also across API processes (#345).
+            inbox_lock=KeyLock(
+                self.settings.database_url if self.settings.storage_backend == "postgres" else None
+            ),
         )
         # Issue #108: clinic patient records and the same animal's earlier studies.
         self.patient_store = build_patient_store(self.settings)
