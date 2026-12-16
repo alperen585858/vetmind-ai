@@ -2961,6 +2961,9 @@
       "onaylandi": "The report is ready. Open it from the Report tab.",
       "iptal": "This case was cancelled."
     },
+    "usual": "Similar reports were usually ready in {usual} hours, most within {most}.",
+    "usualSame": "Most similar reports were ready within {most} hours.",
+    "usualHint": "From {n} reports of the last 90 days; not a promise.",
     "late": "The promised {hours} hours have passed",
     "left": "{left} for an answer"
   },

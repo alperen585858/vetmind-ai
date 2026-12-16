@@ -274,3 +274,14 @@ export async function reassignCase(caseId: string, reviewerId: string, reason?: 
     body: JSON.stringify({ reviewer_id: reviewerId, reason: reason?.trim() || null }),
   })
 }
+
+/** How long reports of this kind of priority took lately; null when too few to say. */
+export interface UsualReportTime {
+  reports: number
+  usual_hours: number
+  most_hours: number
+}
+
+export async function getUsualReportTime(priority: string, signal?: AbortSignal): Promise<UsualReportTime | null> {
+  return request(`/cases/usual-report-time?priority=${encodeURIComponent(priority)}`, { signal })
+}

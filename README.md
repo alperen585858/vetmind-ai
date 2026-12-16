@@ -1054,6 +1054,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
 | GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |
 | GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
+| GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |

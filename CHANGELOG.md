@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
+- **Rapor genelde ne zaman gelir:** uzman incelemesindeki vakada, benzer öncelikteki raporların son 90 günde ne kadar sürdüğü yazar; yeterli rapor yoksa hiçbir şey yazmaz.
 - **Onaydan önce son bakış:** onay penceresi, sonuçla bulgular arasındaki çelişkileri (sağ/sol, omur düzeyi, ölçü) ve hasta kaydına uymayan tür ya da cinsiyeti cümlesiyle gösterir. Yalnızca hatırlatır; onayı engellemez, yapay zekâ kullanmaz.
 - **Mesafe ölçümünü rapora ekleme:** görüntüde ölçülen mesafe, istenirse adıyla (ör. kitle), seri ve kesit bilgisiyle tek tıkla Bulgular bölümüne yazılır; yalnızca ölçeği bilinen görüntülerde.
 - **Kapatılan kontrol önerisini geri alma:** yanlışlıkla kapatılan kontrol önerisi vaka sayfasından yeniden açılır; radyoloğun tarihi değişmez.

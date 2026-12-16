@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Clock } from 'lucide-react'
+import { getUsualReportTime, type UsualReportTime } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
 import { formatSlaRemaining, slaHoursForPriority, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 
@@ -14,6 +17,12 @@ export function caseProgress(status: VetCase['status']): { step: number; bad: bo
   return { step: 1, bad: false }
 }
 
+/** "Usually ready in about 5 hours, most within 9"; one figure when both are the same. */
+export function usualTimeText(u: UsualReportTime, t: TranslateFn): string {
+  const key = u.most_hours > u.usual_hours ? 'usual' : 'usualSame'
+  return t(`caseStatusCard.${key}`, { usual: u.usual_hours, most: u.most_hours })
+}
+
 const STEP_KEYS = ['sent', 'ai', 'expert', 'ready'] as const
 
 /**
@@ -26,6 +35,21 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
   const waiting = Boolean(c.reviewDueAt) && (c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme')
   const tone = waiting ? slaTone(c.reviewDueAt) : null
   const late = tone === 'overdue' || tone === 'critical'
+  const [usual, setUsual] = useState<UsualReportTime | null>(null)
+  // Past figures say nothing helpful once this case itself is late.
+  const askUsual = waiting && !late && Boolean(c.backendCaseId)
+
+  useEffect(() => {
+    setUsual(null)
+    if (!askUsual) return
+    const ctrl = new AbortController()
+    getUsualReportTime(c.priority || 'normal', ctrl.signal)
+      .then((u) => {
+        if (!ctrl.signal.aborted) setUsual(u)
+      })
+      .catch(() => undefined) // an extra: without it the card reads as before
+    return () => ctrl.abort()
+  }, [askUsual, c.priority])
 
   return (
     <section className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4" aria-label={t('caseStatusCard.aria')}>
@@ -60,6 +84,11 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
           </span>
         ) : null}
       </div>
+      {usual && askUsual ? (
+        <p className="mt-1.5 text-xs text-slate-500" title={t('caseStatusCard.usualHint', { n: usual.reports })}>
+          {usualTimeText(usual, t)}
+        </p>
+      ) : null}
     </section>
   )
 }

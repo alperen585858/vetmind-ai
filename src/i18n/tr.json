@@ -2961,6 +2961,9 @@
       "onaylandi": "Rapor hazır. Rapor sekmesinden açabilirsiniz.",
       "iptal": "Bu vaka iptal edildi."
     },
+    "usual": "Benzer raporlar genelde {usual} saatte, çoğu {most} saat içinde hazır oldu.",
+    "usualSame": "Benzer raporların çoğu {most} saat içinde hazır oldu.",
+    "usualHint": "Son 90 gündeki {n} rapora göre; söz değildir.",
     "late": "Söz verilen {hours} saat geçti",
     "left": "Yanıt için {left}"
   },

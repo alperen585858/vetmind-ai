@@ -14,6 +14,7 @@ from app.auth.visibility import case_for_principal
 from app.clock import utcnow
 from app.container import AppContainer
 from app.http_errors import api_error
+from app.review_sla import is_urgent_priority
 from app.schemas.case import (
     AiChatAsk,
     AiChatResponse,
@@ -44,6 +45,7 @@ from app.services.case_collaboration import CaseCollaborationService
 from app.services.case_export import iter_csv
 from app.services.case_listing import CaseListFilter
 from app.services.case_service import CaseService
+from app.services.clinic_insights import UsualReportTime, usual_report_time
 
 router = APIRouter(
     prefix="/api/v1/cases",
@@ -226,6 +228,22 @@ def export_cases_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": attachment_header(f"vetmind-vakalar-{stamp}.csv"), "Cache-Control": "no-store"},
     )
+
+
+@router.get("/usual-report-time", response_model=UsualReportTime | None)
+def get_usual_report_time(
+    priority: Literal["normal", "high", "urgent", "stat"] = Query(default="normal"),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> UsualReportTime | None:
+    """How long reports of this kind took lately, from the latest approved cases the caller may
+    see. ``null`` when there are too few to say."""
+    rows, _ = service.page_cases(
+        principal=principal,
+        limit=200,
+        filters=CaseListFilter(statuses=frozenset({CaseLifecycleStatus.APPROVED.value})),
+    )
+    return usual_report_time(rows, urgent=is_urgent_priority(priority))
 
 
 @router.get("/worklist", response_model=list[CaseSummary])
