@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - Vaka listesi süzme, sayma ve CSV dışa aktarmayı sunucuda yapar: liste ilk açılışta tek sayfa çeker, büyük bir klinikte de bütün vakalar filtrelenir ve CSV'ye girer.
+- Uygulama ilk açılışta daha az indirir: Türkçe metinlerin yalnızca kabuk, giriş ve hata metinleri ilk pakette, gerisi ayrı yüklenir (ilk yükleme 157 KB → 128 KB gzip).
 - Her isteğe istek numarası (`X-Request-ID`); sunucu hatalarında kullanıcıya kısa numara gösterilir.
 - JSON loglar, Prometheus metrikleri (`/metrics`) ve isteğe bağlı Sentry hata takibi (hasta verisi gönderilmez).
 - Yedekleme ve geri yükleme betikleri (`scripts/backup.sh`, `scripts/restore.sh`), operasyon runbook'u.
