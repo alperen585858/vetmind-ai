@@ -83,6 +83,8 @@ services:
       VETMIND_VLM_ENABLED: ${VETMIND_VLM_ENABLED:-0}
       VETMIND_VLM_MODEL_ID: ${VETMIND_VLM_MODEL_ID:-}
       VETMIND_VLM_FALLBACK_MODELS: ${VETMIND_VLM_FALLBACK_MODELS:-}
+      # Several VLMs as a JSON list (README); empty = the single-model settings above.
+      VETMIND_VLM_MODELS: ${VETMIND_VLM_MODELS:-}
       VETMIND_VLM_TIMEOUT_S: ${VETMIND_VLM_TIMEOUT_S:-180}
       VETMIND_PIXEL_ANALYSIS_OPT_IN: ${VETMIND_PIXEL_ANALYSIS_OPT_IN:-0}
       # Model privacy (Dec 2026): a model off this machine is used only when listed here; the Ollama
