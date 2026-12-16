@@ -61,11 +61,11 @@ def review_summary(
     _auth: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Counts per model from radiologist decisions. No notes, texts or case ids."""
-    reviews = []
-    for case in container.repo.list_cases():
-        runs = container.repo.list_model_runs(case.case_id)
-        if runs:
-            reviews.append(CaseReview(case.case_id, runs, container.repo.list_model_decisions(case.case_id)))
+    reviews = [
+        CaseReview(case_id, runs, decisions)
+        for case_id, (runs, decisions) in container.repo.list_model_reviews().items()
+        if runs
+    ]
     settings = container.settings
     return summarize_reviews(
         reviews, min_decisions=settings.review_min_decisions, min_cases=settings.review_min_cases

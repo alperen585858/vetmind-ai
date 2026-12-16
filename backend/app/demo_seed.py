@@ -27,6 +27,7 @@ from app.schemas.case import CaseAssignmentUpdate, CasePriority, ReviewFeedback,
 from app.schemas.dicom import ConfirmClassificationRequest
 from app.schemas.enums import ReviewAction, Species
 from app.schemas.patient import PatientRecord
+from app.services.case_columns import CaseQuery
 from app.services.case_erasure import linked_ingest_ids
 
 if TYPE_CHECKING:
@@ -374,7 +375,7 @@ def ensure_demo_seed(container: AppContainer) -> list[str]:
     """Startup hook: seed only when enabled and the case store is completely empty."""
     if not container.settings.demo_seed:
         return []
-    if container.repo.list_cases():
+    if container.repo.query_cases(CaseQuery(limit=1)):
         return []
     ids = seed_demo_cases(container)
     log.info("VETMIND_DEMO_SEED: created %d demo cases", len(ids))

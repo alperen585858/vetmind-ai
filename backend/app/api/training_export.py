@@ -23,6 +23,8 @@ from app.ml.training_export import (
     iter_export_rows,
     patient_split_rows,
 )
+from app.services.case_columns import CaseQuery, scope_for_principal
+from app.services.repository import iter_cases
 
 _log = logging.getLogger(__name__)
 
@@ -64,7 +66,9 @@ def post_training_export(
                 continue
             cases.append(row)
     else:
-        for row in repo.list_cases():
+        # Read page by page within the caller's scope; stop at max_cases (#342).
+        scope = scope_for_principal(principal, isolation=isolation)
+        for row in iter_cases(repo, CaseQuery(scope=scope)):
             if not can_access_owned(principal, row, isolation=isolation):
                 continue
             cases.append(row)

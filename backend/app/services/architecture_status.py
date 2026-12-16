@@ -27,6 +27,7 @@ from app.orchestration.progress import PIPELINE_STAGES, stage_label_tr
 from app.routing.capabilities import AVAILABILITY_NOT_CONFIGURED, AVAILABILITY_SYNTHETIC, ModelCapability
 from app.routing.execution_policy import VisionExecutionMode
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, SourceKind
+from app.services.case_columns import CaseQuery
 
 _log = logging.getLogger(__name__)
 
@@ -143,18 +144,19 @@ def _recent_usage(container: Any) -> dict[str, Any]:
     awaiting_review = 0
     approved = 0
     jobs_seen = 0
+    waiting = {CaseLifecycleStatus.AWAITING_REVIEW.value, CaseLifecycleStatus.MANUAL_REVIEW.value}
     try:
-        cases = list(container.repo.list_cases())
+        # One GROUP BY for the counts and one page of the most recently updated cases (#342).
+        for (status, _priority), n in container.repo.count_by_status_priority(CaseQuery()).items():
+            if status in waiting:
+                awaiting_review += n
+            elif status == CaseLifecycleStatus.APPROVED.value:
+                approved += n
+        cases = container.repo.query_cases(CaseQuery(order="updated_desc", limit=RECENT_CASES))
     except Exception:  # noqa: BLE001 — diagram must render even if storage hiccups
         _log.warning("_recent_usage: ignored error", exc_info=True)
         cases = []
-    cases.sort(key=lambda c: c.updated_at, reverse=True)
     for case in cases:
-        if case.status in (CaseLifecycleStatus.AWAITING_REVIEW, CaseLifecycleStatus.MANUAL_REVIEW):
-            awaiting_review += 1
-        elif case.status == CaseLifecycleStatus.APPROVED:
-            approved += 1
-    for case in cases[:RECENT_CASES]:
         if case.latest_job_id:
             job = container.repo.get_job(case.latest_job_id)
             if job is not None:

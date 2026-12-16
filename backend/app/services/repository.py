@@ -1,9 +1,10 @@
-from typing import Any, Optional, Protocol
+from dataclasses import replace
+from typing import Any, Iterator, Optional, Protocol
 
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
-from app.schemas.jobs import AnalysisJob
+from app.schemas.jobs import OPEN_JOB_STATUSES, AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
 from app.services.case_columns import (
@@ -51,12 +52,20 @@ class CaseRepository(Protocol):
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]: ...
 
+    def list_open_jobs(self) -> list[AnalysisJob]:
+        """Jobs still queued, running or cancel-requested (startup recovery, #118/#342)."""
+        ...
+
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         """job_id → per-model records of every analysis of the case (saved with ``save_job``)."""
         ...
 
     def add_model_decision(self, decision: ModelDecision) -> None:
         """Append only: a decision is never updated."""
+        ...
+
+    def list_model_reviews(self) -> dict[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]]:
+        """Per case with model runs: its runs (job_id → runs) and decisions, read in bulk."""
         ...
 
     def list_model_decisions(self, case_id: str) -> list[ModelDecision]: ...
@@ -88,6 +97,22 @@ class CaseRepository(Protocol):
     def delete_ingestion(self, ingest_id: str) -> None:
         """Remove a DICOM or document ingestion record (whichever exists)."""
         ...
+
+
+def iter_cases(repo: CaseRepository, query: CaseQuery | None = None, *, page_size: int = 500) -> Iterator[CaseRecord]:
+    """Every case matching ``query`` in query order, loaded ``page_size`` documents at a time:
+    the whole table is never in memory at once (#342). Default order is newest first, the
+    order ``list_cases`` had.
+
+    The matching ids are read first from the list rows (no case documents), so cases that
+    change while iterating are neither skipped nor repeated; one deleted meanwhile is left out.
+    """
+    base = replace(query or CaseQuery(), limit=None, offset=0)
+    ids = [row["case_id"] for row in repo.query_summaries(base)]
+    for start in range(0, len(ids), page_size):
+        chunk = ids[start : start + page_size]
+        page = {c.case_id: c for c in repo.query_cases(CaseQuery(case_ids=frozenset(chunk)))}
+        yield from (page[case_id] for case_id in chunk if case_id in page)
 
 
 class InMemoryCaseRepository:
@@ -147,11 +172,24 @@ class InMemoryCaseRepository:
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         return self._jobs.get(job_id)
 
+    def list_open_jobs(self) -> list[AnalysisJob]:
+        return [j for j in self._jobs.values() if j.status.value in OPEN_JOB_STATUSES]
+
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         return {jid: list(r) for jid, r in self._model_runs.items() if r and r[0].case_id == case_id}
 
     def add_model_decision(self, decision: ModelDecision) -> None:
         self._model_decisions.append(decision)
+
+    def list_model_reviews(self) -> dict[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]]:
+        out: dict[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]] = {}
+        for jid, runs in self._model_runs.items():
+            if runs and runs[0].case_id in self._cases:
+                out.setdefault(runs[0].case_id, ({}, []))[0][jid] = list(runs)
+        for d in self._model_decisions:
+            if d.case_id in out:
+                out[d.case_id][1].append(d)
+        return out
 
     def list_model_decisions(self, case_id: str) -> list[ModelDecision]:
         return [d for d in self._model_decisions if d.case_id == case_id]

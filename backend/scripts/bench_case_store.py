@@ -331,6 +331,7 @@ def run_scale(n: int, args: argparse.Namespace) -> dict:
         c = make_client()
         tokens = {e: _token(c, e) for e in (
             "vet@demo.local", "vet-b@demo.local", "expert@demo.local", "expert-b@demo.local", "clinic-owner@demo.local",
+            "admin@demo.local",
         )}
         template = _template(container)
         per_case = len(repo.get_case(template).model_dump_json())  # type: ignore[union-attr]
@@ -347,6 +348,7 @@ def run_scale(n: int, args: argparse.Namespace) -> dict:
         some_a = [s.case_id for s in repo.query_cases(_q(clinic="clinic-demo-a", limit=50))]
         some_b = [s.case_id for s in repo.query_cases(_q(clinic="clinic-demo-b", limit=50))]
         probes = [(label, path, hdr) for label, path, hdr in _probe_list(template, vet, exp, owner)]
+        probes += _admin_probes(tokens["admin@demo.local"])
         single = _single_user(c, probes, args.repeat, qc, container)
         print(f"{'request':40} {'p50':>8} {'p95':>8} {'p99':>8} {'queries':>7} {'alloc KB':>9} {'bytes':>9}")
         for r in single:
@@ -405,6 +407,18 @@ def _probe_list(template: str, vet: dict, exp: dict, owner: dict) -> list[tuple[
         ("owner GET /clinic/insights", "/api/v1/clinic/insights", owner),
         ("owner GET /clinic/insights (cold)", "/api/v1/clinic/insights?cold=1", owner),
         ("owner GET /care/overview", "/api/v1/care/overview", owner),
+    ]
+
+
+def _admin_probes(admin: dict) -> list[tuple[str, str, dict]]:
+    """Admin and report paths that used to read every case (#342); single-user phase only."""
+    return [
+        ("admin GET /models/review-summary", "/api/v1/models/review-summary", admin),
+        ("admin GET /llm/feedback", "/api/v1/llm/feedback", admin),
+        ("admin GET /llm/warning-feedback", "/api/v1/llm/warning-feedback", admin),
+        ("admin GET /admin/retention/plan", "/api/v1/admin/retention/plan", admin),
+        ("admin GET /admin/architecture", "/api/v1/admin/architecture", admin),
+        ("admin GET /admin/radiologist-payouts", "/api/v1/admin/radiologist-payouts", admin),
     ]
 
 

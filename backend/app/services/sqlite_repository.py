@@ -11,11 +11,12 @@ from typing import Any, Optional
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
-from app.schemas.jobs import AnalysisJob
+from app.schemas.jobs import OPEN_JOB_STATUSES, AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun, StoredModelRuns
 from app.services.case_columns import (
     COLUMN_NAMES,
+    DESC_ORDERS,
     SUMMARY_VERSION,
     CaseQuery,
     case_columns,
@@ -226,14 +227,14 @@ class SqlCaseRepository:
             with self._lock:
                 return list(self._conn.execute(sql, tuple(args)).fetchall())
         need = int(query.offset) + int(query.limit or 0)
-        keys = "case_id, created_at, priority_rank, review_due_at"
+        keys = "case_id, created_at, updated_at, priority_rank, review_due_at"
         merged: list[Any] = []
         with self._lock:
             for where, args in parts:
                 merged += self._conn.execute(
                     f"SELECT {columns}, {keys} FROM cases WHERE {where} ORDER BY {order} LIMIT ?", (*args, need)
                 ).fetchall()
-        merged.sort(key=lambda r: row_sort_key(query.order, r), reverse=query.order == "created_desc")
+        merged.sort(key=lambda r: row_sort_key(query.order, r), reverse=query.order in DESC_ORDERS)
         return merged[query.offset : need]
 
     def _rebuild_summaries(self, out: list[dict[str, Any]], positions: list[int]) -> None:
@@ -331,6 +332,24 @@ class SqlCaseRepository:
                 return None
             return AnalysisJob.model_validate_json(row["payload"])
 
+    def list_open_jobs(self) -> list[AnalysisJob]:
+        """Filtered on the payload's status in SQL: finished jobs are not loaded."""
+        status = "payload->>'status'" if self._lock.dialect == "postgres" else "json_extract(payload, '$.status')"
+        statuses = sorted(OPEN_JOB_STATUSES)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT payload FROM jobs WHERE SUBSTR(job_id, 1, ?) <> ? AND SUBSTR(job_id, 1, ?) <> ? "
+                f"AND {status} IN ({', '.join('?' for _ in statuses)})",
+                (
+                    len(_RUNS_ROW_PREFIX),
+                    _RUNS_ROW_PREFIX,
+                    len(_DECISION_ROW_PREFIX),
+                    _DECISION_ROW_PREFIX,
+                    *statuses,
+                ),
+            ).fetchall()
+        return [AnalysisJob.model_validate_json(r["payload"]) for r in rows]
+
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         with self._lock:
             rows = self._conn.execute(
@@ -339,6 +358,29 @@ class SqlCaseRepository:
             ).fetchall()
         stored = [StoredModelRuns.model_validate_json(r["payload"]) for r in rows]
         return {s.job_id: list(s.runs) for s in stored}
+
+    def list_model_reviews(self) -> dict[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]]:
+        """Two reads of the jobs table instead of two per case (#342)."""
+        with self._lock:
+            run_rows = self._conn.execute(
+                "SELECT case_id, payload FROM jobs WHERE SUBSTR(job_id, 1, ?) = ? "
+                "AND case_id IN (SELECT case_id FROM cases)",
+                (len(_RUNS_ROW_PREFIX), _RUNS_ROW_PREFIX),
+            ).fetchall()
+            decision_rows = self._conn.execute(
+                "SELECT case_id, payload FROM jobs WHERE SUBSTR(job_id, 1, ?) = ?",
+                (len(_DECISION_ROW_PREFIX), _DECISION_ROW_PREFIX),
+            ).fetchall()
+        out: dict[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]] = {}
+        for r in run_rows:
+            stored = StoredModelRuns.model_validate_json(r["payload"])
+            out.setdefault(r["case_id"], ({}, []))[0][stored.job_id] = list(stored.runs)
+        for r in decision_rows:
+            if r["case_id"] in out:
+                out[r["case_id"]][1].append(ModelDecision.model_validate_json(r["payload"]))
+        for _, decisions in out.values():
+            decisions.sort(key=lambda d: (d.created_at, d.decision_id))
+        return out
 
     def add_model_decision(self, decision: ModelDecision) -> None:
         # Plain INSERT: an existing decision can never be overwritten.

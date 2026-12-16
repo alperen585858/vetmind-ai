@@ -8,6 +8,9 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.model_runs import ModelRun
 from app.schemas.report import DraftReport
 
+# A job in one of these states has not finished; startup recovery closes them (#118).
+OPEN_JOB_STATUSES = frozenset({JobStatus.QUEUED.value, JobStatus.RUNNING.value, JobStatus.CANCEL_REQUESTED.value})
+
 
 class AnalysisJob(BaseModel):
     model_config = ConfigDict(extra="forbid")

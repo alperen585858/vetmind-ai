@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 
 from app.schemas.case import CaseRecord
 
@@ -65,7 +66,7 @@ def warning_kind(warning: str) -> str | None:
     return None
 
 
-def summarize_verdicts(cases: list[CaseRecord], minor: list[str] | None = None) -> dict:
+def summarize_verdicts(cases: Iterable[CaseRecord], minor: list[str] | None = None) -> dict:
     """Per check: warnings shown on drafts, and how radiologists judged them."""
     shown: dict[str, int] = defaultdict(int)
     wrong: dict[str, int] = defaultdict(int)
