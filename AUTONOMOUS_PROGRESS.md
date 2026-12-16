@@ -13,15 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/ai-kit-discovery`
-Goal (owner, 2026-12-16): use the Starter Kit (commit `cd9e2cf`) for read-only product discovery; experimental parts off, VetMind's own gates untouched. Use, switches, rollback: `docs/engineering/AI_KIT.md`.
+## Current batch: `feat/ai-kit-autonomy`
+Goal (owner, 2026-12-16): use all six phases of the Starter Kit in real product work, not only discovery. Low-risk work runs in bounded batches; high risk, publishing and skill activation keep their approvals.
+- `.claude/hooks/ai-kit.mjs` connects the kit's run limits; `docs/engineering/AI_KIT.md` has use and limits.
 - Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task, only in the clone that found them (ids are local):
   1. `500769fb` after approving, offer the next waiting case, urgent first
   2. `20c11385` read the whole previous assessment beside the report
   3. `791e129c` put a distance measurement into the findings with one click
   4. `1848f4eb` reopen a follow-up that was closed by mistake
   5. `24ad82bd` remove the unused pet owner e-mail and phone fields
-- Next: build the entry the owner chooses.
+- Next: first autonomous batch, then the entries above (medium risk, normal batches with the auditor).
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
