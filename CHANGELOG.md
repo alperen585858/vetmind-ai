@@ -41,6 +41,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 - **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.
+- **Kaynak araması:** bilgi tabanı araması, en uygun kaynaklardan birini nadiren atlayabiliyordu; artık bütün kaynaklar tek tek karşılaştırılır.
 - **Görüntü üzerindeki kesit okları:** ok tuşuna basmak artık ölçümü silmez ve kalp skoru ya da omurilik ölçümüne fazladan nokta eklemez.
 - PACS'tan bir çalışmanın yeni parçası, veteriner o çalışmayı onaylarken ya da listeden kaldırırken gelirse artık
   kaybolmaz; onay ve kaldırma da geri alınmaz. Aynı anda iki kez onaylanan çalışma tek vaka olur.

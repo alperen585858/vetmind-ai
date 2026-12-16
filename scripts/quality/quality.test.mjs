@@ -1,7 +1,7 @@
 // Self-tests of the gates: each one must refuse what it exists to refuse.  node --test
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -44,12 +44,36 @@ test('guard: irreversible commands ask the owner', () => {
     'psql $URL <<EOF\ndrop table cases;\nEOF', 'docker compose down -v', 'bash scripts/restore.sh x', 'vercel --prod', 'gh release create v1', 'gh -R o/r release create v1', 'gh -R o/r repo delete x',
   ]) assert.equal(decision(line), 'ask', line)
 })
-test('guard: autonomous parts of the Starter Kit ask the owner, also without its own variable', () => {
-  for (const line of ['node .ai-kit/autopilot.mjs start --mode autonomous', 'CLAUDECODE= node .ai-kit/autopilot.mjs start', 'env -u CLAUDECODE node .ai-kit/autopilot.mjs start', 'cd .ai-kit && node autopilot.mjs start', 'bash -c "CLAUDECODE= node .ai-kit/evolve.mjs activate x"', 'node .ai-kit/experiment.mjs plan', 'node .ai-kit/loop.mjs start']) assert.equal(decision(line), 'ask', line)
-  for (const line of ['node .ai-kit/discover.mjs look', 'node .ai-kit/discover.mjs prompt 500769fb', 'cat .ai-kit/autopilot.mjs', 'git add .ai-kit/autopilot.mjs']) assert.equal(decision(line), 'allow', line)
-  assert.equal(judgeFile('/x/.ai-kit/config.json').decision, 'ask')
+test('ai-kit: a run starts with the owner, stays in its limits and goes on', () => {
+  const r = repo({ 'package.json': '{}', 'src/features/pacs/a.ts': 'export const a = 1\n', 'src/features/expert/b.ts': 'export const b = 1\n', 'backend/app/c.py': 'x = 1\n' })
+  try {
+    for (const part of ['.ai-kit', '.claude/hooks', 'scripts/quality']) cpSync(join(ROOT, part), join(r.dir, part), { recursive: true })
+    r.run('add', '-A'); r.run('commit', '-qm', 'kit'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD'); r.run('switch', '-qc', 'auto/x')
+    const { CLAUDECODE, ...person } = process.env
+    const hook = (mode, input) => {
+      const out = execFileSync('node', [join(r.dir, '.claude/hooks/ai-kit.mjs'), mode], { input: JSON.stringify({ session_id: 's1', cwd: r.dir, ...input }), encoding: 'utf8' })
+      return out ? JSON.parse(out) : null
+    }
+    const bash = (command) => hook('guard', { tool_name: 'Bash', tool_input: { command } })?.hookSpecificOutput.permissionDecision ?? 'allow'
+    const edit = (path) => hook('guard', { tool_name: 'Edit', tool_input: { file_path: join(r.dir, path) } })?.hookSpecificOutput.permissionDecision ?? 'allow'
+    const start = 'node .ai-kit/autopilot.mjs start --mode autonomous'
+    for (const line of [start, 'cd .ai-kit && node autopilot.mjs start', `bash -c "${start}"`, 'node .ai-kit/evolve.mjs activate x', 'node .ai-kit/discover.mjs accept x']) assert.equal(bash(line), 'ask', line)
+    for (const line of [`CLAUDECODE= ${start}`, `env -u CLAUDECODE ${start}`]) assert.equal(bash(line), 'deny', line)
+    for (const line of ['node .ai-kit/discover.mjs look', 'git push -u origin fix/a', 'npm run verify', 'sed -n 1,5p .ai-kit/autopilot.mjs']) assert.equal(bash(line), 'allow', line)
+    hook('start', {})
+    assert.equal(hook('stop', {}), null, 'no run, nothing to go on with')
+    execFileSync('node', ['.ai-kit/autopilot.mjs', 'start', '--mode', 'autonomous'], { cwd: r.dir, env: person })
+    assert.equal(edit('backend/app/c.py'), 'allow', 'a session that has not joined the run is not limited by it')
+    assert.equal(bash('node .ai-kit/autopilot.mjs next'), 'allow')
+    assert.equal(edit('src/features/pacs/a.ts'), 'allow')
+    for (const path of ['backend/app/c.py', 'src/features/expert/b.ts', '.ai-kit/config.json', '.claude/settings.json', 'package.json']) assert.equal(edit(path), 'deny', path)
+    for (const line of ['git push', 'gh pr merge 5', 'npm install left-pad', start]) assert.equal(bash(line), 'deny', line)
+    assert.equal(hook('stop', {})?.decision, 'block', 'an open run goes on')
+    assert.equal(hook('stop', {}), null, 'the same state twice: it may stop')
+  } finally { r.done() }
 })
 test('guard: ordinary work is not interrupted', () => {
+  assert.equal(judgeFile('/x/.ai-kit/config.json').decision, 'ask')
   for (const line of [
     'git commit -m "docs: never run git push origin main or rm -rf /"', "git commit -F - <<'EOF'\nfix: git reset --hard is blocked\nEOF", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE\npython3 - <<'E'\nprint(1)\nE",
     'git push -u origin fix/main-menu', 'git push origin feat/domain',
@@ -112,7 +136,7 @@ test('guard: the lookup agent reads tracked code and nothing else', () => {
   assert.equal(hook('Read', undefined), 'allow', 'a broken input must not stop all reading')
   assert.equal(hook('Read', undefined, agent), 'deny')
   const entries = JSON.parse(readFileSync(join(ROOT, '.claude/settings.json'), 'utf8')).hooks.PreToolUse
-  assert.deepEqual(entries.map((e) => [e.matcher, e.hooks[0].onFailure]), [['Bash|Edit|Write|NotebookEdit', 'block'], ['Read|Grep|Glob', undefined]])
+  assert.deepEqual(entries.map((e) => [e.matcher, e.hooks[0].onFailure]), [['Bash|Edit|Write|NotebookEdit', 'block'], ['Bash|Monitor|Edit|Write|NotebookEdit', 'block'], ['Read|Grep|Glob', undefined]])
 })
 test('guard: from main, a bare push is a push to main', () => {
   for (const line of ['git push', 'git push origin', 'git push origin HEAD']) assert.equal(decision(line, { branch: () => 'main' }), 'deny', line)

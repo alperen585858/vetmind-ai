@@ -31,6 +31,9 @@ DEFAULT_COLLECTION = "vetmind_rag"
 REGION_FLAGS: tuple[str, ...] = (*DOC_REGIONS, "META")
 SPECIES_FLAGS: tuple[str, ...] = DOC_SPECIES
 _UPSERT_BATCH = 500
+# Chroma's index is approximate: with a filter it now and then leaves out a passage that belongs at
+# the top. Up to this many passages every one is compared instead (about 0.13 s at 1,024 numbers each).
+EXACT_SEARCH_MAX_DOCS = 5000
 
 
 def _region_key(tag: str) -> str:
@@ -263,6 +266,8 @@ class ChromaVectorStore(VectorStore):
             by_id = {d.source_id: d for d in self._docs}
         if not by_id:
             return []
+        if len(by_id) <= EXACT_SEARCH_MAX_DOCS:
+            return super().search(query_vector, filters=filters, limit=limit)
         res = self._col.query(
             query_embeddings=[query_vector],
             n_results=max(1, min(limit, len(by_id))),

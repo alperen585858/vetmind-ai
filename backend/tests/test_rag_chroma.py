@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +13,7 @@ import pytest
 # Control the package is installed but its grpc DLL is blocked.
 pytest.importorskip("chromadb", exc_type=ImportError)
 
+from app.rag import chroma_store  # noqa: E402
 from app.rag.chroma_store import ChromaVectorStore, chroma_where  # noqa: E402
 from app.rag.chunking import split_passage  # noqa: E402
 from app.rag.embedding_retriever import EmbeddingRagRetriever  # noqa: E402
@@ -47,7 +49,8 @@ FILTERS = [RagFilter()] + [
 ]
 
 
-def test_where_clause_matches_python_filter_for_every_tag_combination():
+def test_where_clause_matches_python_filter_for_every_tag_combination(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(chroma_store, "EXACT_SEARCH_MAX_DOCS", 0)  # large collections still ask Chroma
     store = ChromaVectorStore(backend=HashEmbeddingBackend(dim=16))
     combos = list(itertools.product(REGION_SETS, SPECIES_SETS))
     for i, (regions, species) in enumerate(combos):
@@ -85,7 +88,8 @@ def test_documents_survive_a_restart_in_order(tmp_path: Path):
     assert again.count() == len(first)
 
 
-def test_card_update_and_replacement_reach_chroma(tmp_path: Path):
+def test_card_update_and_replacement_reach_chroma(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(chroma_store, "EXACT_SEARCH_MAX_DOCS", 0)  # large collections still ask Chroma
     path = tmp_path / "chroma"
     store = ChromaVectorStore(path=path)
     store.load()
@@ -117,6 +121,23 @@ def test_per_source_chunk_cap_holds_with_chroma():
     long_hits = [h for h in hits if h.source_id.startswith("custom-long")]
     assert long_hits and "Trakeal kollaps" in long_hits[0].passage
     assert len(long_hits) <= EmbeddingRagRetriever.MAX_CHUNKS_PER_SOURCE
+
+
+def test_a_passage_the_index_misses_is_still_found(monkeypatch: pytest.MonkeyPatch):
+    """Seen in CI and in 1 of 40 local runs: the approximate index left out the second best passage."""
+    store = ChromaVectorStore()
+    store.reindex_seed()
+    _add_long(store)
+    real = store._col.query
+
+    def forgetful(**kwargs):
+        res = real(**kwargs)
+        res["ids"] = [[i for i in res["ids"][0] if i != "custom-long#1"]]
+        return res
+
+    monkeypatch.setattr(store, "_col", SimpleNamespace(query=forgetful))
+    hits = store.search(store.backend.embed("trakeal kollaps kaz ötüşü öksürük floroskopi"), filters=THORAX_DOG)
+    assert "custom-long#1" in [d.source_id for _, d in hits]
 
 
 @pytest.mark.parametrize(

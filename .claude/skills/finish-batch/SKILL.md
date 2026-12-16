@@ -17,7 +17,7 @@ State when this skill loaded:
 3. Documentation: `verify` names the documents a changed endpoint, setting, page, module or agent affects. Update those from the code, and nothing else. If none needs it, commit with `Docs-impact: none - <why>`.
 4. Medium or high risk: the `auditor` agent reviews. Give it the owner's request and the criteria, never your opinion of the result. Fix what it rejects, then verify and audit again: any code edit voids both.
 5. Rewrite the "Current batch" part of `AUTONOMOUS_PROGRESS.md`.
-6. Push, open one pull request for the batch, and wait for CI in the background. Read the log of a red check before changing anything.
+6. Push, open one pull request for the batch, and go on with the next work: no `--watch`, polling or sleep. Look at CI once at the next milestone. Read the log of a red check before changing anything.
 7. Merge only when every check is green and the audit approved exactly this content. Where the owner asked to approve, wait for their own words in chat.
 
 Report what was verified, what was not, and what is uncertain.
