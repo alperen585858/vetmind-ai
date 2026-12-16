@@ -19,6 +19,8 @@ One row per lesson. Change a row before adding one.
 | The guard let `~/.ssh` through; CI found it, the local test did not | macOS keeps temporary folders behind a symlink, so the test compared two spellings of one path | `~` is expanded; the test uses the real path | fixed before merging |
 | A gate test passed locally and failed in CI | the code under test read `GITHUB_HEAD_REF` from the environment | the command reads it and passes it in; tests run with and without it | fixed |
 | "Read-only" was only a sentence in a skill, and the first guard for it still let the agent write with `uniq a b` and read `backend/data` | a list of what is forbidden always leaks | list what is possible instead, and refuse the rest; the review found it twice | fixed before merging |
+| `main` red after #330 and #344, each green alone: a list named a text section the other had removed, and filters showed key names (2026-12-16) | the second one was merged without a run on the merged content; unused-text cleanup cannot see keys that are put together at run time | `i18n-no-keys.spec.ts` and `coreSections.test.ts` catch both: update the branch from `main` before its last run | in use |
+| A browser test failed for no product reason (2026-12-16) | source files were edited while it ran, and the dev server reloads them | commit first, edit in the other worktree meanwhile | in use |
 
 ## Research
 | Finding | Source | Evidence and limits | Decision |
