@@ -1,5 +1,14 @@
 {
   "worktree": { "symlinkDirectories": ["node_modules", "backend/.venv"] },
+  "skillOverrides": {
+    "autopilot": "off",
+    "evolve-skills": "off",
+    "hard-question": "off",
+    "optimize": "off",
+    "plan-work": "off",
+    "remember": "off",
+    "weigh-options": "off"
+  },
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "start"], "timeout": 20 }] }

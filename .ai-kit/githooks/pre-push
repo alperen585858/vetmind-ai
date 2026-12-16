@@ -1,0 +1,3 @@
+#!/bin/sh
+# The main branches (guard.mainBranches in .ai-kit/config.json) change only through a pull request.
+exec node .ai-kit/hooks/pre-push.mjs

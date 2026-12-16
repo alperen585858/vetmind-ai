@@ -14,6 +14,8 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
 | Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |
 
+Product ideas come from the `improve-codebase` skill of the Starter Kit; its other skills (`autopilot`, `evolve-skills`, `hard-question`, `optimize`, `plan-work`, `remember`, `weigh-options`) and the agent `advisor` are installed but not in use: [AI_KIT.md](AI_KIT.md).
+
 One agent was added, not five. Testing is deterministic, so a script does it better and for no tokens. Research is a step in the skill, not a standing agent.
 
 **Fingerprint**: a hash of every changed code file against `origin/main`. Committing does not change it; editing one line does, and that voids the checks and the review. Receipts are in `.git/quality-gate/`, on this machine only.
