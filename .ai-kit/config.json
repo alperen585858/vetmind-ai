@@ -6,8 +6,8 @@
   "proofLinks": ["node_modules", "backend/.venv"],
   "privatePaths": [
     "backend/data/**", "backend/eval/vrm/**", "eval/vrm/**", "backups/**", "artifacts/**", "ml/datasets/**", "ml/runs/**", "e2e/.data/**",
-    "**/*.dcm", "**/*.dicom", "docker-compose.protected.yml", "**/docker-compose.protected.yml",
-    "*.pdf", "Vrege_*", "VetMind_*"
+    "**/*.{dcm,DCM,dicom,DICOM,pdf,sql,db,dump}", "docker-compose.protected.yml", "**/docker-compose.protected.yml",
+    "**/Vrege_*", "**/VetMind_*"
   ],
   "risk": {
     "high": [
@@ -21,6 +21,7 @@
   },
   "docs": { "records": ["CHANGELOG.md", ".github/**", "docs/arsiv/**"] },
   "memory": {
+    "file": "docs/engineering/AI_KIT_LESSONS.md",
     "never": [
       "\\b(patient|diagnosis|medical record|hasta|tanı|teşhis|protokol|mikroçip|microchip)\\b.{0,40}\\d",
       "\\b(case|vaka|study|accession|owner name|sahib\\w*)\\b\\s*(id|no|uid|name|adı)?\\s*[:=#]",

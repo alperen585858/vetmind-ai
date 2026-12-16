@@ -11,7 +11,7 @@ Finds product ideas and ranks them with evidence from this repository. Installed
 | Remove an entry for good | `node .ai-kit/discover.mjs dismiss <id> --why "..."` |
 | Mark it as built | `node .ai-kit/discover.mjs done <id>` |
 
-`discover.mjs accept` is refused for an agent, because it needs the kit's own guard. It is not needed: choose an entry by saying so.
+`discover.mjs accept` is not needed, and normally refused, because it expects the kit's own guard: choose an entry by saying so. Entries and their ids exist only in the clone that found them.
 
 ## On and off
 | Part | State | Why |
@@ -23,7 +23,9 @@ Finds product ideas and ranks them with evidence from this repository. Installed
 
 To try a part, remove its line from `skillOverrides` in a batch of its own. `.ai-kit/` counts as a gate file: every change in it is high risk and reviewed.
 
-Before `autonomy.mode` is raised: an independent review of the kit beyond its run hooks, one guard that enforces the run limits together with VetMind's own rules, one supervised `assisted` batch with low-risk interface entries, and the owner's yes. Without the kit's guard `autopilot start` refuses every mode that edits.
+Before `autonomy.mode` is raised: an independent review of the kit beyond its run hooks, one guard that enforces the run limits together with VetMind's own rules, one supervised `assisted` batch with low-risk interface entries, and the owner's yes.
+
+What holds autonomy back: the committed `autonomy.mode`, the merge review of `.ai-kit/`, and VetMind's guard, which asks the owner before `autopilot`, `evolve`, `experiment` or `loop` runs and before a file in `.ai-kit/` is edited. The kit's own refusal is only a help: it trusts the variable `CLAUDECODE`. All of this stops mistakes and shortcuts, not somebody who sets out to get around it, for example with a script that changes the file.
 
 ## Data
 Ideas, decisions and lessons are in `.git/ai-kit-learning/` on this machine and are not committed. `privatePaths` in `.ai-kit/config.json` keeps clinical folders, DICOM files and local reports out of discovery; `memory.never` refuses records with patient, case or study identifiers. These are patterns, not understanding: never write case content into an entry. Web access is an instruction that is off, not a lock.

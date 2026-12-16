@@ -15,7 +15,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `chore/ai-kit-discovery`
 Goal (owner, 2026-12-16): use the Starter Kit (commit `cd9e2cf`) for read-only product discovery; experimental parts off, VetMind's own gates untouched. Use, switches, rollback: `docs/engineering/AI_KIT.md`.
-- Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task:
+- Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task, only in the clone that found them (ids are local):
   1. `500769fb` after approving, offer the next waiting case, urgent first
   2. `20c11385` read the whole previous assessment beside the report
   3. `791e129c` put a distance measurement into the findings with one click
