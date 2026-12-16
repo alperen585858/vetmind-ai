@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AlertOctagon, CalendarClock, CheckCircle2, FilePlus2, Loader2 } from 'lucide-react'
-import { acknowledgeCritical, dismissFollowUp } from '../../shared/api'
+import { AlertOctagon, CalendarClock, CalendarPlus, CheckCircle2, FilePlus2, Loader2 } from 'lucide-react'
+import { acknowledgeCritical, dismissFollowUp, reopenFollowUp } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
@@ -9,6 +9,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import type { VetCase } from '../../shared/types'
 import { actorName } from '../../shared/lib/caseTimeline'
+import { downloadCalendarFile } from './calendarFile'
 import { criticalOpen, daysUntil, dueLabel, followUpOpen, followUpStudyPath } from './careLib'
 
 /** Roles at the referring clinic: they confirm critical results and act on follow-ups. */
@@ -22,7 +23,7 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
   const { t, locale } = useLocale()
   const { role, pushToast } = useApp()
   const nav = useLocalizedNavigate()
-  const [busy, setBusy] = useState<'ack' | 'dismiss' | null>(null)
+  const [busy, setBusy] = useState<'ack' | 'dismiss' | 'reopen' | null>(null)
   const [dismissing, setDismissing] = useState(false)
   const [reason, setReason] = useState('')
   const caseKey = c.backendCaseId || c.id
@@ -58,6 +59,30 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
       setBusy(null)
     }
   }
+
+  const reopen = async () => {
+    setBusy('reopen')
+    try {
+      await reopenFollowUp(caseKey)
+      pushToast({ tone: 'success', title: t('care.followUp.reopened') })
+      onChanged()
+    } catch (err) {
+      pushToast({ tone: 'error', title: t('care.followUp.reopenFailed'), body: toastErrorBody(err, t) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const addToCalendar = (date: string) =>
+    downloadCalendarFile(
+      {
+        uid: `follow-up-${caseKey}@vetmind`,
+        date,
+        title: t('care.followUp.calendarTitle', { name: c.patient.name }),
+        description: [plan?.reason, `${window.location.origin}/vakalar/${c.id}`].filter(Boolean).join('\n'),
+      },
+      `kontrol-${date}.ics`,
+    )
 
   return (
     <div className="space-y-3">
@@ -125,6 +150,14 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
                     {t('care.followUp.send')}
                   </Button>
                 ) : null}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<CalendarPlus className="h-4 w-4" />}
+                  onClick={() => addToCalendar(plan.due_date)}
+                >
+                  {t('care.followUp.calendar')}
+                </Button>
                 <Button size="sm" variant="secondary" onClick={() => setDismissing(true)}>
                   {t('care.followUp.dismiss')}
                 </Button>
@@ -154,7 +187,19 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
           ) : null}
         </section>
       ) : plan?.dismissed_at ? (
-        <p className="text-xs text-slate-500">{t('care.followUp.closedNote', { when: fmtDateTimeLocal(plan.dismissed_at, locale) })}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          {t('care.followUp.closedNote', { when: fmtDateTimeLocal(plan.dismissed_at, locale) })}
+          {canAct ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void reopen()}
+              className="font-semibold text-teal-700 hover:underline disabled:opacity-60"
+            >
+              {t('care.followUp.reopen')}
+            </button>
+          ) : null}
+        </p>
       ) : null}
     </div>
   )

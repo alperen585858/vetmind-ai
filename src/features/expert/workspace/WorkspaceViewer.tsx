@@ -26,6 +26,7 @@ export function WorkspaceViewer({
   onVhsCommit,
   cordEnabled = false,
   onCordCommit,
+  onDistanceCommit,
   onLevelMapAdd,
   cropGetterRef,
   footer,
@@ -56,6 +57,7 @@ export function WorkspaceViewer({
   onVhsCommit?: (r: VhsResult) => void
   cordEnabled?: boolean
   onCordCommit?: ViewerProps['onCordCommit']
+  onDistanceCommit?: ViewerProps['onDistanceCommit']
   onLevelMapAdd?: ViewerProps['onLevelMapAdd']
   cropGetterRef?: ViewerProps['cropGetterRef']
   footer?: React.ReactNode
@@ -126,6 +128,7 @@ export function WorkspaceViewer({
             onVhsCommit={onVhsCommit}
             cordEnabled={cordEnabled}
             onCordCommit={onCordCommit}
+            onDistanceCommit={onDistanceCommit}
             onLevelMapAdd={onLevelMapAdd}
             cropGetterRef={cropGetterRef}
             annotateEnabled={annotateEnabled}

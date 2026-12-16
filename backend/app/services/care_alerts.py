@@ -378,6 +378,28 @@ class CareAlertsMixin:
         self._emit_audit("case.follow_up_dismiss", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
         return saved
 
+    def reopen_follow_up(self, case_id: str, *, principal: AuthPrincipal) -> CaseRecord:
+        """Take back a closed follow-up. The specialist's due date stays, so it is listed (and
+        reminded, unless that date was reminded already) as if it had never been closed."""
+        case = self.get_case(case_id, principal=principal)  # type: ignore[attr-defined]
+        self._require_referring_side(principal)
+        plan = case.follow_up
+        if plan is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("no_follow_up", "Bu vakada kontrol önerisi yok."),
+            )
+        if plan.dismissed_at is None:
+            return case
+        case.follow_up = plan.model_copy(
+            update={"dismissed_by": None, "dismissed_at": None, "dismiss_reason": None}
+        )
+        append_activity(case, kind="follow_up_reopened", actor_subject=principal.subject)
+        case.updated_at = _now()
+        saved = self._repo.save_case(case)  # type: ignore[attr-defined]
+        self._emit_audit("case.follow_up_reopen", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
+        return saved
+
     def _emit_care_reminders(self, now: datetime) -> int:
         """Run with the SLA sweep: due follow-ups and unconfirmed critical results.
 

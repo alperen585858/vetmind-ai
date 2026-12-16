@@ -134,17 +134,20 @@ export function useReportVersions(c: VetCase | undefined) {
   return { versions, refresh }
 }
 
-/** The radiologist's worklist (assigned cases first; falls back to the whole list). */
+/** Cases assigned to this radiologist that wait for a review. */
+export const listAssignedWaiting = () => listBackendWorklist({ status: 'awaiting_review', assigned_to: currentActorId() })
+
+/** The radiologist's waiting cases (assigned cases first; falls back to all waiting ones). */
 export function useWorklist(caseId: string) {
   const { pushToast } = useApp()
   const { t } = useLocale()
   const [worklist, setWorklist] = useState<BackendCaseSummary[]>([])
 
   useEffect(() => {
-    void listBackendWorklist({ assigned_to: currentActorId() })
+    void listAssignedWaiting()
       .then(setWorklist)
       .catch(() =>
-        listBackendWorklist()
+        listBackendWorklist({ status: 'awaiting_review' })
           .then(setWorklist)
           .catch((err) => {
             setWorklist([])

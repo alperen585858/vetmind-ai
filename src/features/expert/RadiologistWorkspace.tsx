@@ -25,6 +25,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
+import type { DistanceCommit } from '../../shared/dicom/viewer/DistanceStatusBar'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
 import { LEVEL_MAP_ID, ReportFiguresCard, withSpecItems } from './workspace/ReportFiguresCard'
 import { saveReportFigureSpecs } from '../../shared/api/reports'
@@ -71,12 +72,14 @@ import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
+import { ApprovedNextModal } from './workspace/ApprovedNextModal'
+import { afterApproval, worklistNeighbours } from './workspace/nextCase'
 import { createReviewActions } from './workspace/reviewActions'
 import { EMPTY_APPROVAL_CARE, type ApprovalCare } from './workspace/ApprovalCare'
 import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
-import { countReportableEvidence, useCaseFrames, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 
 export default function RadiologistWorkspace() {
   const { id: routeId = '' } = useParams()
@@ -89,6 +92,7 @@ export default function RadiologistWorkspace() {
   const [text, setText] = useState<ReportSections | undefined>(c?.report ?? c?.aiDraft)
   const [saving, setSaving] = useState(false)
   const [modal, setModal] = useState<ReviewModal>(null)
+  const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
@@ -198,15 +202,7 @@ export default function RadiologistWorkspace() {
 
   const clinicalText = c ? cleanClinicalHistory(c.clinical.history) || c.clinical.complaint || '' : ''
 
-  const worklistNav = useMemo(() => {
-    const caseKey = c?.backendCaseId || c?.id || id
-    const idx = worklist.findIndex((w) => w.case_id === caseKey)
-    return {
-      idx,
-      prev: idx > 0 ? worklist[idx - 1] : null,
-      next: idx >= 0 && idx < worklist.length - 1 ? worklist[idx + 1] : null,
-    }
-  }, [worklist, c?.backendCaseId, c?.id, id])
+  const worklistNav = useMemo(() => worklistNeighbours(worklist, c?.backendCaseId || c?.id || id), [worklist, c?.backendCaseId, c?.id, id])
 
   const reportableEvidenceCount = useMemo(() => countReportableEvidence(c), [c])
 
@@ -322,6 +318,14 @@ export default function RadiologistWorkspace() {
     const target = localizePath(`/raporlar/${canonicalizeCaseId(id)}`, locale)
     window.location.assign(target)
   }
+  /** Offer the next waiting case; with none, or when the list cannot be read, open the report as before. */
+  async function afterApprove(id: string) {
+    const offer = await listAssignedWaiting()
+      .then((rows) => afterApproval(rows, id))
+      .catch(() => null)
+    if (offer?.next) setApprovedNext(offer)
+    else goToApprovedReport(id)
+  }
   const validationFailed =
     caseRow.backendDraft?.status === 'validation_failed' ||
     String(caseRow.backendDraft?.status || '').toLowerCase() === 'validation_failed'
@@ -422,6 +426,18 @@ export default function RadiologistWorkspace() {
     pushToast({ tone: 'success', title: t('vhs.added'), body: t('cord.addedBody') })
   }
 
+  /** Distance measurement → one line at the end of the Findings section, in the radiologist's words. */
+  function appendDistanceToReport(d: DistanceCommit) {
+    const where = [d.series, d.slice != null ? t('cord.reportSlice', { n: d.slice }) : ''].filter(Boolean).join(', ')
+    const line = t('distance.reportLine', {
+      what: d.what || t('distance.default'),
+      mm: d.mm.toFixed(1),
+      where: where ? ` (${where})` : '',
+    })
+    setText((prev) => (prev ? { ...prev, bulgular: [prev.bulgular.trimEnd(), line].filter(Boolean).join('\n') } : prev))
+    pushToast({ tone: 'success', title: t('distance.added'), body: t('cord.addedBody') })
+  }
+
   const spineMr = caseRow.modality === 'MR' && (caseRow.anatomicalRegion === 'THORACOLUMBAR' || caseRow.anatomicalRegion === 'CERVICAL')
   const figureSpecs = caseRow.backendDraft?.figure_specs ?? []
   const spineTexts = [text?.bulgular ?? '', text?.degerlendirme ?? '']
@@ -467,6 +483,7 @@ export default function RadiologistWorkspace() {
     onSaveDraft,
     refreshVersions,
     goToApprovedReport,
+    afterApprove,
     hydrateBackendCase,
     updateCase,
     pushToast,
@@ -661,6 +678,7 @@ export default function RadiologistWorkspace() {
       onVhsCommit={immutable ? undefined : appendVhsToReport}
       cordEnabled={spineMr}
       onCordCommit={immutable ? undefined : appendCordToReport}
+      onDistanceCommit={immutable ? undefined : appendDistanceToReport}
       onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
       cropGetterRef={cropGetterRef}
       annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}
@@ -872,6 +890,17 @@ export default function RadiologistWorkspace() {
         onDecide={(action) => void decide(action)}
         care={approvalCare}
         setCare={setApprovalCare}
+      />
+
+      <ApprovedNextModal
+        next={approvedNext?.next ?? null}
+        waiting={approvedNext?.waiting ?? 0}
+        onNext={() => {
+          const target = approvedNext?.next ?? null
+          setApprovedNext(null)
+          void goAssigned(target)
+        }}
+        onReport={() => goToApprovedReport(caseKey)}
       />
     </>
   )

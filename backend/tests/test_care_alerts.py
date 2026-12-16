@@ -91,6 +91,19 @@ def test_due_follow_up_reminds_the_vet_and_can_be_closed(tmp_path: Path) -> None
     assert res.json()["follow_up"]["dismiss_reason"] == "Sahip istemedi"
     assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
 
+    # Closed by mistake: the same plan, with the specialist's date, is back on the list.
+    due = res.json()["follow_up"]["due_date"]
+    assert c.post(f"/api/v1/care/cases/{cid}/follow-up/reopen", headers=_hdr(exp)).status_code == 403
+    for _ in range(2):  # pressing twice is harmless
+        res = c.post(f"/api/v1/care/cases/{cid}/follow-up/reopen", headers=_hdr(vet))
+        assert res.status_code == 200, res.text
+    plan = res.json()["follow_up"]
+    assert (plan["due_date"], plan["dismissed_at"], plan["dismiss_reason"]) == (due, None, None)
+    (item,) = c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]
+    assert item["state"] == "overdue"
+    kinds = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
+    assert kinds.count("follow_up_reopened") == 1
+
 
 def test_new_study_for_the_same_animal_completes_the_follow_up(tmp_path: Path) -> None:
     c = _auth_client(tmp_path)

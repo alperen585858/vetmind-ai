@@ -1066,6 +1066,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
 | GET | `/cases/{id}/report/versions/{n}` | Belirli sürüm |
 | POST | `/cases/{id}/review` | Uzman inceleme |
+| POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |
 | GET | `/dicom/fixtures/{kind}/{index}` | Viewer için `.dcm` |

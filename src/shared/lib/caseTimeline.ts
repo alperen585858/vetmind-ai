@@ -39,6 +39,7 @@ const ACTIVITY_KINDS = new Set([
   'critical_acknowledged',
   'follow_up_planned',
   'follow_up_dismissed',
+  'follow_up_reopened',
   'critical_email_sent',
   'peer_review_assigned',
   'peer_review_completed',

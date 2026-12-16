@@ -962,6 +962,7 @@
       "critical_acknowledged": "Kritik bulgu okundu",
       "follow_up_planned": "Kontrol çekimi önerildi",
       "follow_up_dismissed": "Kontrol önerisi kapatıldı",
+      "follow_up_reopened": "Kontrol önerisi yeniden açıldı",
       "critical_email_sent": "E-posta ile kritik bulgu bildirildi",
       "peer_review_assigned": "İkinci okumaya gönderildi",
       "peer_review_completed": "İkinci okuma tamamlandı"
@@ -1040,6 +1041,9 @@
     "oneriler": "Öneriler"
   },
   "review": {
+    "modalityXR": "Röntgen",
+    "modalityCT": "BT",
+    "modalityMR": "MR",
     "approved": "Onaylandı",
     "rejected": "Reddedildi",
     "approve": "Onayla",
@@ -1079,6 +1083,12 @@
       "noClinicalHistory": "Klinik öykü yok",
       "prevCase": "Önceki",
       "nextCase": "Sonraki",
+      "approvedNext": {
+        "title": "Rapor onaylandı",
+        "report": "Raporu aç",
+        "next": "Sıradaki vakaya geç",
+        "waiting": "Sizde inceleme bekleyen {n} vaka daha var. Sıradaki:"
+      },
       "savingDraft": "Kaydediliyor…",
       "deleteCase": "Listemden gizle",
       "reviseBtn": "Revize et",
@@ -1446,6 +1456,8 @@
     "speciesFeline": "Kedi"
   },
   "admin": {
+    "scopeSpecies_feline": "Kedi",
+    "scopeSpecies_canine": "Köpek",
     "users": "Kullanıcılar / Roller",
     "usersTitle": "Kullanıcılar ve roller",
     "usersSubtitle": "Klinik üyelikleri ve hesaplar. Burada oluşturulan kullanıcılar giriş ekranından giriş yapabilir.",
@@ -2253,6 +2265,11 @@
     "later": "sonraki tetkik",
     "reportApproved": "Onaylı rapor",
     "reportPending": "Rapor onay bekliyor",
+    "readReport": "Raporu oku",
+    "hideReport": "Raporu kapat",
+    "priorReportLoading": "Rapor yükleniyor…",
+    "priorReportFailed": "Rapor açılamadı. Vakayı açarak deneyin.",
+    "priorReportVersion": "Onaylı rapor, sürüm {version}",
     "openCase": "Vakayı aç",
     "compare": "Karşılaştır",
     "compareTitle": "Yan yana karşılaştırma",
@@ -2566,6 +2583,14 @@
     "loadFailed": "Görsel yüklenemedi",
     "noImage": "Görsel yok",
     "slice": "kesit"
+  },
+  "distance": {
+    "title": "Mesafe ölçümü",
+    "what": "Ne ölçüldü?",
+    "whatPlaceholder": "Ne ölçüldü? (ör. kitle)",
+    "default": "Mesafe",
+    "reportLine": "- {what}: {mm} mm{where}.",
+    "added": "Ölçüm rapora eklendi"
   },
   "cord": {
     "toolTitle": "Omurilik lezyonu uzunluğu ve L2 oranı",
@@ -3063,6 +3088,11 @@
       "dismissConfirm": "Öneriyi kapat",
       "dismissed": "Kontrol önerisi kapatıldı",
       "dismissFailed": "Öneri kapatılamadı",
+      "calendar": "Takvime ekle",
+      "calendarTitle": "Kontrol çekimi: {name}",
+      "reopen": "Yeniden aç",
+      "reopened": "Kontrol önerisi yeniden açıldı",
+      "reopenFailed": "Öneri yeniden açılamadı",
       "closedNote": "Kontrol önerisi kapatıldı · {when}"
     },
     "board": {
@@ -3070,7 +3100,9 @@
       "critical": "Okunmamış kritik bulgular",
       "followUps": "Kontrol zamanı gelenler",
       "later": "Planlanan kontroller",
-      "viewCase": "Vakayı aç"
+      "viewCase": "Vakayı aç",
+      "showAll": "Tümünü göster ({n} kayıt daha)",
+      "showLess": "Daha az göster"
     },
     "quality": {
       "title": "Takip kalitesi",

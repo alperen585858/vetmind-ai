@@ -962,6 +962,7 @@
       "critical_acknowledged": "Critical finding acknowledged",
       "follow_up_planned": "Follow-up study recommended",
       "follow_up_dismissed": "Follow-up recommendation closed",
+      "follow_up_reopened": "Follow-up recommendation reopened",
       "critical_email_sent": "Critical finding emailed",
       "peer_review_assigned": "Sent for a second read",
       "peer_review_completed": "Second read completed"
@@ -1040,6 +1041,9 @@
     "oneriler": "Recommendations"
   },
   "review": {
+    "modalityXR": "X-ray",
+    "modalityCT": "CT",
+    "modalityMR": "MRI",
     "approved": "Approved",
     "rejected": "Rejected",
     "approve": "Approve",
@@ -1079,6 +1083,12 @@
       "noClinicalHistory": "No clinical history",
       "prevCase": "Previous",
       "nextCase": "Next",
+      "approvedNext": {
+        "title": "Report approved",
+        "report": "Open the report",
+        "next": "Go to the next case",
+        "waiting": "{n} more of your cases wait for a review. Next:"
+      },
       "savingDraft": "Saving…",
       "deleteCase": "Hide from my list",
       "reviseBtn": "Revise",
@@ -1446,6 +1456,8 @@
     "speciesFeline": "Cat"
   },
   "admin": {
+    "scopeSpecies_feline": "Cat",
+    "scopeSpecies_canine": "Dog",
     "users": "Users / Roles",
     "usersTitle": "Users and roles",
     "usersSubtitle": "Clinic memberships and accounts. Users created here can sign in from the login page.",
@@ -2253,6 +2265,11 @@
     "later": "later study",
     "reportApproved": "Approved report",
     "reportPending": "Report awaiting approval",
+    "readReport": "Read the report",
+    "hideReport": "Close the report",
+    "priorReportLoading": "Loading the report…",
+    "priorReportFailed": "The report could not be opened. Try opening the case.",
+    "priorReportVersion": "Approved report, version {version}",
     "openCase": "Open case",
     "compare": "Compare",
     "compareTitle": "Side-by-side comparison",
@@ -2566,6 +2583,14 @@
     "loadFailed": "Image could not be loaded",
     "noImage": "No image",
     "slice": "slice"
+  },
+  "distance": {
+    "title": "Distance measurement",
+    "what": "What was measured?",
+    "whatPlaceholder": "What was measured? (e.g. mass)",
+    "default": "Distance",
+    "reportLine": "- {what}: {mm} mm{where}.",
+    "added": "Measurement added to the report"
   },
   "cord": {
     "toolTitle": "Spinal cord lesion length and L2 ratio",
@@ -3063,6 +3088,11 @@
       "dismissConfirm": "Close recommendation",
       "dismissed": "Follow-up recommendation closed",
       "dismissFailed": "Could not close the recommendation",
+      "calendar": "Add to calendar",
+      "calendarTitle": "Follow-up study: {name}",
+      "reopen": "Reopen",
+      "reopened": "Follow-up recommendation reopened",
+      "reopenFailed": "Could not reopen the recommendation",
       "closedNote": "Follow-up recommendation closed · {when}"
     },
     "board": {
@@ -3070,7 +3100,9 @@
       "critical": "Unread critical findings",
       "followUps": "Follow-ups due",
       "later": "Planned follow-ups",
-      "viewCase": "Open case"
+      "viewCase": "Open case",
+      "showAll": "Show all ({n} more)",
+      "showLess": "Show less"
     },
     "quality": {
       "title": "Follow-up quality",

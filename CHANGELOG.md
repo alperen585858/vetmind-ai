@@ -10,6 +10,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
+- **Mesafe ölçümünü rapora ekleme:** görüntüde ölçülen mesafe, istenirse adıyla (ör. kitle), seri ve kesit bilgisiyle tek tıkla Bulgular bölümüne yazılır; yalnızca ölçeği bilinen görüntülerde.
+- **Kapatılan kontrol önerisini geri alma:** yanlışlıkla kapatılan kontrol önerisi vaka sayfasından yeniden açılır; radyoloğun tarihi değişmez.
+- **Kontrol tarihini takvime ekleme:** vaka sayfasından tek tıkla takvim dosyası iner; telefon ve bilgisayar takvimleri açar.
+- **Takip listesinin tamamı:** uzun listelerde gizlenen acil bulgu ve kontroller artık "Tümünü göster" ile açılır.
+- **Önceki raporu yerinde okuma:** hastanın önceki tetkiklerinde onaylı raporun tamamı, yazılan rapordan çıkmadan açılır.
 - Vaka listesi süzme, sayma ve CSV dışa aktarmayı sunucuda yapar: liste ilk açılışta tek sayfa çeker, büyük bir klinikte de bütün vakalar filtrelenir ve CSV'ye girer.
 - Uygulama ilk açılışta daha az indirir: Türkçe metinlerin yalnızca kabuk, giriş ve hata metinleri ilk pakette, gerisi ayrı yüklenir (ilk yükleme 157 KB → 128 KB gzip).
 - Her isteğe istek numarası (`X-Request-ID`); sunucu hatalarında kullanıcıya kısa numara gösterilir.
@@ -28,6 +34,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Görüntü üzerindeki kesit okları:** ok tuşuna basmak artık ölçümü silmez ve kalp skoru ya da omurilik ölçümüne fazladan nokta eklemez.
 - PACS'tan bir çalışmanın yeni parçası, veteriner o çalışmayı onaylarken ya da listeden kaldırırken gelirse artık
   kaybolmaz; onay ve kaldırma da geri alınmaz. Aynı anda iki kez onaylanan çalışma tek vaka olur.
 - Vakası açılmış bir çalışmanın ikinci ve sonraki geç parçalarında da "bu çalışmanın vakası var" uyarısı görünür.
