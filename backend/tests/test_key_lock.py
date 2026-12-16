@@ -83,3 +83,56 @@ def test_two_processes_share_the_lock_through_postgres() -> None:
                     return True
 
             assert pool.submit(other_study).result(timeout=5)
+
+
+@pytest.mark.postgres
+def test_two_api_processes_merge_parts_of_one_study_without_losing_any(tmp_path, monkeypatch) -> None:
+    """Two app containers on one PostgreSQL database stand for two API workers: each has its
+    own KeyLock, so only the advisory lock keeps their parts of one study apart. While the
+    first worker is inside the study's merge, the second waits; at the end every image is in
+    one inbox entry."""
+    if not PG_URL:
+        pytest.skip("Set VETMIND_TEST_DATABASE_URL to run the Postgres tests.")
+    from app.container import AppContainer
+    from app.dicom.fixtures import brain_mri_study_files
+    from app.integrations.pacs import receive_instances
+    from app.settings import Settings
+    from app.storage import sql
+    from tests.test_sql_stores import _reset_postgres
+
+    _reset_postgres(PG_URL)
+    sql._migrated.discard(sql.Database(PG_URL).url)
+
+    def worker() -> AppContainer:
+        return AppContainer(settings=Settings(
+            storage_backend="postgres", database_url=PG_URL,
+            sqlite_path=tmp_path / "unused.sqlite3", quarantine_root=tmp_path / "quarantine",
+            analyze_gate_path=tmp_path / "gate.count", rag_backend="lexical", async_analyze_delay_ms=0,
+        ))
+
+    one, two = worker(), worker()
+    assert one.dicom.inbox_lock is not two.dicom.inbox_lock and one.dicom.inbox_lock.across_processes
+    files = [data for _, data in brain_mri_study_files(4)]
+    inside, release = threading.Event(), threading.Event()
+    real = one.dicom.upload
+
+    def slow(**kwargs):
+        inside.set()
+        release.wait(10)
+        return real(**kwargs)
+
+    monkeypatch.setattr(one.dicom, "upload", slow)
+
+    def send(box: AppContainer, part: list[bytes]):
+        return receive_instances(instances=part, clinic_id=None, dicom_service=box.dicom, repo=box.repo, quarantine=box.quarantine)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(send, one, files[:2])
+        assert inside.wait(10)
+        second = pool.submit(send, two, files[2:])
+        with pytest.raises(FutureTimeout):
+            second.result(timeout=0.5)  # the other worker waits for the study's lock
+        release.set()
+        assert first.result(timeout=20).stored and second.result(timeout=20).stored
+    pending = [r for r in two.repo.list_ingestions(limit=50) if r.source == "pacs"]
+    assert len(pending) == 1 and pending[0].study.instance_count == 4
