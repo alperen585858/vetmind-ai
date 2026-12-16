@@ -41,6 +41,9 @@ export function Modal({
       preferred?.focus()
     }, 0)
     const onKey = (e: KeyboardEvent) => {
+      // A question may open on top of another dialog: keys belong to the one in front.
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+      if (dialogs[dialogs.length - 1] !== panelRef.current) return
       if (e.key === 'Escape') {
         e.preventDefault()
         onCloseRef.current()

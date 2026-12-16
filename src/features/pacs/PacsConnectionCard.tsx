@@ -7,6 +7,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import type { PacsConnection } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
 import { Card, CardHeader } from '../../shared/ui/Card'
+import { useConfirm } from '../../shared/ui/useConfirm'
 
 /** Orthanc's DicomWeb plugin "Servers" entry, for the IT person who sets up the PACS. */
 export function orthancSnippet(stowUrl: string, key: string): string {
@@ -52,6 +53,7 @@ function CopyField({ label, value, mono = true }: { label: string; value: string
 export function PacsConnectionCard() {
   const { pushToast } = useApp()
   const { t, intlLocale } = useLocale()
+  const [ask, confirmDialog] = useConfirm()
   const [conn, setConn] = useState<PacsConnection | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -72,12 +74,12 @@ export function PacsConnectionCard() {
     }
   }
 
-  const onCreate = () => {
-    if (conn?.configured && !window.confirm(t('pacs.rotateConfirm'))) return
+  const onCreate = async () => {
+    if (conn?.configured && !(await ask({ text: t('pacs.rotateConfirm'), action: t('pacs.rotate'), danger: true }))) return
     void run(createPacsKey)
   }
-  const onRevoke = () => {
-    if (!window.confirm(t('pacs.revokeConfirm'))) return
+  const onRevoke = async () => {
+    if (!(await ask({ text: t('pacs.revokeConfirm'), action: t('pacs.revoke'), danger: true }))) return
     void run(revokePacsKey)
   }
 
@@ -85,13 +87,14 @@ export function PacsConnectionCard() {
 
   return (
     <Card className="lg:col-span-2">
+      {confirmDialog}
       <CardHeader title={t('pacs.settingsTitle')} subtitle={t('pacs.settingsHint')} icon={<Network className="h-5 w-5" />} />
       {conn === null ? (
-        <p className="flex items-center gap-2 text-sm text-slate-500">
+        <p className="flex items-center gap-2 p-5 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('pacs.loading')}
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 p-5">
           <div className="flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -120,11 +123,11 @@ export function PacsConnectionCard() {
           <p className="text-xs leading-relaxed text-slate-500">{t('pacs.howTo')}</p>
 
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" icon={<KeyRound className="h-4 w-4" />} onClick={onCreate} disabled={busy}>
+            <Button size="sm" icon={<KeyRound className="h-4 w-4" />} onClick={() => void onCreate()} disabled={busy}>
               {conn.configured ? t('pacs.rotate') : t('pacs.create')}
             </Button>
             {conn.configured ? (
-              <Button size="sm" variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={onRevoke} disabled={busy}>
+              <Button size="sm" variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => void onRevoke()} disabled={busy}>
                 {t('pacs.revoke')}
               </Button>
             ) : null}

@@ -14,6 +14,7 @@ import {
 } from '../../shared/api'
 import type { BackendManagedUser } from '../../shared/types'
 import { MfaPolicyCard } from './MfaPolicyCard'
+import { useConfirm } from '../../shared/ui/useConfirm'
 
 /** Active accounts in these roles must belong to a clinic (the backend enforces it). */
 const CLINIC_REQUIRED_ROLES = new Set(['vet', 'expert', 'clinic_owner'])
@@ -30,6 +31,7 @@ function isUnverified(u: BackendManagedUser): boolean {
 
 export default function AdminUsers() {
   const { t } = useLocale()
+  const [ask, confirmDialog] = useConfirm()
   const [users, setUsers] = useState<BackendManagedUser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -112,7 +114,7 @@ export default function AdminUsers() {
   }
 
   const onResetMfa = async (u: BackendManagedUser) => {
-    if (!window.confirm(t('admin.mfaResetConfirm', { email: u.email }))) return
+    if (!(await ask({ text: t('admin.mfaResetConfirm', { email: u.email }), action: t('admin.mfaReset'), danger: true }))) return
     setUpdating(u.email)
     setError(null)
     try {
@@ -151,6 +153,7 @@ export default function AdminUsers() {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         title={t('admin.usersTitle')}
         subtitle={t('admin.usersSubtitle')}

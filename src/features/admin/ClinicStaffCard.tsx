@@ -14,11 +14,13 @@ import { Card, CardHeader } from '../../shared/ui/Card'
 import { ClinicNameCard } from './ClinicNameCard'
 import { ClinicStaffForm } from './ClinicStaffForm'
 import { StaffProfileModal } from './StaffProfileModal'
+import { useConfirm } from '../../shared/ui/useConfirm'
 
 /** Settings → Team management (clinic owner): add or remove the clinic's vets and radiologists. */
 export function ClinicStaffCard() {
   const { pushToast } = useApp()
   const { t, intlLocale, locale } = useLocale()
+  const [ask, confirmDialog] = useConfirm()
   const [staff, setStaff] = useState<BackendManagedUser[] | null>(null)
   const [clinicName, setClinicName] = useState('')
   const [formOpen, setFormOpen] = useState(false)
@@ -41,7 +43,7 @@ export function ClinicStaffCard() {
 
   const onRemove = async (u: BackendManagedUser) => {
     const name = u.display_name || u.email
-    if (!window.confirm(t('team.removeConfirm', { name }))) return
+    if (!(await ask({ text: t('team.removeConfirm', { name }), action: t('team.remove'), danger: true }))) return
     setRemoving(u.email)
     try {
       await removeClinicStaff(u.email)
@@ -57,6 +59,7 @@ export function ClinicStaffCard() {
 
   return (
     <Card className="lg:col-span-2">
+      {confirmDialog}
       <CardHeader
         title={t('team.manageTitle')}
         subtitle={t('team.manageHint')}

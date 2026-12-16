@@ -38,3 +38,37 @@ test('a clinic names itself, new cases carry the name, and the admin sees the cl
     await page.screenshot({ path: `${SHOTS}/clinics.png` })
   }
 })
+
+test('removing a colleague asks in our own dialog, and Escape closes only the question', async ({ page }) => {
+  await loginAs(page, 'clinic-owner@demo.local')
+  await page.goto('/ayarlar')
+  const row = page.getByRole('button', { name: /Ekipten çıkar/ }).first()
+  await row.click()
+  const question = page.getByRole('dialog', { name: 'Ekipten çıkar' })
+  await expect(question).toContainText('ekipten çıkarılsın mı?')
+  await expect(question.getByRole('button', { name: 'İptal' })).toBeFocused()
+  if (SHOTS) {
+    await page.waitForTimeout(600) // faded in
+    await page.screenshot({ path: `${SHOTS}/question.png` })
+  }
+  const members = await page.getByRole('button', { name: /— Ekipten çıkar/ }).count()
+  await question.getByRole('button', { name: 'İptal' }).click()
+  await expect(question).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /— Ekipten çıkar/ })).toHaveCount(members)
+
+  // On top of the open profile: Escape answers the question and leaves the profile open.
+  await page.getByRole('button', { name: /vet@demo\.local/ }).click()
+  const profile = page.getByRole('dialog').first()
+  await expect(profile).toBeVisible()
+  await profile.getByRole('button', { name: 'Ekipten çıkar' }).click()
+  await expect(question).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(question).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  if (SHOTS) {
+    await page.getByText('PACS bağlantısı').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${SHOTS}/pacs-card.png` })
+  }
+})
