@@ -540,3 +540,65 @@ def test_slow_malware_scan_does_not_hold_up_a_confirmation(container) -> None:
             release.set()
         assert late.result(timeout=10).stored
     assert _held_files(container) == 3  # the late part is kept (next to the case)
+
+
+def test_slow_classification_does_not_hold_up_a_confirmation(container, monkeypatch) -> None:
+    """#345: a new part is read and classified before the study's lock is taken, so the
+    vet's confirmation of what already arrived is not kept waiting by a slow classifier."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    import app.services.dicom_service as dicom_service_module
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    classifying, release = threading.Event(), threading.Event()
+    real = dicom_service_module.ingest_parsed
+
+    def slow_ingest(parsed, **kwargs):
+        classifying.set()
+        release.wait(10)
+        return real(parsed, **kwargs)
+
+    monkeypatch.setattr(dicom_service_module, "ingest_parsed", slow_ingest)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        late = pool.submit(_receive, container, files[2:])
+        assert classifying.wait(5)
+        confirmed = pool.submit(_confirm, container, entry.ingest_id)
+        try:
+            assert confirmed.result(timeout=5).case_id  # not blocked by the classification
+        finally:
+            release.set()
+        assert late.result(timeout=10).stored
+    assert _held_files(container) == 3  # the late part is kept (next to the case)
+    case_id = confirmed.result().case_id
+    (late_entry,) = [r for r in _pending(container) if r.ingest_id != entry.ingest_id]
+    assert late_entry.related_case_id == case_id  # classified again for the entry it became
+
+
+def test_part_classified_against_a_changed_entry_is_classified_again(container, monkeypatch) -> None:
+    """A part classified outside the lock is not merged with a stale result: when another part
+    reached the entry first, the late part is classified again and the entry holds all of them."""
+    import app.integrations.pacs as pacs_module
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(4)]
+    _receive(container, files[:1])
+    real = container.dicom.classify_part
+    calls = {"n": 0}
+
+    def racing(part_files, **kwargs):
+        calls["n"] += 1
+        out = real(part_files, **kwargs)
+        if calls["n"] == 1:  # another worker adds its part while this one classifies
+            _receive(container, files[1:2])
+        return out
+
+    monkeypatch.setattr(container.dicom, "classify_part", racing)
+    stow = _receive(container, files[2:])
+    assert stow.stored and not stow.failed
+    assert calls["n"] >= 2  # the first result did not fit the changed entry
+    (entry,) = _pending(container)
+    assert sum(len(s.instances) for s in entry.study.series) == 4
+    assert entry.received_parts == 3
+    assert pacs_module._CLASSIFY_ATTEMPTS >= 2

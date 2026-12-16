@@ -388,6 +388,88 @@ def receive_instances(
     )
 
 
+# Tries to classify a part outside the study's lock before doing it under the lock.
+_CLASSIFY_ATTEMPTS = 3
+
+
+def _new_files(
+    existing: DicomIngestionRecord | None, items: list[tuple[InstanceHeader | None, bytes]]
+) -> list[tuple[str, bytes]]:
+    """The part's instances the entry does not hold yet (resent ones and repeats dropped)."""
+    seen: set[str] = set()
+    for series in existing.study.series if existing is not None and existing.study else []:
+        seen.update(inst.sop_instance_uid for inst in series.instances)
+    files: list[tuple[str, bytes]] = []
+    for header, data in items:
+        assert header is not None
+        if header.sop_instance_uid in seen:
+            continue
+        seen.add(header.sop_instance_uid)
+        files.append((f"{header.sop_instance_uid}.dcm", data))
+    return files
+
+
+def _merge_part(
+    result: StowResult,
+    *,
+    items: list[tuple[InstanceHeader | None, bytes]],
+    existing: DicomIngestionRecord | None,
+    files: list[tuple[str, bytes]],
+    classified: Any,
+    principal: AuthPrincipal,
+    dicom_service: Any,
+    repo: Any,
+    study_uid: str,
+    now: datetime,
+    max_files: int | None,
+    max_total_bytes: int | None,
+) -> None:
+    """Add one study's part to the inbox. The caller holds the study's lock."""
+    first = items[0][0]
+    assert first is not None
+    new_refs = [(h.sop_class_uid, h.sop_instance_uid) for h, _ in items if h is not None]
+    held_files = len(existing.quarantined_files) if existing is not None else 0
+    held_bytes = sum(ref.size_bytes for ref in existing.quarantined_files) if existing is not None else 0
+    too_many = max_files is not None and held_files + len(files) > max_files
+    too_big = max_total_bytes is not None and held_bytes + sum(len(d) for _, d in files) > max_total_bytes
+    if too_many or too_big:
+        # The study as a whole would exceed the upload limits: refuse this part and
+        # keep what the inbox already holds untouched.
+        result.failed.extend(new_refs)
+        if existing is not None:
+            result.ingest_ids.append(existing.ingest_id)
+        return
+    if existing is not None and not files:
+        # Only resent instances: nothing to add, the PACS still gets a success answer.
+        result.ingest_ids.append(existing.ingest_id)
+        result.stored.extend(new_refs)
+        return
+
+    # A later part is added to the entry (only the new files are processed); on a
+    # failure the entry keeps exactly what it held before.
+    upload_kwargs: dict[str, Any] = {"classified": classified} if classified is not None else {}
+    response = dicom_service.upload(
+        files=files,
+        patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
+        species=existing.species if existing else first.species,
+        breed=existing.breed if existing else first.breed,
+        principal=principal,
+        source="pacs",
+        created_at=existing.created_at if existing else None,
+        received_parts=(existing.received_parts if existing else 0) + 1,
+        append_to=existing,
+        prescanned=True,
+        **upload_kwargs,
+    )
+    result.ingest_ids.append(response.ingest_id)
+    if existing is None:
+        _link_to_earlier_case(repo, response.ingest_id, principal=principal, study_uid=study_uid, now=now)
+    if response.blocked:
+        result.failed.extend(new_refs)
+    else:
+        result.stored.extend(new_refs)
+
+
 def _receive(
     *,
     instances: list[bytes],
@@ -410,69 +492,45 @@ def _receive(
     now = _now()
     owner = pacs_owner(principal)
     for study_uid, items in groups.items():
-        first = items[0][0]
-        assert first is not None
         # Slow, record-independent work first: the malware scan of every instance of
         # the part. Only the record steps and the merge hold the study's lock (#345).
         scan_uploads_or_raise(getattr(dicom_service, "_malware_scanner", None), [(f"{h.sop_instance_uid}.dcm", d) for h, d in items if h])
         key = inbox_key(clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, ingest_id=None)
-        with getattr(dicom_service, "inbox_lock", _PROCESS_LOCK).hold(key):
-            existing = _pending_pacs_ingestion(
-                repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
-            )
-            # What the entry already holds, from its record: no need to read those files back.
-            seen: set[str] = set()
-            held_bytes = 0
-            held_files = 0
-            if existing is not None:
-                held_files = len(existing.quarantined_files)
-                held_bytes = sum(ref.size_bytes for ref in existing.quarantined_files)
-                for series in existing.study.series if existing.study else []:
-                    seen.update(inst.sop_instance_uid for inst in series.instances)
-            files: list[tuple[str, bytes]] = []
-            new_refs: list[tuple[str, str]] = []
-            for header, data in items:
-                assert header is not None
-                new_refs.append((header.sop_class_uid, header.sop_instance_uid))
-                if header.sop_instance_uid in seen:
-                    continue  # resent instance: already in the inbox entry
-                seen.add(header.sop_instance_uid)
-                files.append((f"{header.sop_instance_uid}.dcm", data))
-
-            too_many = max_files is not None and held_files + len(files) > max_files
-            too_big = max_total_bytes is not None and held_bytes + sum(len(d) for _, d in files) > max_total_bytes
-            if too_many or too_big:
-                # The study as a whole would exceed the upload limits: refuse this part and
-                # keep what the inbox already holds untouched.
-                result.failed.extend(new_refs)
-                if existing is not None:
-                    result.ingest_ids.append(existing.ingest_id)
-                continue
-            if existing is not None and not files:
-                # Only resent instances: nothing to add, the PACS still gets a success answer.
-                result.ingest_ids.append(existing.ingest_id)
-                result.stored.extend(new_refs)
-                continue
-
-            # A later part is added to the entry (only the new files are processed); on a
-            # failure the entry keeps exactly what it held before.
-            response = dicom_service.upload(
-                files=files,
-                patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
-                species=existing.species if existing else first.species,
-                breed=existing.breed if existing else first.breed,
-                principal=principal,
-                source="pacs",
-                created_at=existing.created_at if existing else None,
-                received_parts=(existing.received_parts if existing else 0) + 1,
-                append_to=existing,
-                prescanned=True,
-            )
-            result.ingest_ids.append(response.ingest_id)
-            if existing is None:
-                _link_to_earlier_case(repo, response.ingest_id, principal=principal, study_uid=study_uid, now=now)
-            if response.blocked:
-                result.failed.extend(new_refs)
-            else:
-                result.stored.extend(new_refs)
+        lock = getattr(dicom_service, "inbox_lock", _PROCESS_LOCK)
+        classify = getattr(dicom_service, "classify_part", None)
+        for attempt in range(_CLASSIFY_ATTEMPTS):
+            # Reading and classifying the part is slow (and may ask a model): do it before
+            # the lock, against the entry as it is now. Under the lock it is used only if the
+            # entry has not changed meanwhile (a confirmation, another part); otherwise try
+            # again. The last attempt classifies under the lock, so the part always lands.
+            classified = None
+            if classify is not None and attempt < _CLASSIFY_ATTEMPTS - 1:
+                snapshot = _pending_pacs_ingestion(
+                    repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
+                )
+                snapshot_files = _new_files(snapshot, items)
+                if snapshot_files:
+                    classified = classify(snapshot_files, append_to=snapshot, principal=principal)
+            with lock.hold(key):
+                existing = _pending_pacs_ingestion(
+                    repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
+                )
+                files = _new_files(existing, items)
+                if classified is not None and not dicom_service.part_still_fits(classified, existing, files):
+                    continue  # the entry changed while the part was classified
+                _merge_part(
+                    result,
+                    items=items,
+                    existing=existing,
+                    files=files,
+                    classified=classified,
+                    principal=principal,
+                    dicom_service=dicom_service,
+                    repo=repo,
+                    study_uid=study_uid,
+                    now=now,
+                    max_files=max_files,
+                    max_total_bytes=max_total_bytes,
+                )
+                break
     return result
