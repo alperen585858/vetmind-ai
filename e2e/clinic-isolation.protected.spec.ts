@@ -76,8 +76,9 @@ test.describe('Clinic isolation (issue #349)', () => {
     await expect(page.getByText(own).first()).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText(foreign)).toHaveCount(0)
 
-    // List search for the foreign name finds nothing.
-    await page.getByRole('searchbox').first().fill(foreign)
+    // List search for the tag both names share: the filter shows the own case only.
+    await page.getByRole('searchbox').first().fill(tag)
+    await expect(page.getByText(own).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(foreign)).toHaveCount(0)
 
     // Direct URL: not found, and no patient name on the page.

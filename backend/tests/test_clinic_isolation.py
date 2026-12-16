@@ -34,6 +34,7 @@ class Clinic:
     case_id: str = ""
     ingest_id: str = ""
     patient_id: str = ""
+    job_id: str = ""
     markers: list[str] = field(default_factory=list)
 
 
@@ -65,6 +66,9 @@ def _open_case(client: TestClient, clinic: Clinic) -> None:
     assert conf.status_code == 200, conf.text
     clinic.case_id = conf.json()["case_id"]
     assert client.post(f"/api/v1/cases/{clinic.case_id}/analyze", headers=headers).status_code == 200
+    case = client.get(f"/api/v1/cases/{clinic.case_id}", headers=headers)
+    clinic.job_id = case.json().get("latest_job_id") or ""
+    assert clinic.job_id, case.text
     pat = client.post("/api/v1/patients", json={"name": clinic.patient, "species": "canine"}, headers=headers)
     assert pat.status_code == 201, pat.text
     clinic.patient_id = pat.json()["patient_id"]
@@ -107,7 +111,7 @@ def _fill(path: str, other: Clinic) -> str:
         "evidence_id": "ev-1",
         "kind": "dicom",
         "thread_id": f"case:{other.case_id}",
-        "job_id": "job-1",
+        "job_id": other.job_id,
         "email": other.vet,
     }
     return re.sub(r"\{(\w+)(?::[^}]*)?\}", lambda m: values[m.group(1)], path)
@@ -116,7 +120,6 @@ def _fill(path: str, other: Clinic) -> str:
 # Paths whose id is not owned by a clinic: who may call them is tested elsewhere.
 ID_PATHS_NOT_CLINIC_DATA = {
     "/api/v1/auth/users/{email}/sessions": "admin only; user sessions, no case data",
-    "/api/v1/analysis/jobs/{job_id}": "job ids are random and checked against the case in test_phase8_security_async",
 }
 
 
@@ -138,7 +141,7 @@ def test_every_path_parameter_is_known(world) -> None:
     assert found <= known, f"new path parameter(s) {found - known}: say how another clinic's id is filled in"
 
 
-@pytest.mark.parametrize("viewer,owner", [("a", "c"), ("b", "a"), ("c", "b")])
+@pytest.mark.parametrize("viewer,owner", [(v, o) for v in "abc" for o in "abc" if v != o])
 def test_no_id_path_opens_another_clinics_object(world, viewer: str, owner: str) -> None:
     client, clinics = world
     me, other = clinics[viewer], clinics[owner]
