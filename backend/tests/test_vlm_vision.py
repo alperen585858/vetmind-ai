@@ -339,3 +339,67 @@ def test_damaged_upload_manifest_is_named_not_treated_as_no_images(tmp_path: Pat
     with pytest.raises(ImagingAdapterError, match="could not be read"):
         adapter.analyze(case)
     assert build_study_inventory(case, store).unreadable_ingests == ["dicom-broken"]
+
+
+def test_analysis_with_one_damaged_upload_says_it_saw_only_part(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#357: frames from a good upload are analysed, and the result says another upload
+    could not be read, so a partial analysis is never shown as complete."""
+    from app.schemas.model_input import ModelInputSelectionSummary
+
+    root = tmp_path / "q"
+    store = QuarantineStore(root)
+    (root / "dicom-good").mkdir(parents=True)
+    _write_tiny_dicom(root / "dicom-good" / "slice.dcm")
+    store.store_files("dicom-broken", [("a.dcm", b"a")])
+    (root / "dicom-broken" / "manifest.json").write_text('{"files": [', encoding="utf-8")
+    frame = ModelInputFrameRef(
+        sop_instance_uid="1.2.3.4", series_instance_uid="1.2.3", filename="slice.dcm",
+        has_pixel_data=True, quarantine_relative_path="dicom-good/slice.dcm",
+    )
+    case = CaseRecord(
+        case_id="case-vlm-part",
+        patient_name="Demo",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+        model_input=ImagingModelInput(
+            case_id="case-vlm-part",
+            species=Species.CANINE,
+            modality=Modality.MR,
+            anatomical_region=AnatomicalRegion.BRAIN,
+            series=[ModelInputSeriesRef(series_instance_uid="1.2.3", modality=Modality.MR, frame_count=1,
+                                        frames=[frame], selected_for_model=True)],
+            total_instances=1,
+            metadata_only=True,
+            selection=ModelInputSelectionSummary(linked_ingest_ids=["dicom-broken"]),
+        ),
+    )
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self) -> dict:
+            body = {"execution_status": "success", "warnings": [], "findings": []}
+            return {"choices": [{"message": {"content": json.dumps(body)}}]}
+
+    class _Client:
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def __enter__(self) -> "_Client":
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+        def post(self, url: str, json: dict, headers: dict) -> _Resp:
+            return _Resp()
+
+    monkeypatch.setattr("app.models.vlm_vision.httpx.Client", _Client)
+    adapter = OpenAiCompatibleVlmVisionModel(
+        model_id="vlm-vision-v1", chat_model_id="gemini-test", base_url="https://example.test/v1",
+        api_key="test-key", quarantine=store, timeout_s=5.0,
+    )
+    out = adapter.analyze(case)
+    assert any("dosya listesi okunamadı" in w for w in out.warnings)
