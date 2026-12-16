@@ -101,7 +101,10 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Kitle cerrahiye uygun mu?')).toBeVisible()
   await expect(dialog.getByText('Sonuçta sol yazıyor, bulgularda yalnızca sağ geçiyor.')).toBeVisible()
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/final-look.png` })
+  if (SHOTS) {
+    await page.waitForTimeout(600) // the dialog has faded in
+    await page.screenshot({ path: `${SHOTS}/final-look.png` })
+  }
   // It points out; the decision stays with the specialist.
   await expect(dialog.getByRole('button', { name: /Onayı onayla/i })).toBeEnabled()
 })

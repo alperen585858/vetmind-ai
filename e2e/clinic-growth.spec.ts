@@ -31,6 +31,7 @@ test('a clinic names itself, new cases carry the name, and the admin sees the cl
   await loginAs(page, 'admin@demo.local')
   const row = page.getByRole('listitem').filter({ hasText: NAME })
   await expect(row).toBeVisible()
+  await expect(page.getByText(/[{}]/)).toHaveCount(0)
   await expect(row.getByText(/Etkin|Azaldı|30 gündür vaka yok|Hiç vaka göndermedi/)).toBeVisible()
   if (SHOTS) {
     await row.scrollIntoViewIfNeeded()

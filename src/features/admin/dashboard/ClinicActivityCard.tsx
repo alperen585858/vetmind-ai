@@ -73,9 +73,11 @@ export function ClinicActivityCard() {
               </p>
             </div>
             <div className="shrink-0 text-xs text-slate-500 sm:text-right">
-              <p className="text-sm font-semibold tabular-nums text-[color:var(--vm-text,#172b4d)]">
-                {t('clinicActivity.cases', { now: r.cases_30d, before: r.cases_prev_30d })}
-              </p>
+              {r.state === 'not_started' ? null : (
+                <p className="text-sm font-semibold tabular-nums text-[color:var(--vm-text,#172b4d)]">
+                  {t('clinicActivity.cases', { now: r.cases_30d, before: r.cases_prev_30d })}
+                </p>
+              )}
               {r.reports_30d > 0 && r.avg_report_hours != null && r.on_time_rate != null ? (
                 <p>
                   {t('clinicActivity.reports', {
