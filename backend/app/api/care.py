@@ -9,7 +9,7 @@ from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_CASE_READ
 from app.auth.visibility import case_for_principal
 from app.container import AppContainer
-from app.schemas.case import CaseRecord
+from app.schemas.case import CaseOutcomeUpdate, CaseRecord
 from app.services.care_alerts import CareOverview, FollowUpDismiss
 
 router = APIRouter(prefix="/api/v1/care", tags=["care"], dependencies=[Depends(require_auth)])
@@ -49,3 +49,14 @@ def reopen_follow_up(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> CaseRecord:
     return case_for_principal(container.cases.reopen_follow_up(case_id, principal=principal), principal)
+
+
+@router.put("/cases/{case_id}/outcome", response_model=CaseRecord)
+def record_outcome(
+    case_id: str,
+    payload: CaseOutcomeUpdate,
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> CaseRecord:
+    """The clinic tells what surgery, pathology or the course showed; the radiologist is told."""
+    return case_for_principal(container.cases.record_outcome(case_id, payload, principal=principal), principal)

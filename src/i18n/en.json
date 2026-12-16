@@ -963,6 +963,7 @@
       "follow_up_planned": "Follow-up study recommended",
       "follow_up_dismissed": "Follow-up recommendation closed",
       "follow_up_reopened": "Follow-up recommendation reopened",
+      "outcome_recorded": "Outcome of the case recorded",
       "critical_email_sent": "Critical finding emailed",
       "peer_review_assigned": "Sent for a second read",
       "peer_review_completed": "Second read completed"
@@ -3124,6 +3125,35 @@
     "done": "Case assigned to the new radiologist"
   },
   "care": {
+    "outcome": {
+      "ask": "Is the outcome known?",
+      "askHint": "What did surgery, pathology or the course show? If you write it down, the radiologist who made the report learns it too.",
+      "add": "Add outcome",
+      "title": "Outcome of the case",
+      "edit": "Correct",
+      "source": "How is it known?",
+      "match": "Compared with the report",
+      "note": "What was found?",
+      "notePlaceholder": "E.g. disc material at T12-T13 was removed in surgery.",
+      "noPersonal": "Do not write the pet owner's name.",
+      "save": "Save",
+      "saved": "Outcome saved",
+      "failed": "The outcome could not be saved",
+      "by": "{name} · {when}",
+      "sources": {
+        "surgery": "Surgery",
+        "pathology": "Pathology",
+        "necropsy": "Necropsy",
+        "laboratory": "Laboratory",
+        "course": "Course of the disease"
+      },
+      "matches": {
+        "matches": "Agrees",
+        "partly": "Partly agrees",
+        "differs": "Differs",
+        "unclear": "Unclear"
+      }
+    },
     "approve": {
       "critical": "Critical finding — notify the vet now",
       "criticalHint": "The vet is notified at once and must confirm they read it. If unread after 1 hour the clinic manager is told too.",

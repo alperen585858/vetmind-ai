@@ -261,3 +261,33 @@ def test_follow_up_reopens_when_its_control_study_is_deleted(tmp_path: Path) -> 
     assert plan.done_by_case_id is None and plan.done_at is None
     assert cid in {x.case_id for x in box.repo.query_cases(CaseQuery(care_open=True))}
     assert [f["case_id"] for f in c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]] == [cid]
+
+
+def test_the_clinic_tells_the_radiologist_how_the_case_ended(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    url = f"/api/v1/care/cases/{cid}/outcome"
+    found = {"source": "surgery", "match": "partly", "note": " T12-T13 disk materyali çıkarıldı. "}
+
+    early = c.put(url, json=found, headers=_hdr(vet))  # nothing approved to compare with
+    assert early.status_code == 409 and early.json()["detail"]["code"] == "report_not_approved"
+    before = _approve(c, cid, exp)
+    assert c.put(url, json=found, headers=_hdr(exp)).status_code == 403  # the radiologist does not grade themselves
+    assert c.put(url, json={**found, "note": "  "}, headers=_hdr(vet)).status_code == 422
+    assert c.put(url, json={**found, "match": "wrong"}, headers=_hdr(vet)).status_code == 422
+
+    res = c.put(url, json=found, headers=_hdr(vet))
+    assert res.status_code == 200, res.text
+    after = res.json()
+    assert after["outcome"]["note"] == "T12-T13 disk materyali çıkarıldı."
+    assert (after["outcome"]["recorded_by"], after["outcome"]["report_version"]) == ("vet@demo.local", 1)
+    assert (after["status"], after["report_versions"]) == (before["status"], before["report_versions"])
+    assert _kinds(c, "expert@demo.local").count("case_outcome") == 1
+    assert c.get(f"/api/v1/cases/{cid}", headers=_hdr(exp)).json()["outcome"]["match"] == "partly"
+
+    # The pathology report arrives later: it replaces the first word, and both steps stay in the history.
+    res = c.put(url, json={**found, "source": "pathology", "match": "differs"}, headers=_hdr(vet))
+    assert res.json()["outcome"]["source"] == "pathology"
+    kinds = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
+    assert kinds.count("outcome_recorded") == 2

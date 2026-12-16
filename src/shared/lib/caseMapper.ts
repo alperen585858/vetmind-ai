@@ -395,6 +395,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     patientId: r.patient_id || undefined,
     criticalFinding: r.critical_finding ?? undefined,
     followUp: r.follow_up ?? undefined,
+    outcome: r.outcome ?? undefined,
     peerReview: r.peer_review ?? undefined,
     clinic: displayClinic(r.referring_clinic) || '',
     vetName: (r.owner_subject ? demoAccountName(r.owner_subject) : undefined) || '',

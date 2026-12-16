@@ -24,6 +24,8 @@ from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.schemas.case import (
+    CaseOutcome,
+    CaseOutcomeUpdate,
     CaseRecord,
     CaseSummary,
     CriticalFinding,
@@ -34,6 +36,7 @@ from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, S
 from app.services.activity import append_activity
 from app.services.case_columns import CaseQuery
 from app.services.case_recipients import submitting_vet
+from app.services.peer_review import approver_of
 
 _log = logging.getLogger(__name__)
 
@@ -41,6 +44,13 @@ CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
 # Roles at the referring clinic who may confirm a critical result.
 ACK_ROLES = frozenset({"vet", "clinic_owner", "admin", "demo"})
+
+_OUTCOME_LINES = {
+    "matches": "klinik sonucun raporla uyumlu olduğunu bildirdi.",
+    "partly": "klinik sonucun raporla kısmen uyumlu olduğunu bildirdi.",
+    "differs": "klinik sonucun rapordan farklı olduğunu bildirdi.",
+    "unclear": "klinik sonucu bildirdi.",
+}
 
 FollowUpState = Literal["overdue", "due_soon", "scheduled"]
 
@@ -376,6 +386,42 @@ class CareAlertsMixin:
         case.updated_at = now
         saved = self._repo.save_case(case)  # type: ignore[attr-defined]
         self._emit_audit("case.follow_up_dismiss", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
+        return saved
+
+    def record_outcome(
+        self, case_id: str, payload: CaseOutcomeUpdate, *, principal: AuthPrincipal
+    ) -> CaseRecord:
+        """Saved again, it replaces the earlier one: a pathology result may follow the surgery."""
+        case = self.get_case(case_id, principal=principal)  # type: ignore[attr-defined]
+        self._require_referring_side(principal)
+        if case.status is not CaseLifecycleStatus.APPROVED:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("report_not_approved", "Sonuç, onaylı bir rapor için girilebilir."),
+            )
+        now = _now()
+        case.outcome = CaseOutcome(
+            **payload.model_dump(),
+            recorded_by=principal.subject,
+            recorded_at=now,
+            report_version=case.current_report_version,
+        )
+        append_activity(case, kind="outcome_recorded", actor_subject=principal.subject)
+        case.updated_at = now
+        saved = self._repo.save_case(case)  # type: ignore[attr-defined]
+        self._emit_audit("case.outcome_record", principal=principal, resource=case.case_id)  # type: ignore[attr-defined]
+        reader = approver_of(saved)
+        if reader and reader != principal.subject:
+            self._notify(  # type: ignore[attr-defined]
+                recipient_subject=reader,
+                kind="case_outcome",
+                title="Vakanızın sonucu geldi",
+                body=f"{saved.patient_name}: {_OUTCOME_LINES[payload.match]}",
+                link_path=f"/vakalar/{saved.case_id}",
+                dedupe_key=f"case_outcome:{saved.case_id}:{now.isoformat()}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
         return saved
 
     def reopen_follow_up(self, case_id: str, *, principal: AuthPrincipal) -> CaseRecord:

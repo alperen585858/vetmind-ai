@@ -39,6 +39,7 @@ import { Documents } from './tabs/DocumentsTab'
 import { CaseHistoryPanel } from './tabs/HistoryTab'
 import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
 import { CaseCareBanners } from '../care/CaseCareBanners'
+import { CaseOutcomeCard } from '../care/CaseOutcomeCard'
 import { PeerReviewPanel } from '../peerReview/PeerReviewPanel'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
 export { AssessmentView }
@@ -373,6 +374,10 @@ export default function CaseDetail() {
 
       <div className="mb-5 empty:hidden">
         <CaseCareBanners c={c} onChanged={() => void hydrateBackendCase(c.id)} />
+      </div>
+
+      <div className="mb-5 empty:hidden">
+        <CaseOutcomeCard c={c} onChanged={() => void hydrateBackendCase(c.id)} />
       </div>
 
       <div className="mb-5 empty:hidden">

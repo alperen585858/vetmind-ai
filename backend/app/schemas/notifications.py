@@ -35,6 +35,7 @@ NotificationKind = Literal[
     "critical_acknowledged",
     "critical_unacknowledged",
     "follow_up_due",
+    "case_outcome",
     "peer_review_assigned",
     "peer_review_result",
 ]
