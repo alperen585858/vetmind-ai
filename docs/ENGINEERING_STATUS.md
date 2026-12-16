@@ -48,7 +48,7 @@ Scores reflect verified code + tests + integration. Clinical diagnostic accuracy
 ## Gün sonu raporu: 2026-12-16
 
 Starter Kit oturumunun sonucu. Aynı gün `main`'e başka çalışmaların PR'ları da girdi (#330, #340-#371); onlar bu rapora dahil değildir.
-Durum işaretleri: **[main]** birleşti · **[#376]** klinik paketi · **[son paket]** `feat/case-outcome` dalı, bu rapor da onunla gelir · **[deneysel]** etkin değil.
+Durum işaretleri: **[main]** birleşti · **[#376]** klinik paketi, birleşti · **[son paket]** `feat/case-outcome` dalı, bu rapor da onunla gelir · **[deneysel]** etkin değil.
 
 ### Yeni ürün özellikleri
 - **Uzman:** onaydan sonra sıradaki vaka tek tıkla açılır, hastanın eski raporu yerinde okunur, mesafe ölçümü rapora yazılır **[main]**. Onaydan önce metindeki taraf, seviye, boyut, tür ve cinsiyet çelişkileri gösterilir; kliniğin sorusu da aynı pencerededir **[#376]**. Rapor kontrol çekimi öneriyor ama hatırlatma seçilmemişse tek tuşla eklenir; uzman kendi iznini girer **[son paket]**.
