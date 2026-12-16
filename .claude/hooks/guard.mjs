@@ -98,6 +98,8 @@ function judgeGit(args, branch) {
 const RECEIPTS = /quality-gate\/|\.git\/quality-gate/
 const READERS = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'jq', 'wc', 'git'])
 const touchesReceipts = ([command, ...args]) => [command, ...args].some((w) => RECEIPTS.test(w)) && !(READERS.has(command.split('/').pop()) && !args.some((w) => /(^|[^2&])>/.test(w)))
+/** The kit's own refusal trusts a variable that a command can clear, so its acting parts ask here. */
+const ACTING_KIT = /(^|\/)(autopilot|evolve|experiment|loop)\.mjs$/
 const AUDITOR_READS = new Set(['status', 'diff', 'log', 'show', 'blame', 'grep', 'ls-files', 'ls-tree', 'rev-parse', 'merge-base', 'cat-file', 'branch'])
 /**
  * The agent behind the investigate skill looks things up and can do nothing else. A list of what
@@ -168,6 +170,7 @@ export function judgeCommand(line, { agent = null, branch = currentBranch } = {}
         found.push(deny('The auditor reviews and never changes anything.'))
       }
     }
+    if (!READERS.has(name) && [command, ...args].some((w) => ACTING_KIT.test(w))) found.push(ask('Autonomous work and changes of the way of working are off in VetMind (docs/engineering/AI_KIT.md). Only the owner starts them.'))
     if (name === 'git') found.push(judgeGit(args, branch))
     if (['bash', 'sh', 'zsh'].includes(name) && args.some((a) => /^-\w*c$/.test(a))) found.push(judgeCommand(args[args.findIndex((a) => /^-\w*c$/.test(a)) + 1] ?? '', { agent, branch }))
     if (name === 'eval') found.push(judgeCommand(args.join(' '), { agent, branch }))
@@ -229,6 +232,7 @@ export function judgeFile(path, { agent = null } = {}) {
   if (agent === 'auditor') return deny('The auditor reviews and never changes anything.')
   if (/\/\.git\//.test(path)) return deny('Files under .git, including the receipts, are not edited by hand.')
   if (/\/\.env(\.(?!example)[^/]*)?$/.test(path) || /docker-compose\.protected\.yml$/.test(path)) return ask('This file holds real secrets.')
+  if (/\/\.ai-kit\//.test(path)) return ask('These files say how much the agent may do by itself.')
   if (/\/backend\/(data|eval\/vrm)\/|\/backups\//.test(path)) return ask('This folder can hold real patient data.')
   return null
 }

@@ -44,6 +44,11 @@ test('guard: irreversible commands ask the owner', () => {
     'psql $URL <<EOF\ndrop table cases;\nEOF', 'docker compose down -v', 'bash scripts/restore.sh x', 'vercel --prod', 'gh release create v1', 'gh -R o/r release create v1', 'gh -R o/r repo delete x',
   ]) assert.equal(decision(line), 'ask', line)
 })
+test('guard: autonomous parts of the Starter Kit ask the owner, also without its own variable', () => {
+  for (const line of ['node .ai-kit/autopilot.mjs start --mode autonomous', 'CLAUDECODE= node .ai-kit/autopilot.mjs start', 'env -u CLAUDECODE node .ai-kit/autopilot.mjs start', 'cd .ai-kit && node autopilot.mjs start', 'bash -c "CLAUDECODE= node .ai-kit/evolve.mjs activate x"', 'node .ai-kit/experiment.mjs plan', 'node .ai-kit/loop.mjs start']) assert.equal(decision(line), 'ask', line)
+  for (const line of ['node .ai-kit/discover.mjs look', 'node .ai-kit/discover.mjs prompt 500769fb', 'cat .ai-kit/autopilot.mjs', 'git add .ai-kit/autopilot.mjs']) assert.equal(decision(line), 'allow', line)
+  assert.equal(judgeFile('/x/.ai-kit/config.json').decision, 'ask')
+})
 test('guard: ordinary work is not interrupted', () => {
   for (const line of [
     'git commit -m "docs: never run git push origin main or rm -rf /"', "git commit -F - <<'EOF'\nfix: git reset --hard is blocked\nEOF", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE", "cat > a.md <<'E'\nsee .git/quality-gate/x\nE\npython3 - <<'E'\nprint(1)\nE",

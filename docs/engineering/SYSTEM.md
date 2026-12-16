@@ -72,7 +72,7 @@ A declaration is a commit message line `Docs-impact: none - <why>`. It covers "n
 Not seen: whether a sentence is right, response bodies built as plain dicts, behaviour that changes without a signature, and endpoints that were already undocumented when this began (README §12 points to the generated schema for those). The auditor reads the meaning.
 
 ## What asks the owner, what is refused
-- **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files or patient data folders.
+- **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files, patient data folders or `.ai-kit/`; starting an autonomous part of the Starter Kit.
 - **Refused**: pushing to `main`, skipping hooks, merging on red or pending CI or without the review, writing receipts by hand, local model runs.
 
 ## Limits
