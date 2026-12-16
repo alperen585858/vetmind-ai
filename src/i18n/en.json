@@ -2588,6 +2588,7 @@
     "slice": "slice"
   },
   "finalLook": {
+    "question": "The clinic asked this; does the report answer it?",
     "title": "Look once more before approving",
     "failed": "The text could not be checked just now; you can still approve.",
     "species": "The text speaks of another species; the patient record says {expected}.",

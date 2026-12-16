@@ -879,7 +879,17 @@ export default function RadiologistWorkspace() {
                 .join(' ')
             : null
         }
-        finalLook={text && caseKey.startsWith('case-') ? <FinalLook caseId={caseKey} sections={text} /> : null}
+        finalLook={
+          <>
+            {c.radiologistQuestions ? (
+              <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sky-950">
+                <p className="font-semibold">{t('finalLook.question')}</p>
+                <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-line">{c.radiologistQuestions}</p>
+              </div>
+            ) : null}
+            {text && caseKey.startsWith('case-') ? <FinalLook caseId={caseKey} sections={text} /> : null}
+          </>
+        }
         reason={reason}
         setReason={setReason}
         reasonCodes={reasonCodes}

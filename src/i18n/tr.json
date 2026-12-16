@@ -2588,6 +2588,7 @@
     "slice": "kesit"
   },
   "finalLook": {
+    "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",
     "title": "Onaylamadan önce bir daha bakın",
     "failed": "Metin kontrolü şu an yapılamadı; onaylayabilirsiniz.",
     "species": "Metin başka bir hayvan türünden söz ediyor; hasta kaydında {expected} yazıyor.",
