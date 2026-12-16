@@ -8,5 +8,5 @@ paths:
 - The owner chose the 3D icons and pastel cards. Plain words, few elements. Ask before restyling. Tokens: `docs/FRONTEND_DESIGN_TOKENS.md`.
 - A failed request is not "nothing here": say it could not load, keep what was shown, offer a retry. Server errors carry a `code`, translated by `src/shared/lib/apiErrors.ts`.
 - AI output is marked as AI output.
-- Put logic in a pure function with a test next to it. Copy: `src/features/cases/lib/caseCsv.ts`.
+- Put logic in a pure function with a test next to it. Copy: `src/features/cases/lib/serverCaseList.ts` (`toCaseListFilters`).
 - A new page: `routes.tsx` of its feature, `e2e/app-map.json`, README §11.
