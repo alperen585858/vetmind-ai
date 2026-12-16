@@ -25,6 +25,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
+import type { DistanceCommit } from '../../shared/dicom/viewer/DistanceStatusBar'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
 import { LEVEL_MAP_ID, ReportFiguresCard, withSpecItems } from './workspace/ReportFiguresCard'
 import { saveReportFigureSpecs } from '../../shared/api/reports'
@@ -425,6 +426,18 @@ export default function RadiologistWorkspace() {
     pushToast({ tone: 'success', title: t('vhs.added'), body: t('cord.addedBody') })
   }
 
+  /** Distance measurement → one line at the end of the Findings section, in the radiologist's words. */
+  function appendDistanceToReport(d: DistanceCommit) {
+    const where = [d.series, d.slice != null ? t('cord.reportSlice', { n: d.slice }) : ''].filter(Boolean).join(', ')
+    const line = t('distance.reportLine', {
+      what: d.what || t('distance.default'),
+      mm: d.mm.toFixed(1),
+      where: where ? ` (${where})` : '',
+    })
+    setText((prev) => (prev ? { ...prev, bulgular: [prev.bulgular.trimEnd(), line].filter(Boolean).join('\n') } : prev))
+    pushToast({ tone: 'success', title: t('distance.added'), body: t('cord.addedBody') })
+  }
+
   const spineMr = caseRow.modality === 'MR' && (caseRow.anatomicalRegion === 'THORACOLUMBAR' || caseRow.anatomicalRegion === 'CERVICAL')
   const figureSpecs = caseRow.backendDraft?.figure_specs ?? []
   const spineTexts = [text?.bulgular ?? '', text?.degerlendirme ?? '']
@@ -665,6 +678,7 @@ export default function RadiologistWorkspace() {
       onVhsCommit={immutable ? undefined : appendVhsToReport}
       cordEnabled={spineMr}
       onCordCommit={immutable ? undefined : appendCordToReport}
+      onDistanceCommit={immutable ? undefined : appendDistanceToReport}
       onLevelMapAdd={immutable || !c.backendCaseId ? undefined : (item) => void addLevelMapSlice(item)}
       cropGetterRef={cropGetterRef}
       annotateEnabled={Boolean(c.backendCaseId && !immutable && c.backendFindings?.findings?.length)}

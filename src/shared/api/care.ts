@@ -50,3 +50,7 @@ export async function dismissFollowUp(caseId: string, reason?: string): Promise<
     body: JSON.stringify({ reason: reason?.trim() || null }),
   })
 }
+
+export async function reopenFollowUp(caseId: string): Promise<BackendCaseRecord> {
+  return request(`/care/cases/${encodeURIComponent(caseId)}/follow-up/reopen`, { method: 'POST' })
+}

@@ -56,6 +56,7 @@ import { LevelStatusBar } from './viewer/LevelStatusBar'
 import { ArrowStatusBar } from './viewer/ArrowStatusBar'
 import { levelItems as buildLevelItems, levelMarks, type LevelDirection } from '../lib/levelMap'
 import type { FigureArrow, FigureArrowColor, FigureCrop, FigureItem } from '../types/report'
+import { DistanceStatusBar, type DistanceCommit } from './viewer/DistanceStatusBar'
 import { MeasurementLayer, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ANGLE_IDLE, angleClick, angleDegrees, angleMove, type AngleState } from './viewer/angleTool'
 import { ViewerFooter } from './viewer/ViewerFooter'
@@ -94,6 +95,7 @@ export function DicomViewer({
   syncSliceCount,
   onViewChange,
   onMeasureMm,
+  onDistanceCommit,
   fill = false,
   sliceMarks,
 }: {
@@ -144,6 +146,8 @@ export function DicomViewer({
   onViewChange?: (view: ViewSyncState) => void
   /** Issue #108 comparison: finished distance measurement in mm (null when uncalibrated). */
   onMeasureMm?: (mm: number | null) => void
+  /** "Add to report" for a finished, calibrated distance; not offered when absent. */
+  onDistanceCommit?: (d: DistanceCommit) => void
   /** Fill the parent's height (reading room) instead of a fixed-height stage. */
   fill?: boolean
   /** Slices with a finding mark: shown as notches on the slice bar; N / Shift+N jump between them. */
@@ -192,6 +196,8 @@ export function DicomViewer({
   const [cineFps, setCineFps] = useState(8)
   const [measurePts, setMeasurePts] = useState<LineSegment | null>(null)
   const [measureLabel, setMeasureLabel] = useState<string | null>(null)
+  /** With the slice it was measured on: the line stays while the reader scrolls on. */
+  const [measured, setMeasured] = useState<Omit<DistanceCommit, 'what'> | null>(null)
   const [angle, setAngle] = useState<AngleState>(ANGLE_IDLE)
   const anglePts = angle.points
   const [angleLabel, setAngleLabel] = useState<string | null>(null)
@@ -286,6 +292,7 @@ export function DicomViewer({
     setCine(false)
     setMeasurePts(null)
     setMeasureLabel(null)
+    setMeasured(null)
     setAngle(ANGLE_IDLE)
     setAngleLabel(null)
     setRoiPts(null)
@@ -574,6 +581,7 @@ export function DicomViewer({
       measureStartRef.current = pt
       setMeasurePts({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y })
       setMeasureLabel(null)
+    setMeasured(null)
       return
     }
     if (tool === 'roi') {
@@ -663,6 +671,7 @@ export function DicomViewer({
       const dy = measurePts.y1 - measurePts.y0
       const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm)
       setMeasureLabel(text)
+      setMeasured(mm ? { mm, series: frame.seriesDescription, slice: frame.instanceNumber } : null)
       onMeasureMm?.(mm)
     }
     if (tool === 'roi' && roiPts && frame) {
@@ -715,6 +724,7 @@ export function DicomViewer({
     setFlipV(false)
     setMeasurePts(null)
     setMeasureLabel(null)
+    setMeasured(null)
     setAngle(ANGLE_IDLE)
     setAngleLabel(null)
     setRoiPts(null)
@@ -916,6 +926,13 @@ export function DicomViewer({
           onCommit={onVhsCommit}
         />
       )}
+
+      {onDistanceCommit && measured ? (
+        <DistanceStatusBar
+          measured={measured}
+          onCommit={(what) => onDistanceCommit({ ...measured, what })}
+        />
+      ) : null}
 
       {cordEnabled && (tool === 'levels' || levelPts.length > 0) && (
         <LevelStatusBar

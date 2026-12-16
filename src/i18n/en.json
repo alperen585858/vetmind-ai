@@ -1011,6 +1011,7 @@
       "critical_acknowledged": "Critical finding acknowledged",
       "follow_up_planned": "Follow-up study recommended",
       "follow_up_dismissed": "Follow-up recommendation closed",
+      "follow_up_reopened": "Follow-up recommendation reopened",
       "critical_email_sent": "Critical finding emailed",
       "peer_review_assigned": "Sent for a second read",
       "peer_review_completed": "Second read completed"
@@ -2602,6 +2603,14 @@
     "noImage": "No image",
     "slice": "slice"
   },
+  "distance": {
+    "title": "Distance measurement",
+    "what": "What was measured?",
+    "whatPlaceholder": "What was measured? (e.g. mass)",
+    "default": "Distance",
+    "reportLine": "- {what}: {mm} mm{where}.",
+    "added": "Measurement added to the report"
+  },
   "cord": {
     "toolTitle": "Spinal cord lesion length and L2 ratio",
     "toolShort": "Lesion length",
@@ -3098,6 +3107,9 @@
       "dismissConfirm": "Close recommendation",
       "dismissed": "Follow-up recommendation closed",
       "dismissFailed": "Could not close the recommendation",
+      "reopen": "Reopen",
+      "reopened": "Follow-up recommendation reopened",
+      "reopenFailed": "Could not reopen the recommendation",
       "closedNote": "Follow-up recommendation closed · {when}"
     },
     "board": {

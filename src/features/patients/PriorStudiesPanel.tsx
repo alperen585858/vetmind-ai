@@ -178,7 +178,7 @@ export function PriorStudiesPanel({
                           <p className="mt-1 line-clamp-2 text-sm text-slate-700">{s.impression_excerpt}</p>
                         )}
                       </div>
-                      <div className="flex shrink-0 flex-wrap gap-2">
+                      <div className="flex max-w-full flex-wrap gap-2">
                         {s.approved_report_version ? (
                           <button
                             type="button"

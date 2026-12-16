@@ -1011,6 +1011,7 @@
       "critical_acknowledged": "Kritik bulgu okundu",
       "follow_up_planned": "Kontrol çekimi önerildi",
       "follow_up_dismissed": "Kontrol önerisi kapatıldı",
+      "follow_up_reopened": "Kontrol önerisi yeniden açıldı",
       "critical_email_sent": "E-posta ile kritik bulgu bildirildi",
       "peer_review_assigned": "İkinci okumaya gönderildi",
       "peer_review_completed": "İkinci okuma tamamlandı"
@@ -2602,6 +2603,14 @@
     "noImage": "Görsel yok",
     "slice": "kesit"
   },
+  "distance": {
+    "title": "Mesafe ölçümü",
+    "what": "Ne ölçüldü?",
+    "whatPlaceholder": "Ne ölçüldü? (ör. kitle)",
+    "default": "Mesafe",
+    "reportLine": "- {what}: {mm} mm{where}.",
+    "added": "Ölçüm rapora eklendi"
+  },
   "cord": {
     "toolTitle": "Omurilik lezyonu uzunluğu ve L2 oranı",
     "toolShort": "Lezyon uzunluğu",
@@ -3098,6 +3107,9 @@
       "dismissConfirm": "Öneriyi kapat",
       "dismissed": "Kontrol önerisi kapatıldı",
       "dismissFailed": "Öneri kapatılamadı",
+      "reopen": "Yeniden aç",
+      "reopened": "Kontrol önerisi yeniden açıldı",
+      "reopenFailed": "Öneri yeniden açılamadı",
       "closedNote": "Kontrol önerisi kapatıldı · {when}"
     },
     "board": {

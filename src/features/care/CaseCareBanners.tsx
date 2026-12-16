@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AlertOctagon, CalendarClock, CheckCircle2, FilePlus2, Loader2 } from 'lucide-react'
-import { acknowledgeCritical, dismissFollowUp } from '../../shared/api'
+import { acknowledgeCritical, dismissFollowUp, reopenFollowUp } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
@@ -22,7 +22,7 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
   const { t, locale } = useLocale()
   const { role, pushToast } = useApp()
   const nav = useLocalizedNavigate()
-  const [busy, setBusy] = useState<'ack' | 'dismiss' | null>(null)
+  const [busy, setBusy] = useState<'ack' | 'dismiss' | 'reopen' | null>(null)
   const [dismissing, setDismissing] = useState(false)
   const [reason, setReason] = useState('')
   const caseKey = c.backendCaseId || c.id
@@ -54,6 +54,19 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
       onChanged()
     } catch (err) {
       pushToast({ tone: 'error', title: t('care.followUp.dismissFailed'), body: toastErrorBody(err, t) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const reopen = async () => {
+    setBusy('reopen')
+    try {
+      await reopenFollowUp(caseKey)
+      pushToast({ tone: 'success', title: t('care.followUp.reopened') })
+      onChanged()
+    } catch (err) {
+      pushToast({ tone: 'error', title: t('care.followUp.reopenFailed'), body: toastErrorBody(err, t) })
     } finally {
       setBusy(null)
     }
@@ -154,7 +167,19 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
           ) : null}
         </section>
       ) : plan?.dismissed_at ? (
-        <p className="text-xs text-slate-500">{t('care.followUp.closedNote', { when: fmtDateTimeLocal(plan.dismissed_at, locale) })}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          {t('care.followUp.closedNote', { when: fmtDateTimeLocal(plan.dismissed_at, locale) })}
+          {canAct ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void reopen()}
+              className="font-semibold text-teal-700 hover:underline disabled:opacity-60"
+            >
+              {t('care.followUp.reopen')}
+            </button>
+          ) : null}
+        </p>
       ) : null}
     </div>
   )

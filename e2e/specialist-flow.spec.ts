@@ -42,6 +42,22 @@ test('approval leads to the next waiting case, where the earlier report can be r
   await page.waitForURL(new RegExp(`/vakalar/${second}/calisma`))
   await expect(page.getByRole('button', { name: /^Onayla$/i })).toBeVisible({ timeout: 30_000 })
 
+  // A distance on the calibrated synthetic slice becomes one line of the findings.
+  await page.getByRole('button', { name: 'Mesafe (M)' }).click()
+  const box = (await page.getByRole('application', { name: 'DICOM görüntüleyici' }).locator('canvas').first().boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5, { steps: 5 })
+  await page.mouse.up()
+  const distance = page.getByRole('group', { name: 'Mesafe ölçümü' })
+  // Scrolling on must not change the slice the line names.
+  const slice = /kesit (\d+)/.exec((await distance.textContent()) ?? '')![1]
+  await page.getByRole('button', { name: 'Sonraki dilim' }).first().click()
+  await distance.getByLabel('Ne ölçüldü?').fill('Sentetik kitle')
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/distance.png` })
+  await distance.getByRole('button', { name: 'Rapora ekle' }).click()
+  await expect(page.getByText(new RegExp(`- Sentetik kitle: \\d+\\.\\d mm \\(.*kesit ${slice}\\)\\.`)).first()).toBeVisible()
+
   const read = page.getByRole('button', { name: 'Raporu oku' })
   if (!(await read.isVisible())) await page.getByRole('tab', { name: /Geçmiş|Önceki|Hasta/i }).first().click()
   await read.click()
