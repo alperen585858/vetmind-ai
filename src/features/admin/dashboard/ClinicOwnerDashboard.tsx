@@ -1,4 +1,4 @@
-import { AWAITING_REPORT_FILTER, isAwaitingReport } from '../../cases/lib/caseStatusMap'
+import { AWAITING_REPORT_FILTER, isAwaitingReport } from '../../../shared/lib/caseStatusMap'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
 import { CareBoard } from '../../care/CareBoard'
 import { CareQualityCard } from './CareQualityCard'

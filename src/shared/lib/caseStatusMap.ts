@@ -1,4 +1,4 @@
-import type { BackendPipelineResult, CaseStatus } from '../../../shared/types'
+import type { BackendPipelineResult, CaseStatus } from '../types'
 
 /**
  * Map FastAPI pipeline outcome to frontend CaseStatus.

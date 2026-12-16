@@ -1,4 +1,4 @@
-import type { DicomIngestionRecord, DicomUploadResponse, Species } from '../../../shared/types'
+import type { DicomIngestionRecord, DicomUploadResponse, Species } from '../types'
 
 /** Backend species of a PACS study → the form's species. */
 export function pacsSpecies(species: string): Species {

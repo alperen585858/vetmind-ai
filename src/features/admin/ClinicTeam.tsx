@@ -16,7 +16,7 @@ import { CardWave } from '../../shared/ui/CardWave'
 import { HoloOrgan } from '../../shared/ui/HoloOrgan'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
-import { OVERDUE_FILTER } from '../cases/lib/caseStatusMap'
+import { OVERDUE_FILTER } from '../../shared/lib/caseStatusMap'
 import { radiologistRows, vetRows, type TeamCounts } from './lib/clinicTeam'
 
 type Tab = 'radyolog' | 'veteriner'

@@ -21,7 +21,7 @@ import { ReportVersionCompare } from '../../../shared/ui/ReportVersionCompare'
 import { fmtDate } from '../../../shared/lib/format'
 import { listCaseActivity } from '../../../shared/api'
 import type { VetCase } from '../../../shared/types'
-import { buildCaseTimeline, visibleActivity, type ActivityEvent } from '../lib/caseTimeline'
+import { buildCaseTimeline, visibleActivity, type ActivityEvent } from '../../../shared/lib/caseTimeline'
 import { formatHours } from '../../../shared/lib/formatHours'
 
 function emailStatusLabel(status: VetCase['vetEmailDeliveryStatus'], t: (k: string) => string): string {

@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronRight, UsersRound } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import type { VetCase } from '../../../shared/types'
-import { OVERDUE_FILTER } from '../../cases/lib/caseStatusMap'
+import { OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { radiologistRows } from '../lib/clinicTeam'
 
 /** Clinic dashboard: one-line team summary; the details live on the "Ekibim" page. */

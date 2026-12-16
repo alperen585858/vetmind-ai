@@ -5,7 +5,7 @@ import { measureDelta, sameView, type ViewSyncState } from '../../shared/dicom/v
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import type { BackendPriorStudy } from '../../shared/types'
-import { relativeAge, studyDate } from './patientLib'
+import { relativeAge, studyDate } from '../../shared/lib/patientLib'
 import { useCaseFrames, type CaseFramesState } from './useCaseFrames'
 
 type Side = 'current' | 'prior'

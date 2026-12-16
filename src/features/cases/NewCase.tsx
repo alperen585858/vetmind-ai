@@ -19,7 +19,7 @@ import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../s
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
-import { matchingPatientId } from '../patients/patientIdentity'
+import { matchingPatientId } from '../../shared/lib/patientIdentity'
 import { usePatientLink } from './newCase/usePatientLink'
 import { PatientLinkNotice } from './newCase/PatientLinkNotice'
 import {
@@ -37,7 +37,7 @@ import {
   uploadDocuments,
 } from '../../shared/api'
 import { DocumentClassificationFields } from './DocumentClassificationFields'
-import { caseStatusFromBackendOutcome } from './lib/caseStatusMap'
+import { caseStatusFromBackendOutcome } from '../../shared/lib/caseStatusMap'
 import { autoAnalysisChannel, type IntakeMode } from './lib/analysisChannel'
 import {
   BRAIN_BACKEND_FORM,
@@ -63,7 +63,7 @@ import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
 import { useDicomViewerState } from '../dicom/useDicomViewerState'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
-import { pacsIngestionToPreview, pacsSpecies } from './newCase/pacsStudy'
+import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type {
   BackendAnatomicalRegion,
   BackendModality,

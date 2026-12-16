@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { caseListParams, downloadCaseListCsv, pageCaseList } from './caseListApi'
-import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './caseStatusMap'
+import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { toCaseListFilters, type ListFilterState } from './serverCaseList'
 
 const none: ListFilterState = { status: '', species: '', modality: '', expert: '', sender: '', urgentOnly: false, q: '' }

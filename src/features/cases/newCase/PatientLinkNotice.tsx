@@ -1,7 +1,7 @@
 import type { BackendPatient, Patient } from '../../../shared/types'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
-import { fromBackendSpecies } from '../../patients/patientLib'
+import { fromBackendSpecies } from '../../../shared/lib/patientLib'
 
 /** Resolve the mismatch before a case can be attached to the selected patient's history. */
 export function PatientLinkNotice({ patient, record, saving, saveFailed, onRestore, onNewPatient, onUpdate }: {

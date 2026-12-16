@@ -9,7 +9,7 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { getCasePriorStudies, linkCasePatient } from '../../shared/api'
 import type { BackendCasePriorStudies, BackendPatient, BackendPriorStudy } from '../../shared/types'
 import { PatientPicker } from './PatientPicker'
-import { fromBackendSpecies, relativeAge, studyDate } from './patientLib'
+import { fromBackendSpecies, relativeAge, studyDate } from '../../shared/lib/patientLib'
 
 // The comparison viewer pulls in the DICOM viewer; load it only when opened.
 const ComparisonViewer = lazy(() => import('./ComparisonViewer').then((m) => ({ default: m.ComparisonViewer })))

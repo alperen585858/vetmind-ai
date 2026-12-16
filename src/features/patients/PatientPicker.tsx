@@ -3,7 +3,7 @@ import { Link2, Search, UserRound, X } from 'lucide-react'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { searchPatients, toBackendSpecies } from '../../shared/api'
 import type { BackendPatient, Species } from '../../shared/types'
-import { fromBackendSpecies, namesakes } from './patientLib'
+import { fromBackendSpecies, namesakes } from '../../shared/lib/patientLib'
 
 const SEARCH_DELAY_MS = 250
 

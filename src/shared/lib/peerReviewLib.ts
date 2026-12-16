@@ -1,4 +1,4 @@
-import type { BackendPeerReview } from '../../shared/types'
+import type { BackendPeerReview } from '../types'
 
 /** Share of second reads that agreed with the original report (null when there were none). */
 export function peerAgreement(reviewed: number | undefined, minor: number | undefined, major: number | undefined): number | null {

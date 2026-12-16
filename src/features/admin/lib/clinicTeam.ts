@@ -2,7 +2,7 @@ import type { TranslateFn } from '../../../i18n'
 import { isSlaAttention } from '../../../shared/lib/reviewSla'
 import { reviewerDisplay } from '../../../shared/lib/reviewer'
 import type { BackendManagedUser, VetCase } from '../../../shared/types'
-import { isAwaitingReport, isOverdueCase } from '../../cases/lib/caseStatusMap'
+import { isAwaitingReport, isOverdueCase } from '../../../shared/lib/caseStatusMap'
 
 export type TeamCounts = { total: number; open: number; overdue: number; dueSoon: number; approved: number }
 

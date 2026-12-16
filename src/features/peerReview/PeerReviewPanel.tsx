@@ -7,8 +7,8 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import type { VetCase } from '../../shared/types'
-import { actorName } from '../cases/lib/caseTimeline'
-import { peerReviewView } from './peerReviewLib'
+import { actorName } from '../../shared/lib/caseTimeline'
+import { peerReviewView } from '../../shared/lib/peerReviewLib'
 
 const SCORE_STYLE: Record<PeerReviewScore, string> = {
   agree: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
