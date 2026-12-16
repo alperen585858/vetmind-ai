@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.
+- **Unutulan kontrol hatırlatması:** rapor "4 hafta sonra kontrol önerilir" diyor ama hatırlatma seçilmemişse onay penceresi cümleyi gösterir ve tek tuşla eklemeyi önerir.
+- **Radyolog kendi iznini girer:** Ayarlar sayfasında izinli olduğu son günü yazar; o güne kadar yeni vakalar kendiliğinden ona verilmez.
 - **Sessiz kalan PACS bağlantısı:** cihazdan yedi gündür tetkik gelmediyse Gelen Tetkikler sayfası bunu sarı bir işaretle ve bakılacak yerle söyler.
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
 - **Raporda kliniğin adı:** klinik sahibi adı Ayarlar sayfasında bir kez yazar; yeni vakaların raporunda ve PDF'inde görünür, önceki raporlar değişmez.

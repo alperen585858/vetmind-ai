@@ -2445,6 +2445,18 @@
     "approveFailed": "Could not approve the summary",
     "pdfFailed": "Could not download the PDF"
   },
+  "ownLeave": {
+    "title": "Leave",
+    "hint": "While you are away, new cases are not assigned to you automatically. Cases you already have stay with you.",
+    "last": "Your last day away",
+    "save": "Save",
+    "end": "End leave",
+    "active": "You are away until the end of {date}.",
+    "saved": "Your leave is saved.",
+    "ended": "Your leave has ended; new cases can be assigned to you again.",
+    "failed": "Your leave could not be loaded or saved. Please try again.",
+    "locked": "Leave cannot be entered on the shared demo account."
+  },
   "team": {
     "title": "My team",
     "subtitle": "The radiologists reading your clinic's cases and your vets: who has what and what is late.",
@@ -3118,6 +3130,8 @@
       "criticalNote": "Critical finding (short)",
       "criticalPlaceholder": "E.g. Pneumothorax; urgent intervention may be needed.",
       "followUp": "Recommend a follow-up study",
+      "recheckInText": "The report recommends a repeat study, but no reminder for the clinic is chosen.",
+      "recheckAdd": "Remind: {when}",
       "followUpNone": "No follow-up needed",
       "weeks": "In {n} weeks",
       "sixMonths": "In 6 months",
