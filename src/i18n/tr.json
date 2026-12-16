@@ -1055,7 +1055,7 @@
     "clearFilter": "Filtreyi kaldır",
     "searchPlaceholder": "Hasta adı, vaka no veya klinik ara",
     "assignedToMe": "Bana atanan",
-    "apiFallbackSubtitle": "Sunucuya ulaşılamadı ({error}) · yerel liste gösteriliyor",
+    "apiFallbackSubtitle": "İş listesi alınamadı ({error})",
     "loadingWorklist": "İş listesi yükleniyor…",
     "loadFailed": "İş listesi alınamadı",
     "emptySlaTitle": "Süresi az kalan vaka yok",
@@ -1177,7 +1177,6 @@
       "factClinic": "Klinik",
       "factStudy": "İnceleme"
     },
-    "staleFallbackBanner": "Sunucu listesi alınamadı — yerel önbellekteki eski veriler gösteriliyor. Güncel olmayabilir.",
     "hideFromMyList": "Listemden gizle",
     "urgentFilter": "Acil / STAT",
     "filterModalityLabel": "Modalite",
