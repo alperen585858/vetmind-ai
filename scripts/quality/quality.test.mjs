@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { judgeCommand, judgeFile, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
+import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
 import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
@@ -73,14 +73,14 @@ test('guard: the lookup agent reads tracked code and nothing else', () => {
     'echo "/dev/null backend/.env" | xargs git diff', 'git log | command git diff', 'sudo git log', 'git blame --cont backend/.env a', 'git blame -S backend/.env a', 'git ls-files --oth', 'git ls-files --ign', 'git status -uall', 'git diff --orderfile=.env', 'git constructor', 'head 5', 'git grep -nOless x', 'git grep -f backend/.env src', 'git grep -nf backend/.env', 'git grep --file=backend/.env', 'git blame --ignore-revs-file=backend/.env a', 'git status --pathspec-from-file=backend/.env', 'git diff "--output=a"', 'head ".env"', 'git grep "a\\" > b "', 'git grep "a\\\\" > b', 'git grep "\\$(rm a)"',
   ]) assert.equal(decision(line, { agent }), 'deny', line)
   for (const line of [
-    `cd ${ROOT}; node scripts/quality/where.mjs "pacs" | cut -c1-220 | head -90; echo ======`, 'npm run -s where -- pacs', `node ${ROOT}/scripts/quality/where.mjs "Gelen Tetkikler"`, 'git grep -n "a > b" -- src', 'git grep -nE "@router\\.(get|post)\\(" -- backend/app', "git grep -nE 'def (a|b)\\(' -- backend | head -40", 'git log --oneline -5', 'git log --oneline main...HEAD -- src', 'git show HEAD:src/App.tsx | head -50', 'git diff origin/main...HEAD --stat', 'git ls-files "src/**/pacs*" 2>/dev/null | wc -l', 'git --no-pager log -3', 'git log -L 10,20:src/App.tsx', 'git log -S "foo" --oneline', 'git grep -n -A 3 x', 'git diff --name-only main', 'git grep -c x 2>&1 | tail -5',
+    `cd ${ROOT.replaceAll('\\', '/')}; node scripts/quality/where.mjs "pacs" | cut -c1-220 | head -90; echo ======`, 'npm run -s where -- pacs', `node ${ROOT.replaceAll('\\', '/')}/scripts/quality/where.mjs "Gelen Tetkikler"`, 'git grep -n "a > b" -- src', 'git grep -nE "@router\\.(get|post)\\(" -- backend/app', "git grep -nE 'def (a|b)\\(' -- backend | head -40", 'git log --oneline -5', 'git log --oneline main...HEAD -- src', 'git show HEAD:src/App.tsx | head -50', 'git diff origin/main...HEAD --stat', 'git ls-files "src/**/pacs*" 2>/dev/null | wc -l', 'git --no-pager log -3', 'git log -L 10,20:src/App.tsx', 'git log -S "foo" --oneline', 'git grep -n -A 3 x', 'git diff --name-only main', 'git grep -c x 2>&1 | tail -5',
   ]) assert.equal(decision(line, { agent }), 'allow', line)
   assert.equal(judgeFile('/r/src/a.ts', { agent }).decision, 'deny')
 
   const r = repo({ 'src/a.ts': 'x', 'backend/.env.example': 'x', 'backend/app/data.py': 'x' })
   try {
     for (const path of ['backend/.env', 'backend/data/a.json', 'backend/eval/vrm/a', 'backups/a']) r.write(path, 'private')
-    symlinkSync(join(r.dir, 'backend/data'), join(r.dir, 'src/link'))
+    symlinkSync(join(r.dir, 'backend/data'), join(r.dir, 'src/link'), 'junction')
     // macOS keeps temporary folders behind a symlink, which once hid a path that Linux let through.
     const root = realpathSync(r.dir)
     const read = (path, options) => judgeRead(path, { agent, root, ...options })?.decision ?? 'allow'
@@ -118,6 +118,15 @@ test('guard: protected files', () => {
   for (const path of ['/r/.env', '/r/backend/.env', '/r/backend/data/x.json', '/r/docker-compose.protected.yml']) assert.equal(judgeFile(path).decision, 'ask', path)
   for (const path of ['/r/backend/.env.example', '/r/src/a.ts']) assert.equal(judgeFile(path), null, path)
 })
+test('guard: the lookup agent may cd into the project however Windows spells it', () => {
+  const root = 'C:\\Users\\x\\repo'
+  for (const dir of ['C:/Users/x/repo', 'c:/users/x/repo/', '/c/Users/x/repo']) {
+    assert.equal(judgeLookup(`cd ${dir}; git log -3`, root), null, dir)
+    assert.equal(judgeLookup(`node ${dir.replace(/\/$/, '')}/scripts/quality/where.mjs pacs`, root), null, dir)
+  }
+  for (const dir of ['C:/Users/x/other', '/d/Users/x/repo', 'C:/Users/x/repo/backend']) assert.notEqual(judgeLookup(`cd ${dir}; git log -3`, root), null, dir)
+  assert.equal(judgeLookup('cd /r; git log -3', '/r'), null)
+})
 test('guard: the hook process answers in the documented format and fails closed', () => {
   const call = (input) => spawnSync('node', [join(ROOT, '.claude/hooks/guard.mjs')], { input, encoding: 'utf8' })
   const out = JSON.parse(call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } })).stdout)
@@ -125,7 +134,7 @@ test('guard: the hook process answers in the documented format and fails closed'
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny')
   assert.equal(call(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'ls' } })).stdout, '')
   const link = join(mkdtempSync(join(tmpdir(), 'gate-link-')), 'project')
-  symlinkSync(ROOT, link)
+  symlinkSync(ROOT, link, 'junction') // a junction needs no admin right on Windows; ignored elsewhere
   const viaLink = spawnSync('node', [join(link, '.claude/hooks/guard.mjs')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } }), encoding: 'utf8' })
   assert.match(viaLink.stdout, /deny/, 'a symlinked project folder is guarded too')
   for (const broken of ['not json', '{}', '{"tool_name":"Bash"}']) assert.equal(call(broken).status, 2, broken)

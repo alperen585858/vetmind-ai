@@ -141,7 +141,7 @@ export function redCheck(files, { cwd = ROOT, base = 'origin/main' } = {}) {
     }
     const runs = []
     if (front.length) {
-      symlinkSync(join(cwd, 'node_modules'), join(dir, 'node_modules'))
+      symlinkSync(join(cwd, 'node_modules'), join(dir, 'node_modules'), 'junction')
       runs.push(execute({ name: 'vitest', cmd: 'npx', args: ['--no-install', 'vitest', 'run', '--reporter=dot', ...front], cwd: dir }))
     }
     if (back.length) runs.push(execute({ name: 'pytest', cmd: PYTHON, args: ['-m', 'pytest', '-q', '--tb=line', '-p', 'no:cacheprovider', ...back.map((p) => p.slice(8))], cwd: join(dir, 'backend') }))

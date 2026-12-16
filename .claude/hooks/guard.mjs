@@ -110,6 +110,11 @@ const NO_LOOKUP = deny('This agent only looks things up. Use: node scripts/quali
 const HISTORY = /^-(\d+|n\d*|[pswbiEF]|[MC]\d*|U\d+|[GSL].*)$/
 const LOOKUP_GIT = { log: HISTORY, show: HISTORY, diff: HISTORY, grep: /^-([nilchHwEFPGpWveI]+|[ABCm]\d*)$/, 'ls-files': /^-[cst]$/, 'ls-tree': /^-[rtd]+$/, 'rev-parse': /^$/, 'merge-base': /^$/ }
 const GIT_LONG = new Set(['', 'oneline', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'patch', 'no-patch', 'merges', 'no-merges', 'first-parent', 'reverse', 'graph', 'all', 'follow', 'cached', 'format', 'pretty', 'date', 'since', 'until', 'author', 'grep', 'diff-filter', 'unified', 'max-count', 'count', 'line-number', 'ignore-case', 'files-with-matches', 'fixed-strings', 'extended-regexp', 'perl-regexp', 'word-regexp', 'function-context', 'show-function', 'heading', 'break', 'and', 'or', 'not', 'no-color', 'short', 'abbrev-ref', 'abbrev-commit', 'show-toplevel'])
+/** One spelling per folder: c:\\x, C:/x and /c/x (Git Bash) are the same Windows path. */
+const samePath = (p) => {
+  const slash = p.replace(/\\/g, '/').replace(/^\/([a-z])\//i, '$1:/').replace(/\/$/, '')
+  return /^[a-z]:\//i.test(slash) ? slash.toLowerCase() : slash
+}
 export function judgeLookup(line, root = ROOT) {
   const bare = line.replace(/'[^']*'/g, 'q').replace(/"(?:[^"$`\\]|\\[^"$`\\\n])*"/g, 'q').replace(/2>&1|2>\s*\/dev\/null/g, '')
   // Expansions, redirections, assignments and escapes can turn an allowed command into another one.
@@ -118,8 +123,8 @@ export function judgeLookup(line, root = ROOT) {
   if (bare.split(/[;&|\n]/).some((part) => WRAPPERS.has(part.trim().split(/\s/)[0]))) return NO_LOOKUP
   for (const [command, ...args] of parse(line)) {
     if (command === 'echo') continue
-    if (command === 'cd' && args.length === 1 && args[0].replace(/\/$/, '') === root) continue
-    if (command === 'node' && args[0]?.replace(`${root}/`, '') === 'scripts/quality/where.mjs') continue
+    if (command === 'cd' && args.length === 1 && samePath(args[0]) === samePath(root)) continue
+    if (command === 'node' && [args[0] ?? '', samePath(args[0] ?? '').replace(`${samePath(root)}/`, '')].includes('scripts/quality/where.mjs')) continue
     if (command === 'npm' && /^run (-s )?where( |$)/.test(args.join(' '))) continue
     if (['head', 'tail', 'wc', 'cut'].includes(command) && args.every((a, i) => /^-[\w,-]*$/.test(a) || (/^[\d,-]+$/.test(a) && /^-[ncf]$/.test(args[i - 1] ?? '')))) continue
     if (command === 'git') {
@@ -137,7 +142,8 @@ export function judgeLookup(line, root = ROOT) {
 /** Files the lookup agent may open: the project and session logs, never secrets or patient data, by real path. */
 export function judgeRead(path, { agent = null, root = ROOT, cwd = root } = {}) {
   if (agent !== LOOKUP) return null
-  const real = (p) => { try { return realpathSync(p) } catch { return p } }
+  // Forward slashes on Windows too: the rules below are written with "/".
+  const real = (p) => { try { return realpathSync(p).replace(/\\/g, '/') } catch { return p.replace(/\\/g, '/') } }
   const full = real(resolve(cwd, (path || '').replace(/^~(?=\/|$)/, homedir()))).toLowerCase()
   const base = real(root).toLowerCase()
   const inside = full.startsWith(`${base}/`) ? full.slice(base.length + 1) : null
