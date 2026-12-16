@@ -56,7 +56,7 @@ flowchart TB
 | Radiologist | `src/features/expert/RadiologistWorkspace.tsx`, `src/shared/dicom/DicomViewer.tsx`, `AIFindingsPanel.tsx`, `ReportDocumentEditor.tsx`, `ProvenanceBanner.tsx` |
 | Clinical flow | `DicomUpload`, `Processing`, `CaseList`, `CaseDetail`, `ReviewQueue`, `ApprovedReport` |
 | Admin / ops | `Dashboard`, `Modules`, `SystemStatus`, `AdminUsers`, `ModelPerformance` |
-| i18n | `src/i18n/en.json`, `tr.json` |
+| i18n | `src/i18n/en.json`, `tr.json` (core sections in the entry: `coreSections.json`, split by `vite.config.ts` `i18nSplit`) |
 
 ## Critical runtime paths
 

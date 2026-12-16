@@ -1,12 +1,31 @@
 import type { Locale } from './types'
-import tr from './tr.json'
+import trCore from 'virtual:i18n/tr-core'
 
 type Dict = Record<string, unknown>
 
-// Turkish is the default locale and the fallback for missing keys, so it ships in the entry
-// bundle. English (~33 KB gzip) is loaded on demand: most sessions never need it.
-const catalogs: Partial<Record<Locale, Dict>> = { tr }
+// Turkish is the default locale and the fallback for missing keys. Its core sections (shell,
+// sign-in, errors: coreSections.json) ship in the entry bundle; the rest of the catalog is one
+// chunk requested right away and awaited by every lazy page (shared/shell/lazyPage.ts), so a
+// page never shows a key name (#344). English (~33 KB gzip) is loaded on demand.
+const catalogs: Partial<Record<Locale, Dict>> = { tr: { ...trCore } }
 let enLoading: Promise<void> | null = null
+let trRestLoading: Promise<void> | null = null
+
+/** The Turkish sections outside the entry; started at start-up, safe to call again. */
+export function loadTranslations(): Promise<void> {
+  trRestLoading ??= import('virtual:i18n/tr-rest').then(
+    (mod) => {
+      Object.assign(catalogs.tr as Dict, mod.default as Dict)
+    },
+    (err) => {
+      trRestLoading = null // a later page load retries
+      throw err
+    },
+  )
+  return trRestLoading
+}
+
+if (typeof window !== 'undefined') void loadTranslations().catch(() => undefined)
 
 /** True when ``locale``'s catalog is in memory (Turkish always is). */
 export function isLocaleLoaded(locale: Locale): boolean {
@@ -64,4 +83,3 @@ export function createTranslator(locale: Locale): TranslateFn {
   return (key, params) => translate(locale, key, params)
 }
 
-export { tr }

@@ -1,5 +1,39 @@
-import { defineConfig } from 'vite'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+
+/**
+ * Turkish catalog in two parts (#344). ``src/i18n/tr.json`` stays the single source; the
+ * sections the shell, sign-in and error texts use (``src/i18n/coreSections.json``) ship in the
+ * entry, the rest is one lazy chunk loaded at start-up (see src/i18n/index.ts). Under test
+ * the core part is the whole catalog, so unit tests need no loading step.
+ */
+export function i18nSplit(wholeInCore: boolean): Plugin {
+  const file = (rel: string) => fileURLToPath(new URL(rel, import.meta.url))
+  const trPath = file('./src/i18n/tr.json')
+  const corePath = file('./src/i18n/coreSections.json')
+  const ids = { core: 'virtual:i18n/tr-core', rest: 'virtual:i18n/tr-rest' }
+  return {
+    name: 'vetmind-i18n-split',
+    resolveId(id) {
+      return id === ids.core || id === ids.rest ? '\0' + id : null
+    },
+    load(id) {
+      if (id !== '\0' + ids.core && id !== '\0' + ids.rest) return null
+      this.addWatchFile(trPath)
+      this.addWatchFile(corePath)
+      const tr = JSON.parse(readFileSync(trPath, 'utf8')) as Record<string, unknown>
+      const core = new Set(JSON.parse(readFileSync(corePath, 'utf8')) as string[])
+      const wantCore = id === '\0' + ids.core
+      const part = Object.fromEntries(
+        Object.entries(tr).filter(([k]) => wholeInCore ? wantCore : core.has(k) === wantCore),
+      )
+      // JSON.parse of a string literal parses faster than an object literal of the same size.
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(part))})`
+    },
+  }
+}
 
 /**
  * Library chunks (issue #25). Pages are split with React.lazy (src/lib/lazyPage.ts); these
@@ -26,8 +60,8 @@ const libraryGroups = [
   { name: 'dicom', test: /\/node_modules\/dicom-parser\//, priority: 10 },
 ]
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), i18nSplit(mode === 'test')],
   build: {
     // No chunkSizeWarningLimit override: the default 500 KB warning is meaningful again.
     // First-load size is enforced by scripts/check-bundle.mjs (npm run check:bundle).
@@ -41,4 +75,4 @@ export default defineConfig({
       '/api': process.env.VETMIND_API_PROXY || 'http://127.0.0.1:8000',
     },
   },
-})
+}))

@@ -1927,6 +1927,7 @@
     "embedDetail": "vetmind-embed-tr-v1",
     "llm": "Dil modeli (LLM)",
     "llmDetail": "Dil modeli çıkarımı",
+    "vector": "Vektör veritabanı",
     "vectorDetail": "Vektör depolama",
     "postgres": "PostgreSQL",
     "postgresDetail": "İlişkisel veri deposu",

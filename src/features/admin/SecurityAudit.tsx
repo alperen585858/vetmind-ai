@@ -260,7 +260,10 @@ export default function SecurityAudit() {
                 >
                   <span className="text-xs tabular-nums text-slate-500">{fmt.format(new Date(r.timestamp))}</span>
                   <span className="font-medium text-navy-900">
-                    {eventLabel(t, r.event_type)}
+                    {/* An event without a label shows its raw type (data, not a missing text). */}
+                    <span data-raw={eventLabel(t, r.event_type) === r.event_type ? '' : undefined}>
+                      {eventLabel(t, r.event_type)}
+                    </span>
                     {r.suspicious && (
                       <span className="ml-2 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
                         {t('security.suspiciousBadge')}
