@@ -530,7 +530,9 @@ def collect_report_image_pngs(
         try:
             refs = quarantine.list_files(str(ingest_id))
         except Exception:
-            _log.warning("collect_report_image_pngs: ignored error", exc_info=True)
+            # The PDF still goes out (images are illustrative), but a damaged manifest is
+            # an operator problem, not a quiet "no extra images" (#357).
+            _log.error("collect_report_image_pngs: files of ingest %s could not be listed", ingest_id, exc_info=True)
             refs = []
         for ref in refs:
             rel = getattr(ref, "relative_path", None) or ""

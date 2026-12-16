@@ -299,3 +299,43 @@ def test_vlm_synthesizes_observations_when_model_returns_empty(
     assert "kanama" not in joined
     assert "ödem" not in joined and "odem" not in joined
     assert "patoloji yokluğu" in joined or "patoloji yoklugu" in joined.replace("ğ", "g")
+
+
+def test_damaged_upload_manifest_is_named_not_treated_as_no_images(tmp_path: Path) -> None:
+    """#357: a damaged quarantine manifest is recorded on the inventory and reaches the
+    analysis error, instead of looking like an upload without images."""
+    from app.models.study_inventory import build_study_inventory
+
+    root = tmp_path / "q"
+    store = QuarantineStore(root)
+    store.store_files("dicom-broken", [("a.dcm", b"a")])
+    (root / "dicom-broken" / "manifest.json").write_text('{"files": [', encoding="utf-8")
+    case = CaseRecord(
+        case_id="case-vlm-broken",
+        patient_name="Demo",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+        dicom_ingest_id="dicom-broken",
+        model_input=ImagingModelInput(
+            case_id="case-vlm-broken",
+            species=Species.CANINE,
+            modality=Modality.MR,
+            anatomical_region=AnatomicalRegion.BRAIN,
+            series=[],
+            total_instances=0,
+            metadata_only=True,
+        ),
+    )
+
+    adapter = OpenAiCompatibleVlmVisionModel(
+        model_id="vlm-vision-v1",
+        chat_model_id="gemini-test",
+        base_url="https://example.test/v1",
+        api_key="test-key",
+        quarantine=store,
+        timeout_s=5.0,
+    )
+    with pytest.raises(ImagingAdapterError, match="could not be read"):
+        adapter.analyze(case)
+    assert build_study_inventory(case, store).unreadable_ingests == ["dicom-broken"]

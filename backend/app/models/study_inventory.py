@@ -53,6 +53,8 @@ class StudyInventory:
     patient_weights_kg: set[float] = field(default_factory=set)
     header_species: set[str] = field(default_factory=set)
     contrast_agents: set[str] = field(default_factory=set)
+    # Uploads whose quarantine manifest could not be read: their files are missing here.
+    unreadable_ingests: list[str] = field(default_factory=list)
 
     @property
     def frames_detected(self) -> int:
@@ -309,7 +311,10 @@ def build_study_inventory(case: CaseRecord, quarantine: QuarantineStore) -> Stud
         try:
             refs = quarantine.list_files(ingest_id)
         except Exception:
-            _log.debug("build_study_inventory: ignored error", exc_info=True)
+            # A damaged manifest hides every file of the upload: say so (#357), never
+            # treat it as an upload with no images.
+            _log.error("build_study_inventory: files of ingest %s could not be listed", ingest_id, exc_info=True)
+            inv.unreadable_ingests.append(str(ingest_id))
             continue
         for ref in refs:
             rel = ref.relative_path or ""
