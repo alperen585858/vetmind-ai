@@ -71,7 +71,7 @@
       "roles": ["all"],
       "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch.",
       "paths": ["src/shared/shell/", "src/shared/ui/", "src/app/", "src/App.tsx", "src/index.css", "src/i18n/"],
-      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts"],
+      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts"],
       "mobile": true
     }
   }

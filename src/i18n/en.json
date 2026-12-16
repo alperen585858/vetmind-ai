@@ -1927,6 +1927,7 @@
     "embedDetail": "vetmind-embed-tr-v1",
     "llm": "Language model (LLM)",
     "llmDetail": "Language model inference",
+    "vector": "Vector database",
     "vectorDetail": "Vector storage",
     "postgres": "PostgreSQL",
     "postgresDetail": "Relational data store",

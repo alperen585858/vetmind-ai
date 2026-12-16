@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { loadTranslations } from '../../i18n'
 
 const RELOAD_FLAG = 'vetmind.chunk-reload'
 
@@ -14,7 +15,8 @@ export function lazyPage<T extends ComponentType<any>>(
 ): LazyExoticComponent<T> {
   return lazy(async () => {
     try {
-      const mod = await load()
+      // The page waits for its texts too (#344): Turkish outside the entry is one chunk.
+      const [mod] = await Promise.all([load(), loadTranslations()])
       safeSession(() => sessionStorage.removeItem(RELOAD_FLAG))
       return mod
     } catch (err) {
