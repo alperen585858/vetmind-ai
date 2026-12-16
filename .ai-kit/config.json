@@ -1,5 +1,5 @@
 {
-  "$help": "VetMind's own settings; explained in .ai-kit/README.md. Discovery only: autonomy stays off until the reviews in docs/engineering/AI_KIT.md are done. Lists here replace the default lists.",
+  "$help": "VetMind's own settings; explained in .ai-kit/README.md. The owner authorized bounded autonomous work of low risk on 2026-12-16. Lists here replace the default lists.",
   "base": "origin/main",
   "progressFile": "AUTONOMOUS_PROGRESS.md",
   "checks": [{ "name": "VetMind gates", "run": "npm run verify", "when": ["**"] }],
@@ -38,11 +38,18 @@
       "Screens stay simple, stylish and in plain wording"
     ]
   },
+  "audit": { "required": false },
+  "guard": {
+    "lookupAgent": null,
+    "safeToDelete": ["node_modules", "dist", "dist-share", "coverage", "test-results", "e2e-report", "e2e/.data", ".pytest_cache", ".ruff_cache", ".mypy_cache"]
+  },
   "autonomy": {
-    "mode": "discovery",
-    "scope": [],
-    "protect": ["backend/**", "scripts/**", ".github/**", "src/shared/auth/**"],
-    "kinds": [],
-    "maxTasks": 1
+    "mode": "autonomous",
+    "scope": ["src/**", "e2e/**", "CHANGELOG.md", "README.md", "docs/modularization.md"],
+    "protect": ["src/shared/auth/**", "src/shared/shell/routing.tsx", "src/features/auth/**"],
+    "kinds": ["*"],
+    "maxRisk": "low",
+    "maxTasks": 3,
+    "maxMinutes": 90
   }
 }

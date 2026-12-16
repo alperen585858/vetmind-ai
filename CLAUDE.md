@@ -6,7 +6,7 @@ Veterinary teleradiology. React/TypeScript in `src/`, FastAPI modular monolith i
 Related changes form one batch: one branch, one pull request, one commit per logical step. A critical fix is a batch of its own.
 - **While building:** implement first. Run the single tests of what you touch and `npm run verify -- --quick` (seconds) before a commit. No full suite, audit, push or CI wait between steps; continue with the next step on the same branch.
 - Keep a batch reviewable: start a new one when the next step is unrelated or the diff gets too large to review well. Sign-in, access, migrations and clinical behaviour are not mixed with unrelated work.
-- While CI runs on a finished batch, start the next one on a branch from it. Report a blocker at once, and say which work is only quick-checked.
+- Never wait for CI: no `gh pr checks --watch`, polling or sleep. Push, start the next work at once on another branch or worktree, and look at CI once at a natural milestone. Fix red checks then; merge only when all are green. Report a blocker at once, and say which work is only quick-checked.
 
 **At the start:** branch (`fix/`, `feat/`, `chore/`, `docs/`) and write down the acceptance criteria. For a bug, reproduce it first and write the test that fails. Build the smallest change that fixes the cause.
 

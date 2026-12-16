@@ -1,17 +1,8 @@
 {
   "worktree": { "symlinkDirectories": ["node_modules", "backend/.venv"] },
-  "skillOverrides": {
-    "autopilot": "off",
-    "evolve-skills": "off",
-    "hard-question": "off",
-    "optimize": "off",
-    "plan-work": "off",
-    "remember": "off",
-    "weigh-options": "off"
-  },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "start"], "timeout": 20 }] }
+      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "start"], "timeout": 20 }, { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ai-kit.mjs", "start"], "timeout": 20 }] }
     ],
     "PreCompact": [
       { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "compact"], "timeout": 10 }] }
@@ -22,6 +13,10 @@
         "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"], "timeout": 120, "onFailure": "block" }]
       },
       {
+        "matcher": "Bash|Monitor|Edit|Write|NotebookEdit",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ai-kit.mjs", "guard"], "timeout": 120, "onFailure": "block" }]
+      },
+      {
         "matcher": "Read|Grep|Glob",
         "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"], "timeout": 10 }]
       }
@@ -30,7 +25,7 @@
       { "matcher": "auditor", "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "audit"], "timeout": 20 }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "stop"], "timeout": 20 }] }
+      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session.mjs", "stop"], "timeout": 20 }, { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ai-kit.mjs", "stop"], "timeout": 20 }] }
     ]
   }
 }

@@ -13,14 +13,9 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/specialist-flow`
-Goal (owner, 2026-12-16): product work, not infrastructure; related improvements on one branch, full checks once at the end.
-- After an approval the next waiting case assigned to the specialist is one click away; with none waiting, or if the list fails, the report opens as before.
-- An earlier approved report of the same animal opens in place in the workspace.
-- A measured distance goes into the findings with its name, series and slice; only on images with a known scale. Issue #347 (measurements that stay) is still open.
-- The referring clinic can reopen a closed follow-up and put its date into a calendar (the file is made in the browser). The follow-up list says when entries are hidden.
-- Fixed on the way: the slice arrows on the image counted as a measuring click.
-- Not built, next candidates: own dialogs instead of the browser's `confirm` (admin, PACS); case notes and messages that can be corrected.
+## Current batch: kit activation (`feat/ai-kit-autonomy`)
+Goal (owner, 2026-12-16): all phases of the AI Engineering Starter Kit in use for real product work; low-risk autonomy, existing approvals kept for the rest. How it is set up and what stays blocked: `docs/engineering/AI_KIT.md`.
+- Next: the first run (own dialogs instead of the browser's `confirm` in admin and PACS), then `feat/clinic-growth` and `fix/knowledge-search-exact`.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:

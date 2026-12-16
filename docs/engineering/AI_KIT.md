@@ -1,31 +1,28 @@
 # AI Engineering Starter Kit in VetMind
 
-Finds product ideas and ranks them with evidence from this repository. Installed from the Starter Kit, version 0.3.0, commit `cd9e2cf`, component `intelligence` only. It changes no product file. What the files do: `.ai-kit/README.md`.
+Finds product ideas, builds low-risk ones in bounded batches, and learns from the result. Installed from the Starter Kit, version 0.3.0, commit `cd9e2cf`, component `intelligence`. What the files do and every setting: `.ai-kit/README.md`. The owner authorized all six phases on 2026-12-16.
 
 ## Use
 | You want | Say or run |
 |---|---|
 | Ideas for what to build next | "What should we build next?" or `/improve-codebase patients` |
-| The ranked list | `node .ai-kit/discover.mjs` |
-| The finished task for one entry | `node .ai-kit/discover.mjs prompt <id>`, then work as usual and end with `finish-batch` |
-| Remove an entry for good | `node .ai-kit/discover.mjs dismiss <id> --why "..."` |
-| Mark it as built | `node .ai-kit/discover.mjs done <id>` |
+| The ranked list; the finished task for one entry | `node .ai-kit/discover.mjs`; `node .ai-kit/discover.mjs prompt <id>` |
+| An autonomous batch | `/autopilot 3 tasks, 60 minutes, only the PACS screens`. Confirm the start once |
+| Stop it | `node .ai-kit/autopilot.mjs halt` in any terminal |
+| A hard question, a decision, a larger plan, a measured improvement | `/hard-question`, `/weigh-options`, `/plan-work`, `/optimize` |
+| Keep or forget something | "Remember that ..."; `node .ai-kit/memory.mjs list` |
+| Better skills from experience | `/evolve-skills`. A trial and an activation ask you |
 
-`discover.mjs accept` is not needed, and normally refused, because it expects the kit's own guard: choose an entry by saying so. Entries and their ids exist only in the clone that found them.
+Entries and their ids exist only in the clone that found them. A finished run is a branch; `finish-batch` takes it to `main` as any other batch.
 
-## On and off
-| Part | State | Why |
-|---|---|---|
-| Discovery, task writing: `improve-codebase` | on | read-only |
-| `hard-question`, `weigh-options`, `plan-work`, `remember`, `evolve-skills`, `optimize` | installed, off in `skillOverrides` of `.claude/settings.json` | not proven in a real product |
-| `autopilot` | off there, and `autonomy.mode` is `discovery` with an empty scope | the kit's independent review covers its run hooks only, and those are not installed here |
-| The kit's guard, session hooks, auditor, `finish-batch`, `investigate`, rules, `CLAUDE.md` block | not installed | VetMind has its own; two sets would judge the same command twice |
+## Limits of a run
+`autonomy` in `.ai-kit/config.json`: places of low risk in `src/` and `e2e/`, at most 3 tasks, 90 minutes and 400 changed lines. Sign-in, the server, gates, dependencies, pushing and GitHub are closed. VetMind calls most clinical screens (cases, reports, expert, patients, care, DICOM) medium risk, so a run does not change them; that work is done in a normal batch with the auditor, or a run in the mode `assisted` after you accepted the entry.
 
-To try a part, remove its line from `skillOverrides` in a batch of its own. `.ai-kit/` counts as a gate file: every change in it is high risk and reviewed.
-
-Before `autonomy.mode` is raised: an independent review of the kit beyond its run hooks, one guard that enforces the run limits together with VetMind's own rules, one supervised `assisted` batch with low-risk interface entries, and the owner's yes.
-
-What holds autonomy back: the committed `autonomy.mode`, the merge review of `.ai-kit/`, and VetMind's guard, which asks the owner before `autopilot`, `evolve`, `experiment` or `loop` runs and before a file in `.ai-kit/` is edited. The kit's own refusal is only a help: it trusts the variable `CLAUDECODE`. All of this stops mistakes and shortcuts, not somebody who sets out to get around it, for example with a script that changes the file.
+## How it fits together
+- `.claude/hooks/ai-kit.mjs` passes each command and edit to the kit's guard, and the end of a turn to its session hook while a run is open. VetMind's own hooks judge everything as before; the stricter answer counts.
+- Not installed: the kit's auditor, `finish-batch`, `investigate`, rules and `CLAUDE.md` block, because VetMind has its own. The kit's checks call `npm run verify`. `audit.required` is off in the kit only; VetMind's merge guard still demands the review.
+- `.ai-kit/` is a gate: edits ask the owner, and every change is high risk.
+- The kit's independent review covers its run hooks, not the rest. The hooks stop mistakes and shortcuts, not a script written to get around them.
 
 ## Data
 Ideas, decisions and lessons are in `.git/ai-kit-learning/` on this machine and are not committed. `privatePaths` in `.ai-kit/config.json` keeps clinical folders, DICOM files and local reports out of discovery; `memory.never` refuses records with patient, case or study identifiers. These are patterns, not understanding: never write case content into an entry. Web access is an instruction that is off, not a lock.
@@ -34,4 +31,4 @@ Ideas, decisions and lessons are in `.git/ai-kit-learning/` on this machine and 
 From a clone of the Starter Kit at the wanted commit; `update` keeps the chosen components and VetMind's `config.json`:
 
 - Preview: `node bin/ai-kit.mjs update <VetMind folder> --dry-run`, then the same without `--dry-run`.
-- Remove: `node bin/ai-kit.mjs uninstall <VetMind folder>`. It leaves `.ai-kit/config.json`, the `skillOverrides` and `.git/ai-kit-learning/`; delete those by hand. Reverting the merge commit works too.
+- Remove: `node bin/ai-kit.mjs uninstall <VetMind folder>`. It leaves `.ai-kit/config.json`, `.claude/hooks/ai-kit.mjs` with its three entries in `.claude/settings.json`, and `.git/ai-kit-learning/`; delete those by hand, the settings entries first. Reverting the merge commit works too.
