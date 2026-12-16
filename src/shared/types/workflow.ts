@@ -48,6 +48,8 @@ export interface BackendManagedUser {
   /** Still on the temporary password set by the clinic owner. */
   must_change_password?: boolean
   email_verified_at?: string | null
+  /** Radiologist on leave up to and including this day (YYYY-MM-DD). */
+  away_until?: string | null
 }
 
 export interface BackendClinicStats {

@@ -263,7 +263,7 @@ export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<Mod
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */
 export async function getAssignableReviewers(
   caseId: string,
-): Promise<{ email: string; display_name?: string | null; clinic_id?: string | null; open_cases: number }[]> {
+): Promise<{ email: string; display_name?: string | null; clinic_id?: string | null; open_cases: number; away_until?: string | null }[]> {
   return request(`/cases/${encodeURIComponent(caseId)}/assignable-reviewers`)
 }
 

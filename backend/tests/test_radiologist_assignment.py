@@ -213,6 +213,65 @@ def test_sla_sweep_reads_load_once_and_still_balances(box: AppContainer, monkeyp
     assert calls["load"] == 2
 
 
+def test_a_radiologist_on_leave_gets_no_case_by_itself(box: AppContainer) -> None:
+    from datetime import timedelta
+
+    from app.clock import utcnow
+    from app.schemas.workflow import ManagedUser
+
+    today = utcnow().date()
+
+    def second(away_until) -> None:  # type: ignore[no-untyped-def]
+        box.workflow_store.save_user(
+            ManagedUser(email="expert-a2@demo.local", role="expert", clinic_id=CLINIC_A, away_until=away_until)
+        )
+
+    def assigned(case_id: str) -> str | None:
+        case = _case(case_id)
+        apply_review_sla(case)
+        return case.assigned_reviewer_id
+
+    second(today)  # the last day still counts as away
+    _policy(box, balance_rest=True, rules=[AssignmentRule(reviewer_id="expert-a2@demo.local")])
+    assert assigned("l1") == "expert@demo.local"
+    second(today - timedelta(days=1))  # back by itself, nothing to switch on
+    assert assigned("l2") == "expert-a2@demo.local"
+
+    second(today)
+    first = box.workflow_store.get_user("expert@demo.local")
+    assert first is not None
+    box.workflow_store.save_user(first.model_copy(update={"away_until": today}))
+    assert assigned("l3") is None  # everyone away: it waits in the queue
+    # A person may still hand a case over on purpose.
+    assert "expert-a2@demo.local" in box.radiologist_assigner.candidates(_case("l4"))
+
+
+def test_the_clinic_owner_sets_and_ends_a_leave(box: AppContainer) -> None:
+    from datetime import timedelta
+
+    from app.clock import utcnow
+    from app.schemas.workflow import ManagedUser
+
+    for email, role in (("rad@clinic.local", "expert"), ("vet2@clinic.local", "vet")):
+        box.workflow_store.save_user(ManagedUser(email=email, role=role, clinic_id=CLINIC_A))  # type: ignore[arg-type]
+    case = _case("c-leave")
+    box.repo.save_case(case)
+    client = TestClient(create_app(box))
+    owner, vet = _token(client, "clinic-owner@demo.local"), _token(client, "vet@demo.local")
+    url = "/api/v1/clinic/staff/rad@clinic.local"
+    day = (utcnow().date() + timedelta(days=5)).isoformat()
+
+    assert client.patch(url, json={"away_until": day}, headers=vet).status_code == 403
+    assert client.patch(url, json={"away_until": "2020-01-01"}, headers=owner).status_code == 422
+    assert client.patch("/api/v1/clinic/staff/vet2@clinic.local", json={"away_until": day}, headers=owner).status_code == 422
+    assert client.patch(url, json={"away_until": day}, headers=owner).json()["away_until"] == day
+    people = client.get("/api/v1/cases/c-leave/assignable-reviewers", headers=owner).json()
+    assert {p["email"]: p["away_until"] for p in people}["rad@clinic.local"] == day
+    # Changing the name leaves the leave alone; only an explicit null ends it.
+    assert client.patch(url, json={"display_name": "Dr. Deniz"}, headers=owner).json()["away_until"] == day
+    assert client.patch(url, json={"away_until": None}, headers=owner).json()["away_until"] is None
+
+
 def test_unknown_radiologist_is_rejected(box: AppContainer) -> None:
     with pytest.raises(ValueError):
         _policy(box, rules=[AssignmentRule(reviewer_id="ghost@nowhere")])

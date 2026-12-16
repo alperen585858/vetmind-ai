@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import threading
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import HTTPException, status
@@ -504,10 +505,24 @@ class WorkflowService:
                 data["role"] = payload.role
                 # A role change must take effect now, not when old tokens expire.
                 data["token_version"] = user.token_version + 1
+            if "away_until" in payload.model_fields_set:
+                data["away_until"] = self._leave_day(payload.away_until, role=str(data.get("role", user.role)))
             user = user.model_copy(update=data)
             self._store.save_user(user)
             self.sync_auth_directory()
         return user.to_public()
+
+    @staticmethod
+    def _leave_day(last_day: date | None, *, role: str) -> date | None:
+        if last_day is None:
+            return None
+        today = _now().date()
+        if role != "expert" or not today <= last_day <= today + timedelta(days=366):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error("invalid_leave", "Leave is for radiologists and ends within a year, not in the past."),
+            )
+        return last_day
 
     def staff_display_name(self, email: str) -> str:
         user = self._store.get_user(email.strip().lower())

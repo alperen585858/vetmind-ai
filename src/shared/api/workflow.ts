@@ -135,7 +135,7 @@ export async function downloadMonthlyReportCsv(month: string): Promise<Blob> {
 }
 
 /** Clinic owner: correct a member's name or switch vet <-> radiologist. */
-export async function updateClinicStaff(email: string, payload: { display_name?: string; role?: 'vet' | 'expert' }) {
+export async function updateClinicStaff(email: string, payload: { display_name?: string; role?: 'vet' | 'expert'; away_until?: string | null }) {
   return request<import('../types').BackendManagedUser>(`/clinic/staff/${encodeURIComponent(email)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
