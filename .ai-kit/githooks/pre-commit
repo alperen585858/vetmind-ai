@@ -1,0 +1,3 @@
+#!/bin/sh
+# Secrets, keys, databases and private files never enter a commit.
+exec node .ai-kit/integrity.mjs --staged

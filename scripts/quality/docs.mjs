@@ -307,7 +307,8 @@ export function run({ base = 'origin/main', cwd = ROOT, branch = git(['branch', 
   const subjects = git(['log', '--no-merges', '--format=%s', `${from}..HEAD`], { cwd })
   const feature = /^feat[(:!]/m.test(subjects) || /^feat\//.test(branch)
   const found = impact({ before: tree(cwd, files, from), now, files, feature, diff })
-  const ignored = (path) => !!git(['check-ignore', path, `${path}/x`], { cwd, allowFail: true }).trim()
+  // One question each: below a linked folder, such as backend/.venv in a worktree, git refuses the second and the whole call.
+  const ignored = (path) => [path, `${path}/x`].some((p) => !!git(['check-ignore', p], { cwd, allowFail: true }).trim())
   const reason = git(['log', '--format=%B', `${from}..HEAD`], { cwd }).match(/^Docs-impact:\s*none\s*[-–—:]\s*(\S.{9,})$/im)?.[1] ?? null
   return { wrong: [...wrong(now, ignored), ...found.wrong], decide: found.decide, reason }
 }

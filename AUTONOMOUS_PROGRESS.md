@@ -13,11 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/pacs-late-part-warning`
-Goal (owner, 2026-12-15): the "already in a case" warning stays when more late parts arrive.
-- Cause: `upload` builds the inbox record anew for each part and did not carry `related_case_id` over. Test and fix are in.
-- PR #336 (parts lost during confirmation) is merged. Its known gaps: the lock covers one API process; a confirmation waits while a part is processed, including the optional AI classifier when it is switched on (not measured); retention deletes old entries without the lock. Images lost before are not recovered.
-- Next: CI and the owner's approval. Then P3 needs the owner's decision.
+## Current batch: `chore/ai-kit-discovery`
+Goal (owner, 2026-12-16): use the Starter Kit (commit `cd9e2cf`) for read-only product discovery; experimental parts off, VetMind's own gates untouched. Use, switches, rollback: `docs/engineering/AI_KIT.md`.
+- Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task, only in the clone that found them (ids are local):
+  1. `500769fb` after approving, offer the next waiting case, urgent first
+  2. `20c11385` read the whole previous assessment beside the report
+  3. `791e129c` put a distance measurement into the findings with one click
+  4. `1848f4eb` reopen a follow-up that was closed by mistake
+  5. `24ad82bd` remove the unused pet owner e-mail and phone fields
+- Next: build the entry the owner chooses.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
