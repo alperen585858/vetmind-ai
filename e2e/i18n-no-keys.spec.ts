@@ -17,7 +17,16 @@ const PAGES: Record<string, string[]> = {
 }
 
 async function keysOnScreen(page: Page): Promise<string[]> {
-  const text = await page.locator('body').innerText()
+  // Raw data that happens to look like a key (an unlabelled audit event type) is marked data-raw.
+  const text = await page.evaluate(() => {
+    const body = document.body.cloneNode(true) as HTMLElement
+    body.querySelectorAll('[data-raw]').forEach((el) => el.remove())
+    document.body.append(body)
+    body.style.position = 'absolute'
+    const out = body.innerText
+    body.remove()
+    return out
+  })
   return text
     .split('\n')
     .filter((line) => KEY.test(line))
