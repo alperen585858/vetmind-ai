@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
 - **Raporda kliniğin adı:** klinik sahibi adı Ayarlar sayfasında bir kez yazar; yeni vakaların raporunda ve PDF'inde görünür, önceki raporlar değişmez.
 - **Yeni klinik için ilk adımlar:** klinik sahibinin panelinde ilk rapora kadar kalan adımlar (klinik adı, veteriner hekim, radyolog, ilk vaka) görünür; hepsi tamamlanınca kaybolur.
