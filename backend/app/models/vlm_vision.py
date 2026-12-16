@@ -254,9 +254,20 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             non_localizer_candidates=sum(1 for f in inventory.frames if not f.is_localizer),
             dicom_instance_count=len(inventory.dicom_files),
         )
+        if inventory.unreadable_ingests:
+            # #357: never present an analysis of part of the study as if it saw all of it.
+            route_warnings.append(
+                f"{len(inventory.unreadable_ingests)} yüklemenin dosya listesi okunamadı; "
+                "analiz bu yüklemelerin görüntüleri olmadan yapıldı."
+            )
         if not inventory.frames:
             raise ImagingAdapterError(
                 "VLM Vision: no decodable image frames in quarantine for this case."
+                + (
+                    f" File lists of {len(inventory.unreadable_ingests)} upload(s) could not be read."
+                    if inventory.unreadable_ingests
+                    else ""
+                )
                 + (
                     f" Skipped: {len(inventory.skipped)} undecodable/unsupported path(s)."
                     if inventory.skipped
