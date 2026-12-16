@@ -3107,6 +3107,8 @@
       "dismissConfirm": "Close recommendation",
       "dismissed": "Follow-up recommendation closed",
       "dismissFailed": "Could not close the recommendation",
+      "calendar": "Add to calendar",
+      "calendarTitle": "Follow-up study: {name}",
       "reopen": "Reopen",
       "reopened": "Follow-up recommendation reopened",
       "reopenFailed": "Could not reopen the recommendation",
@@ -3117,7 +3119,9 @@
       "critical": "Unread critical findings",
       "followUps": "Follow-ups due",
       "later": "Planned follow-ups",
-      "viewCase": "Open case"
+      "viewCase": "Open case",
+      "showAll": "Show all ({n} more)",
+      "showLess": "Show less"
     },
     "quality": {
       "title": "Follow-up quality",

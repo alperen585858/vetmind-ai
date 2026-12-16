@@ -10,6 +10,7 @@ import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { dueLabel, splitFollowUps } from './careLib'
 
 const SHOWN = 5
+const SHOWN_LATER = 3
 
 /**
  * Dashboard "Takip listesi": urgent results nobody confirmed yet and follow-up studies that
@@ -18,6 +19,7 @@ const SHOWN = 5
 export function CareBoard() {
   const { t, locale } = useLocale()
   const [data, setData] = useState<CareOverview | null>(null)
+  const [all, setAll] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -33,6 +35,12 @@ export function CareBoard() {
   const { due, later } = splitFollowUps(data.follow_ups)
   if (!data.critical.length && !due.length && !later.length) return null
   const count = data.critical.length + due.length
+
+  // Nothing to follow up may be left out without saying so.
+  const hidden =
+    Math.max(0, data.critical.length - SHOWN) +
+    Math.max(0, due.length - SHOWN) +
+    Math.max(0, later.length - SHOWN_LATER)
 
   const row = (
     key: string,
@@ -77,7 +85,7 @@ export function CareBoard() {
               <AlertOctagon className="h-3.5 w-3.5" aria-hidden /> {t('care.board.critical')}
             </p>
             <ul className="divide-y divide-rose-100/70">
-              {data.critical.slice(0, SHOWN).map((i) =>
+              {data.critical.slice(0, all ? undefined : SHOWN).map((i) =>
                 row(`c-${i.case_id}`, i.case_id, i.species, i.patient_name, i.note, {
                   text: fmtDateTimeLocal(i.flagged_at, locale),
                   cls: 'bg-rose-100 text-rose-800',
@@ -92,7 +100,7 @@ export function CareBoard() {
               <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {t('care.board.followUps')}
             </p>
             <ul className="divide-y divide-slate-100">
-              {due.slice(0, SHOWN).map((i) =>
+              {due.slice(0, all ? undefined : SHOWN).map((i) =>
                 row(
                   `f-${i.case_id}`,
                   i.case_id,
@@ -114,7 +122,7 @@ export function CareBoard() {
               <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {t('care.board.later')}
             </p>
             <ul className="divide-y divide-slate-100">
-              {later.slice(0, 3).map((i) =>
+              {later.slice(0, all ? undefined : SHOWN_LATER).map((i) =>
                 row(
                   `l-${i.case_id}`,
                   i.case_id,
@@ -126,6 +134,16 @@ export function CareBoard() {
               )}
             </ul>
           </div>
+        ) : null}
+        {hidden ? (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+            className="w-full border-t border-slate-100 px-4 py-2.5 text-sm font-semibold text-teal-700 hover:bg-teal-50/60"
+          >
+            {all ? t('care.board.showLess') : t('care.board.showAll', { n: hidden })}
+          </button>
         ) : null}
       </div>
     </section>
