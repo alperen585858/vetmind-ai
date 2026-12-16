@@ -20,7 +20,7 @@ import { EmptyState } from '../../shared/ui/EmptyState'
 import { STATUS_META, STATUS_ORDER } from '../../shared/ui/StatusBadge'
 import type { CaseStatus } from '../../shared/types'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './lib/caseStatusMap'
-import { downloadCaseListCsv } from '../../shared/api'
+import { downloadCaseListCsv } from './lib/caseListApi'
 import { toCaseListFilters, useCaseListCounts, useServerCaseList } from './lib/serverCaseList'
 
 type ModalityFilter = '' | 'MR' | 'CT' | 'XR'

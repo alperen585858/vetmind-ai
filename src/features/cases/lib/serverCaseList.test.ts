@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { caseListParams, downloadCaseListCsv, pageBackendCases } from '../../../shared/api'
+import { caseListParams, downloadCaseListCsv, pageCaseList } from './caseListApi'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './caseStatusMap'
 import { toCaseListFilters, type ListFilterState } from './serverCaseList'
 
@@ -61,7 +61,7 @@ describe('case list requests', () => {
   it('asks for exactly one page with the filters', async () => {
     const fetch = vi.fn(async () => new Response('[]', { status: 200, headers: { 'X-Total-Count': '10000' } }))
     vi.stubGlobal('fetch', fetch)
-    const page = await pageBackendCases({ limit: 50 }, { species: ['canine'], exclude_status: ['cancelled'] })
+    const page = await pageCaseList({ limit: 50 }, { species: ['canine'], exclude_status: ['cancelled'] })
     expect(fetch).toHaveBeenCalledTimes(1)
     const url = new URL((fetch.mock.calls[0] as unknown as [string])[0], 'http://x')
     expect(url.pathname).toMatch(/\/cases$/)
@@ -73,7 +73,7 @@ describe('case list requests', () => {
 
   it('a failed page request throws instead of returning an empty list', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"detail":"boom"}', { status: 500 })))
-    await expect(pageBackendCases({ limit: 50 }, {})).rejects.toThrow()
+    await expect(pageCaseList({ limit: 50 }, {})).rejects.toThrow()
   })
 
   it('downloads the CSV from the server with the language and the viewer offset', async () => {

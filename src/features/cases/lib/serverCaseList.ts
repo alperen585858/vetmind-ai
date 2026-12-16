@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchCaseListCounts, pageBackendCases } from '../../../shared/api'
-import type { CaseListCounts, CaseListFilters } from '../../../shared/api'
+import { fetchCaseListCounts, pageCaseList } from './caseListApi'
+import type { CaseListCounts, CaseListFilters } from './caseListApi'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import type { CaseStatus, VetCase } from '../../../shared/types'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './caseStatusMap'
@@ -106,7 +106,7 @@ export function useServerCaseList(filters: CaseListFilters | null, pageSize = LI
     ctrl.current = c
     setLoading(true)
     setError(null)
-    pageBackendCases({ limit: pageSize, sort: 'created_desc', signal: c.signal }, filters)
+    pageCaseList({ limit: pageSize, signal: c.signal }, filters)
       .then((page) => {
         if (mine !== gen.current) return
         setRows(page.items.map(summaryToVetCase))
@@ -128,7 +128,7 @@ export function useServerCaseList(filters: CaseListFilters | null, pageSize = LI
     const mine = gen.current
     setLoadingMore(true)
     setError(null)
-    pageBackendCases({ limit: pageSize, offset: rows.length, sort: 'created_desc' }, filters)
+    pageCaseList({ limit: pageSize, offset: rows.length }, filters)
       .then((page) => {
         if (mine !== gen.current) return
         setRows((prev) => {
