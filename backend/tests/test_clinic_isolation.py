@@ -19,9 +19,13 @@ from dataclasses import dataclass, field
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.test_phase6_e2e_journey import _auth_client, _hdr, _token
+from app.container import AppContainer
+from app.demo_seed import CLINIC_WORLD, seed_clinic_world
+from app.main import create_app
+from app.services.repository import InMemoryCaseRepository
+from tests.test_phase6_e2e_journey import _hdr, _mem_settings
 
-STRONG = "Iso-Clinic-C-2026!"
+STRONG = "World-Clinic-C-2026!"
 
 
 @dataclass
@@ -29,65 +33,70 @@ class Clinic:
     key: str
     clinic_id: str
     vet: str
+    radiologist: str
     patient: str
     token: str = ""
+    rad_token: str = ""
     case_id: str = ""
     ingest_id: str = ""
     patient_id: str = ""
     job_id: str = ""
+    case_ids: list[str] = field(default_factory=list)
     markers: list[str] = field(default_factory=list)
 
 
-CLINICS = (
-    Clinic("a", "clinic-demo-a", "vet@demo.local", "IsoPamukA"),
-    Clinic("b", "clinic-demo-b", "vet-b@demo.local", "IsoKarabasB"),
-    Clinic("c", "clinic-demo-c", "vet-c@iso.local", "IsoBoncukC"),
-)
-
-
-def _open_case(client: TestClient, clinic: Clinic) -> None:
-    headers = _hdr(clinic.token)
-    up = client.post(
-        "/api/v1/dicom/demo/brain_mri",
-        data={"patient_name": clinic.patient, "species": "canine", "clinical_history": "Synthetic isolation test."},
-        headers=headers,
-    )
-    assert up.status_code == 201, up.text
-    clinic.ingest_id = up.json()["ingest_id"]
-    conf = client.post(
-        f"/api/v1/dicom/ingestions/{clinic.ingest_id}/confirm",
-        json={
-            "accept_suggestion": True,
-            "imaging_source_permission_verified": True,
-            "imaging_analysis_consent_verified": True,
-        },
-        headers=headers,
-    )
-    assert conf.status_code == 200, conf.text
-    clinic.case_id = conf.json()["case_id"]
-    assert client.post(f"/api/v1/cases/{clinic.case_id}/analyze", headers=headers).status_code == 200
-    case = client.get(f"/api/v1/cases/{clinic.case_id}", headers=headers)
-    clinic.job_id = case.json().get("latest_job_id") or ""
-    assert clinic.job_id, case.text
-    pat = client.post("/api/v1/patients", json={"name": clinic.patient, "species": "canine"}, headers=headers)
-    assert pat.status_code == 201, pat.text
-    clinic.patient_id = pat.json()["patient_id"]
-    clinic.markers = [clinic.patient, clinic.case_id, clinic.ingest_id, clinic.patient_id]
+@dataclass
+class World:
+    container: AppContainer
+    published: list[tuple[set[str], dict]] = field(default_factory=list)
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory) -> tuple[TestClient, dict[str, Clinic]]:
-    client = _auth_client(tmp_path_factory.mktemp("isolation"))
-    admin = _hdr(_token(client, "admin@demo.local"))
-    staff = {"email": "vet-c@iso.local", "password": STRONG, "role": "vet", "clinic_id": "clinic-demo-c"}
-    assert client.post("/api/v1/admin/users", json=staff, headers=admin).status_code == 201
-    clinics = {c.key: Clinic(c.key, c.clinic_id, c.vet, c.patient) for c in CLINICS}
-    for clinic in clinics.values():
-        password = STRONG if clinic.key == "c" else "demo1234"
-        res = client.post("/api/v1/auth/login", json={"email": clinic.vet, "password": password})
-        assert res.status_code == 200, res.text
-        clinic.token = res.json()["access_token"]
-        _open_case(client, clinic)
+def seeded(tmp_path_factory) -> tuple[TestClient, dict[str, Clinic], World]:
+    tmp = tmp_path_factory.mktemp("isolation")
+    settings = _mem_settings(
+        tmp,
+        auth_enabled=True,
+        jwt_secret="isolation-test-secret",
+        auth_api_key="isolation-key",
+        tenant_isolation=True,
+        audit_log_path=tmp / "audit.jsonl",
+    )
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
+    world = World(container)
+    publish = container.live_events.publish
+
+    def recording(subjects, event):  # every live (SSE) event the seed causes
+        world.published.append((set(subjects), dict(event)))
+        return publish(subjects, event)
+
+    container.live_events.publish = recording  # type: ignore[method-assign]
+    result = seed_clinic_world(container, staff_password=STRONG)
+    client = TestClient(create_app(container))
+    clinics: dict[str, Clinic] = {}
+    for key, wc in zip("abc", CLINIC_WORLD):
+        done = result[wc.clinic_id]
+        clinic = Clinic(key, wc.clinic_id, wc.vet, wc.radiologist, wc.patients[0])
+        clinic.case_ids = done.case_ids
+        clinic.case_id = done.case_ids[-1]
+        clinic.ingest_id = done.ingest_ids[-1]
+        clinic.patient_id = done.patient_ids[0]
+        clinic.markers = done.markers
+        password = STRONG if wc.creates_staff else "demo1234"
+        for email, attr in ((wc.vet, "token"), (wc.radiologist, "rad_token")):
+            res = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+            assert res.status_code == 200, res.text
+            setattr(clinic, attr, res.json()["access_token"])
+        case = client.get(f"/api/v1/cases/{clinic.case_id}", headers=_hdr(clinic.token))
+        clinic.job_id = case.json().get("latest_job_id") or ""
+        assert clinic.job_id, case.text
+        clinics[key] = clinic
+    return client, clinics, world
+
+
+@pytest.fixture(scope="module")
+def world(seeded) -> tuple[TestClient, dict[str, Clinic]]:
+    client, clinics, _ = seeded
     return client, clinics
 
 
@@ -250,12 +259,62 @@ def test_each_clinic_still_sees_its_own_case(world) -> None:
     client, clinics = world
     for clinic in clinics.values():
         own = client.get("/api/v1/cases", headers=_hdr(clinic.token))
-        assert own.status_code == 200 and clinic.case_id in own.text
+        assert own.status_code == 200
+        assert all(case_id in own.text for case_id in clinic.case_ids)
         assert client.get(f"/api/v1/cases/{clinic.case_id}", headers=_hdr(clinic.token)).status_code == 200
         assert clinic.patient in client.get("/api/v1/patients", headers=_hdr(clinic.token)).text
 
 
-def test_world_is_three_clinics(world) -> None:
-    _, clinics = world
-    assert {c.clinic_id for c in clinics.values()} == {"clinic-demo-a", "clinic-demo-b", "clinic-demo-c"}
-    assert len({c.case_id for c in clinics.values()}) == 3
+def test_world_is_the_shared_seed(world) -> None:
+    """Three clinics, two patients each, a long-term (approved) and a recent study per patient."""
+    client, clinics = world
+    assert [c.clinic_id for c in clinics.values()] == [wc.clinic_id for wc in CLINIC_WORLD]
+    for clinic in clinics.values():
+        assert len(clinic.case_ids) == 4
+        statuses = [
+            client.get(f"/api/v1/cases/{cid}", headers=_hdr(clinic.token)).json()["status"] for cid in clinic.case_ids
+        ]
+        assert statuses.count("approved") == 2, statuses
+
+
+# --- notifications and live events ------------------------------------------------------
+
+
+def test_notifications_hold_only_own_clinic_cases(world) -> None:
+    """Approvals, assignments and messages notified each clinic's staff; never another clinic's."""
+    client, clinics = world
+    for clinic in clinics.values():
+        foreign = [m for c in clinics.values() if c is not clinic for m in c.markers]
+        for token in (clinic.token, clinic.rad_token):
+            res = client.get("/api/v1/notifications", headers=_hdr(token))
+            assert res.status_code == 200, res.text
+            items = res.json()["items"]
+            assert items, f"{clinic.clinic_id}: no notifications, the check would prove nothing"
+            assert all(n.get("case_id") in clinic.case_ids for n in items if n.get("case_id"))
+            assert not [m for m in foreign if m in res.text]
+
+
+def test_live_events_reach_only_own_clinic_staff(seeded) -> None:
+    """Every SSE event of the seed went only to staff of the clinic it is about."""
+    _, clinics, world = seeded
+    clinic_of = {email: c.clinic_id for c in clinics.values() for email in (c.vet, c.radiologist)}
+    case_clinic = {cid: c.clinic_id for c in clinics.values() for cid in c.case_ids}
+    threads = {t.thread_id: t for t in world.container.messaging_store.list_threads()}
+    store = world.container.notification_store
+    stored = [n for email in clinic_of for n in store.list_for(email)]
+    notified = {(n.recipient_subject, n.kind) for n in stored}
+    kinds = {"notification": 0, "thread": 0}
+    for subjects, event in world.published:
+        if event.get("type") == "notification":
+            kinds["notification"] += 1
+            assert {(s, event["kind"]) for s in subjects} <= notified, (subjects, event)
+        elif "thread_id" in event:
+            kinds["thread"] += 1
+            thread = threads.get(event["thread_id"])
+            assert thread is not None and thread.related_case_id in case_clinic, event
+            want = case_clinic[thread.related_case_id]
+            assert {clinic_of.get(s) for s in subjects} <= {want}, (subjects, want)
+    assert kinds["notification"], "the seed sent no live notification, the check would prove nothing"
+    for n in stored:
+        if n.case_id:
+            assert clinic_of.get(n.recipient_subject) == case_clinic[n.case_id], n

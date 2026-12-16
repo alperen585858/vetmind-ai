@@ -379,3 +379,125 @@ def ensure_demo_seed(container: AppContainer) -> list[str]:
     ids = seed_demo_cases(container)
     log.info("VETMIND_DEMO_SEED: created %d demo cases", len(ids))
     return ids
+
+
+# --------------------------------------------------------------------------- multi-clinic world
+# Issue #349: one fixed set of clinics, staff, patients and studies that the clinic isolation
+# tests and the case-store benchmark both start from. Names, dates, stages and who did what
+# are the same on every run; ids are made by the services, so tests read them from the result.
+WORLD_PATIENT_PREFIX = "pat-world-"
+# Each patient has a long-term study (approved months ago) and a recent one under review.
+WORLD_STUDY_DAYS_AGO = (180, 2)
+
+
+@dataclass(frozen=True)
+class WorldClinic:
+    clinic_id: str
+    vet: str
+    radiologist: str
+    patients: tuple[str, ...]
+    # False: built-in demo accounts (VETMIND_DEMO_ACCOUNTS=1). True: the seed creates them.
+    creates_staff: bool = False
+
+
+CLINIC_WORLD: tuple[WorldClinic, ...] = (
+    WorldClinic("clinic-demo-a", "vet@demo.local", "expert@demo.local", ("WorldPamukA", "WorldDumanA")),
+    WorldClinic("clinic-demo-b", "vet-b@demo.local", "expert-b@demo.local", ("WorldKarabasB", "WorldZeytinB")),
+    WorldClinic(
+        "clinic-world-c", "vet-c@world.local", "rad-c@world.local", ("WorldBoncukC", "WorldTarcinC"), creates_staff=True
+    ),
+)
+
+
+@dataclass
+class SeededClinic:
+    clinic: WorldClinic
+    case_ids: list[str] = field(default_factory=list)
+    ingest_ids: list[str] = field(default_factory=list)
+    patient_ids: list[str] = field(default_factory=list)
+
+    @property
+    def markers(self) -> list[str]:
+        """Strings that must never appear in another clinic's responses."""
+        return [*self.clinic.patients, *self.case_ids, *self.ingest_ids, *self.patient_ids]
+
+
+def seed_clinic_world(container: AppContainer, *, staff_password: str) -> dict[str, SeededClinic]:
+    """Create ``CLINIC_WORLD`` through the real services, acting as each clinic's own staff.
+
+    Per patient: a clinic patient record, an approved study 180 days old, and a study from
+    2 days ago assigned to the clinic's radiologist, with a message from the vet. Approvals,
+    assignments and messages produce the same notifications and live events as in use.
+    Synthetic DICOM fixtures only. ``staff_password`` is set for staff the seed creates.
+    """
+    from app.auth.principal import AuthPrincipal
+    from app.schemas.case import CaseMessageCreate
+    from app.schemas.workflow import ManagedRole, ManagedUserCreate
+
+    admin = AuthPrincipal(subject="admin@demo.local", role="admin", via="jwt")
+    now = datetime.now(timezone.utc)
+    world: dict[str, SeededClinic] = {}
+    for clinic in CLINIC_WORLD:
+        if clinic.creates_staff:
+            staff: tuple[tuple[str, ManagedRole], ...] = ((clinic.vet, "vet"), (clinic.radiologist, "expert"))
+            for email, role in staff:
+                container.workflow.create_user(
+                    ManagedUserCreate(email=email, password=staff_password, role=role, clinic_id=clinic.clinic_id),
+                    principal=admin,
+                )
+        vet = AuthPrincipal(subject=clinic.vet, role="vet", via="jwt", clinic_id=clinic.clinic_id)
+        rad = AuthPrincipal(subject=clinic.radiologist, role="expert", via="jwt", clinic_id=clinic.clinic_id)
+        seeded = world[clinic.clinic_id] = SeededClinic(clinic)
+        for name in clinic.patients:
+            patient = container.patient_store.save(
+                PatientRecord(
+                    patient_id=f"{WORLD_PATIENT_PREFIX}{_slug(name)}",
+                    clinic_id=clinic.clinic_id,
+                    owner_subject=clinic.vet,
+                    name=name,
+                    species=Species.CANINE,
+                    created_at=now - timedelta(days=max(WORLD_STUDY_DAYS_AGO)),
+                )
+            )
+            seeded.patient_ids.append(patient.patient_id)
+            for days_ago in WORLD_STUDY_DAYS_AGO:
+                upload = container.dicom.upload(
+                    files=brain_mri_study_files(3),
+                    patient_name=name,
+                    species=Species.CANINE,
+                    clinical_history="Synthetic multi-clinic world.",
+                    principal=vet,
+                )
+                case = container.dicom.confirm(
+                    upload.ingest_id,
+                    ConfirmClassificationRequest(
+                        imaging_source_permission_verified=True,
+                        imaging_analysis_consent_verified=True,
+                        patient_id=patient.patient_id,
+                    ),
+                    principal=vet,
+                )
+                case.demo_seed = True
+                case.created_at = now - timedelta(days=days_ago)
+                if case.dicom_study is not None:
+                    case.dicom_study.study_date = case.created_at.strftime("%Y%m%d")
+                container.repo.save_case(case)
+                container.cases.analyze(case.case_id, principal=vet)
+                container.cases.update_assignment(
+                    case.case_id, CaseAssignmentUpdate(assigned_reviewer_id=clinic.radiologist, priority="normal")
+                )
+                if days_ago == max(WORLD_STUDY_DAYS_AGO):
+                    container.cases.submit_review(
+                        case.case_id,
+                        ReviewFeedback.model_validate(
+                            {"reviewer_id": clinic.radiologist, "action": ReviewAction.APPROVE}
+                        ),
+                        principal=rad,
+                    )
+                else:
+                    container.cases.post_message(
+                        case.case_id, CaseMessageCreate(body=f"{name}: synthetic question."), principal=vet
+                    )
+                seeded.case_ids.append(case.case_id)
+                seeded.ingest_ids.append(upload.ingest_id)
+    return world

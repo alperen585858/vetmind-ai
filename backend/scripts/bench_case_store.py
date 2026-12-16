@@ -13,7 +13,7 @@ spread over several clinics, then measures, per scale:
 
 Synthetic data only; nothing leaves the machine. Two payload sizes:
 
-* ``full``: clones of one uploaded + analysed demo case (~20 KB JSON each);
+* ``full``: clones of one analysed case of the shared multi-clinic world (``seed_clinic_world``);
 * ``compact``: the same cases without the stored analysis (~3 KB), a real state (cases not
   yet analysed). Used above ``--compact-above`` so large scales fit on a small disk. Output
   and the JSON report always say which one was used.
@@ -47,19 +47,17 @@ sys.path.insert(0, str(ROOT))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.container import AppContainer  # noqa: E402
+from app.demo_seed import CLINIC_WORLD, seed_clinic_world  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.schemas.case import CaseRecord  # noqa: E402
 from app.services.sqlite_repository import SqlCaseRepository, SqliteCaseRepository  # noqa: E402
 from app.settings import Settings  # noqa: E402
 from app.storage.sql import Database, SqlConnection, run_migrations  # noqa: E402
 
-# (clinic_id, vets, radiologists) — the first two match the built-in demo accounts.
-CLINICS = [
-    ("clinic-demo-a", ["vet@demo.local"], ["expert@demo.local"]),
-    ("clinic-demo-b", ["vet-b@demo.local"], ["expert-b@demo.local"]),
-    ("clinic-bench-c", ["vet-c1@bench.local", "vet-c2@bench.local"], ["rad-c@bench.local"]),
-    ("clinic-bench-d", ["vet-d1@bench.local"], ["rad-d@bench.local"]),
-]
+# (clinic_id, vets, radiologists): the shared multi-clinic world (issue #349), the same
+# clinics and staff the clinic isolation tests use.
+CLINICS = [(wc.clinic_id, [wc.vet], [wc.radiologist]) for wc in CLINIC_WORLD]
+WORLD_STAFF_PASSWORD = "Bench-World-Staff-2026!"
 STATUS_MIX = (
     ["approved"] * 58 + ["awaiting_review"] * 14 + ["manual_review"] * 4 + ["created"] * 8
     + ["awaiting_classification_confirmation"] * 4 + ["rejected"] * 4 + ["cancelled"] * 3
@@ -116,29 +114,10 @@ def _token(c: TestClient, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 
-def _template(c: TestClient, vet: dict[str, str]) -> str:
-    up = c.post(
-        "/api/v1/dicom/demo/brain_mri",
-        data={"patient_name": "BenchPax", "species": "canine", "clinical_history": "Synthetic benchmark."},
-        headers=vet,
-    )
-    up.raise_for_status()
-    conf = c.post(
-        f"/api/v1/dicom/ingestions/{up.json()['ingest_id']}/confirm",
-        json={
-            "accept_suggestion": True,
-            "owner_name": "Bench Owner",
-            "owner_email": "owner@bench.local",
-            "owner_email_consent": True,
-            "imaging_source_permission_verified": True,
-            "imaging_analysis_consent_verified": True,
-        },
-        headers=vet,
-    )
-    conf.raise_for_status()
-    case_id = conf.json()["case_id"]
-    c.post(f"/api/v1/cases/{case_id}/analyze", headers=vet).raise_for_status()
-    return case_id
+def _template(container: AppContainer) -> str:
+    """Seed the shared multi-clinic world; its newest analysed clinic A case is the clone base."""
+    world = seed_clinic_world(container, staff_password=WORLD_STAFF_PASSWORD)
+    return world[CLINIC_WORLD[0].clinic_id].case_ids[-1]
 
 
 def _compact(doc: dict[str, Any]) -> dict[str, Any]:
@@ -353,7 +332,7 @@ def run_scale(n: int, args: argparse.Namespace) -> dict:
         tokens = {e: _token(c, e) for e in (
             "vet@demo.local", "vet-b@demo.local", "expert@demo.local", "expert-b@demo.local", "clinic-owner@demo.local",
         )}
-        template = _template(c, tokens["vet@demo.local"])
+        template = _template(container)
         per_case = len(repo.get_case(template).model_dump_json())  # type: ignore[union-attr]
         if compact:
             per_case = len(json.dumps(_compact(json.loads(repo.get_case(template).model_dump_json()))))  # type: ignore[union-attr]
