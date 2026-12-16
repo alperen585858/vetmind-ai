@@ -272,6 +272,44 @@ def test_the_clinic_owner_sets_and_ends_a_leave(box: AppContainer) -> None:
     assert client.patch(url, json={"away_until": None}, headers=owner).json()["away_until"] is None
 
 
+def test_a_radiologist_sets_only_their_own_leave(box: AppContainer) -> None:
+    from datetime import timedelta
+
+    from app.auth.passwords import hash_password
+    from app.clock import utcnow
+    from app.schemas.workflow import ManagedUser
+
+    people = {"rad@clinic.local": "expert", "rad2@clinic.local": "expert", "vet2@clinic.local": "vet"}
+    for email, role in people.items():
+        box.workflow_store.save_user(
+            ManagedUser(email=email, role=role, clinic_id=CLINIC_A, password_hash=hash_password("demo1234"))  # type: ignore[arg-type]
+        )
+    box.workflow.sync_auth_directory()
+    client = TestClient(create_app(box))
+
+    url, day = "/api/v1/me/leave", (utcnow().date() + timedelta(days=5)).isoformat()
+    me = _token(client, "rad@clinic.local")
+    assert client.put(url, json={"away_until": day}, headers=me).json() == {"away_until": day, "locked": False}
+    assert client.get(url, headers=me).json()["away_until"] == day
+    other = box.workflow_store.get_user("rad2@clinic.local")
+    assert other is not None and other.away_until is None
+
+    # Nobody can be named in the request, the rules for the day are the owner's, and others have no leave.
+    assert client.put(url, json={"away_until": day, "email": "rad2@clinic.local"}, headers=me).status_code == 422
+    assert client.put(url, json={}, headers=me).status_code == 422
+    assert client.put(url, json={"away_until": "2020-01-01"}, headers=me).status_code == 422
+    assert client.put(url, json={"away_until": day}, headers=_token(client, "vet2@clinic.local")).status_code == 403
+    assert client.put(url, json={"away_until": day}, headers=_token(client, "admin@demo.local")).status_code == 403
+    assert client.put(url, json={"away_until": day}).status_code == 401
+    demo = _token(client, "expert@demo.local")
+    assert client.get(url, headers=demo).json() == {"away_until": None, "locked": True}
+    assert client.put(url, json={"away_until": day}, headers=demo).status_code == 409
+
+    assert client.put(url, json={"away_until": None}, headers=me).json()["away_until"] is None
+    events = [e for e in box.audit.list_events(limit=50) if e["event_type"] == "account.leave_update"]
+    assert len(events) == 2 and {e["actor"] for e in events} == {"rad@clinic.local"}
+
+
 def test_unknown_radiologist_is_rejected(box: AppContainer) -> None:
     with pytest.raises(ValueError):
         _policy(box, rules=[AssignmentRule(reviewer_id="ghost@nowhere")])

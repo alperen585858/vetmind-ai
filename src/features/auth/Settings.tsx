@@ -8,6 +8,7 @@ import { Card, CardHeader } from '../../shared/ui/Card'
 import { Button } from '../../shared/ui/Button'
 import { ChangePasswordCard } from './ChangePasswordCard'
 import { MfaCard } from './MfaCard'
+import { OwnLeaveCard } from './OwnLeaveCard'
 import { ClinicStaffCard } from '../admin/ClinicStaffCard'
 import { PacsConnectionCard } from '../pacs/PacsConnectionCard'
 import { ROLE_BADGE } from '../../shared/shell/Topbar'
@@ -299,6 +300,8 @@ export default function Settings() {
           </Card>
 
           {role === 'clinic_owner' ? <ClinicStaffCard /> : null}
+
+          {role === 'expert' ? <OwnLeaveCard /> : null}
 
           {role === 'clinic_owner' || role === 'admin' ? <PacsConnectionCard /> : null}
 

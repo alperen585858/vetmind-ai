@@ -7,7 +7,7 @@ veterinarians open cases directly (``POST /api/v1/cases``).
 from __future__ import annotations
 
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -16,13 +16,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
-from app.auth.rbac import CAP_ADMIN, CAP_CLINIC_MANAGE, CAP_USERS_ADMIN
+from app.auth.rbac import CAP_ADMIN, CAP_CLINIC_MANAGE, CAP_REVIEW, CAP_USERS_ADMIN
+from app.auth.security import DEMO_USERS
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.workflow import (
     ClinicStaffCreate,
     ClinicStaffStats,
     ClinicStaffUpdate,
+    ManagedUser,
     ManagedUserCreate,
     ManagedUserPublic,
     ManagedUserUpdate,
@@ -34,6 +36,7 @@ from app.services.clinic_insights import ClinicInsights, build_clinic_insights
 from app.services.clinic_names import MAX_LENGTH
 from app.services.monthly_report import MonthlyReport, build_monthly_report, monthly_report_csv, parse_month
 from app.services.peer_review import peer_stats_by_radiologist
+from app.services.radiologist_assignment import on_leave
 
 router = APIRouter(prefix="/api/v1", tags=["workflow"], dependencies=[Depends(require_auth)])
 
@@ -84,6 +87,50 @@ def set_clinic_name(
         detail=f"clinic={clinic}",
     )
     return ClinicName(name=name)
+
+
+class OwnLeave(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Last day away; null: not on leave.
+    away_until: Optional[date]
+
+
+class OwnLeaveView(OwnLeave):
+    # Shared demo accounts cannot change it.
+    locked: bool = False
+
+
+def _own_leave(user: ManagedUser) -> OwnLeaveView:
+    return OwnLeaveView(
+        away_until=user.away_until if on_leave(user.away_until) else None, locked=user.email in DEMO_USERS
+    )
+
+
+@router.get("/me/leave", response_model=OwnLeaveView)
+def get_own_leave(
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)), service=Depends(_workflow)
+) -> OwnLeaveView:
+    return _own_leave(service.own_account(principal))
+
+
+@router.put("/me/leave", response_model=OwnLeaveView)
+def set_own_leave(
+    payload: OwnLeave,
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> OwnLeaveView:
+    """A radiologist enters or ends their own leave; automatic assignment skips them meanwhile."""
+    user = service.set_own_leave(payload.away_until, principal=principal)
+    container.audit.record(
+        event_type="account.leave_update",
+        actor=principal.subject,
+        resource="/api/v1/me/leave",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"away_until={user.away_until}",
+    )
+    return _own_leave(user)
 
 
 @router.post("/clinic/staff", response_model=ManagedUserPublic, status_code=status.HTTP_201_CREATED)

@@ -139,6 +139,22 @@ export async function downloadMonthlyReportCsv(month: string): Promise<Blob> {
   return res.blob()
 }
 
+export interface OwnLeave {
+  /** Last day away (YYYY-MM-DD); null: not on leave. */
+  away_until: string | null
+  /** Shared demo accounts cannot change it. */
+  locked: boolean
+}
+
+/** Radiologist: their own leave. Automatic assignment skips them until it ends. */
+export async function getOwnLeave() {
+  return request<OwnLeave>('/me/leave')
+}
+
+export async function saveOwnLeave(awayUntil: string | null) {
+  return request<OwnLeave>('/me/leave', { method: 'PUT', body: JSON.stringify({ away_until: awayUntil }) })
+}
+
 /** Clinic owner: correct a member's name or switch vet <-> radiologist. */
 export async function updateClinicStaff(email: string, payload: { display_name?: string; role?: 'vet' | 'expert'; away_until?: string | null }) {
   return request<import('../types').BackendManagedUser>(`/clinic/staff/${encodeURIComponent(email)}`, {

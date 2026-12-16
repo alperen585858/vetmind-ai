@@ -18,7 +18,7 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - The approval dialog quotes slips in the text itself: a side, level or size in the conclusion that the findings contradict, a species or sex that is not the patient's. It never blocks. Wording only; the words live in `app/llm/consistency.py`.
 - It also shows the question the clinic asked.
 - The sending vet sees how long similar reports took in the last 90 days (five reports or more).
-- The clinic owner enters a radiologist's leave; automatic assignment skips them. Radiologists cannot set it themselves yet. Going back to code from before this batch fails on accounts with a leave date (`ManagedUser` refuses unknown fields): clear the dates first.
+- The clinic owner enters a radiologist's leave; automatic assignment skips them. They can enter their own in Settings (`feat/specialist-own-leave`). Going back to code from before this batch fails on accounts with a leave date (`ManagedUser` refuses unknown fields): clear the dates first.
 - Clinics: the owner names the clinic once and new cases and reports carry it; a new clinic sees its first steps; the admin sees which clinics send fewer cases or none.
 - Merged meanwhile: the kit activation (#374; set-up and limits: `docs/engineering/AI_KIT.md`) and the exact knowledge search (#375, reviewed afterwards). The first autopilot run is #377.
 - Next: `feat/own-dialogs` (our own dialog instead of the browser's `confirm`). Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).

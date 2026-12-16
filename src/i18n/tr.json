@@ -2445,6 +2445,18 @@
     "approveFailed": "Özet onaylanamadı",
     "pdfFailed": "PDF indirilemedi"
   },
+  "ownLeave": {
+    "title": "İzin",
+    "hint": "İzindeyken yeni vakalar kendiliğinden size verilmez. Üzerinizdeki vakalar sizde kalır.",
+    "last": "İzinli olduğunuz son gün",
+    "save": "Kaydet",
+    "end": "İzni bitir",
+    "active": "{date} sonuna kadar izinlisiniz.",
+    "saved": "İzniniz kaydedildi.",
+    "ended": "İzniniz bitti; yeni vakalar size yeniden verilebilir.",
+    "failed": "İzin bilgisi alınamadı ya da kaydedilemedi. Lütfen yeniden deneyin.",
+    "locked": "Ortak demo hesabında izin girilemez."
+  },
   "team": {
     "title": "Ekibim",
     "subtitle": "Kliniğinizin vakalarını okuyan radyologlar ve veterinerleriniz; kime ne atandığı ve neyin geciktiği.",
