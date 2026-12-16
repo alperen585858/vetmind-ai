@@ -14,6 +14,8 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
 | Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |
 
+Product ideas come from the `improve-codebase` skill of the Starter Kit; its other skills (`autopilot`, `evolve-skills`, `hard-question`, `optimize`, `plan-work`, `remember`, `weigh-options`) and the agent `advisor` are installed but not in use: [AI_KIT.md](AI_KIT.md).
+
 One agent was added, not five. Testing is deterministic, so a script does it better and for no tokens. Research is a step in the skill, not a standing agent.
 
 **Fingerprint**: a hash of every changed code file against `origin/main`. Committing does not change it; editing one line does, and that voids the checks and the review. Receipts are in `.git/quality-gate/`, on this machine only.
@@ -70,7 +72,7 @@ A declaration is a commit message line `Docs-impact: none - <why>`. It covers "n
 Not seen: whether a sentence is right, response bodies built as plain dicts, behaviour that changes without a signature, and endpoints that were already undocumented when this began (README §12 points to the generated schema for those). The auditor reads the meaning.
 
 ## What asks the owner, what is refused
-- **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files or patient data folders.
+- **Asks**: merging a change to sign-in or access rules, or a migration that drops data; force push, hard reset, deleting branches or folders; destructive SQL, downgrade, restore, volume deletion; deploys, releases, copying to other machines; editing `.env` files, patient data folders or `.ai-kit/`; starting an autonomous part of the Starter Kit.
 - **Refused**: pushing to `main`, skipping hooks, merging on red or pending CI or without the review, writing receipts by hand, local model runs.
 
 ## Limits

@@ -1,0 +1,48 @@
+{
+  "$help": "VetMind's own settings; explained in .ai-kit/README.md. Discovery only: autonomy stays off until the reviews in docs/engineering/AI_KIT.md are done. Lists here replace the default lists.",
+  "base": "origin/main",
+  "progressFile": "AUTONOMOUS_PROGRESS.md",
+  "checks": [{ "name": "VetMind gates", "run": "npm run verify", "when": ["**"] }],
+  "proofLinks": ["node_modules", "backend/.venv"],
+  "privatePaths": [
+    "backend/data/**", "backend/eval/vrm/**", "eval/vrm/**", "backups/**", "artifacts/**", "ml/datasets/**", "ml/runs/**", "e2e/.data/**",
+    "**/*.{dcm,DCM,dicom,DICOM,pdf,sql,db,dump}", "docker-compose.protected.yml", "**/docker-compose.protected.yml",
+    "**/Vrege_*", "**/VetMind_*"
+  ],
+  "risk": {
+    "high": [
+      "backend/migrations/**", "backend/app/{storage,dicom,ingest,validation,workers}/**", "backend/app/{settings,main,container,http_policy}.py",
+      "backend/app/api/{cases,reports,report_links,workflow,pacs,documents,dicom,peer_review,training_export,patients}.py",
+      "**/Dockerfile*", "**/docker-compose*", "scripts/{backup,restore}.sh"
+    ],
+    "medium": ["backend/app/**", "backend/scripts/**", "src/shared/**", "src/app/**", "src/features/{auth,expert,reports,care,cases,patients,dicom}/**", "ml/**", "evaluation/**"],
+    "access": ["backend/app/{auth,security}/**", "backend/app/api/{auth,deps}.py", "src/shared/auth/**", "src/shared/shell/routing.tsx"],
+    "gate": ["scripts/quality/**", ".githooks/**"]
+  },
+  "docs": { "records": ["CHANGELOG.md", ".github/**", "docs/arsiv/**"] },
+  "memory": {
+    "file": "docs/engineering/AI_KIT_LESSONS.md",
+    "never": [
+      "\\b(patient|diagnosis|medical record|hasta|tanı|teşhis|protokol|mikroçip|microchip)\\b.{0,40}\\d",
+      "\\b(case|vaka|study|accession|owner name|sahib\\w*)\\b\\s*(id|no|uid|name|adı)?\\s*[:=#]",
+      "\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}", "\\b\\d+(\\.\\d+){5,}\\b", "\\.dcm\\b", "\\bVRM\\b.{0,20}\\d"
+    ]
+  },
+  "discovery": {
+    "perspectives": 3,
+    "always": ["product", "experience"],
+    "web": false,
+    "goals": [
+      "Referring vets get a specialist-approved report sooner and with fewer steps",
+      "Specialists read and report a case faster without losing clinical safety",
+      "Screens stay simple, stylish and in plain wording"
+    ]
+  },
+  "autonomy": {
+    "mode": "discovery",
+    "scope": [],
+    "protect": ["backend/**", "scripts/**", ".github/**", "src/shared/auth/**"],
+    "kinds": [],
+    "maxTasks": 1
+  }
+}

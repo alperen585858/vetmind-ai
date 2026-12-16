@@ -1,0 +1,69 @@
+{
+  "kit": "ai-engineering-starter-kit",
+  "version": "0.3.0",
+  "components": [
+    "intelligence"
+  ],
+  "offered": [
+    "guard",
+    "session",
+    "auditor",
+    "skills",
+    "rules",
+    "claude-md",
+    "progress",
+    "ci",
+    "worktree-links",
+    "trial",
+    "intelligence",
+    "git-hooks"
+  ],
+  "files": {
+    ".ai-kit/README.md": "18c18ceed53f898c508e76cf8be0c44ca70a4c889b6b823c87ce37937756c94e",
+    ".ai-kit/autopilot.mjs": "88b524fb2e1d8bacc7867dc67b326e2e9252c9fbc582bc07682d404e6dca7ada",
+    ".ai-kit/backlog.mjs": "ffeb5b788478415359246c71798b047dca35c311d5873fbfb046fe1f6908dfa9",
+    ".ai-kit/case.mjs": "085fc135f6f7b679d63ad2ea63147ebac8c99753d110a832d88a913a57de1077",
+    ".ai-kit/compare.mjs": "9ea8dcce3e01e4456610c4b2da779ef537f5de008a7d95d213137928289f8fdd",
+    ".ai-kit/discover.mjs": "cabd46c1f996a2d012e778d0be5ad90eab21db14c937dc0fbe44d733deccbdbc",
+    ".ai-kit/docs.mjs": "5ee932d81b7217096dfd522d5c9d70b7cdc681a92adeec520432ee559779c994",
+    ".ai-kit/evolve.mjs": "2a4b0230e82cdeec01bc62335c3dc5fb66b47585e089bd2b9b2da7221194596e",
+    ".ai-kit/experience.mjs": "a79bc1e7e8165ea20e0e7bd5ea25d35b23cded48f4b2e54ea7477d4c52a9cbf6",
+    ".ai-kit/experiment.mjs": "77cf62b1cf0673625a8ceefb59f5cbde6376df3e97a1f4669c65b307c07e9e90",
+    ".ai-kit/githooks/pre-commit": "1a590331825cf042f4412cc42102c904292f87f717244fb61e715e6ca41cbeca",
+    ".ai-kit/githooks/pre-push": "26fad8d35f6b2e7d4968766443f8593dd929555fb4ae2dc1c04abe4b6ba2d682",
+    ".ai-kit/hooks/guard.mjs": "72c83231ec61e0b9efbcfdcd01580b83ac19013d9ec2990e901f6aa08e99c2f0",
+    ".ai-kit/hooks/pre-push.mjs": "0d4f66069619402e3b684645fbd29efe7d65d965859536938f783eb220f2d1d1",
+    ".ai-kit/hooks/session.mjs": "135b8813c93a10892212c0b533a12bfa569d0f8f3a8e47a69445e6a13d75a4f1",
+    ".ai-kit/hygiene.mjs": "64058386fab72e1be0d906e101d182eb245741c9144a1b32f11ad7b585531242",
+    ".ai-kit/integrity.mjs": "c7293148ffede5431f56817d6211bf984c6a43142c6445b0c8586e64c8a6512e",
+    ".ai-kit/learn.mjs": "7cfdc412747f553f98872fc444b502044b5f9351e19a28eecd39a87ddfb4d148",
+    ".ai-kit/lib.mjs": "4b660611fe63f7b466c7f7a2a97a3b735494e76bdf4ffa658f61ddaf441cbda6",
+    ".ai-kit/limits.mjs": "5fe6b99519722a260e2def7bd4942880c87c1fe0690949732092bead00a04d82",
+    ".ai-kit/loop.mjs": "176b1b5d55aed1bc3be92fc3611a99d977d5ecadd9c1b1a81005bdfca90bdc25",
+    ".ai-kit/memory.mjs": "fd20f5e81e75dbc7f71bd7ccab4449ccc4f354e35b273f31d6200b8a7ddeb41a",
+    ".ai-kit/parallel.mjs": "e6be77965f69bde90c1b8ddb0f600d2b6cbb67adec3727b4d70b91c31725d801",
+    ".ai-kit/perspectives.mjs": "fe9f233f4fefd1887322a26e7b69df94b42f8dcf06d365ecd0edb37d54421574",
+    ".ai-kit/plan.mjs": "e8d4f3f2ad548edac95f086a09d597516b9c5d7ba9b52b8ec3317f0617880bfd",
+    ".ai-kit/quality.mjs": "f726c5201d60448ba9d672b42bad5d17cd274ed7938bffc79ce6507ba6181182",
+    ".ai-kit/reason.mjs": "77b890d959fdea068cb8f55af59df139dfdbae73db25899672a463f7450794c3",
+    ".ai-kit/run.mjs": "3663dc6179e13cf8fcd866d886d6c36cb2cd34146c7f12d0e8a691dbb8c4e484",
+    ".ai-kit/skills.mjs": "65bbb5131d805ec2e83658848203021e75c81a6c8ae071df8d4148e7f9a4f678",
+    ".ai-kit/state.mjs": "c758f27c693c2931eb597f37baf6aa930282713e4d24efcca0a58dd8d27e42f2",
+    ".ai-kit/verify.mjs": "ec72e64ea384a01eac6da0eefc12a4e2d9d4568348aeae9077ffb13f16d5cfb1",
+    ".ai-kit/where.mjs": "de1dfd371f96b612db664bafa51babb8508c7b9732edc364abb20a94e8b25d3c",
+    ".claude/agents/advisor.md": "a4b8ce3df21e5f1c9af43648a46a9e7eec4d27f31441abd6a2f95f74079e79d4",
+    ".claude/skills/autopilot/SKILL.md": "44b05da104c4a986cf02aefc7a30c2b31f61890571bf5a604d31729d7e58356b",
+    ".claude/skills/evolve-skills/SKILL.md": "7dc3563c5df117def4340a06ae9fec5c9bf46ab71ee313699f805935b2a81ff9",
+    ".claude/skills/hard-question/SKILL.md": "0c155f6716275b7472d9c699527b7b15c0b18270554789fb47a6640233732428",
+    ".claude/skills/improve-codebase/SKILL.md": "2a9ea73e1872aeb85a01911ee72dd6fde933cf316cda2e8350f4ad71243c56b6",
+    ".claude/skills/optimize/SKILL.md": "d6c2b483d6900f1bd25630c52ff5761118d0265669945b43d7447b3de5277957",
+    ".claude/skills/plan-work/SKILL.md": "95974532ddfd68bfbfba371f4a863bb0625299e17eb05f5f159367f57ecfc454",
+    ".claude/skills/remember/SKILL.md": "d68472e01c8265612fedc910efa304b064b5ecbf0e778ba3971aeb7a0072a121",
+    ".claude/skills/weigh-options/SKILL.md": "1afbe6e1525842828cac7722487f2704f75ab2590677e2c88abe402bec3df05f"
+  },
+  "created": {
+    "own": {
+      ".ai-kit/config.json": "4a7f38f942553b5c15ea2ae71cc70051b37371d4cfc30fb2ffc52c4c755a7023"
+    }
+  }
+}
