@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { ArrowLeftRight, FileText, History, Link2, Loader2, Unlink } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, FileText, History, Link2, Loader2, Unlink } from 'lucide-react'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -9,6 +9,7 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { getCasePriorStudies, linkCasePatient } from '../../shared/api'
 import type { BackendCasePriorStudies, BackendPatient, BackendPriorStudy } from '../../shared/types'
 import { PatientPicker } from './PatientPicker'
+import { PriorReport } from './PriorReport'
 import { fromBackendSpecies, relativeAge, studyDate } from '../../shared/lib/patientLib'
 
 // The comparison viewer pulls in the DICOM viewer; load it only when opened.
@@ -35,6 +36,7 @@ export function PriorStudiesPanel({
   const [busy, setBusy] = useState(false)
   const [comparing, setComparing] = useState<BackendPriorStudy | null>(null)
   const [searching, setSearching] = useState(false)
+  const [reading, setReading] = useState<string | null>(null)
 
   const load = useCallback(() => {
     setFailed(false)
@@ -45,6 +47,7 @@ export function PriorStudiesPanel({
 
   useEffect(() => {
     setComparing(null)
+    setReading(null)
     setData(null)
     load()
   }, [load])
@@ -171,9 +174,22 @@ export function PriorStudiesPanel({
                           {modalityLabel(t, s.modality)} · {regionLabel(t, s.anatomical_region)} ·{' '}
                           {s.approved_report_version ? t('patients.reportApproved') : t('patients.reportPending')}
                         </p>
-                        {s.impression_excerpt && <p className="mt-1 line-clamp-2 text-sm text-slate-700">{s.impression_excerpt}</p>}
+                        {s.impression_excerpt && reading !== s.case_id && (
+                          <p className="mt-1 line-clamp-2 text-sm text-slate-700">{s.impression_excerpt}</p>
+                        )}
                       </div>
-                      <div className="flex shrink-0 gap-2">
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        {s.approved_report_version ? (
+                          <button
+                            type="button"
+                            aria-expanded={reading === s.case_id}
+                            onClick={() => setReading((now) => (now === s.case_id ? null : s.case_id))}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <ChevronDown className={`h-3.5 w-3.5 transition ${reading === s.case_id ? 'rotate-180' : ''}`} aria-hidden />
+                            {t(reading === s.case_id ? 'patients.hideReport' : 'patients.readReport')}
+                          </button>
+                        ) : null}
                         <LocalizedLink
                           to={`/vakalar/${s.case_id}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -191,6 +207,11 @@ export function PriorStudiesPanel({
                           </button>
                         )}
                       </div>
+                      {reading === s.case_id && s.approved_report_version ? (
+                        <div className="w-full">
+                          <PriorReport caseId={s.case_id} version={s.approved_report_version} />
+                        </div>
+                      ) : null}
                     </li>
                   )
                 })}

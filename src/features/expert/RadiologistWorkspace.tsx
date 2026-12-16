@@ -71,12 +71,14 @@ import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
+import { ApprovedNextModal } from './workspace/ApprovedNextModal'
+import { afterApproval, worklistNeighbours } from './workspace/nextCase'
 import { createReviewActions } from './workspace/reviewActions'
 import { EMPTY_APPROVAL_CARE, type ApprovalCare } from './workspace/ApprovalCare'
 import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
-import { countReportableEvidence, useCaseFrames, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 
 export default function RadiologistWorkspace() {
   const { id: routeId = '' } = useParams()
@@ -89,6 +91,7 @@ export default function RadiologistWorkspace() {
   const [text, setText] = useState<ReportSections | undefined>(c?.report ?? c?.aiDraft)
   const [saving, setSaving] = useState(false)
   const [modal, setModal] = useState<ReviewModal>(null)
+  const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
@@ -198,15 +201,7 @@ export default function RadiologistWorkspace() {
 
   const clinicalText = c ? cleanClinicalHistory(c.clinical.history) || c.clinical.complaint || '' : ''
 
-  const worklistNav = useMemo(() => {
-    const caseKey = c?.backendCaseId || c?.id || id
-    const idx = worklist.findIndex((w) => w.case_id === caseKey)
-    return {
-      idx,
-      prev: idx > 0 ? worklist[idx - 1] : null,
-      next: idx >= 0 && idx < worklist.length - 1 ? worklist[idx + 1] : null,
-    }
-  }, [worklist, c?.backendCaseId, c?.id, id])
+  const worklistNav = useMemo(() => worklistNeighbours(worklist, c?.backendCaseId || c?.id || id), [worklist, c?.backendCaseId, c?.id, id])
 
   const reportableEvidenceCount = useMemo(() => countReportableEvidence(c), [c])
 
@@ -321,6 +316,14 @@ export default function RadiologistWorkspace() {
   function goToApprovedReport(id: string) {
     const target = localizePath(`/raporlar/${canonicalizeCaseId(id)}`, locale)
     window.location.assign(target)
+  }
+  /** Offer the next waiting case; with none, or when the list cannot be read, open the report as before. */
+  async function afterApprove(id: string) {
+    const offer = await listAssignedWaiting()
+      .then((rows) => afterApproval(rows, id))
+      .catch(() => null)
+    if (offer?.next) setApprovedNext(offer)
+    else goToApprovedReport(id)
   }
   const validationFailed =
     caseRow.backendDraft?.status === 'validation_failed' ||
@@ -467,6 +470,7 @@ export default function RadiologistWorkspace() {
     onSaveDraft,
     refreshVersions,
     goToApprovedReport,
+    afterApprove,
     hydrateBackendCase,
     updateCase,
     pushToast,
@@ -872,6 +876,17 @@ export default function RadiologistWorkspace() {
         onDecide={(action) => void decide(action)}
         care={approvalCare}
         setCare={setApprovalCare}
+      />
+
+      <ApprovedNextModal
+        next={approvedNext?.next ?? null}
+        waiting={approvedNext?.waiting ?? 0}
+        onNext={() => {
+          const target = approvedNext?.next ?? null
+          setApprovedNext(null)
+          void goAssigned(target)
+        }}
+        onReport={() => goToApprovedReport(caseKey)}
       />
     </>
   )

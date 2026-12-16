@@ -10,6 +10,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
+- **Önceki raporu yerinde okuma:** hastanın önceki tetkiklerinde onaylı raporun tamamı, yazılan rapordan çıkmadan açılır.
 - Vaka listesi süzme, sayma ve CSV dışa aktarmayı sunucuda yapar: liste ilk açılışta tek sayfa çeker, büyük bir klinikte de bütün vakalar filtrelenir ve CSV'ye girer.
 - Uygulama ilk açılışta daha az indirir: Türkçe metinlerin yalnızca kabuk, giriş ve hata metinleri ilk pakette, gerisi ayrı yüklenir (ilk yükleme 157 KB → 128 KB gzip).
 - Her isteğe istek numarası (`X-Request-ID`); sunucu hatalarında kullanıcıya kısa numara gösterilir.

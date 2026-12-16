@@ -92,6 +92,10 @@ export async function approveReport(page: Page) {
   // Confirm modal
   await expect(page.getByRole('button', { name: /Onayı onayla/i })).toBeVisible({ timeout: 10_000 })
   await page.getByRole('button', { name: /Onayı onayla/i }).click()
+  // With another waiting case the workspace offers it first; the report is the other choice.
+  const openReport = page.getByRole('button', { name: 'Raporu aç' })
+  await expect.poll(async () => /\/raporlar\//.test(page.url()) || (await openReport.isVisible()), { timeout: 30_000 }).toBeTruthy()
+  if (await openReport.isVisible()) await openReport.click()
   await page.waitForURL(/\/raporlar\//, { timeout: 30_000 })
 }
 
