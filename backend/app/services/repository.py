@@ -8,7 +8,9 @@ from app.schemas.jobs import OPEN_JOB_STATUSES, AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
 from app.services.case_columns import (
+    GROUP_COLUMNS,
     CaseQuery,
+    GroupColumn,
     apply_query,
     case_columns,
     case_matches,
@@ -45,6 +47,10 @@ class CaseRepository(Protocol):
         ...
 
     def count_by_status_priority(self, query: CaseQuery) -> dict[tuple[str, str], int]: ...
+
+    def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
+        """Matching cases per value of one index column (``GROUP_COLUMNS``)."""
+        ...
 
     def count_unread_messages(self, query: CaseQuery, subject: str) -> int: ...
 
@@ -155,6 +161,15 @@ class InMemoryCaseRepository:
         out: dict[tuple[str, str], int] = {}
         for c in apply_query(query.unpaged(), self._cases.values()):
             key = (getattr(c.status, "value", c.status), getattr(c, "priority", None) or "normal")
+            out[key] = out.get(key, 0) + 1
+        return out
+
+    def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
+        if column not in GROUP_COLUMNS:
+            raise ValueError(f"cannot group by {column!r}")
+        out: dict[str | None, int] = {}
+        for c in apply_query(query.unpaged(), self._cases.values()):
+            key = case_columns(c)[column]
             out[key] = out.get(key, 0) + 1
         return out
 

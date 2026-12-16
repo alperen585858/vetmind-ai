@@ -15,6 +15,9 @@ SLA_HOURS_URGENT = 24
 SLA_HOURS_STANDARD = 48
 # Notify assignee when remaining time is at or below this threshold.
 WARN_WITHIN_HOURS = 6
+# Worklist "little time left" tab: overdue or due within this many hours (SLA_ATTENTION_WITHIN_MS
+# in the frontend).
+ATTENTION_WITHIN_HOURS = 12
 
 OPEN_REVIEW_STATUSES = frozenset(
     {

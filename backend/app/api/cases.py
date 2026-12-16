@@ -30,6 +30,7 @@ from app.schemas.case import (
     CaseRecord,
     CaseSummary,
     ClinicDashboardStats,
+    WorklistCounts,
 )
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
 from app.schemas.model_input import ImagingModelInput
@@ -155,6 +156,7 @@ def create_case(
 
 
 _SORT = "^(created_desc|created_asc|priority|due)$"
+_WORKLIST_SORT = "^(created_desc|created_asc|priority|due|worklist|worklist_due)$"
 
 
 def case_list_filter(
@@ -251,12 +253,13 @@ def list_worklist(
     response: Response,
     status: str | None = Query(default=None),
     modality: str | None = Query(default=None),
-    priority: str | None = Query(default=None),
+    priority: list[str] | None = Query(default=None, description="Any of these priorities."),
     assigned_to: str | None = Query(default=None),
     q: str | None = Query(default=None, max_length=200),
+    sla: bool = Query(default=False, description="Only cases overdue or due within 12 hours."),
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for the whole worklist."),
     offset: int = Query(default=0, ge=0),
-    sort: str = Query(default="priority", pattern=_SORT),
+    sort: str = Query(default="priority", pattern=_WORKLIST_SORT),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[CaseSummary]:
@@ -271,9 +274,24 @@ def list_worklist(
         limit=limit,
         offset=offset,
         sort=sort,
+        sla=sla,
     )
     response.headers["X-Total-Count"] = str(total)
     return rows
+
+
+@router.get("/worklist/counts", response_model=WorklistCounts)
+def worklist_counts(
+    status: str | None = Query(default=None),
+    modality: str | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> WorklistCounts:
+    """Worklist tab counters (tenant-scoped, counted in SQL)."""
+    return WorklistCounts.model_validate(
+        service.worklist_counts(principal=principal, status=status, modality=modality, q=q)
+    )
 
 
 @router.get("/dashboard", response_model=ClinicDashboardStats)
