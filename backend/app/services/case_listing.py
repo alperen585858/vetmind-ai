@@ -63,8 +63,9 @@ class CaseListFilter:
             out["unassigned"] = True
         elif assigned:
             out["assigned_reviewer"] = assigned
-        if (self.submitted_by or "").strip():
-            out["owner_subject"] = self.submitted_by.strip()  # type: ignore[union-attr]
+        sender = (self.submitted_by or "").strip()
+        if sender:
+            out["owner_subject"] = sender
         search = (self.q or "").strip().lower()
         if search:
             out["search"] = search

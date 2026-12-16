@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from app.container import AppContainer
 from app.demo_seed import seed_clinic_world
 from app.main import create_app
+from app.schemas.clinical import CasePriority
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
 from app.services.sqlite_repository import SqliteCaseRepository
 from tests.test_phase6_e2e_journey import _hdr, _mem_settings
@@ -29,7 +30,7 @@ OTHER = "clinic-demo-b"
 STATUSES = list(CaseLifecycleStatus)
 SPECIES = list(Species)
 MODALITIES = [Modality.MR, Modality.CT, Modality.XR]
-PRIORITIES = ["normal", "high", "urgent", "stat"]
+PRIORITIES: list[CasePriority] = ["normal", "high", "urgent", "stat"]
 REVIEWERS = [None, "expert@demo.local", "Rad-Two@Demo.local"]
 SENDERS = ["vet@demo.local", "vet-two@demo.local"]
 FINISHED = {"approved", "rejected", "cancelled"}
@@ -63,7 +64,7 @@ def big(tmp_path_factory):
         case.status = STATUSES[i % len(STATUSES)]
         case.species = SPECIES[(i // 3) % len(SPECIES)]
         case.modality = MODALITIES[(i // 7) % len(MODALITIES)]
-        case.priority = PRIORITIES[(i // 11) % len(PRIORITIES)]  # type: ignore[assignment]
+        case.priority = PRIORITIES[(i // 11) % len(PRIORITIES)]
         case.assigned_reviewer_id = REVIEWERS[(i // 13) % len(REVIEWERS)]
         case.owner_subject = SENDERS[(i // 17) % len(SENDERS)]
         case.review_due_at = None if i % 5 == 0 else now + timedelta(hours=(i % 9) - 4)

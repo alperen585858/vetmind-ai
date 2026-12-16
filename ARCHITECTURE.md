@@ -261,7 +261,9 @@ OpenAPI: http://127.0.0.1:8000/docs
 | POST | `/auth/login` | Demo JWT |
 | GET | `/auth/me` | Principal |
 | POST | `/cases` | Sentetik vaka oluştur |
-| GET | `/cases` | Vaka listesi |
+| GET | `/cases` | Vaka listesi (sayfalı, sunucuda süzülür; #343) |
+| GET | `/cases/counts` | Liste kartlarının sayaçları |
+| GET | `/cases/export.csv` | Filtrelenmiş liste CSV (klinik kapsamlı, formül güvenli) |
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |

@@ -195,7 +195,9 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 | POST | `/api/v1/auth/login` | Demo JWT |
 | GET | `/api/v1/auth/status` | Auth açık mı? |
 | GET | `/api/v1/auth/me` | Principal |
-| POST/GET | `/api/v1/cases` | Vaka |
+| POST/GET | `/api/v1/cases` | Vaka; liste sayfalı ve sunucuda süzülür (durum, modalite, tür, öncelik, uzman, gönderen, arama) |
+| GET | `/api/v1/cases/counts` | Vaka listesi sayaçları (tüm görünür vakalar) |
+| GET | `/api/v1/cases/export.csv` | Filtrelenmiş vaka listesi CSV (klinik kapsamlı, formül güvenli) |
 | POST | `/api/v1/cases/{id}/analyze` | Senkron pipeline |
 | POST | `/api/v1/cases/{id}/analyze/async` | Thread worker → 202 |
 | GET | `/api/v1/jobs/{id}` | Job durumu |

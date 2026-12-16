@@ -236,5 +236,30 @@ peak allocation per request):
 The paged paths still read every case they summarise, so their time stays linear (about 15 %
 slower at 10 000 than one big read), but memory no longer grows with the table.
 
+### Phase E result: case list on the server (#343)
+
+The case list screen no longer filters, counts or exports in the browser. `GET /cases` takes
+the list filters (`status` / `exclude_status`, `overdue`, `modality`, `species` — migration
+0013 adds the column — `priority`, `assigned_to`, `submitted_by`, `q`), `GET /cases/counts`
+gives the cards over every visible case, and `GET /cases/export.csv` streams the matching
+cases (tenant-scoped, formula-safe, Turkish or English labels). The screen loads one page of
+50 and asks for more on request; a failed request keeps the error and a retry on screen.
+
+`tests/test_case_list_server.py` compares every filter, the counts and the CSV with the list
+rules over 10 000 cases of one clinic; another clinic's cases never appear.
+
+Measured with that world (SQLite, Windows laptop, p50 through the API):
+
+| | 10 000 cases |
+|---|---:|
+| list screen before: store fill, 20 pages of 250 (5 000 cap) | 4 700 ms |
+| first page of 50, no filter / overdue / search | 327 / 352 / 515 ms |
+| `GET /cases/counts` | 688 ms |
+| `GET /cases/export.csv`, ~9 000 rows | 7 318 ms |
+
+Not done here: the shared frontend store still fills up to 5 000 cases at sign-in for the
+other screens (dashboards, patient pages), and the radiologist worklist still reads its
+`awaiting_review` queue in one request.
+
 Success measure: at 3 000 (and 30 000) cases the hot requests above stay roughly flat
 (target < 100 ms at 30k for scoped lists), with identical results and all tenant tests green.
