@@ -23,6 +23,7 @@ from app.schemas.radiologist_payout import (
     utcnow,
 )
 from app.security.audit import AuditLogger, AuditOutcome
+from app.services.case_columns import CaseQuery
 from app.services.radiologist_payout_store import RadiologistPayoutStore
 
 _log = logging.getLogger(__name__)
@@ -165,10 +166,15 @@ class RadiologistPayoutService:
         if self._cases_repo is None:
             return 0
         created = 0
-        for case in self._cases_repo.list_cases():
-            if case.status != CaseLifecycleStatus.APPROVED:
+        # Approved case ids from list rows (no case documents), minus the ones already in the
+        # ledger (one read); only the missing cases are loaded (#342).
+        approved = CaseQuery(statuses=frozenset({CaseLifecycleStatus.APPROVED.value}))
+        recorded = {p.case_id for p in self._store.list_payouts()}
+        for row in self._cases_repo.query_summaries(approved):
+            if row["case_id"] in recorded:
                 continue
-            if self._store.get_by_case(case.case_id) is not None:
+            case = self._cases_repo.get_case(row["case_id"])
+            if case is None or case.status != CaseLifecycleStatus.APPROVED:
                 continue
             reviewer = None
             if case.draft_report is not None and case.draft_report.reviewed_by:

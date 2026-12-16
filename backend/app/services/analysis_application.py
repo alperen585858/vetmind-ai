@@ -413,15 +413,16 @@ class AnalysisApplication(HostBound):
         """
         if not isinstance(self._jobs, ThreadJobBackend):
             return 0
-        active = {JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.CANCEL_REQUESTED}
         recovered = 0
         with self._lock:
-            for case in self._repo.list_cases():
-                if not case.latest_job_id:
+            # Read the open jobs, not the cases: a case can leave ANALYZING while its job
+            # still runs (approved or rejected during a re-analysis), and that job must
+            # be closed too. Only a case's latest job is closed, as before (#342).
+            for open_job in sorted(self._repo.list_open_jobs(), key=lambda j: j.job_id):
+                case = self._repo.get_case(open_job.case_id)
+                if case is None or case.latest_job_id != open_job.job_id:
                     continue
-                job = self._repo.get_job(case.latest_job_id)
-                if job is None or job.status not in active:
-                    continue
+                job = open_job
                 job.status = JobStatus.FAILED
                 job.outcome = PipelineOutcome.FAILED
                 job.error_message = "Analysis interrupted: the server restarted. Start the analysis again."

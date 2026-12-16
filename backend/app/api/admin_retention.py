@@ -11,13 +11,15 @@ from app.auth.deps import require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
 from app.security.retention import (
+    OPEN_FOR_EVIDENCE,
     apply_case_retention,
     apply_unconfirmed_retention,
     cleanup_temp_under_quarantine,
     cleanup_vision_artifacts,
-    open_case_ids,
     trim_audit_log,
 )
+from app.services.case_columns import CaseQuery
+from app.services.repository import iter_cases
 
 
 def _vision_artifact_root(container: AppContainer) -> Path:
@@ -50,15 +52,20 @@ def _serialize_apply(summary) -> dict:
     }
 
 
+def _open_case_ids(container: AppContainer) -> set[str]:
+    """Cases still being worked on, read from list rows only (no case documents)."""
+    rows = container.repo.query_summaries(CaseQuery(statuses=OPEN_FOR_EVIDENCE))
+    return {row["case_id"] for row in rows}
+
+
 @router.get("/plan")
 def retention_plan_dry_run(
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Dry-run case retention using configured policy (never deletes)."""
-    cases = container.repo.list_cases()
     summary = apply_case_retention(
-        cases,
+        iter_cases(container.repo),
         container.retention_policy,
         quarantine=container.quarantine,
         dry_run=True,
@@ -73,7 +80,7 @@ def retention_plan_dry_run(
         cleanup_vision_artifacts(
             _vision_artifact_root(container),
             older_than_days=art_days,
-            protected_case_ids=open_case_ids(cases),
+            protected_case_ids=_open_case_ids(container),
             dry_run=True,
         )
         if art_days
@@ -105,9 +112,8 @@ def retention_apply(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Apply non-blocked retention actions (respects approved/immutable holds)."""
-    cases = container.repo.list_cases()
     summary = apply_case_retention(
-        cases,
+        iter_cases(container.repo),
         container.retention_policy,
         quarantine=container.quarantine,
         dry_run=False,
@@ -121,7 +127,7 @@ def retention_apply(
         cleanup_vision_artifacts(
             _vision_artifact_root(container),
             older_than_days=art_days,
-            protected_case_ids=open_case_ids(cases),
+            protected_case_ids=_open_case_ids(container),
             dry_run=False,
         )
         if art_days

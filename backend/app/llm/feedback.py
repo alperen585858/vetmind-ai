@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
 from statistics import mean
@@ -109,7 +110,7 @@ def feedback_record(case: CaseRecord) -> FeedbackRecord | None:
     )
 
 
-def collect_feedback(cases: list[CaseRecord]) -> list[FeedbackRecord]:
+def collect_feedback(cases: Iterable[CaseRecord]) -> list[FeedbackRecord]:
     return [r for r in (feedback_record(c) for c in cases) if r is not None]
 
 
@@ -154,7 +155,7 @@ def export_jsonl(records: list[FeedbackRecord]) -> str:
     return "".join(json.dumps(r.to_json(), ensure_ascii=False) + "\n" for r in records)
 
 
-def export_chat_jsonl(cases: list[CaseRecord], *, language: str = "tr") -> str:
+def export_chat_jsonl(cases: Iterable[CaseRecord], *, language: str = "tr") -> str:
     """Approved reports as chat examples (system, user prompt, expert-final JSON).
 
     The user prompt is rebuilt from the stored findings and RAG passages with the

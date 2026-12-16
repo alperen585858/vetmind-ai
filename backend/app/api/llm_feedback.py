@@ -17,6 +17,7 @@ from app.container import AppContainer
 from app.llm.factory import ANTHROPIC_KINDS, OLLAMA_KINDS, OPENAI_KINDS
 from app.llm.feedback import collect_feedback, export_chat_jsonl, export_jsonl, summarize
 from app.llm.warning_feedback import CHECK_KINDS, minor_checks, set_minor_check, summarize_verdicts
+from app.services.repository import iter_cases
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"], dependencies=[Depends(require_auth)])
 
@@ -95,7 +96,7 @@ def feedback_summary(
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
-    records = collect_feedback(container.repo.list_cases())
+    records = collect_feedback(iter_cases(container.repo))
     out = summarize(records)
     if include_records:
         out["records"] = [r.to_json() for r in records]
@@ -108,7 +109,7 @@ def warning_feedback_summary(
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
     """Per validation check: warnings shown and how often radiologists marked them wrong."""
-    return summarize_verdicts(container.repo.list_cases(), minor_checks(container.app_settings))
+    return summarize_verdicts(iter_cases(container.repo), minor_checks(container.app_settings))
 
 
 @router.get("/warning-checks")
@@ -144,11 +145,10 @@ def feedback_export(
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> PlainTextResponse:
-    cases = container.repo.list_cases()
     if format == "chat":
-        body = export_chat_jsonl(cases, language=container.settings.llm_report_language)
+        body = export_chat_jsonl(iter_cases(container.repo), language=container.settings.llm_report_language)
     else:
-        body = export_jsonl(collect_feedback(cases))
+        body = export_jsonl(collect_feedback(iter_cases(container.repo)))
     return PlainTextResponse(
         body,
         media_type="application/x-ndjson",

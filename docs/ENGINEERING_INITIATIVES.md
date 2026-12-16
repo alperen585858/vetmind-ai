@@ -199,5 +199,42 @@ for every filter, sort order, multi-term paged scope and both aggregates; the 00
 backfill and lazy projection rebuild; the authenticated two-clinic API flow incl. paging,
 `X-Total-Count` and search isolation; the insights cache.
 
+### Phase D result: admin and report paths (#342)
+
+No admin or report path reads the whole case table any more (`list_cases()` is left only in
+the demo seed tools, a one-off backfill and the offline scripts `gold_set_export.py` and
+`lesson_eval.py`):
+
+* model review summary: runs and decisions come from two bulk reads of the jobs table,
+  without any case document (was one read per case, twice);
+* clinic architecture screen: one `GROUP BY` for the counts and one page of the most recently
+  updated cases (new `updated_desc` order);
+* radiologist payout sync: approved case ids from list rows, minus those already in the
+  ledger; only missing cases are loaded;
+* analysis recovery at startup: only open jobs (queued, running, cancel requested), filtered
+  on the job status in SQL; a case approved or rejected during a re-analysis still gets its
+  job closed;
+* feedback summaries and exports, retention plan and apply, training export: read with
+  `iter_cases`, which takes the matching ids from list rows and loads 500 documents at a time
+  (the training export within the caller's scope).
+
+`tests/test_no_full_case_scans.py` runs every path on a store whose `list_cases()` raises and
+compares each result with the old full-list computation; the training export is checked from
+a second clinic's radiologist.
+
+Benchmark (`scripts/bench_case_store.py`, full payload, SQLite, admin single-user p50 and
+peak allocation per request):
+
+| | 2 000, before | 2 000, after | 10 000, before | 10 000, after |
+|---|---:|---:|---:|---:|
+| `GET /models/review-summary` | 1 125 ms | 6 ms | 6 175 ms | 5 ms |
+| `GET /admin/architecture` | 1 051 ms | 109 ms | 5 537 ms | 484 ms |
+| `GET /admin/radiologist-payouts` | 1 125 ms | 53 ms | 5 879 ms | 288 ms |
+| `GET /llm/feedback`, warning feedback, retention plan | ~1.1 s | ~1.2 s | ~5.6 s | ~6.4 s |
+| peak allocation, paged paths | 315 MB | 119 MB | 1 573 MB | 119 MB |
+
+The paged paths still read every case they summarise, so their time stays linear (about 15 %
+slower at 10 000 than one big read), but memory no longer grows with the table.
+
 Success measure: at 3 000 (and 30 000) cases the hot requests above stay roughly flat
 (target < 100 ms at 30k for scoped lists), with identical results and all tenant tests green.

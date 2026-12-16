@@ -53,7 +53,9 @@ SUMMARY_VERSION = 1
 # Fields of CaseSummary that depend on who is asking; computed per request.
 PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages"})
 PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
-ORDERS = ("created_desc", "created_asc", "priority", "due")
+ORDERS = ("created_desc", "created_asc", "priority", "due", "updated_desc")
+# Orders read newest first (descending sort keys).
+DESC_ORDERS = frozenset({"created_desc", "updated_desc"})
 
 
 def _lower(value: object) -> Optional[str]:
@@ -319,12 +321,14 @@ def sort_key(order: str, case: CaseRecord) -> tuple:
     if order == "due":
         due = case.review_due_at
         return (due is None, due or case.created_at, case.created_at, case.case_id)
+    if order == "updated_desc":
+        return (case.updated_at, case.case_id)
     return (case.created_at, case.case_id)
 
 
 def apply_query(query: CaseQuery, cases: Iterable[CaseRecord]) -> list[CaseRecord]:
     rows = [c for c in cases if case_matches(query, c)]
-    rows.sort(key=lambda c: sort_key(query.order, c), reverse=query.order == "created_desc")
+    rows.sort(key=lambda c: sort_key(query.order, c), reverse=query.order in DESC_ORDERS)
     rows = rows[query.offset :]
     return rows if query.limit is None else rows[: query.limit]
 
@@ -337,6 +341,8 @@ def order_by(order: str, prefix: str = "") -> str:
         return f"{p}priority_rank ASC, {p}created_at ASC, {p}case_id ASC"
     if order == "due":
         return f"({p}review_due_at IS NULL) ASC, {p}review_due_at ASC, {p}created_at ASC, {p}case_id ASC"
+    if order == "updated_desc":
+        return f"{p}updated_at DESC, {p}case_id DESC"
     return f"{p}created_at DESC, {p}case_id DESC"
 
 
@@ -381,6 +387,8 @@ def row_sort_key(order: str, row: Any) -> tuple:
     if order == "due":
         due = row["review_due_at"]
         return (due is None, due or "", row["created_at"], row["case_id"])
+    if order == "updated_desc":
+        return (row["updated_at"], row["case_id"])
     return (row["created_at"], row["case_id"])
 
 
