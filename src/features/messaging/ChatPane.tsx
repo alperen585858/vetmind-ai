@@ -60,9 +60,11 @@ export function ChatHeader({
       {thread.related_case_id && (
         <LocalizedLink
           to={`/vakalar/${thread.related_case_id}`}
-          className="hidden items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 sm:inline-flex"
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+          title={t('messages.goToCase')}
         >
-          <ExternalLink className="h-3.5 w-3.5" /> {t('messages.goToCase')}
+          <ExternalLink className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden />
+          <span className="sr-only sm:not-sr-only">{t('messages.goToCase')}</span>
         </LocalizedLink>
       )}
       {canDelete && (

@@ -36,6 +36,21 @@ it('says when the clinic is connected but nothing has arrived', async () => {
   expect(text(tree)).toContain('pacs.emptyTitle')
 })
 
+it('turns amber when the device has been silent, and stays green otherwise', async () => {
+  api.list.mockResolvedValue([])
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+  api.status.mockResolvedValue({ configured: true, last_used_at: daysAgo(8) })
+  const silent = text(await render())
+  expect(silent).toContain('pacs.statusSilent')
+  expect(silent).toContain('pacs.silentHint')
+  expect(silent).not.toContain('pacs.statusOn')
+  await act(async () => tree.unmount())
+  api.status.mockResolvedValue({ configured: true, last_used_at: daysAgo(1) })
+  const fresh = text(await render())
+  expect(fresh).toContain('pacs.statusOn')
+  expect(fresh).not.toContain('pacs.silentHint')
+})
+
 it('lists waiting studies and tells vets when there is no connection', async () => {
   api.list.mockResolvedValue([
     { ingest_id: 'i1', patient_name: 'Pax', species: 'canine', breed: 'Beagle', modality: 'MR', series_count: 1, instance_count: 3, received_parts: 1, created_at: '2026-12-07T09:00:00Z', blocked: false },
