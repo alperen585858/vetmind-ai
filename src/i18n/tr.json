@@ -1041,6 +1041,9 @@
     "oneriler": "Öneriler"
   },
   "review": {
+    "modalityXR": "Röntgen",
+    "modalityCT": "BT",
+    "modalityMR": "MR",
     "approved": "Onaylandı",
     "rejected": "Reddedildi",
     "approve": "Onayla",
@@ -1453,6 +1456,8 @@
     "speciesFeline": "Kedi"
   },
   "admin": {
+    "scopeSpecies_feline": "Kedi",
+    "scopeSpecies_canine": "Köpek",
     "users": "Kullanıcılar / Roller",
     "usersTitle": "Kullanıcılar ve roller",
     "usersSubtitle": "Klinik üyelikleri ve hesaplar. Burada oluşturulan kullanıcılar giriş ekranından giriş yapabilir.",

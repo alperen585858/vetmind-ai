@@ -1041,6 +1041,9 @@
     "oneriler": "Recommendations"
   },
   "review": {
+    "modalityXR": "X-ray",
+    "modalityCT": "CT",
+    "modalityMR": "MRI",
     "approved": "Approved",
     "rejected": "Rejected",
     "approve": "Approve",
@@ -1453,6 +1456,8 @@
     "speciesFeline": "Cat"
   },
   "admin": {
+    "scopeSpecies_feline": "Cat",
+    "scopeSpecies_canine": "Dog",
     "users": "Users / Roles",
     "usersTitle": "Users and roles",
     "usersSubtitle": "Clinic memberships and accounts. Users created here can sign in from the login page.",
