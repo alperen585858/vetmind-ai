@@ -206,3 +206,45 @@ def test_unrelated_or_unsent_case_does_not_close_the_follow_up(tmp_path: Path) -
     )
     assert draft.status_code == 201, draft.text
     assert still_open() == (1, True)
+
+
+def test_sweep_records_the_fulfilling_study_so_the_case_is_no_longer_care_open(tmp_path: Path) -> None:
+    """A plan done by a later study is written onto the plan; the indexed care_open column
+    then drops the case instead of loading it on every overview and sweep forever."""
+    from app.services.case_columns import CaseQuery
+
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    box = c.app.state.container
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, follow_up_weeks=6)
+    assert cid in {x.case_id for x in box.repo.query_cases(CaseQuery(care_open=True))}
+
+    control = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    box.cases.backfill_and_emit_sla_warnings()
+
+    plan = box.repo.get_case(cid).follow_up
+    assert plan.done_by_case_id == control and plan.done_at is not None
+    assert cid not in {x.case_id for x in box.repo.query_cases(CaseQuery(care_open=True))}
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
+    assert "follow_up_due" not in _kinds(c, "vet@demo.local")
+
+
+def test_follow_up_reopens_when_its_control_study_is_deleted(tmp_path: Path) -> None:
+    """A recorded fulfilment must not outlive the study: once it is erased the plan is open again."""
+    from app.services.case_columns import CaseQuery
+
+    c = _auth_client(tmp_path)
+    vet, exp, admin = (_token(c, f"{r}@demo.local") for r in ("vet", "expert", "admin"))
+    box = c.app.state.container
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, follow_up_weeks=6)
+    control = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    box.cases.backfill_and_emit_sla_warnings()
+    assert box.repo.get_case(cid).follow_up.done_by_case_id == control
+
+    assert c.delete(f"/api/v1/cases/{control}?reason=KVKK silme talebi", headers=_hdr(admin)).status_code == 204
+    plan = box.repo.get_case(cid).follow_up
+    assert plan.done_by_case_id is None and plan.done_at is None
+    assert cid in {x.case_id for x in box.repo.query_cases(CaseQuery(care_open=True))}
+    assert [f["case_id"] for f in c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]] == [cid]

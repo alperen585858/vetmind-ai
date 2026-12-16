@@ -188,6 +188,10 @@ class FollowUpPlan(BaseModel):
     dismissed_by: Optional[str] = None
     dismissed_at: Optional[datetime] = None
     dismiss_reason: Optional[str] = Field(default=None, max_length=300)
+    # The newer study of the same animal and region that fulfilled the plan, written by the
+    # SLA sweep so a done plan stops counting as an open care item.
+    done_by_case_id: Optional[str] = None
+    done_at: Optional[datetime] = None
 
 
 PeerReviewScore = Literal["agree", "minor", "major"]

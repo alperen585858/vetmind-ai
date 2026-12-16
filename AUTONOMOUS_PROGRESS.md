@@ -26,10 +26,8 @@ PACS first, in this order; each starts with a failing test, in a batch of its ow
 Others:
 1. #44: English interface still shows Turkish in places; PR #330 covers the new-case screens.
 2. React 19 (draft PR #325): tests pass, but first load is 181.5 KB gzip against a budget of 160. Trim about 22 KB (for example split `tr.json` by page) or raise the budget on purpose.
-3. A follow-up completed by a later study stays `care_open`, so care overview and cold insights still read that patient's studies. Store "done" on the plan.
-4. `_open_load()` scans every case per assignment; needs a count query at real volume.
-5. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
-6. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
+3. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
+4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person

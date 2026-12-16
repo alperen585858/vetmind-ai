@@ -175,6 +175,8 @@ export interface BackendFollowUpPlan {
   dismissed_by?: string | null
   dismissed_at?: string | null
   dismiss_reason?: string | null
+  done_by_case_id?: string | null
+  done_at?: string | null
 }
 
 /** Second radiologist's quality read of an approved report (clinic manager / radiologists only). */

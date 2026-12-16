@@ -12,6 +12,7 @@ Two things a radiologist can attach to an approved report:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Iterable, Literal, Optional
@@ -33,6 +34,8 @@ from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, S
 from app.services.activity import append_activity
 from app.services.case_columns import CaseQuery
 from app.services.case_recipients import submitting_vet
+
+_log = logging.getLogger(__name__)
 
 CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
@@ -156,11 +159,48 @@ def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...
     plan = case.follow_up
     if plan is None:
         return None
+    if plan.done_by_case_id:
+        return plan.done_by_case_id
     region = _value(case.anatomical_region)
     for later in index.get(_patient_key(case), []):
         if later.case_id != case.case_id and later.created_at > plan.set_at and later.region == region:
             return later.case_id
     return None
+
+
+def reopen_follow_ups_done_by(repo: Any, gone: CaseRecord) -> int:
+    """``gone`` was deleted: a plan it was recorded as fulfilling is open again (back in
+    care_open), so the next sweep looks for another control study or reminds the vet.
+    Never raises: the delete itself has already happened."""
+    from app.services.case_errors import ConcurrentCaseUpdate
+
+    try:
+        if gone.patient_id:
+            query = CaseQuery(patient_ids=frozenset({gone.patient_id}))
+        else:
+            query = CaseQuery(has_patient_id=False, clinic_ids=frozenset({gone.clinic_id}) if gone.clinic_id else None)
+        ids = [c.case_id for c in repo.query_cases(query) if c.follow_up and c.follow_up.done_by_case_id == gone.case_id]
+    except Exception:  # noqa: BLE001
+        _log.warning("could not look up follow-up plans after a case delete", exc_info=True)
+        return 0
+    reopened = 0
+    for case_id in ids:
+        for _attempt in range(5):  # re-read on a concurrent save, like mutate_case
+            try:
+                c = repo.get_case(case_id)
+                plan = c.follow_up if c is not None else None
+                if plan is None or plan.done_by_case_id != gone.case_id:
+                    break
+                c.follow_up = plan.model_copy(update={"done_by_case_id": None, "done_at": None})
+                repo.save_case(c)
+                reopened += 1
+                break
+            except ConcurrentCaseUpdate:
+                continue
+            except Exception:  # noqa: BLE001
+                _log.warning("could not reopen a follow-up plan after a case delete", exc_info=True)
+                break
+    return reopened
 
 
 def follow_up_state(plan: FollowUpPlan, today: date) -> FollowUpState:
@@ -369,12 +409,16 @@ class CareAlertsMixin:
                     )
                     emitted += 1
             plan = c.follow_up
-            if plan is None or plan.dismissed_at is not None or plan.due_date > today:
+            if plan is None or plan.dismissed_at is not None:
                 continue
             if index is None:
-                clinics = frozenset(x.clinic_id for x in cases if x.clinic_id)
-                index = later_study_index(repo.query_cases(CaseQuery(clinic_ids=clinics)) if clinics else cases)
-            if follow_up_done_by(c, index):
+                # Only the cases of the patients with an open plan, never the whole database.
+                index = later_study_index([*cases, *_later_candidates(repo, None, cases)])
+            done = follow_up_done_by(c, index)
+            if done:
+                self._record_follow_up_done(c.case_id, done, now)
+                continue
+            if plan.due_date > today:
                 continue
             for recipient in submitting_vet(c):
                 self._notify(  # type: ignore[attr-defined]
@@ -393,6 +437,22 @@ class CareAlertsMixin:
                 )
                 emitted += 1
         return emitted
+
+    def _record_follow_up_done(self, case_id: str, done_by: str, now: datetime) -> None:
+        """Write the fulfilling study onto the plan, so the case leaves the care_open column."""
+        from app.services.case_lifecycle import NO_CHANGE
+
+        def apply(case: CaseRecord) -> object:
+            plan = case.follow_up
+            if plan is None or plan.dismissed_at is not None or plan.done_by_case_id:
+                return NO_CHANGE
+            case.follow_up = plan.model_copy(update={"done_by_case_id": done_by, "done_at": now})
+            return None
+
+        try:
+            self.mutate_case(case_id, apply)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - the next sweep tries again; reminders must go on
+            _log.warning("care sweep: could not record a fulfilled follow-up", exc_info=True)
 
 
 class CareQuality(BaseModel):

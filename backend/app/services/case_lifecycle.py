@@ -33,6 +33,7 @@ from app.schemas.enums import (
     CaseLifecycleStatus,
 )
 from app.services.activity import append_activity
+from app.services.care_alerts import reopen_follow_ups_done_by
 from app.services.case_columns import CaseQuery
 from app.services.case_erasure import erase_case_ingests
 from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
@@ -454,6 +455,7 @@ class CaseLifecycleMixin:
         # points at them any more, and retention keeps linked ingests forever (#339).
         erased = erase_case_ingests(self._repo, getattr(self, "_quarantine", None), case)
         self._repo.delete_case(case_id)
+        reopen_follow_ups_done_by(self._repo, case)
         tokens = getattr(self, "_report_view_tokens", None)
         if tokens is not None:
             tokens.revoke_case(case_id)  # type: ignore[attr-defined]
