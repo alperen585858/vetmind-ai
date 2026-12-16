@@ -181,6 +181,8 @@ CASE_DATA = {
     "/api/v1/cases",
     "/api/v1/cases/dashboard",
     "/api/v1/cases/worklist",
+    "/api/v1/cases/counts",
+    "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
     "/api/v1/clinic/insights",
     "/api/v1/clinic/monthly-report",
@@ -306,6 +308,10 @@ def test_counts_are_own_clinic_only(world) -> None:
                 dash,
             )
         assert len(client.get("/api/v1/cases", headers=_hdr(clinic.token)).json()) == 4
+        counts = client.get("/api/v1/cases/counts", headers=_hdr(clinic.token)).json()
+        assert (counts["all"], counts["in_progress"], counts["approved"]) == (4, 2, 2), counts
+        csv_lines = client.get("/api/v1/cases/export.csv", headers=_hdr(clinic.token)).text.strip().split("\r\n")
+        assert len(csv_lines) == 5  # header + the clinic's own four cases
         assert len(client.get("/api/v1/cases/worklist", headers=_hdr(clinic.rad_token)).json()) == 4
     stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
     assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from types import SimpleNamespace
+from typing import Iterator
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
+from app.clock import utcnow
 from app.review_sla import OPEN_REVIEW_STATUSES
 from app.schemas.case import (
     CaseSummary,
@@ -20,6 +22,53 @@ from app.schemas.enums import (
 from app.services.case_columns import CaseQuery, scope_for_principal, summary_from_projection, unread_in_projection
 
 _log = logging.getLogger(__name__)
+# Rows per read when every matching case is streamed (CSV export).
+_EXPORT_PAGE = 500
+
+
+@dataclass(frozen=True)
+class CaseListFilter:
+    """Case list filters (#343). Filters are ANDed; values within one filter are ORed.
+
+    ``overdue`` = still awaiting a report (not approved, rejected or cancelled) and the review
+    due time has passed, the same rule as the list's "Gecikmiş" card.
+    """
+
+    statuses: frozenset[str] | None = None
+    exclude_statuses: frozenset[str] | None = None
+    overdue: bool = False
+    modalities: frozenset[str] | None = None
+    species: frozenset[str] | None = None
+    priorities: frozenset[str] | None = None
+    assigned_to: str | None = None  # reviewer e-mail, or "unassigned"
+    submitted_by: str | None = None  # owner_subject of the sending vet
+    q: str | None = None
+
+    def query_filters(self) -> dict[str, object]:
+        out: dict[str, object] = {}
+        excluded = set(self.exclude_statuses or ())
+        if self.overdue:
+            excluded |= _FINISHED
+            out["due_before"] = utcnow().isoformat()
+        if excluded:
+            out["exclude_statuses"] = frozenset(excluded)
+        if self.modalities:
+            out["modalities"] = self.modalities
+        if self.species:
+            out["species"] = self.species
+        if self.priorities:
+            out["priorities"] = self.priorities
+        assigned = (self.assigned_to or "").strip()
+        if assigned == "unassigned":
+            out["unassigned"] = True
+        elif assigned:
+            out["assigned_reviewer"] = assigned
+        if (self.submitted_by or "").strip():
+            out["owner_subject"] = self.submitted_by.strip()  # type: ignore[union-attr]
+        search = (self.q or "").strip().lower()
+        if search:
+            out["search"] = search
+        return out
 # Patients per follow-up candidate query (two SQL parameters each).
 _PATIENT_BATCH = 200
 
@@ -131,17 +180,75 @@ class CaseListingMixin:
         offset: int = 0,
         sort: str = "created_desc",
         q: str | None = None,
+        filters: CaseListFilter | None = None,
     ) -> tuple[list[CaseSummary], int]:
         """Visible cases, newest first by default; ``(rows, total)`` (total counted in SQL).
 
         ``q`` searches every visible case in SQL (case id, patient, breed, clinic), not only
         the pages a client has loaded (#306)."""
-        search = (q or "").strip().lower()
-        base = self._visible_query(principal, search=search) if search else self._visible_query(principal)
-        query = replace(base, order=sort, limit=limit, offset=offset)
+        query = replace(self._list_query(principal, filters, q), order=sort, limit=limit, offset=offset)
         rows = self._summaries(query, principal)
         total = len(rows) if limit is None and not offset else self._repo.count_cases(query)  # type: ignore[attr-defined]
         return rows, total
+
+    def _list_query(
+        self, principal: AuthPrincipal | None, filters: CaseListFilter | None, q: str | None = None
+    ) -> CaseQuery:
+        f = filters or CaseListFilter()
+        if q is not None and not f.q:
+            f = replace(f, q=q)
+        return self._visible_query(principal, f.statuses or None, **f.query_filters())
+
+    def iter_case_rows(
+        self, *, principal: AuthPrincipal | None, filters: CaseListFilter | None = None, sort: str = "created_desc"
+    ) -> Iterator[CaseSummary]:
+        """Every matching visible case, read one page at a time (CSV export, #343)."""
+        query = replace(self._list_query(principal, filters), order=sort)
+        offset = 0
+        while True:
+            page = self._summaries(replace(query, limit=_EXPORT_PAGE, offset=offset), principal)
+            yield from page
+            if len(page) < _EXPORT_PAGE:
+                return
+            offset += _EXPORT_PAGE
+
+    def export_case_rows(
+        self, *, principal: AuthPrincipal | None, filters: CaseListFilter | None = None, sort: str = "created_desc"
+    ) -> Iterator[CaseSummary]:
+        """Rows of the CSV export; the export itself is audited (patient and owner names leave)."""
+        self._emit_audit("cases.exported", principal=principal, resource="cases", detail="csv")  # type: ignore[attr-defined]
+        return self.iter_case_rows(principal=principal, filters=filters, sort=sort)
+
+    def case_list_counts(self, *, principal: AuthPrincipal | None) -> dict[str, object]:
+        """Card counters of the case list over every visible case, counted in SQL (#343).
+
+        ``all`` leaves cancelled drafts out, ``in_progress`` = awaiting a report, ``failed`` =
+        analysis failed or rejected. ``experts``: assigned radiologists with their case count.
+        """
+        base = self._visible_query(principal)
+        by_status: dict[str, int] = {}
+        for (st, _pr), n in self._repo.count_by_status_priority(base).items():  # type: ignore[attr-defined]
+            by_status[st] = by_status.get(st, 0) + n
+        total = sum(by_status.values())
+        cancelled = by_status.get(CaseLifecycleStatus.CANCELLED.value, 0)
+        finished = sum(by_status.get(s, 0) for s in _FINISHED)
+        overdue = self._repo.count_cases(self._list_query(principal, CaseListFilter(overdue=True)))  # type: ignore[attr-defined]
+        names: dict[str, str | None] = {}
+        experts = [
+            {"id": rid, "name": self._reviewer_name(rid, names), "count": n}
+            for rid, n in sorted(self._repo.count_by_reviewer(base).items())  # type: ignore[attr-defined]
+        ]
+        return {
+            "all": total - cancelled,
+            "in_progress": total - finished,
+            "overdue": overdue,
+            "approved": by_status.get(CaseLifecycleStatus.APPROVED.value, 0),
+            "failed": by_status.get(CaseLifecycleStatus.FAILED.value, 0)
+            + by_status.get(CaseLifecycleStatus.REJECTED.value, 0),
+            "cancelled": cancelled,
+            "by_status": by_status,
+            "experts": experts,
+        }
 
     def _worklist_query(
         self,
@@ -236,6 +343,10 @@ class CaseListingMixin:
 
 
 _CANCELLED = frozenset({CaseLifecycleStatus.CANCELLED.value})
+# A report is no longer awaited (the list's isAwaitingReport is false).
+_FINISHED = frozenset(
+    {CaseLifecycleStatus.APPROVED.value, CaseLifecycleStatus.REJECTED.value, CaseLifecycleStatus.CANCELLED.value}
+)
 
 
 def _owner_fields(proj: dict) -> dict:

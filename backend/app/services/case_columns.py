@@ -46,6 +46,8 @@ COLUMN_NAMES = (
     "peer_completed_at",
     # 0012
     "activity_at",
+    # 0013
+    "species",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
@@ -202,6 +204,7 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "summary_version": SUMMARY_VERSION,
         "peer_completed_at": pr.completed_at.isoformat() if pr is not None and pr.completed_at else None,
         "activity_at": activity_at(case),
+        "species": getattr(case.species, "value", case.species),
     }
 
 
@@ -241,6 +244,8 @@ class CaseQuery:
     patients_since: Optional[tuple[tuple[str, str], ...]] = None
     owner_subject: Optional[str] = None
     has_review_due: Optional[bool] = None
+    due_before: Optional[str] = None  # ISO-8601 UTC; review_due_at <= this (not null)
+    species: Optional[frozenset[str]] = None
     care_open: Optional[bool] = None
     modalities: Optional[frozenset[str]] = None
     priorities: Optional[frozenset[str]] = None
@@ -305,6 +310,8 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
         or any(case.patient_id == pid and case.created_at.isoformat() >= ts for pid, ts in query.patients_since),
         query.owner_subject is None or case.owner_subject == query.owner_subject,
         query.has_review_due is None or (case.review_due_at is not None) == query.has_review_due,
+        query.due_before is None or (cols["review_due_at"] is not None and cols["review_due_at"] <= query.due_before),
+        query.species is None or cols["species"] in query.species,
         query.care_open is None or care_open(case) == query.care_open,
         query.modalities is None or cols["modality"] in query.modalities,
         query.priorities is None or cols["priority"] in query.priorities,
@@ -474,6 +481,11 @@ def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
         _eq("owner_subject", query.owner_subject)
     if query.has_review_due is not None:
         _null("review_due_at", not query.has_review_due)
+    if query.due_before is not None:
+        parts.append(f"{p}review_due_at <= ?")
+        args.append(query.due_before)
+    if query.species is not None:
+        _in("species", query.species)
     if query.care_open is not None:
         _null("care_open", not query.care_open)
     if query.modalities is not None:
