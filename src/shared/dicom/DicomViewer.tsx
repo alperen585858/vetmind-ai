@@ -1027,7 +1027,8 @@ export function DicomViewer({
             <MeasurementLayer
               cols={frame.cols}
               rows={frame.rows}
-              measure={measurePts}
+              // The line belongs to the slice it was drawn on; another slice would show a false place.
+              measure={measured && measured.slice !== frame?.instanceNumber ? null : measurePts}
               angle={anglePts}
               roi={roiPts}
               vhsPoints={vhsPts}
