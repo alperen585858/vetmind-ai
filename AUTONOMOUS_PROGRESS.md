@@ -21,7 +21,7 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - The clinic owner enters a radiologist's leave; automatic assignment skips them. They can enter their own in Settings (`feat/specialist-own-leave`). Going back to code from before this batch fails on accounts with a leave date (`ManagedUser` refuses unknown fields): clear the dates first.
 - Clinics: the owner names the clinic once and new cases and reports carry it; a new clinic sees its first steps; the admin sees which clinics send fewer cases or none.
 - Merged meanwhile: the kit activation (#374; set-up and limits: `docs/engineering/AI_KIT.md`) and the exact knowledge search (#375, reviewed afterwards). The first autopilot run is #377.
-- Next: `feat/own-dialogs` (our own dialog instead of the browser's `confirm`). Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
+- Last package (`feat/case-outcome`): own dialogs, specialist leave, forgotten recheck reminder, outcome of the case. Day report: `docs/ENGINEERING_STATUS.md`. Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
