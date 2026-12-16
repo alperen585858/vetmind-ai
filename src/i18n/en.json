@@ -620,17 +620,9 @@
   "cases": {
     "csv": {
       "button": "Download CSV",
-      "hint": "Download the cases on screen (filters applied) as a file Excel can open",
+      "hint": "Download every case matching the filters as a file Excel can open",
       "done": "{count} cases downloaded as CSV",
-      "caseNo": "Case no",
-      "species": "Species",
-      "breed": "Breed",
-      "owner": "Owner",
-      "modality": "Modality",
-      "priority": "Priority",
-      "submittedAt": "Submitted",
-      "submittedBy": "Submitted by",
-      "approvedAt": "Approved"
+      "failed": "CSV download failed"
     },
     "title": "Cases",
     "newCase": "New case",
@@ -660,7 +652,7 @@
     "filterAllStatuses": "All statuses",
     "filterAllSpecies": "All species",
     "filterAllExperts": "All specialists",
-    "listSearchPlaceholder": "Search by patient, case no, breed or expert…",
+    "listSearchPlaceholder": "Search by patient, case no, breed or clinic…",
     "searchCasesAria": "Search cases",
     "showingCount": "Showing {shown} / {total} cases",
     "caseNo": "Case no.",
@@ -965,7 +957,7 @@
       "aria": "Case workflow",
       "stepsAria": "Progress steps"
     },
-    "capped": "Showing the newest {shown} cases (of {total}). Search looks through all your cases.",
+    "loadMore": "Load {count} more cases",
     "syncOkBody": "{count} cases loaded.",
     "syncFailBody": "The server may be unreachable.",
     "deleteConfirmTitle": "Are you sure you want to delete this case?",

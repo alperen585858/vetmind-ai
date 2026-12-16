@@ -18,12 +18,10 @@ import { CaseTable } from '../../shared/ui/CaseTable'
 import { CardWave } from '../../shared/ui/CardWave'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { STATUS_META, STATUS_ORDER } from '../../shared/ui/StatusBadge'
-import type { CaseStatus, VetCase } from '../../shared/types'
-import { AWAITING_REPORT_FILTER, OVERDUE_FILTER, isAwaitingReport, isOverdueCase } from './lib/caseStatusMap'
-import { reviewerDisplay } from '../../shared/lib/reviewer'
-import { casesToCsv, downloadCsv } from './lib/caseCsv'
-import { pageBackendCases } from '../../shared/api'
-import { summaryToVetCase } from '../../shared/lib/caseMapper'
+import type { CaseStatus } from '../../shared/types'
+import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './lib/caseStatusMap'
+import { downloadCaseListCsv } from './lib/caseListApi'
+import { toCaseListFilters, useCaseListCounts, useServerCaseList } from './lib/serverCaseList'
 
 type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
 const MODALITIES: ModalityFilter[] = ['', 'MR', 'CT', 'XR']
@@ -76,17 +74,8 @@ function TableSkeleton({ loadingLabel }: { loadingLabel: string }) {
   )
 }
 
-/** Urgent (STAT / Acil) and not finished: what the dashboard's Acil / STAT card counts. */
-export function isOpenUrgent(c: VetCase): boolean {
-  return (c.priority === 'STAT' || c.priority === 'Acil') && !['onaylandi', 'reddedildi', 'iptal'].includes(c.status)
-}
-
-function expertKey(c: VetCase): string {
-  return c.assignedReviewerId?.trim() || ''
-}
-
 export default function CaseList() {
-  const { cases, role, refreshBackendCases, backendSyncing, backendTotal, pushToast } = useApp()
+  const { role, refreshBackendCases, pushToast } = useApp()
   const { t, intlLocale, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [q, setQ] = useState('')
@@ -104,123 +93,58 @@ export default function CaseList() {
   const [sender, setSender] = useState(() => searchParams.get('veteriner')?.toLowerCase() ?? '')
   // Dashboard "Acil / STAT" card links here with ?acil=1 (same rule as its count).
   const [urgentOnly, setUrgentOnly] = useState(() => searchParams.get('acil') === '1')
-  const [syncError, setSyncError] = useState<string | null>(null)
-  const [initialLoad, setInitialLoad] = useState(true)
-
+  // Search waits for a pause in typing before it asks the server.
+  const [qDebounced, setQDebounced] = useState('')
   useEffect(() => {
-    let cancelled = false
-    void refreshBackendCases().then((r) => {
-      if (cancelled) return
-      if (!r.ok && r.error) setSyncError(r.error)
-      else setSyncError(null)
-      setInitialLoad(false)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [refreshBackendCases])
+    const timer = window.setTimeout(() => setQDebounced(q), 300)
+    return () => window.clearTimeout(timer)
+  }, [q])
+  const [exporting, setExporting] = useState(false)
+  const [countsNonce, setCountsNonce] = useState(0)
 
-  const experts = useMemo(() => {
-    const byId = new Map<string, string>()
-    for (const c of cases) {
-      const k = expertKey(c)
-      if (k && !byId.has(k)) byId.set(k, reviewerDisplay(c, t))
-    }
-    return Array.from(byId, ([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, intlLocale))
-  }, [cases, intlLocale, t])
+  // #343: the server filters, counts and exports every visible case; only one page is loaded.
+  const filters = useMemo(
+    () => toCaseListFilters({ status, species, modality, expert, sender, urgentOnly, q: qDebounced }),
+    [status, species, modality, expert, sender, urgentOnly, qDebounced],
+  )
+  const list = useServerCaseList(filters)
+  const { counts, error: countsError } = useCaseListCounts(countsNonce)
+  const syncError = list.error ?? countsError
 
-  const counts = useMemo(() => {
-    const byStatus = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<CaseStatus, number>
-    for (const c of cases) byStatus[c.status] = (byStatus[c.status] ?? 0) + 1
-    const total = cases.length
-    const review = byStatus.uzman_incelemesinde ?? 0
-    const approved = byStatus.onaylandi ?? 0
-    const failed = (byStatus.analiz_basarisiz ?? 0) + (byStatus.reddedildi ?? 0)
-    const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0)
-    const inProgress = cases.filter((c) => isAwaitingReport(c.status) && c.status !== 'iptal').length
-    const overdue = cases.filter((c) => isOverdueCase(c)).length
-    return { byStatus, total, review, approved, failed, pct, inProgress, overdue }
-  }, [cases])
-
-  // Only the newest cases are loaded (CASE_STORE_CAP). When some are missing, a search also asks
-  // the server, which looks through every case this user may see (#306).
-  const capped = backendTotal !== null && backendTotal > cases.length
-  const [serverHits, setServerHits] = useState<{ q: string; rows: VetCase[] } | null>(null)
-  useEffect(() => {
-    const term = q.trim()
-    if (!capped || !term) {
-      setServerHits(null)
-      return
-    }
-    const ctrl = new AbortController()
-    const timer = window.setTimeout(() => {
-      pageBackendCases({ limit: 200, q: term, signal: ctrl.signal })
-        .then((page) => setServerHits({ q: term, rows: page.items.map(summaryToVetCase) }))
-        .catch(() => undefined)
-    }, 300)
-    return () => {
-      ctrl.abort()
-      window.clearTimeout(timer)
-    }
-  }, [q, capped])
-  const searchPool = useMemo(() => {
-    if (!serverHits || serverHits.q !== q.trim()) return cases
-    const known = new Set(cases.map((c) => c.id))
-    return [...cases, ...serverHits.rows.filter((c) => !known.has(c.id))]
-  }, [cases, serverHits, q])
-  const fromServer = useMemo(
-    () => new Set(serverHits && serverHits.q === q.trim() ? serverHits.rows.map((c) => c.id) : []),
-    [serverHits, q],
+  const experts = useMemo(
+    () =>
+      (counts?.experts ?? [])
+        .map((e) => ({ id: e.id, label: e.name?.trim() || e.id }))
+        .sort((a, b) => a.label.localeCompare(b.label, intlLocale)),
+    [counts, intlLocale],
   )
 
-  const filtered = useMemo(() => {
-    const s = q.trim().toLocaleLowerCase(intlLocale)
-    return searchPool.filter(
-      (c) =>
-        // Cancelled drafts are kept but only shown when the "İptal edilenler" filter is on.
-        (status === 'iptal' || c.status !== 'iptal') &&
-        (!status ||
-          (status === 'failed'
-            ? c.status === 'analiz_basarisiz' || c.status === 'reddedildi'
-            : status === AWAITING_REPORT_FILTER
-              ? isAwaitingReport(c.status)
-              : status === OVERDUE_FILTER
-                ? isOverdueCase(c)
-                : c.status === status)) &&
-        (!species || c.patient.species === species) &&
-        (!modality || c.modality === modality) &&
-        (!expert || expertKey(c) === expert) &&
-        (!sender || c.submittedBy?.toLowerCase() === sender) &&
-        (!urgentOnly || isOpenUrgent(c)) &&
-        (!s ||
-          fromServer.has(c.id) ||
-          [c.no, c.patient.name, c.patient.breed, c.modality, c.anatomicalRegion, c.assignedReviewerId ? reviewerDisplay(c, t) : '']
-            .filter(Boolean)
-            .some((f) => String(f).toLocaleLowerCase(intlLocale).includes(s))),
-    )
-  }, [searchPool, fromServer, q, status, species, modality, expert, sender, urgentOnly, intlLocale, t])
-
-  /** The rows on screen (all filters applied), for the clinic's own records. */
-  const exportCsv = () => {
-    const stamp = new Date().toISOString().slice(0, 10)
-    downloadCsv(`vetmind-vakalar-${stamp}.csv`, casesToCsv(filtered, t, locale))
-    pushToast({ tone: 'success', title: t('cases.csv.done', { count: String(filtered.length) }) })
+  const exportCsv = async () => {
+    if (!filters) return
+    setExporting(true)
+    try {
+      const blob = await downloadCaseListCsv(filters, locale)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `vetmind-vakalar-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      pushToast({ tone: 'success', title: t('cases.csv.done', { count: String(list.total) }) })
+    } catch (err) {
+      pushToast({ tone: 'error', title: t('cases.csv.failed'), body: err instanceof Error ? err.message : undefined })
+    } finally {
+      setExporting(false)
+    }
   }
 
-  const onSync = async () => {
-    const r = await refreshBackendCases()
-    if (r.ok) {
-      setSyncError(null)
-      pushToast({
-        tone: 'success',
-        title: t('cases.syncOk'),
-        body: t('cases.syncOkBody', { count: String(r.count) }),
-      })
-    } else {
-      const err = r.error ?? t('cases.syncFailBody')
-      setSyncError(err)
-      pushToast({ tone: 'error', title: t('cases.syncFail'), body: err })
-    }
+  const onSync = () => {
+    list.reload()
+    setCountsNonce((n) => n + 1)
+    // Other screens still read the shared store; keep it fresh too.
+    void refreshBackendCases()
   }
 
   const clearFilters = () => {
@@ -233,32 +157,33 @@ export default function CaseList() {
     setUrgentOnly(false)
   }
 
-  const showSkeleton = initialLoad && backendSyncing && cases.length === 0
+  const showSkeleton = list.loading && list.rows.length === 0
+  const backendSyncing = list.loading
   const hasFilters = Boolean(q.trim() || status || species || modality || expert || sender || urgentOnly)
   const selectClass =
     'rounded-xl bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-teal-500/50'
 
   const isClinic = role === 'clinic_owner'
   const cards: { id: StatusFilter; label: string; n: number; hint: string; tone: keyof typeof CARD_STYLE }[] = [
-    { id: '', label: t('common.all'), n: counts.total - (counts.byStatus.iptal ?? 0), hint: t('cases.cardAllHint'), tone: 'teal' },
-    { id: AWAITING_REPORT_FILTER, label: t('cases.viewInProgress'), n: counts.inProgress, hint: t('cases.cardInProgressHint'), tone: 'amber' },
+    { id: '', label: t('common.all'), n: counts?.all ?? 0, hint: t('cases.cardAllHint'), tone: 'teal' },
+    { id: AWAITING_REPORT_FILTER, label: t('cases.viewInProgress'), n: counts?.in_progress ?? 0, hint: t('cases.cardInProgressHint'), tone: 'amber' },
     ...(isClinic
       ? [
           {
             id: OVERDUE_FILTER as StatusFilter,
             label: t('cases.viewOverdue'),
-            n: counts.overdue,
-            hint: counts.overdue ? t('cases.cardOverdueHint') : t('cases.cardOverdueNone'),
+            n: counts?.overdue ?? 0,
+            hint: counts?.overdue ? t('cases.cardOverdueHint') : t('cases.cardOverdueNone'),
             tone: 'orange' as const,
           },
         ]
       : []),
-    { id: 'onaylandi', label: t('cases.viewApprovedReports'), n: counts.approved, hint: t('cases.cardApprovedHint'), tone: 'emerald' },
+    { id: 'onaylandi', label: t('cases.viewApprovedReports'), n: counts?.approved ?? 0, hint: t('cases.cardApprovedHint'), tone: 'emerald' },
     {
       id: 'failed',
       label: t(STATUS_META.analiz_basarisiz.labelKey),
-      n: counts.failed,
-      hint: counts.failed ? t('cases.cardFailedHint') : t('cases.cardFailedNone'),
+      n: counts?.failed ?? 0,
+      hint: counts?.failed ? t('cases.cardFailedHint') : t('cases.cardFailedNone'),
       tone: 'rose',
     },
   ]
@@ -274,7 +199,7 @@ export default function CaseList() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => void onSync()}
+              onClick={onSync}
               disabled={backendSyncing}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-50"
             >
@@ -283,8 +208,8 @@ export default function CaseList() {
             </button>
             <button
               type="button"
-              onClick={exportCsv}
-              disabled={!filtered.length}
+              onClick={() => void exportCsv()}
+              disabled={!list.total || exporting || !filters}
               title={t('cases.csv.hint')}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-50"
             >
@@ -312,16 +237,10 @@ export default function CaseList() {
                 <strong>{t('cases.syncFail')}.</strong> {syncError}
               </span>
             </p>
-            <Button size="sm" variant="secondary" onClick={() => void onSync()} disabled={backendSyncing}>
+            <Button size="sm" variant="secondary" onClick={onSync} disabled={backendSyncing}>
               {t('common.retry')}
             </Button>
           </div>
-        )}
-
-        {backendTotal !== null && backendTotal > cases.length && !backendSyncing && (
-          <p className="rounded-lg bg-slate-50 px-4 py-2 text-xs text-slate-600 ring-1 ring-slate-200">
-            {t('cases.capped', { shown: String(cases.length), total: String(backendTotal) })}
-          </p>
         )}
 
         {/* #81: approved reports are a view of the case list, not a separate page. */}
@@ -447,18 +366,34 @@ export default function CaseList() {
 
         <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className="flex items-center justify-end px-5 py-2.5 text-xs text-slate-500">
-            <span className="tabular-nums">{t('cases.showingCount', { shown: filtered.length, total: cases.length })}</span>
+            <span className="tabular-nums">{t('cases.showingCount', { shown: list.rows.length, total: list.total })}</span>
           </div>
 
           {showSkeleton ? (
             <TableSkeleton loadingLabel={t('cases.loadingCasesAria')} />
-          ) : filtered.length ? (
-            <CaseTable
-              cases={filtered}
-              showPriority={role === 'expert'}
-              showDue={isClinic}
+          ) : list.rows.length ? (
+            <>
+              <CaseTable cases={list.rows} showPriority={role === 'expert'} showDue={isClinic} />
+              {list.rows.length < list.total ? (
+                <div className="flex justify-center border-t border-slate-100 p-3">
+                  <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
+                    {list.loadingMore ? t('common.loading') : t('cases.loadMore', { count: String(Math.min(50, list.total - list.rows.length)) })}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : list.error ? (
+            <EmptyState
+              icon={<AlertCircle className="h-6 w-6" />}
+              title={t('cases.syncFail')}
+              text={list.error}
+              action={
+                <Button size="sm" variant="secondary" className="mt-3" onClick={onSync}>
+                  {t('common.retry')}
+                </Button>
+              }
             />
-          ) : cases.length === 0 ? (
+          ) : !hasFilters ? (
             <EmptyState
               icon={<FolderOpen className="h-6 w-6" />}
               title={t('cases.empty')}

@@ -1044,7 +1044,9 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |
 | GET | `/cases/{id}/owner-summary.pdf` | Onaylı özetin PDF'i |
-| GET | `/cases` | Vaka listesi |
+| GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
+| GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |
+| GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |

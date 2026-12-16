@@ -1,8 +1,9 @@
 import math
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_case_service, get_collaboration_service, get_container
@@ -10,6 +11,7 @@ from app.api.download_headers import attachment_header
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_CASE_WRITE, CAP_CLINIC_MANAGE, CAP_DICOM, CAP_REVIEW
 from app.auth.visibility import case_for_principal
+from app.clock import utcnow
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.case import (
@@ -20,6 +22,7 @@ from app.schemas.case import (
     CaseCancelRequest,
     CaseClassificationUpdate,
     CaseCreate,
+    CaseListCounts,
     CaseMessageCreate,
     CaseMessageView,
     CaseOwnerUpdate,
@@ -27,6 +30,7 @@ from app.schemas.case import (
     CaseSummary,
     ClinicDashboardStats,
 )
+from app.schemas.enums import CaseLifecycleStatus, Modality, Species
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.workflow import (
     CaseDocumentAttach,
@@ -37,6 +41,8 @@ from app.schemas.workflow import (
 from app.security.audit import AuditOutcome
 from app.security.rate_limit import AI_CHAT_PER_USER
 from app.services.case_collaboration import CaseCollaborationService
+from app.services.case_export import iter_csv
+from app.services.case_listing import CaseListFilter
 from app.services.case_service import CaseService
 
 router = APIRouter(
@@ -149,20 +155,77 @@ def create_case(
 _SORT = "^(created_desc|created_asc|priority|due)$"
 
 
+def case_list_filter(
+    status: list[CaseLifecycleStatus] | None = Query(default=None, description="Any of these statuses."),
+    exclude_status: list[CaseLifecycleStatus] | None = Query(default=None, description="None of these statuses."),
+    overdue: bool = Query(default=False, description="Awaiting a report and past its review due time."),
+    modality: list[Modality] | None = Query(default=None),
+    species: list[Species] | None = Query(default=None),
+    priority: list[Literal["normal", "high", "urgent", "stat"]] | None = Query(default=None),
+    assigned_to: str | None = Query(default=None, max_length=320, description='Reviewer e-mail or "unassigned".'),
+    submitted_by: str | None = Query(default=None, max_length=320, description="Sending vet (case owner)."),
+    q: str | None = Query(default=None, max_length=200, description="Search every visible case."),
+) -> CaseListFilter:
+    """Case list filters shared by the list, its CSV export and tests (#343)."""
+
+    def values(items: list | None) -> frozenset[str] | None:
+        return frozenset(str(getattr(i, "value", i)) for i in items) if items else None
+
+    return CaseListFilter(
+        statuses=values(status),
+        exclude_statuses=values(exclude_status),
+        overdue=overdue,
+        modalities=values(modality),
+        species=values(species),
+        priorities=values(priority),
+        assigned_to=assigned_to,
+        submitted_by=submitted_by,
+        q=q,
+    )
+
+
 @router.get("", response_model=list[CaseSummary])
 def list_cases(
     response: Response,
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for every visible case."),
     offset: int = Query(default=0, ge=0),
     sort: str = Query(default="created_desc", pattern=_SORT),
-    q: str | None = Query(default=None, max_length=200, description="Search every visible case."),
+    filters: CaseListFilter = Depends(case_list_filter),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[CaseSummary]:
-    """Visible cases (tenant-scoped in SQL). ``X-Total-Count`` carries the unpaged total."""
-    rows, total = service.page_cases(principal=principal, limit=limit, offset=offset, sort=sort, q=q)
+    """Visible cases (tenant-scoped in SQL), filtered. ``X-Total-Count`` = unpaged total."""
+    rows, total = service.page_cases(principal=principal, limit=limit, offset=offset, sort=sort, filters=filters)
     response.headers["X-Total-Count"] = str(total)
     return rows
+
+
+@router.get("/counts", response_model=CaseListCounts)
+def case_list_counts(
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> CaseListCounts:
+    """Case list cards over every visible case (tenant-scoped, counted in SQL)."""
+    return CaseListCounts.model_validate(service.case_list_counts(principal=principal))
+
+
+@router.get("/export.csv")
+def export_cases_csv(
+    sort: str = Query(default="created_desc", pattern=_SORT),
+    lang: Literal["tr", "en"] = Query(default="tr"),
+    utc_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60, description="Viewer's offset for dates."),
+    filters: CaseListFilter = Depends(case_list_filter),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> StreamingResponse:
+    """Every visible case matching the filters as CSV (tenant-scoped, formula-safe), streamed."""
+    rows = service.export_case_rows(principal=principal, filters=filters, sort=sort)
+    stamp = utcnow().strftime("%Y-%m-%d")
+    return StreamingResponse(
+        iter_csv(rows, lang=lang, utc_offset_minutes=utc_offset_minutes),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": attachment_header(f"vetmind-vakalar-{stamp}.csv"), "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/worklist", response_model=list[CaseSummary])

@@ -86,6 +86,29 @@ class CaseMessageView(BaseModel):
     unread: bool = False
 
 
+class CaseListExpert(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: Optional[str] = None
+    count: int = 0
+
+
+class CaseListCounts(BaseModel):
+    """Case list cards over every visible case, counted on the server (#343)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    all: int = 0  # without cancelled drafts
+    in_progress: int = 0  # awaiting a report
+    overdue: int = 0
+    approved: int = 0
+    failed: int = 0  # analysis failed or rejected
+    cancelled: int = 0
+    by_status: dict[str, int] = Field(default_factory=dict)
+    experts: list[CaseListExpert] = Field(default_factory=list)
+
+
 class ClinicDashboardStats(BaseModel):
     """Clinic workboard counters (tenant-scoped)."""
 
