@@ -2605,11 +2605,18 @@
     }
   },
   "firstSteps": {
-    "title": "Three steps to your first report",
+    "title": "Steps to your first report",
+    "clinicName": "Enter your clinic's name",
     "vet": "Add a veterinarian to the team",
     "radiologist": "Add a radiologist to the team",
     "firstCase": "Your veterinarian sends the first case",
     "done": "done"
+  },
+  "clinicName": {
+    "label": "Your clinic's name",
+    "hint": "New cases carry this name on the report and the PDF. Earlier reports do not change.",
+    "saved": "Clinic name saved",
+    "failed": "The clinic name could not be saved"
   },
   "finalLook": {
     "question": "The clinic asked this; does the report answer it?",

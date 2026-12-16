@@ -317,6 +317,8 @@ class ClinicStaffStats(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     clinic_id: str
+    # As it appears on reports; None until the clinic owner enters it.
+    clinic_name: Optional[str] = None
     case_count: int = 0
     awaiting_review: int = 0
     approved: int = 0

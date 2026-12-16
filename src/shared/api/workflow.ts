@@ -122,6 +122,11 @@ export type ClinicInsights = {
   care?: ClinicCareQuality
 }
 
+/** Clinic owner: the name new reports carry; empty removes it. */
+export async function setClinicName(name: string) {
+  return request<{ name?: string | null }>('/clinic/name', { method: 'PUT', body: JSON.stringify({ name }) })
+}
+
 /** Clinic owner: weekly summary and radiologist performance. */
 export async function getClinicInsights() {
   return request<ClinicInsights>('/clinic/insights')

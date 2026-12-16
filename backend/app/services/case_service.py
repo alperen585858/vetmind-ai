@@ -103,6 +103,8 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         reports: ReportApplication | None = None,
         collaboration: CaseCollaborationService | None = None,
     ) -> None:
+        # Set by the container: the clinic's own name for new cases (app/services/clinic_names.py).
+        self.clinic_name: Callable[[str | None], str | None] = lambda _clinic_id: None
         self._repo = repo
         self._orchestrator = orchestrator
         self._validator = validator or orchestrator.validator
@@ -360,7 +362,8 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
             assigned_reviewer_id=payload.assigned_reviewer_id,
             scenario=payload.scenario,
             study=payload.study,
-            referring_clinic=payload.referring_clinic,
+            referring_clinic=payload.referring_clinic
+            or self.clinic_name(principal.clinic_id if principal and principal.via != "disabled" else None),
             owner_subject=principal.subject if principal and principal.via != "disabled" else None,
             clinic_id=principal.clinic_id if principal and principal.via != "disabled" else None,
             status=CaseLifecycleStatus.CREATED,

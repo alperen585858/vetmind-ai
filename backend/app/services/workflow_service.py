@@ -427,7 +427,7 @@ class WorkflowService:
     # --- Clinic owner: own clinic's vets and radiologists ---
 
     @staticmethod
-    def _owner_clinic(principal: AuthPrincipal) -> str:
+    def owner_clinic(principal: AuthPrincipal) -> str:
         clinic = (principal.clinic_id or "").strip()
         if principal.role != "clinic_owner" or not clinic:
             raise HTTPException(
@@ -438,7 +438,7 @@ class WorkflowService:
 
     def add_clinic_staff(self, payload: ClinicStaffCreate, *, principal: AuthPrincipal) -> ManagedUserPublic:
         """Add a vet or radiologist to the owner's clinic, or re-activate one removed earlier."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         email = payload.email.strip().lower()
         if not _EMAIL_RE.match(email):
             raise HTTPException(status_code=422, detail=api_error("invalid_email", "Enter a valid email address."))
@@ -478,7 +478,7 @@ class WorkflowService:
 
     def clinic_member(self, email: str, *, principal: AuthPrincipal) -> ManagedUser:
         """Active vet/radiologist of the owner's clinic (404 otherwise; demo seeds are protected)."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         target = email.strip().lower()
         user = self._store.get_user(target)
         if user is None or user.clinic_id != clinic or user.role not in {"vet", "expert"} or not user.active:
@@ -540,7 +540,7 @@ class WorkflowService:
     def remove_clinic_staff(self, email: str, *, principal: AuthPrincipal) -> ManagedUserPublic:
         """Take a vet or radiologist off the owner's clinic: the account is deactivated
         (cases and reports keep their author) and every session of it ends."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         target = email.strip().lower()
         with self._user_write_lock:
             existing = self._store.get_user(target)

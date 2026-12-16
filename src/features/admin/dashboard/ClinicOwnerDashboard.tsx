@@ -145,8 +145,8 @@ export function ClinicOwnerDashboard() {
             </h1>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300">{t('dashboard.clinicSubtitlePremium')}</p>
             {stats?.clinic_id ? (
-              <p className="mt-2 font-mono text-[11px] text-slate-400">
-                {t('dashboard.clinicIdLabel')}: {stats.clinic_id}
+              <p className="mt-2 text-xs text-slate-400">
+                {stats.clinic_name || `${t('dashboard.clinicIdLabel')}: ${stats.clinic_id}`}
               </p>
             ) : null}
             <div className="mt-5 flex flex-wrap gap-2">

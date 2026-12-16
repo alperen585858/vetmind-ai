@@ -19,7 +19,7 @@ export function FirstStepsCard({ stats }: { stats: BackendClinicStats | null }) 
       <h2 id="first-steps-title" className="font-display text-base font-semibold text-[#102a43]">
         {t('firstSteps.title')}
       </h2>
-      <ol className="mt-3 grid gap-2 sm:grid-cols-3">
+      <ol className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {steps.map((s) => (
           <li key={s.key}>
             {s.done ? (

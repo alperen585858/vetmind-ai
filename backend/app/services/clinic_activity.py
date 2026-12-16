@@ -28,6 +28,7 @@ class ClinicActivity(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     clinic_id: str
+    name: Optional[str] = None
     owner_name: Optional[str] = None
     state: ClinicState
     cases_30d: int = 0

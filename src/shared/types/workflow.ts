@@ -54,6 +54,8 @@ export interface BackendManagedUser {
 
 export interface BackendClinicStats {
   clinic_id: string
+  /** As it appears on reports; empty until the clinic owner enters it. */
+  clinic_name?: string | null
   case_count: number
   awaiting_review: number
   approved: number
@@ -64,6 +66,7 @@ export interface BackendClinicStats {
 /** One clinic in the admin's overview; counts and times only. */
 export interface ClinicActivity {
   clinic_id: string
+  name?: string | null
   owner_name?: string | null
   state: 'quiet' | 'slowing' | 'not_started' | 'active'
   cases_30d: number

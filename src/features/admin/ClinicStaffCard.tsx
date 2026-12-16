@@ -11,6 +11,7 @@ import { currentLeave } from '../../shared/lib/leave'
 import type { BackendManagedUser } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
 import { Card, CardHeader } from '../../shared/ui/Card'
+import { ClinicNameCard } from './ClinicNameCard'
 import { ClinicStaffForm } from './ClinicStaffForm'
 import { StaffProfileModal } from './StaffProfileModal'
 
@@ -19,13 +20,17 @@ export function ClinicStaffCard() {
   const { pushToast } = useApp()
   const { t, intlLocale, locale } = useLocale()
   const [staff, setStaff] = useState<BackendManagedUser[] | null>(null)
+  const [clinicName, setClinicName] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
   const [selected, setSelected] = useState<BackendManagedUser | null>(null)
 
   const load = useCallback(() => {
     void getClinicStats()
-      .then((s) => setStaff(s.staff))
+      .then((s) => {
+        setClinicName(s.clinic_name ?? '')
+        setStaff(s.staff)
+      })
       .catch(() => setStaff([]))
   }, [])
   useEffect(load, [load])
@@ -65,6 +70,7 @@ export function ClinicStaffCard() {
         }
       />
       <div className="space-y-4 p-5">
+        {staff ? <ClinicNameCard key={clinicName} name={clinicName} onSaved={setClinicName} /> : null}
         {formOpen ? (
           <ClinicStaffForm
             defaultRole="vet"

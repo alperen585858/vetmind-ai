@@ -2605,11 +2605,18 @@
     }
   },
   "firstSteps": {
-    "title": "İlk rapora üç adım",
+    "title": "İlk rapor için adımlar",
+    "clinicName": "Kliniğinizin adını yazın",
     "vet": "Ekibe bir veteriner hekim ekleyin",
     "radiologist": "Ekibe bir radyolog ekleyin",
     "firstCase": "Veteriner hekiminiz ilk vakayı göndersin",
     "done": "tamam"
+  },
+  "clinicName": {
+    "label": "Kliniğinizin adı",
+    "hint": "Yeni vakaların raporunda ve PDF'inde bu ad yazar. Önceki raporlar değişmez.",
+    "saved": "Klinik adı kaydedildi",
+    "failed": "Klinik adı kaydedilemedi"
   },
   "finalLook": {
     "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",

@@ -58,7 +58,7 @@ export function ClinicActivityCard() {
           <li key={r.clinic_id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">
-                <span className="truncate">{r.clinic_id}</span>
+                <span className="truncate">{r.name || r.clinic_id}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${BADGE[r.state]}`}>
                   {t(`clinicActivity.state.${r.state}`)}
                 </span>

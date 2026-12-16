@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -48,6 +49,8 @@ class DocumentService:
         document_adapter: DocumentTextAdapter | None = None,
         malware_scanner: MalwareScanner | None = None,
     ) -> None:
+        # Set by the container: the clinic's own name for new cases (app/services/clinic_names.py).
+        self.clinic_name: Callable[[str | None], str | None] = lambda _clinic_id: None
         self._repo = repo
         self._malware_scanner = malware_scanner
         self._quarantine = quarantine
@@ -254,7 +257,10 @@ class DocumentService:
             clinical_history=" ".join(history_bits),
             clinical_history_structured=payload.clinical_history_structured,
             priority=payload.priority or "normal",
-            referring_clinic=record.referring_clinic,
+            referring_clinic=record.referring_clinic
+            or self.clinic_name(
+                record.clinic_id or (principal.clinic_id if principal and principal.via != "disabled" else None)
+            ),
             owner_subject=record.owner_subject
             or (principal.subject if principal and principal.via != "disabled" else None),
             clinic_id=record.clinic_id
