@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Sessiz kalan PACS bağlantısı:** cihazdan yedi gündür tetkik gelmediyse Gelen Tetkikler sayfası bunu sarı bir işaretle ve bakılacak yerle söyler.
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
 - **Mesafe ölçümünü rapora ekleme:** görüntüde ölçülen mesafe, istenirse adıyla (ör. kitle), seri ve kesit bilgisiyle tek tıkla Bulgular bölümüne yazılır; yalnızca ölçeği bilinen görüntülerde.
 - **Kapatılan kontrol önerisini geri alma:** yanlışlıkla kapatılan kontrol önerisi vaka sayfasından yeniden açılır; radyoloğun tarihi değişmez.
@@ -34,6 +35,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Yarım kalan mesaj:** vakaya ya da başka bir konuşmaya bakınca yazılmakta olan mesaj siliniyordu; artık dönünce yerinde duruyor. Yalnızca açık sayfanın belleğinde tutulur.
+- **Telefonda vakaya geçiş:** bir konuşmadan ilgili vakaya giden bağlantı telefonda görünmüyordu; artık görünüyor.
 - **Kaynak araması:** bilgi tabanı araması, en uygun kaynaklardan birini nadiren atlayabiliyordu; artık bütün kaynaklar tek tek karşılaştırılır.
 - **Görüntü üzerindeki kesit okları:** ok tuşuna basmak artık ölçümü silmez ve kalp skoru ya da omurilik ölçümüne fazladan nokta eklemez.
 - PACS'tan bir çalışmanın yeni parçası, veteriner o çalışmayı onaylarken ya da listeden kaldırırken gelirse artık

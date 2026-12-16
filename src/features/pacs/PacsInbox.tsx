@@ -10,6 +10,7 @@ import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { PacsInboxNotice } from './PacsInboxNotice'
+import { silentDays } from './pacsSilence'
 import { PacsStudyList } from './PacsStudyList'
 import { usePacsInbox } from '../../shared/hooks/usePacsInbox'
 
@@ -34,6 +35,7 @@ export default function PacsInbox() {
         timeStyle: 'short',
       })
     : null
+  const silent = status?.configured ? silentDays(status.last_used_at) : null
 
   return (
     <div className="space-y-4">
@@ -51,16 +53,19 @@ export default function PacsInbox() {
         <Card className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-              status.configured ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+              silent ? 'bg-amber-50 text-amber-800' : status.configured ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
             }`}
           >
-            <span className={`h-2 w-2 rounded-full ${status.configured ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden />
-            {status.configured ? t('pacs.statusOn') : t('pacs.statusOff')}
+            <span
+              className={`h-2 w-2 rounded-full ${silent ? 'bg-amber-500' : status.configured ? 'bg-emerald-500' : 'bg-slate-400'}`}
+              aria-hidden
+            />
+            {silent ? t('pacs.statusSilent', { days: silent }) : status.configured ? t('pacs.statusOn') : t('pacs.statusOff')}
           </span>
           <span className="text-slate-600">
             {status.configured
               ? last
-                ? t('pacs.lastUsed', { date: last })
+                ? `${t('pacs.lastUsed', { date: last })}${silent ? ` · ${t('pacs.silentHint')}` : ''}`
                 : t('pacs.noSendYet')
               : isOwner
                 ? t('pacs.notConnectedOwnerHint')
