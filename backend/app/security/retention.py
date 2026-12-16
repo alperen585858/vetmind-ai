@@ -180,18 +180,37 @@ def apply_unconfirmed_retention(
     dry_run: bool = True,
     now: datetime | None = None,
 ) -> RetentionApplySummary:
-    """Delete (or list) stale unconfirmed uploads: quarantine folder first, then the record."""
+    """Delete (or list) stale unconfirmed uploads: quarantine folder first, then the record.
+
+    A DICOM upload is checked again and removed under the PACS inbox lock: a late PACS
+    part merged into it, or a confirm, between planning and deleting must not be lost (#355).
+    """
+    from app.integrations.pacs import INBOX_LOCK
+    from app.services.ingestion_columns import touched_at
+
     plan = plan_unconfirmed_ingestions(repo, policy, now=now)
     applied: list[str] = []
+    skipped: list[str] = []
+    cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=policy.unconfirmed_days or 0)).isoformat()
     for item in plan:
         if dry_run:
             applied.append(f"would_delete:{item.kind}:{item.target}")
             continue
-        if quarantine is not None:
-            quarantine.remove_ingest(item.target)
-        repo.delete_ingestion(item.target)
+        if item.kind == "unconfirmed_dicom":
+            with INBOX_LOCK:
+                record = repo.get_ingestion(item.target)
+                if record is not None and (record.accepted or record.case_id or touched_at(record) >= cutoff):
+                    skipped.append(f"changed:{item.kind}:{item.target}")
+                    continue
+                if quarantine is not None:
+                    quarantine.remove_ingest(item.target)
+                repo.delete_ingestion(item.target)
+        else:
+            if quarantine is not None:
+                quarantine.remove_ingest(item.target)
+            repo.delete_ingestion(item.target)
         applied.append(f"deleted:{item.kind}:{item.target}")
-    return RetentionApplySummary(planned=plan, applied=applied, skipped_blocked=[], dry_run=dry_run)
+    return RetentionApplySummary(planned=plan, applied=applied, skipped_blocked=skipped, dry_run=dry_run)
 
 
 def cleanup_temp_under_quarantine(

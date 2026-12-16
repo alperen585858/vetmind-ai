@@ -135,3 +135,46 @@ def test_unconfirmed_retention_can_be_turned_off(monkeypatch) -> None:
     assert load_settings().retention_unconfirmed_days is None
     monkeypatch.setenv("VETMIND_RETENTION_UNCONFIRMED_DAYS", "")
     assert load_settings().retention_unconfirmed_days == 30
+
+
+def test_upload_touched_after_planning_is_not_deleted(tmp_path: Path, monkeypatch) -> None:
+    """#355: a PACS part merged (or a confirm) between planning and deleting keeps the upload,
+    and the deletion itself runs under the PACS inbox lock."""
+    from app.dicom.fixtures import brain_mri_study_files
+    from app.integrations.pacs import INBOX_LOCK
+    from app.security import retention
+    from app.security.retention import RetentionPlanItem, RetentionPolicy, apply_unconfirmed_retention
+
+    client = _client(tmp_path)
+    container: AppContainer = client.app.state.container
+    old = datetime.now(timezone.utc) - timedelta(days=45)
+
+    def upload(name: str):
+        res = container.dicom.upload(files=brain_mri_study_files(2), patient_name=name, species=Species.CANINE)
+        record = container.repo.get_ingestion(res.ingest_id)
+        record.created_at = old
+        container.repo.save_ingestion(record)
+        return record
+
+    stale, revived = upload("Stale"), upload("Revived")
+    planned = retention.plan_unconfirmed_ingestions(container.repo, RetentionPolicy(unconfirmed_days=30))
+    assert {i.target for i in planned} >= {stale.ingest_id, revived.ingest_id}
+    # A late PACS part arrives after the plan was made.
+    revived.last_received_at = datetime.now(timezone.utc)
+    container.repo.save_ingestion(revived)
+    monkeypatch.setattr(retention, "plan_unconfirmed_ingestions", lambda *a, **k: [
+        RetentionPlanItem(kind="unconfirmed_dicom", target=r.ingest_id, reason="test") for r in (stale, revived)
+    ])
+    held: list[bool] = []
+    remove = container.quarantine.remove_ingest
+    monkeypatch.setattr(container.quarantine, "remove_ingest", lambda i: (held.append(INBOX_LOCK.locked()), remove(i)))
+
+    out = apply_unconfirmed_retention(
+        container.repo, RetentionPolicy(unconfirmed_days=30), quarantine=container.quarantine, dry_run=False
+    )
+
+    assert container.repo.get_ingestion(stale.ingest_id) is None
+    assert container.repo.get_ingestion(revived.ingest_id) is not None
+    assert (container.quarantine.root / revived.ingest_id).exists()
+    assert out.skipped_blocked == [f"changed:unconfirmed_dicom:{revived.ingest_id}"]
+    assert held == [True]
