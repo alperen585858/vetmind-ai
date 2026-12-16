@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { useFollowLog } from './useFollowLog'
+import { useMessageDraft } from './messageDrafts'
 import {
   ArrowDown,
   Loader2,
@@ -69,7 +70,7 @@ export default function Messages() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [reply, setReply] = useState('')
+  const [reply, setReply] = useMessageDraft(me, threadId)
   const [typingName, setTypingName] = useState<string | null>(null)
   const [undo, setUndo] = useState<{ threadId: string; messageId: string } | null>(null)
   // Thread id waiting for the "delete conversation" confirmation (header or list row).

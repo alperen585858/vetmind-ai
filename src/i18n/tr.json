@@ -3043,6 +3043,8 @@
     "settingsTitle": "PACS bağlantısı",
     "settingsHint": "Görüntüleme cihazınız veya PACS sisteminiz tetkikleri doğrudan VetMind'a iletir; manuel yükleme gerekmez.",
     "loading": "Yükleniyor…",
+    "statusSilent": "{days} gündür tetkik gelmedi",
+    "silentHint": "Beklemediğiniz bir durumsa cihazın açık ve ağa bağlı olduğuna bakın.",
     "statusOn": "Bağlantı aktif",
     "statusOff": "Bağlantı yapılandırılmadı",
     "lastUsed": "Son alım: {date}",
