@@ -72,6 +72,7 @@ import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
+import { FinalLook } from './workspace/FinalLook'
 import { ApprovedNextModal } from './workspace/ApprovedNextModal'
 import { afterApproval, worklistNeighbours } from './workspace/nextCase'
 import { createReviewActions } from './workspace/reviewActions'
@@ -878,6 +879,7 @@ export default function RadiologistWorkspace() {
                 .join(' ')
             : null
         }
+        finalLook={text && caseKey.startsWith('case-') ? <FinalLook caseId={caseKey} sections={text} /> : null}
         reason={reason}
         setReason={setReason}
         reasonCodes={reasonCodes}

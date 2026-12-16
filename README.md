@@ -1065,6 +1065,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
 | GET | `/cases/{id}/report/versions/{n}` | Belirli sürüm |
+| POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
 | POST | `/cases/{id}/review` | Uzman inceleme |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |

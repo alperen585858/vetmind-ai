@@ -1105,7 +1105,7 @@
       "modalReviseApproved": "Onaylı raporu revize et",
       "modalRevision": "Revizyon iste",
       "modalReject": "Reddet",
-      "approveBody": "Onay sonrası sürüm immutable olur ve kliniklere teslimata açılır. İçerik sonradan değiştirilemez; gerekirse yeni sürüm açarak revize edebilirsiniz.",
+      "approveBody": "Onayladığınızda rapor kliniğe açılır ve bu sürüm artık değiştirilemez. Gerekirse yeni bir sürüm açarak düzeltebilirsiniz.",
       "approveNoEvidence": "Uyarı: PDF’e eklenmek üzere işaretlenmiş kanıt görseli yok. Onaydan sonra raporda fotoğraf boş kalır; workspace’te Kabul et + PDF’e ekle yapın veya onaylı sayfadan Foto ekle kullanın.",
       "approveEvidenceCount": "{count} kanıt görseli rapora eklenecek.",
       "reviseImmutableNote": "Mevcut onaylı sürüm kilitli kalır. Yeni bir düzenlenebilir sürüm açılır; düzenleyip yeniden onaylayana kadar sahip tarafında önceki onaylı rapor görünür.",
@@ -2583,6 +2583,23 @@
     "loadFailed": "Görsel yüklenemedi",
     "noImage": "Görsel yok",
     "slice": "kesit"
+  },
+  "finalLook": {
+    "title": "Onaylamadan önce bir daha bakın",
+    "failed": "Metin kontrolü şu an yapılamadı; onaylayabilirsiniz.",
+    "species": "Metin başka bir hayvan türünden söz ediyor; hasta kaydında {expected} yazıyor.",
+    "sex": "Metindeki cinsiyet hasta kaydıyla uyuşmuyor; kayıtta {expected} yazıyor.",
+    "side": "Sonuçta {said} yazıyor, bulgularda yalnızca {expected} geçiyor.",
+    "level": "Sonuçtaki {said} düzeyi bulgularda yok; bulgularda: {expected}.",
+    "size": "Sonuçtaki {said} ölçüsü bulgularda yok; bulgularda: {expected}.",
+    "word": {
+      "left": "sol",
+      "right": "sağ",
+      "dog": "köpek",
+      "cat": "kedi",
+      "female": "dişi",
+      "male": "erkek"
+    }
   },
   "distance": {
     "title": "Mesafe ölçümü",

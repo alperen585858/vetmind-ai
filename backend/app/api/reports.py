@@ -19,6 +19,7 @@ from app.schemas.report import DraftReport, ReportFigureSpec, ReportVersionSnaps
 from app.services.case_service import CaseService
 from app.services.pdf_report import build_approved_report_pdf
 from app.services.report_figures import freeze_figure_specs
+from app.validation.final_look import FinalLookNote, final_look
 
 router = APIRouter(prefix="/api/v1", tags=["reports"], dependencies=[Depends(require_auth)])
 
@@ -72,6 +73,28 @@ def save_draft_report(
 ) -> DraftReport:
     """Save draft sections without approve/reject. Approved reports remain immutable."""
     return service.save_draft_report(case_id, payload, principal=principal)
+
+
+class FinalLookBody(BaseModel):
+    """The text on the specialist's screen, saved or not."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    technique: str = Field(default="", max_length=20_000)
+    findings: str = Field(default="", max_length=20_000)
+    impression: str = Field(default="", max_length=20_000)
+
+
+@router.post("/cases/{case_id}/report/final-look", response_model=list[FinalLookNote])
+def look_before_approval(
+    case_id: str,
+    payload: FinalLookBody,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> list[FinalLookNote]:
+    """Slips between the report's own parts or with the patient record. Changes and saves nothing."""
+    case = service.get_case(case_id, principal=principal)
+    return final_look(**payload.model_dump(), case=case)
 
 
 class FigureSpecsBody(BaseModel):

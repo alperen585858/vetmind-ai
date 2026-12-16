@@ -1105,7 +1105,7 @@
       "modalReviseApproved": "Revise approved report",
       "modalRevision": "Request revision",
       "modalReject": "Reject",
-      "approveBody": "After approval the version becomes immutable and delivery to clinics opens. Content cannot change later; open a new version to revise if needed.",
+      "approveBody": "Once you approve, the clinic can open the report and this version can no longer be changed. If needed, you can correct it by opening a new version.",
       "approveNoEvidence": "Warning: no evidence figures are marked for the PDF. The approved report will have no photos unless you Accept + include in PDF in the workspace, or use Add photo on the approved page.",
       "approveEvidenceCount": "{count} evidence figure(s) will be added to the report.",
       "reviseImmutableNote": "The current approved version stays locked. A new editable version opens; owners see the prior approved report until you approve again.",
@@ -2583,6 +2583,23 @@
     "loadFailed": "Image could not be loaded",
     "noImage": "No image",
     "slice": "slice"
+  },
+  "finalLook": {
+    "title": "Look once more before approving",
+    "failed": "The text could not be checked just now; you can still approve.",
+    "species": "The text speaks of another species; the patient record says {expected}.",
+    "sex": "The sex in the text does not match the patient record, which says {expected}.",
+    "side": "The conclusion says {said}, the findings mention only {expected}.",
+    "level": "Level {said} in the conclusion is not in the findings; they name: {expected}.",
+    "size": "The size {said} in the conclusion is not in the findings; they give: {expected}.",
+    "word": {
+      "left": "left",
+      "right": "right",
+      "dog": "dog",
+      "cat": "cat",
+      "female": "female",
+      "male": "male"
+    }
   },
   "distance": {
     "title": "Distance measurement",
