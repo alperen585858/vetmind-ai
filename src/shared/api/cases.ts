@@ -14,7 +14,7 @@ import type {
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
-import { request } from './client'
+import { fetchWithAuth, request, throwIfNotOk } from './client'
 
 export function toBackendSpecies(species: Species): BackendSpecies {
   if (species === 'Köpek') return 'canine'
@@ -138,17 +138,75 @@ async function requestPage(path: string, signal?: AbortSignal): Promise<CasePage
 }
 
 /** One page of the visible cases, filtered and sorted on the server. */
-export async function pageBackendCases(page: {
-  limit: number
-  offset?: number
-  sort?: CaseSort
-  /** Searches every visible case on the server, not only the pages loaded so far (#306). */
-  q?: string
-  signal?: AbortSignal
-}): Promise<CasePage> {
-  const params = new URLSearchParams()
+export async function pageBackendCases(
+  page: {
+    limit: number
+    offset?: number
+    sort?: CaseSort
+    /** Searches every visible case on the server, not only the pages loaded so far (#306). */
+    q?: string
+    signal?: AbortSignal
+  },
+  filters?: CaseListFilters,
+): Promise<CasePage> {
+  const params = caseListParams(filters)
   pageParams(params, page)
   return requestPage(`/cases?${params}`, page.signal)
+}
+
+/** Case list filters, applied by the server over every visible case (#343). Lists are ORed. */
+export type CaseListFilters = {
+  status?: string[]
+  exclude_status?: string[]
+  /** Awaiting a report and past its review due time. */
+  overdue?: boolean
+  modality?: string[]
+  species?: BackendSpecies[]
+  priority?: string[]
+  /** Reviewer e-mail, or "unassigned". */
+  assigned_to?: string
+  /** E-mail of the vet who sent the case. */
+  submitted_by?: string
+  q?: string
+}
+
+export function caseListParams(filters?: CaseListFilters): URLSearchParams {
+  const params = new URLSearchParams()
+  if (!filters) return params
+  for (const key of ['status', 'exclude_status', 'modality', 'species', 'priority'] as const) {
+    for (const value of filters[key] ?? []) params.append(key, value)
+  }
+  if (filters.overdue) params.set('overdue', 'true')
+  if (filters.assigned_to) params.set('assigned_to', filters.assigned_to)
+  if (filters.submitted_by) params.set('submitted_by', filters.submitted_by)
+  if (filters.q?.trim()) params.set('q', filters.q.trim())
+  return params
+}
+
+export type CaseListCounts = {
+  all: number
+  in_progress: number
+  overdue: number
+  approved: number
+  failed: number
+  cancelled: number
+  by_status: Record<string, number>
+  experts: { id: string; name?: string | null; count: number }[]
+}
+
+/** Case list cards over every visible case, counted on the server (#343). */
+export async function fetchCaseListCounts(signal?: AbortSignal): Promise<CaseListCounts> {
+  return request<CaseListCounts>('/cases/counts', { signal })
+}
+
+/** Every visible case matching ``filters`` as CSV, built on the server (#343). */
+export async function downloadCaseListCsv(filters: CaseListFilters, lang: 'tr' | 'en'): Promise<Blob> {
+  const params = caseListParams(filters)
+  params.set('lang', lang)
+  params.set('utc_offset_minutes', String(-new Date().getTimezoneOffset()))
+  const res = await fetchWithAuth(`/cases/export.csv?${params}`)
+  await throwIfNotOk(res, 'Case list export failed')
+  return res.blob()
 }
 
 /** Permanent delete — administrators only, reason required (e.g. KVKK erasure). */

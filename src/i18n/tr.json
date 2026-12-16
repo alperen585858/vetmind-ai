@@ -622,6 +622,7 @@
       "button": "CSV indir",
       "hint": "Ekrandaki vakaları (filtreler uygulanmış) Excel'de açılabilen dosya olarak indir",
       "done": "{count} vaka CSV olarak indirildi",
+      "failed": "CSV indirilemedi",
       "caseNo": "Vaka no",
       "species": "Tür",
       "breed": "Irk",
@@ -965,7 +966,7 @@
       "aria": "Vaka iş akışı",
       "stepsAria": "İlerleme adımları"
     },
-    "capped": "En yeni {shown} vaka gösteriliyor (toplam {total}). Arama tüm vakalarınızda yapılır.",
+    "loadMore": "{count} vaka daha yükle",
     "syncOkBody": "{count} vaka yüklendi.",
     "syncFailBody": "Sunucuya ulaşılamıyor olabilir.",
     "deleteConfirmTitle": "Vakayı silmek istediğinize emin misiniz?",
