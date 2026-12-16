@@ -39,7 +39,7 @@ import { Documents } from './tabs/DocumentsTab'
 import { CaseHistoryPanel } from './tabs/HistoryTab'
 import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
 import { CaseCareBanners } from '../care/CaseCareBanners'
-import { CaseOutcomeCard } from '../care/CaseOutcomeCard'
+import { CaseOutcomeCard } from './CaseOutcomeCard'
 import { PeerReviewPanel } from '../peerReview/PeerReviewPanel'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
 export { AssessmentView }
