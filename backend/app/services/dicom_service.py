@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -52,6 +54,25 @@ _ROUTABLE_REGIONS = frozenset(
     }
 )
 _ROUTABLE_MODALITIES = frozenset({Modality.MR, Modality.CT, Modality.XR})
+
+
+def _held_paths(record: DicomIngestionRecord | None) -> tuple[str, ...]:
+    return tuple(ref.relative_path for ref in record.quarantined_files) if record is not None else ()
+
+
+@dataclass(frozen=True)
+class ClassifiedPart:
+    """A study part read and classified before the study's lock is taken (#345).
+
+    Valid only for the entry state it was made against: the files the entry held then
+    (``base_paths``) and the new files (``names``). ``parsed`` is that entry's instances
+    followed by the new ones, the order the quarantine keeps.
+    """
+
+    base_paths: tuple[str, ...]
+    names: tuple[str, ...]
+    parsed: list[ParsedInstance]
+    result: Any
 
 
 class DicomService:
@@ -104,6 +125,7 @@ class DicomService:
         received_parts: int = 0,
         append_to: DicomIngestionRecord | None = None,
         prescanned: bool = False,
+        classified: ClassifiedPart | None = None,
     ) -> DicomUploadResponse:
         """Validate, classify and quarantine one study.
 
@@ -111,7 +133,8 @@ class DicomService:
         parts, same ``ingest_id``): only the new files are scanned, scrubbed, encrypted and
         written; the earlier ones are read back from a parsed-header cache, so each part
         costs what it brings rather than the whole study again. ``source`` /
-        ``received_parts`` describe the ingestion.
+        ``received_parts`` describe the ingestion. ``classified`` is the result of
+        ``classify_part`` for these files; it is used only if it still fits ``append_to``.
         """
         if not prescanned:  # PACS scans a part before it takes the study's lock
             scan_uploads_or_raise(self._malware_scanner, files)
@@ -125,7 +148,9 @@ class DicomService:
         else:
             owner = principal.subject
         clinic = principal.clinic_id if principal and principal.via != "disabled" else None
-        earlier_parsed = self._earlier_parsed(append_to) if append_to is not None else []
+        if classified is None or not self.part_still_fits(classified, append_to, files):
+            classified = self.classify_part(files, append_to=append_to, principal=principal)
+        parsed, result = classified.parsed, classified.result
         new_refs = self._quarantine.store_files(
             ingest_id,
             files,
@@ -134,17 +159,8 @@ class DicomService:
         )
         earlier_refs = list(append_to.quarantined_files) if append_to is not None else []
         stored: list = earlier_refs + list(new_refs)
-        parsed = earlier_parsed + [parse_dicom_bytes(data, name) for name, data in files]
-        result = ingest_parsed(parsed, llm_classifier=self._metadata_classifier)
         if stored:
             self._save_parsed(ingest_id, stored, parsed)
-        if self._feedback is not None and result.classification is not None and not result.blocked:
-            # The clinic's own earlier corrections for studies with the same headers (ISS-CLS-03).
-            events = self._feedback.list_events(clinic_id=clinic, limit=10_000)
-            if clinic is None:  # auth off (demo): only corrections made without a clinic
-                events = [e for e in events if e.clinic_id is None]
-            learned = learn_from_corrections(events, key=header_key(result.study))
-            result.classification = apply_learned(result.classification, learned)
 
         # Attach each instance's quarantine path. ``stored`` keeps upload order, so the upload
         # index is exact; the file name is only a fallback and is skipped when it repeats
@@ -219,6 +235,38 @@ class DicomService:
             quarantine_dir=quarantine_dir,
             quarantined_file_count=len(q_refs),
         )
+
+    def classify_part(
+        self,
+        files: list[tuple[str, bytes]],
+        *,
+        append_to: DicomIngestionRecord | None,
+        principal: AuthPrincipal | None,
+    ) -> ClassifiedPart:
+        """Read and classify ``files`` as an addition to ``append_to`` (or a new entry).
+
+        Writes nothing, so a PACS receive can run it before taking the study's lock and a
+        confirmation of the same study is not kept waiting by a slow classification.
+        """
+        clinic = principal.clinic_id if principal and principal.via != "disabled" else None
+        earlier = self._earlier_parsed(append_to) if append_to is not None else []
+        parsed = earlier + [parse_dicom_bytes(data, name) for name, data in files]
+        result = ingest_parsed(parsed, llm_classifier=self._metadata_classifier)
+        if self._feedback is not None and result.classification is not None and not result.blocked:
+            # The clinic's own earlier corrections for studies with the same headers (ISS-CLS-03).
+            events = self._feedback.list_events(clinic_id=clinic, limit=10_000)
+            if clinic is None:  # auth off (demo): only corrections made without a clinic
+                events = [e for e in events if e.clinic_id is None]
+            learned = learn_from_corrections(events, key=header_key(result.study))
+            result.classification = apply_learned(result.classification, learned)
+        return ClassifiedPart(_held_paths(append_to), tuple(name for name, _ in files), parsed, result)
+
+    @staticmethod
+    def part_still_fits(
+        part: ClassifiedPart, append_to: DicomIngestionRecord | None, files: list[tuple[str, bytes]]
+    ) -> bool:
+        """True while the entry still holds what it held when ``part`` was classified."""
+        return part.base_paths == _held_paths(append_to) and part.names == tuple(name for name, _ in files)
 
     # Parsed headers of an ingestion's files, in quarantine order (encrypted sidecar).
     _PARSED_SIDECAR = "parsed_headers"
