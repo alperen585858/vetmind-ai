@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -66,7 +67,13 @@ def _case_sops(case: CaseRecord) -> set[str]:
 
 
 
-class ReportApplication(HostBound):
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostView as _HostBase
+else:
+    _HostBase = HostBound
+
+
+class ReportApplication(_HostBase):
     """Draft, review, delivery, figures, activity, and report regeneration."""
 
     REGENERATABLE_STATUSES = {
@@ -313,7 +320,7 @@ class ReportApplication(HostBound):
         self,
         case_id: str,
         warning: str,
-        verdict: str | None,
+        verdict: Literal["wrong", "useful"] | None,
         *,
         principal: AuthPrincipal | None = None,
     ) -> DraftReport:

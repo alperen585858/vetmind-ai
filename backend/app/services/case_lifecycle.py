@@ -57,7 +57,13 @@ class _NoChange:
 NO_CHANGE: object = _NoChange()
 
 
-class CaseLifecycleMixin:
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostMembers as _MixinBase
+else:
+    _MixinBase = object
+
+
+class CaseLifecycleMixin(_MixinBase):
     """Lifecycle operations for CaseService."""
 
     # Provided by CaseService; declared here so the type checker sees them.

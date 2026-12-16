@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
@@ -15,8 +17,13 @@ from app.schemas.enums import (
 from app.schemas.findings import StructuredFindings
 from app.services.activity import append_activity
 
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostMembers as _MixinBase
+else:
+    _MixinBase = object
 
-class CaseEvidenceMixin:
+
+class CaseEvidenceMixin(_MixinBase):
     """Evidence editing for CaseService."""
 
     def review_case_evidence(

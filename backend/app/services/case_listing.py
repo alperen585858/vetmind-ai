@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass, replace
 from datetime import datetime
 from types import SimpleNamespace
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
@@ -74,7 +74,13 @@ class CaseListFilter:
 _PATIENT_BATCH = 200
 
 
-class CaseListingMixin:
+if TYPE_CHECKING:
+    from app.services.case_host import CaseHostMembers as _MixinBase
+else:
+    _MixinBase = object
+
+
+class CaseListingMixin(_MixinBase):
     """Read-side listing for CaseService."""
 
     def _reviewer_name(self, subject: str | None, cache: dict[str, str | None] | None = None) -> str | None:
@@ -83,7 +89,7 @@ class CaseListingMixin:
             return None
         if cache is not None and subject in cache:
             return cache[subject]
-        name = self._note_author_name(subject)
+        name = self.collaboration._note_author_name(subject)
         if cache is not None:
             cache[subject] = name
         return name
