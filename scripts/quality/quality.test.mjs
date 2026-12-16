@@ -428,6 +428,12 @@ test('docs: outdated, contradictory and copied statements', () => {
   assert.match(docsAfter({ 'README.md': (t) => `${t}\n${passage}\n`, 'docs/OTHER.md': `${passage}\n` }).wrong, /repeats a passage of/)
   assert.deepEqual(docsAfter({ 'docs/arsiv/OLD.md': 'Vite 5, `src/pages/Home.tsx`, VETMIND_GONE\n' }), QUIET)
 })
+test('docs: an ignored folder that a worktree links to is no false statement', () => {
+  const r = repo({ '.gitignore': 'backend/.venv\n', 'README.md': 'The tests use `backend/.venv`.\n', 'backend/app/a.py': 'x = 1\n', 'package.json': '{}' })
+  mkdirSync(join(r.dir, 'elsewhere'))
+  symlinkSync(join(r.dir, 'elsewhere'), join(r.dir, 'backend/.venv'))
+  try { assert.deepEqual(docs({ cwd: r.dir }).wrong, []) } finally { r.done() }
+})
 test('docs: agents and skills are described, and a changed one is looked at', () => {
   assert.match(docsAfter({ '.claude/agents/helper.md': '---\nname: helper\ndescription: helps\n---\n' }).wrong, /helper\.md is not described/)
   assert.match(docsAfter({ '.claude/agents/auditor.md': swap('description: reviews', 'description: reviews everything') }).decide, /auditor\.md/)
@@ -464,6 +470,7 @@ test('rules: each pattern must match a file, and nothing loads always by acciden
   assert.match(docsAfter({ '.claude/rules/a.md': '# A\n' }).wrong, /needs a "paths:" list/)
   assert.match(docsAfter({ 'CLAUDE.md': 'x'.repeat(4501) }).wrong, /paid for in every session/)
   assert.equal(classify([file('.claude/rules/a.md')]).level, 'high', 'rules steer the agent, so they are reviewed like gates')
+  assert.equal(classify([file('.ai-kit/config.json')]).level, 'high', 'this file says how much the agent may do by itself')
 })
 test('where: one term gives file, line and section, not the file', () => {
   const texts = {
