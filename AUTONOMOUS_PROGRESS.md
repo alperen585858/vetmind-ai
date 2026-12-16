@@ -13,11 +13,9 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/ai-kit-autonomy`
-Goal (owner, 2026-12-16): use all six phases of the Starter Kit in real product work, not only discovery. Low-risk work runs in bounded batches; high risk, publishing and skill activation keep their approvals.
-- `.claude/hooks/ai-kit.mjs` connects the kit's run limits; `docs/engineering/AI_KIT.md` has use and limits.
-- Findings 1 to 4 of discovery's first look (next waiting case, earlier report in place, distance into the findings, reopening a follow-up) are built on `feat/specialist-flow`. Left: remove the unused pet owner e-mail and phone fields.
-- Next: first autonomous run on low-risk areas: own dialogs instead of the browser's `confirm` in admin and PACS.
+## Current batch: kit activation (`feat/ai-kit-autonomy`)
+Goal (owner, 2026-12-16): all phases of the AI Engineering Starter Kit in use for real product work; low-risk autonomy, existing approvals kept for the rest. How it is set up and what stays blocked: `docs/engineering/AI_KIT.md`.
+- Next: the first run (own dialogs instead of the browser's `confirm` in admin and PACS), then `feat/clinic-growth` and `fix/knowledge-search-exact`.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:

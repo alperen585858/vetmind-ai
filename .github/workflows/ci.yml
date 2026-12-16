@@ -167,7 +167,7 @@ jobs:
           cache-dependency-path: ml/training/spine_seg/requirements.txt
       - name: Install CPU torch and pipeline dependencies
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu  # MONAI 1.6 fails on 2.16 (torch.jit.interface is gone)
           pip install -r ml/training/spine_seg/requirements.txt
       - name: Spine pipeline tests
         env:

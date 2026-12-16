@@ -40,3 +40,12 @@ def dismiss_follow_up(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> CaseRecord:
     return case_for_principal(container.cases.dismiss_follow_up(case_id, payload, principal=principal), principal)
+
+
+@router.post("/cases/{case_id}/follow-up/reopen", response_model=CaseRecord)
+def reopen_follow_up(
+    case_id: str,
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> CaseRecord:
+    return case_for_principal(container.cases.reopen_follow_up(case_id, principal=principal), principal)

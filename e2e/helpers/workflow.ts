@@ -19,11 +19,11 @@ export async function navigateSlices(page: Page) {
   const overlay = viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/)
   await expect(overlay.first()).toBeVisible({ timeout: 15_000 })
   const before = (await overlay.first().textContent()) ?? ''
-  await page.getByRole('button', { name: 'Sonraki dilim' }).first().click()
+  await page.getByRole('button', { name: 'Sonraki kesit' }).first().click()
   await expect
     .poll(async () => (await overlay.first().textContent()) ?? '', { timeout: 10_000 })
     .not.toBe(before)
-  await page.getByRole('button', { name: 'Önceki dilim' }).first().click()
+  await page.getByRole('button', { name: 'Önceki kesit' }).first().click()
 }
 
 export async function fillConsentAndPatient(page: Page, patientName: string) {
@@ -92,6 +92,10 @@ export async function approveReport(page: Page) {
   // Confirm modal
   await expect(page.getByRole('button', { name: /Onayı onayla/i })).toBeVisible({ timeout: 10_000 })
   await page.getByRole('button', { name: /Onayı onayla/i }).click()
+  // With another waiting case the workspace offers it first; the report is the other choice.
+  const openReport = page.getByRole('button', { name: 'Raporu aç' })
+  await expect.poll(async () => /\/raporlar\//.test(page.url()) || (await openReport.isVisible()), { timeout: 30_000 }).toBeTruthy()
+  if (await openReport.isVisible()) await openReport.click()
   await page.waitForURL(/\/raporlar\//, { timeout: 30_000 })
 }
 

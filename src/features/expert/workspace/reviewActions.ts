@@ -45,6 +45,8 @@ export interface ReviewActionContext {
   onSaveDraft: (opts?: { silent?: boolean }) => Promise<boolean>
   refreshVersions: (caseKey: string) => Promise<void>
   goToApprovedReport: (caseId: string) => void
+  /** What follows a successful approval: the next waiting case is offered, or the report opens. */
+  afterApprove: (caseId: string) => Promise<void>
   hydrateBackendCase: App['hydrateBackendCase']
   updateCase: App['updateCase']
   pushToast: App['pushToast']
@@ -78,6 +80,7 @@ export function createReviewActions(ctx: ReviewActionContext) {
     onSaveDraft,
     refreshVersions,
     goToApprovedReport,
+    afterApprove,
     hydrateBackendCase,
     updateCase,
     pushToast,
@@ -155,8 +158,7 @@ export function createReviewActions(ctx: ReviewActionContext) {
         } else if (reviewed.vet_email_delivery_status === 'sent') {
           pushToast({ tone: 'success', title: t('reportEmail.sent') })
         }
-        // Hard navigation — do not use SPA nav (was leaving users on the worklist).
-        goToApprovedReport(caseKey)
+        await afterApprove(caseKey)
         return
       }
 
