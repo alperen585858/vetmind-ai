@@ -46,7 +46,17 @@ export function Pills<T extends string>({
   )
 }
 
-export function Checks({ options, value, onChange }: { options: string[]; value: string[]; onChange: (v: string[]) => void }) {
+export function Checks({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: string[]
+  value: string[]
+  onChange: (v: string[]) => void
+  label?: (v: string) => string
+}) {
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => {
@@ -62,7 +72,7 @@ export function Checks({ options, value, onChange }: { options: string[]; value:
               on ? 'bg-teal-600 text-white ring-teal-600' : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'
             }`}
           >
-            {o}
+            {label ? label(o) : o}
           </button>
         )
       })}
@@ -70,12 +80,12 @@ export function Checks({ options, value, onChange }: { options: string[]; value:
   )
 }
 
-export function Summary({ title, rows, onEdit }: { title: string; rows: string[][]; onEdit: () => void }) {
+export function Summary({ title, rows, onEdit, editLabel = 'Düzenle' }: { title: string; rows: string[][]; onEdit: () => void; editLabel?: string }) {
   return (
     <div className="rounded-xl border border-slate-200">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
         <p className="text-sm font-semibold text-navy-900">{title}</p>
-        <button onClick={onEdit} className="flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"><Pencil className="h-3 w-3" /> Düzenle</button>
+        <button onClick={onEdit} className="flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"><Pencil className="h-3 w-3" /> {editLabel}</button>
       </div>
       <dl className="divide-y divide-slate-50 px-4 py-1">
         {rows.map(([k, v], i) => (

@@ -2,6 +2,8 @@ import { Brain, Sparkles, Square } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { regionLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { cranialNervesText, isNeuroExamEmpty, neuroItemText } from '../../../shared/lib/neuroExam'
+import { neuroValueText } from '../../../shared/lib/neuroValueText'
+import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import type { LocalizationHint } from '../../../shared/lib/neuroLocalization'
 import { Button } from '../../../shared/ui/Button'
 import type {
@@ -70,7 +72,11 @@ export function SummaryStep({
   onStop: () => void
   patientCheck: PatientCheck
 }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const nv = (value: string) => neuroValueText(value, locale)
+  const notEntered = nv(NOT_ENTERED)
+  const item = (value: string | null | undefined) => nv(neuroItemText(value, NOT_ENTERED))
+  const none = t('cases.detail.none')
   const instanceCount = instanceCountOf(dicomPreview)
   return (
     <div className="animate-fade-up space-y-5">
@@ -79,36 +85,37 @@ export function SummaryStep({
         <PatientCheckNotice check={patientCheck} formName={patient.name} formSpecies={patient.species} onEditPatient={() => goToStep(0)} />
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Summary title="Hasta Bilgileri" onEdit={() => goToStep(0)} rows={[
-          ['Hasta', `${patient.name || '—'} (${patient.species})`],
-          ['Irk', patient.breed || '—'],
-          ['Cinsiyet', [patient.sex, patient.neutered == null ? '' : patient.neutered ? 'kısırlaştırılmış' : 'kısırlaştırılmamış'].filter(Boolean).join(', ') || 'Belirtilmedi'],
-          ['Yaş / Kilo', `${patient.age} yaş · ${patient.weight} kg`],
-          ['Sahip', patient.ownerName.trim() || '—'],
+        <Summary title={t('cases.stepPatient')} editLabel={t('common.edit')} onEdit={() => goToStep(0)} rows={[
+          [t('cases.patient'), `${patient.name || '—'} (${speciesLabel(patient.species, t)})`],
+          [t('newCase.sumBreed'), patient.breed || '—'],
+          [t('cases.detail.rowSex'), [sexLabel(patient.sex, t), patient.neutered == null ? '' : neuteredLabel(patient.neutered, t)].filter(Boolean).join(', ') || none],
+          [t('cases.detail.rowAgeWeight'), t('newCase.sumAgeWeightValue', { age: patient.age, weight: patient.weight })],
+          [t('newCase.sumOwner'), patient.ownerName.trim() || '—'],
         ]} />
-        <Summary title="Klinik Bilgiler" onEdit={() => goToStep(1)} rows={[
-          ['Şikâyet', clinical.complaint || '—'],
-          ['Radyoloğa sorular', radiologistQuestions.trim() || '—'],
-          ['Başlangıç / Seyir', [clinical.onset, clinical.course].filter(Boolean).join(' · ') || 'Belirtilmedi'],
-          ['Klinik geçmiş', clinical.history || '—'],
-          ['İlaçlar', clinical.medications || '—'],
+        <Summary title={t('cases.stepClinical')} editLabel={t('common.edit')} onEdit={() => goToStep(1)} rows={[
+          [t('newCase.complaint'), clinical.complaint || '—'],
+          [t('newCase.radiologistQuestions'), radiologistQuestions.trim() || '—'],
+          [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).join(' · ') || none],
+          [t('newCase.history'), clinical.history || '—'],
+          [t('newCase.medications'), clinical.medications || '—'],
         ]} />
-        <Summary title="Nörolojik Muayene" onEdit={() => goToStep(2)} rows={
+        <Summary title={t('cases.stepNeuro')} editLabel={t('common.edit')} onEdit={() => goToStep(2)} rows={
           isNeuroExamEmpty(neuro)
-            ? [['Muayene', 'Nörolojik muayene girilmedi']]
+            ? [[t('newCase.sumNeuroExam'), t('newCase.sumNeuroEmpty')]]
             : [
-                ['Bilinç', neuroItemText(neuro.consciousness, NOT_ENTERED)],
-                ['Yürüyüş', `${neuroItemText(neuro.gait, NOT_ENTERED)}${neuro.limbs.length ? ` (${neuro.limbs.join(', ')})` : ''}`],
-                ['Postüral (ön / arka)', `${neuroItemText(neuro.posturalThoracic, NOT_ENTERED)} / ${neuroItemText(neuro.posturalPelvic, NOT_ENTERED)}`],
-                ['Refleksler (torasik / pelvik)', `${neuroItemText(neuro.reflexThoracic, NOT_ENTERED)} / ${neuroItemText(neuro.reflexPelvic, NOT_ENTERED)}`],
-                ['Kraniyal sinirler', cranialNervesText(neuro, NOT_ENTERED)],
-                ['Derin ağrı', neuroItemText(neuro.deepPain, NOT_ENTERED)],
-                ['Hiperestezi', neuroItemText(neuro.hyperesthesia, NOT_ENTERED)],
-                ['Olası lokalizasyon', hint?.region ?? '—'],
+                [t('cases.detail.rowConsciousness'), item(neuro.consciousness)],
+                [t('newCase.neuroGait'), `${item(neuro.gait)}${neuro.limbs.length ? ` (${neuro.limbs.map(nv).join(', ')})` : ''}`],
+                [t('newCase.sumPostural'), `${item(neuro.posturalThoracic)} / ${item(neuro.posturalPelvic)}`],
+                [t('newCase.sumReflexes'), `${item(neuro.reflexThoracic)} / ${item(neuro.reflexPelvic)}`],
+                [t('newCase.neuroCranial'), cranialNervesText(neuro, NOT_ENTERED).split(', ').map(nv).join(', ') || notEntered],
+                [t('newCase.neuroDeepPain'), item(neuro.deepPain)],
+                [t('newCase.sumHyperesthesia'), item(neuro.hyperesthesia)],
+                [t('newCase.sumLocalisation'), hint?.region ?? '—'],
               ]
         } />
         <Summary
-          title={intakeMode === 'dicom' ? `DICOM (${dicomFiles.length || instanceCount || 0})` : `Tetkikler (${files.length})`}
+          title={intakeMode === 'dicom' ? `DICOM (${dicomFiles.length || instanceCount || 0})` : t('newCase.sumStudies', { count: files.length })}
+          editLabel={t('common.edit')}
           onEdit={() => goToStep(3)}
           rows={
             intakeMode === 'dicom'
@@ -117,20 +124,20 @@ export function SummaryStep({
                     ['Study UID', dicomPreview.study.study_instance_uid],
                     ['Series / Instance', `${dicomPreview.study.series.length} / ${instanceCount}`],
                     [
-                      'Sınıflandırma',
+                      t('newCase.sumClassification'),
                       dicomPreview.classification
                         ? `${dicomPreview.classification.suggested_modality} / ${dicomPreview.classification.suggested_anatomical_region} (${dicomPreview.classification.confidence})`
                         : dicomPreview.blocked
-                          ? 'Engellendi'
-                          : 'Henüz önizlenmedi',
+                          ? t('newCase.sumBlocked')
+                          : t('newCase.sumNotPreviewed'),
                     ],
                   ]
                 : dicomFiles.length
                   ? dicomFiles.map((f) => ['DICOM', f.name])
-                  : [['—', 'DICOM yüklenmedi']]
+                  : [['—', t('newCase.sumNoDicom')]]
               : files.length
                 ? files.map((f) => [f.type, f.name])
-                : [['—', 'Belge yüklenmedi']]
+                : [['—', t('newCase.sumNoDocuments')]]
           }
         />
       </div>
@@ -168,7 +175,7 @@ export function SummaryStep({
       <div className="flex flex-col items-start gap-4 rounded-xl border border-navy-100 bg-navy-50/60 p-5 md:flex-row md:items-center">
         <Brain className="h-8 w-8 shrink-0 text-teal-600" />
         <p className="flex-1 text-sm text-navy-800">
-          Gönderdiğinizde AI ön değerlendirme çalışır ve taslak <strong>uzman veteriner hekim onayına</strong> iletilir.
+          {t('newCase.sumSubmitNote')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
