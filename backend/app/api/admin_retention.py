@@ -80,7 +80,8 @@ def retention_plan_dry_run(
         else []
     )
     unconfirmed = apply_unconfirmed_retention(
-        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=True
+        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=True,
+        inbox_lock=container.dicom.inbox_lock,
     )
     return {
         **_serialize_apply(summary),
@@ -127,7 +128,8 @@ def retention_apply(
         else []
     )
     unconfirmed = apply_unconfirmed_retention(
-        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=False
+        container.repo, container.retention_policy, quarantine=container.quarantine, dry_run=False,
+        inbox_lock=container.dicom.inbox_lock,
     )
     logs_trimmed = trim_audit_log(
         container.settings.audit_log_path,

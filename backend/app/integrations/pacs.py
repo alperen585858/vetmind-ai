@@ -28,7 +28,6 @@ import io
 import logging
 import re
 import secrets
-import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -40,6 +39,8 @@ from app.clock import utcnow as _now
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.enums import Species
 from app.services.ingestion_columns import ACCEPTED, PENDING, IngestionQuery
+from app.services.upload_scan import scan_uploads_or_raise
+from app.storage.key_lock import KeyLock, inbox_key
 
 TOKEN_PREFIX = "vmp"
 DEFAULT_CLINIC_KEY = "_default"  # auth off / single-clinic installs
@@ -50,9 +51,11 @@ USER_SCOPE_PREFIX = "user:"
 
 _log = logging.getLogger(__name__)
 # Whoever changes an inbox entry reads it and saves it as a whole, so reading and saving happen
-# under this lock: a part arriving, a vet confirming, a vet dismissing. Otherwise the later save
-# drops what the other one wrote. It covers one process, like the API runs by default.
-INBOX_LOCK = threading.Lock()
+# under the study's lock (DicomService.inbox_lock, key from key_lock.inbox_key): a part
+# arriving, a vet confirming or dismissing, retention deleting. Otherwise the later save drops
+# what the other one wrote. With PostgreSQL the lock holds across API processes (#345).
+# Fallback when a caller passes a service without its own lock (tests): one per process.
+_PROCESS_LOCK = KeyLock()
 
 
 class PacsAuthError(Exception):
@@ -374,16 +377,15 @@ def receive_instances(
     ``clinic_id`` is the key's scope (see ``pacs_scope``). ``max_files`` /
     ``max_total_bytes`` cap the merged study, the same limits a browser upload has.
     """
-    with INBOX_LOCK:
-        return _receive(
-            instances=instances,
-            principal=pacs_principal(clinic_id),
-            dicom_service=dicom_service,
-            repo=repo,
-            quarantine=quarantine,
-            max_files=max_files,
-            max_total_bytes=max_total_bytes,
-        )
+    return _receive(
+        instances=instances,
+        principal=pacs_principal(clinic_id),
+        dicom_service=dicom_service,
+        repo=repo,
+        quarantine=quarantine,
+        max_files=max_files,
+        max_total_bytes=max_total_bytes,
+    )
 
 
 def _receive(
@@ -410,61 +412,67 @@ def _receive(
     for study_uid, items in groups.items():
         first = items[0][0]
         assert first is not None
-        existing = _pending_pacs_ingestion(
-            repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
-        )
-        # What the entry already holds, from its record: no need to read those files back.
-        seen: set[str] = set()
-        held_bytes = 0
-        held_files = 0
-        if existing is not None:
-            held_files = len(existing.quarantined_files)
-            held_bytes = sum(ref.size_bytes for ref in existing.quarantined_files)
-            for series in existing.study.series if existing.study else []:
-                seen.update(inst.sop_instance_uid for inst in series.instances)
-        files: list[tuple[str, bytes]] = []
-        new_refs: list[tuple[str, str]] = []
-        for header, data in items:
-            assert header is not None
-            new_refs.append((header.sop_class_uid, header.sop_instance_uid))
-            if header.sop_instance_uid in seen:
-                continue  # resent instance: already in the inbox entry
-            seen.add(header.sop_instance_uid)
-            files.append((f"{header.sop_instance_uid}.dcm", data))
-
-        too_many = max_files is not None and held_files + len(files) > max_files
-        too_big = max_total_bytes is not None and held_bytes + sum(len(d) for _, d in files) > max_total_bytes
-        if too_many or too_big:
-            # The study as a whole would exceed the upload limits: refuse this part and
-            # keep what the inbox already holds untouched.
-            result.failed.extend(new_refs)
+        # Slow, record-independent work first: the malware scan of every instance of
+        # the part. Only the record steps and the merge hold the study's lock (#345).
+        scan_uploads_or_raise(getattr(dicom_service, "_malware_scanner", None), [(f"{h.sop_instance_uid}.dcm", d) for h, d in items if h])
+        key = inbox_key(clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, ingest_id=None)
+        with getattr(dicom_service, "inbox_lock", _PROCESS_LOCK).hold(key):
+            existing = _pending_pacs_ingestion(
+                repo, clinic_id=principal.clinic_id, owner=owner, study_uid=study_uid, now=now
+            )
+            # What the entry already holds, from its record: no need to read those files back.
+            seen: set[str] = set()
+            held_bytes = 0
+            held_files = 0
             if existing is not None:
-                result.ingest_ids.append(existing.ingest_id)
-            continue
-        if existing is not None and not files:
-            # Only resent instances: nothing to add, the PACS still gets a success answer.
-            result.ingest_ids.append(existing.ingest_id)
-            result.stored.extend(new_refs)
-            continue
+                held_files = len(existing.quarantined_files)
+                held_bytes = sum(ref.size_bytes for ref in existing.quarantined_files)
+                for series in existing.study.series if existing.study else []:
+                    seen.update(inst.sop_instance_uid for inst in series.instances)
+            files: list[tuple[str, bytes]] = []
+            new_refs: list[tuple[str, str]] = []
+            for header, data in items:
+                assert header is not None
+                new_refs.append((header.sop_class_uid, header.sop_instance_uid))
+                if header.sop_instance_uid in seen:
+                    continue  # resent instance: already in the inbox entry
+                seen.add(header.sop_instance_uid)
+                files.append((f"{header.sop_instance_uid}.dcm", data))
 
-        # A later part is added to the entry (only the new files are processed); on a
-        # failure the entry keeps exactly what it held before.
-        response = dicom_service.upload(
-            files=files,
-            patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
-            species=existing.species if existing else first.species,
-            breed=existing.breed if existing else first.breed,
-            principal=principal,
-            source="pacs",
-            created_at=existing.created_at if existing else None,
-            received_parts=(existing.received_parts if existing else 0) + 1,
-            append_to=existing,
-        )
-        result.ingest_ids.append(response.ingest_id)
-        if existing is None:
-            _link_to_earlier_case(repo, response.ingest_id, principal=principal, study_uid=study_uid, now=now)
-        if response.blocked:
-            result.failed.extend(new_refs)
-        else:
-            result.stored.extend(new_refs)
+            too_many = max_files is not None and held_files + len(files) > max_files
+            too_big = max_total_bytes is not None and held_bytes + sum(len(d) for _, d in files) > max_total_bytes
+            if too_many or too_big:
+                # The study as a whole would exceed the upload limits: refuse this part and
+                # keep what the inbox already holds untouched.
+                result.failed.extend(new_refs)
+                if existing is not None:
+                    result.ingest_ids.append(existing.ingest_id)
+                continue
+            if existing is not None and not files:
+                # Only resent instances: nothing to add, the PACS still gets a success answer.
+                result.ingest_ids.append(existing.ingest_id)
+                result.stored.extend(new_refs)
+                continue
+
+            # A later part is added to the entry (only the new files are processed); on a
+            # failure the entry keeps exactly what it held before.
+            response = dicom_service.upload(
+                files=files,
+                patient_name=(existing.patient_name if existing else first.patient_name) or "PACS çalışması",
+                species=existing.species if existing else first.species,
+                breed=existing.breed if existing else first.breed,
+                principal=principal,
+                source="pacs",
+                created_at=existing.created_at if existing else None,
+                received_parts=(existing.received_parts if existing else 0) + 1,
+                append_to=existing,
+                prescanned=True,
+            )
+            result.ingest_ids.append(response.ingest_id)
+            if existing is None:
+                _link_to_earlier_case(repo, response.ingest_id, principal=principal, study_uid=study_uid, now=now)
+            if response.blocked:
+                result.failed.extend(new_refs)
+            else:
+                result.stored.extend(new_refs)
     return result

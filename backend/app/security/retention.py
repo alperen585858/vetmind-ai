@@ -14,6 +14,7 @@ from typing import Iterable
 
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
+from app.storage.key_lock import KeyLock, record_inbox_key
 from app.storage.quarantine import QuarantineStore
 
 _log = logging.getLogger(__name__)
@@ -179,14 +180,18 @@ def apply_unconfirmed_retention(
     quarantine: QuarantineStore | None,
     dry_run: bool = True,
     now: datetime | None = None,
+    inbox_lock: KeyLock | None = None,
 ) -> RetentionApplySummary:
     """Delete (or list) stale unconfirmed uploads: quarantine folder first, then the record.
 
-    A DICOM upload is checked again and removed under the PACS inbox lock: a late PACS
-    part merged into it, or a confirm, between planning and deleting must not be lost (#355).
+    A DICOM upload is checked again and removed under its study's inbox lock (the one PACS
+    and confirm take, across processes with PostgreSQL): a late PACS part merged into it,
+    or a confirm, between planning and deleting must not be lost (#355, #345).
     """
-    from app.integrations.pacs import INBOX_LOCK
+    from app.integrations.pacs import _PROCESS_LOCK
     from app.services.ingestion_columns import touched_at
+
+    lock = inbox_lock or _PROCESS_LOCK
 
     plan = plan_unconfirmed_ingestions(repo, policy, now=now)
     applied: list[str] = []
@@ -197,7 +202,7 @@ def apply_unconfirmed_retention(
             applied.append(f"would_delete:{item.kind}:{item.target}")
             continue
         if item.kind == "unconfirmed_dicom":
-            with INBOX_LOCK:
+            with lock.hold(record_inbox_key(repo.get_ingestion(item.target), item.target)):
                 record = repo.get_ingestion(item.target)
                 if record is not None and (record.accepted or record.case_id or touched_at(record) >= cutoff):
                     skipped.append(f"changed:{item.kind}:{item.target}")

@@ -139,11 +139,11 @@ def test_unconfirmed_retention_can_be_turned_off(monkeypatch) -> None:
 
 def test_upload_touched_after_planning_is_not_deleted(tmp_path: Path, monkeypatch) -> None:
     """#355: a PACS part merged (or a confirm) between planning and deleting keeps the upload,
-    and the deletion itself runs under the PACS inbox lock."""
+    and the deletion itself runs under the study's inbox lock (#345)."""
     from app.dicom.fixtures import brain_mri_study_files
-    from app.integrations.pacs import INBOX_LOCK
     from app.security import retention
     from app.security.retention import RetentionPlanItem, RetentionPolicy, apply_unconfirmed_retention
+    from app.storage.key_lock import record_inbox_key
 
     client = _client(tmp_path)
     container: AppContainer = client.app.state.container
@@ -167,10 +167,11 @@ def test_upload_touched_after_planning_is_not_deleted(tmp_path: Path, monkeypatc
     ])
     held: list[bool] = []
     remove = container.quarantine.remove_ingest
-    monkeypatch.setattr(container.quarantine, "remove_ingest", lambda i: (held.append(INBOX_LOCK.locked()), remove(i)))
+    monkeypatch.setattr(container.quarantine, "remove_ingest", lambda i: (held.append(container.dicom.inbox_lock.is_held(record_inbox_key(container.repo.get_ingestion(i), i))), remove(i)))
 
     out = apply_unconfirmed_retention(
-        container.repo, RetentionPolicy(unconfirmed_days=30), quarantine=container.quarantine, dry_run=False
+        container.repo, RetentionPolicy(unconfirmed_days=30), quarantine=container.quarantine, dry_run=False,
+        inbox_lock=container.dicom.inbox_lock,
     )
 
     assert container.repo.get_ingestion(stale.ingest_id) is None

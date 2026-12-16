@@ -479,3 +479,64 @@ def test_a_study_dismissed_during_a_part_stays_dismissed(
     assert dismissed().status_code == 204
     assert container.repo.get_ingestion(entry.ingest_id).dismissed
     assert _held_files(container) == 3
+
+
+def test_another_study_does_not_wait_for_a_busy_one(container, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#345: the inbox lock is per study: a slow part of one study holds up only that study."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    study_a = [_vet_named(d) for _, d in brain_mri_study_files(2)]
+    study_b = [_vet_named(d) for _, d in brain_mri_study_files(2)]
+    uid_a = pydicom.dcmread(io.BytesIO(study_a[0]), force=True).StudyInstanceUID
+    inside, release = threading.Event(), threading.Event()
+    real = container.dicom.upload
+
+    def slow_for_a(**kwargs):
+        if any(uid_a.encode() in data for _, data in kwargs["files"]):
+            inside.set()
+            release.wait(10)  # study A is busy (a slow classification, say)
+        return real(**kwargs)
+
+    monkeypatch.setattr(container.dicom, "upload", slow_for_a)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        busy = pool.submit(_receive, container, study_a)
+        assert inside.wait(5)
+        other = pool.submit(_receive, container, study_b)
+        try:
+            assert other.result(timeout=5).stored  # study B went through while A was busy
+        finally:
+            release.set()
+        assert busy.result(timeout=10).stored
+
+
+def test_slow_malware_scan_does_not_hold_up_a_confirmation(container) -> None:
+    """#345: the scan of a new part runs before the study's lock is taken, so the vet's
+    confirmation of what already arrived is not kept waiting by it."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.storage.malware_scan import ScanResult
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    scanning, release = threading.Event(), threading.Event()
+
+    class _SlowScanner:
+        def scan(self, data: bytes, *, filename: str = "") -> ScanResult:
+            scanning.set()
+            release.wait(10)
+            return ScanResult(clean=True, engine="test", detail="")
+
+    container.dicom._malware_scanner = _SlowScanner()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        late = pool.submit(_receive, container, files[2:])
+        assert scanning.wait(5)
+        confirmed = pool.submit(_confirm, container, entry.ingest_id)
+        try:
+            assert confirmed.result(timeout=5).case_id  # not blocked by the scan
+        finally:
+            release.set()
+        assert late.result(timeout=10).stored
+    assert _held_files(container) == 3  # the late part is kept (next to the case)
