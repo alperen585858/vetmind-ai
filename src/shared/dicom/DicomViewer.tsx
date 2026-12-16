@@ -509,6 +509,8 @@ export function DicomViewer({
   }
 
   const onPointerDown = (e: PointerEvent) => {
+    // The slice arrows lie on the image: pressing one is not a point of a measurement.
+    if ((e.target as HTMLElement).closest?.('button')) return
     ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
     if (tool === 'annotate' && annotateEnabled && frame?.cols && frame.rows) {
       setAnnotateError(null)
@@ -581,7 +583,7 @@ export function DicomViewer({
       measureStartRef.current = pt
       setMeasurePts({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y })
       setMeasureLabel(null)
-    setMeasured(null)
+      setMeasured(null)
       return
     }
     if (tool === 'roi') {
@@ -666,7 +668,7 @@ export function DicomViewer({
       annotateDragRef.current = null
       return
     }
-    if (tool === 'measure' && measurePts && frame) {
+    if (tool === 'measure' && measureStartRef.current && measurePts && frame) {
       const dx = measurePts.x1 - measurePts.x0
       const dy = measurePts.y1 - measurePts.y0
       const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm)
@@ -1072,8 +1074,8 @@ export function DicomViewer({
           <>
             <button
               type="button"
-              title="Önceki dilim"
-              aria-label="Önceki dilim"
+              title={t('viewer.prevSlice')}
+              aria-label={t('viewer.prevSlice')}
               className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-[#071B30]/85 p-2 text-white ring-1 ring-white/15 hover:bg-[#0D827B]"
               onClick={() => goSlice(-1)}
             >
@@ -1081,8 +1083,8 @@ export function DicomViewer({
             </button>
             <button
               type="button"
-              title="Sonraki dilim"
-              aria-label="Sonraki dilim"
+              title={t('viewer.nextSlice')}
+              aria-label={t('viewer.nextSlice')}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-[#071B30]/85 p-2 text-white ring-1 ring-white/15 hover:bg-[#0D827B]"
               onClick={() => goSlice(1)}
             >

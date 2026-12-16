@@ -13,15 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/ai-kit-discovery`
-Goal (owner, 2026-12-16): use the Starter Kit (commit `cd9e2cf`) for read-only product discovery; experimental parts off, VetMind's own gates untouched. Use, switches, rollback: `docs/engineering/AI_KIT.md`.
-- Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task, only in the clone that found them (ids are local):
-  1. `500769fb` after approving, offer the next waiting case, urgent first
-  2. `20c11385` read the whole previous assessment beside the report
-  3. `791e129c` put a distance measurement into the findings with one click
-  4. `1848f4eb` reopen a follow-up that was closed by mistake
-  5. `24ad82bd` remove the unused pet owner e-mail and phone fields
-- Next: build the entry the owner chooses.
+## Current batch: `feat/specialist-flow`
+Goal (owner, 2026-12-16): product work, not infrastructure; related improvements on one branch, full checks once at the end.
+- After an approval the next waiting case assigned to the specialist is one click away; with none waiting, or if the list fails, the report opens as before.
+- An earlier approved report of the same animal opens in place in the workspace.
+- A measured distance goes into the findings with its name, series and slice; only on images with a known scale. Issue #347 (measurements that stay) is still open.
+- The referring clinic can reopen a closed follow-up and put its date into a calendar (the file is made in the browser). The follow-up list says when entries are hidden.
+- Fixed on the way: the slice arrows on the image counted as a measuring click.
+- Not built, next candidates: own dialogs instead of the browser's `confirm` (admin, PACS); case notes and messages that can be corrected.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:

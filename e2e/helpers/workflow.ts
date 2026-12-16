@@ -19,11 +19,11 @@ export async function navigateSlices(page: Page) {
   const overlay = viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/)
   await expect(overlay.first()).toBeVisible({ timeout: 15_000 })
   const before = (await overlay.first().textContent()) ?? ''
-  await page.getByRole('button', { name: 'Sonraki dilim' }).first().click()
+  await page.getByRole('button', { name: 'Sonraki kesit' }).first().click()
   await expect
     .poll(async () => (await overlay.first().textContent()) ?? '', { timeout: 10_000 })
     .not.toBe(before)
-  await page.getByRole('button', { name: 'Önceki dilim' }).first().click()
+  await page.getByRole('button', { name: 'Önceki kesit' }).first().click()
 }
 
 export async function fillConsentAndPatient(page: Page, patientName: string) {

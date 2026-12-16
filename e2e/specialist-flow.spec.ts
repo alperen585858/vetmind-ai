@@ -19,6 +19,14 @@ async function waitingCase(request: APIRequestContext, name: string, patientId: 
   return id
 }
 
+/** The synthetic slices carry no scale; give them half a millimetre per pixel (Pixel Spacing before Bits Allocated). */
+function withScale(file: Buffer): Buffer {
+  const at = file.indexOf(Buffer.from([0x28, 0x00, 0x00, 0x01, 0x55, 0x53]))
+  if (at < 0) throw new Error('Bits Allocated not found in the synthetic file')
+  const spacing = Buffer.concat([Buffer.from([0x28, 0x00, 0x30, 0x00, 0x44, 0x53, 8, 0]), Buffer.from('0.5\\0.5 ')])
+  return Buffer.concat([file.subarray(0, at), spacing, file.subarray(at)])
+}
+
 test('approval leads to the next waiting case, where the earlier report can be read', async ({ page, request }) => {
   const name = `Akış-${Date.now().toString(36)}`
   const patient = await request.post(`${API}/patients`, { data: { name, species: 'canine' } })
@@ -30,6 +38,11 @@ test('approval leads to the next waiting case, where the earlier report can be r
     expect(res.ok(), await res.text()).toBeTruthy()
   }
   await loginAsExpert(page)
+  await page.route(/\/cases\/[^/]+\/dicom\/files\/\d+/, async (route) => {
+    const res = await route.fetch()
+    const body = withScale(await res.body())
+    await route.fulfill({ status: res.status(), contentType: 'application/dicom', body })
+  })
   await page.goto(`/vakalar/${first}/calisma`)
   await page.getByRole('button', { name: /^Onayla$/i }).click()
   await page.getByRole('button', { name: /Onayı onayla/i }).click()
@@ -52,7 +65,7 @@ test('approval leads to the next waiting case, where the earlier report can be r
   const distance = page.getByRole('group', { name: 'Mesafe ölçümü' })
   // Scrolling on must not change the slice the line names.
   const slice = /kesit (\d+)/.exec((await distance.textContent()) ?? '')![1]
-  await page.getByRole('button', { name: 'Sonraki dilim' }).first().click()
+  await page.getByRole('button', { name: 'Sonraki kesit' }).first().click()
   await distance.getByLabel('Ne ölçüldü?').fill('Sentetik kitle')
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/distance.png` })
   await distance.getByRole('button', { name: 'Rapora ekle' }).click()

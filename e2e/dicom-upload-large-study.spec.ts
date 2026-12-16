@@ -37,8 +37,8 @@ test('DICOM upload page opens series beyond the first 96 files', async ({ page }
     await expect(slider).toHaveAttribute('max', '19')
     await expect(slider).toHaveValue('3')
     // The reader moves on; loading more files must not throw them back to slice 1 or to the old focus.
-    await page.getByRole('button', { name: 'Sonraki dilim' }).click()
-    await page.getByRole('button', { name: 'Sonraki dilim' }).click()
+    await page.getByRole('button', { name: 'Sonraki kesit' }).click()
+    await page.getByRole('button', { name: 'Sonraki kesit' }).click()
     await expect(slider).toHaveValue('5')
     // Load more finishes the remaining files of series A.
     await page.getByRole('button', { name: 'Daha fazla yükle' }).click()
