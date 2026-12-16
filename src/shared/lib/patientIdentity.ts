@@ -1,4 +1,4 @@
-import type { BackendPatient, Patient } from '../../shared/types'
+import type { BackendPatient, Patient } from '../types'
 import { foldName, fromBackendSpecies } from './patientLib'
 
 type Identity = Pick<Patient, 'name' | 'species'>

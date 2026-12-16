@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BackendPatient } from '../../shared/types'
+import type { BackendPatient } from '../types'
 import { matchingPatientId, patientIdentityMatches } from './patientIdentity'
 
 const record = { patient_id: 'existing', name: 'Fındık Yılmaz', species: 'canine' } as BackendPatient

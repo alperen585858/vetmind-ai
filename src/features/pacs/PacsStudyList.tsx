@@ -6,7 +6,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { PacsInboxItem } from '../../shared/types'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
-import { pacsSpecies } from '../cases/newCase/pacsStudy'
+import { pacsSpecies } from '../../shared/lib/pacsStudy'
 
 /** One row per study the PACS sent: open it as a new case, or take it off the list. */
 export function PacsStudyList({

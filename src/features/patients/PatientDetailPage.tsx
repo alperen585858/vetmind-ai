@@ -17,7 +17,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import type { BackendPatient, BackendPatientStudies } from '../../shared/types'
-import { fromBackendSpecies, stripCitations, studyDate } from './patientLib'
+import { fromBackendSpecies, stripCitations, studyDate } from '../../shared/lib/patientLib'
 
 type Form = { name: string; breed: string; sex: string; birth_date: string; microchip: string; clinic_patient_no: string }
 

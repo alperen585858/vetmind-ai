@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ageYears } from './PatientDetailPage'
-import { stripCitations } from './patientLib'
+import { stripCitations } from '../../shared/lib/patientLib'
 
 describe('patient record page helpers', () => {
   it('works out whole years from the birth date', () => {

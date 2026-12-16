@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { VetCase } from '../../../shared/types'
-import { AWAITING_REPORT_FILTER } from '../lib/caseStatusMap'
+import { AWAITING_REPORT_FILTER } from '../../../shared/lib/caseStatusMap'
 import { overviewCounts, type OverviewStep } from './vetDashboardStats'
 
 const STEPS: { id: OverviewStep; label: string; hint: string; icon: ReactNode; tone: string; to: string }[] = [

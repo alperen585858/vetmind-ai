@@ -7,7 +7,7 @@ import { formatSlaRemaining, isSlaAttention, slaBadgeClass, slaLabelsFromT, slaT
 import { reviewerDisplay } from '../../../shared/lib/reviewer'
 import type { VetCase } from '../../../shared/types'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
-import { isAwaitingReport, isOverdueCase, OVERDUE_FILTER } from '../../cases/lib/caseStatusMap'
+import { isAwaitingReport, isOverdueCase, OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { useReviewerReminder } from '../lib/useReviewerReminder'
 import { ReassignReviewer } from '../../cases/ReassignReviewer'
 

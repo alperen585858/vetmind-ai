@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { BackendPatient, Patient } from '../../../shared/types'
 import { toBackendSpecies, updatePatient } from '../../../shared/api'
-import { fromBackendSpecies, patientFormFromRecord } from '../../patients/patientLib'
-import { patientIdentityMatches } from '../../patients/patientIdentity'
+import { fromBackendSpecies, patientFormFromRecord } from '../../../shared/lib/patientLib'
+import { patientIdentityMatches } from '../../../shared/lib/patientIdentity'
 
 /** Explicit reconciliation of a selected patient; typing never updates a clinic record. */
 export function usePatientLink(patient: Patient, setPatient: Dispatch<SetStateAction<Patient>>) {

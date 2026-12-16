@@ -1,7 +1,7 @@
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { RadiologistPerformance } from '../../shared/api'
 import { formatHours } from '../../shared/lib/formatHours'
-import { peerAgreement } from '../peerReview/peerReviewLib'
+import { peerAgreement } from '../../shared/lib/peerReviewLib'
 import { PeerDifferences } from '../peerReview/PeerReviewWidgets'
 
 /** 14 small bars: reports approved per day (oldest → today). */

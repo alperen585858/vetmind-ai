@@ -12,7 +12,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import type { BackendSpecies } from '../../shared/types'
-import { fromBackendSpecies } from './patientLib'
+import { fromBackendSpecies } from '../../shared/lib/patientLib'
 
 /** Anything for the manager to see: records to create or groups left for a person. */
 export function backfillWorthShowing(b: PatientBackfill | null): boolean {

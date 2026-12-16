@@ -16,8 +16,8 @@ import { useApp } from '../../shared/shell/AppContext'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
-import { actorName } from '../cases/lib/caseTimeline'
-import { fromBackendSpecies } from '../patients/patientLib'
+import { actorName } from '../../shared/lib/caseTimeline'
+import { fromBackendSpecies } from '../../shared/lib/patientLib'
 
 /** Radiologist dashboard: approved reports waiting for my second read. Hidden when empty. */
 export function PeerReviewQueueCard() {

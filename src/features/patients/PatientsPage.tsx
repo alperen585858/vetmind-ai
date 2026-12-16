@@ -9,7 +9,7 @@ import { EmptyState } from '../../shared/ui/EmptyState'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import type { BackendPatient } from '../../shared/types'
-import { fromBackendSpecies } from './patientLib'
+import { fromBackendSpecies } from '../../shared/lib/patientLib'
 import { PatientBackfillCard } from './PatientBackfillCard'
 
 type SearchResult =

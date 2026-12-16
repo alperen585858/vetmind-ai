@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createTranslator } from '../../../i18n'
+import { createTranslator } from '../../i18n'
 import { actorName, buildCaseTimeline, visibleActivity } from './caseTimeline'
 
 const t = createTranslator('tr')

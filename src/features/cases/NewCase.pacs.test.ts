@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import NewCase from './NewCase'
-import { pacsIngestionToPreview, pacsSpecies } from './newCase/pacsStudy'
+import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type { DicomIngestionRecord } from '../../shared/types'
 
 const state = vi.hoisted(() => ({ patientStep: null as any, intake: null as any, get: vi.fn(), pushToast: vi.fn() }))

@@ -1,6 +1,6 @@
-import type { TranslateFn } from '../../../i18n'
-import { demoAccountName } from '../../../shared/auth/session'
-import type { TimelineEvent } from '../../../shared/types'
+import type { TranslateFn } from '../../i18n'
+import { demoAccountName } from '../auth/session'
+import type { TimelineEvent } from '../types'
 
 export type ActivityEvent = { event_id: string; kind: string; actor_subject: string; at: string; detail?: string | null }
 

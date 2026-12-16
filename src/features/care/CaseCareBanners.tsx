@@ -8,7 +8,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import type { VetCase } from '../../shared/types'
-import { actorName } from '../cases/lib/caseTimeline'
+import { actorName } from '../../shared/lib/caseTimeline'
 import { criticalOpen, daysUntil, dueLabel, followUpOpen, followUpStudyPath } from './careLib'
 
 /** Roles at the referring clinic: they confirm critical results and act on follow-ups. */

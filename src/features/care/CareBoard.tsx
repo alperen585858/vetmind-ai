@@ -3,7 +3,7 @@ import { AlertOctagon, CalendarClock, ChevronRight, ClipboardList } from 'lucide
 import { getCareOverview, type CareOverview } from '../../shared/api'
 import { studyLabel } from '../../shared/lib/displayClean'
 import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
-import { fromBackendSpecies } from '../patients/patientLib'
+import { fromBackendSpecies } from '../../shared/lib/patientLib'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'

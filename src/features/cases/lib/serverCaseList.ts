@@ -3,7 +3,7 @@ import { fetchCaseListCounts, pageCaseList } from './caseListApi'
 import type { CaseListCounts, CaseListFilters } from './caseListApi'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import type { CaseStatus, VetCase } from '../../../shared/types'
-import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from './caseStatusMap'
+import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 
 export const LIST_PAGE_SIZE = 50
 

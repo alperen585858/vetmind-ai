@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BackendPatient, Patient } from '../../shared/types'
+import type { BackendPatient, Patient } from '../types'
 import { foldName, fromBackendSpecies, monthsBetween, namesakes, patientFormFromRecord, relativeAge, studyDate } from './patientLib'
 
 const rec = (over: Partial<BackendPatient>): BackendPatient => ({

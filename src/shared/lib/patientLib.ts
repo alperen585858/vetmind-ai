@@ -1,4 +1,4 @@
-import type { BackendPatient, BackendPriorStudy, BackendSpecies, Patient, Species } from '../../shared/types'
+import type { BackendPatient, BackendPriorStudy, BackendSpecies, Patient, Species } from '../types'
 
 const TR_FOLD: Record<string, string> = { ı: 'i', İ: 'i', ş: 's', Ş: 's', ğ: 'g', Ğ: 'g', ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c' }
 

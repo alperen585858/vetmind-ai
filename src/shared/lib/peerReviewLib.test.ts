@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BackendPeerReview } from '../../shared/types'
+import type { BackendPeerReview } from '../types'
 import { peerAgreement, peerReviewView } from './peerReviewLib'
 
 const open: BackendPeerReview = {
