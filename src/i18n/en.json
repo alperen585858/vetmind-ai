@@ -620,18 +620,9 @@
   "cases": {
     "csv": {
       "button": "Download CSV",
-      "hint": "Download the cases on screen (filters applied) as a file Excel can open",
+      "hint": "Download every case matching the filters as a file Excel can open",
       "done": "{count} cases downloaded as CSV",
-      "failed": "CSV download failed",
-      "caseNo": "Case no",
-      "species": "Species",
-      "breed": "Breed",
-      "owner": "Owner",
-      "modality": "Modality",
-      "priority": "Priority",
-      "submittedAt": "Submitted",
-      "submittedBy": "Submitted by",
-      "approvedAt": "Approved"
+      "failed": "CSV download failed"
     },
     "title": "Cases",
     "newCase": "New case",
@@ -661,7 +652,7 @@
     "filterAllStatuses": "All statuses",
     "filterAllSpecies": "All species",
     "filterAllExperts": "All specialists",
-    "listSearchPlaceholder": "Search by patient, case no, breed or expert…",
+    "listSearchPlaceholder": "Search by patient, case no, breed or clinic…",
     "searchCasesAria": "Search cases",
     "showingCount": "Showing {shown} / {total} cases",
     "caseNo": "Case no.",

@@ -620,18 +620,9 @@
   "cases": {
     "csv": {
       "button": "CSV indir",
-      "hint": "Ekrandaki vakaları (filtreler uygulanmış) Excel'de açılabilen dosya olarak indir",
+      "hint": "Filtrelerle eşleşen bütün vakaları Excel'de açılabilen dosya olarak indir",
       "done": "{count} vaka CSV olarak indirildi",
-      "failed": "CSV indirilemedi",
-      "caseNo": "Vaka no",
-      "species": "Tür",
-      "breed": "Irk",
-      "owner": "Hayvan sahibi",
-      "modality": "Modalite",
-      "priority": "Öncelik",
-      "submittedAt": "Gönderim",
-      "submittedBy": "Gönderen",
-      "approvedAt": "Onay tarihi"
+      "failed": "CSV indirilemedi"
     },
     "title": "Vakalar",
     "newCase": "Yeni vaka",
@@ -661,7 +652,7 @@
     "filterAllStatuses": "Tüm durumlar",
     "filterAllSpecies": "Tüm türler",
     "filterAllExperts": "Tüm uzmanlar",
-    "listSearchPlaceholder": "Hasta adı, vaka no, ırk veya uzman ile ara…",
+    "listSearchPlaceholder": "Hasta adı, vaka no, ırk veya klinik ile ara…",
     "searchCasesAria": "Vaka ara",
     "showingCount": "{shown} / {total} vaka gösteriliyor",
     "caseNo": "Vaka no",
