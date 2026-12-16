@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Iterator
 
@@ -133,6 +133,21 @@ class CaseListingMixin(_MixinBase):
 
     def list_cases(self, *, principal: AuthPrincipal | None = None) -> list[CaseSummary]:
         return self.page_cases(principal=principal)[0]
+
+    def clinic_activity_cases(
+        self, *, principal: AuthPrincipal | None, since: datetime, clinic_ids: frozenset[str]
+    ) -> tuple[list[CaseSummary], dict[str, datetime]]:
+        """(cases active since ``since``, the latest case of each listed clinic that has none).
+
+        Same scope as the caller's list; hiding a case from one's own list does not change counts."""
+        base = replace(self._visible_query(principal), not_hidden_for=None)
+        recent = self._summaries(replace(base, active_after=since.isoformat()), principal)
+        last: dict[str, datetime] = {}
+        for cid in sorted(clinic_ids - {c.clinic_id for c in recent if c.clinic_id}):
+            for row in self._summaries(replace(base, clinic_ids=frozenset({cid}), limit=1), principal):
+                at = row.created_at
+                last[cid] = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+        return recent, last
 
     def insight_cases(self, *, principal: AuthPrincipal | None, since: datetime) -> list[CaseSummary]:
         """The visible cases clinic insights can be affected by (Initiative 1, D).

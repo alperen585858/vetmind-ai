@@ -60,3 +60,16 @@ export interface BackendClinicStats {
   pending_submissions: number
   staff: BackendManagedUser[]
 }
+
+/** One clinic in the admin's overview; counts and times only. */
+export interface ClinicActivity {
+  clinic_id: string
+  owner_name?: string | null
+  state: 'quiet' | 'slowing' | 'not_started' | 'active'
+  cases_30d: number
+  cases_prev_30d: number
+  last_case_at?: string | null
+  reports_30d: number
+  avg_report_hours?: number | null
+  on_time_rate?: number | null
+}

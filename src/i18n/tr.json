@@ -2587,6 +2587,30 @@
     "noImage": "Görsel yok",
     "slice": "kesit"
   },
+  "clinicActivity": {
+    "title": "Klinikler",
+    "attention": "{{count}} klinikten gelen vaka azaldı ya da durdu",
+    "allFine": "Kliniklerin hiçbirinde düşüş görünmüyor",
+    "failed": "Klinik listesi alınamadı.",
+    "lastCase": "Son vaka {{date}}",
+    "cases": "Son 30 gün {{now}} vaka · önceki {{before}}",
+    "reports": "Rapor ortalama {{hours}} saat · %{{rate}} zamanında",
+    "showAll": "Tümünü göster ({{count}})",
+    "showLess": "Daha az göster",
+    "state": {
+      "quiet": "30 gündür vaka yok",
+      "slowing": "Azaldı",
+      "not_started": "Hiç vaka göndermedi",
+      "active": "Etkin"
+    }
+  },
+  "firstSteps": {
+    "title": "İlk rapora üç adım",
+    "vet": "Ekibe bir veteriner hekim ekleyin",
+    "radiologist": "Ekibe bir radyolog ekleyin",
+    "firstCase": "Veteriner hekiminiz ilk vakayı göndersin",
+    "done": "tamam"
+  },
   "finalLook": {
     "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",
     "title": "Onaylamadan önce bir daha bakın",

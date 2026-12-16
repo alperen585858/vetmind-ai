@@ -46,6 +46,7 @@ import { fmtDate } from '../../../shared/lib/format'
 import type { BackendManagedUser, BackendRadiologistPayoutLedger } from '../../../shared/types'
 
 import { buildTrend } from '../../../shared/lib/trend'
+import { ClinicActivityCard } from './ClinicActivityCard'
 
 function adminGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -292,6 +293,8 @@ export function AdminDashboard() {
           emphasize={unpaid > 0}
         />
       </div>
+
+      <ClinicActivityCard />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '180ms' }}>

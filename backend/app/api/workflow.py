@@ -28,6 +28,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditOutcome
 from app.services.case_columns import CaseQuery
+from app.services.clinic_activity import PERIOD_DAYS, ClinicActivity, build_clinic_activity
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
 from app.services.monthly_report import MonthlyReport, build_monthly_report, monthly_report_csv, parse_month
 from app.services.peer_review import peer_stats_by_radiologist
@@ -213,6 +214,28 @@ def remove_clinic_staff(
         detail=f"email={user.email} role={user.role} clinic={user.clinic_id}",
     )
     return user
+
+
+@router.get("/admin/clinics/activity", response_model=list[ClinicActivity])
+def clinics_activity(
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> list[ClinicActivity]:
+    """Every clinic with its cases and report times of the last 30 days against the 30 before;
+    clinics that fell silent first. Numbers only, no patient data."""
+    owners: dict[str, str | None] = {}
+    for user in service.list_users(principal=principal):
+        if not user.active or not user.clinic_id:
+            continue
+        owners.setdefault(user.clinic_id, None)
+        if user.role == "clinic_owner" and owners[user.clinic_id] is None:
+            owners[user.clinic_id] = user.display_name or user.email
+    now = datetime.now(timezone.utc)
+    recent, last = container.cases.clinic_activity_cases(
+        principal=principal, since=now - timedelta(days=2 * PERIOD_DAYS), clinic_ids=frozenset(owners)
+    )
+    return build_clinic_activity(recent, owners, last_case=last, now=now)
 
 
 @router.get("/admin/users", response_model=list[ManagedUserPublic])

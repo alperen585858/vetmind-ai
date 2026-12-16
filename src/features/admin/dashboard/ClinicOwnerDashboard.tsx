@@ -35,6 +35,7 @@ import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
 import { MonthlyReportCard } from './MonthlyReportCard'
+import { FirstStepsCard } from './FirstStepsCard'
 
 function clinicGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -177,6 +178,7 @@ export function ClinicOwnerDashboard() {
         </div>
       </section>
 
+      <FirstStepsCard stats={stats} />
       <CareBoard />
 
       <OverdueStrip cases={cases} />

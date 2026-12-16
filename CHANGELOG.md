@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
+- **Yeni klinik için ilk adımlar:** klinik sahibinin panelinde ilk rapora kadar kalan üç adım (veteriner hekim, radyolog, ilk vaka) görünür; hepsi tamamlanınca kaybolur.
+- **Klinikler listesi:** yönetici panelinde her kliniğin son 30 günü kendi önceki 30 günüyle karşılaştırılır; vakası azalan ya da duran klinikler en üstte durur.
 - **Radyolog izni:** klinik sahibi, ekipten bir radyoloğun izinli olduğu son günü girer; o güne kadar yeni vakalar kendiliğinden ona verilmez, elle verirken de izinli olduğu görünür.
 - **Rapor genelde ne zaman gelir:** uzman incelemesindeki vakada, benzer öncelikteki raporların son 90 günde ne kadar sürdüğü yazar; yeterli rapor yoksa hiçbir şey yazmaz.
 - **Onaydan önce son bakış:** onay penceresi, sonuçla bulgular arasındaki çelişkileri (sağ/sol, omur düzeyi, ölçü) ve hasta kaydına uymayan tür ya da cinsiyeti cümlesiyle gösterir. Kliniğin uzmana yazdığı soru da orada görünür. Yalnızca hatırlatır; onayı engellemez, yapay zekâ kullanmaz.

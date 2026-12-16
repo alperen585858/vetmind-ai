@@ -1032,6 +1032,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/auth/mfa/verify` | İkinci adım: bilet + kod / yedek kod → token çifti |
 | GET | `/auth/mfa/status` | 2FA durumu (açık mı, kalan yedek kod, rol zorunluluğu, demo hesap mı) |
 | POST | `/auth/mfa/setup` · `/enable` · `/disable` · `/backup-codes` | Kurulum (QR), açma (yedek kodlar bir kez gösterilir), kapatma ve yeni yedek kodlar (şifre + kod) |
+| GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |
 | POST | `/auth/password/change` | Şifre değiştir (giriş gerekli) |
