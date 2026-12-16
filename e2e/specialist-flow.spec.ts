@@ -5,13 +5,18 @@ import { loginAsExpert } from './helpers/auth'
 const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
 const SHOTS = process.env.E2E_SHOTS
 
-async function waitingCase(request: APIRequestContext, name: string, patientId: string): Promise<string> {
+async function waitingCase(
+  request: APIRequestContext,
+  name: string,
+  patientId: string,
+  history?: Record<string, string>,
+): Promise<string> {
   const up = await request.post(`${API}/dicom/demo/brain_mri`, {
     multipart: { patient_name: name, species: 'canine', clinical_history: 'Synthetic specialist flow.' },
   })
   expect(up.ok(), await up.text()).toBeTruthy()
   const conf = await request.post(`${API}/dicom/ingestions/${(await up.json()).ingest_id}/confirm`, {
-    data: { accept_suggestion: true, imaging_source_permission_verified: true, imaging_analysis_consent_verified: true, patient_id: patientId },
+    data: { accept_suggestion: true, imaging_source_permission_verified: true, imaging_analysis_consent_verified: true, patient_id: patientId, ...(history ? { clinical_history_structured: history } : {}) },
   })
   expect(conf.ok(), await conf.text()).toBeTruthy()
   const id = (await conf.json()).case_id as string
@@ -77,4 +82,29 @@ test('approval leads to the next waiting case, where the earlier report can be r
   await expect(page.getByText('Onaylı rapor, sürüm 1')).toBeVisible()
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/prior-report.png` })
   await expect(page).toHaveURL(new RegExp(`/vakalar/${second}/calisma`))
+})
+
+test('the approval dialog shows the clinic\'s question and a side that does not match', async ({ page, request }) => {
+  const name = `Soru-${Date.now().toString(36)}`
+  const patient = await request.post(`${API}/patients`, { data: { name, species: 'canine' } })
+  const id = await waitingCase(request, name, (await patient.json()).patient_id as string, {
+    radiologist_questions: 'Kitle cerrahiye uygun mu?',
+  })
+  const saved = await request.put(`${API}/cases/${id}/report/draft`, {
+    data: { editor_id: 'expert@demo.local', findings: 'Sağ frontal lobda 12 mm kitle.', impression: 'Sol frontal lobda 12 mm kitle.' },
+  })
+  expect(saved.ok(), await saved.text()).toBeTruthy()
+
+  await loginAsExpert(page)
+  await page.goto(`/vakalar/${id}/calisma`)
+  await page.getByRole('button', { name: /^Onayla$/i }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Kitle cerrahiye uygun mu?')).toBeVisible()
+  await expect(dialog.getByText('Sonuçta sol yazıyor, bulgularda yalnızca sağ geçiyor.')).toBeVisible()
+  if (SHOTS) {
+    await page.waitForTimeout(600) // the dialog has faded in
+    await page.screenshot({ path: `${SHOTS}/final-look.png` })
+  }
+  // It points out; the decision stays with the specialist.
+  await expect(dialog.getByRole('button', { name: /Onayı onayla/i })).toBeEnabled()
 })

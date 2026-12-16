@@ -11,6 +11,8 @@ admin's rules pick one:
 Only active radiologists who can see the case are candidates: with tenant isolation a
 radiologist sees their own clinic's cases only, so a rule naming someone from another
 clinic is skipped. Manual assignment always stays possible and is never overwritten.
+A radiologist on leave gets no case automatically; their rules are skipped, and when everyone is
+away the case waits unassigned in the queue. Cases they already have stay with them.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ import logging
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -26,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
+from app.clock import utcnow
 from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority, sla_hours_for
 from app.schemas.case import CaseRecord
 from app.services.activity import append_activity
@@ -57,6 +61,11 @@ class AssignmentPolicy(BaseModel):
     enabled: bool = False
     balance_rest: bool = True
     rules: list[AssignmentRule] = Field(default_factory=list, max_length=200)
+
+
+def on_leave(away_until: date | None) -> bool:
+    """``away_until`` is the last day away."""
+    return away_until is not None and utcnow().date() <= away_until
 
 
 def _enum_value(value: object) -> Optional[str]:
@@ -157,6 +166,9 @@ class RadiologistAssigner:
             "radiologists", lambda: [u for u in self._users.list_users() if u.role == "expert" and u.active]
         )
 
+    def _on_leave(self) -> set[str]:
+        return {u.email for u in self._radiologists() if on_leave(u.away_until)}
+
     def candidates(self, case: CaseRecord) -> list[str]:
         """Radiologists allowed to see this case."""
         # Same rule as opening the case (tenancy.can_access_owned): a case with no clinic
@@ -192,7 +204,7 @@ class RadiologistAssigner:
         policy = policy or self.policy()
         if not policy.enabled:
             return None, "disabled"
-        allowed = set(self.candidates(case))
+        allowed = set(self.candidates(case)) - self._on_leave()
         for index, rule in enumerate(policy.rules, start=1):
             if rule.reviewer_id in allowed and rule_matches(rule, case):
                 return rule.reviewer_id, f"rule {index}"

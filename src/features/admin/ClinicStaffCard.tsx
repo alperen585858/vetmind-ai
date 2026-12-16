@@ -6,24 +6,31 @@ import { getClinicStats, removeClinicStaff } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
 import { lastSeen } from '../../shared/lib/lastSeen'
 import { reviewerInitials } from '../../shared/lib/reviewer'
+import { fmtDate } from '../../shared/lib/format'
+import { currentLeave } from '../../shared/lib/leave'
 import type { BackendManagedUser } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
 import { Card, CardHeader } from '../../shared/ui/Card'
+import { ClinicNameCard } from './ClinicNameCard'
 import { ClinicStaffForm } from './ClinicStaffForm'
 import { StaffProfileModal } from './StaffProfileModal'
 
 /** Settings → Team management (clinic owner): add or remove the clinic's vets and radiologists. */
 export function ClinicStaffCard() {
   const { pushToast } = useApp()
-  const { t, intlLocale } = useLocale()
+  const { t, intlLocale, locale } = useLocale()
   const [staff, setStaff] = useState<BackendManagedUser[] | null>(null)
+  const [clinicName, setClinicName] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
   const [selected, setSelected] = useState<BackendManagedUser | null>(null)
 
   const load = useCallback(() => {
     void getClinicStats()
-      .then((s) => setStaff(s.staff))
+      .then((s) => {
+        setClinicName(s.clinic_name ?? '')
+        setStaff(s.staff)
+      })
       .catch(() => setStaff([]))
   }, [])
   useEffect(load, [load])
@@ -63,6 +70,7 @@ export function ClinicStaffCard() {
         }
       />
       <div className="space-y-4 p-5">
+        {staff ? <ClinicNameCard key={clinicName} name={clinicName} onSaved={setClinicName} /> : null}
         {formOpen ? (
           <ClinicStaffForm
             defaultRole="vet"
@@ -100,6 +108,11 @@ export function ClinicStaffCard() {
                     <span className="block truncate text-xs text-slate-500">
                       {u.role === 'expert' ? t('team.roleRadiologist') : t('team.roleVet')} · {u.email}
                     </span>
+                    {u.role === 'expert' && currentLeave(u.away_until) ? (
+                      <span className="mt-1 mr-1.5 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
+                        {t('team.awayUntil', { date: fmtDate(u.away_until ?? undefined, locale) })}
+                      </span>
+                    ) : null}
                     <StaffActivity user={u} />
                   </span>
                 </button>

@@ -9,13 +9,14 @@ On time = report time within the SLA for the case priority (24 h urgent/STAT, el
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.review_sla import OPEN_REVIEW_STATUSES, sla_hours_for
+from app.review_sla import OPEN_REVIEW_STATUSES, is_urgent_priority, sla_hours_for
 from app.schemas.case import CaseRecord, CaseSummary
 from app.schemas.enums import CaseLifecycleStatus
 from app.services.care_alerts import CareQuality, build_care_quality
@@ -193,3 +194,41 @@ def build_clinic_insights(
         radiologists=perf,
         care=build_care_quality(mine, now=now),
     )
+
+
+class UsualReportTime(BaseModel):
+    """How long reports took lately, for cases of one kind of priority."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reports: int
+    # Half of the reports were ready within ``usual_hours``, four of five within ``most_hours``.
+    usual_hours: int
+    most_hours: int
+
+
+USUAL_WINDOW_DAYS = 90
+USUAL_MIN_REPORTS = 5  # fewer say nothing about the next one
+
+
+def usual_report_time(
+    cases: Iterable[CaseRecord | CaseSummary], *, urgent: bool, now: datetime | None = None
+) -> UsualReportTime | None:
+    """From the approved cases given (the caller's own view); None when there are too few."""
+    since = (now or datetime.now(timezone.utc)) - timedelta(days=USUAL_WINDOW_DAYS)
+    hours = sorted(
+        h
+        for c in cases
+        if is_urgent_priority(c.priority) == urgent
+        and (done := _approved_at(c)) is not None
+        and done >= since
+        and (h := _report_hours(c)) is not None
+    )
+    if len(hours) < USUAL_MIN_REPORTS:
+        return None
+
+    def within(share: float) -> int:
+        """Whole hours, rounded up: never promise less than it took."""
+        return max(1, math.ceil(hours[math.ceil(share * len(hours)) - 1]))
+
+    return UsualReportTime(reports=len(hours), usual_hours=within(0.5), most_hours=within(0.8))

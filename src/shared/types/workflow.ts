@@ -48,13 +48,31 @@ export interface BackendManagedUser {
   /** Still on the temporary password set by the clinic owner. */
   must_change_password?: boolean
   email_verified_at?: string | null
+  /** Radiologist on leave up to and including this day (YYYY-MM-DD). */
+  away_until?: string | null
 }
 
 export interface BackendClinicStats {
   clinic_id: string
+  /** As it appears on reports; empty until the clinic owner enters it. */
+  clinic_name?: string | null
   case_count: number
   awaiting_review: number
   approved: number
   pending_submissions: number
   staff: BackendManagedUser[]
+}
+
+/** One clinic in the admin's overview; counts and times only. */
+export interface ClinicActivity {
+  clinic_id: string
+  name?: string | null
+  owner_name?: string | null
+  state: 'quiet' | 'slowing' | 'not_started' | 'active'
+  cases_30d: number
+  cases_prev_30d: number
+  last_case_at?: string | null
+  reports_30d: number
+  avg_report_hours?: number | null
+  on_time_rate?: number | null
 }

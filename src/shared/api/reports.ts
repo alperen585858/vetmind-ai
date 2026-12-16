@@ -420,3 +420,29 @@ export type LabelCatalogEntry = { code: string; group: string; tr: string; en: s
 export async function fetchLabelCatalog(): Promise<LabelCatalogEntry[]> {
   return request<LabelCatalogEntry[]>('/labels/catalog')
 }
+
+/** One slip found in the text a specialist is about to approve. */
+export interface FinalLookNote {
+  kind: 'species' | 'sex' | 'side' | 'level' | 'size'
+  section: 'technique' | 'findings' | 'impression'
+  sentence: string
+  said?: string | null
+  expected: string
+}
+
+/** Looks over the text on the screen (saved or not); changes nothing. */
+export async function lookBeforeApproval(
+  caseId: string,
+  sections: ReportSections,
+  signal?: AbortSignal,
+): Promise<FinalLookNote[]> {
+  return request(`/cases/${encodeURIComponent(caseId)}/report/final-look`, {
+    method: 'POST',
+    signal,
+    body: JSON.stringify({
+      technique: sections.klinikOzet ?? '',
+      findings: sections.bulgular ?? '',
+      impression: sections.degerlendirme ?? '',
+    }),
+  })
+}

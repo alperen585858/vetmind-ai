@@ -405,6 +405,11 @@ export async function deleteLesson(lessonId: string) {
   await request<void>(`/lessons/${encodeURIComponent(lessonId)}`, { method: 'DELETE' })
 }
 
+/** Admin: clinics with their cases and report times, the ones falling silent first. */
+export async function listClinicActivity() {
+  return request<import('../types').ClinicActivity[]>('/admin/clinics/activity')
+}
+
 export async function listManagedUsers() {
   return request<import('../types').BackendManagedUser[]>('/admin/users')
 }

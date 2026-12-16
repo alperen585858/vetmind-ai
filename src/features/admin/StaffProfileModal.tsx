@@ -6,6 +6,7 @@ import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { clinicStaffResetLink, updateClinicStaff } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
 import { fmtDate } from '../../shared/lib/format'
+import { currentLeave, localDay } from '../../shared/lib/leave'
 import { reviewerInitials } from '../../shared/lib/reviewer'
 import type { BackendManagedUser } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
@@ -30,6 +31,7 @@ export function StaffProfileModal({
   const nav = useLocalizedNavigate()
   const [name, setName] = useState('')
   const [role, setRole] = useState<StaffRole>('vet')
+  const [away, setAway] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<{ url: string; minutes: number } | null>(null)
@@ -39,6 +41,7 @@ export function StaffProfileModal({
   useEffect(() => {
     setName(user?.display_name || '')
     setRole(user?.role === 'expert' ? 'expert' : 'vet')
+    setAway(currentLeave(user?.away_until) ?? '')
     setError(null)
     setLink(null)
     setCopied(false)
@@ -58,7 +61,9 @@ export function StaffProfileModal({
   }, [cases, user])
 
   if (!user) return null
-  const dirty = name.trim() !== (user.display_name || '') || role !== user.role
+  const leave = currentLeave(user.away_until)
+  const leaveChanged = role === 'expert' && away !== (leave ?? '')
+  const dirty = name.trim() !== (user.display_name || '') || role !== user.role || leaveChanged
 
   const save = async () => {
     setSaving(true)
@@ -67,6 +72,7 @@ export function StaffProfileModal({
       const saved = await updateClinicStaff(user.email, {
         ...(name.trim() !== (user.display_name || '') ? { display_name: name.trim() } : {}),
         ...(role !== user.role ? { role } : {}),
+        ...(leaveChanged ? { away_until: away || null } : {}),
       })
       pushToast({ tone: 'success', title: t('team.profileSaved', { name: saved.display_name || saved.email }) })
       onSaved(saved)
@@ -141,6 +147,13 @@ export function StaffProfileModal({
               <option value="expert">{t('team.roleRadiologist')}</option>
             </select>
           </label>
+          {role === 'expert' ? (
+            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+              {t('team.away')}
+              <input type="date" className="input mt-1" min={localDay()} value={away} onChange={(e) => setAway(e.target.value)} />
+              <span className="mt-1 block text-xs font-normal text-slate-500">{t('team.awayHint')}</span>
+            </label>
+          ) : null}
         </div>
         <div className="flex justify-end">
           <Button size="sm" icon={<Save className="h-4 w-4" />} onClick={() => void save()} disabled={!dirty || saving || name.trim().length < 2}>

@@ -1,0 +1,30 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { createTranslator, loadLocale } from '../../../i18n'
+import { finalLookText } from './FinalLook'
+
+beforeAll(() => loadLocale('en'))
+
+const base = { section: 'impression' as const, sentence: 's' }
+
+describe('finalLookText', () => {
+  it('names both sides in the language of the screen', () => {
+    const note = { ...base, kind: 'side' as const, said: 'left', expected: 'right' }
+    expect(finalLookText(note, createTranslator('tr'))).toBe('Sonuçta sol yazıyor, bulgularda yalnızca sağ geçiyor.')
+    expect(finalLookText(note, createTranslator('en'))).toBe('The conclusion says left, the findings mention only right.')
+  })
+
+  it.each(['tr', 'en'] as const)('has words for every kind and code (%s)', (lang) => {
+    const t = createTranslator(lang)
+    const all = [
+      finalLookText({ ...base, kind: 'species', expected: 'dog' }, t),
+      finalLookText({ ...base, kind: 'species', expected: 'cat' }, t),
+      finalLookText({ ...base, kind: 'sex', expected: 'female' }, t),
+      finalLookText({ ...base, kind: 'sex', expected: 'male' }, t),
+      finalLookText({ ...base, kind: 'level', said: 'L4-L5', expected: 'T12-T13' }, t),
+      finalLookText({ ...base, kind: 'size', said: '21 mm', expected: '12 mm' }, t),
+    ]
+    for (const text of all) expect(text).not.toMatch(/finalLook|\{|undefined/)
+    expect(all[4]).toContain('L4-L5')
+    expect(all[5]).toContain('12 mm')
+  })
+})

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,7 +17,7 @@ from app.http_errors import api_error
 from app.schemas.case import CaseAssignmentUpdate, CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
 from app.security.audit import AuditOutcome
-from app.services.radiologist_assignment import AssignmentPolicy
+from app.services.radiologist_assignment import AssignmentPolicy, on_leave
 
 router = APIRouter(
     prefix="/api/v1/admin/radiologist-assignment",
@@ -30,6 +31,8 @@ class AssignableRadiologist(BaseModel):
     display_name: Optional[str] = None
     clinic_id: Optional[str] = None
     open_cases: int = 0
+    # Set only while the leave lasts.
+    away_until: Optional[date] = None
 
 
 class AssignmentSettings(BaseModel):
@@ -46,6 +49,7 @@ def _settings(container: AppContainer) -> AssignmentSettings:
             display_name=u.display_name,
             clinic_id=u.clinic_id,
             open_cases=load.get(u.email, 0),
+            away_until=u.away_until if on_leave(u.away_until) else None,
         )
         for u in assigner._radiologists()  # noqa: SLF001
     ]
@@ -117,7 +121,13 @@ def assignable_reviewers(
     allowed = set(assigner.candidates(case))
     load = assigner._open_load()  # noqa: SLF001
     return [
-        AssignableRadiologist(email=u.email, display_name=u.display_name, clinic_id=u.clinic_id, open_cases=load.get(u.email, 0))
+        AssignableRadiologist(
+            email=u.email,
+            display_name=u.display_name,
+            clinic_id=u.clinic_id,
+            open_cases=load.get(u.email, 0),
+            away_until=u.away_until if on_leave(u.away_until) else None,
+        )
         for u in assigner._radiologists()  # noqa: SLF001
         if u.email in allowed
     ]

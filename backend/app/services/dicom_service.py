@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -89,6 +90,8 @@ class DicomService:
         metadata_classifier: MetadataLLMClassifier | None = None,
         inbox_lock: KeyLock | None = None,
     ) -> None:
+        # Set by the container: the clinic's own name for new cases (app/services/clinic_names.py).
+        self.clinic_name: Callable[[str | None], str | None] = lambda _clinic_id: None
         self._repo = repo
         # Per PACS study (or upload), across API processes with PostgreSQL (#345).
         self.inbox_lock = inbox_lock or KeyLock()
@@ -468,7 +471,10 @@ class DicomService:
             modality=modality,
             anatomical_region=region,
             clinical_history=clinical_history or None,
-            referring_clinic=record.referring_clinic,
+            referring_clinic=record.referring_clinic
+            or self.clinic_name(
+                record.clinic_id or (principal.clinic_id if principal and principal.via != "disabled" else None)
+            ),
             owner_subject=record.owner_subject
             or (principal.subject if principal and principal.via != "disabled" else None),
             clinic_id=record.clinic_id

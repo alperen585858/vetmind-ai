@@ -263,7 +263,7 @@ export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<Mod
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */
 export async function getAssignableReviewers(
   caseId: string,
-): Promise<{ email: string; display_name?: string | null; clinic_id?: string | null; open_cases: number }[]> {
+): Promise<{ email: string; display_name?: string | null; clinic_id?: string | null; open_cases: number; away_until?: string | null }[]> {
   return request(`/cases/${encodeURIComponent(caseId)}/assignable-reviewers`)
 }
 
@@ -273,4 +273,15 @@ export async function reassignCase(caseId: string, reviewerId: string, reason?: 
     method: 'POST',
     body: JSON.stringify({ reviewer_id: reviewerId, reason: reason?.trim() || null }),
   })
+}
+
+/** How long reports of this kind of priority took lately; null when too few to say. */
+export interface UsualReportTime {
+  reports: number
+  usual_hours: number
+  most_hours: number
+}
+
+export async function getUsualReportTime(priority: string, signal?: AbortSignal): Promise<UsualReportTime | null> {
+  return request(`/cases/usual-report-time?priority=${encodeURIComponent(priority)}`, { signal })
 }

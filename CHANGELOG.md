@@ -12,6 +12,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Eklenenler
 - **Sessiz kalan PACS bağlantısı:** cihazdan yedi gündür tetkik gelmediyse Gelen Tetkikler sayfası bunu sarı bir işaretle ve bakılacak yerle söyler.
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
+- **Raporda kliniğin adı:** klinik sahibi adı Ayarlar sayfasında bir kez yazar; yeni vakaların raporunda ve PDF'inde görünür, önceki raporlar değişmez.
+- **Yeni klinik için ilk adımlar:** klinik sahibinin panelinde ilk rapora kadar kalan adımlar (klinik adı, veteriner hekim, radyolog, ilk vaka) görünür; hepsi tamamlanınca kaybolur.
+- **Klinikler listesi:** yönetici panelinde her kliniğin son 30 günü kendi önceki 30 günüyle karşılaştırılır; vakası azalan ya da duran klinikler en üstte durur.
+- **Radyolog izni:** klinik sahibi, ekipten bir radyoloğun izinli olduğu son günü girer; o güne kadar yeni vakalar kendiliğinden ona verilmez, elle verirken de izinli olduğu görünür.
+- **Rapor genelde ne zaman gelir:** uzman incelemesindeki vakada, benzer öncelikteki raporların son 90 günde ne kadar sürdüğü yazar; yeterli rapor yoksa hiçbir şey yazmaz.
+- **Onaydan önce son bakış:** onay penceresi, sonuçla bulgular arasındaki çelişkileri (sağ/sol, omur düzeyi, ölçü) ve hasta kaydına uymayan tür ya da cinsiyeti cümlesiyle gösterir. Kliniğin uzmana yazdığı soru da orada görünür. Yalnızca hatırlatır; onayı engellemez, yapay zekâ kullanmaz.
 - **Mesafe ölçümünü rapora ekleme:** görüntüde ölçülen mesafe, istenirse adıyla (ör. kitle), seri ve kesit bilgisiyle tek tıkla Bulgular bölümüne yazılır; yalnızca ölçeği bilinen görüntülerde.
 - **Kapatılan kontrol önerisini geri alma:** yanlışlıkla kapatılan kontrol önerisi vaka sayfasından yeniden açılır; radyoloğun tarihi değişmez.
 - **Kontrol tarihini takvime ekleme:** vaka sayfasından tek tıkla takvim dosyası iner; telefon ve bilgisayar takvimleri açar.
@@ -35,6 +41,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.
 - **Yarım kalan mesaj:** vakaya ya da başka bir konuşmaya bakınca yazılmakta olan mesaj siliniyordu; artık dönünce yerinde duruyor. Yalnızca açık sayfanın belleğinde tutulur.
 - **Telefonda vakaya geçiş:** bir konuşmadan ilgili vakaya giden bağlantı telefonda görünmüyordu; artık görünüyor.
 - **Kaynak araması:** bilgi tabanı araması, en uygun kaynaklardan birini nadiren atlayabiliyordu; artık bütün kaynaklar tek tek karşılaştırılır.

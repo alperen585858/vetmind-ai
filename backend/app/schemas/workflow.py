@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
@@ -221,6 +221,8 @@ class ManagedUserPublic(BaseModel):
     mfa_enabled: bool = False
     # Still on the temporary password someone else set; must choose their own at sign-in.
     must_change_password: bool = False
+    # Radiologist on leave up to and including this day: new cases are not assigned automatically.
+    away_until: Optional[date] = None
 
 
 class ManagedUser(ManagedUserPublic):
@@ -295,6 +297,8 @@ class ClinicStaffUpdate(BaseModel):
 
     display_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
     role: Optional[ClinicStaffRole] = None
+    # Last day of a radiologist's leave; an explicit null ends it.
+    away_until: Optional[date] = None
 
 
 class ClinicStaffCreate(BaseModel):
@@ -313,6 +317,8 @@ class ClinicStaffStats(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     clinic_id: str
+    # As it appears on reports; None until the clinic owner enters it.
+    clinic_name: Optional[str] = None
     case_count: int = 0
     awaiting_review: int = 0
     approved: int = 0

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Loader2, UserRoundCog } from 'lucide-react'
 import { getAssignableReviewers, reassignCase } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
+import { fmtDate } from '../../shared/lib/format'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { BackendCaseRecord } from '../../shared/types'
 import { Button } from '../../shared/ui/Button'
 import { Modal } from '../../shared/ui/Modal'
 
-type Person = { email: string; display_name?: string | null; open_cases: number }
+type Person = { email: string; display_name?: string | null; open_cases: number; away_until?: string | null }
 
 const CLOSED = new Set(['onaylandi', 'reddedildi', 'iptal'])
 
@@ -40,7 +41,7 @@ export function ReassignReviewer({
   compact?: boolean
 }) {
   const { pushToast } = useApp()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [open, setOpen] = useState(false)
   const [people, setPeople] = useState<Person[] | null>(null)
   const [pick, setPick] = useState('')
@@ -52,8 +53,10 @@ export function ReassignReviewer({
     setPeople(null)
     void getAssignableReviewers(caseId)
       .then((list) => {
-        setPeople(list)
-        setPick(list.find((p) => p.email !== currentId)?.email ?? '')
+        // Whoever is on leave stays in the list, at its end, and is not picked by itself.
+        const sorted = [...list.filter((p) => !p.away_until), ...list.filter((p) => p.away_until)]
+        setPeople(sorted)
+        setPick(sorted.find((p) => p.email !== currentId && !p.away_until)?.email ?? '')
       })
       .catch(() => setPeople([]))
   }, [open, caseId, currentId])
@@ -134,7 +137,9 @@ export function ReassignReviewer({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-slate-900">{p.display_name || p.email}</span>
-                        <span className="block truncate text-xs text-slate-500">{p.email}</span>
+                        <span className="block truncate text-xs text-slate-500">
+                          {p.away_until ? t('team.awayUntil', { date: fmtDate(p.away_until, locale) }) : p.email}
+                        </span>
                       </span>
                       <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                         {t('reassign.openCases', { count: p.open_cases })}

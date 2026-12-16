@@ -1105,7 +1105,7 @@
       "modalReviseApproved": "Onaylı raporu revize et",
       "modalRevision": "Revizyon iste",
       "modalReject": "Reddet",
-      "approveBody": "Onay sonrası sürüm immutable olur ve kliniklere teslimata açılır. İçerik sonradan değiştirilemez; gerekirse yeni sürüm açarak revize edebilirsiniz.",
+      "approveBody": "Onayladığınızda rapor kliniğe açılır ve bu sürüm artık değiştirilemez. Gerekirse yeni bir sürüm açarak düzeltebilirsiniz.",
       "approveNoEvidence": "Uyarı: PDF’e eklenmek üzere işaretlenmiş kanıt görseli yok. Onaydan sonra raporda fotoğraf boş kalır; workspace’te Kabul et + PDF’e ekle yapın veya onaylı sayfadan Foto ekle kullanın.",
       "approveEvidenceCount": "{count} kanıt görseli rapora eklenecek.",
       "reviseImmutableNote": "Mevcut onaylı sürüm kilitli kalır. Yeni bir düzenlenebilir sürüm açılır; düzenleyip yeniden onaylayana kadar sahip tarafında önceki onaylı rapor görünür.",
@@ -1729,7 +1729,7 @@
     "refEvalJudge": "Hakem model",
     "refEvalScored": "Değerlendirilen vaka",
     "refEvalGreen": "GREEN skoru (0–1, yüksek iyi)",
-    "refEvalGreenHeldOut": "GREEN — yalnız test vakaları ({{n}} vaka şablon hazırlarken kullanıldı, hariç)",
+    "refEvalGreenHeldOut": "GREEN — yalnız test vakaları ({n} vaka şablon hazırlarken kullanıldı, hariç)",
     "refEvalSigCases": "Ciddi hata içeren vaka oranı",
     "refEvalCategory": {
       "false_finding": "Uydurma bulgu / vaka (ciddi · küçük)",
@@ -2319,7 +2319,7 @@
       "details": "Ayrıntılar",
       "plannedTitle": "Oluşturulacak kayıtlar",
       "ambiguousTitle": "Farklı ırk veya sahip: iki ayrı hayvan olabilir",
-      "owners": "{{n}} farklı sahip",
+      "owners": "{n} farklı sahip",
       "ambiguousHint": "Bunlar otomatik birleştirilmez; vaka sayfasından doğru hastaya bağlayın.",
       "existingTitle": "Bu adla kayıtlı hasta zaten var",
       "existingHint": "Aynı hayvan olup olmadığını vaka sayfasındaki \"Önceki tetkikler\" bölümünden kontrol edip bağlayın.",
@@ -2484,6 +2484,9 @@
     "fieldNamePlaceholder": "Örn. Dr. Ayşe Yılmaz",
     "fieldEmail": "E-posta",
     "fieldRole": "Rol",
+    "away": "İzinli olduğu son gün",
+    "awayHint": "Bu günün sonuna kadar yeni vakalar kendiliğinden ona verilmez. Üzerindeki vakalar yerinde kalır; gerekirse başkasına verin. İzni bitirmek için tarihi silin.",
+    "awayUntil": "{date} sonuna kadar izinli",
     "fieldPassword": "Geçici şifre",
     "fieldPasswordHint": "En az 8 karakter, harf ve rakam içermeli.",
     "save": "Ekle",
@@ -2583,6 +2586,55 @@
     "loadFailed": "Görsel yüklenemedi",
     "noImage": "Görsel yok",
     "slice": "kesit"
+  },
+  "clinicActivity": {
+    "title": "Klinikler",
+    "attention": "{count} klinikten gelen vaka azaldı ya da durdu",
+    "allFine": "Kliniklerin hiçbirinde düşüş görünmüyor",
+    "failed": "Klinik listesi alınamadı.",
+    "lastCase": "Son vaka {date}",
+    "cases": "Son 30 gün {now} vaka · önceki {before}",
+    "reports": "Rapor ortalama {hours} saat · %{rate} zamanında",
+    "showAll": "Tümünü göster ({count})",
+    "showLess": "Daha az göster",
+    "state": {
+      "quiet": "30 gündür vaka yok",
+      "slowing": "Azaldı",
+      "not_started": "Hiç vaka göndermedi",
+      "active": "Etkin"
+    }
+  },
+  "firstSteps": {
+    "title": "İlk rapor için adımlar",
+    "clinicName": "Kliniğinizin adını yazın",
+    "vet": "Ekibe bir veteriner hekim ekleyin",
+    "radiologist": "Ekibe bir radyolog ekleyin",
+    "firstCase": "Veteriner hekiminiz ilk vakayı göndersin",
+    "done": "tamam"
+  },
+  "clinicName": {
+    "label": "Kliniğinizin adı",
+    "hint": "Yeni vakaların raporunda ve PDF'inde bu ad yazar. Önceki raporlar değişmez.",
+    "saved": "Klinik adı kaydedildi",
+    "failed": "Klinik adı kaydedilemedi"
+  },
+  "finalLook": {
+    "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",
+    "title": "Onaylamadan önce bir daha bakın",
+    "failed": "Metin kontrolü şu an yapılamadı; onaylayabilirsiniz.",
+    "species": "Metin başka bir hayvan türünden söz ediyor; hasta kaydında {expected} yazıyor.",
+    "sex": "Metindeki cinsiyet hasta kaydıyla uyuşmuyor; kayıtta {expected} yazıyor.",
+    "side": "Sonuçta {said} yazıyor, bulgularda yalnızca {expected} geçiyor.",
+    "level": "Sonuçtaki {said} düzeyi bulgularda yok; bulgularda: {expected}.",
+    "size": "Sonuçtaki {said} ölçüsü bulgularda yok; bulgularda: {expected}.",
+    "word": {
+      "left": "sol",
+      "right": "sağ",
+      "dog": "köpek",
+      "cat": "kedi",
+      "female": "dişi",
+      "male": "erkek"
+    }
   },
   "distance": {
     "title": "Mesafe ölçümü",
@@ -2944,6 +2996,9 @@
       "onaylandi": "Rapor hazır. Rapor sekmesinden açabilirsiniz.",
       "iptal": "Bu vaka iptal edildi."
     },
+    "usual": "Benzer raporlar genelde {usual} saatte, çoğu {most} saat içinde hazır oldu.",
+    "usualSame": "Benzer raporların çoğu {most} saat içinde hazır oldu.",
+    "usualHint": "Son 90 gündeki {n} rapora göre; söz değildir.",
     "late": "Söz verilen {hours} saat geçti",
     "left": "Yanıt için {left}"
   },

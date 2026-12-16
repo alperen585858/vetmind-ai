@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import threading
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import HTTPException, status
@@ -426,7 +427,7 @@ class WorkflowService:
     # --- Clinic owner: own clinic's vets and radiologists ---
 
     @staticmethod
-    def _owner_clinic(principal: AuthPrincipal) -> str:
+    def owner_clinic(principal: AuthPrincipal) -> str:
         clinic = (principal.clinic_id or "").strip()
         if principal.role != "clinic_owner" or not clinic:
             raise HTTPException(
@@ -437,7 +438,7 @@ class WorkflowService:
 
     def add_clinic_staff(self, payload: ClinicStaffCreate, *, principal: AuthPrincipal) -> ManagedUserPublic:
         """Add a vet or radiologist to the owner's clinic, or re-activate one removed earlier."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         email = payload.email.strip().lower()
         if not _EMAIL_RE.match(email):
             raise HTTPException(status_code=422, detail=api_error("invalid_email", "Enter a valid email address."))
@@ -477,7 +478,7 @@ class WorkflowService:
 
     def clinic_member(self, email: str, *, principal: AuthPrincipal) -> ManagedUser:
         """Active vet/radiologist of the owner's clinic (404 otherwise; demo seeds are protected)."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         target = email.strip().lower()
         user = self._store.get_user(target)
         if user is None or user.clinic_id != clinic or user.role not in {"vet", "expert"} or not user.active:
@@ -504,10 +505,24 @@ class WorkflowService:
                 data["role"] = payload.role
                 # A role change must take effect now, not when old tokens expire.
                 data["token_version"] = user.token_version + 1
+            if "away_until" in payload.model_fields_set:
+                data["away_until"] = self._leave_day(payload.away_until, role=str(data.get("role", user.role)))
             user = user.model_copy(update=data)
             self._store.save_user(user)
             self.sync_auth_directory()
         return user.to_public()
+
+    @staticmethod
+    def _leave_day(last_day: date | None, *, role: str) -> date | None:
+        if last_day is None:
+            return None
+        today = _now().date()
+        if role != "expert" or not today <= last_day <= today + timedelta(days=366):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error("invalid_leave", "Leave is for radiologists and ends within a year, not in the past."),
+            )
+        return last_day
 
     def staff_display_name(self, email: str) -> str:
         user = self._store.get_user(email.strip().lower())
@@ -525,7 +540,7 @@ class WorkflowService:
     def remove_clinic_staff(self, email: str, *, principal: AuthPrincipal) -> ManagedUserPublic:
         """Take a vet or radiologist off the owner's clinic: the account is deactivated
         (cases and reports keep their author) and every session of it ends."""
-        clinic = self._owner_clinic(principal)
+        clinic = self.owner_clinic(principal)
         target = email.strip().lower()
         with self._user_write_lock:
             existing = self._store.get_user(target)

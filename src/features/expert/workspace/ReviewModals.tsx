@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { AlertTriangle, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { ApprovalCareFields, approvalCareReady, type ApprovalCare } from './ApprovalCare'
 import { useLocale } from '../../../shared/shell/LocaleContext'
@@ -73,6 +73,7 @@ export function DecisionModal({
   isBackendCase,
   reportableEvidenceCount,
   checkWarning = null,
+  finalLook = null,
   reason,
   setReason,
   reasonCodes,
@@ -92,6 +93,8 @@ export function DecisionModal({
   reportableEvidenceCount: number
   /** Plain warning when the sentence check questioned sentences still in the report. */
   checkWarning?: string | null
+  /** Slips in the text itself, shown in the approve modal. */
+  finalLook?: ReactNode
   reason: string
   setReason: (v: string) => void
   reasonCodes: string[]
@@ -141,6 +144,7 @@ export function DecisionModal({
               {checkWarning}
             </p>
           ) : null}
+          {finalLook}
           {reportableEvidenceCount === 0 ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">
               {t('review.workspace.approveNoEvidence')}

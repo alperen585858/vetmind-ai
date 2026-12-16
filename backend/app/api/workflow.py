@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import time
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
@@ -28,7 +29,9 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditOutcome
 from app.services.case_columns import CaseQuery
+from app.services.clinic_activity import PERIOD_DAYS, ClinicActivity, build_clinic_activity
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
+from app.services.clinic_names import MAX_LENGTH
 from app.services.monthly_report import MonthlyReport, build_monthly_report, monthly_report_csv, parse_month
 from app.services.peer_review import peer_stats_by_radiologist
 
@@ -51,8 +54,36 @@ class PasswordResetLink(BaseModel):
 def clinic_stats(
     principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
     service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
 ) -> ClinicStaffStats:
-    return service.clinic_stats(principal=principal)
+    stats = service.clinic_stats(principal=principal)
+    return stats.model_copy(update={"clinic_name": container.clinic_names.get(principal.clinic_id)})
+
+
+class ClinicName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=MAX_LENGTH)
+
+
+@router.put("/clinic/name", response_model=ClinicName)
+def set_clinic_name(
+    payload: ClinicName,
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> ClinicName:
+    """Clinic owner names their own clinic; new cases and their reports carry the name."""
+    clinic = service.owner_clinic(principal)  # vets hold the capability too; only the owner decides
+    name = container.clinic_names.set(clinic, payload.name or "", updated_by=principal.subject)
+    container.audit.record(
+        event_type="clinic.name_update",
+        actor=principal.subject,
+        resource="/api/v1/clinic/name",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"clinic={clinic}",
+    )
+    return ClinicName(name=name)
 
 
 @router.post("/clinic/staff", response_model=ManagedUserPublic, status_code=status.HTTP_201_CREATED)
@@ -129,7 +160,7 @@ def clinic_insights(
     Week/month figures: cached for a minute per owner (``generated_at`` says when they were
     computed), so dashboard reloads do not recompute them over the clinic's history.
     """
-    clinic = service._owner_clinic(principal)
+    clinic = service.owner_clinic(principal)
     key = (clinic, principal.subject)
     cache = container.insights_cache
     hit = cache.get(key)
@@ -167,7 +198,7 @@ def clinic_monthly_report(
     container: AppContainer = Depends(get_container),
 ):
     """One calendar month of the owner's clinic: counts and times only, no patient data."""
-    clinic = service._owner_clinic(principal)
+    clinic = service.owner_clinic(principal)
     try:
         first = parse_month(month)
     except ValueError:
@@ -213,6 +244,29 @@ def remove_clinic_staff(
         detail=f"email={user.email} role={user.role} clinic={user.clinic_id}",
     )
     return user
+
+
+@router.get("/admin/clinics/activity", response_model=list[ClinicActivity])
+def clinics_activity(
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> list[ClinicActivity]:
+    """Every clinic with its cases and report times of the last 30 days against the 30 before;
+    clinics that fell silent first. Numbers only, no patient data."""
+    owners: dict[str, str | None] = {}
+    for user in service.list_users(principal=principal):
+        if not user.active or not user.clinic_id:
+            continue
+        owners.setdefault(user.clinic_id, None)
+        if user.role == "clinic_owner" and owners[user.clinic_id] is None:
+            owners[user.clinic_id] = user.display_name or user.email
+    now = datetime.now(timezone.utc)
+    recent, last = container.cases.clinic_activity_cases(
+        principal=principal, since=now - timedelta(days=2 * PERIOD_DAYS), clinic_ids=frozenset(owners)
+    )
+    rows = build_clinic_activity(recent, owners, last_case=last, now=now)
+    return [r.model_copy(update={"name": container.clinic_names.get(r.clinic_id)}) for r in rows]
 
 
 @router.get("/admin/users", response_model=list[ManagedUserPublic])

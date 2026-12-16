@@ -1105,7 +1105,7 @@
       "modalReviseApproved": "Revise approved report",
       "modalRevision": "Request revision",
       "modalReject": "Reject",
-      "approveBody": "After approval the version becomes immutable and delivery to clinics opens. Content cannot change later; open a new version to revise if needed.",
+      "approveBody": "Once you approve, the clinic can open the report and this version can no longer be changed. If needed, you can correct it by opening a new version.",
       "approveNoEvidence": "Warning: no evidence figures are marked for the PDF. The approved report will have no photos unless you Accept + include in PDF in the workspace, or use Add photo on the approved page.",
       "approveEvidenceCount": "{count} evidence figure(s) will be added to the report.",
       "reviseImmutableNote": "The current approved version stays locked. A new editable version opens; owners see the prior approved report until you approve again.",
@@ -1729,7 +1729,7 @@
     "refEvalJudge": "Judge model",
     "refEvalScored": "Cases scored",
     "refEvalGreen": "GREEN score (0–1, higher is better)",
-    "refEvalGreenHeldOut": "GREEN — test cases only ({{n}} case(s) used while writing templates, left out)",
+    "refEvalGreenHeldOut": "GREEN — test cases only ({n} case(s) used while writing templates, left out)",
     "refEvalSigCases": "Cases with a significant error",
     "refEvalCategory": {
       "false_finding": "Invented finding / case (significant · minor)",
@@ -2319,7 +2319,7 @@
       "details": "Details",
       "plannedTitle": "Records to create",
       "ambiguousTitle": "Different breeds or owners: may be two animals",
-      "owners": "{{n}} different owners",
+      "owners": "{n} different owners",
       "ambiguousHint": "These are never merged automatically; link each case to the right patient from its page.",
       "existingTitle": "A patient with this name already exists",
       "existingHint": "Check on the case page (\"Prior studies\") whether it is the same animal, then link it.",
@@ -2484,6 +2484,9 @@
     "fieldNamePlaceholder": "e.g. Dr. Jane Smith",
     "fieldEmail": "Email",
     "fieldRole": "Role",
+    "away": "Last day of leave",
+    "awayHint": "Until the end of this day new cases are not given to them automatically. Cases they already have stay with them; hand them over if needed. Clear the date to end the leave.",
+    "awayUntil": "On leave through {date}",
     "fieldPassword": "Temporary password",
     "fieldPasswordHint": "At least 8 characters, with a letter and a digit.",
     "save": "Add",
@@ -2583,6 +2586,55 @@
     "loadFailed": "Image could not be loaded",
     "noImage": "No image",
     "slice": "slice"
+  },
+  "clinicActivity": {
+    "title": "Clinics",
+    "attention": "Clinics sending fewer or no cases: {count}",
+    "allFine": "No clinic shows a drop",
+    "failed": "The clinic list could not be loaded.",
+    "lastCase": "Last case {date}",
+    "cases": "Last 30 days {now} cases · before {before}",
+    "reports": "Reports take {hours} hours on average · {rate}% on time",
+    "showAll": "Show all ({count})",
+    "showLess": "Show less",
+    "state": {
+      "quiet": "No case for 30 days",
+      "slowing": "Fewer cases",
+      "not_started": "Never sent a case",
+      "active": "Active"
+    }
+  },
+  "firstSteps": {
+    "title": "Steps to your first report",
+    "clinicName": "Enter your clinic's name",
+    "vet": "Add a veterinarian to the team",
+    "radiologist": "Add a radiologist to the team",
+    "firstCase": "Your veterinarian sends the first case",
+    "done": "done"
+  },
+  "clinicName": {
+    "label": "Your clinic's name",
+    "hint": "New cases carry this name on the report and the PDF. Earlier reports do not change.",
+    "saved": "Clinic name saved",
+    "failed": "The clinic name could not be saved"
+  },
+  "finalLook": {
+    "question": "The clinic asked this; does the report answer it?",
+    "title": "Look once more before approving",
+    "failed": "The text could not be checked just now; you can still approve.",
+    "species": "The text speaks of another species; the patient record says {expected}.",
+    "sex": "The sex in the text does not match the patient record, which says {expected}.",
+    "side": "The conclusion says {said}, the findings mention only {expected}.",
+    "level": "Level {said} in the conclusion is not in the findings; they name: {expected}.",
+    "size": "The size {said} in the conclusion is not in the findings; they give: {expected}.",
+    "word": {
+      "left": "left",
+      "right": "right",
+      "dog": "dog",
+      "cat": "cat",
+      "female": "female",
+      "male": "male"
+    }
   },
   "distance": {
     "title": "Distance measurement",
@@ -2944,6 +2996,9 @@
       "onaylandi": "The report is ready. Open it from the Report tab.",
       "iptal": "This case was cancelled."
     },
+    "usual": "Similar reports were usually ready in {usual} hours, most within {most}.",
+    "usualSame": "Most similar reports were ready within {most} hours.",
+    "usualHint": "From {n} reports of the last 90 days; not a promise.",
     "late": "The promised {hours} hours have passed",
     "left": "{left} for an answer"
   },

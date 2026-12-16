@@ -53,6 +53,7 @@ from app.security.audit import AuditLogger
 from app.security.retention import RetentionPolicy
 from app.services.app_settings_store import build_app_settings_store
 from app.services.case_service import CaseService
+from app.services.clinic_names import ClinicNames
 from app.services.dicom_service import DicomService
 from app.services.document_service import DocumentService
 from app.services.live_events import LiveEventBroker, StreamTicketService
@@ -472,6 +473,9 @@ class AppContainer:
         )
         # Admin-set switches (2FA roles, minor warning checks): one store for all of them.
         self.app_settings = build_app_settings_store(self.settings)
+        self.clinic_names = ClinicNames(self.app_settings)
+        for creates_cases in (self.cases, self.dicom, self.documents):
+            creates_cases.clinic_name = self.clinic_names.get
         # PACS / modality connection keys (app/integrations/pacs.py), one per clinic.
         self.pacs_tokens = PacsTokenService(self.app_settings)
         # System admin's rules: who reviews a case that starts waiting with nobody assigned.
