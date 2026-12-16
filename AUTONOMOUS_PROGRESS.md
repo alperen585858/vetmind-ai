@@ -16,13 +16,8 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `feat/ai-kit-autonomy`
 Goal (owner, 2026-12-16): use all six phases of the Starter Kit in real product work, not only discovery. Low-risk work runs in bounded batches; high risk, publishing and skill activation keep their approvals.
 - `.claude/hooks/ai-kit.mjs` connects the kit's run limits; `docs/engineering/AI_KIT.md` has use and limits.
-- Discovery's first look at the product, best first; `node .ai-kit/discover.mjs prompt <id>` writes the task, only in the clone that found them (ids are local):
-  1. `500769fb` after approving, offer the next waiting case, urgent first
-  2. `20c11385` read the whole previous assessment beside the report
-  3. `791e129c` put a distance measurement into the findings with one click
-  4. `1848f4eb` reopen a follow-up that was closed by mistake
-  5. `24ad82bd` remove the unused pet owner e-mail and phone fields
-- Next: first autonomous batch, then the entries above (medium risk, normal batches with the auditor).
+- Findings 1 to 4 of discovery's first look (next waiting case, earlier report in place, distance into the findings, reopening a follow-up) are built on `feat/specialist-flow`. Left: remove the unused pet owner e-mail and phone fields.
+- Next: first autonomous run on low-risk areas: own dialogs instead of the browser's `confirm` in admin and PACS.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
