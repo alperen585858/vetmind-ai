@@ -22,6 +22,13 @@ Goal: models that word the same finding differently share a row in the Models ta
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 
+## Also open: `chore/remote-gpu-training` (PR #385)
+Goal: train on the Windows GPU workstation (Quadro P5000 16 GB) from the Mac over SSH.
+- `ml/remote/gpu.sh` (Mac) + `vmtrain.ps1` (workstation); usage in `ml/remote/README.md`. Everything under `C:\vetmind-train`, outside the auto-synced repo; envs pin torch to the installed 2.5.1+cu124.
+- Tested on the workstation with synthetic spine volumes only: CUDA training, run survives SSH exit, GPU samples, stop + `--resume`, fetch with matching sha256; `ml/tests` 13/13 in the remote env.
+- Found and fixed: spine checkpoints were written in place, so a stop during save emptied `last.pt` and resume failed.
+- Next: download SPIDER into `C:\vetmind-train\data` and run full spine training. X-ray classifier has no real image loader yet; clinical exports need the owner's authorization.
+
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
 - **P3, the warning never appears** after 24 hours or when the first images were uploaded by hand. Decide first whether this is intended.
