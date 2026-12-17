@@ -847,7 +847,16 @@
         "not_assessed": "not assessed"
       },
       "timelineTotal": "Total time: {time}",
-      "evidenceMarked": "Marked in {n} places on the images"
+      "evidenceMarked": "Marked in {n} places on the images",
+      "coverageScope": "Coverage:",
+      "coverageLimited": "uploaded frames fully read; not the whole study volume",
+      "coverageComplete": "target frames fully read",
+      "coveragePartial": "not a full visual analysis",
+      "coverageCounts": "DICOM files {files} · series {seriesOk}/{series} · detected {detected} · decoded {decoded} · visually read {visual} · skipped {skipped}",
+      "coverageUndecodable": " · undecodable files {n}",
+      "coverageMetadataOnly": "Metadata/inventory only — no visual analysis was done.",
+      "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
+      "coverageSeriesFallback": "series"
     },
     "processing": {
       "title": "AI processing",
@@ -3296,5 +3305,34 @@
     "month": "Month",
     "download": "Download",
     "failed": "Could not download the report"
+  },
+  "versionCompare": {
+    "title": "Version comparison",
+    "needTwo": "At least two report versions are needed",
+    "immutableNote": "Approved versions never change; a revision opens a new version.",
+    "headerTitle": "Earlier and revised version",
+    "left": "Earlier",
+    "right": "Current / revised",
+    "locked": "locked",
+    "approved": "approved",
+    "compare": "Compare",
+    "loading": "Loading versions…",
+    "failed": "Comparison failed",
+    "different": "changed",
+    "same": "same",
+    "secTechnique": "Technique",
+    "secFindings": "Findings",
+    "secImpression": "Impression",
+    "secRecommendations": "Recommendations",
+    "whatChanged": "What changed?",
+    "changedOnly": "changed sections only",
+    "loadingShort": "Loading…",
+    "unchanged": "The text looks the same (the version is recorded).",
+    "revised": "Revised",
+    "loadFailed": "Could not load"
+  },
+  "dicomViewer": {
+    "uncalibrated": " (uncalibrated)",
+    "ariaLabel": "DICOM viewer"
   }
 }

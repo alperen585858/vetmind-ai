@@ -847,7 +847,16 @@
         "not_assessed": "değerlendirilmedi"
       },
       "timelineTotal": "Toplam süre: {time}",
-      "evidenceMarked": "Görüntüde {n} yerde işaretli"
+      "evidenceMarked": "Görüntüde {n} yerde işaretli",
+      "coverageScope": "Kapsam:",
+      "coverageLimited": "yüklenen kareler görsel tamam; çalışma hacmi değil",
+      "coverageComplete": "hedef kareler görsel tamam",
+      "coveragePartial": "tam görsel analiz değil",
+      "coverageCounts": "DICOM dosya {files} · seri {seriesOk}/{series} · tespit {detected} · decode {decoded} · görsel analiz {visual} · atlanan {skipped}",
+      "coverageUndecodable": " · çözülemeyen dosya {n}",
+      "coverageMetadataOnly": "Yalnızca metadata/envanter — görsel analiz yapılmadı.",
+      "coverageSeriesRow": ": tespit {detected} · decode {decoded} · görsel {visual}",
+      "coverageSeriesFallback": "seri"
     },
     "processing": {
       "title": "AI İşleme",
@@ -3296,5 +3305,34 @@
     "month": "Ay",
     "download": "İndir",
     "failed": "Rapor indirilemedi"
+  },
+  "versionCompare": {
+    "title": "Sürüm karşılaştırma",
+    "needTwo": "En az iki rapor sürümü gerekir",
+    "immutableNote": "Onaylı sürümler değiştirilmez; yeni revizyon yeni sürüm açar.",
+    "headerTitle": "Önceki ve revize edilmiş sürüm",
+    "left": "Önceki",
+    "right": "Güncel / revize",
+    "locked": "kilitli",
+    "approved": "onaylı",
+    "compare": "Karşılaştır",
+    "loading": "Sürümler yükleniyor…",
+    "failed": "Karşılaştırma başarısız",
+    "different": "fark var",
+    "same": "aynı",
+    "secTechnique": "Teknik",
+    "secFindings": "Bulgular",
+    "secImpression": "Sonuç / Yorum",
+    "secRecommendations": "Öneriler",
+    "whatChanged": "Ne değişti?",
+    "changedOnly": "sadece fark olan bölümler",
+    "loadingShort": "Yükleniyor…",
+    "unchanged": "Metin aynı görünüyor (sürüm kaydı var).",
+    "revised": "Revize",
+    "loadFailed": "Yüklenemedi"
+  },
+  "dicomViewer": {
+    "uncalibrated": " (kalibre değil)",
+    "ariaLabel": "DICOM görüntüleyici"
   }
 }

@@ -323,31 +323,35 @@ export function AssessmentView({ c }: { c: VetCase }) {
                   return (
                     <>
                       <p className="mt-1">
-                        Kapsam: <span className="font-mono font-semibold">{scope}</span>
-                        {complete
-                          ? limited
-                            ? ' (yüklenen kareler görsel tamam; çalışma hacmi değil)'
-                            : ' (hedef kareler görsel tamam)'
-                          : ' (tam görsel analiz değil)'}
+                        {t('cases.detail.coverageScope')} <span className="font-mono font-semibold">{scope}</span>
+                        {` (${t(
+                          complete
+                            ? limited
+                              ? 'cases.detail.coverageLimited'
+                              : 'cases.detail.coverageComplete'
+                            : 'cases.detail.coveragePartial',
+                        )})`}
                       </p>
                       <p className="mt-1">
-                        DICOM dosya {files} · seri {seriesOk}/{series} · tespit {detected} ·
-                        decode {decoded} · görsel analiz {visual} · atlanan {skipped}
-                        {undec ? ` · çözülemeyen dosya ${undec}` : ''}
+                        {t('cases.detail.coverageCounts', { files, seriesOk, series, detected, decoded, visual, skipped })}
+                        {undec ? t('cases.detail.coverageUndecodable', { n: undec }) : ''}
                       </p>
                       {metadataOnly && (
                         <p className="mt-1 text-amber-800">
-                          Yalnızca metadata/envanter — görsel analiz yapılmadı.
+                          {t('cases.detail.coverageMetadataOnly')}
                         </p>
                       )}
                       {(cov?.series?.length || 0) > 0 && (
                         <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto font-mono text-[11px]">
                           {cov!.series!.map((s, i) => (
                             <li key={s.series_instance_uid || i}>
-                              {(s.series_description || s.series_instance_uid || 'seri').slice(0, 48)}
-                              {s.is_localizer ? ' [loc]' : ''}: tespit {s.frames_detected}
-                              {' · '}decode {s.frames_decoded ?? 0}
-                              {' · '}görsel {s.frames_visually_analyzed}
+                              {(s.series_description || s.series_instance_uid || t('cases.detail.coverageSeriesFallback')).slice(0, 48)}
+                              {s.is_localizer ? ' [loc]' : ''}
+                              {t('cases.detail.coverageSeriesRow', {
+                                detected: s.frames_detected,
+                                decoded: s.frames_decoded ?? 0,
+                                visual: s.frames_visually_analyzed,
+                              })}
                             </li>
                           ))}
                         </ul>
