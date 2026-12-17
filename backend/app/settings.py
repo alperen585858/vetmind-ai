@@ -120,6 +120,15 @@ class Settings:
     # Wall-clock limit for that round; past it the first draft goes to the radiologist as it is.
     llm_auto_revise_timeout_s: float = 45.0
     llm_verifier_model_id: str | None = None  # judge model on the same endpoint; default = writer
+    # Preferred private servers (llama.cpp on the GPU workstation, ml/remote/README.md). Used while
+    # their health and compatibility checks pass; otherwise the provider above and the
+    # VETMIND_RAG_EMBEDDING backend serve as fallbacks. Empty = off.
+    llm_preferred_endpoint: str | None = None
+    llm_preferred_model_id: str = ""
+    llm_preferred_context_tokens: int = 0
+    llm_preferred_timeout_s: float = 180.0
+    rag_embedding_preferred_url: str | None = None
+    preferred_recheck_s: float = 60.0
     auth_enabled: bool = False
     auth_api_key: str | None = None
     jwt_secret: str = DEFAULT_JWT_SECRET
@@ -509,6 +518,15 @@ def load_settings() -> Settings:
     llm_auto_revise = _env_bool("VETMIND_LLM_AUTO_REVISE", True)
     llm_auto_revise_timeout_s = max(1.0, _env_float("VETMIND_LLM_AUTO_REVISE_TIMEOUT_S", 45.0))
     llm_verifier_model_id = (os.getenv("VETMIND_LLM_VERIFIER_MODEL_ID") or "").strip() or None
+    llm_preferred_endpoint = (os.getenv("VETMIND_LLM_PREFERRED_ENDPOINT") or "").strip() or None
+    llm_preferred_model_id = (os.getenv("VETMIND_LLM_PREFERRED_MODEL_ID") or "").strip()
+    try:
+        llm_preferred_context_tokens = max(0, int(os.getenv("VETMIND_LLM_PREFERRED_CONTEXT_TOKENS", "0") or 0))
+    except ValueError:
+        llm_preferred_context_tokens = 0
+    llm_preferred_timeout_s = max(1.0, _env_float("VETMIND_LLM_PREFERRED_TIMEOUT_S", 180.0))
+    rag_embedding_preferred_url = (os.getenv("VETMIND_RAG_EMBEDDING_PREFERRED_URL") or "").strip() or None
+    preferred_recheck_s = max(5.0, _env_float("VETMIND_PREFERRED_RECHECK_S", 60.0))
 
     auth_enabled = _env_bool("VETMIND_AUTH_ENABLED", False)
     auth_api_key = os.getenv("VETMIND_API_KEY") or None
@@ -716,6 +734,12 @@ def load_settings() -> Settings:
         llm_json_mode=llm_json_mode,
         llm_reasoning_effort=llm_reasoning_effort,
         llm_context_tokens=llm_context_tokens,
+        llm_preferred_endpoint=llm_preferred_endpoint,
+        llm_preferred_model_id=llm_preferred_model_id,
+        llm_preferred_context_tokens=llm_preferred_context_tokens,
+        llm_preferred_timeout_s=llm_preferred_timeout_s,
+        rag_embedding_preferred_url=rag_embedding_preferred_url,
+        preferred_recheck_s=preferred_recheck_s,
         llm_prompt_version=llm_prompt_version,
         llm_verify=llm_verify,
         llm_auto_revise=llm_auto_revise,

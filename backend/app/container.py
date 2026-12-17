@@ -1,6 +1,8 @@
 import logging
+import threading
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from app.auth.email_verification import EmailVerificationService, build_email_verification_store
 from app.auth.mailer import build_mailer
@@ -18,7 +20,10 @@ from app.integrations.pacs import PacsTokenService
 from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.factory import build_llm_provider
 from app.llm.gateway import LLMGateway
+from app.llm.health_gate import HealthGate
+from app.llm.interfaces import LLMProvider
 from app.llm.lessons import LessonStore
+from app.llm.preferred import build_preferred_llm
 from app.llm.style_examples import select_style_examples, style_example_candidates
 from app.models.bridge_resources import ResourceLimits
 from app.models.evidence_store import EvidenceArtifactStore
@@ -31,6 +36,7 @@ from app.models.vlm_vision import build_optional_vlm_vision
 from app.orchestration.orchestrator import AIOrchestrator
 from app.rag.embedding_retriever import EmbeddingRagRetriever
 from app.rag.ollama_embeddings import build_embedding_backend_with_status
+from app.rag.preferred import build_preferred_rag
 from app.rag.retriever import LexicalRagRetriever
 from app.rag.source_cards import build_source_card_tagger
 from app.rag.stores import build_vector_store
@@ -174,7 +180,7 @@ class AppContainer:
         # Source cards for uploaded knowledge-base sources (rules; optional LLM).
         self.rag_card_tagger = build_source_card_tagger(self.settings)
         if self.settings.rag_backend == "lexical":
-            self.rag = LexicalRagRetriever()
+            self.rag: Any = LexicalRagRetriever()
             self.rag_method = "lexical_token_overlap"
             self.vector_store = None
             self.rag_embedding = None
@@ -184,7 +190,9 @@ class AppContainer:
                 self.settings, embedding_backend, in_memory=self.storage_backend == "memory"
             )
             self.vector_store.load()
-            self.rag = EmbeddingRagRetriever(store=self.vector_store)
+            dense_or_hash = EmbeddingRagRetriever(store=self.vector_store)
+            # bge-m3 on the preferred private server while its checks pass (app/rag/preferred.py).
+            self.rag = build_preferred_rag(self.settings, dense_or_hash) or dense_or_hash
             api = str(getattr(self.vector_store.backend, "signature", "")).split("-", 1)[0]
             # bge-m3 through Ollama or an OpenAI-compatible server (llama-server); else hash.
             self.rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
@@ -288,7 +296,12 @@ class AppContainer:
             capabilities=capabilities,
         )
         # F11: settings-selected provider (mock default). No network probe at startup.
-        self.llm_provider = build_llm_provider(self.settings)
+        configured_llm = build_llm_provider(self.settings)
+        # Preferred private server (llama.cpp) first, this provider as fallback (app/llm/preferred.py).
+        preferred_llm = build_preferred_llm(self.settings, configured_llm)
+        # Same interface (generate + ids); its ids are properties naming the model in use.
+        self.llm_provider = cast(LLMProvider, preferred_llm) if preferred_llm is not None else configured_llm
+        self._watch_preferred_servers()
         # Fails fast on a bad config (like the report LLM); runtime errors fall back to rules.
         self.metadata_classifier = build_metadata_classifier(self.settings)
         self.lessons = LessonStore(
@@ -522,6 +535,34 @@ class AppContainer:
             enabled=self.settings.auth_rate_limit_enabled,
             redis_url=self.settings.redis_url,
         )
+
+    def preferred_gates(self) -> dict[str, HealthGate]:
+        """Health gates of the preferred private servers that are configured (llm, embedding)."""
+        gates = {}
+        for name, part in (("llm", self.llm_provider), ("embedding", getattr(self, "rag", None))):
+            gate = getattr(part, "gate", None)
+            if isinstance(gate, HealthGate):
+                gates[name] = gate
+        return gates
+
+    def _watch_preferred_servers(self) -> None:
+        """Check the preferred servers in the background, so they take over as soon as they pass
+        (the RAG copy is built then too) instead of at the first report after that."""
+        gates = self.preferred_gates()
+        if not gates:
+            return
+        interval = self.settings.preferred_recheck_s
+
+        def watch() -> None:
+            while True:
+                for gate in gates.values():
+                    gate.ready()
+                warm = getattr(self.rag, "_current", None)
+                if callable(warm) and "embedding" in gates:
+                    warm()
+                time.sleep(interval)
+
+        threading.Thread(target=watch, name="preferred-model-watch", daemon=True).start()
 
     def _build_vlms(self) -> list[tuple[Any, int, float]]:
         """VETMIND_VLM_MODELS when set (several VLMs), else the single-model settings as before."""

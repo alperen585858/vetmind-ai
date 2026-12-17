@@ -82,17 +82,26 @@ ml/remote/gpu.sh llm log chat 40
 ml/remote/gpu.sh llm stop         # frees the GPU until `start` or the next boot
 ```
 
-VetMind settings (`backend/.env`), with `<ip>` the workstation's Tailscale address:
+VetMind uses them as **preferred** servers (`backend/.env`, `<ip>` = the workstation's Tailscale address).
+The existing provider (`VETMIND_LLM_PROVIDER`, e.g. Gemini) and embeddings (`VETMIND_RAG_EMBEDDING`) stay as
+fallbacks: until both servers pass their checks, and whenever one fails, those answer instead.
 
 ```text
-VETMIND_LLM_PROVIDER=openai-compatible
-VETMIND_LLM_ENDPOINT=http://<ip>:8080/v1
-VETMIND_LLM_MODEL_ID=qwen3-8b
-VETMIND_LLM_CONTEXT_TOKENS=8192
-VETMIND_RAG_EMBEDDING=openai
-VETMIND_RAG_EMBEDDING_URL=http://<ip>:8081/v1
+VETMIND_LLM_PREFERRED_ENDPOINT=http://<ip>:8080/v1
+VETMIND_LLM_PREFERRED_MODEL_ID=qwen3-8b
+VETMIND_LLM_PREFERRED_CONTEXT_TOKENS=8192
+VETMIND_RAG_EMBEDDING_PREFERRED_URL=http://<ip>:8081/v1
 VETMIND_TRUSTED_MODEL_ORIGINS=http://<ip>:8080,http://<ip>:8081
 ```
+
+- **LLM check** (`backend/app/llm/preferred.py`): trusted origin, `/health` ok, and a JSON-schema answer with
+  no thinking. Rechecked every 60 s (`VETMIND_PREFERRED_RECHECK_S`); a timeout or connection error during a
+  report switches that report to the fallback at once. `generation.model_id` shows which model wrote a draft.
+- **Embedding check** (`backend/app/rag/preferred.py`): trusted origin, `/health` ok, and the server's vectors for
+  four reference texts match Ollama's bge-m3 (cosine >= 0.999, `backend/app/rag/data/bge_m3_reference.json`).
+  The persisted index keeps the fallback embeddings; retrieval uses an in-memory bge-m3 copy built in the
+  background, and any embedding error answers from the fallback.
+- `/health` shows `preferred_models` (in use or not).
 
 Not Ollama, so the privacy check (`backend/app/security/model_endpoint.py`) sends case text only to an origin
 listed in `VETMIND_TRUSTED_MODEL_ORIGINS`. The other providers (Gemini, Anthropic, OpenAI, Ollama) stay
