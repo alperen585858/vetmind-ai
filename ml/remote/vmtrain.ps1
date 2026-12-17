@@ -85,8 +85,12 @@ switch ($Cmd) {
         }
         $reqPath = Join-Path "$Root\src\$sha" $req
         if (-not (Test-Path $reqPath)) { throw "not in snapshot: $req" }
+        # Pin torch to the base install (CUDA build) so pip never swaps it for a CPU wheel from PyPI;
+        # pip then picks package versions that work with it.
+        $torchVer = (& $BasePy -c "import importlib.metadata as m; print(m.version('torch'))").Trim()
+        Set-Content "$envDir\constraints.txt" "torch==$torchVer" -Encoding ascii
         $ErrorActionPreference = "Continue"  # pip warnings on stderr must not abort PowerShell 5.1
-        & $py -m pip install --disable-pip-version-check --no-input -r $reqPath 2>&1 |
+        & $py -m pip install --disable-pip-version-check --no-input -c "$envDir\constraints.txt" -r $reqPath 2>&1 |
             Where-Object { "$_" -notmatch '^Requirement already satisfied' }
         if ($LASTEXITCODE) { throw "pip install failed" }
         & $py -m pip freeze --disable-pip-version-check | Set-Content "$envDir\freeze.txt" -Encoding ascii
