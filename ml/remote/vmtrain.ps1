@@ -130,8 +130,14 @@ switch ($Cmd) {
             "$py $batchArgs >> $rd\train.log 2>&1",
             "exit /b %ERRORLEVEL%"
         ) | Set-Content "$rd\run.cmd" -Encoding ascii
+        # nvidia-smi -l -f buffers its file, so sample in a loop and append one line every 15 s.
+        $q = "timestamp,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw"
         @(
-            "`$mon = Start-Process -FilePath nvidia-smi.exe -WindowStyle Hidden -PassThru -ArgumentList @('--query-gpu=timestamp,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw', '--format=csv', '-l', '15', '-f', '$rd\gpu-$stamp.csv')",
+            "Set-Content '$rd\gpu-$stamp.csv' '$q' -Encoding ascii",
+            "while (`$true) { nvidia-smi.exe --query-gpu=$q --format=csv,noheader,nounits | Add-Content '$rd\gpu-$stamp.csv' -Encoding ascii; Start-Sleep 15 }"
+        ) | Set-Content "$rd\monitor.ps1" -Encoding ascii
+        @(
+            "`$mon = Start-Process -FilePath powershell.exe -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '$rd\monitor.ps1')",
             "& cmd.exe /c $rd\run.cmd",
             "`$code = `$LASTEXITCODE",
             "Stop-Process -Id `$mon.Id -Force -ErrorAction SilentlyContinue",
