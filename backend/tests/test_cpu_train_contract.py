@@ -63,6 +63,11 @@ def test_train_script_writes_nonclinical_checkpoint_and_manifest(tmp_path: Path)
     assert manifest["schema"] == "vetmind.experiment_manifest.v1"
     assert manifest["promotable_to_production"] is False
     assert manifest["clinically_approved"] is False
+    # Reproducible: seed, code version and the hashes of what went in and came out.
+    repro = manifest["reproducibility"]
+    assert repro["seed"] == 1 and repro["checkpoint_sha256"] and len(repro["checkpoint_sha256"]) == 64
+    assert all(len(i["sha256"]) == 64 for i in repro["inputs"]) and repro["packages"]["torch"]
+    assert "test_metrics" in manifest and "n_images" in manifest["test_metrics"]
 
 
 def test_train_script_refuses_unlabeled_jsonl_without_fallback(tmp_path: Path) -> None:

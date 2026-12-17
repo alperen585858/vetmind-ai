@@ -243,6 +243,12 @@ class ConnectionPool:
                 pass
 
 
+# Session advisory lock around migrations (one key for the whole schema).
+MIGRATE_LOCK_KEY = "vetmind:alembic-upgrade"
+_MIGRATE_LOCK = "SELECT pg_advisory_lock(hashtextextended(%s, 0))"
+_MIGRATE_UNLOCK = "SELECT pg_advisory_unlock(hashtextextended(%s, 0))"
+
+
 class Database:
     """A database URL plus its migrations; hands out connections to the stores."""
 
@@ -257,13 +263,27 @@ class Database:
         return cls(sqlite_url(path))
 
     def migrate(self) -> None:
-        """``alembic upgrade head`` (once per URL per process)."""
+        """``alembic upgrade head`` (once per URL per process).
+
+        With PostgreSQL the upgrade runs under a session advisory lock: two replicas, or the API
+        and a worker starting together, never run the same migration (some rewrite rows) at once.
+        The second one waits, then finds the schema at head and does nothing.
+        """
         with _migrate_lock:
             if self.url in _migrated:
                 return
             if self.dialect == "postgres":
                 SqlConnection(self.url).close()  # clear error if the server is down
-            run_migrations(self.url)
+                import psycopg
+
+                with psycopg.connect(self.url, autocommit=True, connect_timeout=10) as lock_conn:
+                    lock_conn.execute(_MIGRATE_LOCK, (MIGRATE_LOCK_KEY,))
+                    try:
+                        run_migrations(self.url)
+                    finally:
+                        lock_conn.execute(_MIGRATE_UNLOCK, (MIGRATE_LOCK_KEY,))
+            else:
+                run_migrations(self.url)
             _migrated.add(self.url)
 
     def connect(self) -> SqlConnection:

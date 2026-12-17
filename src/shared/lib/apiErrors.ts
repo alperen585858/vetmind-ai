@@ -157,3 +157,9 @@ export function userErrorMessage(err: unknown, t: TranslateFn): string {
 export function toastErrorBody(err: unknown, t: TranslateFn): string {
   return userErrorMessage(err, t)
 }
+
+/** A background task keeps only the server's text: translate it when it is a known error, else show it as it came. */
+export function taskErrorMessage(raw: string, t: TranslateFn): string {
+  const { code, message } = presentApiError(raw, t)
+  return code === 'unexpected' ? raw : message
+}

@@ -75,3 +75,44 @@ def test_warning_threshold_helper():
     rem = remaining_seconds(case, now=now)
     assert rem is not None
     assert rem <= WARN_WITHIN_HOURS * 3600
+
+
+# ── Per-priority response times (VETMIND_SLA_HOURS) ──
+
+import pytest as _pytest  # noqa: E402
+
+from app.review_sla import (  # noqa: E402
+    parse_sla_hours,
+    set_sla_hours,
+    warn_within_hours,
+)
+
+
+@_pytest.fixture
+def tiers():
+    set_sla_hours(parse_sla_hours("stat=4,urgent=12,high=24,normal=48"))
+    yield
+    set_sla_hours(None)
+
+
+def test_defaults_are_unchanged() -> None:
+    set_sla_hours(None)
+    assert [sla_hours_for(p) for p in ("stat", "urgent", "high", "normal", None)] == [24, 24, 48, 48, 48]
+    assert warn_within_hours("stat") == 6 and warn_within_hours("normal") == 6
+
+
+def test_tiers_set_each_priority_and_scale_the_warning(tiers) -> None:
+    assert [sla_hours_for(p) for p in ("stat", "urgent", "high", "normal")] == [4, 12, 24, 48]
+    assert warn_within_hours("stat") == 1 and warn_within_hours("urgent") == 3 and warn_within_hours("normal") == 6
+    from datetime import datetime, timedelta, timezone
+
+    from app.review_sla import compute_review_due_at
+
+    t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    assert compute_review_due_at(t0, "stat") == t0 + timedelta(hours=4)
+
+
+@_pytest.mark.parametrize("raw", ["vip=2", "stat=soon", "stat=0", "stat=1000"])
+def test_a_bad_setting_stops_start_up(raw) -> None:
+    with _pytest.raises(ValueError):
+        parse_sla_hours(raw)

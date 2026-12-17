@@ -177,9 +177,7 @@ class SqlCaseRepository:
 
     def list_cases(self) -> list[CaseRecord]:
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT payload, row_version FROM cases ORDER BY created_at DESC"
-            ).fetchall()
+            rows = self._conn.execute("SELECT payload, row_version FROM cases ORDER BY created_at DESC").fetchall()
             return [self._load(r) for r in rows]
 
     def query_cases(self, query: CaseQuery) -> list[CaseRecord]:
@@ -275,7 +273,16 @@ class SqlCaseRepository:
         return {(r["status"], r["priority"] or "normal"): int(r["n"]) for r in rows}
 
     def created_status_rows(self, query: CaseQuery) -> list[tuple[str, str]]:
-        return [(r["created_at"], r["status"]) for r in self._paged_rows(query.unpaged(), "case_id, created_at, status")]
+        return [
+            (r["created_at"], r["status"]) for r in self._paged_rows(query.unpaged(), "case_id, created_at, status")
+        ]
+
+    def workload_rows(self, query: CaseQuery) -> list[tuple[str | None, str | None, str, str | None]]:
+        cols = "case_id, assigned_reviewer, owner_subject, status, review_due_at"
+        return [
+            (r["assigned_reviewer"], r["owner_subject"], r["status"], r["review_due_at"])
+            for r in self._paged_rows(query.unpaged(), cols)
+        ]
 
     def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
         if column not in GROUP_COLUMNS:  # never interpolate anything else into SQL
@@ -305,7 +312,6 @@ class SqlCaseRepository:
             row = self._conn.execute(f"SELECT COUNT(*) AS n FROM cases WHERE {where}", tuple(args)).fetchone()
         return int(row["n"] if row is not None else 0)
 
-
     def count_by_reviewer(self, query: CaseQuery) -> dict[str, int]:
         """One ``GROUP BY`` instead of loading every matching case (assignment load)."""
         where, args = sql_where(query.unpaged())
@@ -316,6 +322,7 @@ class SqlCaseRepository:
                 tuple(args),
             ).fetchall()
         return {r["assigned_reviewer"]: int(r["n"]) for r in rows}
+
     def save_job(self, job: AnalysisJob) -> AnalysisJob:
         with self._lock:
             rows = [(job.job_id, job.case_id, job.model_dump_json())]
@@ -429,8 +436,7 @@ class SqlCaseRepository:
                 f"INSERT INTO ingestions (ingest_id, created_at, payload, {', '.join(INGESTION_COLUMNS)}) "
                 f"VALUES (?, ?, ?, {', '.join('?' for _ in INGESTION_COLUMNS)}) "
                 "ON CONFLICT(ingest_id) DO UPDATE SET created_at = excluded.created_at, "
-                "payload = excluded.payload, "
-                + ", ".join(f"{n} = excluded.{n}" for n in INGESTION_COLUMNS),
+                "payload = excluded.payload, " + ", ".join(f"{n} = excluded.{n}" for n in INGESTION_COLUMNS),
                 (record.ingest_id, created, payload, *(cols[n] for n in INGESTION_COLUMNS)),
             )
             self._conn.commit()

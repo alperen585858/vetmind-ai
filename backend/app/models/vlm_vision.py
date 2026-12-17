@@ -43,7 +43,7 @@ from app.imaging.systematic_checklist import (
 )
 from app.llm import quota_status
 from app.llm.chat_providers import GEMINI_DEFAULT_BASE_URL, OPENAI_DEFAULT_BASE_URL
-from app.llm.usage import record_call, tokens_from_body
+from app.llm.usage import budget_refusal, record_call, tokens_from_body
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.model_input_builder import require_model_input
 from app.models.study_inventory import build_study_inventory
@@ -70,7 +70,12 @@ from app.models.vlm_parsing import (  # noqa: F401  (re-exported)
     _png_size,
     _review_locus,
 )
-from app.models.vlm_prompt import _SYSTEM_PROMPT, VLM_PROMPT_VERSION, region_guide  # noqa: F401  (re-exported)
+from app.models.vlm_prompt import (  # noqa: F401  (re-exported)
+    _SYSTEM_PROMPT,
+    VLM_PROMPT_ID,
+    VLM_PROMPT_VERSION,
+    region_guide,
+)
 from app.models.vlm_result_cache import VlmBatchResultCache, batch_cache_key
 from app.models.vlm_review_findings import findings_from_suspected_review, split_technique_findings
 from app.schemas.analysis_coverage import SeriesCoverage
@@ -212,7 +217,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         name = model
         if route is not None and route.digest:
             name = f"{model}@{route.digest[:12]}"
-        return f"{name}|{VLM_PROMPT_VERSION}|{self._provider}"
+        return f"{name}|{VLM_PROMPT_ID}|{self._provider}"
 
     def _route(self, model: str) -> ModelRoute:
         """Checked before every request; nothing is sent when the route cannot be confirmed."""
@@ -247,6 +252,16 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         primary_route = self._tls.routes[self._chat_model_id]
         # Per thread: two analyses may run at once through this one adapter.
         self._tls.gate_external = not primary_route.stays_inside
+        # Defence in depth behind the router's pixel gate (which also covers local models):
+        # no frame goes to an outside endpoint for a case without imaging consent and source
+        # permission, whoever calls the adapter.
+        if self._tls.gate_external and not (
+            case.imaging_analysis_consent_verified and case.imaging_source_permission_verified
+        ):
+            raise ImagingAdapterError(
+                "VLM Vision: the case has no imaging analysis consent or source permission; "
+                "no image was sent to the outside model."
+            )
         inventory = build_study_inventory(case, self._quarantine)
         self._last_inventory = study_inventory_metadata(
             candidate_count=len({f.quarantine_rel for f in inventory.frames}),
@@ -672,6 +687,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         identities = [self._identity(m, self._tls.routes.get(m)) for m in models_used]
         meta["vlm_provider"] = self._provider
         meta["vlm_prompt_version"] = VLM_PROMPT_VERSION
+        meta["vlm_prompt_id"] = VLM_PROMPT_ID
         meta["vlm_route"] = primary_route.kind
         meta["vlm_fallback_used"] = "true" if any(m != self._chat_model_id for m in models_used) else "false"
         digests = [f"{m}@{r.digest}" for m in models_used if (r := self._tls.routes.get(m)) and r.digest]
@@ -776,6 +792,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
+        refusal = budget_refusal()
+        if refusal is not None:
+            raise ImagingAdapterError(refusal)  # nothing is sent once today's budget is spent
         started = time.monotonic()
         body: Any = None
         try:

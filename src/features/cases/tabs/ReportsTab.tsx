@@ -24,12 +24,14 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
     : null
 
   if (!draft && !c.aiDraft && !c.report) {
+    // The referring side gets the approved report only (server rule); until then it waits.
+    const awaiting = (role === 'vet' || role === 'clinic_owner') && c.status !== 'taslak'
     return (
       <Card>
         <EmptyState
           icon={<FileText className="h-6 w-6" />}
-          title={t('cases.detail.noReportYet')}
-          text={t('cases.detail.noReportYetBody')}
+          title={t(awaiting ? 'cases.detail.awaitingSpecialist' : 'cases.detail.noReportYet')}
+          text={t(awaiting ? 'cases.detail.awaitingSpecialistBody' : 'cases.detail.noReportYetBody')}
         />
       </Card>
     )

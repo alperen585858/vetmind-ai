@@ -93,6 +93,8 @@ def test_vlm_maps_response_and_reads_dicom(tmp_path: Path, monkeypatch: pytest.M
     rel = f"{ingest}/slice.dcm"
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-vlm-1",
         patient_name="Demo",
         species=Species.CANINE,
@@ -211,6 +213,8 @@ def test_vlm_synthesizes_observations_when_model_returns_empty(
     rel = f"{ingest}/slice.dcm"
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-vlm-empty",
         patient_name="Demo",
         species=Species.CANINE,
@@ -311,6 +315,8 @@ def test_damaged_upload_manifest_is_named_not_treated_as_no_images(tmp_path: Pat
     store.store_files("dicom-broken", [("a.dcm", b"a")])
     (root / "dicom-broken" / "manifest.json").write_text('{"files": [', encoding="utf-8")
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-vlm-broken",
         patient_name="Demo",
         species=Species.CANINE,
@@ -357,6 +363,8 @@ def test_analysis_with_one_damaged_upload_says_it_saw_only_part(tmp_path: Path, 
         has_pixel_data=True, quarantine_relative_path="dicom-good/slice.dcm",
     )
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-vlm-part",
         patient_name="Demo",
         species=Species.CANINE,

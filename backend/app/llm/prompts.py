@@ -481,3 +481,15 @@ def build_differentials_user_prompt(user_prompt: str, findings_text: str, impres
         "TASK\nRank the differential diagnoses for this draft."
         + (LESSON_REMINDER if "<expert_lessons>" in user_prompt else "")
     )
+
+
+# Changes with every edit of this module; stored on each prompt-built draft (GenerationMetadata).
+def _fingerprint() -> str:
+    import sys
+
+    from app.llm.prompt_fingerprint import module_fingerprint
+
+    return module_fingerprint(sys.modules[__name__])
+
+
+PROMPT_FINGERPRINT = _fingerprint()

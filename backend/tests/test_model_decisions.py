@@ -307,3 +307,38 @@ def test_source_label_and_interval() -> None:
     assert source_label(SourceKind.REAL, SourceKind.REAL) == "real"
     low, high = wilson(8, 10)
     assert 0.49 < low < 0.50 and 0.94 < high < 0.95
+
+
+def _areas(client, model: str) -> dict:
+    body = client.get("/api/v1/models/review-summary", headers={"X-VetMind-Demo-Role": "admin"}).json()
+    areas = next(m for m in body["models"] if m["model_id"] == model)["areas"]
+    return {(a["by"], a["name"]): a for a in areas}
+
+
+def test_summary_shows_where_each_model_was_wrong(client) -> None:
+    case_id, _ = _analyze(client)
+    runs = _runs(client, case_id)
+    assert _areas(client, A) == {}  # nothing decided: no row, not a zero
+    _decide(client, case_id, runs[A], "incorrect")
+    _post(client, case_id, job_id=runs[A]["job_id"], kind="missed",
+          missed={"description": "Ventrikül genişlemesi"}, missed_by_run_ids=[runs[A]["run_id"]])
+    areas = _areas(client, A)
+    region = areas[("region", runs[A]["output"]["anatomical_region"])]
+    assert (region["incorrect"], region["correct"], region["missed"]) == (1, 0, 1)
+    (kind,) = [a for (by, _), a in areas.items() if by == "finding"]
+    assert kind["incorrect"] == 1 and kind["missed"] is None
+    assert _areas(client, B) == {}
+    assert "Ventrikül" not in str(areas)
+
+
+def test_a_code_the_model_made_up_is_pooled_and_a_dispute_is_left_out(client) -> None:
+    (review,) = _review(client, SourceKind.REAL, 1)
+    (run,) = review.runs_by_job["j"]
+    out = run.output.model_copy(deep=True)
+    out.findings[0].finding_code = "Boncuk adlı köpek"
+    review.runs_by_job["j"] = [run.model_copy(update={"output": out})]
+    areas = summarize_reviews([review])["models"][0]["areas"]
+    assert [a["name"] for a in areas if a["by"] == "finding"] == ["OTHER"]
+    first = review.decisions[0]
+    review.decisions.append(first.model_copy(update={"decision_id": "d2", "reviewer_id": "other", "verdict": "incorrect"}))
+    assert summarize_reviews([review])["models"][0]["areas"] == []

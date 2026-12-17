@@ -679,7 +679,7 @@ export function DicomViewer({
     if (tool === 'roi' && roiPts && frame) {
       const stats = roiStats(frame, roiPts.x0, roiPts.y0, roiPts.x1, roiPts.y1)
       if (stats) {
-        const unit = frame.pixelSpacingMm ? '' : ' (kalibre değil)'
+        const unit = frame.pixelSpacingMm ? '' : t('dicomViewer.uncalibrated')
         setRoiLabel(`ROI μ=${stats.mean.toFixed(1)} min=${stats.min.toFixed(1)} max=${stats.max.toFixed(1)} n=${stats.count}${unit}`)
       }
     }
@@ -879,7 +879,7 @@ export function DicomViewer({
       ref={viewportRef}
       onKeyDown={onKeyDown}
       role="application"
-      aria-label="DICOM görüntüleyici"
+      aria-label={t('dicomViewer.ariaLabel')}
     >
       {seriesGroups.length > 1 && (
         <SeriesStrip groups={seriesGroups} activeKey={activeSeries?.key} onSelect={setSeriesKey} />

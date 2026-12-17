@@ -28,7 +28,7 @@ VETMIND_VISION_EXECUTION_POLICY=exclusive_real
 3. `exclusive_real` = bağlantı bozulursa **sessizce sahte modele dönülmez**; analiz hata verir. Bu bilinçli.
 4. Vaka oluştururken / DICOM onayında **analiz izni** (`imaging_analysis_consent_verified`) işaretli olsun.
 5. Kontrol: `GET /api/v1/models/readiness` ve `GET /api/v1/health` → `vision_endpoint: true`, `mode` artık sadece `mock` olmamalı.
-6. Piksel (ham görüntü) yolu varsayılan **kapalı** (`VETMIND_PIXEL_ANALYSIS_OPT_IN=0`). Açmak ayrı güvenlik/etik onayı + capability gerektirir; mock adapter pikselleri analiz etmez.
+6. Piksel (ham görüntü) yolu varsayılan **kapalı** (`VETMIND_PIXEL_ANALYSIS_OPT_IN=0`). Açmak ayrı güvenlik/etik onayı + capability gerektirir; mock adapter pikselleri analiz etmez. Görüntüleri kendisi okuyan VLM'ler (`VETMIND_VLM_ENABLED`) de aynı vaka kapısından geçer: analiz onayı ve kaynak izni olmayan vakada hiçbir görüntü modele gönderilmez (VLM'i açmak operatörün pixel onayı sayılır). Modele giden görüntü kataloğunda DICOM UID'leri bulunmaz.
 
 **HTTP yeniden deneme:** Vision POST `retry=0` (bilinçli). Geçici 503’te yeniden deneme yok; karşı servisi sağlam tutun.
 

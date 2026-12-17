@@ -280,6 +280,9 @@ class DicomService:
             row = dict(vars(item))  # flat dataclass: a shallow copy is enough
             row["modality"] = item.modality.value if item.modality else None
             row["extras"] = {}
+            if self._quarantine.scrub_identity:
+                # The cache says what the stored (scrubbed) file says, never the raw identity.
+                row["patient_name"], row["patient_id"], row["accession_number"] = "ANONYMIZED", "ANON", None
             rows.append({"path": ref.relative_path, "parsed": row})
         self._quarantine.save_sidecar(ingest_id, self._PARSED_SIDECAR, rows)
 

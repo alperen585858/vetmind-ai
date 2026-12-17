@@ -56,6 +56,10 @@ class CaseRepository(Protocol):
         """``(created_at ISO, status)`` of matching cases: a chart's input without the payloads."""
         ...
 
+    def workload_rows(self, query: CaseQuery) -> list[tuple[str | None, str | None, str, str | None]]:
+        """``(reviewer, sender, status, review_due_at ISO)`` of matching cases, reviewer lowercased (#368)."""
+        ...
+
     def count_unread_messages(self, query: CaseQuery, subject: str) -> int: ...
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
@@ -174,6 +178,17 @@ class InMemoryCaseRepository:
             for c in apply_query(query.unpaged(), self._cases.values())
         ]
 
+    def workload_rows(self, query: CaseQuery) -> list[tuple[str | None, str | None, str, str | None]]:
+        return [
+            (
+                (c.assigned_reviewer_id or "").strip().lower() or None,
+                c.owner_subject,
+                str(getattr(c.status, "value", c.status)),
+                c.review_due_at.isoformat() if c.review_due_at else None,
+            )
+            for c in apply_query(query.unpaged(), self._cases.values())
+        ]
+
     def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
         if column not in GROUP_COLUMNS:
             raise ValueError(f"cannot group by {column!r}")
@@ -185,7 +200,8 @@ class InMemoryCaseRepository:
 
     def count_unread_messages(self, query: CaseQuery, subject: str) -> int:
         return sum(
-            unread_in_projection(summary_projection(c), subject) for c in apply_query(query.unpaged(), self._cases.values())
+            unread_in_projection(summary_projection(c), subject)
+            for c in apply_query(query.unpaged(), self._cases.values())
         )
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob:

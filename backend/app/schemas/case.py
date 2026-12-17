@@ -68,10 +68,7 @@ class AiChatResponse(BaseModel):
     reply: str
     history: list[AiChatTurn] = Field(default_factory=list)
     provider: str = "mock"
-    note: str = (
-        "Vaka bağlamlı asistan yanıtı. Klinik karar / tanı yerine geçmez; "
-        "uzman onayı olmadan iletilmez."
-    )
+    note: str = "Vaka bağlamlı asistan yanıtı. Klinik karar / tanı yerine geçmez; uzman onayı olmadan iletilmez."
 
 
 class CaseMessageView(BaseModel):
@@ -143,8 +140,6 @@ class ClinicDashboardStats(BaseModel):
     urgent_cases: int = 0
     completed_reports: int = 0
     unread_messages: int = 0
-
-
 
 
 class CaseCreate(BaseModel):
@@ -420,7 +415,7 @@ class CaseRecord(BaseModel):
     cancelled_by: Optional[str] = None
     cancel_reason: Optional[str] = None
     # Report-ready email to the submitting vet (issue #90):
-    # sent | failed | not_configured | skipped_no_recipient
+    # sent | failed | not_configured | skipped_no_recipient | skipped_user_opt_out
     vet_email_delivery_status: Optional[str] = None
     vet_email_delivery_detail: Optional[str] = None
     vet_email_delivery_attempts: int = 0
@@ -508,3 +503,38 @@ class CaseCancelRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(min_length=3, max_length=500)
+
+
+class TeamCounts(BaseModel):
+    """One person's cases at the clinic (#368). Cancelled drafts are left out."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total: int = 0
+    open: int = 0  # still waiting for a report (not approved, rejected or cancelled)
+    overdue: int = 0  # open and past the review due time
+    due_soon: int = 0  # open, not late, due within the attention window (12 h)
+    approved: int = 0
+
+
+class TeamReviewer(TeamCounts):
+    id: str  # reviewer subject (e-mail), lowercased
+    name: str | None = None
+    open_cases: list[CaseSummary] = Field(default_factory=list)  # least time left first
+
+
+class TeamSender(TeamCounts):
+    email: str  # sending vet's subject, lowercased
+    recent: list[CaseSummary] = Field(default_factory=list)  # newest first
+
+
+class TeamWorkload(BaseModel):
+    """Who carries which cases at the clinic, counted on the server over every visible case (#368)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewers: list[TeamReviewer] = Field(default_factory=list)
+    senders: list[TeamSender] = Field(default_factory=list)
+    unassigned_open: int = 0
+    unassigned_cases: list[CaseSummary] = Field(default_factory=list)  # least time left first
+    overdue: int = 0  # every open late case, assigned or not

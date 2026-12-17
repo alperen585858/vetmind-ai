@@ -148,9 +148,13 @@ class QuarantineStore:
             if content_kinds is not None and index - offset < len(content_kinds):
                 kind_hint = content_kinds[index - offset]
             if do_scrub and (kind_hint == "dicom" or filename.lower().endswith((".dcm", ".dicom"))):
-                from app.dicom.anonymize import scrub_dicom_bytes
+                from app.dicom.anonymize import ScrubError, scrub_dicom_bytes
 
-                data = scrub_dicom_bytes(data)
+                try:
+                    # Fail closed: an unscrubbable file is refused, never stored as it came.
+                    data = scrub_dicom_bytes(data, strict=True)
+                except ScrubError as exc:
+                    raise ValueError(f"File {index + 1} could not be de-identified ({exc}).") from exc
             stored = _safe_filename(filename, index)
             target = directory / stored
             target.write_bytes(self.encryptor.encrypt(data))

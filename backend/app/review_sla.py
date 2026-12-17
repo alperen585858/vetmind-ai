@@ -1,4 +1,5 @@
-"""Expert response SLA: urgent/STAT = 24h, others = 48h."""
+"""Expert response SLA per priority. Defaults: urgent/STAT = 24h, others = 48h; set per
+priority with VETMIND_SLA_HOURS (e.g. ``stat=4,urgent=12,high=24,normal=48``)."""
 
 from __future__ import annotations
 
@@ -13,7 +14,14 @@ from app.schemas.enums import CaseLifecycleStatus
 URGENT_PRIORITIES = frozenset({"urgent", "stat"})
 SLA_HOURS_URGENT = 24
 SLA_HOURS_STANDARD = 48
-# Notify assignee when remaining time is at or below this threshold.
+DEFAULT_SLA_HOURS: dict[str, float] = {
+    "stat": SLA_HOURS_URGENT,
+    "urgent": SLA_HOURS_URGENT,
+    "high": SLA_HOURS_STANDARD,
+    "normal": SLA_HOURS_STANDARD,
+}
+# Notify assignee when remaining time is at or below this threshold (a quarter of a shorter
+# window: a 4-hour STAT is not "running out" from its first minute).
 WARN_WITHIN_HOURS = 6
 # Worklist "little time left" tab: overdue or due within this many hours (SLA_ATTENTION_WITHIN_MS
 # in the frontend).
@@ -45,13 +53,47 @@ def set_auto_assigner(fn: Callable[[CaseRecord], bool] | None) -> None:
     _auto_assigner = fn
 
 
+# Set by the app container from VETMIND_SLA_HOURS; missing priorities keep their default.
+_sla_hours: dict[str, float] = dict(DEFAULT_SLA_HOURS)
+
+
+def set_sla_hours(hours: dict[str, float] | None) -> None:
+    global _sla_hours
+    _sla_hours = {**DEFAULT_SLA_HOURS, **(hours or {})}
+
+
+def parse_sla_hours(raw: str | None) -> dict[str, float]:
+    """``"stat=4,urgent=12"`` → ``{"stat": 4.0, "urgent": 12.0}``; a bad entry stops start-up."""
+    out: dict[str, float] = {}
+    for part in (raw or "").split(","):
+        if not part.strip():
+            continue
+        key, _, value = part.partition("=")
+        key = key.strip().lower()
+        if key not in DEFAULT_SLA_HOURS:
+            raise ValueError(f"VETMIND_SLA_HOURS: unknown priority {key!r} (use {', '.join(DEFAULT_SLA_HOURS)}).")
+        try:
+            hours = float(value)
+        except ValueError:
+            raise ValueError(f"VETMIND_SLA_HOURS: {key}={value!r} is not a number of hours.") from None
+        if not 0.25 <= hours <= 24 * 14:
+            raise ValueError(f"VETMIND_SLA_HOURS: {key}={hours} is outside 0.25–336 hours.")
+        out[key] = hours
+    return out
+
+
 
 def is_urgent_priority(priority: str | None) -> bool:
     return (priority or "normal") in URGENT_PRIORITIES
 
 
-def sla_hours_for(priority: str | None) -> int:
-    return SLA_HOURS_URGENT if is_urgent_priority(priority) else SLA_HOURS_STANDARD
+def sla_hours_for(priority: str | None) -> float:
+    hours = _sla_hours.get(priority or "normal", _sla_hours["normal"])
+    return int(hours) if float(hours).is_integer() else hours  # "24 saat", not "24.0 saat"
+
+
+def warn_within_hours(priority: str | None) -> float:
+    return min(WARN_WITHIN_HOURS, sla_hours_for(priority) / 4)
 
 
 def compute_review_due_at(since: datetime, priority: str | None) -> datetime:

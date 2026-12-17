@@ -130,3 +130,33 @@ def test_expert_verification_outranks_a_reviewer_rejection() -> None:
     for policy in ("verified_only", "accepted_or_verified", "all"):
         rows = iter_export_rows([case], dataset_version="ds", policy=policy, include_negatives=True)
         assert [r.label_value for r in rows] == [1], policy
+
+
+# ── Patient key: one animal, one key (no case id in it), no raw DICOM PatientID out ──
+
+from app.schemas.dicom import DicomStudyMeta  # noqa: E402
+
+
+def _rows(case: CaseRecord) -> list:
+    return list(iter_export_rows([case], dataset_version="t", policy="verified_only"))
+
+
+def test_two_studies_of_one_animal_share_one_patient_key() -> None:
+    a, b = _case("a", verified=True), _case("b", verified=True)
+    for c in (a, b):  # same registered patient, different cases and names on the request form
+        c.patient_id, c.clinic_id = "pat-123", "clinic-a"
+    assert _rows(a)[0].patient_id == _rows(b)[0].patient_id
+    a2, b2 = _case("x", verified=True), _case("x", verified=True)
+    a2.case_id, b2.case_id = "case-1", "case-2"  # same name, no registry: still one animal
+    assert _rows(a2)[0].patient_id == _rows(b2)[0].patient_id
+
+
+def test_the_raw_dicom_patient_id_never_leaves_and_is_clinic_scoped() -> None:
+    a, b = _case("a", verified=True), _case("b", verified=True)
+    for c, clinic in ((a, "clinic-a"), (b, "clinic-b")):
+        c.clinic_id = clinic
+        c.dicom_study = DicomStudyMeta.model_construct(
+            patient_id_synthetic="CHIP-900111222333444", study_instance_uid="1.2.3", series=[])
+    row_a, row_b = _rows(a)[0], _rows(b)[0]
+    assert "CHIP" not in row_a.patient_id and row_a.patient_id.startswith("anon-")
+    assert row_a.patient_id != row_b.patient_id  # the same DICOM id in two clinics is two animals

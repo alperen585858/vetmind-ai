@@ -242,7 +242,7 @@
     "ingestion_blocked": "Bu DICOM yüklemesi engellendi; vaka oluşturulamaz.",
     "ingestion_incomplete": "Yüklemede onaylanacak geçerli çalışma/sınıflandırma yok.",
     "unsupported_modality": "Bu modalite otomatik analiz için desteklenmiyor (MR/CT/XR kullanın).",
-    "unsupported_region": "Bu anatomik bölge otomatik yönlendirme için desteklenmiyor.",
+    "unsupported_region": "Lütfen bölge seçin. Görüntünün bölgesi DICOM bilgisinden anlaşılamadı: yeni vakada modalite / bölge önerisini açıp bölgeyi siz seçin.",
     "xr_thorax_only": "XR için şu an yalnızca TORAKS yönlendiriliyor.",
     "mr_ct_no_thorax": "MR/CT için TORAKS yönlendirilmiyor (beyin, servikal veya torakolomber).",
     "owner_name_required": "Hasta sahibi adı gerekli.",
@@ -374,11 +374,11 @@
     "org": "Kurum",
     "notifications": "Bildirimler",
     "emailNotif": "E-posta bildirimleri",
-    "emailNotifHint": "Önemli olaylar için e-posta al",
+    "emailNotifHint": "Rapor hazır e-postaları. Kritik bulgu e-postaları hasta güvenliği için her zaman gönderilir.",
     "pushNotif": "Anlık bildirimler",
     "pushNotifHint": "Tarayıcı / uygulama bildirimleri",
     "reportReady": "Rapor hazır uyarıları",
-    "reportReadyHint": "Onaylanan raporlar için bilgilendir",
+    "reportReadyHint": "Onaylanan raporlar için uygulama içi bildirim ve e-posta",
     "messageAlerts": "Mesaj uyarıları",
     "messageAlertsHint": "Yeni mesajlarda uyar",
     "interface": "Arayüz",
@@ -782,6 +782,8 @@
       "noSourceRecordBody": "AI atıfları mevcut, ancak bu oturumda eşleşen bilgi bankası kaydı bulunamadı.",
       "noReportYet": "Rapor henüz yok",
       "noReportYetBody": "Analiz tamamlanıp taslak oluşunca burada görünecek. Desteklenmeyen/başarısız vakalarda AI taslağı yoktur.",
+      "awaitingSpecialist": "Radyolog incelemesi bekleniyor",
+      "awaitingSpecialistBody": "Ön değerlendirme ve rapor, uzman radyolog onayladıktan sonra burada görünecek.",
       "aiDraftNotCertified": "AI taslak — klinik sertifikasyon değildir",
       "secTechnique": "Teknik",
       "secFindings": "Bulgular",
@@ -845,7 +847,16 @@
         "not_assessed": "değerlendirilmedi"
       },
       "timelineTotal": "Toplam süre: {time}",
-      "evidenceMarked": "Görüntüde {n} yerde işaretli"
+      "evidenceMarked": "Görüntüde {n} yerde işaretli",
+      "coverageScope": "Kapsam:",
+      "coverageLimited": "yüklenen kareler görsel tamam; çalışma hacmi değil",
+      "coverageComplete": "hedef kareler görsel tamam",
+      "coveragePartial": "tam görsel analiz değil",
+      "coverageCounts": "DICOM dosya {files} · seri {seriesOk}/{series} · tespit {detected} · decode {decoded} · görsel analiz {visual} · atlanan {skipped}",
+      "coverageUndecodable": " · çözülemeyen dosya {n}",
+      "coverageMetadataOnly": "Yalnızca metadata/envanter — görsel analiz yapılmadı.",
+      "coverageSeriesRow": ": tespit {detected} · decode {decoded} · görsel {visual}",
+      "coverageSeriesFallback": "seri"
     },
     "processing": {
       "title": "AI İşleme",
@@ -1827,7 +1838,7 @@
     "panel": {
       "mock": "Demo",
       "mode": "Analiz: {mode}",
-      "confidence": "güven %{pct}",
+      "confidence": "modelin kendi tahmini %{pct} (kalibre değil)",
       "trainingVerify": "Eğitim verisi onayı (kabulden ayrı)",
       "verified": "Doğrulandı",
       "unverify": "Doğrulamayı kaldır",
@@ -2024,11 +2035,18 @@
     "dicomRequired": "DICOM gerekli",
     "pipelineTitle": "Analiz kanalı (demo / test)",
     "pipelineHint": "Yalnızca demo modunda görünür; hata ve çelişen çıktı senaryolarını denemek içindir.",
+    "priorityTitle": "Aciliyet",
+    "priorityHint": "Muayeneden önerilen: {level}. Travma, solunum güçlüğü gibi acil durumlarda değiştirin; radyolog yanıt süresi aciliyete göre belirlenir.",
     "classificationTitle": "Modalite ve bölge onayı",
     "classificationHint": "DICOM bilgilerinden gelen öneridir; anatomik tanı değildir. Gerekirse düzeltin.",
     "acceptSuggestion": "Öneriyi kabul et",
     "overrideModality": "Modalite",
     "overrideRegion": "Anatomik bölge",
+    "regionRequired": "Lütfen bölge seçin.",
+    "suggestionUnclearHint": "DICOM bilgisi modaliteyi veya bölgeyi açıkça göstermiyor.",
+    "modalityRequired": "Lütfen modalite seçin.",
+    "modalityPlaceholder": "Modalite seçin",
+    "regionPlaceholder": "Bölge seçin",
     "selectionAdded": "{count} dosya eklendi",
     "selectionSkipped": "{count} dosya atlandı",
     "selectionNothingAdded": "Yeni dosya eklenmedi",
@@ -2818,6 +2836,30 @@
       "undecided": "Karar yok"
     }
   },
+  "modelAreas": {
+    "title": "Modeller nerede yanılıyor?",
+    "note": "Uzmanların kararlarından sayılır. Modeller farklı vakalarda değerlendirilmiş olabilir; az kararla sonuç çıkarmayın.",
+    "by": {
+      "region": "Bölge",
+      "finding": "Bulgu türü"
+    },
+    "wrong": "{n} kararda {bad} yanlış",
+    "partly": "{n} kısmen doğru",
+    "missed": "{n} kaçırılan",
+    "none": "Karar yok",
+    "kind": {
+      "IVDD": "Disk hastalığı",
+      "MENINGIOMA": "Beyin kitlesi",
+      "HYDROCEPHALUS": "Ventriküller",
+      "BRAIN": "Beyin dokusu",
+      "SPINAL_CORD": "Omurilik lezyonu",
+      "SPINAL_CORD_COMPRESSION": "Omurilik basısı",
+      "URINARY_BLADDER": "İdrar kesesi",
+      "FRACTURE": "Kırık",
+      "TECHNIQUE": "Görüntü ve teknik",
+      "OTHER": "Diğer"
+    }
+  },
   "modelRegression": {
     "title": "Yeni sürüm öncekinden iyi mi?",
     "subtitle": "Uzmanların karar verdiği bulgularda iki model sürümünün karşılaştırması",
@@ -2864,13 +2906,13 @@
     "findingCount": "{n} bulgu",
     "duration": "Süre: {d}",
     "coverage": "İncelenen kare: {seen} / {total}",
-    "confidence": "model güveni %{pct}",
+    "confidence": "modelin kendi tahmini %{pct} (kalibre değil)",
     "notNormal": "Bulgu dönmedi. Bu, incelemenin normal olduğu anlamına gelmez.",
     "original": "Orijinal çıktı",
     "row": {
       "similar": "Benzer bulgu, farklı yazılmış",
       "conflict": "Olası çelişki",
-      "differs": "Farklı durum",
+      "differs": "Ayrıntı farklı",
       "single": "Tek model bildirdi",
       "same": "Aynı bulgu",
       "only_model": "Karşılaştıracak başka model yok"
@@ -2911,7 +2953,9 @@
       "opposing_status": "farklı durumlar",
       "opposing_laterality": "zıt taraf",
       "same_sop_divergent": "aynı kesitte farklı yorum",
-      "opposing_readings": "kesitler arasında zıt okuma"
+      "opposing_readings": "kesitler arasında zıt okuma",
+      "different_side": "farklı taraf yazılmış",
+      "may_be_denied": "metinlerden biri \"yok\" diyor olabilir"
     },
     "status": {
       "suspected": "şüpheli",
@@ -2924,6 +2968,18 @@
       "RIGHT": "sağ",
       "MIDLINE": "orta hat"
     }
+  },
+  "modelAgreement": {
+    "compared": "{n} model karşılaştırıldı",
+    "notCompared": "Karşılaştırma yok: yanıt veren model {n}",
+    "conflicts": "{n} bulguda çelişiyorlar",
+    "differs": "{n} bulguda ayrıntı farklı",
+    "agree": "{n} bulguda uyuşuyorlar",
+    "single": "{n} bulguyu tek model bildirdi",
+    "noFindings": "hiçbiri bulgu bildirmedi (normal demek değildir)",
+    "noAnswer": "{n} model yanıt vermedi",
+    "open": "Modeller sekmesini aç",
+    "failed": "Model karşılaştırması alınamadı."
   },
   "readingRoom": {
     "phrases": {
@@ -2962,7 +3018,7 @@
     "sourceChip": "{alias} kaynağı",
     "sourceUnknown": "Kaynak",
     "sourceHint": "Bilgi tabanından bir kaynak; bu hastada görülen bir bulgu değil.",
-    "confidence": "AI'nın eminliği %{n}",
+    "confidence": "AI'nın kendi tahmini %{n} (kalibre değil)",
     "slice": "kesit {n}",
     "clickToOpen": "Tıklayın, bu kesit açılsın",
     "noSlice": "Bu bulgu için işaretli kesit yok",
@@ -3293,5 +3349,34 @@
     "month": "Ay",
     "download": "İndir",
     "failed": "Rapor indirilemedi"
+  },
+  "versionCompare": {
+    "title": "Sürüm karşılaştırma",
+    "needTwo": "En az iki rapor sürümü gerekir",
+    "immutableNote": "Onaylı sürümler değiştirilmez; yeni revizyon yeni sürüm açar.",
+    "headerTitle": "Önceki ve revize edilmiş sürüm",
+    "left": "Önceki",
+    "right": "Güncel / revize",
+    "locked": "kilitli",
+    "approved": "onaylı",
+    "compare": "Karşılaştır",
+    "loading": "Sürümler yükleniyor…",
+    "failed": "Karşılaştırma başarısız",
+    "different": "fark var",
+    "same": "aynı",
+    "secTechnique": "Teknik",
+    "secFindings": "Bulgular",
+    "secImpression": "Sonuç / Yorum",
+    "secRecommendations": "Öneriler",
+    "whatChanged": "Ne değişti?",
+    "changedOnly": "sadece fark olan bölümler",
+    "loadingShort": "Yükleniyor…",
+    "unchanged": "Metin aynı görünüyor (sürüm kaydı var).",
+    "revised": "Revize",
+    "loadFailed": "Yüklenemedi"
+  },
+  "dicomViewer": {
+    "uncalibrated": " (kalibre değil)",
+    "ariaLabel": "DICOM görüntüleyici"
   }
 }

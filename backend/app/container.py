@@ -34,7 +34,7 @@ from app.rag.ollama_embeddings import build_embedding_backend_with_status
 from app.rag.retriever import LexicalRagRetriever
 from app.rag.source_cards import build_source_card_tagger
 from app.rag.stores import build_vector_store
-from app.review_sla import set_auto_assigner
+from app.review_sla import parse_sla_hours, set_auto_assigner, set_sla_hours
 from app.routing.capabilities import (
     AVAILABILITY_CONFIGURED,
     INPUT_METADATA_ONLY,
@@ -487,6 +487,7 @@ class AppContainer:
             notifications=self.notifications,
         )
         set_auto_assigner(self.radiologist_assigner.auto_assign)
+        set_sla_hours(parse_sla_hours(getattr(self.settings, "sla_hours", "")))
         # Clinic-level second reads of approved reports (radiologist QA).
         self.peer_review = PeerReviewService(
             self.app_settings,

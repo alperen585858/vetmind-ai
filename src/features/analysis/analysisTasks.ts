@@ -317,4 +317,17 @@ export function useAnalysisTasks(): AnalysisTask[] {
   )
 }
 
-if (typeof window !== 'undefined') restore()
+/** Files still going up: leaving the page loses them (the server has not got the study yet).
+ * Once queued or analyzing, the work continues on the server and the page may close. */
+export function hasUploadInFlight(list: readonly Pick<AnalysisTask, 'phase'>[] = tasks): boolean {
+  return list.some((t) => t.phase === 'uploading')
+}
+
+if (typeof window !== 'undefined') {
+  restore()
+  window.addEventListener('beforeunload', (event) => {
+    if (!hasUploadInFlight()) return
+    event.preventDefault()
+    event.returnValue = '' // older browsers need it to show their own "leave page?" dialog
+  })
+}

@@ -51,12 +51,24 @@ def _stable_anon_patient_key(*parts: str | None) -> str:
 
 
 def _patient_id(case: CaseRecord) -> str:
-    """PHI-safe patient key for splits — never emit PatientName plaintext."""
+    """Anonymous key of the animal, for patient-level splits.
+
+    One animal gives one key across its studies: the clinic's patient record first, then the
+    DICOM PatientID, then name + species — each scoped to the clinic, never the case id (with
+    it every study was its own "patient" and an animal's repeat studies could land in both
+    train and test). Only a hash leaves: the raw DICOM PatientID may be a microchip or an
+    owner reference.
+    """
+    clinic = case.clinic_id or case.referring_clinic or ""
     study = case.dicom_study
-    if study is not None and study.patient_id_synthetic:
-        return str(study.patient_id_synthetic)
-    # Hash stable clinic identifiers; do not return raw names.
-    return _stable_anon_patient_key(case.patient_name, case.case_id)
+    identity: tuple[str, ...]
+    if case.patient_id:
+        identity = ("registry", clinic, case.patient_id)
+    elif study is not None and study.patient_id_synthetic:
+        identity = ("dicom", clinic, str(study.patient_id_synthetic))
+    else:
+        identity = ("name", clinic, (case.patient_name or "").strip().lower(), case.species.value)
+    return _stable_anon_patient_key(*identity)
 
 
 def _iso(dt: datetime | None) -> str | None:

@@ -9,7 +9,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { StepIndicator } from '../../shared/ui/StepIndicator'
 import { SAMPLE_FORM } from '../../shared/demo/clinic'
-import { neuroPriority } from '../../shared/lib/neuroExam'
+import { neuroPriority, type NeuroPriority } from '../../shared/lib/neuroExam'
 import { buildAssessment } from '../../shared/demo/caseTemplates'
 import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
@@ -62,6 +62,7 @@ import { DemoQuickFill, UploadStep } from './newCase/UploadStep'
 import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
 import { useDicomViewerState } from '../dicom/useDicomViewerState'
+import { missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './newCase/studyChoice'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type {
@@ -86,6 +87,8 @@ export default function NewCase() {
   const [documentModality, setDocumentModality] = useState<BackendModality>('OTHER')
   const [documentRegion, setDocumentRegion] = useState<BackendAnatomicalRegion>('UNKNOWN')
   const [step, setStep] = useState(0)
+  // null = follow the neuro exam suggestion (neuroPriority).
+  const [priorityChoice, setPriorityChoice] = useState<NeuroPriority | null>(null)
   const [patient, setPatient] = useState<Patient>(EMPTY_PATIENT)
   // Questions the referring vet wants the radiologist to answer (issue #89).
   const [radiologistQuestions, setRadiologistQuestions] = useState('')
@@ -107,8 +110,8 @@ export default function NewCase() {
   const [selectionSummary, setSelectionSummary] = useState<SelectionSummary | null>(null)
   const [pendingDemoKind, setPendingDemoKind] = useState<DicomDemoKind | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
-  const [overrideModality, setOverrideModality] = useState<BackendModality>('MR')
-  const [overrideRegion, setOverrideRegion] = useState<BackendAnatomicalRegion>('BRAIN')
+  const [overrideModality, setOverrideModality] = useState<ModalityChoice>('')
+  const [overrideRegion, setOverrideRegion] = useState<RegionChoice>('')
   const [pipeline, setPipeline] = useState<PipelineMode>('dicom_metadata')
   const [submitting, setSubmitting] = useState(false)
   // Share of the metadata-preview upload sent, 0–100 (null when not uploading files).
@@ -293,15 +296,14 @@ export default function NewCase() {
     }
   }
 
+  const choiceMissing = missingChoice(dicomPreview, { modality: overrideModality, region: overrideRegion })
+
   const applyClassificationDefaults = (upload: DicomUploadResponse) => {
     if (!upload.classification) return
-    setAcceptSuggestion(true)
-    const mod = upload.classification.suggested_modality
-    setOverrideModality(mod === 'CT' || mod === 'XR' || mod === 'MR' ? mod : 'MR')
-    const region = upload.classification.suggested_anatomical_region
-    setOverrideRegion(
-      region === 'CERVICAL' || region === 'THORAX' || region === 'BRAIN' || region === 'THORACOLUMBAR' ? region : 'BRAIN',
-    )
+    const unclear = unclearParts(upload)
+    setAcceptSuggestion(!unclear.modality && !unclear.region)
+    setOverrideModality(usableModality(upload.classification.suggested_modality))
+    setOverrideRegion(usableRegion(upload.classification.suggested_anatomical_region))
   }
   // Opened from a patient record ("Yeni tetkik gönder", ?hasta=<patient_id>): start with that animal.
   const [hastaId] = useState(() =>
@@ -428,7 +430,8 @@ export default function NewCase() {
     }
     const stamp = nowStamp()
     const loc = localize(neuro, clinical, locale)
-    const triage = neuroPriority(neuro)
+    // The vet's choice wins; otherwise the exam's suggestion.
+    const triage = priorityChoice ?? neuroPriority(neuro)
     const priority: Priority =
       triage === 'stat' ? 'STAT' : triage === 'urgent' ? 'Acil' : triage === 'high' ? 'Yüksek' : 'Normal'
 
@@ -463,6 +466,11 @@ export default function NewCase() {
           setStep(3)
           return
         }
+        if (choiceMissing) {
+          setSubmitting(false)
+          pushToast({ tone: 'warning', title: t(choiceMissing), body: t('newCase.suggestionUnclearHint') })
+          return
+        }
       }
       const picked = files.filter((f): f is UploadFile & { file: File } => Boolean(f.file))
       const blobs = picked.map((f) => f.file)
@@ -493,9 +501,10 @@ export default function NewCase() {
           ageYears: Number.isFinite(patient.age) ? String(patient.age) : '',
           history,
           consent: imagingConsent,
-          acceptSuggestion,
-          overrideModality,
-          overrideRegion,
+          // Without a preview the choice on screen belongs to earlier images: use the new suggestion.
+          acceptSuggestion: !dicomPreview || acceptSuggestion,
+          overrideModality: overrideModality || 'OTHER',
+          overrideRegion: overrideRegion || 'UNKNOWN',
           vetName,
           ownerName: patient.ownerName.trim(),
           patientId,
@@ -742,6 +751,9 @@ export default function NewCase() {
             onSubmit={() => void submit()}
             onStop={() => submitAbortRef.current?.abort()}
             patientCheck={patientCheck}
+            suggestedPriority={neuroPriority(neuro)}
+            priorityChoice={priorityChoice}
+            setPriorityChoice={setPriorityChoice}
           />
         )}
 

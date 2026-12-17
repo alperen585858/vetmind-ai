@@ -167,6 +167,9 @@ class Settings:
     # The expert SLA sweep runs at most this often (across all workers, via a job lease). Due
     # dates are set on every status change; the sweep only warns and backfills.
     sla_sweep_interval_s: float = 60.0
+    # Expert response time per priority, e.g. "stat=4,urgent=12,high=24,normal=48" (hours).
+    # Empty: urgent/STAT 24 h, high/normal 48 h.
+    sla_hours: str = ""
     # Run periodic work (the SLA sweep) on a background thread of the API process. Off: request
     # paths (bell poll, worklist) run it, throttled as above.
     background_jobs: bool = True
@@ -546,6 +549,10 @@ def load_settings() -> Settings:
         r for r in (x.strip().lower() for x in os.getenv("VETMIND_MFA_REQUIRED_ROLES", "").split(","))
         if r in {"admin", "expert", "vet", "clinic_owner"}
     )
+    if os.getenv("VETMIND_MFA_REQUIRED_ROLES") is None and deployment_mode == "protected":
+        # Protected: an admin account opens every clinic's data, so it needs a second factor
+        # unless the operator sets the list explicitly (an empty value opts out on purpose).
+        mfa_required_roles = ("admin",)
     public_base_url = (os.getenv("VETMIND_PUBLIC_BASE_URL") or "http://localhost:5173").strip().rstrip("/")
     smtp_host = (os.getenv("VETMIND_SMTP_HOST") or "").strip() or None
     try:
@@ -575,6 +582,11 @@ def load_settings() -> Settings:
         tenant_isolation = auth_enabled or deployment_mode == "protected"
     else:
         tenant_isolation = _env_bool("VETMIND_TENANT_ISOLATION", False)
+        if deployment_mode == "protected" and not tenant_isolation:
+            raise RuntimeError(
+                "VETMIND_TENANT_ISOLATION=0 is not allowed in protected deployment mode: "
+                "every clinic would see every other clinic's cases."
+            )
     allow_insecure_demo = _env_bool("VETMIND_ALLOW_INSECURE_DEMO", False)
     demo_accounts = _env_bool("VETMIND_DEMO_ACCOUNTS", default=(deployment_mode == "demo"))
     malware_scan_required = _env_bool(
@@ -753,6 +765,7 @@ def load_settings() -> Settings:
         tenant_isolation=tenant_isolation,
         db_pool_size=_env_min_one("VETMIND_DB_POOL_SIZE", 4),
         sla_sweep_interval_s=_env_float("VETMIND_SLA_SWEEP_INTERVAL_S", 60.0),
+        sla_hours=(os.getenv("VETMIND_SLA_HOURS") or "").strip(),
         background_jobs=_env_bool("VETMIND_BACKGROUND_JOBS", True),
         allow_insecure_demo=allow_insecure_demo,
         demo_accounts=demo_accounts,

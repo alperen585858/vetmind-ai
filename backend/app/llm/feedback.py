@@ -100,7 +100,12 @@ def feedback_record(case: CaseRecord) -> FeedbackRecord | None:
         reviewer=draft.reviewed_by,
         provider_id=draft.generation.provider_id,
         model_id=draft.generation.model_id,
-        prompt_version=draft.generation.prompt_version,
+        # Name + text fingerprint: drafts of different prompt texts are compared apart.
+        prompt_version=(
+            f"{draft.generation.prompt_version}#{draft.generation.prompt_fingerprint}"
+            if draft.generation.prompt_version and draft.generation.prompt_fingerprint
+            else draft.generation.prompt_version
+        ),
         species=case.species.value,
         modality=case.modality.value,
         region=case.anatomical_region.value,

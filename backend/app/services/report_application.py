@@ -43,7 +43,7 @@ from app.services.care_alerts import apply_approval_care, critical_recipients
 from app.services.case_recipients import submitting_vet
 from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
-from app.services.report_email import deliver_critical_email, deliver_vet_report_email
+from app.services.report_email import deliver_critical_email, deliver_vet_report_email, wants_report_notice
 from app.services.report_versioning import (
     apply_reject_or_revision,
     assert_mutable_for_edit,
@@ -806,6 +806,7 @@ class ReportApplication(_HostBase):
             mailer=self._mailer,
             smtp_configured=self._smtp_configured,
             public_base_url=self._public_base_url,
+            user_settings=self._user_settings,
         )
         if feedback.critical_note and case.critical_finding is not None:
             # An urgent result also goes by email (link only), in case the vet is not in the app.
@@ -821,6 +822,8 @@ class ReportApplication(_HostBase):
         for recipient in submitting_vet(saved):
             if not recipient or recipient == feedback.reviewer_id:
                 continue
+            if not wants_report_notice(self._user_settings, recipient, email=False):
+                continue  # the report is in the case; only the notice is skipped
             self._notify(
                 recipient_subject=recipient,
                 kind="report_approved",

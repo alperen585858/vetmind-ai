@@ -24,7 +24,7 @@ import { Button } from '../../shared/ui/Button'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { CaseWorkflowStepper } from '../../shared/ui/CaseWorkflowStepper'
-import { toastErrorBody, userErrorMessage } from '../../shared/lib/apiErrors'
+import { taskErrorMessage, toastErrorBody, userErrorMessage } from '../../shared/lib/apiErrors'
 import {
   enqueueAnalyzeCase,
   getAnalysisJob,
@@ -184,7 +184,7 @@ export default function Processing() {
     }
     if (task.phase === 'failed' && !task.caseId) {
       setHandoffPhase('failed')
-      setLoadError(task.error || t('cases.processing.handoffFailed'))
+      setLoadError(task.error ? taskErrorMessage(task.error, t) : t('cases.processing.handoffFailed'))
       return
     }
     if (task.caseId) {
