@@ -68,3 +68,34 @@ test('a real model below the minimums shows no share; above them a share with it
     .toBeTruthy()
   await page.screenshot({ path: info.outputPath('narrow.png') })
 })
+
+test('a worse model version is called a regression, and a failed request offers a retry', async ({ page }, info) => {
+  const counts = (over: object) => ({ cases: 4, points: 9, both_met: 6, both_failed: 1, fixed: 1, regressed: 1, ...over })
+  let fail = true
+  await page.route('**/api/v1/models/regression/latest', (route) =>
+    fail
+      ? route.fulfill({ status: 500, json: { detail: 'x' } })
+      : route.fulfill({
+          json: {
+            file: 'reg-20261217-100000.json', set: 'decisions-20261217', set_sha256: 'a'.repeat(64), synthetic: true,
+            baseline: 'vlm-a@m:7b@sha256:1111|p1|ollama', candidate: 'vlm-a@m:7b@sha256:2222|p1|ollama', n_cases: 9,
+            coverage: { compared: 7, candidate_failed: 2 }, total: counts({ cases: 7, points: 16 }),
+            splits: { dev: counts({ regressed: 0 }), test: counts({ cases: 3, points: 7, regressed: 2 }) },
+            agreement: 0.8, needs_code: 3, changes: [], regression: true,
+          },
+        }),
+  )
+  await loginAs(page, 'admin@demo.local')
+  await page.goto('/model-performansi')
+  const alert = page.getByRole('alert').filter({ hasText: 'Karşılaştırma alınamadı.' })
+  await expect(alert).toBeVisible()
+  fail = false
+  await alert.getByRole('button', { name: 'Yeniden dene' }).click()
+  await expect(page.getByText('Gerileme var')).toBeVisible()
+  await expect(page.getByText(/2 vakada yanıt veremedi/)).toBeVisible()
+  await expect(page.getByText(/Demo verisiyle yapıldı/)).toBeVisible()
+  const table = page.getByRole('table', { name: 'Yeni sürüm öncekinden iyi mi?' })
+  await expect(table.getByRole('row', { name: /^Test/ }).getByRole('cell').nth(5)).toHaveText('2')
+  await table.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath('regression.png') })
+})

@@ -58,3 +58,30 @@ export interface ModelReviewSummary {
     shared_cases: number
   }[]
 }
+
+export interface ModelRegressionCounts {
+  cases: number
+  points: number
+  both_met: number
+  both_failed: number
+  fixed: number
+  regressed: number
+}
+
+/** Newest comparison of two model versions on points radiologists decided. Not an accuracy figure. */
+export interface ModelRegressionResult {
+  file: string
+  set: string
+  set_sha256: string
+  synthetic: boolean
+  baseline: string
+  candidate: string
+  n_cases: number
+  coverage: Record<string, number>
+  total: ModelRegressionCounts
+  splits: { dev: ModelRegressionCounts; test: ModelRegressionCounts }
+  agreement: number | null
+  needs_code: number
+  changes: { case: string; split: 'dev' | 'test'; change: 'fixed' | 'regressed'; basis: string; expected: string; finding_code: string }[]
+  regression: boolean
+}
