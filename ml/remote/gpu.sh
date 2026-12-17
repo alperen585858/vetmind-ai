@@ -100,12 +100,15 @@ case "$cmd" in
     chmod 644 "$dest"/* 2>/dev/null || true  # Windows ACLs arrive as odd modes
     ls -l "$dest"
     # Integrity: every fetched checkpoint must hash the same here as on the workstation.
-    bad=0
+    bad=0; ok=0
     while read -r want file; do
       [[ -f "$dest/$file" ]] || continue
       got="$(shasum -a 256 "$dest/$file" | cut -d' ' -f1)"
-      if [[ "$got" == "$want" ]]; then echo "sha256 ok  $file  $got"; else echo "sha256 MISMATCH  $file" >&2; bad=1; fi
+      if [[ "$got" == "$want" ]]; then echo "sha256 ok  $file  $got"; ok=$((ok + 1)); else echo "sha256 MISMATCH  $file" >&2; bad=1; fi
     done < <(remote hash "$name" | tr -d '\r')
-    [[ $bad -eq 0 ]] || die "fetched files differ from the workstation; fetch again" ;;
+    [[ $bad -eq 0 ]] || die "fetched files differ from the workstation; fetch again"
+    if [[ $ok -eq 0 ]] && compgen -G "$dest/*.pt" > /dev/null; then
+      die "could not get checkpoint hashes from the workstation; nothing was verified"
+    fi ;;
   *) sed -n '2,10p' "$0" ;;
 esac
