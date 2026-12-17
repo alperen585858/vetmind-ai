@@ -235,6 +235,22 @@ export async function fetchWorklistCounts(
   return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
 }
 
+export type CaseListCounts = {
+  all: number
+  in_progress: number
+  overdue: number
+  approved: number
+  failed: number
+  cancelled: number
+  by_status: Record<string, number>
+  experts: { id: string; name?: string | null; count: number }[]
+}
+
+/** Case counters over every visible case, counted on the server (#343; dashboards #368). */
+export async function fetchCaseListCounts(signal?: AbortSignal): Promise<CaseListCounts> {
+  return request<CaseListCounts>('/cases/counts', { signal })
+}
+
 /** One day of the dashboards' chart, in the viewer's calendar (#368). */
 export type CaseTrendDay = { day: string; created: number; approved: number; in_review: number }
 
