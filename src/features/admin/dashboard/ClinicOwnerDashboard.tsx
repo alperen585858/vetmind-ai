@@ -1,4 +1,4 @@
-import { AWAITING_REPORT_FILTER, isAwaitingReport } from '../../../shared/lib/caseStatusMap'
+import { AWAITING_REPORT_FILTER } from '../../../shared/lib/caseStatusMap'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
 import { CareBoard } from '../../care/CareBoard'
 import { CareQualityCard } from './CareQualityCard'
@@ -30,7 +30,9 @@ import { getClinicDashboard, getClinicInsights, getClinicStats, type ClinicInsig
 import { fmtDate } from '../../../shared/lib/format'
 import type { BackendClinicStats, ClinicDashboardStats } from '../../../shared/types'
 
-import { buildTrend } from '../../../shared/lib/trend'
+import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
+import { useCaseListCounts } from '../../../shared/hooks/useCaseListCounts'
+import { useRecentCases } from '../../../shared/hooks/useRecentCases'
 import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
@@ -89,6 +91,14 @@ export function ClinicOwnerDashboard() {
   const [dash, setDash] = useState<ClinicDashboardStats | null>(null)
   const [insights, setInsights] = useState<ClinicInsights | null>(null)
   const [q, setQ] = useState('')
+  const [qDebounced, setQDebounced] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQDebounced(q.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [q])
+  // Counted and searched on the server over every visible case (#368).
+  const caseCounts = useCaseListCounts()
+  const recentCases = useRecentCases(8, { q: qDebounced })
 
   useEffect(() => {
     void refreshBackendCases()
@@ -97,16 +107,17 @@ export function ClinicOwnerDashboard() {
     void getClinicInsights().then(setInsights).catch(() => setInsights(null))
   }, [refreshBackendCases])
 
-  const total = stats?.case_count ?? cases.length
+  // null = not known yet (a dash), never a made-up 0.
+  const total = stats?.case_count ?? caseCounts.counts?.all ?? null
   const awaiting = stats?.awaiting_review ?? dash?.awaiting_review ?? 0
   const approved = stats?.approved ?? dash?.completed_reports ?? 0
   // Pet-owner submissions were removed (B2B); show cases still waiting for a report instead.
-  const awaitingReport = cases.filter((c) => isAwaitingReport(c.status)).length
+  const awaitingReport = caseCounts.counts?.in_progress ?? null
   const urgent = dash?.urgent_cases ?? 0
   const staff = stats?.staff ?? []
   const activeStaff = staff.filter((s) => s.active).length
 
-  const trend = useMemo(() => buildTrend(cases, t), [cases, t])
+  const trend = useCaseTrend(t)
   const opsDist = useMemo(() => {
     const rows = [
       { key: 'review', name: t('dashboard.clinicChartReview'), value: awaiting, color: '#D99A32' },
@@ -116,16 +127,7 @@ export function ClinicOwnerDashboard() {
     return rows.filter((r) => r.value > 0)
   }, [awaiting, approved, urgent, t])
 
-  const recent = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    const list = [...cases].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    if (!needle) return list.slice(0, 8)
-    return list
-      .filter((c) =>
-        [c.patient.name, c.no, c.clinic, c.patient.species, c.modality].join(' ').toLowerCase().includes(needle),
-      )
-      .slice(0, 8)
-  }, [cases, q])
+  const recent = recentCases.rows ?? []
 
   const name = user?.name ?? ''
   const dashFallback = t('common.dash')
@@ -159,7 +161,7 @@ export function ClinicOwnerDashboard() {
                 onClick={() => nav(`/vakalar?durum=${AWAITING_REPORT_FILTER}`)}
               >
                 {t('dashboard.quickAwaitingReport')}
-                {awaitingReport > 0 ? ` · ${awaitingReport}` : ''}
+                {awaitingReport ? ` · ${awaitingReport}` : ''}
               </Button>
             </div>
           </div>
@@ -181,14 +183,14 @@ export function ClinicOwnerDashboard() {
       <FirstStepsCard stats={stats} />
       <CareBoard />
 
-      <OverdueStrip cases={cases} />
+      <OverdueStrip />
       <WeeklySummaryCard insights={insights} />
       <CareQualityCard quality={insights?.care} />
       <MonthlyReportCard />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}
-          value={stats ? total : dashFallback}
+          value={total ?? dashFallback}
           hint={t('dashboard.clinicStatTotalHint')}
           to="/vakalar"
           delayMs={40}
@@ -210,7 +212,7 @@ export function ClinicOwnerDashboard() {
         />
         <ClinicMetric
           label={t('dashboard.quickAwaitingReport')}
-          value={awaitingReport}
+          value={awaitingReport ?? dashFallback}
           hint={t('dashboard.clinicStatAwaitingReportHint')}
           to={`/vakalar?durum=${AWAITING_REPORT_FILTER}`}
           delayMs={160}

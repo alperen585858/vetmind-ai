@@ -4,8 +4,9 @@ import { Bone, Brain, ChevronDown, ChevronRight, Clock, EyeOff, Layers, Loader2,
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
-import { isUrgentCase, sortWorklist, waitLabel } from './ExpertWorklistTable'
-import { matchesSearch, viewFromParams, type QueueView } from './lib/queueFilters'
+import { isUrgentCase, waitLabel } from './ExpertWorklistTable'
+import { viewFromParams, type QueueView } from './lib/queueFilters'
+import { useServerWorklist, useWorklistCounts, worklistQueryFor, WORKLIST_PAGE_SIZE } from './lib/worklistApi'
 import { HoloOrgan } from '../../shared/ui/HoloOrgan'
 import { CardWave } from '../../shared/ui/CardWave'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
@@ -15,10 +16,9 @@ import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { Modal } from '../../shared/ui/Modal'
 import { currentActorId } from '../../shared/auth/session'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { hideBackendCase, listBackendWorklist } from '../../shared/api'
-import { summaryToVetCase } from '../../shared/lib/caseMapper'
+import { hideBackendCase } from '../../shared/api'
 import { isSlaAttention, slaTone } from '../../shared/lib/reviewSla'
-import type { BackendCaseSummary, VetCase } from '../../shared/types'
+import type { VetCase } from '../../shared/types'
 
 type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
 
@@ -135,64 +135,36 @@ function safeActorId(): string {
 }
 
 export default function ReviewQueue() {
-  const { cases, pushToast, removeCase } = useApp()
+  const { pushToast, removeCase } = useApp()
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
-  const [rows, setRows] = useState<BackendCaseSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
+  const [qDebounced, setQDebounced] = useState('')
   const [modality, setModality] = useState<ModalityFilter>('')
   const [pendingDelete, setPendingDelete] = useState<VetCase | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [countsNonce, setCountsNonce] = useState(0)
   const view = viewFromParams(params)
   const me = safeActorId()
 
-  // One request for the whole queue; every filter below is instant and client-side,
-  // so the counts on the tabs always match what the table shows.
-  const load = () => {
-    setLoading(true)
-    setError(null)
-    void listBackendWorklist({ status: 'awaiting_review' })
-      .then(setRows)
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : t('review.loadFailed'))
-        setRows([])
-      })
-      .finally(() => setLoading(false))
-  }
-
   useEffect(() => {
-    load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    const timer = window.setTimeout(() => setQDebounced(q.trim().toLocaleLowerCase('tr')), 300)
+    return () => window.clearTimeout(timer)
+  }, [q])
 
-  const localFallback = useMemo(() => cases.filter((c) => c.status === 'uzman_incelemesinde'), [cases])
+  // The server pages, sorts and counts the queue (#368): one page and the tab counters on open.
+  const query = useMemo(() => worklistQueryFor(view, qDebounced, modality, me), [view, qDebounced, modality, me])
+  const list = useServerWorklist(query)
+  const { counts, error: countsError } = useWorklistCounts(qDebounced, modality, countsNonce)
+  const loading = list.loading
+  const error = list.error
+  const sorted = list.rows
 
-  const usingStaleFallback = Boolean(error && rows.length === 0 && localFallback.length > 0)
-  const baseDisplay = useMemo(
-    () => (rows.length ? rows.map(summaryToVetCase) : usingStaleFallback ? localFallback : []),
-    [rows, usingStaleFallback, localFallback],
-  )
-
-  const needle = q.trim().toLocaleLowerCase('tr')
-  const narrowed = useMemo(
-    () =>
-      baseDisplay.filter(
-        (c) => matchesSearch(c, needle) && (!modality || (c.modality || '').toUpperCase() === modality),
-      ),
-    [baseDisplay, needle, modality],
-  )
-
-  const inView = (c: VetCase, v: QueueView) => {
-    if (v === 'urgent') return isUrgentCase(c)
-    if (v === 'sla') return isSlaAttention(c.reviewDueAt)
-    if (v === 'mine') return Boolean(me) && c.assignedReviewerId === me
-    return true
+  const load = () => {
+    list.reload()
+    setCountsNonce((n) => n + 1)
   }
-  const display = narrowed.filter((c) => inView(c, view))
-  const countFor = (v: QueueView) => narrowed.filter((c) => inView(c, v)).length
 
   const setView = (next: QueueView) => {
     const p = new URLSearchParams(params)
@@ -205,7 +177,7 @@ export default function ReviewQueue() {
     setParams(p, { replace: true })
   }
 
-  const hasFilters = Boolean(needle || modality || view !== 'all')
+  const hasFilters = Boolean(q.trim() || modality || view !== 'all')
 
   const clearFilters = () => {
     setQ('')
@@ -213,7 +185,8 @@ export default function ReviewQueue() {
     setView('all')
   }
 
-  const urgentCount = countFor('urgent')
+  const countFor = (v: QueueView): number | string => (counts ? counts[v] : t('common.dash'))
+  const urgentCount = counts?.urgent ?? 0
   const tabs: { id: QueueView; label: string; hint: string }[] = [
     { id: 'all', label: t('review.totalCases'), hint: t('review.cardAllHint') },
     {
@@ -235,19 +208,14 @@ export default function ReviewQueue() {
   const modalityCounts = (['MR', 'CT', 'XR'] as const).map((key) => ({
     key,
     name: t(`review.modality${key}`),
-    value: baseDisplay.filter((c) => (c.modality || '').toUpperCase() === key).length,
+    value: counts?.by_modality[key] ?? 0,
   }))
+  const queueTotal = Object.values(counts?.by_region ?? {}).reduce((a, b) => a + b, 0)
 
-  const regionCounts = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const c of baseDisplay) {
-      const key = (c.anatomicalRegion || 'OTHER').toUpperCase()
-      m.set(key, (m.get(key) ?? 0) + 1)
-    }
-    return [...m.entries()].sort((a, b) => b[1] - a[1])
-  }, [baseDisplay])
-
-  const sorted = useMemo(() => sortWorklist(display, view === 'sla' ? 'urgent' : 'newest'), [display, view])
+  const regionCounts = useMemo(
+    () => Object.entries(counts?.by_region ?? {}).sort((a, b) => b[1] - a[1]),
+    [counts],
+  )
 
   const emptyTitle =
     view === 'sla'
@@ -264,9 +232,7 @@ export default function ReviewQueue() {
         ? t('review.emptyUrgentText')
         : view === 'mine'
           ? t('review.emptyMineText')
-          : error
-            ? t('review.emptyApiText', { error })
-            : t('review.emptyExpandFilters')
+          : t('review.emptyExpandFilters')
 
 
   return (
@@ -289,10 +255,15 @@ export default function ReviewQueue() {
               </button>
             </header>
 
-            {usingStaleFallback || error ? (
-              <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
-                {usingStaleFallback ? t('review.staleFallbackBanner') : t('review.apiFallbackSubtitle', { error: error ?? '' })}
-              </p>
+            {error || countsError ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">
+                <span>
+                  {error ? t('review.apiFallbackSubtitle', { error }) : t('review.countsFailed', { error: countsError ?? '' })}
+                </span>
+                <Button size="sm" variant="secondary" onClick={load}>
+                  {t('common.retry')}
+                </Button>
+              </div>
             ) : null}
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label={t('dashboard.expertFilterAria')}>
@@ -375,6 +346,8 @@ export default function ReviewQueue() {
                 <p className="flex items-center gap-2 px-5 py-10 text-sm text-slate-500" role="status">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('review.loadingWorklist')}
                 </p>
+              ) : sorted.length === 0 && error ? (
+                <p className="px-5 py-10 text-center text-sm text-slate-500">{t('review.loadFailed')}</p>
               ) : sorted.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-5 py-14 text-center">
                   <HoloOrgan region="OTHER" size={56} />
@@ -489,6 +462,15 @@ export default function ReviewQueue() {
                       })}
                     </tbody>
                   </table>
+                  {sorted.length < list.total ? (
+                    <div className="flex justify-center border-t border-slate-100 p-3">
+                      <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
+                        {list.loadingMore
+                          ? t('common.loading')
+                          : t('cases.loadMore', { count: String(Math.min(WORKLIST_PAGE_SIZE, list.total - sorted.length)) })}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -497,7 +479,7 @@ export default function ReviewQueue() {
           <aside className="space-y-4">
             <CollapsiblePanel id="wl-modality-panel" title={t('review.modalityBreakdown')}>
               <div className="flex items-center gap-5">
-                <ModalityDonut counts={modalityCounts} total={baseDisplay.length} label={t('review.casesUnit')} />
+                <ModalityDonut counts={modalityCounts} total={queueTotal} label={t('review.casesUnit')} />
                 <ul className="min-w-0 flex-1 space-y-3 text-sm">
                   {modalityCounts.map((m) => (
                     <li key={m.key} className="flex items-center justify-between gap-2">
@@ -518,7 +500,7 @@ export default function ReviewQueue() {
                   <li className="text-sm text-slate-500">{t('dashboard.queueEmptyTitle')}</li>
                 ) : (
                   regionCounts.map(([region, n]) => {
-                    const pct = Math.round((n / Math.max(baseDisplay.length, 1)) * 100)
+                    const pct = Math.round((n / Math.max(queueTotal, 1)) * 100)
                     return (
                       <li key={region} className="flex items-center gap-3">
                         <HoloOrgan region={region} size={40} />

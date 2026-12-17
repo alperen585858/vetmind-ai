@@ -519,7 +519,7 @@
     "adminModulesHint": "DEMO · catalog",
     "adminKb": "Knowledge base",
     "adminKbHint": "{chunks} chunks (seed + custom)",
-    "adminSessionCases": "Cases in session",
+    "adminSessionCases": "Cases",
     "adminSessionHint": "All cases in the system",
     "adminHealthOk": "Backend healthy",
     "adminHealthDown": "Backend unreachable",
@@ -1056,13 +1056,13 @@
     "clearFilter": "Clear filter",
     "searchPlaceholder": "Search patient, case no or clinic",
     "assignedToMe": "Assigned to me",
-    "apiFallbackSubtitle": "Could not reach the server ({error}) · showing the local list",
+    "apiFallbackSubtitle": "Could not load the worklist ({error})",
     "loadingWorklist": "Loading worklist…",
     "loadFailed": "Could not load worklist",
+    "countsFailed": "Could not load the tab counts ({error}); the list is up to date.",
     "emptySlaTitle": "No low-time cases",
     "emptyNoMatch": "No matching cases",
     "emptySlaText": "No overdue or under-12-hour cases right now.",
-    "emptyApiText": "Could not load the list ({error}). Clear filters and refresh.",
     "emptyExpandFilters": "Broaden filters or wait for new cases.",
     "colCase": "Case",
     "caseDeleted": "Case hidden from your list",
@@ -1178,7 +1178,6 @@
       "factClinic": "Clinic",
       "factStudy": "Study"
     },
-    "staleFallbackBanner": "Could not load the server worklist — showing older local cache. Data may be stale.",
     "hideFromMyList": "Hide from my list",
     "urgentFilter": "Urgent / STAT",
     "filterModalityLabel": "Modality",
@@ -2819,6 +2818,34 @@
       "undecided": "No decision"
     }
   },
+  "modelRegression": {
+    "title": "Is the new version better than the last?",
+    "subtitle": "Two model versions compared on findings radiologists decided",
+    "failed": "Could not load the comparison.",
+    "empty": "No comparison has been run yet.",
+    "synthetic": "Made with demo data; not a result of a real model.",
+    "state": {
+      "worse": "The new version is worse on some points",
+      "steady": "No regression seen",
+      "nothing": "No shared findings to compare"
+    },
+    "lost": "The new version gave no answer on {n} cases the previous one answered.",
+    "baseline": "Previous version",
+    "candidate": "New version",
+    "split": "Part",
+    "dev": "Development",
+    "test": "Test",
+    "col": {
+      "cases": "Cases",
+      "points": "Decided points",
+      "both_met": "Both right",
+      "fixed": "Fixed",
+      "regressed": "Worse",
+      "both_failed": "Both wrong"
+    },
+    "needsCode": "{n} missed findings were not scored because their code was not filled in by hand.",
+    "note": "This is not a measure of clinical accuracy. The decisions come from outputs of earlier models; it only shows the difference between two versions."
+  },
   "modelRuns": {
     "tab": "Models",
     "summary": "Each model's own output and how they differ",
@@ -2833,7 +2860,7 @@
     "compare": "Comparison",
     "conflictCount": "{n} possible conflicts",
     "notReported": "Reported nothing here (does not mean absent)",
-    "compareNote": "Findings are put side by side only when code and location are written the same. Models agreeing does not make it correct; the radiologist decides.",
+    "compareNote": "Findings are put side by side when their kind and place (side, vertebral level) agree; doubtful ones stay apart. Models agreeing does not make it correct; the radiologist decides.",
     "findingCount": "{n} findings",
     "duration": "Time: {d}",
     "coverage": "Frames viewed: {seen} / {total}",
@@ -2841,6 +2868,7 @@
     "notNormal": "No findings returned. This does not mean the study is normal.",
     "original": "Original output",
     "row": {
+      "similar": "Similar finding, worded differently",
       "conflict": "Possible conflict",
       "differs": "Different status",
       "single": "One model only",

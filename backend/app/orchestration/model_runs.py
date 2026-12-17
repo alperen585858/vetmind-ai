@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from app.models.normalizer import detect_potential_conflicts
+from app.llm.finding_match import Reading, reading_of, same_reading
+from app.models.normalizer import detect_potential_conflicts, location_key
 from app.routing.capabilities import ModelCapability
 from app.schemas.enums import SourceKind
 from app.schemas.findings import Finding, StructuredFindings
@@ -18,6 +20,7 @@ from app.schemas.model_runs import (
     ModelRunConflict,
     ModelRunError,
     ModelRunFindingRef,
+    ModelRunMatch,
     ModelRunOutcome,
     NotRunReason,
     outcome_of,
@@ -123,4 +126,43 @@ def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
             reason_codes=c.reason_codes,
         )
         for c in detect_potential_conflicts(findings)
+    ]
+
+
+def matches_between_runs(runs: list[ModelRun], conflicts: list[ModelRunConflict]) -> list[ModelRunMatch]:
+    """Findings of two or more models that differ in wording but not in kind and place.
+
+    Findings with the same code and location text stay together. Every finding of a match agrees
+    with every other one: "left" and "right" never meet through a third finding that names no side.
+    Findings in a conflict are left to the conflict.
+    """
+    taken = {(m.model_id, m.finding_id) for c in conflicts for m in c.members}
+    same_text: dict[tuple[str, str], list[tuple[ModelRunFindingRef, Reading]]] = {}
+    for run in runs:
+        if run.output is None or run.outcome == ModelRunOutcome.FAILED:
+            continue
+        times = Counter(f.finding_id for f in run.output.findings)
+        for finding in run.output.findings:
+            # An id the model used twice does not say which finding is meant.
+            if (run.model_id, finding.finding_id) in taken or times[finding.finding_id] > 1:
+                continue
+            key = (finding.finding_code.strip().lower(), location_key(finding.anatomical_location))
+            ref = ModelRunFindingRef(model_id=run.model_id, finding_id=finding.finding_id)
+            same_text.setdefault(key, []).append((ref, reading_of(finding)))
+    by_family: dict[str, list[list[list[tuple[ModelRunFindingRef, Reading]]]]] = {}
+    for unit in same_text.values():
+        if not all(same_reading(a, b) for i, (_, a) in enumerate(unit) for _, b in unit[i:]):
+            continue
+        groups = by_family.setdefault(unit[0][1].family, [])
+        for group in groups:
+            if all(same_reading(a, b) for other in group for _, a in other for _, b in unit):
+                group.append(unit)
+                break
+        else:
+            groups.append([unit])
+    joined = [group for groups in by_family.values() for group in groups if len(group) > 1]
+    return [
+        ModelRunMatch(members=[ref for unit in group for ref, _ in unit])
+        for group in joined
+        if len({ref.model_id for unit in group for ref, _ in unit}) > 1
     ]

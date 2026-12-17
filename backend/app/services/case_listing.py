@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Iterator
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
 from app.clock import utcnow
-from app.review_sla import OPEN_REVIEW_STATUSES
+from app.review_sla import ATTENTION_WITHIN_HOURS, OPEN_REVIEW_STATUSES
 from app.schemas.case import (
     CaseSummary,
     ClinicDashboardStats,
@@ -22,6 +23,16 @@ from app.schemas.enums import (
 from app.services.case_columns import CaseQuery, scope_for_principal, summary_from_projection, unread_in_projection
 
 _log = logging.getLogger(__name__)
+
+# The trend chart's "with the radiologist" line.
+_IN_REVIEW = frozenset({CaseLifecycleStatus.AWAITING_REVIEW.value, CaseLifecycleStatus.REVISION_REQUESTED.value})
+# The worklist's "Acil" tab: STAT and urgent cases.
+_URGENT_PRIORITIES = frozenset({"stat", "urgent"})
+
+
+def _attention_cutoff() -> str:
+    """Due times at or before this need attention: overdue or within ATTENTION_WITHIN_HOURS."""
+    return (utcnow() + timedelta(hours=ATTENTION_WITHIN_HOURS)).isoformat()
 # Rows per read when every matching case is streamed (CSV export).
 _EXPORT_PAGE = 500
 
@@ -276,26 +287,31 @@ class CaseListingMixin(_MixinBase):
         self,
         principal: AuthPrincipal | None,
         *,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
-        priority: str | None = None,
+        priority: str | Iterable[str] | None = None,
         assigned_to: str | None = None,
         q: str | None = None,
+        sla: bool = False,
     ) -> CaseQuery:
-        status_l = (status or "").strip().lower()
+        wanted_status = [status] if isinstance(status, str) else list(status or ())
+        status_set = frozenset(s.strip().lower() for s in wanted_status if s and s.strip())
         modality_u = (modality or "").strip().upper()
-        priority_l = (priority or "").strip().lower()
+        wanted = [priority] if isinstance(priority, str) else list(priority or ())
+        priorities = frozenset(p.strip().lower() for p in wanted if p and p.strip())
         assigned = (assigned_to or "").strip()
         search = (q or "").strip().lower()
         filters: dict[str, object] = {}
         # Cancelled drafts never belong on a worklist unless asked for explicitly.
-        statuses = frozenset({status_l}) if status_l else None
-        if not status_l:
+        statuses = status_set or None
+        if not status_set:
             filters["exclude_statuses"] = _CANCELLED
         if modality_u:
             filters["modalities"] = frozenset({modality_u})
-        if priority_l:
-            filters["priorities"] = frozenset({priority_l})
+        if priorities:
+            filters["priorities"] = priorities
+        if sla:
+            filters["due_before"] = _attention_cutoff()
         if assigned == "unassigned":
             filters["unassigned"] = True
         elif assigned:
@@ -308,7 +324,7 @@ class CaseListingMixin(_MixinBase):
         self,
         *,
         principal: AuthPrincipal | None = None,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
         priority: str | None = None,
         assigned_to: str | None = None,
@@ -323,24 +339,91 @@ class CaseListingMixin(_MixinBase):
         self,
         *,
         principal: AuthPrincipal | None = None,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
-        priority: str | None = None,
+        priority: str | Iterable[str] | None = None,
         assigned_to: str | None = None,
         q: str | None = None,
         limit: int | None = None,
         offset: int = 0,
         sort: str = "priority",
+        sla: bool = False,
     ) -> tuple[list[CaseSummary], int]:
-        """Worklist page, STAT > urgent > high > normal then oldest first by default."""
+        """Worklist page, STAT > urgent > high > normal then oldest first by default.
+
+        ``sla``: only cases overdue or due within ``ATTENTION_WITHIN_HOURS``.
+        """
         self.sweep_sla_if_due()  # type: ignore[attr-defined]
         base = self._worklist_query(
-            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q
+            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q, sla=sla
         )
         query = replace(base, order=sort, limit=limit, offset=offset)
         rows = self._summaries(query, principal)
         total = len(rows) if limit is None and not offset else self._repo.count_cases(query)  # type: ignore[attr-defined]
         return rows, total
+
+    def worklist_counts(
+        self,
+        *,
+        principal: AuthPrincipal | None,
+        status: str | Iterable[str] | None = None,
+        modality: str | None = None,
+        q: str | None = None,
+    ) -> dict[str, object]:
+        """Worklist tab counters, counted in SQL (#368).
+
+        ``all`` / ``urgent`` / ``sla`` / ``mine`` follow the search and modality filter, as the
+        tabs do; ``by_modality`` and ``by_region`` describe the whole queue of ``status``.
+        """
+        self.sweep_sla_if_due()  # type: ignore[attr-defined]
+        base = self._worklist_query(principal, status=status, modality=modality, q=q)
+        queue = self._worklist_query(principal, status=status)
+        me = (principal.subject or "").strip() if principal is not None else ""
+        count = self._repo.count_cases
+        by_region: dict[str, int] = {}
+        for region, n in self._repo.count_by_column(queue, "anatomical_region").items():
+            key = (region or "OTHER").upper()
+            by_region[key] = by_region.get(key, 0) + n
+        return {
+            "all": count(base),
+            "urgent": count(replace(base, priorities=_URGENT_PRIORITIES)),
+            "sla": count(replace(base, due_before=_attention_cutoff())),
+            "mine": count(replace(base, assigned_reviewer=me)) if me else 0,
+            "by_modality": {
+                (m or "").upper(): n
+                for m, n in self._repo.count_by_column(queue, "modality").items()
+                if m
+            },
+            "by_region": by_region,
+        }
+
+    def case_trend(
+        self, *, principal: AuthPrincipal | None, days: int = 7, utc_offset_minutes: int = 0
+    ) -> list[dict[str, object]]:
+        """Cases created per local day over the last ``days`` days, with their current state (#368).
+
+        Days follow the viewer's calendar (``utc_offset_minutes``); only the window's rows are read.
+        """
+        offset = timedelta(minutes=utc_offset_minutes)
+        today = (utcnow() + offset).date()
+        first = today - timedelta(days=days - 1)
+        start_utc = datetime(first.year, first.month, first.day, tzinfo=timezone.utc) - offset
+        query = replace(self._visible_query(principal), created_after=start_utc.isoformat())
+        out = {
+            (first + timedelta(days=i)).isoformat(): {"created": 0, "approved": 0, "in_review": 0}
+            for i in range(days)
+        }
+        for created_at, status in self._repo.created_status_rows(query):
+            local = (datetime.fromisoformat(created_at) + offset).date().isoformat()
+            row = out.get(local)
+            if row is None:
+                continue
+            row["created"] += 1
+            if status == CaseLifecycleStatus.APPROVED.value:
+                row["approved"] += 1
+            elif status in _IN_REVIEW:
+                row["in_review"] += 1
+        return [{"day": day, **row} for day, row in out.items()]
 
     def clinic_dashboard(
         self,

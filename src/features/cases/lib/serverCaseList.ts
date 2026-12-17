@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { usePagedRows, type PagedRows } from '../../../shared/hooks/usePagedRows'
 import { fetchCaseListCounts, pageCaseList } from './caseListApi'
 import type { CaseListCounts, CaseListFilters } from './caseListApi'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
@@ -66,15 +67,7 @@ export function toCaseListFilters(f: ListFilterState): CaseListFilters | null {
   return out
 }
 
-export type ServerCaseList = {
-  rows: VetCase[]
-  total: number
-  loading: boolean
-  loadingMore: boolean
-  error: string | null
-  loadMore: () => void
-  reload: () => void
-}
+export type ServerCaseList = PagedRows<VetCase>
 
 /**
  * One page of the filtered list from the server, more on request. A failed request keeps
@@ -82,72 +75,14 @@ export type ServerCaseList = {
  * instead of an empty list.
  */
 export function useServerCaseList(filters: CaseListFilters | null, pageSize = LIST_PAGE_SIZE): ServerCaseList {
-  const key = JSON.stringify(filters)
-  const [rows, setRows] = useState<VetCase[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [nonce, setNonce] = useState(0)
-  const gen = useRef(0)
-  const ctrl = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    const mine = ++gen.current
-    ctrl.current?.abort()
-    if (filters === null) {
-      setRows([])
-      setTotal(0)
-      setError(null)
-      setLoading(false)
-      return
-    }
-    const c = new AbortController()
-    ctrl.current = c
-    setLoading(true)
-    setError(null)
-    pageCaseList({ limit: pageSize, signal: c.signal }, filters)
-      .then((page) => {
-        if (mine !== gen.current) return
-        setRows(page.items.map(summaryToVetCase))
-        setTotal(page.total)
-      })
-      .catch((err: unknown) => {
-        if (mine !== gen.current || c.signal.aborted) return
-        setError(err instanceof Error ? err.message : String(err))
-      })
-      .finally(() => {
-        if (mine === gen.current) setLoading(false)
-      })
-    return () => c.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ``key`` is the filters' value
-  }, [key, nonce, pageSize])
-
-  const loadMore = useCallback(() => {
-    if (filters === null || loadingMore) return
-    const mine = gen.current
-    setLoadingMore(true)
-    setError(null)
-    pageCaseList({ limit: pageSize, offset: rows.length }, filters)
-      .then((page) => {
-        if (mine !== gen.current) return
-        setRows((prev) => {
-          const seen = new Set(prev.map((r) => r.id))
-          return [...prev, ...page.items.map(summaryToVetCase).filter((r) => !seen.has(r.id))]
-        })
-        setTotal(page.total)
-      })
-      .catch((err: unknown) => {
-        if (mine === gen.current) setError(err instanceof Error ? err.message : String(err))
-      })
-      .finally(() => {
-        if (mine === gen.current) setLoadingMore(false)
-      })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ``key`` is the filters' value
-  }, [key, rows.length, loadingMore, pageSize])
-
-  const reload = useCallback(() => setNonce((n) => n + 1), [])
-  return { rows, total, loading, loadingMore, error, loadMore, reload }
+  return usePagedRows(
+    filters === null ? null : JSON.stringify(filters),
+    async (page) => {
+      const res = await pageCaseList(page, filters ?? {})
+      return { items: res.items.map(summaryToVetCase), total: res.total }
+    },
+    pageSize,
+  )
 }
 
 /** The list cards' counters over every visible case; ``null`` until loaded or on error. */

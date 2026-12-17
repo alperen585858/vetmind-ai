@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
-from app.orchestration.model_runs import conflicts_between_runs
+from app.orchestration.model_runs import conflicts_between_runs, matches_between_runs
 from app.orchestration.orchestrator import AIOrchestrator
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import (
@@ -505,6 +505,7 @@ class AnalysisApplication(_HostBase):
         entries: list[CaseModelRuns] = []
         for job_id, runs in self._repo.list_model_runs(case_id).items():
             job = self._repo.get_job(job_id)
+            conflicts = conflicts_between_runs(runs)
             entries.append(
                 CaseModelRuns(
                     job_id=job_id,
@@ -513,7 +514,8 @@ class AnalysisApplication(_HostBase):
                     job_status=job.status.value if job else "unknown",
                     is_latest=job_id == case.latest_job_id,
                     runs=runs,
-                    conflicts=conflicts_between_runs(runs),
+                    conflicts=conflicts,
+                    matches=matches_between_runs(runs, conflicts),
                 )
             )
         entries.sort(

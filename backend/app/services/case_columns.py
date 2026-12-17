@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Literal, Optional
 
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import principal_is_global
@@ -48,6 +48,8 @@ COLUMN_NAMES = (
     "activity_at",
     # 0013
     "species",
+    # 0014
+    "anatomical_region",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
@@ -55,7 +57,13 @@ SUMMARY_VERSION = 1
 # Fields of CaseSummary that depend on who is asking; computed per request.
 PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages"})
 PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
-ORDERS = ("created_desc", "created_asc", "priority", "due", "updated_desc")
+# ``worklist``: priority, then the latest arrival first. Within one priority every case has
+# the same SLA window, so a later due time = a later arrival (#368).
+# ``worklist_due``: priority, then the least time left first (cases without a due time last).
+ORDERS = ("created_desc", "created_asc", "priority", "due", "updated_desc", "worklist", "worklist_due")
+# Index columns a count may be grouped by (``count_by_column``).
+GroupColumn = Literal["modality", "anatomical_region"]
+GROUP_COLUMNS: frozenset[str] = frozenset({"modality", "anatomical_region"})
 # Orders read newest first (descending sort keys).
 DESC_ORDERS = frozenset({"created_desc", "updated_desc"})
 
@@ -74,11 +82,47 @@ def priority_rank(priority: Optional[str]) -> int:
     return PRIORITY_RANK.get(priority or "normal", 9)
 
 
+# Species names the search box matches in either language (as the case list shows them).
+SPECIES_SEARCH_LABELS = {
+    "canine": "köpek dog",
+    "feline": "kedi cat",
+    "other": "diğer other",
+}
+
+
+def display_case_no(case_id: str) -> str:
+    """The case number the screens show: ``case-abc`` -> ``VM-ABC``."""
+    return ("VM-" + case_id[5:] if case_id.startswith("case-") else case_id).upper()
+
+
 def search_text(
-    case_id: str, patient_name: str, breed: Optional[str], referring_clinic: Optional[str], clinic_id: Optional[str]
+    case_id: str,
+    patient_name: str,
+    breed: Optional[str],
+    referring_clinic: Optional[str],
+    clinic_id: Optional[str],
+    *,
+    species: Optional[str] = None,
+    modality: Optional[str] = None,
+    anatomical_region: Optional[str] = None,
 ) -> str:
-    """What the worklist search box matches (substring, case-insensitive)."""
-    return " ".join([case_id, patient_name, breed or "", referring_clinic or "", clinic_id or ""]).lower()
+    """What the list and worklist search boxes match (substring, case-insensitive).
+
+    Keep in step with migration 0014, which rebuilds the stored column.
+    """
+    parts = [
+        case_id,
+        display_case_no(case_id),
+        patient_name,
+        breed or "",
+        referring_clinic or "",
+        clinic_id or "",
+        species or "",
+        SPECIES_SEARCH_LABELS.get(species or "", ""),
+        modality or "",
+        anatomical_region or "",
+    ]
+    return " ".join(p for p in parts if p).lower()
 
 
 def care_open(case: CaseRecord) -> bool:
@@ -198,13 +242,23 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "modality": getattr(case.modality, "value", case.modality),
         "priority": priority,
         "priority_rank": priority_rank(priority),
-        "search_text": search_text(case.case_id, case.patient_name, case.breed, case.referring_clinic, case.clinic_id),
+        "search_text": search_text(
+            case.case_id,
+            case.patient_name,
+            case.breed,
+            case.referring_clinic,
+            case.clinic_id,
+            species=getattr(case.species, "value", case.species),
+            modality=getattr(case.modality, "value", case.modality),
+            anatomical_region=getattr(case.anatomical_region, "value", case.anatomical_region),
+        ),
         "hidden_for": ("|" + "|".join(case.hidden_for) + "|") if case.hidden_for else None,
         "summary": json.dumps(summary_projection(case), separators=(",", ":")),
         "summary_version": SUMMARY_VERSION,
         "peer_completed_at": pr.completed_at.isoformat() if pr is not None and pr.completed_at else None,
         "activity_at": activity_at(case),
         "species": getattr(case.species, "value", case.species),
+        "anatomical_region": getattr(case.anatomical_region, "value", case.anatomical_region),
     }
 
 
@@ -322,7 +376,26 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
     return all(checks)
 
 
+class _Desc:
+    """Sorts its value in reverse inside an otherwise ascending key."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:
+        self.value = value
+
+    def __lt__(self, other: "_Desc") -> bool:
+        return bool(self.value > other.value)
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _Desc) and self.value == other.value
+
+
 def sort_key(order: str, case: CaseRecord) -> tuple:
+    if order in ("worklist", "worklist_due"):
+        rank = priority_rank(getattr(case, "priority", None))
+        due_iso = case.review_due_at.isoformat() if case.review_due_at else None
+        return _worklist_key(order, rank, due_iso, case.created_at.isoformat(), case.case_id)
     if order == "priority":
         return (priority_rank(getattr(case, "priority", None)), case.created_at, case.case_id)
     if order == "due":
@@ -340,8 +413,24 @@ def apply_query(query: CaseQuery, cases: Iterable[CaseRecord]) -> list[CaseRecor
     return rows if query.limit is None else rows[: query.limit]
 
 
+def _worklist_key(order: str, rank: int, due: Optional[str], created: str, case_id: str) -> tuple:
+    if order == "worklist":
+        return (rank, due is None, _Desc(due or ""), _Desc(created), _Desc(case_id))
+    return (rank, due is None, due or "", created, case_id)
+
+
 def order_by(order: str, prefix: str = "") -> str:
     p = prefix
+    if order == "worklist":
+        return (
+            f"{p}priority_rank ASC, ({p}review_due_at IS NULL) ASC, {p}review_due_at DESC, "
+            f"{p}created_at DESC, {p}case_id DESC"
+        )
+    if order == "worklist_due":
+        return (
+            f"{p}priority_rank ASC, ({p}review_due_at IS NULL) ASC, {p}review_due_at ASC, "
+            f"{p}created_at ASC, {p}case_id ASC"
+        )
     if order == "created_asc":
         return f"{p}created_at ASC, {p}case_id ASC"
     if order == "priority":
@@ -389,6 +478,9 @@ def sql_where_parts(query: CaseQuery) -> list[tuple[str, list[object]]]:
 
 def row_sort_key(order: str, row: Any) -> tuple:
     """Python mirror of ``order_by`` over selected columns (merging per-term reads)."""
+    if order in ("worklist", "worklist_due"):
+        rank = row["priority_rank"] if row["priority_rank"] is not None else 9
+        return _worklist_key(order, rank, row["review_due_at"], row["created_at"], row["case_id"])
     if order == "priority":
         return (row["priority_rank"] if row["priority_rank"] is not None else 9, row["created_at"], row["case_id"])
     if order == "due":

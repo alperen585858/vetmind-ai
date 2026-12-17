@@ -109,6 +109,30 @@ class CaseListCounts(BaseModel):
     experts: list[CaseListExpert] = Field(default_factory=list)
 
 
+class WorklistCounts(BaseModel):
+    """Radiologist worklist tab counters, counted on the server (#368)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    all: int = 0
+    urgent: int = 0  # STAT or urgent priority
+    sla: int = 0  # overdue or due within ATTENTION_WITHIN_HOURS
+    mine: int = 0  # assigned to the caller
+    by_modality: dict[str, int] = Field(default_factory=dict)  # whole queue, no search
+    by_region: dict[str, int] = Field(default_factory=dict)  # whole queue, no search
+
+
+class CaseTrendDay(BaseModel):
+    """One day of the dashboards' case chart (#368), in the viewer's local calendar."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: str  # YYYY-MM-DD, viewer's local date
+    created: int = 0  # cases created that day
+    approved: int = 0  # of those, approved now
+    in_review: int = 0  # of those, with the radiologist now (awaiting review or revision)
+
+
 class ClinicDashboardStats(BaseModel):
     """Clinic workboard counters (tenant-scoped)."""
 

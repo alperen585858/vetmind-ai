@@ -17,8 +17,10 @@ from app.schemas.model_runs import ModelRun, StoredModelRuns
 from app.services.case_columns import (
     COLUMN_NAMES,
     DESC_ORDERS,
+    GROUP_COLUMNS,
     SUMMARY_VERSION,
     CaseQuery,
+    GroupColumn,
     case_columns,
     like_escape,
     message_rows,
@@ -271,6 +273,20 @@ class SqlCaseRepository:
                 tuple(args),
             ).fetchall()
         return {(r["status"], r["priority"] or "normal"): int(r["n"]) for r in rows}
+
+    def created_status_rows(self, query: CaseQuery) -> list[tuple[str, str]]:
+        return [(r["created_at"], r["status"]) for r in self._paged_rows(query.unpaged(), "case_id, created_at, status")]
+
+    def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
+        if column not in GROUP_COLUMNS:  # never interpolate anything else into SQL
+            raise ValueError(f"cannot group by {column!r}")
+        where, args = sql_where(query.unpaged())
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {column} AS v, COUNT(*) AS n FROM cases WHERE {where} GROUP BY {column}",
+                tuple(args),
+            ).fetchall()
+        return {r["v"]: int(r["n"]) for r in rows}
 
     def count_unread_messages(self, query: CaseQuery, subject: str) -> int:
         """Messages in matching cases that ``subject`` neither wrote nor read."""

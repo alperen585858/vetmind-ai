@@ -83,3 +83,34 @@ test('radiologist decides on findings, adds a missed one, and the summary counts
   expect(row.verdicts.partially_correct).toBeGreaterThanOrEqual(1)
   expect(row.correct_share).toBeNull()
 })
+
+test('two models that word the same finding differently share a row; the next disc stays apart', async ({ page, request }, info) => {
+  const id = await conflictingCase(request)
+  // The demo models cannot say this, so their stored answer is rewritten on its way to the page.
+  await page.route(`**/cases/${id}/model-runs`, async (route) => {
+    const entries = await (await route.fetch()).json()
+    const [a, b] = entries[0].runs
+    const say = (run: typeof a, texts: [string, string, string][]) => {
+      const first = run.output.findings[0]
+      run.output.findings = texts.map(([code, place, text], i) => ({
+        ...first, finding_id: `f-${i}`, finding_code: code, anatomical_location: place, description: text, finding_status: 'suspected', laterality: 'UNKNOWN',
+      }))
+    }
+    say(a, [['IVDD', 'C5-C6', 'C5-C6 diskinde protrüzyon şüphesi.']])
+    say(b, [['DISC_HERNIATION', 'C5-6 disk aralığı', 'Disk materyali vertebral kanala taşıyor.'], ['DISC_HERNIATION', 'C6-C7', 'C6-C7 diskinde hafif taşma.']])
+    entries[0].conflicts = []
+    entries[0].matches = [{ members: [a, b].map((r) => ({ model_id: r.model_id, finding_id: 'f-0' })) }]
+    await route.fulfill({ json: entries })
+  })
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, id)
+  await page.getByRole('tab', { name: /^Modeller/ }).click()
+  const row = page.locator('[data-row-kind="similar"]')
+  await expect(row).toHaveCount(1)
+  await expect(row.getByText('Benzer bulgu, farklı yazılmış')).toBeVisible()
+  await expect(row.getByText(/C5-C6 diskinde protrüzyon/)).toBeVisible()
+  await expect(row.getByText(/vertebral kanala taşıyor/)).toBeVisible()
+  await expect(page.locator('[data-row-kind="single"]')).toHaveCount(1)
+  await row.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath('similar.png') })
+})

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import type { BackendCaseSummary } from '../../../shared/types'
 import { isUrgentCase, sortWorklist } from '../ExpertWorklistTable'
-import { matchesSearch, viewFromParams } from './queueFilters'
+import { viewFromParams } from './queueFilters'
 
-// #133: radiologist worklist logic (search, tabs from the URL, ordering).
+// #133: radiologist worklist logic (tabs from the URL, ordering). Search runs on the server (#368).
 const row = (o: Partial<BackendCaseSummary> & { case_id: string }) =>
   summaryToVetCase({
     patient_name: 'Pax',
@@ -23,18 +23,6 @@ describe('viewFromParams', () => {
     expect(viewFromParams(new URLSearchParams('sla=az'))).toBe('sla')
     expect(viewFromParams(new URLSearchParams('bana=1'))).toBe('mine')
     expect(viewFromParams(new URLSearchParams('acil=0'))).toBe('all')
-  })
-})
-
-describe('matchesSearch', () => {
-  const c = row({ case_id: 'case-abc123', patient_name: 'Karamel', breed: 'Golden Retriever', referring_clinic: 'Moda Vet' })
-  it('finds patient, breed, clinic and case number, case-insensitively', () => {
-    expect(matchesSearch(c, '')).toBe(true)
-    expect(matchesSearch(c, 'karamel')).toBe(true)
-    expect(matchesSearch(c, 'golden')).toBe(true)
-    expect(matchesSearch(c, 'moda')).toBe(true)
-    expect(matchesSearch(c, c.no.toLocaleLowerCase('tr'))).toBe(true)
-    expect(matchesSearch(c, 'pamuk')).toBe(false)
   })
 })
 

@@ -13,7 +13,24 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/clinic-growth` (contains `feat/report-safety`, on top of PR #373)
+## Current batch: `fix/pdf-evidence-labels`
+Goal: the report PDF says whose mark a figure shows, in Turkish, and names the approver.
+- `report_evidence_snapshot.py`: caption = place (a region code in Turkish; otherwise as the finding states it, so a model writing English gives an English place) + the note of a radiologist who drew the mark, never a model's sentence; the line under it depends on `origin`. Only accepted marks are printed: `POST /cases/{id}/report/figures` answers 409 for a rejected one. Frozen at approval, so reports approved earlier keep their old text.
+- `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image. The PDF and the label need Arial Unicode, DejaVu or Liberation on the host; the Dockerfile installs none, so check Turkish letters before a container is used.
+- `reports.py` looks the approver's name up when the PDF is made; without a known name it prints the account.
+- Seen in the same demo rehearsal, not fixed: the demo model's mark has no image position but can be ticked for the PDF, and no figure follows; the processing page stays on "AI İşliyor" when done; the upload summary says "Sınıflandırma bekleniyor" after the preview; the sample shows 12 slices and keeps 2.
+- Before it: model findings worded differently share a row (PR #382, merged). Tried with written examples only; the row "same finding" still needs only the same code and location text, so opposite sides named only in the descriptions share it.
+- Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
+- Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
+
+## Also open: `chore/remote-gpu-training` (PR #385)
+Goal: train on the Windows GPU workstation (Quadro P5000 16 GB) from the Mac over SSH.
+- `ml/remote/gpu.sh` (Mac) + `vmtrain.ps1` (workstation); usage in `ml/remote/README.md`. Everything under `C:\vetmind-train`, outside the auto-synced repo; envs pin torch to the installed 2.5.1+cu124.
+- Tested on the workstation with synthetic spine volumes only: CUDA training, run survives SSH exit, GPU samples, stop + `--resume`, fetch with matching sha256; `ml/tests` 13/13 in the remote env.
+- Found and fixed: spine checkpoints were written in place, so a stop during save emptied `last.pt` and resume failed.
+- Next: download SPIDER into `C:\vetmind-train\data` and run full spine training. X-ray classifier has no real image loader yet; clinical exports need the owner's authorization.
+
+## Also open: `feat/case-outcome` (PR #378; from `feat/clinic-growth`)
 Goal (owner, 2026-12-16): keep developing the product without stopping between batches; find ideas nobody asked for.
 - The approval dialog quotes slips in the text itself: a side, level or size in the conclusion that the findings contradict, a species or sex that is not the patient's. It never blocks. Wording only; the words live in `app/llm/consistency.py`.
 - It also shows the question the clinic asked.
@@ -35,7 +52,6 @@ Others:
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person
-- PR #193 (several VLMs): its owner merges it.
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.
 - GitHub: `main` has no branch protection; deferred by the owner to production readiness (2026-12-15), then a repository admin turns it on (`docs/engineering/SYSTEM.md`).
 

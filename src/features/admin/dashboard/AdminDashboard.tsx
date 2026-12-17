@@ -26,6 +26,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
+import { useCaseListCounts } from '../../../shared/hooks/useCaseListCounts'
+import { useRecentCases } from '../../../shared/hooks/useRecentCases'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../../i18n'
 import { Card } from '../../../shared/ui/Card'
@@ -43,9 +45,9 @@ import {
   type BackendModelReadiness,
 } from '../../../shared/api'
 import { fmtDate } from '../../../shared/lib/format'
-import type { BackendManagedUser, BackendRadiologistPayoutLedger } from '../../../shared/types'
+import type { BackendManagedUser, BackendRadiologistPayoutLedger, CaseStatus } from '../../../shared/types'
 
-import { buildTrend } from '../../../shared/lib/trend'
+import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
 import { ClinicActivityCard } from './ClinicActivityCard'
 
 function adminGreeting(name: string, t: TranslateFn) {
@@ -95,7 +97,9 @@ function AdminMetric({
 
 const STORAGE_LABELS: Record<string, string> = { postgres: 'PostgreSQL', sqlite: 'SQLite', memory: 'In-memory' }
 export function AdminDashboard() {
-  const { kbSources, cases, user, refreshBackendCases } = useApp()
+  const { kbSources, user } = useApp()
+  const caseCounts = useCaseListCounts()
+  const recent = useRecentCases(6)
   const { t, locale, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [health, setHealth] = useState<BackendHealth | null>(null)
@@ -114,7 +118,8 @@ export function AdminDashboard() {
   const loadLive = () => {
     setLoadingLive(true)
     setHealthError(null)
-    void refreshBackendCases()
+    caseCounts.reload()
+    recent.reload()
     void Promise.all([
       fetchBackendHealth()
         .then((h) => {
@@ -148,41 +153,22 @@ export function AdminDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount refresh only
   }, [])
 
-  const trend = useMemo(() => buildTrend(cases, t), [cases, t])
+  const trend = useCaseTrend(t)
+  const byScreen = caseCounts.byScreen
   const statusDist = useMemo(() => {
+    const n = (...statuses: CaseStatus[]) => statuses.reduce((sum, st) => sum + (byScreen?.[st] ?? 0), 0)
     const rows = [
-      {
-        key: 'approved',
-        name: t('dashboard.adminChartApproved'),
-        value: cases.filter((c) => c.status === 'onaylandi').length,
-        color: '#059669',
-      },
-      {
-        key: 'review',
-        name: t('dashboard.adminChartReview'),
-        value: cases.filter((c) => c.status === 'uzman_incelemesinde' || c.status === 'revizyon').length,
-        color: '#D99A32',
-      },
-      {
-        key: 'process',
-        name: t('dashboard.adminChartProcess'),
-        value: cases.filter((c) => c.status === 'isleniyor' || c.status === 'ai_analizi' || c.status === 'taslak').length,
-        color: '#64748B',
-      },
-      {
-        key: 'other',
-        name: t('dashboard.adminChartOther'),
-        value: cases.filter((c) => c.status === 'reddedildi' || c.status === 'manuel_inceleme').length,
-        color: '#E5484D',
-      },
+      { key: 'approved', name: t('dashboard.adminChartApproved'), value: n('onaylandi'), color: '#059669' },
+      { key: 'review', name: t('dashboard.adminChartReview'), value: n('uzman_incelemesinde', 'revizyon'), color: '#D99A32' },
+      { key: 'process', name: t('dashboard.adminChartProcess'), value: n('isleniyor', 'ai_analizi', 'taslak'), color: '#64748B' },
+      { key: 'other', name: t('dashboard.adminChartOther'), value: n('reddedildi', 'manuel_inceleme'), color: '#E5484D' },
     ]
     return rows.filter((r) => r.value > 0)
-  }, [cases, t])
+  }, [byScreen, t])
 
-  const recentCases = useMemo(
-    () => [...cases].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6),
-    [cases],
-  )
+  const recentCases = recent.rows ?? []
+  // Every visible case on the server, not the browser's copy (#368); a dash until it is known.
+  const totalCases = caseCounts.counts ? caseCounts.counts.all : null
 
   const name = user?.name ?? ''
   const dash = t('common.dash')
@@ -261,7 +247,7 @@ export function AdminDashboard() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <AdminMetric
           label={t('dashboard.adminSessionCases')}
-          value={cases.length}
+          value={totalCases ?? t('common.dash')}
           hint={t('dashboard.adminSessionHint')}
           to="/sistem"
           delayMs={40}
@@ -450,7 +436,7 @@ export function AdminDashboard() {
               </h2>
               <p className="text-xs text-slate-500">{t('dashboard.adminRecentCasesHint')}</p>
             </div>
-            <span className="text-xs tabular-nums text-slate-400">{cases.length}</span>
+            <span className="text-xs tabular-nums text-slate-400">{totalCases ?? t('common.dash')}</span>
           </div>
           {recentCases.length === 0 ? (
             <EmptyState compact icon={<Database className="h-5 w-5" />} title={t('dashboard.adminNoCases')} />

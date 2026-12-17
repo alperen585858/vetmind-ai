@@ -104,6 +104,14 @@ class ModelRunConflict(BaseModel):
     reason_codes: list[str] = Field(default_factory=list)
 
 
+class ModelRunMatch(BaseModel):
+    """Findings of different models that seem to say the same in other words. Not an agreement score."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    members: list[ModelRunFindingRef]
+
+
 class CaseModelRuns(BaseModel):
     """All runs of one analysis, for the radiologist / admin view."""
 
@@ -116,6 +124,7 @@ class CaseModelRuns(BaseModel):
     is_latest: bool = False
     runs: list[ModelRun] = Field(default_factory=list)
     conflicts: list[ModelRunConflict] = Field(default_factory=list)
+    matches: list[ModelRunMatch] = Field(default_factory=list)
 
 
 def output_digest(output: StructuredFindings) -> str:

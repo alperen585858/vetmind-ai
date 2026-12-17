@@ -11,6 +11,7 @@ import type {
   BackendScenario,
   BackendSpecies,
   ModelDecisionInput,
+  ModelRegressionResult,
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
@@ -144,10 +145,16 @@ export async function pageBackendCases(page: {
   sort?: CaseSort
   /** Searches every visible case on the server, not only the pages loaded so far (#306). */
   q?: string
+  /** Reviewer e-mail (#368). */
+  assigned_to?: string
+  /** E-mail of the vet who sent the case (#368). */
+  submitted_by?: string
   signal?: AbortSignal
 }): Promise<CasePage> {
   const params = new URLSearchParams()
   pageParams(params, page)
+  if (page.assigned_to) params.set('assigned_to', page.assigned_to)
+  if (page.submitted_by) params.set('submitted_by', page.submitted_by)
   return requestPage(`/cases?${params}`, page.signal)
 }
 
@@ -201,6 +208,31 @@ export async function pageBackendWorklist(
   return requestPage(`/cases/worklist?${params}`, page.signal)
 }
 
+/** Lifecycle statuses of a case still waiting for its report (all but approved, rejected, cancelled). */
+export const AWAITING_REPORT_STATUSES = [
+  'created',
+  'awaiting_classification_confirmation',
+  'analyzing',
+  'awaiting_review',
+  'manual_review',
+  'revision_requested',
+  'failed',
+] as const
+
+/**
+ * Cases waiting for a report that are late or due within 12 hours, least time left first
+ * (#368). ``total`` counts every such case, not only this page.
+ */
+export async function fetchReportsRunningLate(limit: number, signal?: AbortSignal): Promise<CasePage> {
+  const params = new URLSearchParams()
+  for (const s of AWAITING_REPORT_STATUSES) params.append('status', s)
+  params.set('sla', 'true')
+  // Time left only, as the strip always sorted; priority does not lift a case above a late one.
+  params.set('sort', 'due')
+  params.set('limit', String(limit))
+  return requestPage(`/cases/worklist?${params}`, signal)
+}
+
 export async function updateCaseAssignment(
   caseId: string,
   payload: { assigned_reviewer_id?: string | null; priority?: 'normal' | 'high' | 'urgent' | 'stat' },
@@ -209,6 +241,53 @@ export async function updateCaseAssignment(
     method: 'PATCH',
     body: JSON.stringify(payload),
   })
+}
+
+export type WorklistCounts = {
+  all: number
+  urgent: number
+  sla: number
+  mine: number
+  /** Whole queue, whatever the search. */
+  by_modality: Record<string, number>
+  /** Whole queue, whatever the search. */
+  by_region: Record<string, number>
+}
+
+/** Worklist tab counters (#368): ``statuses`` default to the review queue. */
+export async function fetchWorklistCounts(
+  query: { q?: string; modality?: string; statuses?: string[] },
+  signal?: AbortSignal,
+): Promise<WorklistCounts> {
+  const params = new URLSearchParams()
+  for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
+  if (query.modality) params.set('modality', query.modality)
+  if (query.q) params.set('q', query.q)
+  return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
+}
+
+export type CaseListCounts = {
+  all: number
+  in_progress: number
+  overdue: number
+  approved: number
+  failed: number
+  cancelled: number
+  by_status: Record<string, number>
+  experts: { id: string; name?: string | null; count: number }[]
+}
+
+/** Case counters over every visible case, counted on the server (#343; dashboards #368). */
+export async function fetchCaseListCounts(signal?: AbortSignal): Promise<CaseListCounts> {
+  return request<CaseListCounts>('/cases/counts', { signal })
+}
+
+/** One day of the dashboards' chart, in the viewer's calendar (#368). */
+export type CaseTrendDay = { day: string; created: number; approved: number; in_review: number }
+
+export async function fetchCaseTrend(days = 7, signal?: AbortSignal): Promise<CaseTrendDay[]> {
+  const params = new URLSearchParams({ days: String(days), utc_offset_minutes: String(-new Date().getTimezoneOffset()) })
+  return request<CaseTrendDay[]>(`/cases/trend?${params}`, { signal })
 }
 
 export async function getClinicDashboard(filters?: {
@@ -258,6 +337,11 @@ export async function addModelDecision(caseId: string, body: ModelDecisionInput)
 /** Per-model counts from radiologist decisions (admin only). */
 export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<ModelReviewSummary> {
   return request<ModelReviewSummary>('/models/review-summary', { signal })
+}
+
+/** Newest old-versus-new model comparison (admin only); null when none was run yet (204). */
+export async function fetchLatestModelRegression(signal?: AbortSignal): Promise<ModelRegressionResult | null> {
+  return (await request<ModelRegressionResult | undefined>('/models/regression/latest', { signal })) ?? null
 }
 
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */

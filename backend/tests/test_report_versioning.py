@@ -157,3 +157,46 @@ def test_approved_version_pdf_survives_an_open_revision(client: TestClient) -> N
     assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version={open_version}").status_code == 409
     # Without a version the case itself must be approved.
     assert client.get(f"/api/v1/cases/{case_id}/report/pdf").status_code == 409
+
+
+def test_downloaded_pdf_names_the_approver(client: TestClient, monkeypatch) -> None:
+    """The PDF shows the person's name, as the report page does, not the sign-in address."""
+    import app.api.reports as reports_api
+
+    real = reports_api.build_approved_report_pdf
+    names: list[str | None] = []
+
+    def _capture(*args, **kwargs):
+        names.append(kwargs.get("approver_name"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(reports_api, "build_approved_report_pdf", _capture)
+    case_id = _analyze(client)
+    approved = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert@demo.local", "action": "approve", "comment": "ok"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf").status_code == 200
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version=1").status_code == 200
+    assert names == ["Prof. Dr. Ahmet Demir"] * 2
+
+
+def test_rejected_ai_mark_cannot_enter_an_approved_report(client: TestClient) -> None:
+    """Adding a picture after approval must not turn "rejected" into "accepted by the radiologist"."""
+    case_id = _analyze(client)
+    case = client.get(f"/api/v1/cases/{case_id}").json()
+    mark = case["structured_findings"]["findings"][0]["evidence_references"][0]["evidence_id"]
+    rejected = client.post(f"/api/v1/cases/{case_id}/evidence/{mark}/review", json={"action": "reject"})
+    assert rejected.status_code == 200, rejected.text
+    approved = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert-demo", "action": "approve", "comment": "ok"},
+    )
+    assert approved.status_code == 200, approved.text
+    res = client.post(f"/api/v1/cases/{case_id}/report/figures", json={"evidence_ids": [mark]})
+    assert res.status_code == 409, res.text
+    after = client.get(f"/api/v1/cases/{case_id}").json()
+    ev = after["structured_findings"]["findings"][0]["evidence_references"][0]
+    assert ev["review_status"] == "rejected" and ev["include_in_report"] is False
+    assert after["draft_report"]["evidence_figures"] == []

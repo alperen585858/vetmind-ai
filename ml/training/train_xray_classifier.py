@@ -18,9 +18,12 @@ Requires: pip install -r backend/requirements-vision.txt
 This script does NOT run inside FastAPI and never auto-promotes into the
 production Gemini VLM path. Checkpoints are always clinically_approved=false.
 
-Pixel DICOM loaders are not required for the software contract: when rows lack
-pixels, deterministic synthetic tensors are generated from evidence_id so the
-train→checkpoint→LocalTorch wiring can be verified on CPU.
+Pixels: ``--pixels synthetic`` (default) generates deterministic tensors per image
+so the train→checkpoint→LocalTorch wiring can be verified on CPU without data.
+``--pixels dicom --dicom-root <folder>`` reads the real images: files are matched
+to export rows by study/SOP UID (``ml/training/dicom_dataset.py``); images that
+cannot be found or decoded are left out before the patient split and listed in
+the checkpoint and run manifest as ``skipped_images`` (evidence ids + reason).
 """
 
 from __future__ import annotations
@@ -88,8 +91,21 @@ def build_multilabel_targets(
         key = _image_key(row)
         img = images.setdefault(
             key,
-            {"key": key, "patient_id": str(row.get("patient_id") or key), "pos": set(), "neg": set()},
+            {
+                "key": key,
+                "patient_id": str(row.get("patient_id") or key),
+                "pos": set(),
+                "neg": set(),
+                "ref": {
+                    "study_uid": row.get("study_instance_uid"),
+                    "sop_uid": row.get("sop_instance_uid"),
+                    "frame_index": row.get("frame_index") or 0,
+                    "evidence_ids": set(),
+                },
+            },
         )
+        if row.get("evidence_id"):
+            img["ref"]["evidence_ids"].add(str(row["evidence_id"]))
         (img["pos"] if _label_value(row) == 1 else img["neg"]).add(idx[lab])
     out: list[dict[str, Any]] = []
     for img in images.values():
@@ -100,7 +116,8 @@ def build_multilabel_targets(
         for j in img["pos"]:
             target[j] = 1.0
             mask[j] = 1.0
-        out.append({**img, "target": target, "mask": mask})
+        ref = {**img["ref"], "evidence_ids": sorted(img["ref"]["evidence_ids"])}
+        out.append({**img, "ref": ref, "target": target, "mask": mask})
     return sorted(out, key=lambda r: r["key"])
 
 
@@ -138,6 +155,14 @@ def main() -> int:
         default="negative",
         help="Labels not marked on an image: treat as absent (default) or leave out of the loss",
     )
+    parser.add_argument(
+        "--pixels",
+        choices=("synthetic", "dicom"),
+        default="synthetic",
+        help="synthetic: deterministic fake images (contract runs); dicom: real pixels from --dicom-root",
+    )
+    parser.add_argument("--dicom-root", default="", help="Folder of .dcm files, matched to the export by UID")
+    parser.add_argument("--image-size", type=int, default=64, help="Square input size for --pixels dicom")
     parser.add_argument("--split-salt", default="vetmind-ml", help="Patient split salt (match the export)")
     parser.add_argument("--run-dir", default="", help="Optional ml/runs/<id> directory for experiment manifest")
     parser.add_argument(
@@ -194,6 +219,31 @@ def main() -> int:
     from ml.evaluation.patient_split import assert_no_patient_leakage, split_patients
 
     images = build_multilabel_targets(labeled, label_names, unmentioned=args.unmentioned)
+    pixels: dict[str, Any] = {}
+    skipped: list[dict[str, Any]] = []
+    dicom_index_meta: dict[str, int] | None = None
+    if args.pixels == "dicom":
+        if not args.dicom_root:
+            raise SystemExit("--pixels dicom needs --dicom-root")
+        from ml.training.dicom_dataset import build_index, load_images
+
+        index = build_index(args.dicom_root)
+        dicom_index_meta = {
+            "files": len(index.files),
+            "unreadable_files": index.unreadable,
+            "duplicate_files": index.duplicates,
+        }
+        kept, skipped_items = load_images(images, index, size=args.image_size)
+        skipped = [s.as_dict() for s in skipped_items]
+        for s in skipped:
+            print(f"skipped image evidence={','.join(s['evidence_ids']) or '-'} reason={s['reason']}")
+        pixels = {im["key"]: chw for im, chw in kept}
+        images = [im for im, _ in kept]
+        if not images:
+            raise SystemExit(
+                f"No image could be loaded from --dicom-root ({len(skipped)} skipped). "
+                "Check that the files are the exported studies and are not encrypted."
+            )
     splits = split_patients([im["patient_id"] for im in images], salt=args.split_salt)
     assert_no_patient_leakage(splits)
     part = {pid: name for name, pids in splits.items() for pid in pids}
@@ -208,7 +258,9 @@ def main() -> int:
         x = torch.stack(
             [
                 torch.from_numpy(
-                    _synthetic_chw(im["key"], [j for j, t in enumerate(im["target"]) if t == 1.0])
+                    pixels[im["key"]]
+                    if args.pixels == "dicom"
+                    else _synthetic_chw(im["key"], [j for j, t in enumerate(im["target"]) if t == 1.0])
                 )
                 for im in group
             ]
@@ -285,7 +337,10 @@ def main() -> int:
             "loss": "bce_with_logits_masked",
             "unmentioned": args.unmentioned,
             "device": device,
-            "synthetic_pixels": True,
+            "synthetic_pixels": args.pixels == "synthetic",
+            "pixels": args.pixels,
+            "skipped_images": skipped,
+            "dicom_index": dicom_index_meta,
             "source_jsonl": str(Path(args.jsonl).resolve()) if args.jsonl else None,
         },
     }
@@ -310,7 +365,15 @@ def main() -> int:
         "epochs": args.epochs,
         "final_loss": last_loss,
         "duration_s": round(time.time() - started, 3),
-        "notes": "CPU-safe contract train on synthetic pixels from export labels. Not clinical.",
+        "pixels": args.pixels,
+        "synthetic_pixels": args.pixels == "synthetic",
+        "skipped_images": skipped,
+        "dicom_index": dicom_index_meta,
+        "notes": (
+            "CPU-safe contract train on synthetic pixels from export labels. Not clinical."
+            if args.pixels == "synthetic"
+            else "Tiny CPU train on real DICOM pixels from export labels. Not clinical."
+        ),
     }
     _write_experiment_manifest(run_dir / "manifest.json", manifest)
     print(f"Wrote non-clinical checkpoint (clinically_approved=false): {out_path}")

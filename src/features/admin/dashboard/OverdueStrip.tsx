@@ -1,35 +1,51 @@
-import { useMemo } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, BellRing, CheckCircle2, ChevronRight, Clock } from 'lucide-react'
-import { useApp } from '../../../shared/shell/AppContext'
+import { fetchCaseListCounts, fetchReportsRunningLate } from '../../../shared/api/cases'
+import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
-import { formatSlaRemaining, isSlaAttention, slaBadgeClass, slaLabelsFromT, slaTone } from '../../../shared/lib/reviewSla'
+import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../../../shared/lib/reviewSla'
 import { reviewerDisplay } from '../../../shared/lib/reviewer'
 import type { VetCase } from '../../../shared/types'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
-import { isAwaitingReport, isOverdueCase, OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
+import { OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { useReviewerReminder } from '../lib/useReviewerReminder'
 import { ReassignReviewer } from '../../cases/ReassignReviewer'
 
 const MAX_ROWS = 5
 
-/** Clinic owner dashboard: late reports first, then the ones due within 12 h, each with a reminder. */
-export function OverdueStrip({ cases }: { cases: VetCase[] }) {
+type Late = { rows: VetCase[]; total: number; overdue: number }
+
+/**
+ * Clinic owner dashboard: late reports first, then the ones due within 12 h, each with a reminder.
+ * Asked from the server over every visible case (#368), not the browser's copy of the list.
+ */
+export function OverdueStrip() {
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const { remind, stateOf } = useReviewerReminder()
-  const { refreshBackendCases } = useApp()
+  const [late, setLate] = useState<Late | null>(null)
+  const [tick, setTick] = useState(0)
+  const reload = useCallback(() => setTick((n) => n + 1), [])
 
-  const { overdue, dueSoon, rows } = useMemo(() => {
-    const now = Date.now()
-    const open = cases.filter((c) => isAwaitingReport(c.status) && c.reviewDueAt)
-    const late = open.filter((c) => isOverdueCase(c, now))
-    const soon = open.filter((c) => !isOverdueCase(c, now) && isSlaAttention(c.reviewDueAt, now))
-    const byDue = (a: VetCase, b: VetCase) => Date.parse(a.reviewDueAt!) - Date.parse(b.reviewDueAt!)
-    return { overdue: late.length, dueSoon: soon.length, rows: [...late.sort(byDue), ...soon.sort(byDue)] }
-  }, [cases])
+  useEffect(() => {
+    const c = new AbortController()
+    Promise.all([fetchReportsRunningLate(MAX_ROWS, c.signal), fetchCaseListCounts(c.signal)])
+      .then(([page, counts]) =>
+        setLate({ rows: page.items.map(summaryToVetCase), total: page.total, overdue: Math.min(counts.overdue, page.total) }),
+      )
+      .catch(() => {
+        // Nothing to show rather than a wrong "nothing is late": the strip stays away.
+        if (!c.signal.aborted) setLate(null)
+      })
+    return () => c.abort()
+  }, [tick])
 
-  if (!rows.length) {
+  if (!late) return null
+  const { rows, total, overdue } = late
+  const dueSoon = total - overdue
+
+  if (!total) {
     return (
       <div className="vm-fade-up flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-white to-white px-4 py-3 shadow-soft">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
@@ -70,7 +86,7 @@ export function OverdueStrip({ cases }: { cases: VetCase[] }) {
       </div>
 
       <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100 bg-white/70">
-        {rows.slice(0, MAX_ROWS).map((c) => {
+        {rows.map((c) => {
           const reviewer = c.assignedReviewerId ? reviewerDisplay(c, t) : null
           const state = stateOf(c.id)
           return (
@@ -96,7 +112,7 @@ export function OverdueStrip({ cases }: { cases: VetCase[] }) {
                 <Clock className="h-3 w-3" aria-hidden />
                 {formatSlaRemaining(c.reviewDueAt, Date.now(), slaLabelsFromT(t))}
               </span>
-              <ReassignReviewer caseId={c.backendCaseId || c.id} currentId={c.assignedReviewerId} compact onDone={() => void refreshBackendCases()} />
+              <ReassignReviewer caseId={c.backendCaseId || c.id} currentId={c.assignedReviewerId} compact onDone={reload} />
               {reviewer ? (
                 <button
                   type="button"
@@ -116,9 +132,9 @@ export function OverdueStrip({ cases }: { cases: VetCase[] }) {
           )
         })}
       </ul>
-      {rows.length > MAX_ROWS ? (
+      {total > rows.length ? (
         <p className="border-t border-slate-100 bg-white/70 px-4 py-2 text-xs text-slate-500">
-          {t('team.moreCases', { count: rows.length - MAX_ROWS })}
+          {t('team.moreCases', { count: total - rows.length })}
         </p>
       ) : null}
     </section>
