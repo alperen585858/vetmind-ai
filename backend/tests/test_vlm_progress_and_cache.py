@@ -33,6 +33,17 @@ def test_vlm_batch_result_cache_roundtrip(tmp_path: Path) -> None:
     assert cache.get(key)["execution_status"] == "success"
 
 
+def test_deleting_a_case_deletes_only_its_cached_answers(tmp_path: Path) -> None:
+    cache = VlmBatchResultCache(tmp_path / "c")
+    mine = batch_cache_key(case_id="c1", chat_model_id="g", frame_keys=["x#f0"])
+    other = batch_cache_key(case_id="c2", chat_model_id="g", frame_keys=["x#f0"])
+    cache.put(mine, {"findings": ["a"]})
+    cache.put(other, {"findings": ["b"]})
+    cache.delete_case("c1")
+    assert cache.get(mine) is None and cache.get(other) == {"findings": ["b"]}
+    assert not any("c1" in p.name for p in (tmp_path / "c").rglob("*"))  # the id is never on disk
+
+
 def test_vision_batch_progress_pct_monotonic() -> None:
     p0 = vision_batch_progress_pct(adapter_index=0, adapter_total=1, batch_index=0, batch_total=4)
     p1 = vision_batch_progress_pct(adapter_index=0, adapter_total=1, batch_index=1, batch_total=4)

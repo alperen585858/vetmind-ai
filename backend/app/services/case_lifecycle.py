@@ -7,6 +7,7 @@ import random
 import threading
 import time
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
 from fastapi import HTTPException, status
@@ -468,6 +469,15 @@ class CaseLifecycleMixin(_MixinBase):
         notifications = getattr(self, "_notifications", None)
         if notifications is not None and hasattr(notifications, "delete_for_case"):
             notifications.delete_for_case(case_id)
+        quarantine = getattr(self, "_quarantine", None)
+        if quarantine is not None:
+            # Cached VLM answers hold the case's findings in plain text: they go with the case.
+            from app.models.vlm_result_cache import VlmBatchResultCache
+
+            try:
+                VlmBatchResultCache(Path(quarantine.root) / "_vlm_batch_cache").delete_case(case_id)
+            except Exception:  # noqa: BLE001 — leftover files must not block the delete
+                _log.warning("delete_case: VLM cache not removed", exc_info=True)
         store = self._evidence_store
         if store is not None and hasattr(store, "delete_case_artifacts"):
             try:
