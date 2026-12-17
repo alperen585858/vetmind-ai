@@ -196,7 +196,18 @@
     "attachSave": "Kaydet",
     "attached": "Sahip adı kaydedildi",
     "revokeLinks": "Eski rapor bağlantılarını iptal et",
-    "revoked": "Rapor bağlantıları iptal edildi"
+    "revoked": "Rapor bağlantıları iptal edildi",
+    "shareCreate": "Sahibiyle paylaşılacak link oluştur",
+    "shareTitle": "Rapor bağlantısı",
+    "shareHint": "Bağlantıyı siz iletirsiniz; VetMind AI hiçbir şey göndermez. Yeni bağlantı eskisini geçersiz kılar.",
+    "shareCopy": "Kopyala",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareExpires": "Geçerlilik sonu: {time}",
+    "shareWhatsapp": "WhatsApp ile gönder",
+    "shareMail": "E-posta ile gönder",
+    "shareMsg": "Merhaba, evcil hayvanınızın radyoloji raporuna bu bağlantıdan ulaşabilirsiniz:",
+    "shareSubject": "Radyoloji raporu",
+    "shareFailed": "Bağlantı oluşturulamadı"
   },
   "reportLink": {
     "loadingTitle": "Rapor açılıyor",
@@ -256,6 +267,8 @@
     "report_link_revoked": "Rapor bağlantısı iptal edilmiş.",
     "report_link_invalid": "Rapor bağlantısı geçersiz.",
     "report_not_available": "Onaylı rapor bulunamadı.",
+    "report_not_approved": "Onaylı rapor yoksa bağlantı oluşturulamaz.",
+    "report_link_unavailable": "Rapor bağlantıları şu an kullanılamıyor.",
     "forbidden": "Bu işlem için yetkiniz yok.",
     "not_found": "Kayıt bulunamadı.",
     "conflict": "Bu işlem kaydın şu anki durumunda yapılamaz.",

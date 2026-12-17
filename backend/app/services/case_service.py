@@ -613,6 +613,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
     def _approve_ai_draft(self, case: CaseRecord, feedback: ReviewFeedback) -> CaseRecord:
         return self.reports._approve_ai_draft(case, feedback)
 
+    def issue_report_view_link(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> tuple[str, float, int]:
+        return self.reports.issue_report_view_link(case_id, principal=principal)
+
     def revoke_report_view_links(
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> CaseRecord:
