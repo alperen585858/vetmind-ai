@@ -23,12 +23,12 @@ function part10(name: string): File {
   return new File([bytes], name)
 }
 
-const reply = (region: string) => ({
+const reply = (region: string, modality = 'MR') => ({
   ingest_id: 'ingest-1', blocked: false, issues: [],
-  classification: { suggested_modality: 'MR', suggested_anatomical_region: region, confidence: 'low', needs_confirmation: true, rationale: [] },
+  classification: { suggested_modality: modality, suggested_anatomical_region: region, confidence: 'low', needs_confirmation: true, rationale: [] },
 })
 
-async function openSummary(region: string) {
+async function openSummary(region: string, modality?: string) {
   let tree!: ReturnType<typeof create>
   await act(async () => { tree = create(createElement(NewCase)) })
   const goTo = (step: number) => act(async () => tree.root.findByType(StepIndicator).props.onSelect(step))
@@ -36,13 +36,14 @@ async function openSummary(region: string) {
   await goTo(3)
   await act(async () => state.intake.setImagingConsent(true))
   await act(async () => state.intake.onAddFiles([part10('a.dcm')]))
-  state.upload.mockResolvedValueOnce(reply(region))
+  state.upload.mockResolvedValueOnce(reply(region, modality))
   await act(async () => { state.intake.onPreviewMetadata() })
   await goTo(4)
   const submit = () => tree.root.findAllByType('button').find((b) => b.children.includes('cases.submitAnalyze'))!
   const shows = (text: string) => JSON.stringify(tree.toJSON()).includes(text)
   const regionSelect = () => tree.root.findAllByType('select').find((s) => s.findAllByType('option').some((o) => o.props.value === 'CERVICAL'))
-  return { tree, goTo, submit, shows, regionSelect }
+  const modalitySelect = () => tree.root.findAllByType('select').find((s) => s.findAllByType('option').some((o) => o.props.value === 'CT'))
+  return { tree, goTo, submit, shows, regionSelect, modalitySelect }
 }
 
 beforeEach(() => { state.upload.mockReset(); state.handoff.mockReset(); state.pushToast.mockReset() })
@@ -60,6 +61,18 @@ it.each(['OTHER', 'UNKNOWN'])('asks for the region and holds the analysis when D
   expect(submit().props.disabled).toBe(false)
   await act(async () => submit().props.onClick())
   expect(state.handoff).toHaveBeenCalledWith(expect.objectContaining({ acceptSuggestion: false, overrideRegion: 'CERVICAL' }))
+  await act(async () => tree.unmount())
+})
+
+it('asks for the modality too, instead of sending MR for it', async () => {
+  const { tree, submit, shows, regionSelect, modalitySelect } = await openSummary('OTHER', 'OTHER')
+  expect(modalitySelect()!.props.value).toBe('')
+  await act(async () => regionSelect()!.props.onChange({ target: { value: 'BRAIN' } }))
+  expect(shows('newCase.modalityRequired')).toBe(true)
+  expect(submit().props.disabled).toBe(true)
+  await act(async () => modalitySelect()!.props.onChange({ target: { value: 'CT' } }))
+  await act(async () => submit().props.onClick())
+  expect(state.handoff).toHaveBeenCalledWith(expect.objectContaining({ acceptSuggestion: false, overrideModality: 'CT', overrideRegion: 'BRAIN' }))
   await act(async () => tree.unmount())
 })
 

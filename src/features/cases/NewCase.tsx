@@ -62,7 +62,7 @@ import { DemoQuickFill, UploadStep } from './newCase/UploadStep'
 import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
 import { useDicomViewerState } from '../dicom/useDicomViewerState'
-import { regionUnclear, usableRegion, type RegionChoice } from './newCase/regionChoice'
+import { missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './newCase/studyChoice'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type {
@@ -108,7 +108,7 @@ export default function NewCase() {
   const [selectionSummary, setSelectionSummary] = useState<SelectionSummary | null>(null)
   const [pendingDemoKind, setPendingDemoKind] = useState<DicomDemoKind | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
-  const [overrideModality, setOverrideModality] = useState<BackendModality>('MR')
+  const [overrideModality, setOverrideModality] = useState<ModalityChoice>('')
   const [overrideRegion, setOverrideRegion] = useState<RegionChoice>('')
   const [pipeline, setPipeline] = useState<PipelineMode>('dicom_metadata')
   const [submitting, setSubmitting] = useState(false)
@@ -294,13 +294,13 @@ export default function NewCase() {
     }
   }
 
-  const regionMissing = regionUnclear(dicomPreview) && !overrideRegion
+  const choiceMissing = missingChoice(dicomPreview, { modality: overrideModality, region: overrideRegion })
 
   const applyClassificationDefaults = (upload: DicomUploadResponse) => {
     if (!upload.classification) return
-    setAcceptSuggestion(!regionUnclear(upload))
-    const mod = upload.classification.suggested_modality
-    setOverrideModality(mod === 'CT' || mod === 'XR' || mod === 'MR' ? mod : 'MR')
+    const unclear = unclearParts(upload)
+    setAcceptSuggestion(!unclear.modality && !unclear.region)
+    setOverrideModality(usableModality(upload.classification.suggested_modality))
     setOverrideRegion(usableRegion(upload.classification.suggested_anatomical_region))
   }
   // Opened from a patient record ("Yeni tetkik gönder", ?hasta=<patient_id>): start with that animal.
@@ -463,9 +463,9 @@ export default function NewCase() {
           setStep(3)
           return
         }
-        if (regionMissing) {
+        if (choiceMissing) {
           setSubmitting(false)
-          pushToast({ tone: 'warning', title: t('newCase.regionRequired'), body: t('newCase.regionUnknownHint') })
+          pushToast({ tone: 'warning', title: t(choiceMissing), body: t('newCase.suggestionUnclearHint') })
           return
         }
       }
@@ -500,7 +500,7 @@ export default function NewCase() {
           consent: imagingConsent,
           // Without a preview the choice on screen belongs to earlier images: use the new suggestion.
           acceptSuggestion: !dicomPreview || acceptSuggestion,
-          overrideModality,
+          overrideModality: overrideModality || 'OTHER',
           overrideRegion: overrideRegion || 'UNKNOWN',
           vetName,
           ownerName: patient.ownerName.trim(),
