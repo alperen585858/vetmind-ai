@@ -90,6 +90,23 @@ def test_scrub_handles_a_dataset_without_the_part10_preamble() -> None:
     assert b"Elif Kaya" not in out
 
 
+def test_scrub_keeps_a_part10_file_whose_file_meta_lacks_the_sop_class() -> None:
+    # Some devices (and the browser's synthetic upload) write a preamble but an incomplete
+    # file meta: the scrub must still store it, not refuse the whole upload.
+    _name, data = brain_mri_study_files(1)[0]
+    ds = dcmread(BytesIO(_with_identity(data)))
+    del ds.file_meta.MediaStorageSOPClassUID
+    del ds.SOPClassUID
+    raw = BytesIO()
+    ds.save_as(raw, enforce_file_format=False)
+    partial = raw.getvalue()
+    assert partial[128:132] == b"DICM"
+    out = scrub_dicom_bytes(partial, strict=True)
+    assert out[128:132] == b"DICM"
+    assert b"Elif Kaya" not in out
+    assert dcmread(BytesIO(out)).SOPInstanceUID == ds.SOPInstanceUID
+
+
 def test_strict_scrub_refuses_what_it_cannot_scrub() -> None:
     from app.dicom.anonymize import ScrubError
 
