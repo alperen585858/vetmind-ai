@@ -15,8 +15,8 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `fix/pdf-evidence-labels`
 Goal: the report PDF says whose mark a figure shows, in Turkish, and names the approver.
-- `report_evidence_snapshot.py`: caption = place + the mark's own note (no ids, no AI finding text); the note under it depends on `origin`. Frozen at approval, so reports approved earlier keep their old text.
-- `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image.
+- `report_evidence_snapshot.py`: caption = place (a region code in Turkish; otherwise as the finding states it, so a model writing English gives an English place) + the note of a radiologist who drew the mark, never a model's sentence; the line under it depends on `origin`. Only accepted marks are printed: `POST /cases/{id}/report/figures` answers 409 for a rejected one. Frozen at approval, so reports approved earlier keep their old text.
+- `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image. The PDF and the label need Arial Unicode, DejaVu or Liberation on the host; the Dockerfile installs none, so check Turkish letters before a container is used.
 - `reports.py` looks the approver's name up when the PDF is made; without a known name it prints the account.
 - Seen in the same demo rehearsal, not fixed: the demo model's mark has no image position but can be ticked for the PDF, and no figure follows; the processing page stays on "AI İşliyor" when done; the upload summary says "Sınıflandırma bekleniyor" after the preview; the sample shows 12 slices and keeps 2.
 - Before it: model findings worded differently share a row (PR #382, merged). Tried with written examples only; the row "same finding" still needs only the same code and location text, so opposite sides named only in the descriptions share it.

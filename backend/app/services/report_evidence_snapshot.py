@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from app.dicom.classifier import REGION_TR
 from app.models.evidence_store import EvidenceArtifactStore
 from app.schemas.case import CaseRecord
+from app.schemas.enums import AnatomicalRegion
 from app.schemas.findings import EvidenceReference, Finding, StructuredFindings
 from app.schemas.report import DraftReport, ReportEvidenceFigure
 
@@ -15,29 +17,31 @@ _FIGURE_NOTE_TR = {
         "Destekleyici görüntüdür; tek başına tanı değildir."
     ),
 }
-# Fixed English fillers of the code, not something a person or a model wrote about this image.
-_FILLER_DESCRIPTIONS = frozenset(
-    {
-        "Radiologist manual mark",
-        "Radiologist-adjusted localization",
-        "Detection bounding box evidence",
-        "Segmentation mask reference",
-    }
-)
+# Fixed English fillers of the code, not something the radiologist wrote about this image.
+_FILLER_DESCRIPTIONS = frozenset({"Radiologist manual mark", "Radiologist-adjusted localization"})
+_REGION_NAMES = {region.value for region in AnatomicalRegion}
+
+
+def _place_tr(finding: Finding) -> str:
+    """Where the finding is, as the finding states it; a bare region code gets its Turkish name."""
+    place = " ".join((finding.anatomical_location or "").split())
+    if place.upper() in _REGION_NAMES:
+        region = AnatomicalRegion(place.upper())
+        if region in (AnatomicalRegion.OTHER, AnatomicalRegion.UNKNOWN):
+            return ""
+        place = REGION_TR[region]
+    elif ("_" in place and place.upper() == place) or "case-" in place.lower():
+        return ""  # an internal code or id
+    return ("İ" if place[:1] == "i" else place[:1].upper()) + place[1:]
 
 
 def _figure_caption(finding: Finding, ev: EvidenceReference) -> str:
-    """Where the mark is, plus the mark's own note. Never an internal id, and not the AI's
-    finding text: the radiologist may have written something else in the report."""
-    place = " ".join((finding.anatomical_location or "").split())
-    if "_" in place and place.upper() == place:  # bare enum such as THORACOLUMBAR_SPINE
-        place = ""
-    note = (ev.description or "").strip()
+    """Where the mark is, plus the note of a radiologist who drew it. What a model wrote about
+    its own mark stays out: accepting the place is not signing the model's sentence."""
+    note = (ev.description or "").strip() if ev.origin == "vet_manual" else ""
     if note in _FILLER_DESCRIPTIONS:
         note = ""
-    if place:
-        place = ("İ" if place[0] == "i" else place[0].upper()) + place[1:]
-    return " · ".join(bit for bit in (place, note) if bit) or "İşaretli bölge"
+    return " · ".join(bit for bit in (_place_tr(finding), note) if bit) or "İşaretli bölge"
 
 
 def collect_reportable_evidence(
@@ -137,6 +141,12 @@ def append_evidence_figures(
             if ev.evidence_id not in wanted:
                 continue
             if ev.evidence_id in existing_ids:
+                continue
+            if ev.review_status not in {"accepted", "edited"}:
+                draft.validation_warnings = [
+                    *draft.validation_warnings,
+                    f"Evidence {ev.evidence_id} is not accepted by the radiologist; skipped.",
+                ]
                 continue
             if not ev.overlay_ref:
                 draft.validation_warnings = [

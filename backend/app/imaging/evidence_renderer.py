@@ -190,6 +190,7 @@ def annotate_figure(
         ty = int(ay - step * len(lines) - 2 * unit)
         if ty < 2:  # no room above the box: write below its top edge instead
             ty = int(ay + 4 * unit)
+        ty = max(edge, min(ty, h - step * len(lines) - edge))
         tw = max((draw.textlength(line, font=label_font) for line in lines), default=0)
         tx = int(min(max(edge, ax), max(edge, w - tw - edge)))
         for i, line in enumerate(lines):
