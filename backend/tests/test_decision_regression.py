@@ -120,7 +120,8 @@ def test_one_patient_stays_in_one_split(client, container) -> None:
     ({"finding_code": "X", "sides": ("left",)}, {"finding_code": "X", "sides": ("right",)}, False),
     ({"finding_code": "X", "sides": ("left",)}, {"finding_code": "X", "sides": ("left", "right")}, True),
     ({"finding_code": "X", "sides": ("left",)}, {"finding_code": "X"}, True),
-    ({"finding_code": "X", "levels": ((20, 21),)}, {"finding_code": "X", "levels": ((21, 22),)}, True),
+    ({"finding_code": "X", "levels": ((20, 21),)}, {"finding_code": "X", "levels": ((21, 22),)}, False),  # next disc
+    ({"finding_code": "X", "levels": ((20, 21),)}, {"finding_code": "X", "levels": ((19, 22),)}, True),
     ({"finding_code": "X", "levels": ((20, 21),)}, {"finding_code": "X", "levels": ((23, 24),)}, False),
 ])
 def test_same_spot(a, b, same) -> None:

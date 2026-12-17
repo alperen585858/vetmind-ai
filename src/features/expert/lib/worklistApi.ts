@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { request } from '../../../shared/api/client'
+import { fetchWorklistCounts, type WorklistCounts } from '../../../shared/api/cases'
+
+export { fetchWorklistCounts, type WorklistCounts }
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import { usePagedRows, type PagedRows, type PageRequest } from '../../../shared/hooks/usePagedRows'
 import type { BackendCaseSummary, VetCase } from '../../../shared/types'
@@ -20,10 +23,22 @@ export type WorklistQuery = {
   modality: string
   /** The caller's id, for the "assigned to me" tab. */
   me: string
+  /** Lifecycle statuses to list; default the review queue (awaiting_review). */
+  statuses?: string[]
+}
+
+/**
+ * The query a worklist tab asks for, or ``null`` when there is nothing to ask: without the
+ * caller's id "assigned to me" would send an empty filter and list everyone's cases.
+ */
+export function worklistQueryFor(view: QueueView, q: string, modality: string, me: string): WorklistQuery | null {
+  if (view === 'mine' && !me) return null
+  return { view, q, modality, me }
 }
 
 export function worklistParams(query: WorklistQuery): URLSearchParams {
-  const params = new URLSearchParams({ status: 'awaiting_review' })
+  const params = new URLSearchParams()
+  for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
   if (query.modality) params.set('modality', query.modality)
   if (query.q) params.set('q', query.q)
   if (query.view === 'urgent') {
@@ -53,27 +68,6 @@ export async function pageWorklist(page: PageRequest, query: WorklistQuery): Pro
   return { items, total: Number.isFinite(total) ? total : items.length }
 }
 
-export type WorklistCounts = {
-  all: number
-  urgent: number
-  sla: number
-  mine: number
-  /** Whole queue, whatever the search. */
-  by_modality: Record<string, number>
-  /** Whole queue, whatever the search. */
-  by_region: Record<string, number>
-}
-
-export async function fetchWorklistCounts(
-  query: Pick<WorklistQuery, 'q' | 'modality'>,
-  signal?: AbortSignal,
-): Promise<WorklistCounts> {
-  const params = new URLSearchParams({ status: 'awaiting_review' })
-  if (query.modality) params.set('modality', query.modality)
-  if (query.q) params.set('q', query.q)
-  return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
-}
-
 /** The worklist rows of ``query`` from the server, one page at a time. */
 export function useServerWorklist(query: WorklistQuery | null, pageSize = WORKLIST_PAGE_SIZE): PagedRows<VetCase> {
   return usePagedRows(
@@ -91,12 +85,14 @@ export function useWorklistCounts(
   q: string,
   modality: string,
   nonce: number,
+  statuses?: string[],
 ): { counts: WorklistCounts | null; error: string | null } {
+  const statusKey = (statuses ?? []).join(',')
   const [counts, setCounts] = useState<WorklistCounts | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const c = new AbortController()
-    fetchWorklistCounts({ q, modality }, c.signal)
+    fetchWorklistCounts({ q, modality, statuses: statusKey ? statusKey.split(',') : undefined }, c.signal)
       .then((r) => {
         setCounts(r)
         setError(null)
@@ -105,6 +101,6 @@ export function useWorklistCounts(
         if (!c.signal.aborted) setError(err instanceof Error ? err.message : String(err))
       })
     return () => c.abort()
-  }, [q, modality, nonce])
+  }, [q, modality, nonce, statusKey])
   return { counts, error }
 }

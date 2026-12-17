@@ -52,6 +52,10 @@ class CaseRepository(Protocol):
         """Matching cases per value of one index column (``GROUP_COLUMNS``)."""
         ...
 
+    def created_status_rows(self, query: CaseQuery) -> list[tuple[str, str]]:
+        """``(created_at ISO, status)`` of matching cases: a chart's input without the payloads."""
+        ...
+
     def count_unread_messages(self, query: CaseQuery, subject: str) -> int: ...
 
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
@@ -163,6 +167,12 @@ class InMemoryCaseRepository:
             key = (getattr(c.status, "value", c.status), getattr(c, "priority", None) or "normal")
             out[key] = out.get(key, 0) + 1
         return out
+
+    def created_status_rows(self, query: CaseQuery) -> list[tuple[str, str]]:
+        return [
+            (c.created_at.isoformat(), str(getattr(c.status, "value", c.status)))
+            for c in apply_query(query.unpaged(), self._cases.values())
+        ]
 
     def count_by_column(self, query: CaseQuery, column: GroupColumn) -> dict[str | None, int]:
         if column not in GROUP_COLUMNS:

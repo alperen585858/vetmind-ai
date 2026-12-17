@@ -182,6 +182,7 @@ CASE_DATA = {
     "/api/v1/cases/dashboard",
     "/api/v1/cases/worklist",
     "/api/v1/cases/worklist/counts",
+    "/api/v1/cases/trend",
     "/api/v1/cases/counts",
     "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
@@ -319,6 +320,9 @@ def test_counts_are_own_clinic_only(world) -> None:
         assert len(client.get("/api/v1/cases/worklist", headers=_hdr(clinic.rad_token)).json()) == 4
         wl = client.get("/api/v1/cases/worklist/counts", headers=_hdr(clinic.rad_token)).json()
         assert wl["all"] == 4 and sum(wl["by_modality"].values()) == 4, wl
+        # Last 7 days: only the two recent studies, both with the radiologist.
+        trend = client.get("/api/v1/cases/trend", headers=_hdr(clinic.token)).json()
+        assert sum(d["created"] for d in trend) == 2 and sum(d["in_review"] for d in trend) == 2, trend
     stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
     assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats
 

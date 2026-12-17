@@ -30,7 +30,7 @@ import { getClinicDashboard, getClinicInsights, getClinicStats, type ClinicInsig
 import { fmtDate } from '../../../shared/lib/format'
 import type { BackendClinicStats, ClinicDashboardStats } from '../../../shared/types'
 
-import { buildTrend } from '../../../shared/lib/trend'
+import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
 import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
@@ -106,7 +106,7 @@ export function ClinicOwnerDashboard() {
   const staff = stats?.staff ?? []
   const activeStaff = staff.filter((s) => s.active).length
 
-  const trend = useMemo(() => buildTrend(cases, t), [cases, t])
+  const trend = useCaseTrend(t)
   const opsDist = useMemo(() => {
     const rows = [
       { key: 'review', name: t('dashboard.clinicChartReview'), value: awaiting, color: '#D99A32' },

@@ -10,6 +10,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Aynı bulguyu farklı yazan modeller yan yana:** Modeller sekmesi, türü ve yeri (taraf, omur düzeyi) uyuşan bulguları "Benzer bulgu, farklı yazılmış" olarak tek satırda gösterir; örneğin "C5-C6" ile "C5-6 disk aralığı". Komşu diskler, karşı taraflar ve emin olunamayanlar ayrı kalır.
+- **Paneller sunucudan:** radyolog panelinin sayıları, kuyruk tablosu ve modalite dağılımı, kenar menüdeki iş listesi rozeti ve üç paneldeki 7 günlük grafik artık tarayıcıdaki vaka belleğinden değil sunucudan gelir; büyük klinikte 5 000 vakadan eskiler de sayılır ve grafik günleri izleyicinin saatine göre ayırır.
 - **Yeni model sürümü öncekinden iyi mi:** uzmanların model bulgularına verdiği kararlardan kimliksiz bir test seti çıkarılır ve iki sürüm bunun üzerinde karşılaştırılır; gerileme Model Performansı sayfasında açıkça yazar. Klinik doğruluk ölçümü değildir.
 - **Büyük kuyrukta hızlı iş listesi:** radyolog iş listesi açılışta yalnızca ilk 50 vakayı ve sekme sayılarını sunucudan alır, gerisi "daha yükle" ile gelir; arama tür, modalite, bölge ve vaka numarasında bütün kuyruğu tarar. Liste alınamazsa boş liste yerine hata ve Yeniden dene görünür.
 - **Sessiz kalan PACS bağlantısı:** cihazdan yedi gündür tetkik gelmediyse Gelen Tetkikler sayfası bunu sarı bir işaretle ve bakılacak yerle söyler.

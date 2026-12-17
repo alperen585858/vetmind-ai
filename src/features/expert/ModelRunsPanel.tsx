@@ -33,6 +33,7 @@ const ROW_CLS: Record<RowKind, string> = {
   conflict: 'bg-rose-50 text-rose-800 ring-rose-200',
   differs: 'bg-amber-50 text-amber-800 ring-amber-200',
   single: 'bg-slate-50 text-slate-700 ring-slate-200',
+  similar: 'bg-sky-50 text-sky-800 ring-sky-200',
   same: 'bg-sky-50 text-sky-800 ring-sky-200',
   only_model: 'bg-slate-50 text-slate-700 ring-slate-200',
 }

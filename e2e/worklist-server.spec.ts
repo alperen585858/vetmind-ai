@@ -9,6 +9,8 @@ import { loginAsExpert } from './helpers/auth'
  */
 const TOTAL = 5_000
 const PAGE = 50
+/** The worklist's empty-state title for the "all" tab (review.emptyNoMatch). */
+const EMPTY_TITLE = 'Eşleşen vaka yok'
 
 function row(i: number, name: string) {
   return {
@@ -24,12 +26,15 @@ function row(i: number, name: string) {
   }
 }
 
-type Seen = { list: URL[]; counts: URL[]; failing: boolean }
+type Seen = { list: URL[]; counts: URL[]; failing: boolean; countsFailing: boolean }
 
 async function mockServer(page: Page): Promise<Seen> {
-  const seen: Seen = { list: [], counts: [], failing: false }
+  const seen: Seen = { list: [], counts: [], failing: false, countsFailing: false }
   await page.route(/\/api\/v1\/cases\/worklist\/counts/, (route) => {
     seen.counts.push(new URL(route.request().url()))
+    if (seen.countsFailing) {
+      return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'down' }) })
+    }
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -89,7 +94,22 @@ test('a failed worklist request shows the error and a retry, not an empty queue'
   await loginAsExpert(page)
   await page.goto('/kuyruk')
   await expect(page.getByText(/İş listesi alınamadı/).first()).toBeVisible({ timeout: 30_000 })
+  // No "nothing to review" message under the error: the queue is unknown, not empty.
+  await expect(page.getByText(EMPTY_TITLE)).toHaveCount(0)
   seen.failing = false
   await page.getByRole('button', { name: 'Yeniden dene' }).first().click()
   await expect(page.getByText('Kuyruk 1', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('failed tab counters say so and keep the list', async ({ page }) => {
+  const seen = await mockServer(page)
+  seen.countsFailing = true
+  await loginAsExpert(page)
+  await page.goto('/kuyruk')
+  await expect(page.getByText('Kuyruk 1', { exact: true }).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/Sekme sayıları alınamadı/)).toBeVisible()
+  seen.countsFailing = false
+  await page.getByRole('button', { name: 'Yeniden dene' }).first().click()
+  await expect(page.getByRole('tab', { name: /Acil/ })).toContainText('321')
+  await expect(page.getByText(/Sekme sayıları alınamadı/)).toHaveCount(0)
 })

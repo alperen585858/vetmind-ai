@@ -12,20 +12,24 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRight, Clock, Search } from 'lucide-react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../../i18n'
-import { studyLabel } from '../../../shared/lib/displayClean'
 import { Card } from '../../../shared/ui/Card'
 import { ExpertNodeAccent, ExpertWaveAccent } from '../../../shared/ui/ExpertBrandMark'
-import { ExpertWorklistTable, isUrgentCase } from '../ExpertWorklistTable'
+import { ExpertWorklistTable } from '../ExpertWorklistTable'
 import { Button } from '../../../shared/ui/Button'
 import { PeerReviewQueueCard } from '../../peerReview/PeerReviewWidgets'
-import { isSlaAttention } from '../../../shared/lib/reviewSla'
 
-import { buildTrend } from '../../../shared/lib/trend'
+import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
+import { getClinicDashboard } from '../../../shared/api'
+import { useServerWorklist, useWorklistCounts } from '../lib/worklistApi'
+
+/** The dashboard's queue: cases awaiting review or in manual review. */
+const DASHBOARD_QUEUE = ['awaiting_review', 'manual_review']
+const DASHBOARD_PAGE = 20
 
 type ExpertQueueFilter = 'all' | 'sla' | 'urgent'
 
@@ -106,38 +110,49 @@ function ExpertMetric({
 }
 
 export function ExpertDashboard() {
-  const { cases, user } = useApp()
+  const { user } = useApp()
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const [filter, setFilter] = useState<ExpertQueueFilter>('all')
   const [q, setQ] = useState('')
-  const queue = cases.filter((c) => c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme')
-  const approvedCount = cases.filter((c) => c.status === 'onaylandi').length
-  const urgentN = queue.filter(isUrgentCase).length
-  const slaTight = useMemo(() => queue.filter((c) => isSlaAttention(c.reviewDueAt)), [queue])
-  const trend = useMemo(() => buildTrend(cases, t), [cases, t])
-  const modalityDist = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const c of queue) {
-      const key = (c.modality || t('common.dash')).toUpperCase()
-      counts[key] = (counts[key] || 0) + 1
+  const [qDebounced, setQDebounced] = useState('')
+  const [approvedCount, setApprovedCount] = useState<number | null>(null)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQDebounced(q.trim().toLocaleLowerCase('tr')), 300)
+    return () => window.clearTimeout(timer)
+  }, [q])
+  useEffect(() => {
+    let live = true
+    getClinicDashboard()
+      .then((d) => {
+        if (live) setApprovedCount(d.completed_reports)
+      })
+      .catch(() => {
+        if (live) setApprovedCount(null)
+      })
+    return () => {
+      live = false
     }
-    return Object.entries(counts)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value)
-  }, [queue, t])
-
-  const filteredQueue = useMemo(() => {
-    let list = queue
-    if (filter === 'sla') list = list.filter((c) => isSlaAttention(c.reviewDueAt))
-    if (filter === 'urgent') list = list.filter(isUrgentCase)
-    const needle = q.trim().toLowerCase()
-    if (!needle) return list
-    return list.filter((c) => {
-      const study = c.modality ? studyLabel(t, c.modality, c.anatomicalRegion) : c.clinical.complaint
-      return [c.patient.name, c.no, study, c.patient.species, c.modality].join(' ').toLowerCase().includes(needle)
-    })
-  }, [filter, q, queue, t])
+  }, [])
+  // Counted and listed on the server over the whole queue (#368); the table shows one page.
+  const { counts } = useWorklistCounts('', '', 0, DASHBOARD_QUEUE)
+  const queueQuery = useMemo(
+    () => ({ view: filter, q: qDebounced, modality: '', me: '', statuses: DASHBOARD_QUEUE }),
+    [filter, qDebounced],
+  )
+  const list = useServerWorklist(queueQuery, DASHBOARD_PAGE)
+  const queueTotal = counts?.all ?? 0
+  const urgentN = counts?.urgent ?? 0
+  const slaTightN = counts?.sla ?? 0
+  const trend = useCaseTrend(t)
+  const modalityDist = useMemo(
+    () =>
+      Object.entries(counts?.by_modality ?? {})
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value),
+    [counts],
+  )
+  const filteredQueue = list.rows
 
   const worklistHref = filter === 'sla' ? '/kuyruk?sla=az' : filter === 'urgent' ? '/kuyruk?acil=1' : '/kuyruk'
   const name = user?.name ?? ''
@@ -162,7 +177,7 @@ export function ExpertDashboard() {
                 {t('dashboard.expertHeroCta')}
               </Button>
               <Button size="sm" variant="onDark" onClick={() => setFilter('sla')}>
-                {t('dashboard.expertFilterSla')} · {slaTight.length}
+                {t('dashboard.expertFilterSla')} · {slaTightN}
               </Button>
             </div>
           </div>
@@ -184,11 +199,11 @@ export function ExpertDashboard() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ExpertMetric
           label={t('dashboard.expertPendingApproval')}
-          value={queue.length}
+          value={queueTotal}
           hint={t('dashboard.expertMetricReports')}
           active={filter === 'all'}
           onClick={() => setFilter('all')}
-          ariaLabel={t('dashboard.expertMetricPendingAria', { count: queue.length })}
+          ariaLabel={t('dashboard.expertMetricPendingAria', { count: queueTotal })}
           delayMs={40}
         />
         <ExpertMetric
@@ -203,23 +218,23 @@ export function ExpertDashboard() {
         />
         <ExpertMetric
           label={t('dashboard.expertSlaLowTime')}
-          value={slaTight.length}
+          value={slaTightN}
           hint={t('dashboard.expertMetricReports')}
           active={filter === 'sla'}
-          emphasize={slaTight.length > 0}
+          emphasize={slaTightN > 0}
           onClick={() => setFilter('sla')}
-          ariaLabel={t('dashboard.expertSlaAria', { count: slaTight.length })}
+          ariaLabel={t('dashboard.expertSlaAria', { count: slaTightN })}
           delayMs={120}
         />
         <LocalizedLink
           to="/vakalar?durum=onaylandi"
-          aria-label={`${t('dashboard.expertApprovedSession')}: ${approvedCount}`}
+          aria-label={`${t('dashboard.expertApprovedSession')}: ${approvedCount ?? t('common.dash')}`}
           className="vm-expert-card vm-fade-up block px-4 py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
           style={{ animationDelay: '160ms' }}
         >
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{t('dashboard.expertApprovedSession')}</p>
           <p className="mt-1 font-display text-3xl font-semibold tabular-nums tracking-tight text-[color:var(--vm-text,#172b4d)]">
-            {approvedCount}
+            {approvedCount ?? t('common.dash')}
           </p>
           <p className="mt-1 text-[11px] text-slate-400">{t('dashboard.expertMetricSession')}</p>
         </LocalizedLink>
@@ -306,7 +321,7 @@ export function ExpertDashboard() {
           <div>
             <h2 id="expert-queue-title" className="flex items-center gap-2 font-display text-lg font-semibold text-slate-900">
               {t('dashboard.expertPendingReports')}
-              <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{queue.length}</span>
+              <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{queueTotal}</span>
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">{t('dashboard.expertPendingSubtitle')}</p>
           </div>
@@ -322,9 +337,9 @@ export function ExpertDashboard() {
           <div className="flex flex-wrap gap-1" role="tablist" aria-label={t('dashboard.expertFilterAria')}>
             {(
               [
-                ['all', t('dashboard.expertFilterAll'), queue.length, null],
+                ['all', t('dashboard.expertFilterAll'), queueTotal, null],
                 ['urgent', t('dashboard.expertFilterUrgent'), urgentN, <AlertTriangle key="i" className="h-4 w-4" aria-hidden />],
-                ['sla', t('dashboard.expertFilterSla'), slaTight.length, <Clock key="i" className="h-4 w-4" aria-hidden />],
+                ['sla', t('dashboard.expertFilterSla'), slaTightN, <Clock key="i" className="h-4 w-4" aria-hidden />],
               ] as const
             ).map(([id, label, count, icon]) => {
               const active = filter === id

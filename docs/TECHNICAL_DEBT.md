@@ -27,7 +27,7 @@
 
 | ID | Debt | Evidence | Resolution track |
 |----|------|----------|------------------|
-| TD-20 | Training script is stub (epochs ignored) | `ml/training/train_xray_classifier.py` | **Mitigated** — CPU tiny loop + synthetic pixels; real DICOM pixel loader still open |
+| TD-20 | Training script is stub (epochs ignored) | `ml/training/train_xray_classifier.py` | **Resolved** — CPU tiny loop; `--pixels dicom --dicom-root` reads real DICOM pixels (`ml/training/dicom_dataset.py`), skipped images reported in the manifest; synthetic pixels stay the default for contract runs |
 | TD-21 | No experiment tracking | No MLflow/W&B | **Mitigated** — `ml/runs/*/manifest.json`; MLflow adapter later |
 | TD-22 | `artifacts/` empty | `.gitkeep` only | Populate only with non-clinical demo checkpoints under policy |
 | TD-23 | LocalTorch off / vision extras optional | `requirements-vision.txt`, readiness blockers | Optional CPU readiness runbook; never auto-prod |

@@ -1,11 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchWorklistCounts, pageWorklist, worklistParams, type WorklistQuery } from './worklistApi'
+import { fetchWorklistCounts, pageWorklist, worklistParams, worklistQueryFor, type WorklistQuery } from './worklistApi'
 
 // #368: the worklist tabs become server filters; one page and the counters per open.
 const base: WorklistQuery = { view: 'all', q: '', modality: '', me: 'rad@x' }
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('worklistQueryFor', () => {
+  it('asks nothing for "assigned to me" without the caller\'s id', () => {
+    expect(worklistQueryFor('mine', '', '', '')).toBeNull()
+  })
+
+  it('asks for every other tab, and for "mine" once the id is known', () => {
+    expect(worklistQueryFor('all', 'pax', 'MR', '')).toEqual({ view: 'all', q: 'pax', modality: 'MR', me: '' })
+    expect(worklistQueryFor('mine', '', '', 'rad@x')).toEqual({ view: 'mine', q: '', modality: '', me: 'rad@x' })
+  })
 })
 
 describe('worklistParams', () => {
