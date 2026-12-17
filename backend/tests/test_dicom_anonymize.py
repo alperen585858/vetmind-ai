@@ -107,6 +107,25 @@ def test_scrub_keeps_a_part10_file_whose_file_meta_lacks_the_sop_class() -> None
     assert dcmread(BytesIO(out)).SOPInstanceUID == ds.SOPInstanceUID
 
 
+def test_scrub_removes_station_names_from_the_file_meta() -> None:
+    # The file meta (group 0002) can name the sending station or site; it is written
+    # before the dataset, so the dataset scrub alone never reaches it.
+    _name, data = brain_mri_study_files(1)[0]
+    ds = dcmread(BytesIO(data))
+    ds.file_meta.SourceApplicationEntityTitle = "PATI_KLINIK_MR"
+    ds.file_meta.SendingApplicationEntityTitle = "PATI_KLINIK_PACS"
+    ds.file_meta.ReceivingApplicationEntityTitle = "PATI_KLINIK_RX"
+    ds.file_meta.PrivateInformationCreatorUID = "1.2.3.4"
+    ds.file_meta.PrivateInformation = b"PATI KLINIK"
+    raw = BytesIO()
+    ds.save_as(raw, enforce_file_format=True)
+    out = scrub_dicom_bytes(raw.getvalue(), strict=True)
+    assert b"PATI" not in out
+    meta = dcmread(BytesIO(out)).file_meta
+    assert meta.MediaStorageSOPInstanceUID == ds.file_meta.MediaStorageSOPInstanceUID
+    assert meta.TransferSyntaxUID == ds.file_meta.TransferSyntaxUID
+
+
 def test_strict_scrub_refuses_what_it_cannot_scrub() -> None:
     from app.dicom.anonymize import ScrubError
 
