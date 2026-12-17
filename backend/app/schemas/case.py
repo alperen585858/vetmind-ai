@@ -393,7 +393,7 @@ class CaseRecord(BaseModel):
     cancelled_by: Optional[str] = None
     cancel_reason: Optional[str] = None
     # Report-ready email to the submitting vet (issue #90):
-    # sent | failed | not_configured | skipped_no_recipient
+    # sent | failed | not_configured | skipped_no_recipient | skipped_user_opt_out
     vet_email_delivery_status: Optional[str] = None
     vet_email_delivery_detail: Optional[str] = None
     vet_email_delivery_attempts: int = 0
