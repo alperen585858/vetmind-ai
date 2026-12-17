@@ -181,7 +181,7 @@ class AppContainer:
         self.rag_card_tagger = build_source_card_tagger(self.settings)
         if self.settings.rag_backend == "lexical":
             self.rag: Any = LexicalRagRetriever()
-            self.rag_method = "lexical_token_overlap"
+            self._rag_method = "lexical_token_overlap"
             self.vector_store = None
             self.rag_embedding = None
         else:
@@ -195,7 +195,7 @@ class AppContainer:
             self.rag = build_preferred_rag(self.settings, dense_or_hash) or dense_or_hash
             api = str(getattr(self.vector_store.backend, "signature", "")).split("-", 1)[0]
             # bge-m3 through Ollama or an OpenAI-compatible server (llama-server); else hash.
-            self.rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
+            self._rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
 
         capabilities = list(default_capabilities())
         self.models = default_model_registry()
@@ -536,6 +536,13 @@ class AppContainer:
             enabled=self.settings.auth_rate_limit_enabled,
             redis_url=self.settings.redis_url,
         )
+
+    @property
+    def rag_method(self) -> str:
+        """The retrieval that answers now: with a preferred embedding server this changes at run time."""
+        if hasattr(self.rag, "gate"):
+            return str(self.rag.method)
+        return self._rag_method
 
     def preferred_gates(self) -> dict[str, HealthGate]:
         """Health gates of the preferred private servers that are configured (llm, embedding)."""
