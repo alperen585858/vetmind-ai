@@ -105,7 +105,7 @@ def main() -> int:
     parser.add_argument("--free-set", type=Path, default=ROOT / "eval" / "rag_free_search_set.json")
     args = parser.parse_args()
 
-    if args.embed_cache and rag_eval_options():
+    if args.embed_cache and _uses_dense_server():
         # The cache holds Ollama's vectors: loading it would score those, not the server's.
         parser.error("--embed-cache holds Ollama vectors; leave it out with VETMIND_RAG_EMBEDDING=openai")
     if args.embed_cache:
@@ -119,20 +119,17 @@ def main() -> int:
             _save_embed_cache(args.embed_cache)
 
 
-def rag_eval_options() -> dict[str, str]:
+def _uses_dense_server() -> bool:
     from app.evaluation import rag_eval
 
-    return rag_eval.dense_backend_options()
+    return rag_eval.uses_dense_server()
 
 
 def _ollama_backend():  # noqa: ANN202
     from app.evaluation import rag_eval
-    from app.rag.ollama_embeddings import OllamaEmbeddingBackend
 
     # Same instance rag_eval would create, with a cache large enough for the whole atlas.
-    return rag_eval._OLLAMA_BACKENDS.setdefault(  # noqa: SLF001
-        "bge-m3", OllamaEmbeddingBackend("bge-m3", cache_size=100_000, **rag_eval.dense_backend_options())
-    )
+    return rag_eval._OLLAMA_BACKENDS.setdefault("bge-m3", rag_eval.dense_backend("bge-m3", cache_size=100_000))  # noqa: SLF001
 
 
 def _load_embed_cache(path: Path) -> None:
