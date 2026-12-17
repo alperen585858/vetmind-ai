@@ -19,12 +19,12 @@ from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.review_sla import (
     OPEN_REVIEW_STATUSES,
-    WARN_WITHIN_HOURS,
     apply_review_sla,
     auto_assign_batch,
     clear_review_sla,
     remaining_seconds,
     sla_hours_for,
+    warn_within_hours,
 )
 from app.schemas.case import (
     CaseAssignmentUpdate,
@@ -186,7 +186,7 @@ class CaseLifecycleMixin(_MixinBase):
             if getattr(rec, "role", None) == "clinic_owner" and getattr(rec, "clinic_id", None) == clinic_id
         )
 
-    def _notify_clinic_owners_overdue(self, case, *, hours: int, overdue_s: float) -> int:
+    def _notify_clinic_owners_overdue(self, case, *, hours: float, overdue_s: float) -> int:
         """The clinic manager hears about a late report too, not only the radiologist."""
         owners = self._clinic_owner_subjects(case.clinic_id)
         overdue_h = max(1, int(overdue_s // 3600))
@@ -298,7 +298,7 @@ class CaseLifecycleMixin(_MixinBase):
                     clinic_id=case.clinic_id,
                 )
                 emitted += 1
-            elif rem <= WARN_WITHIN_HOURS * 3600:
+            elif rem <= warn_within_hours(case.priority) * 3600:
                 left_h = max(1, int(rem // 3600))
                 left_m = max(1, int(rem // 60))
                 left_label = f"{left_h} saat" if rem >= 3600 else f"{left_m} dk"

@@ -2025,6 +2025,8 @@
     "dicomRequired": "DICOM required",
     "pipelineTitle": "Analysis channel (demo / test)",
     "pipelineHint": "Shown in demo mode only, to try failure and conflicting-output scenarios.",
+    "priorityTitle": "Urgency",
+    "priorityHint": "Suggested from the exam: {level}. Change it for emergencies such as trauma or dyspnoea; the radiologist's response time follows the urgency.",
     "classificationTitle": "Confirm modality and region",
     "classificationHint": "Suggested from DICOM tags; not an anatomical diagnosis. Correct it if needed.",
     "acceptSuggestion": "Accept suggestion",

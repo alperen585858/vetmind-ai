@@ -167,6 +167,9 @@ class Settings:
     # The expert SLA sweep runs at most this often (across all workers, via a job lease). Due
     # dates are set on every status change; the sweep only warns and backfills.
     sla_sweep_interval_s: float = 60.0
+    # Expert response time per priority, e.g. "stat=4,urgent=12,high=24,normal=48" (hours).
+    # Empty: urgent/STAT 24 h, high/normal 48 h.
+    sla_hours: str = ""
     # Run periodic work (the SLA sweep) on a background thread of the API process. Off: request
     # paths (bell poll, worklist) run it, throttled as above.
     background_jobs: bool = True
@@ -762,6 +765,7 @@ def load_settings() -> Settings:
         tenant_isolation=tenant_isolation,
         db_pool_size=_env_min_one("VETMIND_DB_POOL_SIZE", 4),
         sla_sweep_interval_s=_env_float("VETMIND_SLA_SWEEP_INTERVAL_S", 60.0),
+        sla_hours=(os.getenv("VETMIND_SLA_HOURS") or "").strip(),
         background_jobs=_env_bool("VETMIND_BACKGROUND_JOBS", True),
         allow_insecure_demo=allow_insecure_demo,
         demo_accounts=demo_accounts,

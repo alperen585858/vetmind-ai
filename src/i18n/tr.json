@@ -2025,6 +2025,8 @@
     "dicomRequired": "DICOM gerekli",
     "pipelineTitle": "Analiz kanalı (demo / test)",
     "pipelineHint": "Yalnızca demo modunda görünür; hata ve çelişen çıktı senaryolarını denemek içindir.",
+    "priorityTitle": "Aciliyet",
+    "priorityHint": "Muayeneden önerilen: {level}. Travma, solunum güçlüğü gibi acil durumlarda değiştirin; radyolog yanıt süresi aciliyete göre belirlenir.",
     "classificationTitle": "Modalite ve bölge onayı",
     "classificationHint": "DICOM bilgilerinden gelen öneridir; anatomik tanı değildir. Gerekirse düzeltin.",
     "acceptSuggestion": "Öneriyi kabul et",
