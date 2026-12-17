@@ -122,6 +122,17 @@ class WorklistCounts(BaseModel):
     by_region: dict[str, int] = Field(default_factory=dict)  # whole queue, no search
 
 
+class CaseTrendDay(BaseModel):
+    """One day of the dashboards' case chart (#368), in the viewer's local calendar."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: str  # YYYY-MM-DD, viewer's local date
+    created: int = 0  # cases created that day
+    approved: int = 0  # of those, approved now
+    in_review: int = 0  # of those, with the radiologist now (awaiting review or revision)
+
+
 class ClinicDashboardStats(BaseModel):
     """Clinic workboard counters (tenant-scoped)."""
 

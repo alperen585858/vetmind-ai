@@ -45,7 +45,7 @@ import {
 import { fmtDate } from '../../../shared/lib/format'
 import type { BackendManagedUser, BackendRadiologistPayoutLedger } from '../../../shared/types'
 
-import { buildTrend } from '../../../shared/lib/trend'
+import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
 import { ClinicActivityCard } from './ClinicActivityCard'
 
 function adminGreeting(name: string, t: TranslateFn) {
@@ -148,7 +148,7 @@ export function AdminDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount refresh only
   }, [])
 
-  const trend = useMemo(() => buildTrend(cases, t), [cases, t])
+  const trend = useCaseTrend(t)
   const statusDist = useMemo(() => {
     const rows = [
       {
