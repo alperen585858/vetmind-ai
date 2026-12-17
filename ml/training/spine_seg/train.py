@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +29,13 @@ from ml.training.spine_seg.evaluate import FOREGROUND, evaluate_series, pick_dev
 from ml.training.spine_seg.labels import CLASS_NAMES
 
 DATASET = "SPIDER lumbar spine MRI (human), Zenodo 10159290, CC BY 4.0"
+
+
+def save_checkpoint(state: dict, path: Path) -> None:
+    """Write next to the target, then rename: a run killed mid-save keeps the previous file intact."""
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(state, tmp)
+    os.replace(tmp, path)
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -143,9 +151,9 @@ def main(argv: list[str] | None = None) -> int:
             "dataset": DATASET,
             "clinically_approved": False,
         }
-        torch.save(state, last_path)
+        save_checkpoint(state, last_path)
         if improved:
-            torch.save(state, best_path)
+            save_checkpoint(state, best_path)
         with log_path.open("a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=log_fields).writerow(row)
         val_txt = f" val_dice={score:.4f}{' *' if improved else ''}" if score is not None else ""
