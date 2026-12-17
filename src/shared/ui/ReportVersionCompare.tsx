@@ -3,17 +3,33 @@ import { GitCompare, Loader2 } from 'lucide-react'
 import { Card, CardHeader } from './Card'
 import { Button } from './Button'
 import { getReportVersion } from '../api'
+import { useLocale } from '../shell/LocaleContext'
 import type { BackendDraftReport, BackendReportVersionSummary } from '../types'
+
+/** Section names, in order: technique, findings, impression, recommendations. */
+export type SectionLabels = readonly [string, string, string, string]
+
+const TR_SECTION_LABELS: SectionLabels = ['Teknik', 'Bulgular', 'Sonuç / Yorum', 'Öneriler']
+
+export function sectionLabelsFromT(t: (key: string) => string): SectionLabels {
+  return [
+    t('versionCompare.secTechnique'),
+    t('versionCompare.secFindings'),
+    t('versionCompare.secImpression'),
+    t('versionCompare.secRecommendations'),
+  ]
+}
 
 export function sectionDiff(
   a: BackendDraftReport | null,
   b: BackendDraftReport | null,
+  labels: SectionLabels = TR_SECTION_LABELS,
 ): { label: string; left: string; right: string; changed: boolean }[] {
   const pairs: [string, string, string][] = [
-    ['Teknik', a?.technique?.text ?? '', b?.technique?.text ?? ''],
-    ['Bulgular', a?.findings?.text ?? '', b?.findings?.text ?? ''],
-    ['Sonuç / Yorum', a?.impression?.text ?? '', b?.impression?.text ?? ''],
-    ['Öneriler', a?.recommendations?.text ?? '', b?.recommendations?.text ?? ''],
+    [labels[0], a?.technique?.text ?? '', b?.technique?.text ?? ''],
+    [labels[1], a?.findings?.text ?? '', b?.findings?.text ?? ''],
+    [labels[2], a?.impression?.text ?? '', b?.impression?.text ?? ''],
+    [labels[3], a?.recommendations?.text ?? '', b?.recommendations?.text ?? ''],
   ]
   return pairs.map(([label, left, right]) => ({
     label,
@@ -27,8 +43,8 @@ export function ReportVersionCompare({
   caseId,
   versions,
   autoCompare = false,
-  leftLabel = 'Önceki',
-  rightLabel = 'Güncel / revize',
+  leftLabel: leftLabelProp,
+  rightLabel: rightLabelProp,
 }: {
   caseId: string
   versions: BackendReportVersionSummary[]
@@ -37,6 +53,9 @@ export function ReportVersionCompare({
   leftLabel?: string
   rightLabel?: string
 }) {
+  const { t } = useLocale()
+  const leftLabel = leftLabelProp ?? t('versionCompare.left')
+  const rightLabel = rightLabelProp ?? t('versionCompare.right')
   const sorted = [...versions].sort((a, b) => a.version - b.version)
   const [leftV, setLeftV] = useState(sorted[0]?.version ?? 1)
   const [rightV, setRightV] = useState(sorted[sorted.length - 1]?.version ?? 1)
@@ -49,9 +68,9 @@ export function ReportVersionCompare({
     setError(null)
     try {
       const [a, b] = await Promise.all([getReportVersion(caseId, left), getReportVersion(caseId, right)])
-      setRows(sectionDiff(a.content, b.content))
+      setRows(sectionDiff(a.content, b.content, sectionLabelsFromT(t)))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Karşılaştırma başarısız')
+      setError(err instanceof Error ? err.message : t('versionCompare.failed'))
       setRows([])
     } finally {
       setLoading(false)
@@ -72,8 +91,8 @@ export function ReportVersionCompare({
   if (sorted.length < 2) {
     return (
       <Card>
-        <CardHeader title="Sürüm karşılaştırma" subtitle="En az iki rapor sürümü gerekir" icon={<GitCompare className="h-5 w-5" />} />
-        <p className="px-5 pb-5 text-sm text-slate-500">Onaylı sürümler değiştirilmez; yeni revizyon yeni sürüm açar.</p>
+        <CardHeader title={t('versionCompare.title')} subtitle={t('versionCompare.needTwo')} icon={<GitCompare className="h-5 w-5" />} />
+        <p className="px-5 pb-5 text-sm text-slate-500">{t('versionCompare.immutableNote')}</p>
       </Card>
     )
   }
@@ -81,7 +100,7 @@ export function ReportVersionCompare({
   return (
     <Card>
       <CardHeader
-        title="Önceki ve revize edilmiş sürüm"
+        title={t('versionCompare.headerTitle')}
         subtitle={`${leftLabel} (v${leftV}) · ${rightLabel} (v${rightV})`}
         icon={<GitCompare className="h-5 w-5" />}
       />
@@ -96,8 +115,8 @@ export function ReportVersionCompare({
             {sorted.map((v) => (
               <option key={v.version} value={v.version}>
                 v{v.version}
-                {v.immutable ? ' · kilitli' : ''}
-                {v.status === 'approved' ? ' · onaylı' : ''}
+                {v.immutable ? ` · ${t('versionCompare.locked')}` : ''}
+                {v.status === 'approved' ? ` · ${t('versionCompare.approved')}` : ''}
               </option>
             ))}
           </select>
@@ -112,20 +131,20 @@ export function ReportVersionCompare({
             {sorted.map((v) => (
               <option key={v.version} value={v.version}>
                 v{v.version}
-                {v.immutable ? ' · kilitli' : ''}
-                {v.status === 'approved' ? ' · onaylı' : ''}
+                {v.immutable ? ` · ${t('versionCompare.locked')}` : ''}
+                {v.status === 'approved' ? ` · ${t('versionCompare.approved')}` : ''}
               </option>
             ))}
           </select>
         </label>
         <Button size="sm" onClick={() => void compare()} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Karşılaştır'}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('versionCompare.compare')}
         </Button>
       </div>
       {error && <p className="px-5 pb-2 text-xs text-rose-700">{error}</p>}
       {loading && !rows.length ? (
         <p className="flex items-center gap-2 px-5 pb-5 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Sürümler yükleniyor…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('versionCompare.loading')}
         </p>
       ) : (
         <div className="space-y-3 px-5 pb-5">
@@ -146,7 +165,7 @@ export function ReportVersionCompare({
             >
               <p className="sm:col-span-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {r.label}
-                {r.changed ? ' · fark var' : ' · aynı'}
+                {` · ${r.changed ? t('versionCompare.different') : t('versionCompare.same')}`}
               </p>
               <div>
                 <p className="mb-1 text-[10px] font-semibold uppercase text-slate-400 sm:hidden">

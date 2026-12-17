@@ -42,6 +42,8 @@ def _request(arr: np.ndarray):
         case_id="c1",
         model_id="vet-xr-thorax-v1",
         model_version="t",
+        species="",  # the XR entrypoint reads species and metadata for its view gate
+        metadata={},
     )
 
 

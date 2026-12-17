@@ -104,6 +104,12 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     container = container or AppContainer()
     # Auth on / protected: no public API map (/docs, /redoc, /openapi.json).
     public_docs = not container.settings.auth_enabled and container.settings.deployment_mode == "demo"
+    if public_docs:
+        # The demo role switch (X-VetMind-Demo-Role) is open to every caller, admin included.
+        logging.getLogger(__name__).warning(
+            "Auth is off (demo mode): anyone who can reach this API can act as any role, admin "
+            "included. Keep it on 127.0.0.1 (VETMIND_WEB_BIND) or turn VETMIND_AUTH_ENABLED on."
+        )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -281,6 +287,29 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         logging.getLogger(__name__).warning(
             "VETMIND_METRICS_ENABLED is set but /metrics stays off: protected mode needs VETMIND_METRICS_TOKEN."
         )
+
+    @app.get("/api/v1/ready", include_in_schema=False)
+    def ready() -> Response:
+        """Readiness for a load balancer / orchestrator: 200 only when the database answers.
+
+        ``/api/v1/health`` stays liveness (the process runs). No details leave: just which
+        check failed.
+        """
+        c: AppContainer = app.state.container
+        if c.storage_backend == "memory":
+            return JSONResponse({"status": "ready"})
+        try:
+            from app.storage.sql import SqlConnection, database_from_settings
+
+            conn = SqlConnection(database_from_settings(c.settings).url)
+            try:
+                conn.execute("SELECT 1")
+            finally:
+                conn.close()
+        except Exception:  # noqa: BLE001 — any failure means "not ready"; the log has the cause
+            logging.getLogger(__name__).warning("readiness: database check failed", exc_info=True)
+            return JSONResponse({"status": "not_ready", "failed": ["database"]}, status_code=503)
+        return JSONResponse({"status": "ready"})
 
     @app.get("/api/v1/health")
     def health(request: Request) -> dict[str, Any]:

@@ -188,6 +188,9 @@ def dicom_bytes_to_png(
     if not hasattr(ds, "PixelData") and not hasattr(ds, "FloatPixelData"):
         return None
     try:
+        from app.imaging.pixel_budget import check_pixel_budget
+
+        check_pixel_budget(ds)
         arr = np.asarray(ds.pixel_array)
     except Exception:
         _log.debug("dicom_bytes_to_png: ignored error", exc_info=True)

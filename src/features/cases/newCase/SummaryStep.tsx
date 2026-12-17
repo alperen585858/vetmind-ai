@@ -1,7 +1,7 @@
 import { Brain, Sparkles, Square } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { regionLabel, studyLabel } from '../../../shared/lib/displayClean'
-import { cranialNervesText, isNeuroExamEmpty, neuroItemText } from '../../../shared/lib/neuroExam'
+import { cranialNervesText, isNeuroExamEmpty, neuroItemText, type NeuroPriority } from '../../../shared/lib/neuroExam'
 import { neuroValueText } from '../../../shared/lib/neuroValueText'
 import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import type { LocalizationHint } from '../../../shared/lib/neuroLocalization'
@@ -28,6 +28,10 @@ export interface ClassificationChoice {
   setOverrideRegion: (v: RegionChoice) => void
 }
 
+const PRIORITY_ORDER: readonly NeuroPriority[] = ['normal', 'high', 'urgent', 'stat']
+// Labels of the shared ``priority.*`` keys (display values of the Priority type).
+const PRIORITY_LABEL: Record<NeuroPriority, string> = { normal: 'Normal', high: 'Yüksek', urgent: 'Acil', stat: 'STAT' }
+
 export function SummaryStep({
   patient,
   clinical,
@@ -49,6 +53,9 @@ export function SummaryStep({
   onSubmit,
   onStop,
   patientCheck,
+  suggestedPriority,
+  priorityChoice,
+  setPriorityChoice,
 }: {
   patient: Patient
   clinical: ClinicalInfo
@@ -70,6 +77,10 @@ export function SummaryStep({
   onSubmit: () => void
   onStop: () => void
   patientCheck: PatientCheck
+  /** From the neuro exam; the vet may pick another urgency (e.g. trauma, dyspnoea). */
+  suggestedPriority: NeuroPriority
+  priorityChoice: NeuroPriority | null
+  setPriorityChoice: (p: NeuroPriority | null) => void
 }) {
   const { t, locale } = useLocale()
   const nv = (value: string) => neuroValueText(value, locale)
@@ -174,6 +185,29 @@ export function SummaryStep({
           choice={classification}
         />
       )}
+      <fieldset className="rounded-xl border border-slate-200 p-4">
+        <legend className="px-1 text-sm font-semibold text-navy-900">{t('newCase.priorityTitle')}</legend>
+        <p className="mb-3 text-xs text-slate-600">
+          {t('newCase.priorityHint', { level: t(`priority.${PRIORITY_LABEL[suggestedPriority]}`) })}
+        </p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('newCase.priorityTitle')}>
+          {PRIORITY_ORDER.map((p) => {
+            const selected = (priorityChoice ?? suggestedPriority) === p
+            return (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setPriorityChoice(p === suggestedPriority ? null : p)}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${selected ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'}`}
+              >
+                {t(`priority.${PRIORITY_LABEL[p]}`)}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
       <div className="flex flex-col items-start gap-4 rounded-xl border border-navy-100 bg-navy-50/60 p-5 md:flex-row md:items-center">
         <Brain className="h-8 w-8 shrink-0 text-teal-600" />
         <p className="flex-1 text-sm text-navy-800">

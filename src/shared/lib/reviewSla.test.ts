@@ -7,6 +7,7 @@ import {
   remainingMs,
   slaHoursForPriority,
   slaTone,
+  slaWindowHours,
 } from './reviewSla'
 
 describe('reviewSla', () => {
@@ -50,4 +51,10 @@ describe('reviewSla', () => {
     expect(isSlaAttention('2026-10-30T12:00:00.000Z', now)).toBe(false)
     expect(isSlaAttention('2026-10-29T10:00:00.000Z', now)).toBe(true)
   })
+})
+
+it('the SLA window comes from the case when both times are known', () => {
+  expect(slaWindowHours('2026-12-01T10:00:00Z', '2026-12-01T14:00:00Z', 'STAT')).toBe(4)
+  expect(slaWindowHours(undefined, '2026-12-01T14:00:00Z', 'STAT')).toBe(24)
+  expect(slaWindowHours(null, null, 'Normal')).toBe(48)
 })

@@ -38,6 +38,14 @@ def cap_input_compatible(
     reqs = cap.input_requirements or frozenset({INPUT_METADATA_ONLY})
     needs_pixels = bool(reqs & {INPUT_PIXELS_2D, INPUT_PIXELS_3D})
     if not needs_pixels:
+        if cap.adapter_kind == "vlm" and cap.allows_pixel_analysis:
+            # A VLM routes on metadata but loads the study's pixels itself, often to an external
+            # provider: it passes the same per-case gate as a local pixel model (consent, source
+            # permission, confirmed classification, study integrity). Enabling a VLM is the
+            # operator's opt-in, so the global pixel switch is not asked for again.
+            return evaluate_pixel_access(
+                case, model_id=cap.model_id, capability=cap, pixel_analysis_opt_in=True
+            ).authorized
         return True
     if not cap.allows_pixel_analysis:
         return False

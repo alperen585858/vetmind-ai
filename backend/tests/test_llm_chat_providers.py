@@ -121,6 +121,9 @@ def test_openai_provider_builds_cited_draft_and_passes_validation() -> None:
     assert "<clinical_history>" in user_msg and "[S1]" in user_msg and "[F1]" in user_msg
 
     assert report.generation.prompt_version == SINGLE_CALL
+    from app.llm.prompts import PROMPT_FINGERPRINT
+
+    assert report.generation.prompt_fingerprint == PROMPT_FINGERPRINT  # the text, not only the name
     assert report.generation.provider_id == "openai-compatible"
     assert report.clinically_validated is False
     assert report.synthetic is True  # mock imaging findings → synthetic draft

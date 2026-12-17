@@ -5,7 +5,7 @@ import { Button } from '../../../shared/ui/Button'
 import { PriorityBadge } from '../../../shared/ui/StatusBadge'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { modalityLabel, regionLabel } from '../../../shared/lib/displayClean'
-import { formatSlaRemaining, slaBadgeClass, slaHoursForPriority, slaLabelsFromT, slaTone } from '../../../shared/lib/reviewSla'
+import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone, slaWindowHours } from '../../../shared/lib/reviewSla'
 import type { VetCase } from '../../../shared/types'
 
 /**
@@ -78,7 +78,7 @@ export function WorkspaceTopBar({
               {c.reviewDueAt && !immutable ? (
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${slaBadgeClass(slaTone(c.reviewDueAt))}`}
-                  title={t('review.workspace.slaTitle', { hours: slaHoursForPriority(c.priority) })}
+                  title={t('review.workspace.slaTitle', { hours: slaWindowHours(c.awaitingReviewSince, c.reviewDueAt, c.priority) })}
                 >
                   <Clock className="h-3 w-3" aria-hidden />
                   {formatSlaRemaining(c.reviewDueAt, Date.now(), slaLabelsFromT(t))}

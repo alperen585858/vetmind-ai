@@ -1,6 +1,7 @@
 """Disk cache for VLM batch JSON responses — keyed by case + SOP/frame set + model.
 
-Prevents cross-patient reuse (case_id in key). Does not cache PNG pixels.
+Prevents cross-patient reuse (case_id in key). Does not cache PNG pixels. Each case's answers
+sit in a folder of their own (a hash of the case id), so deleting a case deletes them too.
 """
 
 from __future__ import annotations
@@ -22,7 +23,12 @@ def batch_cache_key(
     if prompt_fingerprint:
         parts.append(prompt_fingerprint)
     raw = "|".join(parts)
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return f"{case_bucket(case_id)}/{hashlib.sha256(raw.encode('utf-8')).hexdigest()}"
+
+
+def case_bucket(case_id: str) -> str:
+    """Folder name of one case's cached answers (the case id itself never appears on disk)."""
+    return hashlib.sha256(f"vlm-cache:{case_id}".encode()).hexdigest()[:24]
 
 
 class VlmBatchResultCache:
@@ -43,10 +49,17 @@ class VlmBatchResultCache:
             return None
         return data if isinstance(data, dict) else None
 
+    def delete_case(self, case_id: str) -> None:
+        """Remove every cached answer of ``case_id`` (case deletion / KVKK erasure)."""
+        import shutil
+
+        shutil.rmtree(self.root / case_bucket(case_id), ignore_errors=True)
+
     def put(self, key: str, payload: dict[str, Any]) -> None:
         path = self._path(key)
         tmp = path.with_suffix(".tmp")
         try:
+            path.parent.mkdir(parents=True, exist_ok=True)
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             tmp.replace(path)
         except OSError:

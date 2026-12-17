@@ -1,3 +1,5 @@
+import pytest
+
 from app.llm.gateway import LLMGateway
 from app.llm.grounding import check_grounding
 from app.llm.mock_provider import MockLLMProvider
@@ -202,3 +204,20 @@ def test_placeholder_tables_are_registered() -> None:
     ]
     assert tables, "expected section placeholder tables"
     assert all(any(t is r for r in so.PLACEHOLDER_TABLES) for t in tables)
+
+
+@pytest.mark.parametrize(
+    "leak",
+    [
+        "- Omurilik basısı olasıdır [F1, expert_lessons].",
+        "- Omurilik basısı olasıdır [F1] [expert_lessons].",
+        "- <expert_lessons> Sol taraf için kontrol önerilir.",
+        "- EXPERT LESSONS FROM PAST REVISIONS: sol taraf.",
+        "- Benzer olguda olduğu gibi [style_example] değerlendirildi [F1].",
+        "- <example_report> Omurilik normal görünümde.",
+    ],
+)
+def test_lessons_or_style_examples_quoted_in_the_report_are_flagged(leak: str) -> None:
+    """Lessons and style examples guide the writing; they are never cited or copied into a report."""
+    r = _report(f"- Sol frontal lobda şüpheli kitle lezyonu izlenmektedir [F1].\n{leak}", "Kitle olasıdır [F1].")
+    assert any("prompt guidance" in w for w in check_grounding(r)), check_grounding(r)

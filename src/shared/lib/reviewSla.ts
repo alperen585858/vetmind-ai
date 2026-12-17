@@ -1,9 +1,24 @@
-/** Expert response SLA helpers (urgent/STAT = 24h, else = 48h). */
+/** Expert response SLA helpers. The server sets the due time per priority (VETMIND_SLA_HOURS;
+ * default urgent/STAT = 24h, else = 48h); prefer the case's own window when it is known. */
 
 export type SlaTone = 'ok' | 'warn' | 'critical' | 'overdue' | 'none'
 
 /** Dashboard / worklist “süresi az kalan” bucket (broader than notify threshold). */
 export const SLA_ATTENTION_WITHIN_MS = 12 * 3_600_000
+
+/** Hours between the start of the wait and the due time, as the server set them. */
+export function slaWindowHours(
+  awaitingSince: string | null | undefined,
+  dueAt: string | null | undefined,
+  priority?: string | null,
+): number {
+  const start = awaitingSince ? Date.parse(awaitingSince) : NaN
+  const due = dueAt ? Date.parse(dueAt) : NaN
+  if (!Number.isNaN(start) && !Number.isNaN(due) && due > start) {
+    return Math.round(((due - start) / 3_600_000) * 10) / 10
+  }
+  return slaHoursForPriority(priority)
+}
 
 export function slaHoursForPriority(priority: string | undefined | null): number {
   if (priority === 'STAT' || priority === 'Acil' || priority === 'stat' || priority === 'urgent') {

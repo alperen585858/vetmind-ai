@@ -68,6 +68,12 @@ class AuthorizedDicomDecoder:
             raise PrepValidationError("Instance has no PixelData.")
 
         try:
+            from app.imaging.pixel_budget import check_pixel_budget
+
+            check_pixel_budget(ds)
+        except ValueError as exc:
+            raise PrepValidationError(f"Pixel data too large to decode: {exc}") from exc
+        try:
             raw = ds.pixel_array
         except Exception as exc:  # noqa: BLE001
             raise PrepValidationError(f"pixel_array unavailable: {type(exc).__name__}") from exc

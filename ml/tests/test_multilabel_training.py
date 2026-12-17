@@ -55,3 +55,16 @@ def test_best_f1_threshold_separates_the_classes():
     cut, f1 = best_f1_threshold([0.1, 0.2, 0.3, 0.35, 0.4], [0, 0, 0, 1, 1])
     assert 0.3 < cut < 0.35 and f1 == 1.0
     assert best_f1_threshold([0.2, 0.4], [0, 0]) == (0.5, 0.0)
+
+
+def test_held_out_scores_use_fixed_cuts_and_a_patient_bootstrap():
+    from ml.evaluation.metrics import score_held_out
+
+    probs = [[0.9], [0.8], [0.2], [0.1], [0.7], [0.3]]
+    truth = [[1], [1], [0], [0], [1], [0]]
+    mask = [[1], [1], [1], [1], [1], [0]]  # the last image does not mention the label
+    out = score_held_out(probs, truth, mask, [0.5], ["A"], patients=["p1", "p1", "p2", "p2", "p3", "p3"], seed=3)
+    assert out["macro_f1"] == 1.0 and out["per_label"]["A"]["n"] == 5
+    assert out["per_label"]["A"]["sensitivity"] == 1.0 and out["per_label"]["A"]["specificity"] == 1.0
+    assert out["n_patients"] == 3 and out["macro_f1_ci95_patient_bootstrap"] is not None
+    assert out == score_held_out(probs, truth, mask, [0.5], ["A"], patients=["p1", "p1", "p2", "p2", "p3", "p3"], seed=3)

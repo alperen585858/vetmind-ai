@@ -241,12 +241,7 @@ export default function Settings() {
                 label={t('settings.emailNotif')}
                 hint={t('settings.emailNotifHint')}
               />
-              <Toggle
-                checked={settings.push_notifications}
-                onChange={(v) => setBool('push_notifications', v)}
-                label={t('settings.pushNotif')}
-                hint={t('settings.pushNotifHint')}
-              />
+              {/* No browser push exists yet: the stored push_notifications flag stays, the switch is hidden. */}
               <Toggle
                 checked={settings.report_ready_alerts}
                 onChange={(v) => setBool('report_ready_alerts', v)}

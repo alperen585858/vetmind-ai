@@ -54,7 +54,7 @@ from app.llm.structured_output import (
     parse_report_payload,
     report_json_schema,
 )
-from app.llm.usage import record_call, tokens_from_body
+from app.llm.usage import budget_refusal, record_call, tokens_from_body
 from app.llm.verifier import (
     VERDICTS_JSON_SCHEMA,
     build_verifier_system_prompt,
@@ -323,6 +323,9 @@ class _ChatProviderBase:
 
     def _post(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         """POST and add one record (tokens, time, ok) to the usage ledger for the admin page."""
+        refusal = budget_refusal()
+        if refusal is not None:
+            raise LLMUnavailableError(refusal)  # nothing is sent once today's budget is spent
         started = time.monotonic()
         body: dict[str, Any] | None = None
         try:

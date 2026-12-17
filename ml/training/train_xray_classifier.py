@@ -215,8 +215,9 @@ def main() -> int:
     else:
         label_names = labels_sorted
 
-    from ml.evaluation.metrics import best_f1_threshold, binary_auroc, macro_f1
+    from ml.evaluation.metrics import best_f1_threshold, binary_auroc, macro_f1, score_held_out
     from ml.evaluation.patient_split import assert_no_patient_leakage, split_patients
+    from ml.training.reproducibility import reproducibility_block
 
     images = build_multilabel_targets(labeled, label_names, unmentioned=args.unmentioned)
     pixels: dict[str, Any] = {}
@@ -291,14 +292,17 @@ def main() -> int:
         last_loss = float(loss.detach().cpu().item())
         print(f"epoch={epoch + 1}/{args.epochs} loss={last_loss:.4f} device={device}")
 
+    def _predict(group: list[dict[str, Any]]):
+        module.net.eval()
+        gx, gy, gm = _tensors(group)
+        with torch.no_grad():
+            probs = torch.sigmoid(module.forward(gx)).cpu().tolist()
+        return probs, gy.cpu().tolist(), gm.cpu().tolist()
+
     label_thresholds: dict[str, float] = {}
     val_metrics: dict[str, Any] = {"n_images": len(val_imgs)}
     if val_imgs:
-        module.net.eval()
-        vx, vy, vm = _tensors(val_imgs)
-        with torch.no_grad():
-            probs = torch.sigmoid(module.forward(vx)).cpu().tolist()
-        truth, mask = vy.cpu().tolist(), vm.cpu().tolist()
+        probs, truth, mask = _predict(val_imgs)
         per_label: dict[str, Any] = {}
         for j, name in enumerate(label_names):
             ps = [probs[i][j] for i in range(len(probs)) if mask[i][j] == 1.0]
@@ -316,6 +320,19 @@ def main() -> int:
             }
         )
         print(f"val images={len(val_imgs)} macro_f1={val_metrics['macro_f1_tuned']:.3f}")
+
+    # Held-out test: scored once, with the thresholds chosen on val (never tuned on test).
+    test_metrics: dict[str, Any] = {"n_images": len(test_imgs)}
+    if test_imgs:
+        probs, truth, mask = _predict(test_imgs)
+        cuts = [label_thresholds.get(n, 0.5) for n in label_names]
+        test_metrics.update(
+            score_held_out(
+                probs, truth, mask, cuts, label_names,
+                patients=[im["patient_id"] for im in test_imgs], seed=args.seed,
+            )
+        )
+        print(f"test images={len(test_imgs)} macro_f1={test_metrics['macro_f1']:.3f}")
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -341,7 +358,7 @@ def main() -> int:
             "pixels": args.pixels,
             "skipped_images": skipped,
             "dicom_index": dicom_index_meta,
-            "source_jsonl": str(Path(args.jsonl).resolve()) if args.jsonl else None,
+            "source_jsonl": Path(args.jsonl).name if args.jsonl else None,
         },
     }
     torch.save(payload, str(out_path))
@@ -361,7 +378,15 @@ def main() -> int:
         "task": "multi_label",
         "n_images": {"train": len(train_imgs), "val": len(val_imgs), "test": len(test_imgs)},
         "val_metrics": val_metrics,
+        "test_metrics": test_metrics,
         "label_thresholds": label_thresholds,
+        "reproducibility": reproducibility_block(
+            seed=args.seed,
+            split_salt=args.split_salt,
+            inputs=[Path(args.jsonl)] if args.jsonl else [],
+            checkpoint=out_path,
+            repo=repo,
+        ),
         "epochs": args.epochs,
         "final_loss": last_loss,
         "duration_s": round(time.time() - started, 3),

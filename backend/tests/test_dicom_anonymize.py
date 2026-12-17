@@ -29,3 +29,108 @@ def test_quarantine_scrub_on_store(tmp_path: Path) -> None:
     _n, data = store.read_file(refs[0].relative_path)
     ds = dcmread(BytesIO(data))
     assert str(ds.PatientName) in {"ANONYMIZED", ""}
+
+
+# ── Complete scrub (owner tags, nested sequences, private tags) and fail-closed storage ──
+
+import pytest  # noqa: E402
+from pydicom.dataset import Dataset  # noqa: E402
+from pydicom.sequence import Sequence  # noqa: E402
+
+
+def _with_identity(data: bytes) -> bytes:
+    ds = dcmread(BytesIO(data))
+    ds.ResponsiblePerson = "Elif Kaya"  # veterinary: the owner
+    ds.ResponsibleOrganization = "Kaya Çiftliği"
+    ds.AccessionNumber = "ACC-99812"
+    ds.NameOfPhysiciansReadingStudy = "Dr Okuyan"
+    ds.RequestingPhysician = "Dr Isteyen"
+    ds.ImageComments = "Sahibi Elif Kaya, tel 0532 111 22 33"
+    item = Dataset()
+    item.PatientName = "Elif Kaya"
+    item.ReferringPhysicianName = "Dr Gonderen"
+    ds.ReferencedPatientSequence = Sequence([item])
+    block = ds.private_block(0x0011, "VENDOR X", create=True)
+    block.add_new(0x01, "LO", "Elif Kaya 0532 111 22 33")
+    buf = BytesIO()
+    ds.save_as(buf, enforce_file_format=True)
+    return buf.getvalue()
+
+
+def test_scrub_removes_owner_tags_nested_identity_and_private_tags() -> None:
+    _name, data = brain_mri_study_files(1)[0]
+    scrubbed = dcmread(BytesIO(scrub_dicom_bytes(_with_identity(data))))
+    for tag in ("ResponsiblePerson", "ResponsibleOrganization", "AccessionNumber",
+                "NameOfPhysiciansReadingStudy", "RequestingPhysician", "ImageComments"):
+        assert tag not in scrubbed, tag
+    for item in scrubbed.get("ReferencedPatientSequence", []):
+        assert "Elif" not in str(item.get("PatientName", ""))
+        assert "ReferringPhysicianName" not in item
+    assert not any(el.tag.is_private for el in scrubbed.iterall())
+    # What the study needs is kept: UIDs, dates, the series description and the pixels.
+    original = dcmread(BytesIO(data))
+    assert scrubbed.StudyInstanceUID == original.StudyInstanceUID
+    assert scrubbed.SOPInstanceUID == original.SOPInstanceUID
+    assert scrubbed.get("SeriesDescription") == original.get("SeriesDescription")
+    assert scrubbed.PixelData == original.PixelData
+
+
+def test_scrub_handles_a_dataset_without_the_part10_preamble() -> None:
+    _name, data = brain_mri_study_files(1)[0]
+    from pydicom.dataset import FileMetaDataset
+
+    ds = dcmread(BytesIO(_with_identity(data)))
+    ds.file_meta = FileMetaDataset()  # a bare dataset: no preamble, no file meta
+    ds.preamble = None
+    raw = BytesIO()
+    ds.save_as(raw, enforce_file_format=False, implicit_vr=True, little_endian=True)
+    bare = raw.getvalue()
+    assert bare[128:132] != b"DICM"
+    out = scrub_dicom_bytes(bare, strict=True)
+    assert b"Elif Kaya" not in out
+
+
+def test_strict_scrub_refuses_what_it_cannot_scrub() -> None:
+    from app.dicom.anonymize import ScrubError
+
+    with pytest.raises(ScrubError):
+        scrub_dicom_bytes(b"not a dicom file at all" * 20, strict=True)
+
+
+def test_quarantine_never_stores_an_unscrubbable_dicom_when_scrub_is_on(tmp_path: Path) -> None:
+    store = QuarantineStore(tmp_path / "q", scrub_identity=True)
+    with pytest.raises(ValueError):
+        store.store_files("dicom-bad", [("x.dcm", b"Elif Kaya " * 50)], content_kinds=["dicom"])
+    assert not any((tmp_path / "q").rglob("x*"))
+
+
+def test_quarantine_scrub_removes_the_owner(tmp_path: Path) -> None:
+    store = QuarantineStore(tmp_path / "q", scrub_identity=True)
+    _n, data = brain_mri_study_files(1)[0]
+    refs = store.store_files("dicom-owner", [("img", _with_identity(data))], content_kinds=["dicom"])
+    _n, stored = store.read_file(refs[0].relative_path)
+    assert b"Elif Kaya" not in stored
+
+
+def test_upload_with_scrub_keeps_no_raw_identity_in_the_header_cache(tmp_path: Path) -> None:
+    import json as _json
+
+    from fastapi.testclient import TestClient
+
+    from app.container import AppContainer
+    from app.main import create_app
+    from app.services.repository import InMemoryCaseRepository
+    from app.settings import Settings
+
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=Settings(
+        storage_backend="memory", sqlite_path=tmp_path / "u", quarantine_root=tmp_path / "q",
+        analyze_gate_path=tmp_path / "g", dicom_identity_scrub=True))
+    client = TestClient(create_app(container))
+    files = [(n, _with_identity(d)) for n, d in brain_mri_study_files(2)]
+    up = client.post("/api/v1/dicom/upload", data={"patient_name": "Sentetik", "species": "canine"},
+                     files=[("files", (n, d, "application/dicom")) for n, d in files])
+    assert up.status_code == 201, up.text
+    rows = container.quarantine.load_sidecar(up.json()["ingest_id"], "parsed_headers")
+    assert rows and "Elif" not in _json.dumps(rows, ensure_ascii=False)
+    original_name = str(dcmread(BytesIO(files[0][1])).PatientName)
+    assert original_name and original_name not in _json.dumps(rows, ensure_ascii=False)

@@ -9,7 +9,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { StepIndicator } from '../../shared/ui/StepIndicator'
 import { SAMPLE_FORM } from '../../shared/demo/clinic'
-import { neuroPriority } from '../../shared/lib/neuroExam'
+import { neuroPriority, type NeuroPriority } from '../../shared/lib/neuroExam'
 import { buildAssessment } from '../../shared/demo/caseTemplates'
 import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
@@ -87,6 +87,8 @@ export default function NewCase() {
   const [documentModality, setDocumentModality] = useState<BackendModality>('OTHER')
   const [documentRegion, setDocumentRegion] = useState<BackendAnatomicalRegion>('UNKNOWN')
   const [step, setStep] = useState(0)
+  // null = follow the neuro exam suggestion (neuroPriority).
+  const [priorityChoice, setPriorityChoice] = useState<NeuroPriority | null>(null)
   const [patient, setPatient] = useState<Patient>(EMPTY_PATIENT)
   // Questions the referring vet wants the radiologist to answer (issue #89).
   const [radiologistQuestions, setRadiologistQuestions] = useState('')
@@ -428,7 +430,8 @@ export default function NewCase() {
     }
     const stamp = nowStamp()
     const loc = localize(neuro, clinical, locale)
-    const triage = neuroPriority(neuro)
+    // The vet's choice wins; otherwise the exam's suggestion.
+    const triage = priorityChoice ?? neuroPriority(neuro)
     const priority: Priority =
       triage === 'stat' ? 'STAT' : triage === 'urgent' ? 'Acil' : triage === 'high' ? 'Yüksek' : 'Normal'
 
@@ -748,6 +751,9 @@ export default function NewCase() {
             onSubmit={() => void submit()}
             onStop={() => submitAbortRef.current?.abort()}
             patientCheck={patientCheck}
+            suggestedPriority={neuroPriority(neuro)}
+            priorityChoice={priorityChoice}
+            setPriorityChoice={setPriorityChoice}
           />
         )}
 

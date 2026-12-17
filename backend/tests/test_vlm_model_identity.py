@@ -8,7 +8,7 @@ import pytest
 
 from app.evaluation.model_review import CaseReview, summarize_reviews
 from app.models.interfaces import ImagingAdapterError
-from app.models.vlm_prompt import VLM_PROMPT_VERSION
+from app.models.vlm_prompt import VLM_PROMPT_ID, VLM_PROMPT_VERSION
 from app.models.vlm_vision import OpenAiCompatibleVlmVisionModel
 from app.schemas.enums import SourceKind
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -41,9 +41,9 @@ def test_the_answering_model_digest_prompt_and_provider_are_recorded(tmp_path: P
     store, case = _stored_case(tmp_path, burned_in=False)
     with FakeOllamaServer(_state()) as srv:
         adapter = _adapter(srv, store)
-        assert adapter.version == f"{QWEN}|{VLM_PROMPT_VERSION}|ollama"  # before a run: configured
+        assert adapter.version == f"{QWEN}|{VLM_PROMPT_ID}|ollama"  # before a run: configured
         out = adapter.analyze(case)
-    assert out.source_model_version == f"{QWEN}@{'1' * 12}|{VLM_PROMPT_VERSION}|ollama"
+    assert out.source_model_version == f"{QWEN}@{'1' * 12}|{VLM_PROMPT_ID}|ollama"
     meta = out.processing_metadata
     assert meta["vlm_provider"] == "ollama" and meta["vlm_route"] == "local"
     assert meta["vlm_prompt_version"] == VLM_PROMPT_VERSION and meta["vlm_fallback_used"] == "false"
@@ -145,6 +145,6 @@ def test_the_container_passes_the_provider_and_a_real_version(tmp_path: Path) ->
         vlm_enabled=True, llm_provider="ollama", llm_model_id="qwen2.5:7b", vlm_chat_model_id=QWEN,
     ))
     vlm = c.models["vlm-vision-v1"]
-    assert vlm._provider == "ollama" and vlm.version == f"{QWEN}|{VLM_PROMPT_VERSION}|ollama"
+    assert vlm._provider == "ollama" and vlm.version == f"{QWEN}|{VLM_PROMPT_ID}|ollama"
     cap = next(x for x in c.router.list_capabilities() if x.model_id == "vlm-vision-v1")
     assert cap.model_version == vlm.version and cap.model_version != "0.1.0-vlm"

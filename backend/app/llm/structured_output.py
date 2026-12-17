@@ -406,6 +406,7 @@ def build_draft_report(
             synthetic=synthetic,
             clinically_validated=False,
             prompt_version=prompt_version,
+            prompt_fingerprint=_prompt_fingerprint() if prompt_version else None,
             pipeline_steps=list(pipeline_steps or []),
         ),
         technique=section("technique"),
@@ -420,3 +421,9 @@ def build_draft_report(
         citation_map=aliases.as_map(),
         differentials=differentials,
     )
+
+
+def _prompt_fingerprint() -> str:
+    from app.llm.prompts import PROMPT_FINGERPRINT  # local: prompts imports report schema helpers
+
+    return PROMPT_FINGERPRINT

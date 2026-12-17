@@ -243,3 +243,37 @@ def record_call(**kwargs: Any) -> None:
         usage_ledger().record(**kwargs)
     except Exception:  # noqa: BLE001
         _log.warning("LLM usage could not be recorded", exc_info=True)
+
+
+def spent_today_usd(*, now: Optional[datetime] = None) -> Optional[float]:
+    """Today's (UTC) cost in this process's ledger, or None without configured prices."""
+    price_in = _price("VETMIND_LLM_PRICE_IN_PER_M")
+    price_out = _price("VETMIND_LLM_PRICE_OUT_PER_M")
+    if price_in is None or price_out is None:
+        return None
+    today = (now or datetime.now(timezone.utc)).date().isoformat()
+    inp = out = 0
+    for r in usage_ledger().records():
+        if r.at[:10] == today:
+            inp += r.input_tokens
+            out += r.output_tokens
+    return _cost(inp, out, price_in, price_out)
+
+
+def budget_refusal(*, now: Optional[datetime] = None) -> Optional[str]:
+    """Why no new outbound call may be made, or None.
+
+    VETMIND_LLM_DAILY_BUDGET_USD caps today's spend (with VETMIND_LLM_PRICE_*_PER_M set). The
+    count is this process's ledger, so with several workers each one keeps its own count.
+    Without a budget or prices nothing is refused.
+    """
+    budget = _price("VETMIND_LLM_DAILY_BUDGET_USD")
+    if budget is None:
+        return None
+    spent = spent_today_usd(now=now)
+    if spent is None or spent < budget:
+        return None
+    return (
+        f"Günlük yapay zekâ bütçesi doldu ({spent:.2f} / {budget:.2f} USD, "
+        "VETMIND_LLM_DAILY_BUDGET_USD). Yeni dış model çağrısı yapılmadı; bütçe yarın yenilenir."
+    )

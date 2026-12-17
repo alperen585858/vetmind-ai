@@ -39,7 +39,7 @@ VetMind AI, **multimodal / multi-model AI destekli veteriner teleradyoloji** pla
 - Eğitilmiş klinik Vision / VLM modeli yok (varsayılan: fixture mock)  
 - Ücretli / üretim LLM zorunlu değil (varsayılan: mock provider)  
 - PACS'tan sorgulama / çekme yok; PACS çalışmayı DICOMweb STOW-RS ile gönderir ([PACS_BAGLANTISI.md](PACS_BAGLANTISI.md))  
-- Piksel seviyesinde çıkarım yok (`metadata_only=True`)  
+- Piksel seviyesinde çıkarım varsayılan olarak kapalı; açıldığında (yerel model veya VLM) vaka başına izin kapısından geçer  
 - Klinik validasyon bayrağı validator tarafından engellenir  
 
 ---
@@ -205,7 +205,7 @@ Mock’lar: `source_kind=MOCK`, `Finding.synthetic=True`, senaryo fixture’lar�
 - `ImagingModelInput` — `schemas/model_input.py`  
 - Builder: `models/model_input_builder.py`  
 - Pixel: `models/pixel_authorization.py` — **default-deny**; yetki ≠ piksel yükleme  
-- Bugün hiçbir capability `allows_pixel_analysis=True` değil  
+- Yerel PyTorch modeli ve VLM'ler `allows_pixel_analysis=True`; ikisi de vaka başına onay + kaynak izni ister (VLM: `routing/model_router.py`)  
 
 #### Fusion
 
@@ -300,7 +300,7 @@ Validasyon fail → `ReportStatus.VALIDATION_FAILED`; orchestrator outcome `PART
 | Execution | Sadece mock | `exclusive_real` mock’ları gizler | Multi-model policy / ensemble |
 | LLM | `MockLLMProvider` | `HttpLLMProvider` | Vendor LLM + privacy + audit |
 | RAG | Hash cosine / lexical seed | Aynı adapter yüzeyi | Gerçek embed + vector DB |
-| Pixels | Yok (`metadata_only`) | Authz iskeleti var | Decode, de-ID, GPU serve, audit |
+| Pixels | Varsayılan kapalı; yerel model / VLM ile açılır | Vaka başına authz (onay + kaynak izni) | GPU serve, tam de-ID, audit |
 | Jobs | Thread delay | RQ + Redis | Kuyruk, retry, DLQ, observability |
 
 ---

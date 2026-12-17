@@ -59,6 +59,8 @@ def test_vlm_deprioritizes_localizer_series(tmp_path: Path, monkeypatch: pytest.
     ax_rel = f"{ingest}/axial.dcm"
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-loc",
         patient_name="Demo",
         species=Species.CANINE,
@@ -212,6 +214,8 @@ def test_vlm_multiframe_samples_multiple_indices(tmp_path: Path, monkeypatch: py
     sop = "1.2.9.mf"
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-mf",
         patient_name="Demo",
         species=Species.CANINE,

@@ -118,7 +118,7 @@ export function AIFindingsPanel({
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
                       {f.anatomical_location ? <span>{displayFindingDescription(f.anatomical_location)}</span> : null}
                       {typeof f.model_confidence === 'number' ? (
-                        <span className={`font-semibold tabular-nums ${confidenceText(f.model_confidence)}`}>
+                        <span className="tabular-nums text-slate-600">
                           {f.anatomical_location ? '· ' : ''}
                           {t('ai.panel.confidence', { pct: (f.model_confidence * 100).toFixed(0) })}
                         </span>
@@ -251,9 +251,3 @@ export function AIFindingsPanel({
 
 const SEG_BTN =
   'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600'
-
-function confidenceText(c: number) {
-  if (c >= 0.8) return 'text-emerald-700'
-  if (c >= 0.5) return 'text-amber-700'
-  return 'text-slate-500'
-}

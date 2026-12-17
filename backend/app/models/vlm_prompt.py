@@ -99,3 +99,15 @@ def region_guide(region: str | None) -> str:
     if key == "BRAIN":
         return _BRAIN_GUIDE
     return ""
+
+
+# Name + hash of this module's text: changes with every prompt edit (app/llm/prompt_fingerprint.py).
+def _prompt_id() -> str:
+    import sys
+
+    from app.llm.prompt_fingerprint import module_fingerprint
+
+    return f"{VLM_PROMPT_VERSION}+{module_fingerprint(sys.modules[__name__], length=8)}"
+
+
+VLM_PROMPT_ID = _prompt_id()

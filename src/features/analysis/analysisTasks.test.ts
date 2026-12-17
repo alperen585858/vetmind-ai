@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMegabytes, taskPath, taskProgress, uploadFraction, uploadingProgress, type AnalysisTask } from './analysisTasks'
+import { formatMegabytes, hasUploadInFlight, taskPath, taskProgress, uploadFraction, uploadingProgress, type AnalysisTask } from './analysisTasks'
 
 const base: AnalysisTask = {
   key: 'pending-abc',
@@ -46,4 +46,10 @@ describe('upload progress', () => {
     expect(formatMegabytes(1.5 * 1024 * 1024)).toBe('1.5 MB')
     expect(formatMegabytes(123.4 * 1024 * 1024)).toBe('123 MB')
   })
+})
+
+it('only an upload still in flight keeps the page from closing silently', () => {
+  expect(hasUploadInFlight([{ phase: 'uploading' }, { phase: 'analyzing' }])).toBe(true)
+  expect(hasUploadInFlight([{ phase: 'queuing' }, { phase: 'analyzing' }, { phase: 'completed' }])).toBe(false)
+  expect(hasUploadInFlight([])).toBe(false)
 })

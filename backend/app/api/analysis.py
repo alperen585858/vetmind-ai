@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Header, status
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_REVIEW
+from app.auth.visibility import pipeline_result_for_principal
 from app.container import AppContainer
 from app.llm import quota_status
 from app.schemas.jobs import AnalysisJob, PipelineResult
@@ -23,7 +24,7 @@ def analyze_case(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_ANALYZE)),
 ) -> PipelineResult:
-    return service.analyze(case_id, principal=principal)
+    return pipeline_result_for_principal(service.analyze(case_id, principal=principal), principal)
 
 
 @router.post(
