@@ -33,6 +33,8 @@ _URGENT_PRIORITIES = frozenset({"stat", "urgent"})
 def _attention_cutoff() -> str:
     """Due times at or before this need attention: overdue or within ATTENTION_WITHIN_HOURS."""
     return (utcnow() + timedelta(hours=ATTENTION_WITHIN_HOURS)).isoformat()
+
+
 # Rows per read when every matching case is streamed (CSV export).
 _EXPORT_PAGE = 500
 
@@ -81,6 +83,8 @@ class CaseListFilter:
         if search:
             out["search"] = search
         return out
+
+
 # Patients per follow-up candidate query (two SQL parameters each).
 _PATIENT_BATCH = 200
 
@@ -129,7 +133,9 @@ class CaseListingMixin(_MixinBase):
         out: list[CaseSummary] = []
         for proj in self._repo.query_summaries(query):  # type: ignore[attr-defined]
             # The SQL scope already matches can_access_owned; keep it as the authoritative gate.
-            if principal is not None and not can_access_owned(principal, SimpleNamespace(**_owner_fields(proj)), isolation=isolation):
+            if principal is not None and not can_access_owned(
+                principal, SimpleNamespace(**_owner_fields(proj)), isolation=isolation
+            ):
                 _log.warning("case %s matched the SQL scope but failed the tenancy check", proj.get("case_id"))
                 continue
             out.append(
@@ -390,9 +396,7 @@ class CaseListingMixin(_MixinBase):
             "sla": count(replace(base, due_before=_attention_cutoff())),
             "mine": count(replace(base, assigned_reviewer=me)) if me else 0,
             "by_modality": {
-                (m or "").upper(): n
-                for m, n in self._repo.count_by_column(queue, "modality").items()
-                if m
+                (m or "").upper(): n for m, n in self._repo.count_by_column(queue, "modality").items() if m
             },
             "by_region": by_region,
         }
@@ -410,8 +414,7 @@ class CaseListingMixin(_MixinBase):
         start_utc = datetime(first.year, first.month, first.day, tzinfo=timezone.utc) - offset
         query = replace(self._visible_query(principal), created_after=start_utc.isoformat())
         out = {
-            (first + timedelta(days=i)).isoformat(): {"created": 0, "approved": 0, "in_review": 0}
-            for i in range(days)
+            (first + timedelta(days=i)).isoformat(): {"created": 0, "approved": 0, "in_review": 0} for i in range(days)
         }
         for created_at, status in self._repo.created_status_rows(query):
             local = (datetime.fromisoformat(created_at) + offset).date().isoformat()
@@ -424,6 +427,77 @@ class CaseListingMixin(_MixinBase):
             elif status in _IN_REVIEW:
                 row["in_review"] += 1
         return [{"day": day, **row} for day, row in out.items()]
+
+    def team_workload(self, *, principal: AuthPrincipal | None, per_person: int = 4) -> dict[str, object]:
+        """Who carries which cases (#368): per radiologist and per sending vet, over every visible case.
+
+        Counts come from light rows (no payloads); each person's first ``per_person`` cases are
+        read with the same visible query, so the clinic scope holds for both.
+        """
+        now = utcnow().isoformat()
+        soon = _attention_cutoff()
+        cancelled = frozenset({CaseLifecycleStatus.CANCELLED.value})
+        base = self._visible_query(principal, exclude_statuses=cancelled)
+
+        def counts() -> dict[str, int]:
+            return {"total": 0, "open": 0, "overdue": 0, "due_soon": 0, "approved": 0}
+
+        reviewers: dict[str, dict[str, int]] = {}
+        senders: dict[str, dict[str, int]] = {}
+        # One vet may be stored as 'Vet@x' and 'vet@x': counted once, listed from every spelling.
+        spellings: dict[str, set[str]] = {}
+        unassigned_open = overdue_all = 0
+        for reviewer, sender, status, due in self._repo.workload_rows(base):  # type: ignore[attr-defined]
+            is_open = status not in _FINISHED
+            late = is_open and due is not None and due < now
+            touched = [reviewers.setdefault(reviewer, counts())] if reviewer else []
+            if sender:
+                key = sender.strip().lower()
+                spellings.setdefault(key, set()).add(sender)
+                touched.append(senders.setdefault(key, counts()))
+            if late:
+                overdue_all += 1
+            if not reviewer and is_open:
+                unassigned_open += 1
+            for row in touched:
+                row["total"] += 1
+                if status == CaseLifecycleStatus.APPROVED.value:
+                    row["approved"] += 1
+                if is_open:
+                    row["open"] += 1
+                    if late:
+                        row["overdue"] += 1
+                    elif due is not None and due <= soon:
+                        row["due_soon"] += 1
+
+        def first(**filters: object) -> list[CaseSummary]:
+            return self._summaries(replace(base, limit=per_person, **filters), principal)  # type: ignore[arg-type]
+
+        def sent_by(subjects: set[str]) -> list[CaseSummary]:
+            rows = [c for subject in sorted(subjects) for c in first(owner_subject=subject, order="created_desc")]
+            rows.sort(key=lambda c: (c.created_at, c.case_id), reverse=True)
+            return rows[:per_person]
+
+        open_only = {"exclude_statuses": _FINISHED}
+        names: dict[str, str | None] = {}
+        return {
+            "reviewers": [
+                {
+                    "id": rid,
+                    "name": self._reviewer_name(rid, names),
+                    **c,
+                    "open_cases": first(assigned_reviewer=rid, order="due", **open_only) if c["open"] else [],
+                }
+                for rid, c in sorted(reviewers.items())
+            ],
+            "senders": [
+                {"email": email, **c, "recent": sent_by(spellings[email])}
+                for email, c in sorted(senders.items())
+            ],
+            "unassigned_open": unassigned_open,
+            "unassigned_cases": first(unassigned=True, order="due", **open_only) if unassigned_open else [],
+            "overdue": overdue_all,
+        }
 
     def clinic_dashboard(
         self,

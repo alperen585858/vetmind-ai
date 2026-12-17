@@ -2,16 +2,18 @@ import { useMemo } from 'react'
 import { AlertTriangle, ChevronRight, UsersRound } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
-import type { VetCase } from '../../../shared/types'
 import { OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { radiologistRows } from '../lib/clinicTeam'
+import { useTeamWorkload } from '../lib/useTeamWorkload'
 
 /** Clinic dashboard: one-line team summary; the details live on the "Ekibim" page. */
-export function ClinicRadiologistsCard({ cases }: { cases: VetCase[] }) {
+/** Counts come from the server over every visible case (#368). */
+export function ClinicRadiologistsCard() {
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
-  const { rows, unassigned, overdue } = useMemo(() => radiologistRows(cases, t, intlLocale), [cases, t, intlLocale])
-  const open = rows.reduce((n, r) => n + r.open, 0) + unassigned.length
+  const { team } = useTeamWorkload(0)
+  const { rows, unassignedCount, overdue } = useMemo(() => radiologistRows(team, intlLocale), [team, intlLocale])
+  const open = rows.reduce((n, r) => n + r.open, 0) + unassignedCount
 
   return (
     <section className="vm-fade-up flex flex-col gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-200 sm:flex-row sm:items-center">
@@ -20,7 +22,7 @@ export function ClinicRadiologistsCard({ cases }: { cases: VetCase[] }) {
       </span>
       <p className="flex-1 text-sm text-slate-700">
         <span className="font-semibold text-[#102a43]">{t('dashboard.clinicTeamLine', { radiologists: rows.length, open })}</span>
-        {unassigned.length ? <span className="text-slate-500"> · {t('dashboard.clinicRadUnassigned', { count: unassigned.length })}</span> : null}
+        {unassignedCount ? <span className="text-slate-500"> · {t('dashboard.clinicRadUnassigned', { count: unassignedCount })}</span> : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {overdue > 0 ? (
