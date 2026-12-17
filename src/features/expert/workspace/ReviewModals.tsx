@@ -1,6 +1,7 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { ApprovalCareFields, approvalCareReady, type ApprovalCare } from './ApprovalCare'
+import { needsAcknowledgement, type ApprovalChecks } from './approvalChecks'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Button } from '../../../shared/ui/Button'
 import { Modal } from '../../../shared/ui/Modal'
@@ -87,6 +88,7 @@ export function DecisionModal({
   care,
   setCare,
   recheck = null,
+  approvalChecks,
 }: {
   modal: ReviewModal
   immutable: boolean
@@ -111,8 +113,13 @@ export function DecisionModal({
   setCare?: (next: ApprovalCare) => void
   /** An interval for a repeat study that the report names. */
   recheck?: { weeks: number; sentence: string } | null
+  /** Unedited AI text / no image shown: the specialist must tick that they saw it. */
+  approvalChecks?: ApprovalChecks
 }) {
   const { t } = useLocale()
+  const mustAcknowledge = modal === 'approve' && Boolean(approvalChecks && needsAcknowledgement(approvalChecks))
+  const [acknowledged, setAcknowledged] = useState(false)
+  useEffect(() => setAcknowledged(false), [modal])
   const reasonCodeOptions = useMemo(
     () => [
       { id: 'wrong_finding', label: t('review.workspace.wrongFinding') },
@@ -148,6 +155,31 @@ export function DecisionModal({
             </p>
           ) : null}
           {finalLook}
+          {mustAcknowledge && approvalChecks ? (
+            <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-950" role="alert">
+              {approvalChecks.aiUnchanged ? (
+                <p className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+                  {t('review.workspace.approveAiUnchanged')}
+                </p>
+              ) : null}
+              {approvalChecks.noImageViewed ? (
+                <p className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+                  {t('review.workspace.approveNoImageViewed')}
+                </p>
+              ) : null}
+              <label className="flex items-start gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-amber-400 accent-teal-600"
+                  checked={acknowledged}
+                  onChange={(e) => setAcknowledged(e.target.checked)}
+                />
+                {t('review.workspace.approveAcknowledge')}
+              </label>
+            </div>
+          ) : null}
           {reportableEvidenceCount === 0 ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">
               {t('review.workspace.approveNoEvidence')}
@@ -237,7 +269,9 @@ export function DecisionModal({
           variant={modal === 'reddedildi' ? 'danger' : 'primary'}
           disabled={
             regenerating ||
-            (modal === 'approve' ? Boolean(care && !approvalCareReady(care)) : modal !== null && !reasonOk)
+            (modal === 'approve'
+              ? Boolean(care && !approvalCareReady(care)) || (mustAcknowledge && !acknowledged)
+              : modal !== null && !reasonOk)
           }
           onClick={() => onDecide(modal === 'approve' ? 'approve' : modal === 'revizyon' ? 'request_revision' : 'reject')}
         >
