@@ -22,7 +22,7 @@ export function overallSource(runs: BackendModelRun[]): 'real' | 'mock' | 'mixed
   return used.some((k) => k === 'real' || k === 'mixed' || k === 'mismatch') ? 'mixed' : 'unknown'
 }
 
-export type RowKind = 'conflict' | 'same' | 'differs' | 'single' | 'only_model'
+export type RowKind = 'conflict' | 'same' | 'similar' | 'differs' | 'single' | 'only_model'
 
 export type CompareRow = {
   key: string
@@ -33,7 +33,7 @@ export type CompareRow = {
 }
 
 const norm = (s: string) => s.trim().toLowerCase().split(/\s+/).join(' ')
-const ORDER: Record<RowKind, number> = { conflict: 0, differs: 1, single: 2, same: 3, only_model: 4 }
+const ORDER: Record<RowKind, number> = { conflict: 0, differs: 1, similar: 2, single: 3, same: 4, only_model: 5 }
 
 /** Runs that returned an answer to compare. A failed model has no say, so it has no column. */
 export function comparableRuns(entry: BackendCaseModelRuns): BackendModelRun[] {
@@ -41,9 +41,10 @@ export function comparableRuns(entry: BackendCaseModelRuns): BackendModelRun[] {
 }
 
 /**
- * One row per thing the models reported. Conflicts come from the backend; other findings are put
- * together only when code and location text are the same. Same wording is not proof of anything,
- * and a model without a finding in a row did not say "absent".
+ * One row per thing the models reported. Conflicts and matches (same kind and place in other words)
+ * come from the backend; other findings are put together only when code and location text are the
+ * same. Agreement is not proof of anything, and a model without a finding in a row did not say
+ * "absent".
  */
 export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
   const runs = comparableRuns(entry)
@@ -69,11 +70,19 @@ export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
     }
   }
 
+  const matched = new Map<string, number>()
+  entry.matches?.forEach((m, i) => m.members.forEach((x) => matched.set(id(x.model_id, x.finding_id), i)))
+
   const rows = new Map<string, CompareRow>()
   for (const { model, f } of items) {
     const own = id(model, f.finding_id)
     const inConflict = reasons.has(own)
-    const key = inConflict ? `c:${find(own)}` : `f:${norm(f.finding_code)}|${norm(f.anatomical_location)}`
+    const match = matched.get(own)
+    const key = inConflict
+      ? `c:${find(own)}`
+      : match !== undefined
+        ? `m:${match}`
+        : `f:${norm(f.finding_code)}|${norm(f.anatomical_location)}`
     let row = rows.get(key)
     if (!row) {
       row = { key, kind: inConflict ? 'conflict' : 'single', reasonCodes: [], cells: {} }
@@ -92,6 +101,10 @@ export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
     }
     const reported = Object.values(row.cells).filter((c) => c.length)
     if (reported.length < 2) continue
+    if (row.key.startsWith('m:')) {
+      row.kind = new Set(reported.flat().map((f) => f.finding_status)).size === 1 ? 'similar' : 'differs'
+      continue
+    }
     const says = new Set(reported.flat().map((f) => `${f.finding_status}|${f.laterality ?? 'UNKNOWN'}`))
     row.kind = says.size === 1 ? 'same' : 'differs'
   }

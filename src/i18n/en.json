@@ -2847,7 +2847,7 @@
     "compare": "Comparison",
     "conflictCount": "{n} possible conflicts",
     "notReported": "Reported nothing here (does not mean absent)",
-    "compareNote": "Findings are put side by side only when code and location are written the same. Models agreeing does not make it correct; the radiologist decides.",
+    "compareNote": "Findings are put side by side when their kind and place (side, vertebral level) agree; doubtful ones stay apart. Models agreeing does not make it correct; the radiologist decides.",
     "findingCount": "{n} findings",
     "duration": "Time: {d}",
     "coverage": "Frames viewed: {seen} / {total}",
@@ -2855,6 +2855,7 @@
     "notNormal": "No findings returned. This does not mean the study is normal.",
     "original": "Original output",
     "row": {
+      "similar": "Similar finding, worded differently",
       "conflict": "Possible conflict",
       "differs": "Different status",
       "single": "One model only",

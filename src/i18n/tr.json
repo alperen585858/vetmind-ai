@@ -2847,7 +2847,7 @@
     "compare": "Karşılaştırma",
     "conflictCount": "{n} olası çelişki",
     "notReported": "Bu konuda bulgu bildirmedi (yok demek değildir)",
-    "compareNote": "Bulgular yalnızca kod ve konum aynı yazıldığında yan yana gelir. Modellerin aynı şeyi söylemesi doğru olduğunu göstermez; karar uzmanındır.",
+    "compareNote": "Bulgular, türleri ve yerleri (taraf, omur düzeyi) uyuştuğunda yan yana gelir; emin olunamayanlar ayrı kalır. Modellerin aynı şeyi söylemesi doğru olduğunu göstermez; karar uzmanındır.",
     "findingCount": "{n} bulgu",
     "duration": "Süre: {d}",
     "coverage": "İncelenen kare: {seen} / {total}",
@@ -2855,6 +2855,7 @@
     "notNormal": "Bulgu dönmedi. Bu, incelemenin normal olduğu anlamına gelmez.",
     "original": "Orijinal çıktı",
     "row": {
+      "similar": "Benzer bulgu, farklı yazılmış",
       "conflict": "Olası çelişki",
       "differs": "Farklı durum",
       "single": "Tek model bildirdi",

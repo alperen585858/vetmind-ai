@@ -32,6 +32,11 @@ export interface BackendModelRunConflict {
   reason_codes: string[]
 }
 
+/** Findings of different models that seem to say the same in other words. */
+export interface BackendModelRunMatch {
+  members: { model_id: string; finding_id: string }[]
+}
+
 export interface BackendCaseModelRuns {
   job_id: string
   started_at?: string | null
@@ -40,4 +45,5 @@ export interface BackendCaseModelRuns {
   is_latest: boolean
   runs: BackendModelRun[]
   conflicts: BackendModelRunConflict[]
+  matches?: BackendModelRunMatch[]
 }
