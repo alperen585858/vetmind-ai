@@ -1023,6 +1023,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | Method | Path | Amaç |
 |--------|------|------|
 | GET | `/health` | Canlılık + storage / rag / jobs / auth / vision bayrakları |
+| GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
 | GET | `/auth/status` | Auth zorunlu mu? |
 | POST | `/auth/login` | Access + refresh token |
 | POST | `/auth/register` | Veteriner kaydı (doğrulama e-postası + admin onayı) |
