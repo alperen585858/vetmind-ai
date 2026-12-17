@@ -444,13 +444,17 @@ class CaseListingMixin(_MixinBase):
 
         reviewers: dict[str, dict[str, int]] = {}
         senders: dict[str, dict[str, int]] = {}
+        # One vet may be stored as 'Vet@x' and 'vet@x': counted once, listed from every spelling.
+        spellings: dict[str, set[str]] = {}
         unassigned_open = overdue_all = 0
         for reviewer, sender, status, due in self._repo.workload_rows(base):  # type: ignore[attr-defined]
             is_open = status not in _FINISHED
             late = is_open and due is not None and due < now
             touched = [reviewers.setdefault(reviewer, counts())] if reviewer else []
             if sender:
-                touched.append(senders.setdefault(sender, counts()))
+                key = sender.strip().lower()
+                spellings.setdefault(key, set()).add(sender)
+                touched.append(senders.setdefault(key, counts()))
             if late:
                 overdue_all += 1
             if not reviewer and is_open:
@@ -469,6 +473,11 @@ class CaseListingMixin(_MixinBase):
         def first(**filters: object) -> list[CaseSummary]:
             return self._summaries(replace(base, limit=per_person, **filters), principal)  # type: ignore[arg-type]
 
+        def sent_by(subjects: set[str]) -> list[CaseSummary]:
+            rows = [c for subject in sorted(subjects) for c in first(owner_subject=subject, order="created_desc")]
+            rows.sort(key=lambda c: (c.created_at, c.case_id), reverse=True)
+            return rows[:per_person]
+
         open_only = {"exclude_statuses": _FINISHED}
         names: dict[str, str | None] = {}
         return {
@@ -482,8 +491,8 @@ class CaseListingMixin(_MixinBase):
                 for rid, c in sorted(reviewers.items())
             ],
             "senders": [
-                {"email": sender.strip().lower(), **c, "recent": first(owner_subject=sender, order="created_desc")}
-                for sender, c in sorted(senders.items())
+                {"email": email, **c, "recent": sent_by(spellings[email])}
+                for email, c in sorted(senders.items())
             ],
             "unassigned_open": unassigned_open,
             "unassigned_cases": first(unassigned=True, order="due", **open_only) if unassigned_open else [],

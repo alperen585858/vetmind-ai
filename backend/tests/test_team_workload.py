@@ -20,7 +20,7 @@ def _seed(container, monkeypatch) -> None:
         ("case-soon", "rad-a@x.test", "vet-a@x.test", S.REVISION_REQUESTED, NOW + timedelta(hours=3)),
         ("case-later", "rad-a@x.test", "vet-b@x.test", S.AWAITING_REVIEW, NOW + timedelta(days=2)),
         ("case-done", "rad-a@x.test", "vet-a@x.test", S.APPROVED, NOW - timedelta(days=3)),
-        ("case-b", "rad-b@x.test", "vet-b@x.test", S.REJECTED, NOW - timedelta(days=1)),
+        ("case-b", "rad-b@x.test", "Vet-B@x.test", S.REJECTED, NOW - timedelta(days=1)),
         ("case-free", None, "vet-a@x.test", S.AWAITING_REVIEW, NOW - timedelta(hours=1)),
         ("case-new", None, "vet-b@x.test", S.ANALYZING, None),
     ]
@@ -67,7 +67,8 @@ def test_lists_are_the_right_cases_in_the_right_order(container, monkeypatch) ->
     assert [c.case_id for c in team["unassigned_cases"]] == ["case-free", "case-new"]
     vets = {r["email"]: r for r in team["senders"]}
     assert len(vets["vet-a@x.test"]["recent"]) == 2
-    assert all(c.case_id != "case-new" or True for c in vets["vet-b@x.test"]["recent"])
+    # "Vet-B" and "vet-b" are one vet: newest first across both spellings, cancelled left out.
+    assert [c.case_id for c in vets["vet-b@x.test"]["recent"]] == ["case-later", "case-new"]
     assert "cancelled" not in {c.status for r in team["senders"] for c in r["recent"]}
 
 
