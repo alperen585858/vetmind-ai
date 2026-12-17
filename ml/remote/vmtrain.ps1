@@ -1,6 +1,6 @@
 # VetMind remote training helper. Runs ON the Windows GPU workstation; driven by ml/remote/gpu.sh.
 # Everything lives under C:\vetmind-train, outside the auto-synced repository:
-#   src\<commit>\   read-only code snapshot of one exact commit (git archive of ml/)
+#   src\<commit>\   code snapshot of one exact commit (git archive of ml/)
 #   envs\<name>\    venv with --system-site-packages (reuses the installed torch+CUDA)
 #   data\           datasets
 #   runs\<name>\    run.json, train.log, gpu-*.csv, checkpoints, exitcode.txt
@@ -108,8 +108,10 @@ switch ($Cmd) {
             if (IsRunning $rd) { throw "run $name is still running" }
             $prev = Get-Content "$rd\run.json" -Raw | ConvertFrom-Json
             if ($prev.commit -ne $sha) { throw "run $name used commit $($prev.commit); resume must use the same commit" }
+            $isNew = $false
         } else {
             New-Item -ItemType Directory $rd | Out-Null
+            $isNew = $true
         }
         $argText = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
         $argText = $argText.Replace("{run}", $rd).Replace("{data}", "$Root\data")
@@ -150,7 +152,10 @@ switch ($Cmd) {
             CommandLine = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $rd\run.ps1"
             CurrentDirectory = $rd
         }
-        if ($r.ReturnValue -ne 0) { throw "process create failed: $($r.ReturnValue)" }
+        if ($r.ReturnValue -ne 0) {
+            if ($isNew) { Remove-Item -Recurse -Force $rd }  # so the same name can be retried
+            throw "process create failed: $($r.ReturnValue)"
+        }
         Set-Content "$rd\wrapper.pid" $r.ProcessId -Encoding ascii
         "started $name (pid $($r.ProcessId)) commit $($sha.Substring(0,10)) env $envName"
         "  $py $argText"
@@ -191,7 +196,12 @@ switch ($Cmd) {
         Get-ChildItem $rd -File | Sort-Object Name |
             ForEach-Object { "{0,10:N1} MB  {1:yyyy-MM-dd HH:mm}  {2}" -f ($_.Length / 1MB), $_.LastWriteTime, $_.Name }
     }
+    "hash" {
+        $rd = RunDir (Need 0 "run name")
+        Get-ChildItem "$rd\*.pt" -File | Sort-Object Name |
+            ForEach-Object { "{0} {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+    }
     default {
-        "commands: check | snapshot SHA | env NAME SHA REQ | start NAME SHA ENV B64ARGS [resume] | status [NAME] | logs NAME [N] | gpu | stop NAME | files NAME"
+        "commands: check | snapshot SHA | env NAME SHA REQ | start NAME SHA ENV B64ARGS [resume] | status [NAME] | logs NAME [N] | gpu | stop NAME | files NAME | hash NAME"
     }
 }

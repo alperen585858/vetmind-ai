@@ -39,9 +39,12 @@ ml/remote/gpu.sh logs NAME [N]               # tail train.log
 ml/remote/gpu.sh gpu                         # nvidia-smi now
 ml/remote/gpu.sh files NAME                  # checkpoints and sizes
 ml/remote/gpu.sh stop NAME                   # kill the run (then continue with --resume)
-ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to the Mac, with sha256
+ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to the Mac; checkpoints are sha256-checked against the workstation
 ```
 
+- Training arguments are simple tokens (no spaces, quotes or `& | > ^`): they are pasted into a cmd line.
+- `run NAME --resume` reuses the run folder and adds `--resume` to the training arguments, so the
+  trainer continues from `last.pt` instead of starting over.
 - The job is started with `Win32_Process.Create`, outside the SSH session: closing the laptop or losing
   the connection does not stop it. A workstation reboot does (`status` then says `died`); continue with
   `--resume` on the same run name — it must use the same commit.

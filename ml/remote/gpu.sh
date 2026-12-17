@@ -26,16 +26,18 @@ push_tool() {
 
 # Upload ml/ exactly as it is in COMMIT (never the working tree). Prints the full sha.
 snapshot() {
-  local sha tar
+  local sha tar tmp
   sha="$(git rev-parse --verify "${1:-HEAD}^{commit}")" || die "unknown commit ${1:-HEAD}"
   if [[ "$sha" == "$(git rev-parse HEAD)" ]] && [[ -n "$(git status --porcelain -- ml)" ]]; then
     echo "note: uncommitted changes under ml/ are NOT included; training uses commit ${sha:0:10}" >&2
   fi
-  tar="$(mktemp -t vmsnap).tar"
-  git archive --format=tar -o "$tar" "$sha" ml
-  scp -q "$tar" "$HOST:$REMOTE_ROOT/src/$sha.tar"
-  rm -f "$tar"
-  remote snapshot "$sha" >&2
+  # Runs inside $(...), where set -e is off: every step returns on failure.
+  tmp="$(mktemp -d)" || return 1
+  tar="$tmp/$sha.tar"
+  git archive --format=tar -o "$tar" "$sha" ml || { rm -rf "$tmp"; return 1; }
+  scp -q "$tar" "$HOST:$REMOTE_ROOT/src/$sha.tar" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  remote snapshot "$sha" >&2 || return 1
   echo "$sha"
 }
 
@@ -53,7 +55,7 @@ case "$cmd" in
         *) die "unknown option $1" ;;
       esac
     done
-    push_tool; sha="$(snapshot "$commit")"; remote env "$envname" "$sha" "$req" ;;
+    push_tool; sha="$(snapshot "$commit")" || die "snapshot upload failed"; remote env "$envname" "$sha" "$req" ;;
   run)
     [[ $# -gt 0 ]] || die "run NAME [--commit C] [--env ENV] [--resume] -- ARGS"
     name="$1"; shift; commit=HEAD; envname="$DEFAULT_ENV"; mode=new
@@ -67,8 +69,11 @@ case "$cmd" in
       esac
     done
     [[ $# -gt 0 ]] || die "no training arguments after --"
-    push_tool; sha="$(snapshot "$commit")"
-    b64="$(printf '%s' "$*" | base64 | tr -d '\n')"
+    args=("$@")
+    # A resumed run must load last.pt; without --resume the trainer would restart and overwrite it.
+    if [[ "$mode" == resume && " ${args[*]} " != *" --resume "* ]]; then args+=(--resume); fi
+    push_tool; sha="$(snapshot "$commit")" || die "snapshot upload failed"
+    b64="$(printf '%s' "${args[*]}" | base64 | tr -d '\n')"
     remote start "$name" "$sha" "$envname" "$b64" "$mode" ;;
   status) remote status "$@" ;;
   logs) [[ $# -gt 0 ]] || die "logs NAME [N]"; remote logs "$@" ;;
@@ -80,12 +85,27 @@ case "$cmd" in
     name="$1"; shift
     [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || die "bad run name"
     dest="$LOCAL_RUNS/$name"; mkdir -p "$dest"
+    if remote status "$name" | grep -q ": running"; then
+      echo "note: $name is still running; checkpoints may change while copying" >&2
+    fi
     if [[ $# -eq 0 ]]; then
       scp -q -r "$HOST:$REMOTE_ROOT/runs/$name/*" "$dest/"
+      rm -f "$dest"/*.tmp
     else
-      for f in "$@"; do scp -q "$HOST:$REMOTE_ROOT/runs/$name/$f" "$dest/"; done
+      for f in "$@"; do
+        [[ "$f" =~ ^[A-Za-z0-9._-]+$ ]] || die "bad file name: $f"
+        scp -q "$HOST:$REMOTE_ROOT/runs/$name/$f" "$dest/"
+      done
     fi
     chmod 644 "$dest"/* 2>/dev/null || true  # Windows ACLs arrive as odd modes
-    (cd "$dest" && ls -l && shasum -a 256 ./*.pt 2>/dev/null || true) ;;
+    ls -l "$dest"
+    # Integrity: every fetched checkpoint must hash the same here as on the workstation.
+    bad=0
+    while read -r want file; do
+      [[ -f "$dest/$file" ]] || continue
+      got="$(shasum -a 256 "$dest/$file" | cut -d' ' -f1)"
+      if [[ "$got" == "$want" ]]; then echo "sha256 ok  $file  $got"; else echo "sha256 MISMATCH  $file" >&2; bad=1; fi
+    done < <(remote hash "$name" | tr -d '\r')
+    [[ $bad -eq 0 ]] || die "fetched files differ from the workstation; fetch again" ;;
   *) sed -n '2,10p' "$0" ;;
 esac
