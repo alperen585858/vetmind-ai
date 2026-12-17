@@ -265,7 +265,7 @@ def test_follow_up_reopens_when_its_control_study_is_deleted(tmp_path: Path) -> 
 
 def test_the_clinic_tells_the_radiologist_how_the_case_ended(tmp_path: Path) -> None:
     c = _auth_client(tmp_path)
-    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    vet, exp, vet_b = (_token(c, e) for e in ("vet@demo.local", "expert@demo.local", "vet-b@demo.local"))
     cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
     url = f"/api/v1/care/cases/{cid}/outcome"
     found = {"source": "surgery", "match": "partly", "note": " T12-T13 disk materyali çıkarıldı. "}
@@ -274,6 +274,9 @@ def test_the_clinic_tells_the_radiologist_how_the_case_ended(tmp_path: Path) -> 
     assert early.status_code == 409 and early.json()["detail"]["code"] == "report_not_approved"
     before = _approve(c, cid, exp)
     assert c.put(url, json=found, headers=_hdr(exp)).status_code == 403  # the radiologist does not grade themselves
+    # Another clinic can neither see nor grade the case.
+    assert c.put(url, json=found, headers=_hdr(vet_b)).status_code == 404
+    assert c.get(f"/api/v1/cases/{cid}", headers=_hdr(vet)).json().get("outcome") is None
     assert c.put(url, json={**found, "note": "  "}, headers=_hdr(vet)).status_code == 422
     assert c.put(url, json={**found, "match": "wrong"}, headers=_hdr(vet)).status_code == 422
 
