@@ -22,6 +22,12 @@ test('radiologist sees each model on its own, marked as demo, with the conflict 
   await page.getByRole('tab', { name: /^Modeller/ }).click()
 
   const models = page.getByRole('list', { name: 'Modeller' })
+  await page.getByRole('tab', { name: /^Rapor/ }).first().click()
+  // The line over the case says it before any tab is opened, and leads to the comparison.
+  const line = page.locator('[data-model-agreement="conflict"]')
+  await expect(line).toContainText(/2 model karşılaştırıldı · 1 bulguda çelişiyorlar/)
+  await expect(line).toContainText('DEMO (mock)')
+  await line.click()
   await expect(models.locator('[data-run-outcome="findings"]')).toHaveCount(2)
   await expect(models.getByText('DEMO (mock)')).toHaveCount(2)
   await expect(models.getByText('Gerçek model')).toHaveCount(0)

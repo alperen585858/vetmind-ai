@@ -2805,6 +2805,30 @@
       "undecided": "Karar yok"
     }
   },
+  "modelAreas": {
+    "title": "Modeller nerede yanılıyor?",
+    "note": "Uzmanların kararlarından sayılır. Modeller farklı vakalarda değerlendirilmiş olabilir; az kararla sonuç çıkarmayın.",
+    "by": {
+      "region": "Bölge",
+      "finding": "Bulgu türü"
+    },
+    "wrong": "{n} kararda {bad} yanlış",
+    "partly": "{n} kısmen doğru",
+    "missed": "{n} kaçırılan",
+    "none": "Karar yok",
+    "kind": {
+      "IVDD": "Disk hastalığı",
+      "MENINGIOMA": "Beyin kitlesi",
+      "HYDROCEPHALUS": "Ventriküller",
+      "BRAIN": "Beyin dokusu",
+      "SPINAL_CORD": "Omurilik lezyonu",
+      "SPINAL_CORD_COMPRESSION": "Omurilik basısı",
+      "URINARY_BLADDER": "İdrar kesesi",
+      "FRACTURE": "Kırık",
+      "TECHNIQUE": "Görüntü ve teknik",
+      "OTHER": "Diğer"
+    }
+  },
   "modelRegression": {
     "title": "Yeni sürüm öncekinden iyi mi?",
     "subtitle": "Uzmanların karar verdiği bulgularda iki model sürümünün karşılaştırması",
@@ -2857,7 +2881,7 @@
     "row": {
       "similar": "Benzer bulgu, farklı yazılmış",
       "conflict": "Olası çelişki",
-      "differs": "Farklı durum",
+      "differs": "Ayrıntı farklı",
       "single": "Tek model bildirdi",
       "same": "Aynı bulgu",
       "only_model": "Karşılaştıracak başka model yok"
@@ -2898,7 +2922,9 @@
       "opposing_status": "farklı durumlar",
       "opposing_laterality": "zıt taraf",
       "same_sop_divergent": "aynı kesitte farklı yorum",
-      "opposing_readings": "kesitler arasında zıt okuma"
+      "opposing_readings": "kesitler arasında zıt okuma",
+      "different_side": "farklı taraf yazılmış",
+      "may_be_denied": "metinlerden biri \"yok\" diyor olabilir"
     },
     "status": {
       "suspected": "şüpheli",
@@ -2911,6 +2937,18 @@
       "RIGHT": "sağ",
       "MIDLINE": "orta hat"
     }
+  },
+  "modelAgreement": {
+    "compared": "{n} model karşılaştırıldı",
+    "notCompared": "Karşılaştırma yok: yanıt veren model {n}",
+    "conflicts": "{n} bulguda çelişiyorlar",
+    "differs": "{n} bulguda ayrıntı farklı",
+    "agree": "{n} bulguda uyuşuyorlar",
+    "single": "{n} bulguyu tek model bildirdi",
+    "noFindings": "hiçbiri bulgu bildirmedi (normal demek değildir)",
+    "noAnswer": "{n} model yanıt vermedi",
+    "open": "Modeller sekmesini aç",
+    "failed": "Model karşılaştırması alınamadı."
   },
   "readingRoom": {
     "phrases": {

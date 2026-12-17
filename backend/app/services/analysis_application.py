@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
-from app.orchestration.model_runs import conflicts_between_runs, matches_between_runs
+from app.orchestration.model_runs import conflicts_between_runs, doubts_between_runs, matches_between_runs
 from app.orchestration.orchestrator import AIOrchestrator
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import (
@@ -516,6 +516,7 @@ class AnalysisApplication(_HostBase):
                     runs=runs,
                     conflicts=conflicts,
                     matches=matches_between_runs(runs, conflicts),
+                    doubts=doubts_between_runs(runs, conflicts),
                 )
             )
         entries.sort(

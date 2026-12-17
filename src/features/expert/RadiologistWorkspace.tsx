@@ -42,6 +42,7 @@ import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWa
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
 import { EmptyState } from '../../shared/ui/EmptyState'
+import { ModelAgreementLine } from './ModelAgreementLine'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
@@ -534,7 +535,7 @@ export default function RadiologistWorkspace() {
 
   function openSection(sid: SectionId) {
     if (wide) {
-      setRoomTab(sid === 'findings' ? 'findings' : 'report')
+      setRoomTab(sid === 'findings' || sid === 'models' ? sid : 'report')
       return
     }
     setSectionOpen(sid, true)
@@ -782,6 +783,10 @@ export default function RadiologistWorkspace() {
 
   const modelsBody = c.backendCaseId ? <ModelRunsPanel caseId={c.backendCaseId} /> : null
 
+  const agreementLine = c.backendCaseId ? (
+    <ModelAgreementLine caseId={c.backendCaseId} onOpen={() => openSection('models')} />
+  ) : null
+
   const comparisonBlock =
     c.backendDraft?.comparison && c.backendCaseId ? (
       <ComparisonSection
@@ -925,7 +930,12 @@ export default function RadiologistWorkspace() {
           viewer={viewer}
           active={roomTab}
           onTab={setRoomTab}
-          panelTop={todoLine}
+          panelTop={
+            <div className="space-y-2">
+              {todoLine}
+              {agreementLine}
+            </div>
+          }
           tabs={[
             {
               id: 'report',
@@ -1009,6 +1019,7 @@ export default function RadiologistWorkspace() {
 
       <div className="mx-auto max-w-[1080px] space-y-3">
         {todoLine}
+        {agreementLine}
         {questionsBox}
 
         <WorkspaceSection

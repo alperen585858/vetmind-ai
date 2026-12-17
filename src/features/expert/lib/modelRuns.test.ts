@@ -3,7 +3,7 @@ import type { BackendCaseModelRuns, BackendFinding, BackendModelRun } from '../.
 import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
 import { durationText } from '../../../shared/lib/durationText'
-import { compareRows, overallSource, sourceBadge } from './modelRuns'
+import { agreementOf, compareRows, overallSource, sourceBadge } from './modelRuns'
 
 const f = (model: string, id: string, code: string, over: Partial<BackendFinding> = {}): BackendFinding => ({
   finding_id: id, finding_code: code, description: code, anatomical_location: 'Beyin', finding_status: 'suspected',
@@ -85,6 +85,33 @@ describe('compareRows', () => {
   })
 })
 
+describe('texts that may not say the same', () => {
+  it('a doubted pair is never called the same finding', () => {
+    const runs = [run('a', [f('a', '1', 'X')]), run('b', [f('b', '1', 'X')])]
+    const members = [{ model_id: 'a', finding_id: '1' }, { model_id: 'b', finding_id: '1' }]
+    const [row] = compareRows({ ...entry(runs), doubts: [{ members, reason_codes: ['different_side'] }] })
+    expect([row!.kind, row!.reasonCodes]).toEqual(['differs', ['different_side']])
+  })
+})
+
+describe('agreementOf', () => {
+  it('counts what the rows show, and a model against itself is no disagreement', () => {
+    const runs = [run('a', [f('a', '1', 'X'), f('a', '2', 'M'), f('a', '3', 'P'), f('a', '4', 'Q')]), run('b', [f('b', '1', 'X'), f('b', '2', 'N')])]
+    const conflicts = [
+      { conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '2' }, { model_id: 'b', finding_id: '2' }], reason_codes: ['opposing_codes'] },
+      { conflict_id: 'c2', members: [{ model_id: 'a', finding_id: '3' }, { model_id: 'a', finding_id: '4' }], reason_codes: ['single_model'] },
+    ]
+    expect(agreementOf(entry(runs, conflicts))).toEqual({ models: 2, noAnswer: 0, conflicts: 1, differs: 0, agree: 1, single: 1 })
+  })
+  it('one model alone gives nothing to compare; a failed second one is mentioned', () => {
+    const one = run('a', [f('a', '1', 'X')])
+    expect(agreementOf(undefined)).toBeNull()
+    expect(agreementOf(entry([one]))).toBeNull()
+    expect(agreementOf(entry([one, run('b', [], { outcome: 'not_run', output: null })]))).toBeNull()
+    expect(agreementOf(entry([one, run('b', [], { outcome: 'failed', output: null })]))).toMatchObject({ models: 1, noAnswer: 1 })
+  })
+})
+
 it('formats durations and leaves a missing one out', () => {
   expect([durationText(0), durationText(840), durationText(12340), durationText(null)]).toEqual(['0 ms', '840 ms', '12.3 s', null])
 })
@@ -95,7 +122,7 @@ it('has a text in both languages for every code the backend can send', () => {
     notRun: ['input_incompatible', 'excluded_by_policy', 'adapter_missing', 'cancelled'],
     error: ['adapter_error', 'unexpected_error', 'timeout', 'reported_failed'],
     status: ['suspected', 'possible', 'uncertain', 'not_assessed'],
-    reason: ['opposing_codes', 'cross_family', 'distinct_codes', 'opposing_status', 'opposing_laterality', 'same_sop_divergent'],
+    reason: ['opposing_codes', 'cross_family', 'distinct_codes', 'opposing_status', 'opposing_laterality', 'same_sop_divergent', 'different_side', 'may_be_denied'],
   }
   for (const lang of [tr, en] as unknown as { modelRuns: Record<string, Record<string, string>> }[])
     for (const [group, keys] of Object.entries(codes)) for (const k of keys) expect(lang.modelRuns[group]![k], `${group}.${k}`).toBeTruthy()

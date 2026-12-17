@@ -5,19 +5,21 @@ from __future__ import annotations
 import time
 from collections import Counter
 from datetime import datetime, timezone
-from typing import Any
+from itertools import combinations
+from typing import Any, Literal
 from uuid import uuid4
 
 from app.llm.finding_match import Reading, reading_of, same_reading
 from app.models.normalizer import detect_potential_conflicts, location_key
 from app.routing.capabilities import ModelCapability
 from app.schemas.enums import SourceKind
-from app.schemas.findings import Finding, StructuredFindings
+from app.schemas.findings import ConflictReasonCode, Finding, StructuredFindings
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_runs import (
     ModelRun,
     ModelRunConflict,
+    ModelRunDoubt,
     ModelRunError,
     ModelRunFindingRef,
     ModelRunMatch,
@@ -103,8 +105,67 @@ class ModelRunRecorder:
         self._add(model_id, outcome=ModelRunOutcome.NOT_RUN, not_run_reason=reason)
 
 
+_Read = tuple[ModelRunFindingRef, Reading]
+
+
+def _same_text(runs: list[ModelRun]) -> list[list[_Read]]:
+    """Findings with the same code and location text, as the Models tab puts them in one row."""
+    groups: dict[tuple[str, str], list[_Read]] = {}
+    for run in runs:
+        if run.output is None or run.outcome == ModelRunOutcome.FAILED:
+            continue
+        for finding in run.output.findings:
+            key = (finding.finding_code.strip().lower(), location_key(finding.anatomical_location))
+            ref = ModelRunFindingRef(model_id=run.model_id, finding_id=finding.finding_id)
+            groups.setdefault(key, []).append((ref, reading_of(finding)))
+    return [group for group in groups.values() if len({ref.model_id for ref, _ in group}) > 1]
+
+
+def _sides_by_model(group: list[_Read]) -> list[frozenset[str]]:
+    """Sides each model names in the group, text first. Models that name none are left out."""
+    sides: dict[str, frozenset[str]] = {}
+    for ref, reading in group:
+        sides[ref.model_id] = sides.get(ref.model_id, frozenset()) | reading.sides
+    return [s for s in sides.values() if s]
+
+
+def _side_conflicts(runs: list[ModelRun], known: list[ModelRunConflict]) -> list[ModelRunConflict]:
+    """Opposite sides that only the descriptions name: fusion looks at the laterality field alone."""
+    code = ConflictReasonCode.OPPOSING_LATERALITY.value
+    seen = [{(m.model_id, m.finding_id) for m in c.members} for c in known if code in c.reason_codes]
+    out: list[ModelRunConflict] = []
+    for group in _same_text(runs):
+        sides = _sides_by_model(group)
+        if not any(not a & b for a, b in combinations(sides, 2)):
+            continue
+        if any({(ref.model_id, ref.finding_id) for ref, _ in group} <= s for s in seen):
+            continue
+        out.append(ModelRunConflict(
+            conflict_id=f"side-{len(out) + 1}",
+            members=[ref for ref, _ in group],
+            reason_codes=[ConflictReasonCode.MULTI_MODEL.value, code],
+        ))
+    return out
+
+
+def doubts_between_runs(runs: list[ModelRun], conflicts: list[ModelRunConflict]) -> list[ModelRunDoubt]:
+    """Same code and place, yet one text names other sides or may deny it: never "the same finding"."""
+    taken = {(m.model_id, m.finding_id) for c in conflicts for m in c.members}
+    out: list[ModelRunDoubt] = []
+    for group in _same_text(runs):
+        group = [(ref, r) for ref, r in group if (ref.model_id, ref.finding_id) not in taken]
+        reasons: list[Literal["different_side", "may_be_denied"]] = []
+        if len(set(_sides_by_model(group))) > 1:
+            reasons.append("different_side")
+        if len({r.denies for _, r in group}) > 1:
+            reasons.append("may_be_denied")
+        if reasons and len({ref.model_id for ref, _ in group}) > 1:
+            out.append(ModelRunDoubt(members=[ref for ref, _ in group], reason_codes=reasons))
+    return out
+
+
 def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
-    """Conflicts among the original findings, with the same rules as fusion.
+    """Conflicts among the original findings: the rules of fusion, and opposite sides in the texts.
 
     Computed from the stored originals on each read, so it also works for older analyses and does
     not depend on the fused record. Findings get run-scoped ids: models may reuse each other's ids.
@@ -119,7 +180,7 @@ def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
             origin[key] = ModelRunFindingRef(model_id=run.model_id, finding_id=finding.finding_id)
             # detect_potential_conflicts marks the findings it is given: give it copies.
             findings.append(finding.model_copy(update={"finding_id": key}))
-    return [
+    conflicts = [
         ModelRunConflict(
             conflict_id=c.conflict_id,
             members=[origin[fid] for fid in c.finding_ids],
@@ -127,6 +188,7 @@ def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
         )
         for c in detect_potential_conflicts(findings)
     ]
+    return conflicts + _side_conflicts(runs, conflicts)
 
 
 def matches_between_runs(runs: list[ModelRun], conflicts: list[ModelRunConflict]) -> list[ModelRunMatch]:

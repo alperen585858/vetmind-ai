@@ -11,7 +11,7 @@ import hashlib
 import json
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -112,6 +112,15 @@ class ModelRunMatch(BaseModel):
     members: list[ModelRunFindingRef]
 
 
+class ModelRunDoubt(BaseModel):
+    """Same code and location text, but the descriptions may not say the same."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    members: list[ModelRunFindingRef]
+    reason_codes: list[Literal["different_side", "may_be_denied"]]
+
+
 class CaseModelRuns(BaseModel):
     """All runs of one analysis, for the radiologist / admin view."""
 
@@ -125,6 +134,7 @@ class CaseModelRuns(BaseModel):
     runs: list[ModelRun] = Field(default_factory=list)
     conflicts: list[ModelRunConflict] = Field(default_factory=list)
     matches: list[ModelRunMatch] = Field(default_factory=list)
+    doubts: list[ModelRunDoubt] = Field(default_factory=list)
 
 
 def output_digest(output: StructuredFindings) -> str:
