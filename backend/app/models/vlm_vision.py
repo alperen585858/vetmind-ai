@@ -43,7 +43,7 @@ from app.imaging.systematic_checklist import (
 )
 from app.llm import quota_status
 from app.llm.chat_providers import GEMINI_DEFAULT_BASE_URL, OPENAI_DEFAULT_BASE_URL
-from app.llm.usage import record_call, tokens_from_body
+from app.llm.usage import budget_refusal, record_call, tokens_from_body
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.model_input_builder import require_model_input
 from app.models.study_inventory import build_study_inventory
@@ -792,6 +792,9 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
+        refusal = budget_refusal()
+        if refusal is not None:
+            raise ImagingAdapterError(refusal)  # nothing is sent once today's budget is spent
         started = time.monotonic()
         body: Any = None
         try:
