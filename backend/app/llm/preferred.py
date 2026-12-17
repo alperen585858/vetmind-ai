@@ -45,7 +45,8 @@ def check_chat_server(
         if not route.stays_inside:
             raise RuntimeError(f"preferred LLM server is not private: {route.kind}")
         options = client_options(True)
-    with httpx.Client(timeout=timeout_s, transport=transport, follow_redirects=False, **options) as client:
+    timeout = httpx.Timeout(timeout_s, connect=5.0)
+    with httpx.Client(timeout=timeout, transport=transport, follow_redirects=False, **options) as client:
         health = client.get(f"{root}/health")
         if health.status_code != 200 or (health.json() or {}).get("status") != "ok":
             raise RuntimeError(f"health: HTTP {health.status_code} {health.text[:80]}")
@@ -79,10 +80,14 @@ def check_chat_server(
 class PreferredLLMProvider:
     """The preferred provider while its gate is open, else (and on failure) the fallback."""
 
-    def __init__(self, preferred: LLMProvider, fallback: LLMProvider, gate: HealthGate) -> None:
+    def __init__(
+        self, preferred: LLMProvider, fallback: LLMProvider, gate: HealthGate, *, fallback_is_real: bool = True
+    ) -> None:
         self.preferred = preferred
         self.fallback = fallback
         self.gate = gate
+        # A mock/stub fallback never stands in for a real model that just failed (gateway rule).
+        self._fallback_is_real = fallback_is_real
 
     @property
     def _active(self) -> LLMProvider:
@@ -107,8 +112,9 @@ class PreferredLLMProvider:
             except LLMProviderError as exc:
                 if exc.kind in _SERVER_DOWN:
                     self.gate.mark_down(f"{exc.kind.value}: {exc}")
-                else:
-                    log.warning("Preferred LLM answer unusable (%s); this draft uses the fallback.", exc.kind.value)
+                if not self._fallback_is_real:
+                    raise
+                log.warning("Preferred LLM failed (%s); this draft uses the fallback.", exc.kind.value)
         return self.fallback.generate(request)
 
 
@@ -136,4 +142,5 @@ def build_preferred_llm(settings: Settings, fallback: LLMProvider) -> PreferredL
     )
     preferred = build_llm_provider(tuned)
     gate = HealthGate("LLM", lambda: check_chat_server(endpoint, model), recheck_s=settings.preferred_recheck_s)
-    return PreferredLLMProvider(preferred, fallback, gate)
+    real = (settings.llm_provider or "mock").strip().lower() not in {"mock", "mock-llm", "stub", "stub-llm", "deterministic"}
+    return PreferredLLMProvider(preferred, fallback, gate, fallback_is_real=real)

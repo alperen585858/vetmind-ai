@@ -88,7 +88,9 @@ switch ($Cmd) {
             if ($LASTEXITCODE) { throw "extract failed: $z" }
             Remove-Item "$Root\downloads\$z"
         }
+        $ErrorActionPreference = "Continue"  # the version banner goes to stderr; PowerShell 5.1 would abort
         & "$dir\llama-server.exe" --version 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE) { throw "llama-server does not start: exit $LASTEXITCODE" }
     }
     "configure" {
         # ROLE chat|embed: writes <role>.conf, registers a SYSTEM startup task and a Tailscale-only firewall rule.

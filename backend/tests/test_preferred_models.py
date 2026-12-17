@@ -70,15 +70,16 @@ def test_gate_checks_at_most_once_per_interval_and_remembers_why() -> None:
             raise RuntimeError("downloading")
 
     gate = HealthGate("chat", check, recheck_s=60, clock=clock)
-    assert gate.ready() is False and gate.ready() is False
+    assert gate.ready() is False and calls == []  # requests never run the check
+    assert gate.refresh() is False and gate.refresh() is False
     assert len(calls) == 1 and "downloading" in gate.status()["reason"]
     ok[0] = True
     clock.now += 61
-    assert gate.ready() is True and gate.status() == {"name": "chat", "ready": True, "reason": ""}
+    assert gate.refresh() is True and gate.status() == {"name": "chat", "ready": True, "reason": ""}
     gate.mark_down("LLM provider unavailable")
-    assert gate.ready() is False  # no new check before the interval
+    assert gate.refresh() is False  # no new check before the interval
     clock.now += 61
-    assert gate.ready() is True
+    assert gate.refresh() is True and gate.ready() is True
 
 
 # --- report LLM --------------------------------------------------------------------------------
@@ -88,9 +89,11 @@ def test_llm_uses_fallback_until_preferred_is_ready_then_switches_by_itself() ->
     clock, ok = Clock(), [False]
     preferred, fallback = FakeProvider("qwen"), FakeProvider("gemini")
     llm = PreferredLLMProvider(preferred, fallback, _gate(ok, clock))
+    llm.gate.refresh()
     assert llm.generate(object()) == "gemini" and preferred.calls == 0
     ok[0] = True  # downloads done, server healthy
     clock.now += 61
+    llm.gate.refresh()  # the container's watcher does this
     assert llm.generate(object()) == "qwen"
     assert llm.provider_id == "qwen" and llm.model_id == "qwen-model"
 
@@ -103,7 +106,9 @@ def test_llm_falls_back_when_preferred_fails_and_stops_trying_it(error: Exceptio
     clock, ok = Clock(), [True]
     preferred, fallback = FakeProvider("qwen", error=error), FakeProvider("gemini")
     llm = PreferredLLMProvider(preferred, fallback, _gate(ok, clock))
+    llm.gate.refresh()
     assert llm.generate(object()) == "gemini" and preferred.calls == 1
+    llm.gate.refresh()
     assert llm.generate(object()) == "gemini" and preferred.calls == 1  # marked down until the recheck
 
 
@@ -111,9 +116,21 @@ def test_llm_malformed_answer_falls_back_for_that_request_only() -> None:
     clock, ok = Clock(), [True]
     preferred, fallback = FakeProvider("qwen", error=LLMMalformedResponseError()), FakeProvider("gemini")
     llm = PreferredLLMProvider(preferred, fallback, _gate(ok, clock))
+    llm.gate.refresh()
     assert llm.generate(object()) == "gemini"
     llm.generate(object())
     assert preferred.calls == 2  # still preferred: the server is up, one answer was bad
+
+
+def test_llm_never_answers_a_real_model_failure_with_a_mock_draft() -> None:
+    clock, ok = Clock(), [True]
+    preferred, mock = FakeProvider("qwen", error=LLMUnavailableError()), FakeProvider("mock")
+    llm = PreferredLLMProvider(preferred, mock, _gate(ok, clock), fallback_is_real=False)
+    llm.gate.refresh()
+    with pytest.raises(LLMUnavailableError):
+        llm.generate(object())
+    assert mock.calls == 0
+    assert llm.generate(object()) == "mock"  # not ready: the configured provider, as without a preferred server
 
 
 def _chat_server(content: str, *, health: str = "ok", reasoning: str = "") -> httpx.MockTransport:
@@ -199,7 +216,9 @@ def _preferred_rag(ok: list[bool], clock: Clock, transport: httpx.MockTransport)
     backend = OllamaEmbeddingBackend(
         "bge-m3", base_url="http://gpu.example:8081/v1", api="openai", transport=transport, cache_size=10_000
     )
-    return PreferredRagRetriever(_fallback_retriever(), backend, _gate(ok, clock), background=False)
+    rag = PreferredRagRetriever(_fallback_retriever(), backend, _gate(ok, clock), background=False)
+    rag.gate.refresh()
+    return rag
 
 
 def test_rag_uses_fallback_until_ready_then_bge_m3_copy_without_touching_the_store() -> None:
@@ -210,6 +229,7 @@ def test_rag_uses_fallback_until_ready_then_bge_m3_copy_without_touching_the_sto
     assert rag.method == "hash_embedding_cosine"
     ok[0] = True
     clock.now += 61
+    rag.gate.refresh()
     hits = rag.retrieve("toraks akciğer", top_k=3)
     assert rag.method == "openai_embedding_cosine"
     assert isinstance(hits, list)
@@ -238,3 +258,15 @@ def test_rag_copy_follows_new_documents() -> None:
     )
     hits = rag.search("toraks akciğer nodül", top_k=10)
     assert any(h.source_id == "custom-thorax-1" for h in hits)
+
+
+def test_rag_copy_that_cannot_be_built_marks_the_server_down() -> None:
+    clock, ok = Clock(), [True]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": "not a vector"}]})
+
+    rag = _preferred_rag(ok, clock, httpx.MockTransport(handler))
+    hits = rag.retrieve("toraks", top_k=3)
+    assert isinstance(hits, list) and rag.method == "hash_embedding_cosine"
+    assert rag.gate.ready() is False and "embedding copy" in str(rag.gate.status()["reason"])

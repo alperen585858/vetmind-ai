@@ -58,7 +58,8 @@ def check_embedding_server(
         if not route.stays_inside:
             raise RuntimeError(f"preferred embedding server is not private: {route.kind}")
     options: dict[str, Any] = {} if transport is not None else client_options(True)
-    with httpx.Client(timeout=timeout_s, transport=transport, follow_redirects=False, **options) as client:
+    with httpx.Client(timeout=httpx.Timeout(timeout_s, connect=5.0), transport=transport,
+                      follow_redirects=False, **options) as client:
         health = client.get(f"{base.removesuffix('/v1')}/health")
     if health.status_code != 200 or (health.json() or {}).get("status") != "ok":
         raise RuntimeError(f"health: HTTP {health.status_code} {health.text[:80]}")
@@ -127,8 +128,8 @@ class PreferredRagRetriever:
             with self._lock:
                 self._dense, self._dense_key = dense, key
             log.warning("RAG: bge-m3 copy ready (%d documents).", len(store))
-        except OllamaEmbeddingError as exc:
-            self.gate.mark_down(f"embedding: {exc}")
+        except Exception as exc:  # noqa: BLE001 - any failure: stay on the fallback until the next check
+            self.gate.mark_down(f"embedding copy: {type(exc).__name__}: {exc}")
         finally:
             with self._lock:
                 self._building = False

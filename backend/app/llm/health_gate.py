@@ -1,8 +1,9 @@
 """Is a preferred model server usable right now?
 
-The check (health + compatibility) runs at most once per ``recheck_s``, outside the lock, so a
-slow check never holds up other requests: they get the last known answer. A failure seen while
-using the server marks it down until the next check.
+Requests only read the last result (``ready``). The check (health + compatibility) runs in
+``refresh``, called by a background watcher at most once per ``recheck_s``, so a slow or
+unreachable server never holds up a report. A failure seen while using the server marks it down
+until the next successful check.
 """
 
 from __future__ import annotations
@@ -35,6 +36,11 @@ class HealthGate:
         self._checking = False
 
     def ready(self) -> bool:
+        """Last known state; never runs the check."""
+        return self._ready
+
+    def refresh(self) -> bool:
+        """Run the check if it is due (not run before, or ``recheck_s`` since the last one)."""
         with self._lock:
             due = self._checked_at is None or self._clock() - self._checked_at >= self._recheck_s
             if not due or self._checking:
@@ -62,7 +68,6 @@ class HealthGate:
 
     @property
     def is_ready(self) -> bool:
-        """Last known state, without running a check."""
         return self._ready
 
     def status(self) -> dict[str, object]:

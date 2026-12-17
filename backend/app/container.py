@@ -555,12 +555,15 @@ class AppContainer:
 
         def watch() -> None:
             while True:
-                for gate in gates.values():
-                    gate.ready()
-                warm = getattr(self.rag, "_current", None)
-                if callable(warm) and "embedding" in gates:
-                    warm()
-                time.sleep(interval)
+                try:
+                    for gate in gates.values():
+                        gate.refresh()
+                    warm = getattr(self.rag, "_current", None)
+                    if callable(warm) and "embedding" in gates:
+                        warm()  # builds the bge-m3 copy as soon as the server passes
+                except Exception:  # noqa: BLE001 - keep watching; requests fall back meanwhile
+                    logging.getLogger(__name__).exception("Preferred model watch failed; retrying.")
+                time.sleep(min(interval, 15.0) if not all(g.is_ready for g in gates.values()) else interval)
 
         threading.Thread(target=watch, name="preferred-model-watch", daemon=True).start()
 

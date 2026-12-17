@@ -153,10 +153,13 @@ switch ($Cmd) {
         $llmUp = [bool](Get-Process llama-server -ErrorAction SilentlyContinue)
         if ($stopLlm -and $llmUp) {
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" stop | Out-Null
-            Start-Sleep 3
             Set-Content "$rd\restart-llm" "" -Encoding ascii
         }
         $freeMb = [int](nvidia-smi.exe --query-gpu=memory.free --format=csv,noheader,nounits)
+        for ($i = 0; $stopLlm -and $llmUp -and $i -lt 15 -and $freeMb -lt $needGb * 1024; $i++) {
+            Start-Sleep 1  # the driver frees the servers' memory shortly after they exit
+            $freeMb = [int](nvidia-smi.exe --query-gpu=memory.free --format=csv,noheader,nounits)
+        }
         if ($freeMb -lt $needGb * 1024) {
             if (Test-Path "$rd\restart-llm") {  # refused after all: give the GPU back to the LLM
                 Remove-Item "$rd\restart-llm"
@@ -173,6 +176,9 @@ switch ($Cmd) {
             CurrentDirectory = $rd
         }
         if ($r.ReturnValue -ne 0) {
+            if (Test-Path "$rd\restart-llm") {
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" start | Out-Null
+            }
             if ($isNew) { Remove-Item -Recurse -Force $rd }  # so the same name can be retried
             throw "process create failed: $($r.ReturnValue)"
         }
