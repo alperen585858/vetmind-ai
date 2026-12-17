@@ -13,13 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/decision-regression-set` (#348)
-Goal: radiologist decisions become a de-identified regression set, and two versions of a model are compared on it.
-- `backend/scripts/decision_regression.py` (versions, export, compare); logic in `app/evaluation/decision_regression.py`. Set and results stay in `eval/vrm/` (git-ignored). Usage and limits: `docs/VRM_TEST_SETI.md` §7.
-- Admin: newest result on the Model Performance page (`GET /models/regression/latest`).
-- Tried with mock models only. Not an accuracy figure: the labels come from what earlier models said (#130 stays open).
-- A missed finding is free text and is scored only after a person fills in its `finding_code`.
-- From the batch before: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (`feat/own-dialogs`), measurements kept with the case (#347).
+## Current batch: `chore/remote-gpu-training`
+Goal: train on the Windows GPU workstation (Quadro P5000 16 GB) from the Mac over SSH.
+- `ml/remote/gpu.sh` (Mac) + `vmtrain.ps1` (workstation); usage in `ml/remote/README.md`. Everything under `C:\vetmind-train`, outside the auto-synced repo; envs pin torch to the installed 2.5.1+cu124.
+- Tested on the workstation with synthetic spine volumes only: CUDA training, run survives SSH exit, GPU samples, stop + `--resume`, fetch with matching sha256; `ml/tests` 13/13 in the remote env.
+- Found and fixed: spine checkpoints were written in place, so a stop during save emptied `last.pt` and resume failed.
+- Next: download SPIDER into `C:\vetmind-train\data` and run full spine training. X-ray classifier has no real image loader yet; clinical exports need the owner's authorization.
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
