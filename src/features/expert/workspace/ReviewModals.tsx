@@ -86,6 +86,7 @@ export function DecisionModal({
   onDecide,
   care,
   setCare,
+  recheck = null,
 }: {
   modal: ReviewModal
   immutable: boolean
@@ -108,6 +109,8 @@ export function DecisionModal({
   /** Critical result / follow-up chosen with the approval (approve modal only). */
   care?: ApprovalCare
   setCare?: (next: ApprovalCare) => void
+  /** An interval for a repeat study that the report names. */
+  recheck?: { weeks: number; sentence: string } | null
 }) {
   const { t } = useLocale()
   const reasonCodeOptions = useMemo(
@@ -154,7 +157,7 @@ export function DecisionModal({
               {t('review.workspace.approveEvidenceCount', { count: reportableEvidenceCount })}
             </p>
           )}
-          {care && setCare ? <ApprovalCareFields care={care} onChange={setCare} /> : null}
+          {care && setCare ? <ApprovalCareFields care={care} onChange={setCare} recheck={recheck} /> : null}
         </div>
       ) : (
         <>

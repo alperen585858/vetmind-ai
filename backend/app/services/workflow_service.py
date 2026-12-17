@@ -512,6 +512,28 @@ class WorkflowService:
             self.sync_auth_directory()
         return user.to_public()
 
+    def own_account(self, principal: AuthPrincipal) -> ManagedUser:
+        """The signed-in radiologist's own account: found by who they are, never by a name in the request."""
+        user = self._store.get_user(principal.subject.strip().lower())
+        if principal.role != "expert" or user is None or not user.active or user.role != "expert":
+            raise HTTPException(
+                status_code=403, detail=api_error("radiologist_only", "Only a radiologist has a leave of their own.")
+            )
+        return user
+
+    def set_own_leave(self, last_day: date | None, *, principal: AuthPrincipal) -> ManagedUser:
+        with self._user_write_lock:
+            user = self.own_account(principal)
+            if user.email in DEMO_USERS:
+                raise HTTPException(
+                    status_code=409, detail=api_error("demo_account_protected", "Demo accounts cannot be changed.")
+                )
+            user = user.model_copy(
+                update={"away_until": self._leave_day(last_day, role=user.role), "updated_at": _now()}
+            )
+            self._store.save_user(user)
+        return user
+
     @staticmethod
     def _leave_day(last_day: date | None, *, role: str) -> date | None:
         if last_day is None:

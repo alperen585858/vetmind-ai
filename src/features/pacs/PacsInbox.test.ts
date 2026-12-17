@@ -7,6 +7,8 @@ vi.mock('../../shared/api', () => ({ listPacsInbox: api.list, getPacsStatus: api
 vi.mock('../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (k: string) => k, intlLocale: 'tr-TR' }) }))
 vi.mock('../../shared/shell/AppContext', () => ({ useApp: () => ({ pushToast: vi.fn() }) }))
 vi.mock('../../shared/hooks/useLocalizedNavigate', () => ({ useLocalizedNavigate: () => vi.fn() }))
+// Yes to our own question dialog (its buttons: src/shared/ui/useConfirm.test.ts).
+vi.mock('../../shared/ui/useConfirm', () => ({ useConfirm: () => [async () => true, null] }))
 vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('../../shared/ui/SpeciesIcon3D', () => ({ SpeciesIcon3D: () => null }))
 
@@ -18,7 +20,7 @@ afterEach(async () => {
 })
 
 async function render(poll = { refresh: () => {} }) {
-  vi.stubGlobal('window', { setInterval: (refresh: () => void) => { poll.refresh = refresh; return 1 }, clearInterval: () => undefined, confirm: () => true })
+  vi.stubGlobal('window', { setInterval: (refresh: () => void) => { poll.refresh = refresh; return 1 }, clearInterval: () => undefined })
   vi.resetModules()
   const { default: PacsInbox } = await import('./PacsInbox')
   await act(async () => { tree = create(createElement(PacsInbox)) })

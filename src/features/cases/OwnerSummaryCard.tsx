@@ -13,6 +13,7 @@ import {
   saveOwnerSummary,
   type OwnerSummaryState,
 } from '../../shared/api'
+import { useConfirm } from '../../shared/ui/useConfirm'
 
 /** "model_text_rejected:dose" → "dose"; plain reasons pass through. */
 export function warningKey(warning: string): string {
@@ -26,6 +27,7 @@ export function warningKey(warning: string): string {
 export function OwnerSummaryCard({ caseId, canWrite }: { caseId: string; canWrite: boolean }) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
+  const [ask, confirmDialog] = useConfirm()
   const [state, setState] = useState<OwnerSummaryState | null>(null)
   const [text, setText] = useState('')
   const [language, setLanguage] = useState<'tr' | 'en'>(locale === 'en' ? 'en' : 'tr')
@@ -72,6 +74,7 @@ export function OwnerSummaryCard({ caseId, canWrite }: { caseId: string; canWrit
 
   return (
     <Card className="p-5">
+      {confirmDialog}
       <CardHeader title={t('ownerSummary.title')} subtitle={t('ownerSummary.subtitle')} icon={<FileHeart className="h-5 w-5" />} />
 
       {!state.report_approved ? (
@@ -180,9 +183,9 @@ export function OwnerSummaryCard({ caseId, canWrite }: { caseId: string; canWrit
                 variant="ghost"
                 icon={<RefreshCw className="h-3.5 w-3.5" />}
                 disabled={busy !== null}
-                onClick={() => {
+                onClick={async () => {
                   // Regenerating replaces the editor text: unsaved edits are only dropped on purpose.
-                  if (dirty && !window.confirm(t('ownerSummary.regenerateConfirm'))) return
+                  if (dirty && !(await ask({ text: t('ownerSummary.regenerateConfirm'), action: t('ownerSummary.regenerate'), danger: true }))) return
                   void run('generate', async () => apply(await generateOwnerSummary(caseId, s.language)), 'ownerSummary.generateFailed')
                 }}
               >

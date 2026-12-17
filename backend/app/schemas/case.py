@@ -236,6 +236,28 @@ class FollowUpPlan(BaseModel):
     done_at: Optional[datetime] = None
 
 
+OutcomeSource = Literal["surgery", "pathology", "necropsy", "laboratory", "course"]
+OutcomeMatch = Literal["matches", "partly", "differs", "unclear"]
+
+
+class CaseOutcomeUpdate(BaseModel):
+    """What was found in the end, in the clinic's words, against the approved report."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    source: OutcomeSource
+    match: OutcomeMatch
+    note: str = Field(min_length=3, max_length=600)
+
+
+class CaseOutcome(CaseOutcomeUpdate):
+    """Feedback for the radiologist. It never changes the report and no model reads it."""
+
+    recorded_by: str
+    recorded_at: datetime = Field(default_factory=utcnow)
+    report_version: Optional[int] = None
+
+
 PeerReviewScore = Literal["agree", "minor", "major"]
 
 
@@ -419,6 +441,7 @@ class CaseRecord(BaseModel):
     training_marked_at: Optional[datetime] = None
     critical_finding: Optional[CriticalFinding] = None
     follow_up: Optional[FollowUpPlan] = None
+    outcome: Optional[CaseOutcome] = None
     peer_review: Optional[PeerReview] = None
 
 

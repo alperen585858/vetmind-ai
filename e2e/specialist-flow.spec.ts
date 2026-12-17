@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { loginAsExpert } from './helpers/auth'
+import { loginAsExpert, loginAsVet } from './helpers/auth'
 
 /** After an approval the next waiting case is offered; an earlier approved report opens in place. Synthetic data only. */
 const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
@@ -91,7 +91,7 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
     radiologist_questions: 'Kitle cerrahiye uygun mu?',
   })
   const saved = await request.put(`${API}/cases/${id}/report/draft`, {
-    data: { editor_id: 'expert@demo.local', findings: 'Sağ frontal lobda 12 mm kitle.', impression: 'Sol frontal lobda 12 mm kitle.' },
+    data: { editor_id: 'expert@demo.local', findings: 'Sağ frontal lobda 12 mm kitle.', impression: 'Sol frontal lobda 12 mm kitle.', recommendations: '4 hafta sonra kontrol MR önerilir.' },
   })
   expect(saved.ok(), await saved.text()).toBeTruthy()
 
@@ -105,6 +105,35 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
     await page.waitForTimeout(600) // the dialog has faded in
     await page.screenshot({ path: `${SHOTS}/final-look.png` })
   }
+  // The report names a repeat study; one press turns it into the clinic's reminder.
+  const reminder = dialog.getByRole('button', { name: 'Hatırlat: 4 hafta sonra' })
+  await reminder.scrollIntoViewIfNeeded()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/recheck.png` })
+  await reminder.click()
+  await expect(dialog.getByRole('combobox')).toHaveValue('4')
+  await expect(reminder).toHaveCount(0)
   // It points out; the decision stays with the specialist.
   await expect(dialog.getByRole('button', { name: /Onayı onayla/i })).toBeEnabled()
+})
+
+test('the clinic writes down how the case ended', async ({ page, request }) => {
+  const name = `Sonuç-${Date.now().toString(36)}`
+  const patient = await request.post(`${API}/patients`, { data: { name, species: 'canine' } })
+  const id = await waitingCase(request, name, (await patient.json()).patient_id as string)
+  const approved = await request.post(`${API}/cases/${id}/review`, { data: { reviewer_id: 'expert@demo.local', action: 'approve' } })
+  expect(approved.ok(), await approved.text()).toBeTruthy()
+
+  await loginAsVet(page)
+  await page.goto(`/vakalar/${id}`)
+  await page.getByRole('button', { name: 'Sonucu yaz' }).click()
+  const save = page.getByRole('button', { name: 'Kaydet', exact: true })
+  await expect(save).toBeDisabled()
+  await page.getByRole('button', { name: 'Ameliyat', exact: true }).click()
+  await page.getByRole('button', { name: 'Kısmen uyumlu', exact: true }).click()
+  await page.getByLabel('Ne bulundu?').fill('T12-T13 disk materyali çıkarıldı.')
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/outcome-form.png` })
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Vakanın sonucu' })).toBeVisible()
+  await expect(page.getByText('T12-T13 disk materyali çıkarıldı.')).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/outcome.png` })
 })

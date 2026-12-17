@@ -1035,6 +1035,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/auth/mfa/status` | 2FA durumu (açık mı, kalan yedek kod, rol zorunluluğu, demo hesap mı) |
 | POST | `/auth/mfa/setup` · `/enable` · `/disable` · `/backup-codes` | Kurulum (QR), açma (yedek kodlar bir kez gösterilir), kapatma ve yeni yedek kodlar (şifre + kod) |
 | PUT | `/clinic/name` | Klinik sahibi: kliniğin adı; yeni vakalara ve raporlarına yazılır, eskiler değişmez |
+| GET / PUT | `/me/leave` | Radyolog: kendi izninin son günü; otomatik atama o güne kadar onu atlar |
 | GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |
@@ -1078,6 +1079,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
 | POST | `/cases/{id}/review` | Uzman inceleme |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
+| PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |
 | GET | `/dicom/fixtures/{kind}/{index}` | Viewer için `.dcm` |

@@ -14,6 +14,12 @@ import {
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { fmtDate } from '../../shared/lib/format'
 
+/** "(3) VetMind AI": replaces an earlier count, so it never piles up. */
+export function titleWithCount(title: string, unread: number): string {
+  const base = title.replace(/^\(\d+\+?\) /, '')
+  return unread > 0 ? `(${unread > 99 ? '99+' : unread}) ${base}` : base
+}
+
 export function NotificationBell() {
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
@@ -44,6 +50,14 @@ export function NotificationBell() {
     const id = window.setInterval(refresh, 120000)
     return () => window.clearInterval(id)
   }, [refresh])
+
+  // On the browser tab too, for who works in another tab. A number only: no name, no title of a case.
+  useEffect(() => {
+    document.title = titleWithCount(document.title, unread)
+    return () => {
+      document.title = titleWithCount(document.title, 0) // signed out
+    }
+  }, [unread])
 
   useLiveEvents((e) => {
     if (e.type === 'notification' || e.type === 'ready' || e.type === 'resync') refresh()
