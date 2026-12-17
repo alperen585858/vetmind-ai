@@ -1,12 +1,14 @@
 """When do two findings, written by different models, speak of the same thing?
 
-Used by the Models tab (rows of the comparison) and by the regression set (#348). The rules are
-about wording only: a match never says that a finding is right.
+``same_spot`` (kind, side, level) scores the regression set (#348). ``same_finding`` builds on it and
+is stricter: it puts findings side by side in the Models tab. Both are about wording only: a match
+never says that a finding is right.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Optional
 
@@ -59,8 +61,15 @@ _WORD = re.compile(r"\w+")
 _NO_PLACE = re.compile(
     r"(sol|sağ)(da|daki|a|dan)?|left|right|bilateral|taraf\w*|side|bölge\w*|region|düzey\w*|seviye\w*|level|the|of|ve|and"
 )
-_ABSENT = re.compile(
-    r"\b(yok|değil|no|not|without|absent)\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
+# Anything that denies or calls normal. Which part of the text it is about is not worked out, so a
+# finding with such a word is never called similar to another one.
+_DENIES = re.compile(
+    r"\b(yok\w*|değil\w*|olmaksızın|dışlan\w*|ekarte|negatif|normal\w*|doğal|olağan\w*|korun\w*|sağlam"
+    r"|no|not|non|nor|none|neither|never|cannot|without|absent|absence|lacks?|exclud\w*|rul(ed?|ing)\s+out|negative"
+    r"|free\s+of|unlikely|unremarkable|intact|preserved)\b"
+    r"|n['’]t\b"
+    # Turkish negative verbs: izlenmiyor, görünmemektedir, saptanmadı, bulunamamıştır, görülmez, olmadığı
+    r"|\w{2}m([ıiuü]yor|[ae](m[ae]kte|m[ıi]ş|d[ıi]\b|d[ıi]lar|d[ıi]ler|d[ıi]ğ|z\b|zlar|zler|y[ae]n))"
 )
 
 
@@ -68,26 +77,52 @@ def _fold(text: str) -> str:
     return (text or "").replace("I", "ı").replace("İ", "i").lower()
 
 
-def _place(finding: Finding) -> tuple[Levels, frozenset[str]]:
-    """(vertebral spans, other place words) of the location; the description only when it has no span."""
+@dataclass(frozen=True)
+class Reading:
+    """What ``same_reading`` compares, worked out once per finding."""
+
+    code: str
+    family: str
+    sides: frozenset[str]
+    laterality: str
+    levels: Levels
+    words: frozenset[str]
+    comparable: bool
+
+
+def reading_of(finding: Finding) -> Reading:
+    # The levels of the location; those of the description only when the location has none.
     location = SimpleNamespace(anatomical_location=finding.anatomical_location, description="")
-    levels = tuple(finding_levels(location) or finding_levels(finding))
-    words = frozenset(w for w in _WORD.findall(_fold(finding.anatomical_location)) if not _NO_PLACE.fullmatch(w))
-    return levels, words
+    text = f"{finding.anatomical_location} {finding.description}"
+    return Reading(
+        code=finding.finding_code,
+        family=code_family(finding.finding_code),
+        sides=frozenset(spot_of(finding).sides),
+        laterality=finding.laterality,
+        levels=tuple(finding_levels(location) or finding_levels(finding)),
+        words=frozenset(w for w in _WORD.findall(_fold(finding.anatomical_location)) if not _NO_PLACE.fullmatch(w)),
+        # English "I" folds to a Turkish "ı": look at the plain lower case too.
+        comparable=not (is_technique_code(finding.finding_code) or _DENIES.search(_fold(text)) or _DENIES.search(text.lower())),
+    )
 
 
-def same_finding(a: Finding, b: Finding) -> bool:
-    """Two findings a reader may put side by side. Stricter than ``same_spot``: the place has to
-    agree in words or levels, and neither may deny what the other says. When in doubt: no."""
-    if is_technique_code(a.finding_code) or is_technique_code(b.finding_code):
+def same_reading(a: Reading, b: Reading) -> bool:
+    """Two findings a reader may put side by side. When in doubt: no."""
+    if not (a.comparable and b.comparable) or a.family != b.family or codes_oppose(a.code, b.code):
         return False
-    if not same_spot(spot_of(a), spot_of(b)) or codes_oppose(a.finding_code, b.finding_code):
+    if a.sides and b.sides and a.sides != b.sides:
         return False
     if "UNKNOWN" not in (a.laterality, b.laterality) and a.laterality != b.laterality:
         return False
-    if bool(_ABSENT.search(_fold(a.description))) != bool(_ABSENT.search(_fold(b.description))):
-        return False
-    (levels_a, words_a), (levels_b, words_b) = _place(a), _place(b)
-    if levels_a or levels_b:
-        return bool(levels_a and levels_b) and _levels_meet(levels_a, levels_b)
-    return bool(words_a and words_b) and (words_a <= words_b or words_b <= words_a)
+    if a.levels or b.levels:
+        # Every level either of them names has to be in the other.
+        return bool(a.levels and b.levels) and all(
+            any(_levels_meet((x,), (y,)) for y in theirs)
+            for ours, theirs in ((a.levels, b.levels), (b.levels, a.levels))
+            for x in ours
+        )
+    return bool(a.words and b.words) and (a.words <= b.words or b.words <= a.words)
+
+
+def same_finding(a: Finding, b: Finding) -> bool:
+    return same_reading(reading_of(a), reading_of(b))

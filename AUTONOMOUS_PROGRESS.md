@@ -15,8 +15,9 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `feat/model-compare-matching`
 Goal: models that word the same finding differently share a row in the Models tab.
-- One rule for "the same finding" in `app/llm/finding_match.py`, used by the Models tab (`matches` of `GET /cases/{id}/model-runs`) and the regression set. Neighbouring discs (C5-C6, C6-C7) are two places in both.
-- Doubtful pairs stay apart on purpose: one level not stated, place words in two languages, one text denying what the other says.
+- `app/llm/finding_match.py`: `same_spot` (kind, side, level) scores the regression set; `same_finding` builds on it and is stricter, for the Models tab (`matches` of `GET /cases/{id}/model-runs`). Neighbouring discs (C5-C6, C6-C7) are two places in both.
+- Doubtful pairs stay apart on purpose: a level one of them does not state, place words in two languages, any text with a denial or "normal" in it.
+- Known, from before: the row "same finding" needs the same code and location text only, so opposite sides named only in the descriptions still share it.
 - Tried with written examples only; no real model has run yet.
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).

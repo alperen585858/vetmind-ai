@@ -43,6 +43,33 @@ def test_same_finding(a, b, same) -> None:
     assert same_finding(x, y) is same and same_finding(y, x) is same
 
 
+@pytest.mark.parametrize("text", [
+    "Protrüzyon yoktur.", "Protrüzyon görünmemektedir.", "Protrüzyon dışlanmıştır.", "Protrüzyon ekarte edildi.",
+    "Protrüzyon tespit edilmedi.", "Protrüzyon bulunamadı.", "Protrüzyon tanımlanmadı.", "Protrüzyon düşünülmemektedir.",
+    "Protrüzyon mevcut değildir.", "Protrüzyon izlenmiyor.", "Protrüzyon saptanmamıştır.", "PROTRÜZYON İZLENMEDİ.",
+    "Protrüzyon görülmez.", "Protrüzyon olmadığı görüldü.", "Disk normal.", "Disk yüksekliği korunmuş.",
+    "Protrusion excluded.", "Protrusion ruled out.", "Negative for protrusion.", "Protrusion cannot be seen.",
+    "Protrusion isn't seen.", "NO PROTRUSION.", "Without protrusion.", "The disc is unremarkable.", "INTACT DISC.",
+])
+def test_a_text_that_denies_is_never_similar(text) -> None:
+    there = _f("IVDD", "C5-C6", "Protrüzyon izleniyor.")
+    assert not same_finding(there, _f("DISC_HERNIATION", "C5-6 disk", text))
+
+
+@pytest.mark.parametrize("text", [
+    "Protrüzyon izlenmektedir.", "Protrüzyon görülmüştür.", "Disk materyali taşmış.", "Belirgin daralma.",
+    "Kord basısına neden olan kanamadır.", "Anormal sinyal.", "Disc protrusion is noted.", "Abnormal signal.",
+])
+def test_a_text_that_states_is_not_taken_for_a_denial(text) -> None:
+    assert same_finding(_f("IVDD", "C5-C6", "Protrüzyon izleniyor."), _f("DISC_HERNIATION", "C5-6 disk", text))
+
+
+def test_every_level_has_to_agree() -> None:
+    both = _f("IVDD", "Omurga", "C5-C6 ve C6-C7 disklerinde protrüzyon.")
+    assert not same_finding(both, _f("IVDD", "C6-C7"))
+    assert same_finding(both, _f("DISC_HERNIATION", "C5-C6, C6-C7"))
+
+
 def test_the_side_field_counts_when_the_text_names_none() -> None:
     left, right = (_f("MENINGIOMA", "Frontal lob", laterality=s) for s in ("LEFT", "RIGHT"))
     midline = _f("MENINGIOMA", "Frontal lob", laterality="MIDLINE")
@@ -76,6 +103,21 @@ def test_a_finding_without_a_side_does_not_join_left_and_right(base) -> None:
         runs = [_run(m, _f("MENINGIOMA", sides[m], model=m), base=base) for m in order]
         for found in _ids(matches_between_runs(runs, [])):
             assert not {"a:a-MENINGIOMA-Sol frontal lob", "b:b-MENINGIOMA-Sağ frontal lob"} <= found
+
+
+def test_opposite_sides_under_the_same_location_text_do_not_join_a_third(base) -> None:
+    runs = [
+        _run("a", _f("IVDD", "C5-C6", "Sol foraminal protrüzyon.", model="a"), base=base),
+        _run("b", _f("IVDD", "C5-C6", "Sağ foraminal protrüzyon.", model="b"), base=base),
+        _run("c", _f("DISC_HERNIATION", "C5-6 disk aralığı", "Protrüzyon.", model="c"), base=base),
+    ]
+    assert all(matches_between_runs(list(order), []) == [] for order in permutations(runs))
+
+
+def test_an_id_used_twice_by_a_model_is_not_matched(base) -> None:
+    twice = [_f("IVDD", place, model="a", finding_id="1") for place in ("C5-C6", "C6-C7")]
+    other = [_f("DISC_HERNIATION", place, model="b") for place in ("C5-6 disk", "C6-7 disk")]
+    assert matches_between_runs([_run("a", *twice, base=base), _run("b", *other, base=base)], []) == []
 
 
 def test_matches_need_two_models_and_a_model_that_answered(base) -> None:
