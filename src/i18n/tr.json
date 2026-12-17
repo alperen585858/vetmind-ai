@@ -1197,7 +1197,9 @@
     "cardUrgentHint": "Hemen bakılmalı",
     "cardUrgentNone": "Acil vaka bulunmuyor",
     "cardSlaHint": "≤ 12 saat kaldı",
-    "cardMineHint": "Kişisel iş listeniz"
+    "cardMineHint": "Kişisel iş listeniz",
+    "modelConflictFilter": "Modeller çelişiyor",
+    "modelConflictRow": "Modeller {n} bulguda çelişiyor"
   },
   "analysis": {
     "pending": "Bekliyor",

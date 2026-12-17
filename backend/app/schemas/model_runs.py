@@ -112,6 +112,15 @@ class ModelRunMatch(BaseModel):
     members: list[ModelRunFindingRef]
 
 
+class ModelConflictMark(BaseModel):
+    """Findings on which the models of one analysis disagree, kept on the case for the worklist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: str  # counts only while this is the case's latest analysis
+    findings: int = Field(ge=0)
+
+
 class ModelRunDoubt(BaseModel):
     """Same code and location text, but the descriptions may not say the same."""
 

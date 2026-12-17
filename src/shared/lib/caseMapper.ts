@@ -262,6 +262,7 @@ export function summaryToVetCase(s: BackendCaseSummary): VetCase {
     awaitingReviewSince: s.awaiting_review_since ?? undefined,
     reviewDueAt: s.review_due_at ?? undefined,
     unreadMessages: s.unread_messages ?? 0,
+    modelConflicts: s.model_conflicts ?? undefined,
     reportAvailableAt: s.report_available_at ?? undefined,
     reportDeliveredAt: s.report_delivered_at ?? undefined,
     reportViewedAt: s.report_viewed_at ?? undefined,

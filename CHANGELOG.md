@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
 - **Modeller uyuşuyor mu, vakanın üstünde:** birden fazla model çalıştıysa tek satır, kaç bulguda çeliştiklerini, uyuştuklarını ve hangilerini tek modelin bildirdiğini söyler; tıklayınca Modeller açılır. Uyuşmaları bulgunun doğru olduğunu göstermez.
 - **Modeller nerede yanılıyor:** Model Performansı sayfası, uzman kararlarını bölgeye ve bulgu türüne göre model model sayar. Sıralama ya da klinik doğruluk ölçümü değildir.
 - **Zıt taraf artık "aynı bulgu" görünmez:** iki model aynı yer için biri sol, biri sağ yazdıysa, taraf yalnızca açıklamada geçse bile "Olası çelişki" olur. Metinlerden biri "izlenmedi" diyorsa ya da taraflar tam tutmuyorsa satır "Ayrıntı farklı" yazar.

@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/model-agreement`
+## Current batch: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
+Goal: the radiologist finds cases whose models disagree without opening each one.
+- `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
+- Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup. A later change of the conflict rule does not reach marks already stored.
+- Seen by roles with the review capability, like the Models tab; a vet gets null, and 403 for the filter.
+- Going back to older code fails on cases that have the mark (`CaseRecord` refuses unknown fields): remove the field from the payloads first.
+
+## Before it: `feat/model-agreement` (PR #393)
 Goal: the radiologist sees at once whether the models agree, and the admin sees where each one was wrong.
 - `orchestration/model_runs.py`: opposite sides named only in the descriptions are a conflict (`opposing_laterality`). Same code and place with other sides, or with one text that may deny it, is a `doubt`; the row then reads "Ayrıntı farklı". Read-time only: fusion, the stored runs and the report do not change.
 - `ModelAgreementLine.tsx` counts the rows of the Models tab for the latest analysis; no line when fewer than two models started.

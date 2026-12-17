@@ -223,6 +223,8 @@ export interface BackendCaseSummary {
   clinic_id?: string | null
   referring_clinic?: string | null
   unread_messages?: number
+  /** Findings the models of the latest analysis disagree on; null = unknown or not for this role. */
+  model_conflicts?: number | null
   report_available_at?: string | null
   report_delivered_at?: string | null
   report_viewed_at?: string | null
@@ -383,6 +385,7 @@ export interface VetCase {
   /** Number of report versions (from list summary); >1 means revised. */
   reportVersionCount?: number
   unreadMessages?: number
+  modelConflicts?: number
   reportAvailableAt?: string
   reportDeliveredAt?: string
   reportViewedAt?: string

@@ -248,6 +248,8 @@ export type WorklistCounts = {
   urgent: number
   sla: number
   mine: number
+  /** Cases whose models disagree; null for a role that may not know. */
+  model_conflicts?: number | null
   /** Whole queue, whatever the search. */
   by_modality: Record<string, number>
   /** Whole queue, whatever the search. */
@@ -256,13 +258,14 @@ export type WorklistCounts = {
 
 /** Worklist tab counters (#368): ``statuses`` default to the review queue. */
 export async function fetchWorklistCounts(
-  query: { q?: string; modality?: string; statuses?: string[] },
+  query: { q?: string; modality?: string; statuses?: string[]; conflict?: boolean },
   signal?: AbortSignal,
 ): Promise<WorklistCounts> {
   const params = new URLSearchParams()
   for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
   if (query.modality) params.set('modality', query.modality)
   if (query.q) params.set('q', query.q)
+  if (query.conflict) params.set('model_conflict', 'true')
   return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
 }
 

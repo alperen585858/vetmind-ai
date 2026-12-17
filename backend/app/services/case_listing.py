@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Iterator
 
 from app.auth.principal import AuthPrincipal
+from app.auth.rbac import CAP_REVIEW
 from app.auth.tenancy import can_access_owned
 from app.clock import utcnow
 from app.review_sla import ATTENTION_WITHIN_HOURS, OPEN_REVIEW_STATUSES
@@ -130,6 +131,8 @@ class CaseListingMixin(_MixinBase):
         isolation = self._tenant_isolation  # type: ignore[attr-defined]
         names: dict[str, str | None] = {}
         subject = principal.subject if principal is not None and principal.via != "disabled" else None
+        # Same readers as the Models tab.
+        sees_models = principal is not None and principal.can(CAP_REVIEW)
         out: list[CaseSummary] = []
         for proj in self._repo.query_summaries(query):  # type: ignore[attr-defined]
             # The SQL scope already matches can_access_owned; keep it as the authoritative gate.
@@ -144,6 +147,7 @@ class CaseListingMixin(_MixinBase):
                     assigned_reviewer_name=self._reviewer_name(proj.get("assigned_reviewer_id"), names),
                     submitted_by_name=self._reviewer_name(proj.get("owner_subject"), names),
                     unread_messages=unread_in_projection(proj, subject) if subject else 0,
+                    model_conflicts=proj.get("_model_conflicts") if sees_models else None,
                 )
             )
         return out
@@ -299,6 +303,7 @@ class CaseListingMixin(_MixinBase):
         assigned_to: str | None = None,
         q: str | None = None,
         sla: bool = False,
+        model_conflict: bool = False,
     ) -> CaseQuery:
         wanted_status = [status] if isinstance(status, str) else list(status or ())
         status_set = frozenset(s.strip().lower() for s in wanted_status if s and s.strip())
@@ -324,6 +329,8 @@ class CaseListingMixin(_MixinBase):
             filters["assigned_reviewer"] = assigned
         if search:
             filters["search"] = search
+        if model_conflict:
+            filters["model_conflict"] = True
         return self._visible_query(principal, statuses, **filters)
 
     def list_worklist(
@@ -354,6 +361,7 @@ class CaseListingMixin(_MixinBase):
         offset: int = 0,
         sort: str = "priority",
         sla: bool = False,
+        model_conflict: bool = False,
     ) -> tuple[list[CaseSummary], int]:
         """Worklist page, STAT > urgent > high > normal then oldest first by default.
 
@@ -361,7 +369,8 @@ class CaseListingMixin(_MixinBase):
         """
         self.sweep_sla_if_due()  # type: ignore[attr-defined]
         base = self._worklist_query(
-            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q, sla=sla
+            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q, sla=sla,
+            model_conflict=model_conflict,
         )
         query = replace(base, order=sort, limit=limit, offset=offset)
         rows = self._summaries(query, principal)
@@ -375,14 +384,15 @@ class CaseListingMixin(_MixinBase):
         status: str | Iterable[str] | None = None,
         modality: str | None = None,
         q: str | None = None,
+        model_conflict: bool = False,
     ) -> dict[str, object]:
         """Worklist tab counters, counted in SQL (#368).
 
-        ``all`` / ``urgent`` / ``sla`` / ``mine`` follow the search and modality filter, as the
-        tabs do; ``by_modality`` and ``by_region`` describe the whole queue of ``status``.
+        ``all`` / ``urgent`` / ``sla`` / ``mine`` / ``model_conflicts`` follow the search, modality
+        and "models disagree" filters, as the tabs do; ``by_modality`` and ``by_region`` describe the whole queue of ``status``.
         """
         self.sweep_sla_if_due()  # type: ignore[attr-defined]
-        base = self._worklist_query(principal, status=status, modality=modality, q=q)
+        base = self._worklist_query(principal, status=status, modality=modality, q=q, model_conflict=model_conflict)
         queue = self._worklist_query(principal, status=status)
         me = (principal.subject or "").strip() if principal is not None else ""
         count = self._repo.count_cases
@@ -395,6 +405,9 @@ class CaseListingMixin(_MixinBase):
             "urgent": count(replace(base, priorities=_URGENT_PRIORITIES)),
             "sla": count(replace(base, due_before=_attention_cutoff())),
             "mine": count(replace(base, assigned_reviewer=me)) if me else 0,
+            "model_conflicts": count(replace(base, model_conflict=True))
+            if principal is not None and principal.can(CAP_REVIEW)
+            else None,
             "by_modality": {
                 (m or "").upper(): n for m, n in self._repo.count_by_column(queue, "modality").items() if m
             },

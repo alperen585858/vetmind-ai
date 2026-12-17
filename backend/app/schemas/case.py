@@ -20,6 +20,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings, StudyInfo
 from app.schemas.model_input import ImagingModelInput
+from app.schemas.model_runs import ModelConflictMark
 from app.schemas.report import DraftReport, ReportVersionSnapshot
 from app.schemas.workflow import AttachmentRef, ClinicalNoteEntry, InfoRequest
 
@@ -115,6 +116,7 @@ class WorklistCounts(BaseModel):
     urgent: int = 0  # STAT or urgent priority
     sla: int = 0  # overdue or due within ATTENTION_WITHIN_HOURS
     mine: int = 0  # assigned to the caller
+    model_conflicts: Optional[int] = None  # the models disagree; None for a role that may not know
     by_modality: dict[str, int] = Field(default_factory=dict)  # whole queue, no search
     by_region: dict[str, int] = Field(default_factory=dict)  # whole queue, no search
 
@@ -420,6 +422,8 @@ class CaseRecord(BaseModel):
     critical_finding: Optional[CriticalFinding] = None
     follow_up: Optional[FollowUpPlan] = None
     peer_review: Optional[PeerReview] = None
+    # Written when an analysis ends; None = not worked out yet. Radiologists and admins only.
+    model_conflicts: Optional[ModelConflictMark] = None
 
 
 class CaseSummary(BaseModel):
@@ -455,6 +459,8 @@ class CaseSummary(BaseModel):
     clinic_id: Optional[str] = None
     referring_clinic: Optional[str] = None
     unread_messages: int = 0
+    # Findings on which the models of the latest analysis disagree; None = unknown or not for this role.
+    model_conflicts: Optional[int] = None
     report_available_at: Optional[datetime] = None
     report_delivered_at: Optional[datetime] = None
     report_viewed_at: Optional[datetime] = None
