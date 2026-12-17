@@ -145,10 +145,16 @@ export async function pageBackendCases(page: {
   sort?: CaseSort
   /** Searches every visible case on the server, not only the pages loaded so far (#306). */
   q?: string
+  /** Reviewer e-mail (#368). */
+  assigned_to?: string
+  /** E-mail of the vet who sent the case (#368). */
+  submitted_by?: string
   signal?: AbortSignal
 }): Promise<CasePage> {
   const params = new URLSearchParams()
   pageParams(params, page)
+  if (page.assigned_to) params.set('assigned_to', page.assigned_to)
+  if (page.submitted_by) params.set('submitted_by', page.submitted_by)
   return requestPage(`/cases?${params}`, page.signal)
 }
 

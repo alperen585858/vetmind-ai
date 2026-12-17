@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Copy, KeyRound, Save, UserMinus } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
+import { useRecentCases } from '../../shared/hooks/useRecentCases'
 import { clinicStaffResetLink, updateClinicStaff } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
 import { fmtDate } from '../../shared/lib/format'
@@ -26,7 +27,7 @@ export function StaffProfileModal({
   onSaved: (u: BackendManagedUser) => void
   onRemove: (u: BackendManagedUser) => void
 }) {
-  const { cases, pushToast } = useApp()
+  const { pushToast } = useApp()
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [name, setName] = useState('')
@@ -47,18 +48,10 @@ export function StaffProfileModal({
     setCopied(false)
   }, [user])
 
-  const recent = useMemo(() => {
-    if (!user) return []
-    const email = user.email.toLowerCase()
-    return cases
-      .filter((c) =>
-        user.role === 'expert'
-          ? c.assignedReviewerId?.toLowerCase() === email
-          : c.submittedBy?.toLowerCase() === email,
-      )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 5)
-  }, [cases, user])
+  // One person's newest cases from the server (#368), not the browser's copy of the list.
+  const email = user?.email.toLowerCase()
+  const recentQuery = !email ? null : user?.role === 'expert' ? { assigned_to: email } : { submitted_by: email }
+  const recent = useRecentCases(5, recentQuery).rows ?? []
 
   if (!user) return null
   const leave = currentLeave(user.away_until)

@@ -56,3 +56,38 @@ test('admin dashboard: totals, status chart and latest cases come from the serve
   await expect(page.locator('li', { hasText: 'Onaylı' }).filter({ hasText: '12000' })).toBeVisible()
   await expect(page.locator('li', { hasText: 'İncelemede' }).filter({ hasText: '345' })).toBeVisible()
 })
+
+test("team member's recent cases are asked from the server for that person", async ({ page }) => {
+  const asked: URL[] = []
+  await page.route(/\/api\/v1\/cases\?/, (route) => {
+    const url = new URL(route.request().url())
+    const headers = { 'content-type': 'application/json', 'access-control-expose-headers': 'X-Total-Count' }
+    if (url.searchParams.get('limit') === '5') {
+      asked.push(url)
+      const row = {
+        case_id: 'CASE-STAFF-1',
+        patient_name: 'Kisiye-Ozel',
+        species: 'feline',
+        modality: 'XR',
+        anatomical_region: 'THORAX',
+        status: 'awaiting_review',
+        created_at: new Date().toISOString(),
+      }
+      return route.fulfill({ status: 200, headers: { ...headers, 'x-total-count': '1' }, body: JSON.stringify([row]) })
+    }
+    // The browser's own copy of the list knows nothing about this person.
+    return route.fulfill({ status: 200, headers: { ...headers, 'x-total-count': '0' }, body: '[]' })
+  })
+
+  await loginAs(page, 'clinic-owner@demo.local')
+  await page.goto('/ayarlar')
+  // CardHeader: h3 > div > div > header div > card
+  const card = page.getByRole('heading', { name: 'Ekip yönetimi' }).locator('xpath=../../../..')
+  await card.getByRole('listitem').first().getByRole('button').first().click()
+
+  await expect(page.getByRole('dialog').getByText('Kisiye-Ozel')).toBeVisible()
+  const url = asked.at(-1)!
+  const person = url.searchParams.get('assigned_to') ?? url.searchParams.get('submitted_by')
+  expect(person).toMatch(/@/)
+  expect(url.searchParams.get('sort')).toBe('created_desc')
+})

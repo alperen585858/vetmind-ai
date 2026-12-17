@@ -3,14 +3,25 @@ import { pageBackendCases } from '../api/cases'
 import { summaryToVetCase } from '../lib/caseMapper'
 import type { VetCase } from '../types'
 
-/** The newest ``limit`` visible cases, from the server (#368). Null until loaded and after a failure. */
-export function useRecentCases(limit: number) {
+export type RecentCasesFilter = { assigned_to?: string; submitted_by?: string }
+
+/**
+ * The newest ``limit`` visible cases from the server (#368), optionally one person's.
+ * ``filter`` null asks nothing (the person is not known yet). ``rows`` is null until loaded
+ * and after a failure.
+ */
+export function useRecentCases(limit: number, filter: RecentCasesFilter | null = {}) {
   const [rows, setRows] = useState<VetCase[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
+  const assignedTo = filter?.assigned_to
+  const submittedBy = filter?.submitted_by
+  const off = filter === null
   useEffect(() => {
+    setRows(null)
+    if (off) return
     const c = new AbortController()
-    pageBackendCases({ limit, sort: 'created_desc', signal: c.signal })
+    pageBackendCases({ limit, sort: 'created_desc', assigned_to: assignedTo, submitted_by: submittedBy, signal: c.signal })
       .then((page) => {
         setRows(page.items.map(summaryToVetCase))
         setError(null)
@@ -21,7 +32,7 @@ export function useRecentCases(limit: number) {
         setError(err instanceof Error ? err.message : String(err))
       })
     return () => c.abort()
-  }, [limit, tick])
+  }, [limit, assignedTo, submittedBy, off, tick])
   const reload = useCallback(() => setTick((n) => n + 1), [])
   return { rows, error, reload }
 }
