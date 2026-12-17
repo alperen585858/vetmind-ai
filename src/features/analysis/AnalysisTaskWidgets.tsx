@@ -5,6 +5,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { clearAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
+import { taskErrorMessage } from '../../shared/lib/apiErrors'
 import {
   dismissTask,
   markTask,
@@ -69,7 +70,7 @@ export function AnalysisTaskBridge() {
         if (task.phase === 'completed') {
           pushToast({ tone: 'success', title: t('analysisTasks.doneTitle'), body: task.patientName })
         } else if (task.phase === 'failed') {
-          pushToast({ tone: 'error', title: t('analysisTasks.failedTitle'), body: task.error || task.patientName })
+          pushToast({ tone: 'error', title: t('analysisTasks.failedTitle'), body: task.error ? taskErrorMessage(task.error, t) : task.patientName })
         }
       }
     }

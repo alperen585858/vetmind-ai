@@ -48,6 +48,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Bölge belirsizse sorulur:** DICOM bilgisinden bölge (veya modalite) anlaşılamadığında yeni vaka ekranı "Lütfen bölge seçin" der ve seçim yapılmadan analiz başlamaz; önceden analiz teknik, İngilizce bir hatayla dururdu. Öneri açılmadan gönderilirse işleme ekranı aynı açıklamayı seçili dilde gösterir. Bir görüntü için elle seçilen bölge, sonradan seçilen başka görüntülere taşınmaz.
 - **PDF raporunda işaretin sahibi:** radyoloğun çizdiği işaretin altında artık "AI-suspected region" değil, radyoloğun işareti olduğu yazar; yapay zekâ işaretinde radyoloğun kabul ettiği belirtilir. Reddedilen işaret onaydan sonra da rapora eklenemez. Görsel açıklaması bulgunun yerini yazar; iç kod ya da modelin kendi cümlesi girmez. Görseldeki yazı Türkçe harfleri doğru gösterir ve kenardan taşmaz; onaylayanın e-postası yerine adı yazar. Daha önce onaylanmış raporların görsel açıklamaları değişmez.
 - **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.
 - **Yarım kalan mesaj:** vakaya ya da başka bir konuşmaya bakınca yazılmakta olan mesaj siliniyordu; artık dönünce yerinde duruyor. Yalnızca açık sayfanın belleğinde tutulur.

@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/pdf-evidence-labels`
+## Current batch: `fix/region-required`
+Goal: when DICOM names no usable region or modality, the vet chooses it; no technical error.
+- New case: `newCase/studyChoice.ts`; the suggestion cannot be accepted and submit stays off until the choice is made; nothing is preselected. Known server errors of a background task are translated by `taskErrorMessage`.
+- Known limit: sent without opening the suggestion, the case still fails on the server, now with a clear text; "Yeniden dene" opens an empty form. Region and modality are not checked against each other (XR with cervical is refused by the server, as before). The test-only page `DicomUpload.tsx` keeps the old behaviour.
+
+## Before it: `fix/pdf-evidence-labels` (PR #387, merged)
 Goal: the report PDF says whose mark a figure shows, in Turkish, and names the approver.
 - `report_evidence_snapshot.py`: caption = place (a region code in Turkish; otherwise as the finding states it, so a model writing English gives an English place) + the note of a radiologist who drew the mark, never a model's sentence; the line under it depends on `origin`. Only accepted marks are printed: `POST /cases/{id}/report/figures` answers 409 for a rejected one. Frozen at approval, so reports approved earlier keep their old text.
 - `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image. The PDF and the label need Arial Unicode, DejaVu or Liberation on the host; the Dockerfile installs none, so check Turkish letters before a container is used.
