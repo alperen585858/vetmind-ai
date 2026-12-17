@@ -782,6 +782,8 @@
       "noSourceRecordBody": "AI citations exist, but no matching knowledge-base record was found in this session.",
       "noReportYet": "No report yet",
       "noReportYetBody": "It appears here once analysis finishes and a draft exists. Unsupported/failed cases have no AI draft.",
+      "awaitingSpecialist": "Awaiting radiologist review",
+      "awaitingSpecialistBody": "The assessment and report appear here once a specialist radiologist has approved them.",
       "aiDraftNotCertified": "AI draft — not a clinical certification",
       "secTechnique": "Technique",
       "secFindings": "Findings",

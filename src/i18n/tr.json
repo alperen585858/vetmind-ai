@@ -782,6 +782,8 @@
       "noSourceRecordBody": "AI atıfları mevcut, ancak bu oturumda eşleşen bilgi bankası kaydı bulunamadı.",
       "noReportYet": "Rapor henüz yok",
       "noReportYetBody": "Analiz tamamlanıp taslak oluşunca burada görünecek. Desteklenmeyen/başarısız vakalarda AI taslağı yoktur.",
+      "awaitingSpecialist": "Radyolog incelemesi bekleniyor",
+      "awaitingSpecialistBody": "Ön değerlendirme ve rapor, uzman radyolog onayladıktan sonra burada görünecek.",
       "aiDraftNotCertified": "AI taslak — klinik sertifikasyon değildir",
       "secTechnique": "Teknik",
       "secFindings": "Bulgular",

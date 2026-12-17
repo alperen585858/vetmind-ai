@@ -12,6 +12,7 @@ import {
   Stethoscope,
   XCircle,
 } from 'lucide-react'
+import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { SeverityBadge } from '../../../shared/ui/StatusBadge'
@@ -74,7 +75,20 @@ function ValidationBox({ v }: { v: ValidationItem }) {
 
 export function AssessmentView({ c }: { c: VetCase }) {
   const { t, locale } = useLocale()
+  const { role } = useApp()
   const ai = c.ai
+  if (!ai && (role === 'vet' || role === 'clinic_owner') && c.status !== 'taslak') {
+    // AI findings reach the referring side only behind an approved report (server rule).
+    return (
+      <Card>
+        <EmptyState
+          icon={<FileText className="h-6 w-6" />}
+          title={t('cases.detail.awaitingSpecialist')}
+          text={t('cases.detail.awaitingSpecialistBody')}
+        />
+      </Card>
+    )
+  }
   if (!ai) {
     return (
       <Card>

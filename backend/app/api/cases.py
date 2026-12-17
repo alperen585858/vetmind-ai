@@ -10,7 +10,12 @@ from app.api.deps import get_case_service, get_collaboration_service, get_contai
 from app.api.download_headers import attachment_header
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ANALYZE, CAP_CASE_READ, CAP_CASE_WRITE, CAP_CLINIC_MANAGE, CAP_DICOM, CAP_REVIEW
-from app.auth.visibility import case_for_principal
+from app.auth.visibility import (
+    can_see_radiologist_fields,
+    case_for_principal,
+    latest_approved_report,
+    report_not_approved,
+)
 from app.clock import utcnow
 from app.container import AppContainer
 from app.http_errors import api_error
@@ -651,6 +656,10 @@ def get_findings(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ):
+    if not can_see_radiologist_fields(principal):
+        # AI findings reach the vet only behind an approved report.
+        if latest_approved_report(service.get_case(case_id, principal=principal)) is None:
+            raise report_not_approved()
     return service.get_findings(case_id, principal=principal)
 
 

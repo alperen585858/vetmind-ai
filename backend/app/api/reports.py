@@ -9,7 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_CASE_READ, CAP_REVIEW
-from app.auth.visibility import case_for_principal
+from app.auth.visibility import (
+    approved_versions,
+    can_see_radiologist_fields,
+    case_for_principal,
+    latest_approved_report,
+    report_not_approved,
+)
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.models.evidence_store import EvidenceArtifactStore
@@ -51,6 +57,18 @@ def get_report(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> DraftReport:
+    if not can_see_radiologist_fields(principal):
+        # Vet / clinic manager: the approved report only, never the AI working draft.
+        case = service.get_case(case_id, principal=principal)
+        if version is not None:
+            snap = next((s for s in approved_versions(case) if s.version == version), None)
+            if snap is None:
+                raise report_not_approved()
+            return snap.content
+        approved = latest_approved_report(case)
+        if approved is None:
+            raise report_not_approved()
+        return approved
     return service.get_report(case_id, version=version, principal=principal)
 
 
@@ -210,7 +228,10 @@ def list_report_versions(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> list[ReportVersionSummary]:
-    return service.list_report_versions(case_id, principal=principal)
+    rows = service.list_report_versions(case_id, principal=principal)
+    if not can_see_radiologist_fields(principal):
+        rows = [r for r in rows if r.status == ReportStatus.APPROVED]
+    return rows
 
 
 @router.get(
@@ -224,7 +245,10 @@ def get_report_version(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> ReportVersionSnapshot:
-    return service.get_report_version(case_id, version, principal=principal)
+    snap = service.get_report_version(case_id, version, principal=principal)
+    if not can_see_radiologist_fields(principal) and snap.status != ReportStatus.APPROVED:
+        raise report_not_approved()
+    return snap
 
 
 @router.post("/cases/{case_id}/review", response_model=CaseRecord, status_code=status.HTTP_200_OK)

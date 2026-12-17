@@ -10,6 +10,9 @@ import { AssessmentView, findingStatusLabel } from './FindingsTab'
 vi.mock('../../../shared/shell/LocaleContext', () => ({
   useLocale: () => ({ locale: 'tr', t: createTranslator('tr') }),
 }))
+vi.mock('../../../shared/shell/AppContext', () => ({
+  useApp: () => ({ role: 'expert' }),
+}))
 
 beforeAll(() => loadLocale('en'))
 
