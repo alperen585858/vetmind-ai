@@ -6,22 +6,27 @@ work. Scripts and tests that import a single module first (``import app.services
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import textwrap
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
 
-# Runs in a fresh interpreter so pytest's already-imported modules cannot mask a cycle.
+# Runs in fresh interpreters so pytest's already-imported modules cannot mask a cycle.
 # Before each module, every ``app`` module is dropped from sys.modules, so that module is
-# the first app module loaded, exactly like ``python -c "import <module>"``.
-_CHECK_ALL = textwrap.dedent(
+# the first app module loaded, exactly like ``python -c "import <module>"``. The modules are
+# split over a few interpreters running side by side (``part``/``parts``); each one still
+# starts clean, so the check is the same, only faster.
+_CHECK_PART = textwrap.dedent(
     """
     import importlib, pkgutil, sys, traceback
     import app
 
-    names = sorted(m.name for m in pkgutil.walk_packages(app.__path__, "app."))
+    part, parts = int(sys.argv[1]), int(sys.argv[2])
+    names = sorted(m.name for m in pkgutil.walk_packages(app.__path__, "app."))[part::parts]
     failures = []
     for name in names:
         for loaded in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
@@ -36,11 +41,12 @@ _CHECK_ALL = textwrap.dedent(
         sys.exit(1)
     """
 )
+_PARTS = max(1, min(4, os.cpu_count() or 1))
 
 
-def _run(code: str) -> subprocess.CompletedProcess[str]:
+def _run(code: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-c", code],
+        [sys.executable, "-c", code, *args],
         cwd=BACKEND,
         capture_output=True,
         text=True,
@@ -54,7 +60,9 @@ def test_issue_48_command_works() -> None:
 
 
 def test_every_app_module_imports_first() -> None:
-    res = _run(_CHECK_ALL)
-    assert res.returncode == 0, res.stdout + res.stderr
-    checked = int(res.stdout.split("checked ")[1].split()[0])
+    with ThreadPoolExecutor(max_workers=_PARTS) as pool:
+        results = list(pool.map(lambda part: _run(_CHECK_PART, str(part), str(_PARTS)), range(_PARTS)))
+    broken = [r.stdout + r.stderr for r in results if r.returncode != 0]
+    assert not broken, "\n".join(broken)
+    checked = sum(int(r.stdout.split("checked ")[1].split()[0]) for r in results)
     assert checked > 150  # sanity: the walk really found the package

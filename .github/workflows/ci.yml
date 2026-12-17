@@ -85,8 +85,15 @@ jobs:
             -q --tb=line
 
   backend-unit:
-    name: Backend unit suite
+    # The suite is split over parallel runners (scripts/test_shard.py); coverage is combined
+    # and held to the floor in backend-coverage below. Lint, mypy and the evaluation package
+    # run once, on shard 1.
+    name: Backend unit suite (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: backend
@@ -101,12 +108,57 @@ jobs:
         # + the optional ChromaDB client, so the Chroma store tests (#103) keep running
         run: pip install -r requirements-dev.txt -r requirements-chroma.txt
       - name: Lint (ruff, config in backend/ruff.toml)
+        if: matrix.shard == 1
         run: ruff check .
       - name: Type check (mypy; fails only on errors not in mypy-baseline.txt)
+        if: matrix.shard == 1
         run: python scripts/mypy_gate.py
-      - name: Full pytest with coverage (CPU; vision extras optional/skip)
+      - name: Pytest, this shard's files (CPU; vision extras optional/skip)
+        env:
+          COVERAGE_FILE: .coverage.shard${{ matrix.shard }}
+        run: python -m pytest -q --tb=line --cov=app --cov-report= $(python scripts/test_shard.py --shard ${{ matrix.shard }} --of 4)
+      - name: Keep this shard's coverage data
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-shard-${{ matrix.shard }}
+          path: backend/.coverage.shard${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Evaluation package tests (repo-root evaluation/)
+        if: matrix.shard == 1
+        working-directory: .
+        env:
+          PYTHONPATH: .:backend
+        run: python -m pytest evaluation/tests -q --tb=line -p no:cacheprovider
+
+  backend-coverage:
+    name: Backend coverage (all shards, floor 85%)
+    needs: backend-unit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install the pinned test tools (coverage comes with pytest-cov)
+        run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: backend-coverage-shard-*
+          path: backend
+          merge-multiple: true
+      - name: Combine and hold the floor
         # Coverage was 87% when the floor was set; raise the floor as it grows.
-        run: python -m pytest -q --tb=line --cov=app --cov-report=term:skip-covered --cov-report=xml --cov-fail-under=85
+        run: |
+          ls .coverage.shard* | wc -l | grep -qx 4
+          python -m coverage combine .coverage.shard*
+          python -m coverage report --skip-covered --fail-under=85
+          python -m coverage xml
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,11 +166,6 @@ jobs:
           name: backend-coverage
           path: backend/coverage.xml
           if-no-files-found: ignore
-      - name: Evaluation package tests (repo-root evaluation/)
-        working-directory: .
-        env:
-          PYTHONPATH: .:backend
-        run: python -m pytest evaluation/tests -q --tb=line -p no:cacheprovider
 
   backend-postgres:
     name: Backend on PostgreSQL (migrations · stores · API)
