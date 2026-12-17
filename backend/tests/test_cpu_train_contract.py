@@ -125,3 +125,75 @@ def test_train_script_is_multi_label_with_val_cuts(tmp_path: Path) -> None:
     from app.models.entrypoints._common import checkpoint_label_thresholds
 
     assert checkpoint_label_thresholds(payload, payload["label_names"]) == payload["label_thresholds"]
+
+
+def test_train_script_trains_on_real_dicom_pixels_and_reports_skips(tmp_path: Path) -> None:
+    """#350: --pixels dicom reads the exported images from disk; one missing image is listed, not fatal."""
+    import io
+
+    import numpy as np
+    import pydicom
+
+    from app.dicom.fixtures import build_synthetic_instance
+
+    root = tmp_path / "dicom"
+    rows = []
+    for i in range(24):
+        study, sop = f"1.2.826.0.1.350.{i}", f"1.2.826.0.1.350.{i}.1"
+        positive = i % 2 == 0
+        if i < 23:  # the last image is exported but never copied to the training machine
+            ds = pydicom.dcmread(io.BytesIO(build_synthetic_instance(modality="DX", study_uid=study, sop_uid=sop)))
+            img = np.full((32, 32), 100 + i, dtype=np.uint16)
+            if positive:
+                img[10:14, :] = 4000
+            ds.Rows, ds.Columns = 32, 32
+            ds.PixelData = img.tobytes()
+            (root / f"s{i}").mkdir(parents=True)
+            ds.save_as(str(root / f"s{i}" / "img.dcm"), enforce_file_format=True)
+        rows.append(
+            {
+                "case_id": f"case-{i}",
+                "patient_id": f"anon-{i:04d}",
+                "finding_id": f"f{i}",
+                "evidence_id": f"ev-{i}",
+                "study_instance_uid": study,
+                "sop_instance_uid": sop,
+                "frame_index": 0,
+                "finding_code": "PULMONARY_OPACITY" if positive else "CARDIOMEGALY_SUSPECTED",
+                "label_value": 1,
+            }
+        )
+    jsonl = tmp_path / "export.jsonl"
+    jsonl.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out, run_dir = tmp_path / "real.pt", tmp_path / "run"
+
+    proc = subprocess.run(
+        [sys.executable, str(TRAIN_SCRIPT), "--jsonl", str(jsonl), "--out", str(out), "--epochs", "1",
+         "--pixels", "dicom", "--dicom-root", str(root), "--image-size", "32", "--run-dir", str(run_dir)],
+        cwd=str(REPO), capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+    import torch
+
+    meta = torch.load(out, map_location="cpu", weights_only=False)["train_meta"]
+    assert meta["synthetic_pixels"] is False
+    assert meta["pixels"] == "dicom"
+    assert meta["skipped_images"] == [
+        {"image_key": "1.2.826.0.1.350.23.1#0", "evidence_ids": ["ev-23"], "reason": "file_not_found"}
+    ]
+    assert sum(meta["n_images"].values()) == 23
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["synthetic_pixels"] is False
+    assert manifest["dicom_index"]["files"] == 23
+    assert str(root) not in json.dumps(manifest["skipped_images"])
+
+
+def test_train_script_refuses_dicom_pixels_without_a_root(tmp_path: Path) -> None:
+    proc = subprocess.run(
+        [sys.executable, str(TRAIN_SCRIPT), "--jsonl", str(FIXTURE), "--out", str(tmp_path / "m.pt"),
+         "--pixels", "dicom"],
+        cwd=str(REPO), capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode != 0
+    assert "--dicom-root" in (proc.stderr + proc.stdout)

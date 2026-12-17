@@ -32,6 +32,18 @@ def test_rejection_is_a_negative_and_a_positive_wins_on_the_same_image():
     assert img["mask"] == [1.0, 1.0, 0.0]
 
 
+def test_each_image_keeps_the_uids_and_evidence_needed_to_find_its_pixels():
+    rows = [
+        ({"case_id": "c1", "patient_id": "p", "study_instance_uid": "st", "sop_instance_uid": "s1",
+          "frame_index": 2, "evidence_id": "e2"}, "A"),
+        ({"case_id": "c1", "patient_id": "p", "study_instance_uid": "st", "sop_instance_uid": "s1",
+          "frame_index": 2, "evidence_id": "e1"}, "B"),
+    ]
+    (img,) = build_multilabel_targets(rows, ["A", "B"])
+    assert img["key"] == "s1#2"
+    assert img["ref"] == {"study_uid": "st", "sop_uid": "s1", "frame_index": 2, "evidence_ids": ["e1", "e2"]}
+
+
 def test_auroc():
     assert binary_auroc([0.9, 0.8, 0.1], [1, 1, 0]) == 1.0
     assert binary_auroc([0.1, 0.9], [1, 0]) == 0.0

@@ -55,6 +55,29 @@ Playwright helper: `e2e/helpers/annotation.ts` → `exportTraining`.
 
 Uses `ml/evaluation/patient_split.py` via backend — asserts no patient leakage across splits when splits are requested.
 
+## Training on real pixels
+
+The export rows carry UIDs, not files. Copy the exported studies' `.dcm` files to
+the training machine (any folder layout), then:
+
+```bash
+python ml/training/train_xray_classifier.py --jsonl export.jsonl --out model.pt \
+  --pixels dicom --dicom-root /data/exported-studies --image-size 64
+```
+
+- Files are matched by study + SOP instance UID (SOP alone only when it is unique);
+  the frame is `frame_index`. Pixels get rescale slope/intercept, MONOCHROME1 is
+  inverted, then a 1st/99th percentile window and a fixed square size.
+- An image that is missing, has no pixel data, is not greyscale, has a bad frame
+  index or a transfer syntax without a decoder is left out before the patient
+  split. The checkpoint `train_meta` and the run manifest list it under
+  `skipped_images` (image key, evidence ids, reason) with no path or name.
+- Encrypted quarantine files are not read: copy decrypted studies.
+- `patient_id` in the export includes the case id, so two cases of the same animal
+  count as two patients in the split. Keep that in mind before reading val metrics.
+- Without `--pixels dicom` the trainer uses synthetic images (contract runs only);
+  the checkpoint then says `synthetic_pixels: true`.
+
 ## Failure modes
 
 | Symptom | Likely cause |
@@ -69,3 +92,4 @@ Uses `ml/evaluation/patient_split.py` via backend — asserts no patient leakage
 - [MASTER_ROADMAP.md](MASTER_ROADMAP.md) WS5/WS6  
 - [RELEASE_READINESS.md](RELEASE_READINESS.md) scrub statement  
 - `backend/tests/test_training_export_api.py`  
+- `backend/tests/test_dicom_training_dataset.py`, `ml/training/dicom_dataset.py`  
