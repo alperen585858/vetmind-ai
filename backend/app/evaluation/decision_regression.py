@@ -24,11 +24,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.evaluation.deid_check import check_text
 from app.evaluation.model_review import source_label
 from app.llm.consistency import finding_levels, finding_sides
+from app.llm.finding_match import Spot, same_spot, spot_of
 from app.llm.privacy import case_known_values, redact_personal_data
 from app.models.ontology import canonicalize_finding_code, code_family, is_known_finding_code, is_technique_code
 from app.schemas.case import CaseRecord
 from app.schemas.enums import FindingStatus
-from app.schemas.findings import Finding, StructuredFindings
+from app.schemas.findings import StructuredFindings
 from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
 
@@ -43,16 +44,6 @@ _DECIDES: dict[DecisionVerdict, tuple[Expected, Basis]] = {
 }
 
 Reviews = Mapping[str, tuple[dict[str, list[ModelRun]], list[ModelDecision]]]
-
-
-class Spot(BaseModel):
-    """What and where, in a form two models can be compared on."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    finding_code: Optional[str] = None
-    sides: tuple[str, ...] = ()  # left / right; empty = not stated
-    levels: tuple[tuple[int, int], ...] = ()  # vertebral spans as ordinals; empty = not stated
 
 
 class RegressionLabel(Spot):
@@ -176,28 +167,6 @@ def _patient(case: CaseRecord) -> str:
 def _split_of(patient: str) -> Literal["dev", "test"]:
     bucket = int(hashlib.sha256(f"vetmind-regression:{patient}".encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
     return "test" if bucket < TEST_SHARE else "dev"
-
-
-def spot_of(finding: Finding) -> Spot:
-    sides = finding_sides(finding)
-    if not sides and finding.laterality in {"LEFT", "RIGHT"}:
-        sides = {finding.laterality.lower()}
-    return Spot(
-        finding_code=canonicalize_finding_code(finding.finding_code),
-        sides=tuple(sorted(sides)),
-        levels=tuple(finding_levels(finding)),
-    )
-
-
-def same_spot(a: Spot, b: Spot) -> bool:
-    """Same kind of finding, and no stated side or vertebral level that rules it out."""
-    if not a.finding_code or not b.finding_code or code_family(a.finding_code) != code_family(b.finding_code):
-        return False
-    if a.sides and b.sides and not set(a.sides) & set(b.sides):
-        return False
-    if a.levels and b.levels:
-        return any(x[0] <= y[1] and y[0] <= x[1] for x in a.levels for y in b.levels)
-    return True
 
 
 def prediction_of(output: StructuredFindings | None, outcome: ModelRunOutcome) -> Prediction:
