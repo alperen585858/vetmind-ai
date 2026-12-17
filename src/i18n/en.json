@@ -195,7 +195,18 @@
     "attachSave": "Save",
     "attached": "Owner name saved",
     "revokeLinks": "Revoke old report links",
-    "revoked": "Report links revoked"
+    "revoked": "Report links revoked",
+    "shareCreate": "Create a link to share with the owner",
+    "shareTitle": "Report link",
+    "shareHint": "You pass the link on; VetMind AI sends nothing. A new link replaces the old one.",
+    "shareCopy": "Copy",
+    "shareCopied": "Link copied",
+    "shareExpires": "Valid until: {time}",
+    "shareWhatsapp": "Send via WhatsApp",
+    "shareMail": "Send by email",
+    "shareMsg": "Hello, you can read your pet's radiology report at this link:",
+    "shareSubject": "Radiology report",
+    "shareFailed": "Could not create the link"
   },
   "reportLink": {
     "loadingTitle": "Opening report",
@@ -255,6 +266,8 @@
     "report_link_revoked": "This report link was revoked.",
     "report_link_invalid": "This report link is invalid.",
     "report_not_available": "Approved report not found.",
+    "report_not_approved": "A link can only be created for an approved report.",
+    "report_link_unavailable": "Report links are not available right now.",
     "forbidden": "You do not have permission for this action.",
     "not_found": "Record not found.",
     "conflict": "This action is not possible in the record's current state.",

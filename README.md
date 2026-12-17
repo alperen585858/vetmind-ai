@@ -1056,6 +1056,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | PUT | `/cases/{id}/patient` | Vakayı hastaya bağla / bağlantıyı kaldır |
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |
+| POST | `/cases/{id}/report-view-links` | Onaylı raporun güncel sürümü için paylaşım bağlantısı (201: `token` bir kez, `expires_at`, `report_version`; onaylı rapor yoksa 409 `report_not_approved`). Veteriner iletir, sistem göndermez; yeni bağlantı eskisini iptal eder; `report_link.issue` audit'e yazılır. İptal: `/report-view-links/revoke` |
 | GET | `/cases/{id}/owner-summary.pdf` | Onaylı özetin PDF'i |
 | GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
 | GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |
