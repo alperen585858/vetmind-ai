@@ -104,6 +104,12 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     container = container or AppContainer()
     # Auth on / protected: no public API map (/docs, /redoc, /openapi.json).
     public_docs = not container.settings.auth_enabled and container.settings.deployment_mode == "demo"
+    if public_docs:
+        # The demo role switch (X-VetMind-Demo-Role) is open to every caller, admin included.
+        logging.getLogger(__name__).warning(
+            "Auth is off (demo mode): anyone who can reach this API can act as any role, admin "
+            "included. Keep it on 127.0.0.1 (VETMIND_WEB_BIND) or turn VETMIND_AUTH_ENABLED on."
+        )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:

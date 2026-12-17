@@ -546,6 +546,10 @@ def load_settings() -> Settings:
         r for r in (x.strip().lower() for x in os.getenv("VETMIND_MFA_REQUIRED_ROLES", "").split(","))
         if r in {"admin", "expert", "vet", "clinic_owner"}
     )
+    if os.getenv("VETMIND_MFA_REQUIRED_ROLES") is None and deployment_mode == "protected":
+        # Protected: an admin account opens every clinic's data, so it needs a second factor
+        # unless the operator sets the list explicitly (an empty value opts out on purpose).
+        mfa_required_roles = ("admin",)
     public_base_url = (os.getenv("VETMIND_PUBLIC_BASE_URL") or "http://localhost:5173").strip().rstrip("/")
     smtp_host = (os.getenv("VETMIND_SMTP_HOST") or "").strip() or None
     try:
@@ -575,6 +579,11 @@ def load_settings() -> Settings:
         tenant_isolation = auth_enabled or deployment_mode == "protected"
     else:
         tenant_isolation = _env_bool("VETMIND_TENANT_ISOLATION", False)
+        if deployment_mode == "protected" and not tenant_isolation:
+            raise RuntimeError(
+                "VETMIND_TENANT_ISOLATION=0 is not allowed in protected deployment mode: "
+                "every clinic would see every other clinic's cases."
+            )
     allow_insecure_demo = _env_bool("VETMIND_ALLOW_INSECURE_DEMO", False)
     demo_accounts = _env_bool("VETMIND_DEMO_ACCOUNTS", default=(deployment_mode == "demo"))
     malware_scan_required = _env_bool(
