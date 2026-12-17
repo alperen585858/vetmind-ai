@@ -52,3 +52,22 @@ def test_end_to_end_on_synthetic_data(tmp_path):
     assert result["n_series"] == 4 and result["clinically_approved"] is False
     assert set(result["per_class"]) == {"vertebra", "spinal_canal", "disc"}
     assert out.with_suffix(".csv").exists()
+
+
+def test_interrupted_checkpoint_save_keeps_previous_file(tmp_path, monkeypatch):
+    """A run killed during torch.save (stop, reboot) must leave the last good resume point readable."""
+    from ml.training.spine_seg import train
+
+    path = tmp_path / "last.pt"
+    train.save_checkpoint({"epoch": 1}, path)
+
+    def dies_midway(obj, f):
+        with open(f, "wb") as fh:
+            fh.write(b"\x80")  # partial bytes, then the process is gone
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(train.torch, "save", dies_midway)
+    with pytest.raises(KeyboardInterrupt):
+        train.save_checkpoint({"epoch": 2}, path)
+
+    assert torch.load(path, weights_only=True)["epoch"] == 1
