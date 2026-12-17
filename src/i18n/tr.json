@@ -519,7 +519,7 @@
     "adminModulesHint": "DEMO · katalog",
     "adminKb": "Bilgi tabanı",
     "adminKbHint": "{chunks} parça (seed + özel)",
-    "adminSessionCases": "Oturumdaki vakalar",
+    "adminSessionCases": "Vakalar",
     "adminSessionHint": "Sistemdeki tüm vakalar",
     "adminHealthOk": "Backend sağlıklı",
     "adminHealthDown": "Backend erişilemiyor",

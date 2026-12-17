@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - **Raporlar kendi GPU sunucumuzda:** rapor taslağı (Qwen3 8B) ve bilgi kaynağı araması (bge-m3) Tailscale üzerinden uzak GPU iş istasyonundaki llama.cpp sunucusunda çalışabilir; vaka metni dış servise gitmez. Sunucu hazır değilken ya da yanıt vermezse taslak ve arama otomatik olarak mevcut sağlayıcıyla (ör. Gemini) devam eder; hazır olunca kendiliğinden geri döner. Taslağı hangi modelin yazdığı raporda görünür. Uzman onayı ve rapor denetimi aynı kalır.
+- **Yönetici paneli bütün vakaları sayar:** vaka sayısı, durum grafiği ve son vakalar artık tarayıcıdaki vaka belleğinden değil sunucudan gelir; Modüller sayfasındaki vaka sayısı da öyle. Büyük kurulumda 5 000'den sonraki vakalar da sayılır.
+- **Klinik panelinde geciken raporlar bütün kliniği kapsar:** geciken ve 12 saat içinde dolacak raporlar, bekleyen rapor sayısı ve son vakalar araması sunucudan gelir; büyük klinikte de eksik kalmaz.
 - **Aynı bulguyu farklı yazan modeller yan yana:** Modeller sekmesi, türü ve yeri (taraf, omur düzeyi) uyuşan bulguları "Benzer bulgu, farklı yazılmış" olarak tek satırda gösterir; örneğin "C5-C6" ile "C5-6 disk aralığı". Komşu diskler, karşı taraflar ve emin olunamayanlar ayrı kalır.
 - **Paneller sunucudan:** radyolog panelinin sayıları, kuyruk tablosu ve modalite dağılımı, kenar menüdeki iş listesi rozeti ve üç paneldeki 7 günlük grafik artık tarayıcıdaki vaka belleğinden değil sunucudan gelir; büyük klinikte 5 000 vakadan eskiler de sayılır ve grafik günleri izleyicinin saatine göre ayırır.
 - **Yeni model sürümü öncekinden iyi mi:** uzmanların model bulgularına verdiği kararlardan kimliksiz bir test seti çıkarılır ve iki sürüm bunun üzerinde karşılaştırılır; gerileme Model Performansı sayfasında açıkça yazar. Klinik doğruluk ölçümü değildir.
@@ -46,6 +48,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **PDF raporunda işaretin sahibi:** radyoloğun çizdiği işaretin altında artık "AI-suspected region" değil, radyoloğun işareti olduğu yazar; yapay zekâ işaretinde radyoloğun kabul ettiği belirtilir. Reddedilen işaret onaydan sonra da rapora eklenemez. Görsel açıklaması bulgunun yerini yazar; iç kod ya da modelin kendi cümlesi girmez. Görseldeki yazı Türkçe harfleri doğru gösterir ve kenardan taşmaz; onaylayanın e-postası yerine adı yazar. Daha önce onaylanmış raporların görsel açıklamaları değişmez.
 - **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.
 - **Yarım kalan mesaj:** vakaya ya da başka bir konuşmaya bakınca yazılmakta olan mesaj siliniyordu; artık dönünce yerinde duruyor. Yalnızca açık sayfanın belleğinde tutulur.
 - **Telefonda vakaya geçiş:** bir konuşmadan ilgili vakaya giden bağlantı telefonda görünmüyordu; artık görünüyor.

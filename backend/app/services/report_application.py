@@ -449,9 +449,16 @@ class ReportApplication(_HostBase):
                     status_code=404,
                     detail=f"Unknown evidence_id(s): {', '.join(missing[:5])}",
                 )
+            # Picking a pending mark accepts it; a mark the radiologist rejected stays rejected.
+            if any(by_id[eid].review_status == "rejected" for eid in ids):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="A rejected mark cannot be added to the report.",
+                )
             for eid in ids:
                 ev = by_id[eid]
-                ev.review_status = "accepted"
+                if ev.review_status != "edited":
+                    ev.review_status = "accepted"
                 ev.include_in_report = True
                 if ev.reviewed_by is None:
                     ev.reviewed_by = principal.subject

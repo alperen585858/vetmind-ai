@@ -519,7 +519,7 @@
     "adminModulesHint": "DEMO · catalog",
     "adminKb": "Knowledge base",
     "adminKbHint": "{chunks} chunks (seed + custom)",
-    "adminSessionCases": "Cases in session",
+    "adminSessionCases": "Cases",
     "adminSessionHint": "All cases in the system",
     "adminHealthOk": "Backend healthy",
     "adminHealthDown": "Backend unreachable",

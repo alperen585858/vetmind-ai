@@ -9,7 +9,7 @@ from __future__ import annotations
 import struct
 import zlib
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Any, Sequence
 
 import numpy as np
 
@@ -18,6 +18,7 @@ from app.imaging.geometry import (
     map_bbox_inverse,
     steps_from_dicts,
 )
+from app.imaging.report_figures import figure_font
 from app.schemas.findings import EVIDENCE_DISCLAIMER, BoundingBoxEvidence
 
 
@@ -121,13 +122,27 @@ _WHITE = (255, 255, 255)
 _SHADOW = (0, 0, 0)
 
 
-def _font(size: int):  # noqa: ANN202 — Pillow font object
-    from PIL import ImageFont
-
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:  # very old Pillow: fixed-size bitmap font
-        return ImageFont.load_default()
+def _label_lines(text: str, width: int, size: int) -> tuple[list[str], Any]:
+    """The label in at most three lines that fit ``width``, in a smaller font if they must.
+    What still does not fit is cut with an ellipsis, never drawn past the edge."""
+    font = figure_font(size)
+    lines: list[str] = []
+    for px in range(size, max(6, size // 2) - 1, -1):
+        font, lines = figure_font(px), []
+        for word in text.split():
+            joined = f"{lines[-1]} {word}" if lines else word
+            if lines and font.getlength(joined) <= width:
+                lines[-1] = joined
+            else:
+                lines.append(word)
+        if len(lines) <= 3 and all(font.getlength(line) <= width for line in lines):
+            return lines, font
+    lines = lines[:3]
+    for i, line in enumerate(lines):
+        while len(line) > 1 and font.getlength(line) > width:
+            line = line.rstrip("…")[:-1] + "…"
+        lines[i] = line
+    return lines, font
 
 
 def annotate_figure(
@@ -146,7 +161,7 @@ def annotate_figure(
     img = Image.fromarray(rgb)
     draw = ImageDraw.Draw(img)
     unit = max(1, round(min(h, w) / 256))
-    font = _font(max(10, 11 * unit))
+    font = figure_font(max(10, 11 * unit))
 
     if pixel_spacing_mm:
         col_mm = float(pixel_spacing_mm[1] if len(pixel_spacing_mm) > 1 else pixel_spacing_mm[0])
@@ -168,14 +183,21 @@ def annotate_figure(
                 draw.text((tx, ty), text, fill=_WHITE, font=font, stroke_width=1, stroke_fill=_SHADOW)
 
     if label and anchor is not None:
-        text = label.strip()[:40]
         ax, ay = anchor
-        tw = draw.textlength(text, font=font)
-        tx = int(min(max(2, ax), max(2, w - tw - 2)))
-        ty = int(ay - font.size - 4 * unit)
+        edge = 2 + max(1, unit)  # room for the outline of the letters
+        lines, label_font = _label_lines(label.strip()[:40], w - 2 * edge, font.size)
+        step = label_font.size + 2 * unit
+        ty = int(ay - step * len(lines) - 2 * unit)
         if ty < 2:  # no room above the box: write below its top edge instead
             ty = int(ay + 4 * unit)
-        draw.text((tx, ty), text, fill=color, font=font, stroke_width=max(1, unit), stroke_fill=_SHADOW)
+        ty = max(edge, min(ty, h - step * len(lines) - edge))
+        tw = max((draw.textlength(line, font=label_font) for line in lines), default=0)
+        tx = int(min(max(edge, ax), max(edge, w - tw - edge)))
+        for i, line in enumerate(lines):
+            draw.text(
+                (tx, ty + i * step), line, fill=color, font=label_font,
+                stroke_width=max(1, unit), stroke_fill=_SHADOW,
+            )
     return np.asarray(img, dtype=np.uint8).copy()
 
 
