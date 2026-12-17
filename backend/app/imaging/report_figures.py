@@ -46,7 +46,7 @@ PLANE_TR = {"sag": "sagittal", "cor": "dorsal", "tra": "transvers"}
 
 
 @lru_cache(maxsize=16)
-def _font(size: int):  # noqa: ANN202 — Pillow font
+def figure_font(size: int):  # noqa: ANN202 — Pillow font
     from PIL import ImageFont
 
     for path in _FONT_CANDIDATES:
@@ -122,7 +122,7 @@ def _scale_bar(draw, img_w: int, img_h: int, spacing_mm, scale: float, unit: int
     x0 = x1 - bar
     draw.line([(x0 - unit, y), (x1 + unit, y)], fill=(0, 0, 0), width=5 * unit)  # dark edge: visible on bright tissue
     draw.line([(x0, y), (x1, y)], fill=WHITE, width=3 * unit)
-    font = _font(13 * unit)
+    font = figure_font(13 * unit)
     text = f"{SCALE_MM:g} mm"
     tw = draw.textlength(text, font=font)
     draw.text((x1 - tw, y - 20 * unit), text, fill=WHITE, font=font, stroke_width=2 * unit, stroke_fill=(0, 0, 0))
@@ -130,7 +130,7 @@ def _scale_bar(draw, img_w: int, img_h: int, spacing_mm, scale: float, unit: int
 
 def _footer(draw, img_h: int, text: str, unit: int) -> None:  # noqa: ANN001
     if text:
-        draw.text((10 * unit, img_h - 22 * unit), text, fill=(220, 226, 232), font=_font(12 * unit))
+        draw.text((10 * unit, img_h - 22 * unit), text, fill=(220, 226, 232), font=figure_font(12 * unit))
 
 
 def _footer_text(sl: SliceInput) -> str:
@@ -194,7 +194,7 @@ def _spread(ys: list[float], gap: float, top: float, bottom: float) -> list[floa
 
 def _pill(draw, x: float, cy: float, text: str, lesion: bool, unit: int) -> float:  # noqa: ANN001
     """Draw a label pill whose left edge is ``x``; returns its right edge."""
-    font = _font(14 * unit)
+    font = figure_font(14 * unit)
     tw = draw.textlength(text, font=font)
     pad, h = 9 * unit, 22 * unit
     box = [x, cy - h / 2, x + tw + 2 * pad, cy + h / 2]
@@ -232,7 +232,7 @@ def _level_map_tile(sl: SliceInput, unit: int):  # noqa: ANN202 — PIL image
 
 
 def _legend(draw, x: float, y: float, unit: int) -> None:  # noqa: ANN001
-    font = _font(14 * unit)
+    font = figure_font(14 * unit)
     for color, text in ((LESION, "lezyon ya da bası düzeyi"), (NORMAL, "olağan disk")):
         r = 6 * unit
         draw.ellipse([x, y - r, x + 2 * r, y + r], fill=color)
@@ -279,9 +279,9 @@ def render_panel(slices: Sequence[SliceInput], *, unit: int = 1) -> bytes:
         _draw_arrows(tdraw, sl, scale, (cx0, cy0), off, (cell, cell), unit)
         _scale_bar(tdraw, cell, cell, sl.spacing_mm, scale, unit)
         page.paste(tile, (x, margin + head))
-        draw.text((x, margin + head / 2), chr(ord("A") + i), fill=TEXT_DARK, font=_font(30 * unit), anchor="lm")
+        draw.text((x, margin + head / 2), chr(ord("A") + i), fill=TEXT_DARK, font=figure_font(30 * unit), anchor="lm")
         caption = " · ".join(p for p in (sl.label, sl.plane) if p) or sl.series
-        draw.text((x, margin + head + cell + foot / 2), caption[:40], fill=TEXT_DARK, font=_font(22 * unit), anchor="lm")
+        draw.text((x, margin + head + cell + foot / 2), caption[:40], fill=TEXT_DARK, font=figure_font(22 * unit), anchor="lm")
     return _png(page)
 
 

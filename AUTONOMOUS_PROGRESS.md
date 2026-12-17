@@ -13,12 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/model-compare-matching`
-Goal: models that word the same finding differently share a row in the Models tab.
-- `app/llm/finding_match.py`: `same_spot` (kind, side, level) scores the regression set; `same_finding` builds on it and is stricter, for the Models tab (`matches` of `GET /cases/{id}/model-runs`). Neighbouring discs (C5-C6, C6-C7) are two places in both.
-- Doubtful pairs stay apart on purpose: a level one of them does not state, place words in two languages, any text with a denial or "normal" in it.
-- Known, from before: the row "same finding" needs the same code and location text only, so opposite sides named only in the descriptions still share it.
-- Tried with written examples only; no real model has run yet.
+## Current batch: `fix/pdf-evidence-labels`
+Goal: the report PDF says whose mark a figure shows, in Turkish, and names the approver.
+- `report_evidence_snapshot.py`: caption = place (a region code in Turkish; otherwise as the finding states it, so a model writing English gives an English place) + the note of a radiologist who drew the mark, never a model's sentence; the line under it depends on `origin`. Only accepted marks are printed: `POST /cases/{id}/report/figures` answers 409 for a rejected one. Frozen at approval, so reports approved earlier keep their old text.
+- `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image. The PDF and the label need Arial Unicode, DejaVu or Liberation on the host; the Dockerfile installs none, so check Turkish letters before a container is used.
+- `reports.py` looks the approver's name up when the PDF is made; without a known name it prints the account.
+- Seen in the same demo rehearsal, not fixed: the demo model's mark has no image position but can be ticked for the PDF, and no figure follows; the processing page stays on "AI İşliyor" when done; the upload summary says "Sınıflandırma bekleniyor" after the preview; the sample shows 12 slices and keeps 2.
+- Before it: model findings worded differently share a row (PR #382, merged). Tried with written examples only; the row "same finding" still needs only the same code and location text, so opposite sides named only in the descriptions share it.
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 
