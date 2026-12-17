@@ -12,6 +12,12 @@ from app.api.deps import get_case_service, get_container
 from app.auth.deps import require_capability
 from app.auth.principal import AuthPrincipal
 from app.auth.rbac import CAP_CASE_READ, CAP_REVIEW
+from app.auth.visibility import (
+    approved_versions,
+    can_see_radiologist_fields,
+    latest_approved_report,
+    report_not_approved,
+)
 from app.ml.label_catalog import catalog_rows
 from app.schemas.findings import BoundingBoxEvidence, StructuredFindings
 from app.services.case_service import CaseService
@@ -53,6 +59,8 @@ def get_evidence_overlay(
 ) -> Response:
     """Serve working-store overlay PNG for an evidence_id on the case findings."""
     case = service.get_case(case_id, principal=principal)
+    if not can_see_radiologist_fields(principal) and latest_approved_report(case) is None:
+        raise report_not_approved()
     if case.structured_findings is None:
         raise HTTPException(status_code=404, detail="No findings on case.")
     overlay_ref = None
@@ -84,6 +92,10 @@ def get_approved_evidence_overlay(
 ) -> Response:
     """Serve immutable report-package overlay for an approved version."""
     case = service.get_case(case_id, principal=principal)
+    if not can_see_radiologist_fields(principal) and int(version) not in {
+        int(s.version) for s in approved_versions(case)
+    }:
+        raise report_not_approved()
     draft = case.draft_report
     if draft is None or int(draft.version) != int(version):
         # Prefer version snapshot content when present

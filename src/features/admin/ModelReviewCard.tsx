@@ -5,6 +5,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import type { ModelReviewSummary } from '../../shared/types'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { durationText } from '../../shared/lib/durationText'
+import { ModelErrorAreas } from './ModelErrorAreas'
 
 const VERDICT_COLS = ['correct', 'partially_correct', 'incorrect', 'not_assessable', 'disputed', 'undecided'] as const
 
@@ -91,6 +92,7 @@ export function ModelReviewCard() {
                 </tbody>
               </table>
             </div>
+            <ModelErrorAreas data={data} />
             {data.pairs.length ? (
               <section>
                 <h3 className="mb-1 text-sm font-semibold text-navy-900">{t('modelReview.pairs')}</h3>

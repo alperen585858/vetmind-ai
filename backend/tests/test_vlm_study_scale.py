@@ -138,6 +138,8 @@ def test_skipped_undecodable_reported(tmp_path: Path) -> None:
     good = f"{ingest}/ok.dcm"
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-mix",
         patient_name="Demo",
         species=Species.CANINE,
@@ -250,6 +252,8 @@ def test_analyze_coverage_partial_metadata(tmp_path: Path, monkeypatch: pytest.M
         )
 
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-partial",
         patient_name="Demo",
         species=Species.CANINE,
@@ -383,6 +387,8 @@ def test_inventory_recovers_truncated_study_from_quarantine(tmp_path: Path) -> N
     # Truncated study tree: only first instance (historical bug).
     first = refs[0]
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-trunc",
         patient_name="Pax",
         species=Species.CANINE,

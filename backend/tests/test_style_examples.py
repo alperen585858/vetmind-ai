@@ -101,3 +101,31 @@ def test_candidates_are_read_with_a_query_not_every_case() -> None:
     repo.list_cases = no_full_scan  # type: ignore[method-assign]
     target = _case("case-new", "Mia", opt_in=False)
     assert [c.case_id for c in style_example_candidates(repo, target)] == ["case-a"]
+
+
+def test_another_clinics_report_is_never_a_style_example() -> None:
+    """A clinic's reports go to its own drafts only, never into another clinic's prompt."""
+    target = _case("case-new", "Mia", opt_in=False)
+    target.clinic_id = "clinic-a"
+    own = _case("case-own", "Karabaş", marked=5)
+    own.clinic_id = "clinic-a"
+    other = _case("case-other", "Boncuk", marked=0)  # newer, but another clinic
+    other.clinic_id = "clinic-b"
+    assert [cid for cid, _ in select_style_examples([own, other, target], target)] == ["case-own"]
+    assert select_style_examples([other, target], target) == []
+
+
+def test_candidate_query_is_scoped_to_the_clinic() -> None:
+    from app.llm.style_examples import style_example_candidates
+
+    seen = []
+
+    class Repo:
+        def query_cases(self, query):  # noqa: ANN001
+            seen.append(query)
+            return []
+
+    target = _case("case-new", "Mia", opt_in=False)
+    target.clinic_id = "clinic-a"
+    style_example_candidates(Repo(), target)
+    assert seen[0].clinic_ids == frozenset({"clinic-a"})

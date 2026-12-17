@@ -72,7 +72,9 @@ def require_auth(
     audit: AuditLogger | None = getattr(container, "audit", None)
     if not auth.enabled:
         # Demo-only principal when auth is off — never minted as a signed JWT.
-        # Full "*" admin only with VETMIND_ALLOW_INSECURE_DEMO=1 (uses service role).
+        # VETMIND_ALLOW_INSECURE_DEMO=1 gives every caller the "*" service role. Without it the
+        # demo role switch still lets any caller pick "admin" (DEMO_SWITCHABLE_ROLES): auth-off
+        # is safe only while the API is reachable from this machine alone.
         insecure = bool(getattr(container.settings, "allow_insecure_demo", False))
         if insecure:
             return AuthPrincipal(subject="anonymous", role="service", via="disabled", clinic_id=None)

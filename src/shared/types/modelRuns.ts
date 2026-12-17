@@ -37,6 +37,12 @@ export interface BackendModelRunMatch {
   members: { model_id: string; finding_id: string }[]
 }
 
+/** Same code and location text, but the descriptions may not say the same. */
+export interface BackendModelRunDoubt {
+  members: { model_id: string; finding_id: string }[]
+  reason_codes: string[]
+}
+
 export interface BackendCaseModelRuns {
   job_id: string
   started_at?: string | null
@@ -46,4 +52,5 @@ export interface BackendCaseModelRuns {
   runs: BackendModelRun[]
   conflicts: BackendModelRunConflict[]
   matches?: BackendModelRunMatch[]
+  doubts?: BackendModelRunDoubt[]
 }

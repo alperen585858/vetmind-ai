@@ -73,7 +73,8 @@ def test_ledger_lists_experts_and_tracks_fixed_fee(tmp_path: Path) -> None:
 
     analyzed = client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet))
     assert analyzed.status_code == 200, analyzed.text
-    assert analyzed.json().get("report") is not None
+    assert analyzed.json()["outcome"] == "success"
+    assert analyzed.json().get("report") is None  # the vet never gets the unreviewed AI draft
 
     review = client.post(
         f"/api/v1/cases/{case_id}/review",

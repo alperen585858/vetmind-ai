@@ -78,9 +78,11 @@ def load_slice_with_header(
     try:
         from io import BytesIO
 
+        from app.imaging.pixel_budget import check_pixel_budget
         from app.storage.encryption import open_blob  # #126: quarantine files may be encrypted
 
         ds = dcmread(BytesIO(open_blob(path.read_bytes())), force=True)
+        check_pixel_budget(ds)
         arr = pick_frame(
             np.asarray(ds.pixel_array).astype(np.float32),
             samples_per_pixel=int(getattr(ds, "SamplesPerPixel", 1) or 1),

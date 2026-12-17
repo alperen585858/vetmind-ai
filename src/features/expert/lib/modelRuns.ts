@@ -73,6 +73,9 @@ export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
   const matched = new Map<string, number>()
   entry.matches?.forEach((m, i) => m.members.forEach((x) => matched.set(id(x.model_id, x.finding_id), i)))
 
+  const doubted = new Map<string, string[]>()
+  entry.doubts?.forEach((d) => d.members.forEach((x) => doubted.set(id(x.model_id, x.finding_id), d.reason_codes)))
+
   const rows = new Map<string, CompareRow>()
   for (const { model, f } of items) {
     const own = id(model, f.finding_id)
@@ -106,7 +109,36 @@ export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
       continue
     }
     const says = new Set(reported.flat().map((f) => `${f.finding_status}|${f.laterality ?? 'UNKNOWN'}`))
-    row.kind = says.size === 1 ? 'same' : 'differs'
+    const doubts = Object.entries(row.cells).flatMap(([model, cell]) => cell.flatMap((f) => doubted.get(id(model, f.finding_id)) ?? []))
+    row.reasonCodes = [...new Set(doubts)]
+    row.kind = says.size === 1 && !doubts.length ? 'same' : 'differs'
   }
   return [...rows.values()].sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
+}
+
+export type Agreement = {
+  models: number
+  /** Started but gave no answer. */
+  noAnswer: number
+  conflicts: number
+  differs: number
+  agree: number
+  single: number
+}
+
+/** The comparison in numbers, counted from the rows of the Models tab. Null: nothing to compare. */
+export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement | null {
+  if (!entry) return null
+  const models = comparableRuns(entry).length
+  const noAnswer = entry.runs.filter((r) => r.outcome === 'failed' || r.outcome === 'timed_out').length
+  if (models + noAnswer < 2) return null
+  const out: Agreement = { models, noAnswer, conflicts: 0, differs: 0, agree: 0, single: 0 }
+  for (const row of compareRows(entry)) {
+    // A model that contradicts only itself is not a disagreement between models.
+    if (Object.values(row.cells).filter((c) => c.length).length < 2) out.single += 1
+    else if (row.kind === 'conflict') out.conflicts += 1
+    else if (row.kind === 'differs') out.differs += 1
+    else out.agree += 1
+  }
+  return out
 }

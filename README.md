@@ -1023,6 +1023,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | Method | Path | Amaç |
 |--------|------|------|
 | GET | `/health` | Canlılık + storage / rag / jobs / auth / vision bayrakları |
+| GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
 | GET | `/auth/status` | Auth zorunlu mu? |
 | POST | `/auth/login` | Access + refresh token |
 | POST | `/auth/register` | Veteriner kaydı (doğrulama e-postası + admin onayı) |
@@ -1059,6 +1060,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/worklist` | Radyolog iş listesi; sayfalı (`limit`, `offset`, `X-Total-Count`): `status` (tekrarlanabilir), `modality`, `priority` (tekrarlanabilir), `assigned_to`, `q`, `sla=true` (gecikmiş ya da 12 saat içinde dolacak), `sort=worklist` (öncelik, en son gelen önce) / `worklist_due` (öncelik, en az süre kalan önce) (#368) |
 | GET | `/cases/worklist/counts` | İş listesi sekme sayaçları: `all` / `urgent` / `sla` / `mine` arama ve modaliteye uyar; `by_modality`, `by_region` bütün kuyruk (SQL'de sayılır, #368) |
 | GET | `/cases/trend` | Panellerin 7 günlük grafiği: gün başına oluşturulan vakalar ve bugünkü durumları (`created`, `approved`, `in_review`); `days` 1-31, `utc_offset_minutes` izleyicinin takvimi için (#368) |
+| GET | `/cases/team` | Klinik ekibinin iş yükü: radyolog ve gönderen veteriner başına toplam, açık, geciken, 12 saat içinde dolacak ve onaylı vaka sayıları; her kişinin ilk `per_person` (0-20, varsayılan 4) vakası ve atanmamış açık vakalar. İptal edilen taslaklar sayılmaz (#368) |
 | GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
 | GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |

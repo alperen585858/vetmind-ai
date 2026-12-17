@@ -2,7 +2,9 @@
 
 They show the model how an expert writes (structure, level of detail, phrasing) for the same
 region and modality. They come from OTHER patients, so they are never evidence: the prompt says
-so, they are not citable, and the same patient / study is always excluded.
+so, they are not citable, and the same patient / study is always excluded. They come from the
+SAME clinic only: a clinic's reports never go into another clinic's prompt (which may be sent to
+an outside model).
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ def _eligible(candidate: CaseRecord, case: CaseRecord) -> bool:
     draft = candidate.draft_report
     return (
         candidate.case_id != case.case_id
+        and (candidate.clinic_id or None) == (case.clinic_id or None)
         and candidate.training_opt_in
         and not candidate.demo_seed
         and draft is not None
@@ -82,12 +85,14 @@ def select_style_examples(
 def style_example_candidates(repo, case: CaseRecord) -> list[CaseRecord]:  # noqa: ANN001 — CaseRepository
     """Approved cases of the same modality, read with an indexed query instead of every case.
 
-    ``select_style_examples`` still applies the full rule (region, training opt-in, patient).
+    ``select_style_examples`` still applies the full rule (clinic, region, training opt-in,
+    patient); a case without a clinic is matched there against cases without one.
     """
     modality = _value(case.modality)
     return repo.query_cases(
         CaseQuery(
             statuses=frozenset({CaseLifecycleStatus.APPROVED.value}),
             modalities=frozenset({modality}) if modality else None,
+            clinic_ids=frozenset({case.clinic_id}) if case.clinic_id else None,
         )
     )

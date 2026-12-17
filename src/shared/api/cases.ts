@@ -282,6 +282,22 @@ export async function fetchCaseListCounts(signal?: AbortSignal): Promise<CaseLis
   return request<CaseListCounts>('/cases/counts', { signal })
 }
 
+/** One person's cases at the clinic; cancelled drafts left out (#368). */
+export type TeamServerCounts = { total: number; open: number; overdue: number; due_soon: number; approved: number }
+
+/** Who carries which cases, counted on the server over every visible case (#368). */
+export type TeamWorkload = {
+  reviewers: (TeamServerCounts & { id: string; name?: string | null; open_cases: BackendCaseSummary[] })[]
+  senders: (TeamServerCounts & { email: string; recent: BackendCaseSummary[] })[]
+  unassigned_open: number
+  unassigned_cases: BackendCaseSummary[]
+  overdue: number
+}
+
+export async function fetchTeamWorkload(perPerson = 4, signal?: AbortSignal): Promise<TeamWorkload> {
+  return request<TeamWorkload>(`/cases/team?per_person=${perPerson}`, { signal })
+}
+
 /** One day of the dashboards' chart, in the viewer's calendar (#368). */
 export type CaseTrendDay = { day: string; created: number; approved: number; in_review: number }
 

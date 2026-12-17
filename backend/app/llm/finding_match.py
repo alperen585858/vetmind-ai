@@ -90,12 +90,15 @@ class Reading:
     levels: Levels
     words: frozenset[str]
     comparable: bool
+    denies: bool  # some word denies or calls normal; what it is about is not worked out
 
 
 def reading_of(finding: Finding) -> Reading:
     # The levels of the location; those of the description only when the location has none.
     location = SimpleNamespace(anatomical_location=finding.anatomical_location, description="")
     text = f"{finding.anatomical_location} {finding.description}"
+    # English "I" folds to a Turkish "ı": look at the plain lower case too.
+    denies = bool(_DENIES.search(_fold(text)) or _DENIES.search(text.lower()))
     return Reading(
         code=finding.finding_code,
         family=code_family(finding.finding_code),
@@ -103,8 +106,8 @@ def reading_of(finding: Finding) -> Reading:
         laterality=finding.laterality,
         levels=tuple(finding_levels(location) or finding_levels(finding)),
         words=frozenset(w for w in _WORD.findall(_fold(finding.anatomical_location)) if not _NO_PLACE.fullmatch(w)),
-        # English "I" folds to a Turkish "ı": look at the plain lower case too.
-        comparable=not (is_technique_code(finding.finding_code) or _DENIES.search(_fold(text)) or _DENIES.search(text.lower())),
+        comparable=not (is_technique_code(finding.finding_code) or denies),
+        denies=denies,
     )
 
 

@@ -242,7 +242,7 @@
     "ingestion_blocked": "This DICOM upload is blocked and cannot create a case.",
     "ingestion_incomplete": "Upload has no validated study/classification to confirm.",
     "unsupported_modality": "This modality is not supported for automated analysis (use MR/CT/XR).",
-    "unsupported_region": "This anatomical region is not supported for automated routing.",
+    "unsupported_region": "Please choose a region. It could not be read from the DICOM data: in a new case, show the modality / region suggestion and choose the region yourself.",
     "xr_thorax_only": "XR currently routes THORAX only.",
     "mr_ct_no_thorax": "MR/CT does not route THORAX (brain, cervical, or thoracolumbar).",
     "owner_name_required": "Pet owner name is required.",
@@ -374,11 +374,11 @@
     "org": "Organization",
     "notifications": "Notifications",
     "emailNotif": "Email notifications",
-    "emailNotifHint": "Receive email for important events",
+    "emailNotifHint": "Report-ready emails. Critical-finding emails are always sent, for patient safety.",
     "pushNotif": "Push notifications",
     "pushNotifHint": "Browser / app notifications",
     "reportReady": "Report-ready alerts",
-    "reportReadyHint": "Notify when reports are approved",
+    "reportReadyHint": "In-app notice and email when a report is approved",
     "messageAlerts": "Message alerts",
     "messageAlertsHint": "Alert on new messages",
     "interface": "Interface",
@@ -782,6 +782,8 @@
       "noSourceRecordBody": "AI citations exist, but no matching knowledge-base record was found in this session.",
       "noReportYet": "No report yet",
       "noReportYetBody": "It appears here once analysis finishes and a draft exists. Unsupported/failed cases have no AI draft.",
+      "awaitingSpecialist": "Awaiting radiologist review",
+      "awaitingSpecialistBody": "The assessment and report appear here once a specialist radiologist has approved them.",
       "aiDraftNotCertified": "AI draft — not a clinical certification",
       "secTechnique": "Technique",
       "secFindings": "Findings",
@@ -845,7 +847,16 @@
         "not_assessed": "not assessed"
       },
       "timelineTotal": "Total time: {time}",
-      "evidenceMarked": "Marked in {n} places on the images"
+      "evidenceMarked": "Marked in {n} places on the images",
+      "coverageScope": "Coverage:",
+      "coverageLimited": "uploaded frames fully read; not the whole study volume",
+      "coverageComplete": "target frames fully read",
+      "coveragePartial": "not a full visual analysis",
+      "coverageCounts": "DICOM files {files} · series {seriesOk}/{series} · detected {detected} · decoded {decoded} · visually read {visual} · skipped {skipped}",
+      "coverageUndecodable": " · undecodable files {n}",
+      "coverageMetadataOnly": "Metadata/inventory only — no visual analysis was done.",
+      "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
+      "coverageSeriesFallback": "series"
     },
     "processing": {
       "title": "AI processing",
@@ -1826,7 +1837,7 @@
     "panel": {
       "mock": "Demo",
       "mode": "Analysis: {mode}",
-      "confidence": "conf {pct}%",
+      "confidence": "model's own estimate {pct}% (uncalibrated)",
       "trainingVerify": "Training verification (separate from accept)",
       "verified": "Verified",
       "unverify": "Unverify",
@@ -2023,11 +2034,18 @@
     "dicomRequired": "DICOM required",
     "pipelineTitle": "Analysis channel (demo / test)",
     "pipelineHint": "Shown in demo mode only, to try failure and conflicting-output scenarios.",
+    "priorityTitle": "Urgency",
+    "priorityHint": "Suggested from the exam: {level}. Change it for emergencies such as trauma or dyspnoea; the radiologist's response time follows the urgency.",
     "classificationTitle": "Confirm modality and region",
     "classificationHint": "Suggested from DICOM tags; not an anatomical diagnosis. Correct it if needed.",
     "acceptSuggestion": "Accept suggestion",
     "overrideModality": "Modality",
     "overrideRegion": "Anatomical region",
+    "regionRequired": "Please choose a region.",
+    "suggestionUnclearHint": "The DICOM data does not clearly name the modality or the region.",
+    "modalityRequired": "Please choose a modality.",
+    "modalityPlaceholder": "Choose a modality",
+    "regionPlaceholder": "Choose a region",
     "selectionAdded": "{count} files added",
     "selectionSkipped": "{count} files skipped",
     "selectionNothingAdded": "No new files added",
@@ -2805,6 +2823,30 @@
       "undecided": "No decision"
     }
   },
+  "modelAreas": {
+    "title": "Where do the models go wrong?",
+    "note": "Counted from radiologist decisions. Models may have been judged on different cases; do not conclude from few decisions.",
+    "by": {
+      "region": "Region",
+      "finding": "Kind of finding"
+    },
+    "wrong": "{bad} incorrect of {n} decisions",
+    "partly": "{n} partly correct",
+    "missed": "{n} missed",
+    "none": "No decision",
+    "kind": {
+      "IVDD": "Disc disease",
+      "MENINGIOMA": "Brain mass",
+      "HYDROCEPHALUS": "Ventricles",
+      "BRAIN": "Brain tissue",
+      "SPINAL_CORD": "Spinal cord lesion",
+      "SPINAL_CORD_COMPRESSION": "Spinal cord compression",
+      "URINARY_BLADDER": "Urinary bladder",
+      "FRACTURE": "Fracture",
+      "TECHNIQUE": "Image and technique",
+      "OTHER": "Other"
+    }
+  },
   "modelRegression": {
     "title": "Is the new version better than the last?",
     "subtitle": "Two model versions compared on findings radiologists decided",
@@ -2851,13 +2893,13 @@
     "findingCount": "{n} findings",
     "duration": "Time: {d}",
     "coverage": "Frames viewed: {seen} / {total}",
-    "confidence": "model confidence {pct}%",
+    "confidence": "model's own estimate {pct}% (uncalibrated)",
     "notNormal": "No findings returned. This does not mean the study is normal.",
     "original": "Original output",
     "row": {
       "similar": "Similar finding, worded differently",
       "conflict": "Possible conflict",
-      "differs": "Different status",
+      "differs": "Different detail",
       "single": "One model only",
       "same": "Same finding",
       "only_model": "No other model to compare"
@@ -2898,7 +2940,9 @@
       "opposing_status": "different statuses",
       "opposing_laterality": "opposite sides",
       "same_sop_divergent": "different reading of the same slice",
-      "opposing_readings": "opposite readings across slices"
+      "opposing_readings": "opposite readings across slices",
+      "different_side": "different sides written",
+      "may_be_denied": "one text may say \"absent\""
     },
     "status": {
       "suspected": "suspected",
@@ -2911,6 +2955,18 @@
       "RIGHT": "right",
       "MIDLINE": "midline"
     }
+  },
+  "modelAgreement": {
+    "compared": "{n} models compared",
+    "notCompared": "No comparison: models that answered: {n}",
+    "conflicts": "conflicts: {n}",
+    "differs": "differ in detail: {n}",
+    "agree": "in agreement: {n}",
+    "single": "reported by one model only: {n}",
+    "noFindings": "none reported a finding (does not mean normal)",
+    "noAnswer": "models without an answer: {n}",
+    "open": "Open the Models tab",
+    "failed": "Could not load the model comparison."
   },
   "readingRoom": {
     "phrases": {
@@ -2949,7 +3005,7 @@
     "sourceChip": "Source {alias}",
     "sourceUnknown": "Source",
     "sourceHint": "A knowledge-base reference, not something seen in this patient.",
-    "confidence": "AI confidence {n}%",
+    "confidence": "AI's own estimate {n}% (uncalibrated)",
     "slice": "slice {n}",
     "clickToOpen": "Click to open this slice",
     "noSlice": "No marked slice for this finding",
@@ -3249,5 +3305,34 @@
     "month": "Month",
     "download": "Download",
     "failed": "Could not download the report"
+  },
+  "versionCompare": {
+    "title": "Version comparison",
+    "needTwo": "At least two report versions are needed",
+    "immutableNote": "Approved versions never change; a revision opens a new version.",
+    "headerTitle": "Earlier and revised version",
+    "left": "Earlier",
+    "right": "Current / revised",
+    "locked": "locked",
+    "approved": "approved",
+    "compare": "Compare",
+    "loading": "Loading versions…",
+    "failed": "Comparison failed",
+    "different": "changed",
+    "same": "same",
+    "secTechnique": "Technique",
+    "secFindings": "Findings",
+    "secImpression": "Impression",
+    "secRecommendations": "Recommendations",
+    "whatChanged": "What changed?",
+    "changedOnly": "changed sections only",
+    "loadingShort": "Loading…",
+    "unchanged": "The text looks the same (the version is recorded).",
+    "revised": "Revised",
+    "loadFailed": "Could not load"
+  },
+  "dicomViewer": {
+    "uncalibrated": " (uncalibrated)",
+    "ariaLabel": "DICOM viewer"
   }
 }

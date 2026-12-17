@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createTranslator, loadLocale } from '../../i18n'
 import { ApiError } from '../api'
-import { presentApiError, userErrorMessage } from './apiErrors'
+import { presentApiError, taskErrorMessage, userErrorMessage } from './apiErrors'
 
 beforeAll(() => loadLocale('en'))
 
@@ -51,5 +51,17 @@ describe('presentApiError', () => {
     expect(presented.message).toBe(tTr('apiErrors.unexpected'))
     expect(presented.technical).toContain('XYZ')
     expect(userErrorMessage(new Error('Some obscure backend failure XYZ'), tTr)).toContain('XYZ')
+  })
+})
+
+describe('taskErrorMessage', () => {
+  it('asks for a region in the language of the screen instead of the server text', () => {
+    const raw = 'Confirmed anatomical region must be BRAIN, CERVICAL, THORAX or THORACOLUMBAR for automated routing.'
+    expect(taskErrorMessage(raw, createTranslator('tr'))).toMatch(/^Lütfen bölge seçin\./)
+    expect(taskErrorMessage(raw, createTranslator('en'))).toMatch(/^Please choose a region\./)
+  })
+
+  it('keeps a text it does not know', () => {
+    expect(taskErrorMessage('All uploaded files failed DICOM parsing.', createTranslator('tr'))).toBe('All uploaded files failed DICOM parsing.')
   })
 })

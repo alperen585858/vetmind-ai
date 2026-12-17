@@ -59,6 +59,18 @@ def submitting_vet_email(case: CaseRecord) -> str | None:
     return subject
 
 
+def wants_report_notice(user_settings: object | None, subject: str, *, email: bool) -> bool:
+    """The user's saved switches: report-ready alerts, and for email also email notifications.
+
+    Unsaved settings mean the defaults (on). Critical-finding emails never ask this.
+    """
+    lookup = getattr(user_settings, "get_stored", None)
+    stored = lookup(subject) if lookup is not None and subject else None
+    if stored is None:
+        return True
+    return bool(stored.report_ready_alerts) and (not email or bool(stored.email_notifications))
+
+
 def deliver_vet_report_email(
     case: CaseRecord,
     *,
@@ -67,12 +79,17 @@ def deliver_vet_report_email(
     smtp_configured: bool,
     public_base_url: str,
     sleep: Callable[[float], None] = time.sleep,
+    user_settings: object | None = None,
 ) -> str:
     """Email the submitting vet once per approved version. Returns the delivery status."""
     if report_version in case.vet_email_sent_versions:
         return case.vet_email_delivery_status or "sent"
 
     to = submitting_vet_email(case)
+    if to is not None and not wants_report_notice(user_settings, to, email=True):
+        case.vet_email_delivery_status = "skipped_user_opt_out"
+        case.vet_email_delivery_detail = "The vet turned report emails off in Settings."
+        return case.vet_email_delivery_status
     if to is None:
         case.vet_email_delivery_status = "skipped_no_recipient"
         case.vet_email_delivery_detail = "Case has no submitting vet account with an email address."

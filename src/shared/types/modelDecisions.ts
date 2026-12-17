@@ -34,6 +34,16 @@ export interface ModelDecisionInput {
 
 type Verdicts = Partial<Record<DecisionVerdict | 'disputed' | 'undecided', number>>
 
+/** Decisions on one body region or one kind of finding. ``missed`` is null for a kind: a missed finding has no code. */
+export interface ModelReviewArea {
+  by: 'region' | 'finding'
+  name: string
+  correct: number
+  partially_correct: number
+  incorrect: number
+  missed: number | null
+}
+
 export interface ModelReviewSummary {
   min_decided_for_rate: number
   min_cases_for_rate: number
@@ -50,6 +60,7 @@ export interface ModelReviewSummary {
     missed_records: number
     correct_share: number | null
     correct_share_ci95: [number, number] | null
+    areas?: ModelReviewArea[]
   }[]
   pairs: {
     a: { model_id: string; model_version?: string | null; verdicts: Verdicts; missed_records: number }

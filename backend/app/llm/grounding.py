@@ -258,12 +258,29 @@ def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[st
     return out
 
 
+# Prompt guidance (expert lessons, style examples) steers the wording; it is never a source and
+# never belongs in the report. A model that cites or copies it is flagged.
+_GUIDANCE_LEAK_RE = re.compile(
+    r"\[[^\]\n]*\b(?:expert[_ ]lessons?|style[_ ]examples?|lessons?)\b[^\]\n]*\]"
+    r"|</?\s*(?:expert_lessons|style_examples?|example_report)\s*>"
+    r"|EXPERT LESSONS FROM PAST REVISIONS|EXPERT REPORT (?:STYLE )?EXAMPLES?",
+    re.I,
+)
+
+
 def check_grounding(report: DraftReport) -> list[str]:
     if not report.generation.prompt_version:
         return []
     stats = analyze_grounding(report)
     known = report.citation_map
     warnings: list[str] = []
+    for name in SECTIONS:
+        match = _GUIDANCE_LEAK_RE.search(getattr(report, name).text or "")
+        if match:
+            warnings.append(
+                f"Grounding: {name} cites or copies prompt guidance (\"{_short(match.group(0), 60)}\") — "
+                "expert lessons and style examples are not sources; remove it."
+            )
     for name in SECTIONS:
         if name in stats.unknown_refs:
             warnings.append(
