@@ -48,6 +48,10 @@ def test_same_finding(a, b, same) -> None:
     "Protrüzyon tespit edilmedi.", "Protrüzyon bulunamadı.", "Protrüzyon tanımlanmadı.", "Protrüzyon düşünülmemektedir.",
     "Protrüzyon mevcut değildir.", "Protrüzyon izlenmiyor.", "Protrüzyon saptanmamıştır.", "PROTRÜZYON İZLENMEDİ.",
     "Protrüzyon görülmez.", "Protrüzyon olmadığı görüldü.", "Disk normal.", "Disk yüksekliği korunmuş.",
+    "Protrüzyon saptanmamaktadır.", "Protrüzyon bulunmamaktadır.", "Protrüzyon tanımlanmamaktadır.",
+    "Protrüzyon bulunmayıp disk izlendi.", "Protrüzyon saptanmazken disk izlendi.", "Protrüzyon izlenmemekle birlikte.",
+    "Protrüzyon açısından negatiftir.", "Protrüzyon hariç tutuldu.", "Protrüzyon gerilemiş.",
+    "Fails to show protrusion.", "Lacking protrusion.", "Protrusion ruled-out.", "Protrusion has resolved.",
     "Protrusion excluded.", "Protrusion ruled out.", "Negative for protrusion.", "Protrusion cannot be seen.",
     "Protrusion isn't seen.", "NO PROTRUSION.", "Without protrusion.", "The disc is unremarkable.", "INTACT DISC.",
 ])
@@ -58,6 +62,7 @@ def test_a_text_that_denies_is_never_similar(text) -> None:
 
 @pytest.mark.parametrize("text", [
     "Protrüzyon izlenmektedir.", "Protrüzyon görülmüştür.", "Disk materyali taşmış.", "Belirgin daralma.",
+    "Kord basısı yapmaktadır.", "Disk taşmaktadır.", "Kanalı daraltmakla birlikte ödem var.", "Sinyal artmış.",
     "Kord basısına neden olan kanamadır.", "Anormal sinyal.", "Disc protrusion is noted.", "Abnormal signal.",
 ])
 def test_a_text_that_states_is_not_taken_for_a_denial(text) -> None:

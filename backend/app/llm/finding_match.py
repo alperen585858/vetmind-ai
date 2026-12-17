@@ -62,14 +62,16 @@ _NO_PLACE = re.compile(
     r"(sol|sağ)(da|daki|a|dan)?|left|right|bilateral|taraf\w*|side|bölge\w*|region|düzey\w*|seviye\w*|level|the|of|ve|and"
 )
 # Anything that denies or calls normal. Which part of the text it is about is not worked out, so a
-# finding with such a word is never called similar to another one.
+# finding with such a word is never called similar to another one. A word list cannot be complete:
+# the row therefore always shows both texts and never calls them the same.
 _DENIES = re.compile(
-    r"\b(yok\w*|değil\w*|olmaksızın|dışlan\w*|ekarte|negatif|normal\w*|doğal|olağan\w*|korun\w*|sağlam"
-    r"|no|not|non|nor|none|neither|never|cannot|without|absent|absence|lacks?|exclud\w*|rul(ed?|ing)\s+out|negative"
-    r"|free\s+of|unlikely|unremarkable|intact|preserved)\b"
+    r"\b(yok\w*|değil\w*|olmaksızın|dışlan\w*|ekarte|negatif\w*|hariç|redded\w*|olasılık\s+dışı|düşük\s+olasılık\w*|gerile\w*|iyileş\w*|kaybol\w*|normal\w*|doğal|olağan\w*|korun\w*|sağlam"
+    r"|no|not|non|nor|none|neither|never|cannot|without|absent|absence|lack(s|ing)?|exclud\w*|rul(ed?|ing)[\s-]+out|negative"
+    r"|free\s+of|clear\s+of|devoid|fail(s|ed|ure)?\s+to|refuted|dismissed|resolv\w*|regress\w*|unlikely|unremarkable|intact|preserved)\b"
     r"|n['’]t\b"
-    # Turkish negative verbs: izlenmiyor, görünmemektedir, saptanmadı, bulunamamıştır, görülmez, olmadığı
-    r"|\w{2}m([ıiuü]yor|[ae](m[ae]kte|m[ıi]ş|d[ıi]\b|d[ıi]lar|d[ıi]ler|d[ıi]ğ|z\b|zlar|zler|y[ae]n))"
+    # Turkish negative verbs, both vowel forms: izlenmiyor, saptanmamaktadır, görülmemekle, bulunamadı,
+    # saptanmamıştır, görülmez, saptanmazken, olmayıp, izlenmeyen, olmadığı
+    r"|\w{2}m([ıiuü]yor|[ae](m[ae]k[tl]|m[ıi]ş|d[ıi](\b|l[ae]r|ğ)|z(\b|l[ae]r|k[ae]n)|y[ae]n|y[ıi]p|y[ıi]nc[ae]|y[ae]r[ae]k))"
 )
 
 
