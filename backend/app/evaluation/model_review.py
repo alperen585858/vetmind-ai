@@ -12,6 +12,7 @@ from math import sqrt
 from statistics import median
 from typing import Any
 
+from app.models.ontology import code_family, is_known_finding_code
 from app.schemas.enums import SourceKind
 from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -53,10 +54,18 @@ class _Tally:
     counts: Counter
     missed: int
     complete: bool  # every finding of the run has an agreed or disputed decision
+    areas: dict[tuple[str, str], Counter]  # ("region" | "finding", name) -> rated verdicts and misses
+
+
+def _finding_kind(code: str) -> str:
+    """Family of a known code. Other codes are the model's own words: pooled, never shown."""
+    return code_family(code) if is_known_finding_code(code) else "OTHER"
 
 
 def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
     counts: Counter = Counter()
+    areas: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    region = ("region", run.output.anatomical_region.value if run.output else "UNKNOWN")
     n = len(run.output.findings) if run.output else 0
     for i in range(n):
         verdicts = {d.verdict for d in decisions if d.kind == "finding" and d.thread_id == f"{run.run_id}#{i}"}
@@ -65,9 +74,15 @@ def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
         elif len(verdicts) > 1:
             counts["disputed"] += 1  # reviewers disagree: not counted for either side
         else:
-            counts[next(iter(verdicts)).value] += 1
+            verdict = next(iter(verdicts))
+            counts[verdict.value] += 1
+            if verdict in _RATED and run.output:
+                areas[region][verdict.value] += 1
+                areas[("finding", _finding_kind(run.output.findings[i].finding_code))][verdict.value] += 1
     missed = sum(d.kind == "missed" and any(r.run_id == run.run_id for r in d.runs) for d in decisions)
-    return _Tally(counts, missed, counts["undecided"] == 0)
+    if missed:
+        areas[region]["missed"] += missed
+    return _Tally(counts, missed, counts["undecided"] == 0, areas)
 
 
 def summarize_reviews(
@@ -93,7 +108,7 @@ def summarize_reviews(
                 key = (run.model_id, run.model_version or "", source_label(run.declared_source_kind, run.source_kind))
                 g = groups.setdefault(key, {
                     "outcomes": Counter(), "durations": [], "verdicts": Counter(), "missed": 0,
-                    "cases": set(), "complete_cases": 0, "reviewers": set(),
+                    "cases": set(), "complete_cases": 0, "reviewers": set(), "areas": defaultdict(Counter),
                 })
                 g["outcomes"][run.outcome.value] += 1
                 if run.duration_ms is not None:
@@ -109,6 +124,8 @@ def summarize_reviews(
             g = groups[key]
             g["verdicts"].update(tally.counts)
             g["missed"] += tally.missed
+            for area, counted in tally.areas.items():
+                g["areas"][area].update(counted)
             g["cases"].add(review.case_id)
             g["complete_cases"] += tally.complete
             g["reviewers"].update(d.reviewer_id for d in by_run[run.run_id])
@@ -144,6 +161,16 @@ def summarize_reviews(
             # Share of rated findings called correct. Needs enough real data; says nothing about misses.
             "correct_share": round(correct / rated, 3) if enough else None,
             "correct_share_ci95": [round(x, 3) for x in wilson(correct, rated)] if enough else None,
+            "areas": [
+                {
+                    "by": by,
+                    "name": name,
+                    **{v.value: counted[v.value] for v in _RATED},
+                    # A missed finding is free text without a code, so it only has a region.
+                    "missed": counted["missed"] if by == "region" else None,
+                }
+                for (by, name), counted in sorted(g["areas"].items())
+            ],
         })
     pairs = [
         {
