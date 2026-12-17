@@ -1828,7 +1828,7 @@
     "panel": {
       "mock": "Demo",
       "mode": "Analysis: {mode}",
-      "confidence": "conf {pct}%",
+      "confidence": "model's own estimate {pct}% (uncalibrated)",
       "trainingVerify": "Training verification (separate from accept)",
       "verified": "Verified",
       "unverify": "Unverify",
@@ -2882,7 +2882,7 @@
     "findingCount": "{n} findings",
     "duration": "Time: {d}",
     "coverage": "Frames viewed: {seen} / {total}",
-    "confidence": "model confidence {pct}%",
+    "confidence": "model's own estimate {pct}% (uncalibrated)",
     "notNormal": "No findings returned. This does not mean the study is normal.",
     "original": "Original output",
     "row": {
@@ -2994,7 +2994,7 @@
     "sourceChip": "Source {alias}",
     "sourceUnknown": "Source",
     "sourceHint": "A knowledge-base reference, not something seen in this patient.",
-    "confidence": "AI confidence {n}%",
+    "confidence": "AI's own estimate {n}% (uncalibrated)",
     "slice": "slice {n}",
     "clickToOpen": "Click to open this slice",
     "noSlice": "No marked slice for this finding",

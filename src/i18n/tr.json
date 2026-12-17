@@ -1828,7 +1828,7 @@
     "panel": {
       "mock": "Demo",
       "mode": "Analiz: {mode}",
-      "confidence": "güven %{pct}",
+      "confidence": "modelin kendi tahmini %{pct} (kalibre değil)",
       "trainingVerify": "Eğitim verisi onayı (kabulden ayrı)",
       "verified": "Doğrulandı",
       "unverify": "Doğrulamayı kaldır",
@@ -2882,7 +2882,7 @@
     "findingCount": "{n} bulgu",
     "duration": "Süre: {d}",
     "coverage": "İncelenen kare: {seen} / {total}",
-    "confidence": "model güveni %{pct}",
+    "confidence": "modelin kendi tahmini %{pct} (kalibre değil)",
     "notNormal": "Bulgu dönmedi. Bu, incelemenin normal olduğu anlamına gelmez.",
     "original": "Orijinal çıktı",
     "row": {
@@ -2994,7 +2994,7 @@
     "sourceChip": "{alias} kaynağı",
     "sourceUnknown": "Kaynak",
     "sourceHint": "Bilgi tabanından bir kaynak; bu hastada görülen bir bulgu değil.",
-    "confidence": "AI'nın eminliği %{n}",
+    "confidence": "AI'nın kendi tahmini %{n} (kalibre değil)",
     "slice": "kesit {n}",
     "clickToOpen": "Tıklayın, bu kesit açılsın",
     "noSlice": "Bu bulgu için işaretli kesit yok",
