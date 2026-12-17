@@ -24,6 +24,10 @@ _SAFE_INGEST = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 _MANIFEST_CACHE_MAX = 256
 
 
+class DeidentificationError(ValueError):
+    """A DICOM file could not be de-identified, so it was not stored (scrub required)."""
+
+
 class DamagedManifestError(ValueError):
     """manifest.json exists but cannot be read (cut-off write, disk error)."""
 
@@ -154,7 +158,7 @@ class QuarantineStore:
                     # Fail closed: an unscrubbable file is refused, never stored as it came.
                     data = scrub_dicom_bytes(data, strict=True)
                 except ScrubError as exc:
-                    raise ValueError(f"File {index + 1} could not be de-identified ({exc}).") from exc
+                    raise DeidentificationError(f"File {index + 1} could not be de-identified ({exc}).") from exc
             stored = _safe_filename(filename, index)
             target = directory / stored
             target.write_bytes(self.encryptor.encrypt(data))

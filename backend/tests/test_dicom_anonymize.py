@@ -170,3 +170,65 @@ def test_upload_with_scrub_keeps_no_raw_identity_in_the_header_cache(tmp_path: P
     assert rows and "Elif" not in _json.dumps(rows, ensure_ascii=False)
     original_name = str(dcmread(BytesIO(files[0][1])).PatientName)
     assert original_name and original_name not in _json.dumps(rows, ensure_ascii=False)
+
+
+def _without_media_storage_meta(data: bytes) -> bytes:
+    """Part-10 file whose file meta has only the transfer syntax (as some devices and the e2e
+    fixture write it): no MediaStorageSOPClassUID / MediaStorageSOPInstanceUID."""
+    ds = dcmread(BytesIO(data))
+    for tag in ("MediaStorageSOPClassUID", "MediaStorageSOPInstanceUID"):
+        if tag in ds.file_meta:
+            delattr(ds.file_meta, tag)
+    buf = BytesIO()
+    ds.save_as(buf, enforce_file_format=False)
+    out = buf.getvalue()
+    assert out[128:132] == b"DICM"
+    return out
+
+
+def test_upload_of_a_file_without_media_storage_meta_is_accepted(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.container import AppContainer
+    from app.main import create_app
+    from app.services.repository import InMemoryCaseRepository
+    from app.settings import Settings
+
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=Settings(
+        storage_backend="memory", sqlite_path=tmp_path / "u", quarantine_root=tmp_path / "q",
+        analyze_gate_path=tmp_path / "g", dicom_identity_scrub=True))
+    client = TestClient(create_app(container), raise_server_exceptions=False)
+    name, data = brain_mri_study_files(1)[0]
+    up = client.post("/api/v1/dicom/upload", data={"patient_name": "Sentetik", "species": "canine"},
+                     files=[("files", ("IM0001.dcm", _without_media_storage_meta(data), "application/dicom"))])
+    assert up.status_code == 201, up.text
+
+
+def test_an_unscrubbable_upload_is_a_clear_client_error_not_a_500(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.container import AppContainer
+    from app.main import create_app
+    from app.services.repository import InMemoryCaseRepository
+    from app.settings import Settings
+
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=Settings(
+        storage_backend="memory", sqlite_path=tmp_path / "u", quarantine_root=tmp_path / "q",
+        analyze_gate_path=tmp_path / "g", dicom_identity_scrub=True))
+    client = TestClient(create_app(container), raise_server_exceptions=False)
+    import app.dicom.anonymize as anonymize
+
+    def cannot_scrub(*_a, **_k):
+        raise anonymize.ScrubError("synthetic failure")
+
+    _n, data = brain_mri_study_files(1)[0]
+    original = anonymize.scrub_dicom_bytes
+    anonymize.scrub_dicom_bytes = cannot_scrub
+    try:
+        up = client.post("/api/v1/dicom/upload", data={"patient_name": "Sentetik", "species": "canine"},
+                         files=[("files", ("IM0001.dcm", data, "application/dicom"))])
+    finally:
+        anonymize.scrub_dicom_bytes = original
+    assert up.status_code == 422, (up.status_code, up.text)
+    assert up.json()["detail"]["code"] == "dicom_not_deidentifiable"
+    assert not any((tmp_path / "q").rglob("IM0001*"))
