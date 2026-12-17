@@ -69,6 +69,29 @@ class ScrubError(ValueError):
     """The bytes could not be scrubbed; with ``strict`` they must not be stored as they are."""
 
 
+# File meta (group 0002) elements that can name the sending station, the site or a vendor
+# payload. The UIDs and the transfer syntax stay: readers need them.
+_FILE_META_IDENTITY = (
+    "SourceApplicationEntityTitle",
+    "SendingApplicationEntityTitle",
+    "ReceivingApplicationEntityTitle",
+    "SourcePresentationAddress",
+    "SendingPresentationAddress",
+    "ReceivingPresentationAddress",
+    "PrivateInformationCreatorUID",
+    "PrivateInformation",
+)
+
+
+def _scrub_file_meta(ds: Dataset) -> None:
+    meta = getattr(ds, "file_meta", None)
+    if meta is None:
+        return
+    for name in _FILE_META_IDENTITY:
+        if name in meta:
+            delattr(meta, name)
+
+
 def _scrub_dataset(ds: Dataset, replacement_patient_id: str) -> None:
     ds.remove_private_tags()
     for name in _IDENTITY_ATTRS:
@@ -110,6 +133,7 @@ def scrub_dicom_bytes(
         return data
     try:
         _scrub_dataset(ds, replacement_patient_id)
+        _scrub_file_meta(ds)
         buf = BytesIO()
         if part10:
             # Devices (and synthetic uploads) may leave the file meta incomplete: fill it from the
