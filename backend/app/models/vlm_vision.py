@@ -247,6 +247,16 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         primary_route = self._tls.routes[self._chat_model_id]
         # Per thread: two analyses may run at once through this one adapter.
         self._tls.gate_external = not primary_route.stays_inside
+        # Defence in depth behind the router's pixel gate (which also covers local models):
+        # no frame goes to an outside endpoint for a case without imaging consent and source
+        # permission, whoever calls the adapter.
+        if self._tls.gate_external and not (
+            case.imaging_analysis_consent_verified and case.imaging_source_permission_verified
+        ):
+            raise ImagingAdapterError(
+                "VLM Vision: the case has no imaging analysis consent or source permission; "
+                "no image was sent to the outside model."
+            )
         inventory = build_study_inventory(case, self._quarantine)
         self._last_inventory = study_inventory_metadata(
             candidate_count=len({f.quarantine_rel for f in inventory.frames}),

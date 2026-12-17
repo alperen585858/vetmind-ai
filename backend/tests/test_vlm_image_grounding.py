@@ -59,6 +59,8 @@ def _case_with_frame(
     instance_number: int = 12,
 ) -> CaseRecord:
     return CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id=case_id,
         patient_name="Demo",
         species=Species.CANINE,

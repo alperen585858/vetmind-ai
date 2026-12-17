@@ -71,6 +71,8 @@ def _adapter_and_case(tmp_path: Path) -> tuple[OpenAiCompatibleVlmVisionModel, C
         for i in range(4)
     ]
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-retry",
         patient_name="Demo",
         species=Species.CANINE,

@@ -136,15 +136,22 @@ def _sequence_catalog_bits(fr: "SentFrame") -> str:
 
 
 def format_image_catalog(frames: Sequence[SentFrame]) -> str:
-    """Human/VLM-readable list of what was attached (IMG-1 …)."""
+    """Human/VLM-readable list of what was attached (IMG-1 …).
+
+    This text goes to the model, possibly an external one: it never carries the study's DICOM
+    UIDs (the model cites IMG-n, which ``resolve_source_frame`` maps back), and the free-text
+    series description is masked like clinical history.
+    """
+    from app.llm.privacy import redact_personal_data
+
     lines = [f"IMAGE CATALOG ({len(frames)} frame(s) attached; cite source_image_index):"]
     for fr in frames:
-        seq = (fr.series_label or "").strip() or "(series description unknown)"
+        seq = redact_personal_data((fr.series_label or "").strip()).text or "(series description unknown)"
         seq_flag = "sequence_known=yes" if frame_sequence_known(fr) else "sequence_known=no"
         sn = f"#{fr.series_number}" if fr.series_number is not None else "—"
         lines.append(
-            f"IMG-{fr.index}: series_number={sn} series={seq!r} | series_uid={fr.series_instance_uid or '—'} | "
-            f"sop={fr.sop_instance_uid or '—'} | instance_number={fr.instance_number if fr.instance_number is not None else '—'} | "
+            f"IMG-{fr.index}: series_number={sn} series={seq!r} | "
+            f"instance_number={fr.instance_number if fr.instance_number is not None else '—'} | "
             f"frame_index={fr.frame_index} | localizer={'yes' if fr.is_localizer else 'no'} | {seq_flag}"
             f"{_sequence_catalog_bits(fr)}"
         )

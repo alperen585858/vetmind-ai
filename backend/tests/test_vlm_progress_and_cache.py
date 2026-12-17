@@ -86,6 +86,8 @@ def test_analyze_emits_progress_and_uses_cache(tmp_path: Path, monkeypatch: pyte
             )
         )
     case = CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-prog",
         patient_name="Demo",
         species=Species.CANINE,

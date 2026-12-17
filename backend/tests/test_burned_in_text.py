@@ -173,6 +173,8 @@ def _case(rel: str) -> CaseRecord:
         has_pixel_data=True, quarantine_relative_path=rel,
     )
     return CaseRecord(
+        imaging_analysis_consent_verified=True,
+        imaging_source_permission_verified=True,
         case_id="case-gate", patient_name="Demo", species=Species.CANINE, modality=Modality.MR,
         anatomical_region=AnatomicalRegion.BRAIN, clinical_history="Ataksi",
         model_input=ImagingModelInput(
