@@ -87,10 +87,22 @@ export async function openExpertReviewForCase(page: Page, caseId: string) {
   })
 }
 
+/**
+ * The approve dialog asks for a tick when the report is the untouched AI draft or no image
+ * was shown. Tick it when it is there; returns whether it was.
+ */
+export async function acknowledgeApprovalWarnings(page: Page): Promise<boolean> {
+  const ack = page.getByRole('checkbox', { name: /Gördüm, raporu yine de onaylıyorum/ })
+  if (!(await ack.isVisible())) return false
+  await ack.check()
+  return true
+}
+
 export async function approveReport(page: Page) {
   await page.getByRole('button', { name: /^Onayla$/i }).click()
   // Confirm modal
   await expect(page.getByRole('button', { name: /Onayı onayla/i })).toBeVisible({ timeout: 10_000 })
+  await acknowledgeApprovalWarnings(page)
   await page.getByRole('button', { name: /Onayı onayla/i }).click()
   // With another waiting case the workspace offers it first; the report is the other choice.
   const openReport = page.getByRole('button', { name: 'Raporu aç' })

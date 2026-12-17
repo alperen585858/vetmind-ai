@@ -18,7 +18,7 @@ import type {
 import { DOC_TYPE_CODE } from '../types'
 import type { TranslateFn } from '../../i18n'
 import { translate } from '../../i18n'
-import { draftToSections, pipelineToAssessment } from '../api'
+import { aiOriginalSections, draftToSections, pipelineToAssessment } from '../api'
 import { USERS } from '../demo/users'
 import { demoAccountName } from '../auth/session'
 import { UNEVALUATED_NEURO } from './neuroExam'
@@ -319,16 +319,17 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     backendFindings = r.structured_findings
     backendDraft = r.draft_report
     ai = pipelineToAssessment(backendFindings, backendDraft)
-    aiDraft = draftToSections(backendDraft)
-    report = { ...aiDraft }
+    report = draftToSections(backendDraft)
+    // The model's frozen text, so "back to AI draft" still works after the specialist saved edits.
+    aiDraft = aiOriginalSections(backendDraft) ?? { ...report }
     backendOutcome = status === 'analiz_basarisiz' ? 'failed' : status === 'manuel_inceleme' ? 'unsupported' : 'success'
   } else if (r.structured_findings && !r.draft_report) {
     backendFindings = r.structured_findings
     backendOutcome = status === 'analiz_basarisiz' ? 'failed' : 'unsupported'
   } else if (r.draft_report) {
     backendDraft = r.draft_report
-    aiDraft = draftToSections(backendDraft)
-    report = { ...aiDraft }
+    report = draftToSections(backendDraft)
+    aiDraft = aiOriginalSections(backendDraft) ?? { ...report }
   }
 
   const approveEntry = [...(r.review_history ?? [])].reverse().find((h) => h.action === 'approve')
