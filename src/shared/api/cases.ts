@@ -208,6 +208,30 @@ export async function pageBackendWorklist(
   return requestPage(`/cases/worklist?${params}`, page.signal)
 }
 
+/** Lifecycle statuses of a case still waiting for its report (all but approved, rejected, cancelled). */
+export const AWAITING_REPORT_STATUSES = [
+  'created',
+  'awaiting_classification_confirmation',
+  'analyzing',
+  'awaiting_review',
+  'manual_review',
+  'revision_requested',
+  'failed',
+] as const
+
+/**
+ * Cases waiting for a report that are late or due within 12 hours, least time left first
+ * (#368). ``total`` counts every such case, not only this page.
+ */
+export async function fetchReportsRunningLate(limit: number, signal?: AbortSignal): Promise<CasePage> {
+  const params = new URLSearchParams()
+  for (const s of AWAITING_REPORT_STATUSES) params.append('status', s)
+  params.set('sla', 'true')
+  params.set('sort', 'worklist_due')
+  params.set('limit', String(limit))
+  return requestPage(`/cases/worklist?${params}`, signal)
+}
+
 export async function updateCaseAssignment(
   caseId: string,
   payload: { assigned_reviewer_id?: string | null; priority?: 'normal' | 'high' | 'urgent' | 'stat' },
