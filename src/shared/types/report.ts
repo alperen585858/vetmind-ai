@@ -55,6 +55,8 @@ export interface BackendDraftReport {
     synthetic?: boolean
     /** Set when drafted by a real prompt-based LLM; enables grounding warnings. */
     prompt_version?: string | null
+    /** Hash of the prompt text that wrote this draft (the name above was kept across edits). */
+    prompt_fingerprint?: string | null
     /** Expert revision lessons that were in this draft's prompt. */
     applied_lesson_ids?: string[]
     /** Automatic self-check revision round (backend app/llm/self_check.py). */

@@ -52,6 +52,9 @@ class GenerationMetadata(BaseModel):
     clinically_validated: bool = False
     # Set by prompt-based providers; enables grounding checks in ReportValidator.
     prompt_version: Optional[str] = None
+    # Hash of the prompt module's text (app/llm/prompt_fingerprint.py): the name above was kept
+    # while the text changed; this tells drafts of different prompt texts apart.
+    prompt_fingerprint: Optional[str] = None
     # Calls made for this draft, e.g. ["draft", "repair", "differentials"] (two-step prompt v4).
     pipeline_steps: list[str] = Field(default_factory=list)
     # Expert revision lessons that were put in this draft's prompt (app/llm/lessons.py).

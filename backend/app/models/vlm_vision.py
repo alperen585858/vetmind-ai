@@ -70,7 +70,12 @@ from app.models.vlm_parsing import (  # noqa: F401  (re-exported)
     _png_size,
     _review_locus,
 )
-from app.models.vlm_prompt import _SYSTEM_PROMPT, VLM_PROMPT_VERSION, region_guide  # noqa: F401  (re-exported)
+from app.models.vlm_prompt import (  # noqa: F401  (re-exported)
+    _SYSTEM_PROMPT,
+    VLM_PROMPT_ID,
+    VLM_PROMPT_VERSION,
+    region_guide,
+)
 from app.models.vlm_result_cache import VlmBatchResultCache, batch_cache_key
 from app.models.vlm_review_findings import findings_from_suspected_review, split_technique_findings
 from app.schemas.analysis_coverage import SeriesCoverage
@@ -212,7 +217,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         name = model
         if route is not None and route.digest:
             name = f"{model}@{route.digest[:12]}"
-        return f"{name}|{VLM_PROMPT_VERSION}|{self._provider}"
+        return f"{name}|{VLM_PROMPT_ID}|{self._provider}"
 
     def _route(self, model: str) -> ModelRoute:
         """Checked before every request; nothing is sent when the route cannot be confirmed."""
@@ -682,6 +687,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         identities = [self._identity(m, self._tls.routes.get(m)) for m in models_used]
         meta["vlm_provider"] = self._provider
         meta["vlm_prompt_version"] = VLM_PROMPT_VERSION
+        meta["vlm_prompt_id"] = VLM_PROMPT_ID
         meta["vlm_route"] = primary_route.kind
         meta["vlm_fallback_used"] = "true" if any(m != self._chat_model_id for m in models_used) else "false"
         digests = [f"{m}@{r.digest}" for m in models_used if (r := self._tls.routes.get(m)) and r.digest]
