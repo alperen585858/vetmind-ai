@@ -10,8 +10,8 @@
 # In PYTHON ARGS, {run} is the run folder and {data} the dataset folder on the workstation.
 set -euo pipefail
 
-HOST="${VETMIND_GPU_HOST:-vetmind-gpu}"
-LOCAL_RUNS="${VETMIND_RUNS_DIR:-$HOME/vetmind-runs}"
+HOST="${VM_GPU_HOST:-vetmind-gpu}"
+LOCAL_RUNS="${VM_RUNS_DIR:-$HOME/vetmind-runs}"
 TOOL="$(cd "$(dirname "$0")" && pwd)/vmtrain.ps1"
 REMOTE_ROOT="C:/vetmind-train"
 DEFAULT_ENV="spine"

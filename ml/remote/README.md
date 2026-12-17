@@ -6,7 +6,7 @@ Hardware: Quadro P5000 16 GB (Pascal: fp16 autocast works, no bf16, no tensor co
 ## One-time setup
 
 - SSH key in `C:\ProgramData\ssh\administrators_authorized_keys` on the workstation.
-- An SSH alias on the Mac (`~/.ssh/config`), or set `VETMIND_GPU_HOST=user@host`:
+- An SSH alias on the Mac (`~/.ssh/config`), or set `VM_GPU_HOST=user@host`:
 
   ```text
   Host vetmind-gpu
@@ -26,7 +26,7 @@ Everything is under `C:\vetmind-train`, outside the auto-synced `C:\Projects\vet
 | `data\` | datasets (`{data}` in training arguments) |
 | `runs\<name>\` | `run.json`, `history.log`, `train.log`, `gpu-*.csv` (every 15 s), checkpoints, `exitcode.txt` (`{run}`) |
 
-Downloaded runs go to `~/vetmind-runs/<name>/` on the Mac (`VETMIND_RUNS_DIR`).
+Downloaded runs go to `~/vetmind-runs/<name>/` on the Mac (`VM_RUNS_DIR`).
 
 ## Commands
 
