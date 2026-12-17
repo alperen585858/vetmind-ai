@@ -154,12 +154,24 @@ class DicomService:
         if classified is None or not self.part_still_fits(classified, append_to, files):
             classified = self.classify_part(files, append_to=append_to, principal=principal)
         parsed, result = classified.parsed, classified.result
-        new_refs = self._quarantine.store_files(
-            ingest_id,
-            files,
-            content_kinds=["dicom"] * len(files),
-            append=append_to is not None,
-        )
+        from app.storage.quarantine import DeidentificationError
+
+        try:
+            new_refs = self._quarantine.store_files(
+                ingest_id,
+                files,
+                content_kinds=["dicom"] * len(files),
+                append=append_to is not None,
+            )
+        except DeidentificationError as exc:
+            # Identity scrub is on and a file could not be scrubbed: refused, never stored raw.
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=api_error(
+                    "dicom_not_deidentifiable",
+                    f"{exc} The file was not stored; export it again from the device or PACS.",
+                ),
+            ) from exc
         earlier_refs = list(append_to.quarantined_files) if append_to is not None else []
         stored: list = earlier_refs + list(new_refs)
         if stored:

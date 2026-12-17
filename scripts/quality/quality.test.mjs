@@ -223,6 +223,11 @@ test('integrity: sees each way of weakening a check', () => {
   assert.equal(noted.weakened.length, 0, 'shown to the reviewer, does not stop CI')
   assert.ok(weak('e2e/a.spec.ts', ['timeout: 60_000'], ['timeout: 5_000']))
   assert.ok(weak('backend/mypy-baseline.txt', ['new error']))
+  // The coverage floor may move from pytest-cov to `coverage report`: same floor, either spelling.
+  const ci = '.github/workflows/ci.yml'
+  assert.equal(weak(ci, ['python -m coverage report --fail-under=85'], ['pytest --cov=app --cov-fail-under=85']), 0)
+  assert.ok(weak(ci, ['python -m coverage report --fail-under=80'], ['pytest --cov=app --cov-fail-under=85']))
+  assert.ok(weak(ci, ['python -m coverage report'], ['pytest --cov=app --cov-fail-under=85']))
   assert.ok(weak('scripts/check-bundle.mjs', ['const BUDGET_GZIP_KB = Number(x || 200)'], ['const BUDGET_GZIP_KB = Number(x || 160)']))
   assert.equal(weak('src/a.ts', ['const a = 1']), 0)
   assert.equal(weak('src/a.test.ts', ["it('y', () => {", 'expect(a).toBe(1)']), 0)

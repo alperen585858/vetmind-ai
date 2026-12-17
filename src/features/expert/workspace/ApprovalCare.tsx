@@ -38,8 +38,21 @@ export function approvalCarePayload(care: ApprovalCare): {
   return out
 }
 
-export function ApprovalCareFields({ care, onChange }: { care: ApprovalCare; onChange: (next: ApprovalCare) => void }) {
+export function ApprovalCareFields({
+  care,
+  onChange,
+  recheck = null,
+}: {
+  care: ApprovalCare
+  onChange: (next: ApprovalCare) => void
+  /** An interval the report itself names; offered while no reminder is chosen. */
+  recheck?: { weeks: number; sentence: string } | null
+}) {
   const { t } = useLocale()
+  const inWeeks = (w: number) => (w === 26 ? t('care.approve.sixMonths') : t('care.approve.weeks', { n: w }))
+  const choices: number[] = [...FOLLOW_UP_CHOICES]
+  if (care.followUpWeeks && !choices.includes(care.followUpWeeks)) choices.push(care.followUpWeeks)
+  choices.sort((a, b) => a - b)
   const field =
     'mt-1 block w-full rounded-lg border-0 px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-200 focus:ring-2 focus:ring-teal-400'
   return (
@@ -88,13 +101,26 @@ export function ApprovalCareFields({ care, onChange }: { care: ApprovalCare; onC
             className={field}
           >
             <option value="">{t('care.approve.followUpNone')}</option>
-            {FOLLOW_UP_CHOICES.map((w) => (
+            {choices.map((w) => (
               <option key={w} value={w}>
-                {w === 26 ? t('care.approve.sixMonths') : t('care.approve.weeks', { n: w })}
+                {inWeeks(w)}
               </option>
             ))}
           </select>
         </label>
+        {recheck && !care.followUpWeeks ? (
+          <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950 ring-1 ring-amber-200">
+            <p>{t('care.approve.recheckInText')}</p>
+            <q className="mt-0.5 block text-amber-900/80">{recheck.sentence}</q>
+            <button
+              type="button"
+              className="mt-1.5 rounded-full bg-white px-3 py-1 font-semibold text-teal-800 ring-1 ring-inset ring-teal-300 hover:bg-teal-50"
+              onClick={() => onChange({ ...care, followUpWeeks: recheck.weeks })}
+            >
+              {t('care.approve.recheckAdd', { when: inWeeks(recheck.weeks) })}
+            </button>
+          </div>
+        ) : null}
         {care.followUpWeeks ? (
           <label className="mt-2 block text-xs font-medium text-slate-600">
             {t('care.approve.followUpReason')}

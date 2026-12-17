@@ -1,4 +1,4 @@
-import type { BackendAnatomicalRegion, BackendCaseRecord, BackendModality, BackendSpecies } from '../types'
+import type { BackendAnatomicalRegion, BackendCaseRecord, BackendModality, BackendSpecies, OutcomeMatch, OutcomeSource } from '../types'
 import { request } from './client'
 
 /** Critical results the clinic has not confirmed yet and open follow-up studies. */
@@ -53,4 +53,12 @@ export async function dismissFollowUp(caseId: string, reason?: string): Promise<
 
 export async function reopenFollowUp(caseId: string): Promise<BackendCaseRecord> {
   return request(`/care/cases/${encodeURIComponent(caseId)}/follow-up/reopen`, { method: 'POST' })
+}
+
+/** Clinic: what surgery, pathology or the course showed. Saving again replaces it. */
+export async function recordOutcome(
+  caseId: string,
+  outcome: { source: OutcomeSource; match: OutcomeMatch; note: string },
+): Promise<BackendCaseRecord> {
+  return request(`/care/cases/${encodeURIComponent(caseId)}/outcome`, { method: 'PUT', body: JSON.stringify(outcome) })
 }

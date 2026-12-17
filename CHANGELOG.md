@@ -11,6 +11,11 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 - **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
+- **Vakanın sonucu:** klinik, onaylı raporun ardından ameliyatın, patolojinin ya da seyrin ne gösterdiğini yazar; raporu hazırlayan radyoloğa haber gider. Rapor değişmez.
+- **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.
+- **Unutulan kontrol hatırlatması:** rapor "4 hafta sonra kontrol önerilir" diyor ama hatırlatma seçilmemişse onay penceresi cümleyi gösterir ve tek tuşla eklemeyi önerir.
+- **Radyolog kendi iznini girer:** Ayarlar sayfasında izinli olduğu son günü yazar; o güne kadar yeni vakalar kendiliğinden ona verilmez.
+- **Raporlar kendi GPU sunucumuzda:** rapor taslağı (Qwen3 8B) ve bilgi kaynağı araması (bge-m3) Tailscale üzerinden uzak GPU iş istasyonundaki llama.cpp sunucusunda çalışabilir; vaka metni dış servise gitmez. Sunucu hazır değilken ya da yanıt vermezse taslak ve arama otomatik olarak mevcut sağlayıcıyla (ör. Gemini) devam eder; hazır olunca kendiliğinden geri döner. Taslağı hangi modelin yazdığı raporda görünür. Uzman onayı ve rapor denetimi aynı kalır.
 - **Modeller uyuşuyor mu, vakanın üstünde:** birden fazla model çalıştıysa tek satır, kaç bulguda çeliştiklerini, uyuştuklarını ve hangilerini tek modelin bildirdiğini söyler; tıklayınca Modeller açılır. Uyuşmaları bulgunun doğru olduğunu göstermez.
 - **Modeller nerede yanılıyor:** Model Performansı sayfası, uzman kararlarını bölgeye ve bulgu türüne göre model model sayar. Sıralama ya da klinik doğruluk ölçümü değildir.
 - **Zıt taraf artık "aynı bulgu" görünmez:** iki model aynı yer için biri sol, biri sağ yazdıysa, taraf yalnızca açıklamada geçse bile "Olası çelişki" olur. Metinlerden biri "izlenmedi" diyorsa ya da taraflar tam tutmuyorsa satır "Ayrıntı farklı" yazar.
@@ -52,6 +57,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
+- **Kendi onay pencerelerimiz:** ekipten çıkarma, 2FA sıfırlama, PACS anahtarı ve benzeri adımlar artık tarayıcının gri kutusuyla değil, düğmesinde ne olacağı yazan kendi penceremizle sorulur.
 - **Bölge belirsizse sorulur:** DICOM bilgisinden bölge (veya modalite) anlaşılamadığında yeni vaka ekranı "Lütfen bölge seçin" der ve seçim yapılmadan analiz başlamaz; önceden analiz teknik, İngilizce bir hatayla dururdu. Öneri açılmadan gönderilirse işleme ekranı aynı açıklamayı seçili dilde gösterir. Bir görüntü için elle seçilen bölge, sonradan seçilen başka görüntülere taşınmaz.
 - **PDF raporunda işaretin sahibi:** radyoloğun çizdiği işaretin altında artık "AI-suspected region" değil, radyoloğun işareti olduğu yazar; yapay zekâ işaretinde radyoloğun kabul ettiği belirtilir. Reddedilen işaret onaydan sonra da rapora eklenemez. Görsel açıklaması bulgunun yerini yazar; iç kod ya da modelin kendi cümlesi girmez. Görseldeki yazı Türkçe harfleri doğru gösterir ve kenardan taşmaz; onaylayanın e-postası yerine adı yazar. Daha önce onaylanmış raporların görsel açıklamaları değişmez.
 - **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.

@@ -179,6 +179,19 @@ export interface BackendFollowUpPlan {
   done_at?: string | null
 }
 
+export type OutcomeSource = 'surgery' | 'pathology' | 'necropsy' | 'laboratory' | 'course'
+export type OutcomeMatch = 'matches' | 'partly' | 'differs' | 'unclear'
+
+/** What was found in the end, told by the clinic. Feedback for the radiologist; the report stays. */
+export interface BackendCaseOutcome {
+  source: OutcomeSource
+  match: OutcomeMatch
+  note: string
+  recorded_by: string
+  recorded_at: string
+  report_version?: number | null
+}
+
 /** Second radiologist's quality read of an approved report (clinic manager / radiologists only). */
 export interface BackendPeerReview {
   reviewer_id: string
@@ -329,6 +342,7 @@ export interface BackendCaseRecord {
   attachment_refs?: BackendAttachmentRef[]
   critical_finding?: BackendCriticalFinding | null
   follow_up?: BackendFollowUpPlan | null
+  outcome?: BackendCaseOutcome | null
   peer_review?: BackendPeerReview | null
 }
 
@@ -349,6 +363,7 @@ export interface VetCase {
   patientId?: string
   criticalFinding?: BackendCriticalFinding
   followUp?: BackendFollowUpPlan
+  outcome?: BackendCaseOutcome
   peerReview?: BackendPeerReview
   clinic: string
   vetName: string

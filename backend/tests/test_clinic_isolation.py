@@ -224,6 +224,7 @@ NOT_CASE_DATA = {
     "/api/v1/auth/status": "auth mode",
     "/api/v1/auth/mfa/status": "the caller's own 2FA state",
     "/api/v1/settings/me": "the caller's own settings",
+    "/api/v1/me/leave": "the caller's own leave date",
     "/api/v1/admin/architecture": "static architecture description",
     "/api/v1/admin/llm-usage": "token counts per model, no case ids",
     "/api/v1/admin/mfa-policy": "policy flags",

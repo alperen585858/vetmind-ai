@@ -6,6 +6,9 @@ import { OwnerSummaryCard } from './OwnerSummaryCard'
 
 /** Issue #300 — regenerating must not silently replace unsaved edits. */
 const api = vi.hoisted(() => ({ get: vi.fn(), generate: vi.fn(), toast: vi.fn() }))
+// The answer given in our own question dialog (its buttons: src/shared/ui/useConfirm.test.ts).
+const confirm = vi.hoisted(() => vi.fn())
+vi.mock('../../shared/ui/useConfirm', () => ({ useConfirm: () => [confirm, null] }))
 vi.mock('../../shared/api', () => ({
   getOwnerSummary: api.get,
   generateOwnerSummary: api.generate,
@@ -26,10 +29,8 @@ function state(text: string): OwnerSummaryState {
 }
 
 let tree: ReturnType<typeof create>
-const confirm = vi.fn()
 
 beforeEach(() => {
-  vi.stubGlobal('window', { confirm })
   confirm.mockReset()
   api.get.mockReset().mockResolvedValue(state('Saved text'))
   api.generate.mockReset().mockResolvedValue(state('New model text'))
@@ -37,7 +38,6 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => tree.unmount())
-  vi.unstubAllGlobals()
 })
 
 const textarea = () => tree.root.findByType('textarea')
@@ -55,16 +55,16 @@ async function openAndEdit() {
 
 it('keeps the edited text when the vet cancels', async () => {
   await openAndEdit()
-  confirm.mockReturnValue(false)
+  confirm.mockResolvedValue(false)
   await act(async () => regenerate().props.onClick())
-  expect(confirm).toHaveBeenCalledWith('ownerSummary.regenerateConfirm')
+  expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ text: 'ownerSummary.regenerateConfirm' }))
   expect(api.generate).not.toHaveBeenCalled()
   expect(textarea().props.value).toBe('My own words')
 })
 
 it('replaces the text when the vet confirms', async () => {
   await openAndEdit()
-  confirm.mockReturnValue(true)
+  confirm.mockResolvedValue(true)
   await act(async () => regenerate().props.onClick())
   expect(api.generate).toHaveBeenCalledWith('c1', 'tr')
   expect(textarea().props.value).toBe('New model text')

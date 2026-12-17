@@ -349,7 +349,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "storage": c.storage_backend,
             "sqlite_path": sqlite_path,
             "quarantine_root": quarantine_root,
-            "rag": c.rag_method,
+            "rag": getattr(c.rag, "method", None) if hasattr(c.rag, "gate") else c.rag_method,
             # #101: which embedding runs (bge-m3 or hash) and why, if it fell back.
             "rag_embedding": c.rag_embedding.as_dict() if getattr(c, "rag_embedding", None) else None,
             "rag_store": c.vector_store.kind if getattr(c, "vector_store", None) is not None else None,
@@ -362,6 +362,14 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "vlm_enabled": vlm_enabled,
             "vision_execution_policy": c.settings.vision_execution_policy,
             "llm_provider": c.settings.llm_provider,
+            # Preferred private servers (llama.cpp): in use or not; the reason only where paths may show.
+            "preferred_models": {
+                name: {
+                    "ready": gate.is_ready,
+                    **({"reason": gate.status()["reason"]} if expose_paths else {}),
+                }
+                for name, gate in c.preferred_gates().items()
+            },
             "smtp_configured": bool(c.settings.smtp_host),
             "demo_apis_enabled": c.settings.deployment_mode == "demo",
             "self_registration_enabled": bool(c.settings.self_registration_enabled),
