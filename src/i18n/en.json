@@ -1575,7 +1575,7 @@
     "systemSubtitleIdle": "Last update: just now · live health",
     "apiLive": "Server running",
     "ragEmbeddingLabel": "Semantic search (embedding)",
-    "ragEmbeddingBge": "{model} (semantic, Ollama)",
+    "ragEmbeddingBge": "{model} (semantic)",
     "ragEmbeddingHash": "hash (word overlap)",
     "ragEmbeddingFallback": "bge-m3 was requested but Ollama could not be reached; running on word overlap (hash). Start Ollama, run «ollama pull bge-m3» and restart the server.",
     "ragStoreLabel": "Vector store",

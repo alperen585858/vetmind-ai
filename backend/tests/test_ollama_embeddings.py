@@ -125,3 +125,61 @@ def test_health_shows_embedding_and_store(client) -> None:
     assert body["rag_embedding"]["active"] == "hash"
     assert body["rag_embedding"]["fell_back"] is False
     assert body["rag_store"] == "memory"
+
+
+def _fake_openai_embeddings(calls: list) -> httpx.MockTransport:
+    """llama.cpp llama-server style /v1/embeddings (OpenAI wire format), same toy vectors."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append((request.url.path, body))
+        rows = [
+            {"object": "embedding", "index": i, "embedding": [2.0 if "toraks" in t else 0.1, 0.1, 0.1, 0.1]}
+            for i, t in enumerate(body["input"])
+        ]
+        return httpx.Response(200, json={"object": "list", "data": list(reversed(rows)), "model": body["model"]})
+
+    return httpx.MockTransport(handler)
+
+
+def test_openai_wire_format_embeds_in_input_order() -> None:
+    # bge-m3 served by llama.cpp: same model, OpenAI /v1/embeddings instead of Ollama /api/embed.
+    calls: list = []
+    backend = OllamaEmbeddingBackend(
+        base_url="http://gpu.example:8081/v1", api="openai", transport=_fake_openai_embeddings(calls)
+    )
+    a, b = backend.embed_many(["toraks", "servikal"])
+    assert calls[0][0] == "/v1/embeddings" and calls[0][1] == {"model": "bge-m3", "input": ["toraks", "servikal"]}
+    assert a[0] > 0.9 and b[0] < 0.6  # reply rows were reversed; vectors still follow the input order
+    assert abs(sum(x * x for x in a) - 1.0) < 1e-9
+    # Another signature, so an index built through Ollama is re-embedded rather than mixed.
+    assert backend.signature == "openai-bge-m3"
+
+
+def test_factory_openai_embeddings_need_a_trusted_origin(monkeypatch) -> None:
+    # A Tailscale address is neither this machine nor public: without the operator's trust, nothing is sent.
+    monkeypatch.setenv("VETMIND_RAG_EMBEDDING", "openai")
+    monkeypatch.setenv("VETMIND_RAG_EMBEDDING_URL", "http://100.70.0.5:8081/v1")
+    monkeypatch.delenv("VETMIND_TRUSTED_MODEL_ORIGINS", raising=False)
+    backend, status = build_embedding_backend_with_status()
+    assert isinstance(backend, HashEmbeddingBackend)
+    assert (status.requested, status.active, status.fell_back) == ("openai", "hash", True)
+    assert "VETMIND_TRUSTED_MODEL_ORIGINS" in status.warning
+
+
+def test_factory_reports_openai_bge_m3_when_reachable(monkeypatch) -> None:
+    monkeypatch.setenv("VETMIND_RAG_EMBEDDING", "openai")
+    monkeypatch.setenv("VETMIND_RAG_EMBEDDING_URL", "http://100.70.0.5:8081/v1")
+    calls: list = []
+    real_init = OllamaEmbeddingBackend.__init__
+
+    def fake_init(self, *args, **kwargs):  # noqa: ANN001, ANN202
+        kwargs["transport"] = _fake_openai_embeddings(calls)
+        real_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(OllamaEmbeddingBackend, "__init__", fake_init)
+    backend, status = build_embedding_backend_with_status()
+    assert isinstance(backend, OllamaEmbeddingBackend) and backend.signature == "openai-bge-m3"
+    assert status.as_dict() == {
+        "requested": "openai", "active": "openai", "model": "bge-m3", "fell_back": False, "warning": "",
+    }

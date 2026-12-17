@@ -185,11 +185,9 @@ class AppContainer:
             )
             self.vector_store.load()
             self.rag = EmbeddingRagRetriever(store=self.vector_store)
-            self.rag_method = (
-                "ollama_embedding_cosine"
-                if str(getattr(self.vector_store.backend, "signature", "")).startswith("ollama")
-                else "hash_embedding_cosine"
-            )
+            api = str(getattr(self.vector_store.backend, "signature", "")).split("-", 1)[0]
+            # bge-m3 through Ollama or an OpenAI-compatible server (llama-server); else hash.
+            self.rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
 
         capabilities = list(default_capabilities())
         self.models = default_model_registry()

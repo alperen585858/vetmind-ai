@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 
 OLLAMA_EMBED_DEFAULT_URL = "http://localhost:11434"
 OLLAMA_EMBED_DEFAULT_MODEL = "bge-m3"
+EMBEDDING_APIS = ("ollama", "openai")
 
 
 class OllamaEmbeddingError(RuntimeError):
@@ -32,7 +33,12 @@ class OllamaEmbeddingError(RuntimeError):
 
 
 class OllamaEmbeddingBackend:
-    """``/api/embed`` client with an in-process cache (corpus + repeated queries)."""
+    """``/api/embed`` client with an in-process cache (corpus + repeated queries).
+
+    ``api="openai"`` speaks the OpenAI ``/v1/embeddings`` format instead, for the same model served
+    by llama.cpp's llama-server (private GPU workstation). Such a server is not Ollama, so its exact
+    origin must be in ``VETMIND_TRUSTED_MODEL_ORIGINS`` or nothing is sent.
+    """
 
     # Case-filtered retrieval floors for this backend, tuned with scripts/rag_eval.py on bge-m3.
     # Dense embeddings score unrelated text much higher than hash vectors do (~0.45–0.55),
@@ -53,7 +59,11 @@ class OllamaEmbeddingBackend:
         timeout_s: float = 60.0,
         transport: httpx.BaseTransport | None = None,
         cache_size: int = 2048,
+        api: str = "ollama",
     ) -> None:
+        if api not in EMBEDDING_APIS:
+            raise ValueError(f"unknown embedding api: {api}")
+        self.api = api
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.dim = dim
@@ -64,7 +74,7 @@ class OllamaEmbeddingBackend:
 
     @property
     def signature(self) -> str:
-        return f"ollama-{self.model}"
+        return f"{self.api}-{self.model}"
 
     def embed(self, text: str) -> list[float]:
         return self.embed_many([text])[0]
@@ -90,18 +100,18 @@ class OllamaEmbeddingBackend:
         options: dict = {}
         if self._transport is None:  # an injected transport never leaves the process (unit tests)
             try:
-                route = check_model_endpoint(self.base_url, self.model, provider="ollama")
+                route = check_model_endpoint(self.base_url, self.model, provider=self.api if self.api == "ollama" else "")
             except ModelEndpointBlocked as exc:
                 raise OllamaEmbeddingError(str(exc)) from exc
             options = client_options(route.stays_inside)
         try:
             with httpx.Client(timeout=self._timeout, transport=self._transport, **options) as client:
-                res = client.post(f"{self.base_url}/api/embed", json={"model": self.model, "input": texts})
+                res = client.post(self._endpoint(), json={"model": self.model, "input": texts})
         except httpx.HTTPError as exc:
             raise OllamaEmbeddingError(f"Ollama embedding unavailable: {type(exc).__name__}") from exc
         if res.status_code != 200:
             raise OllamaEmbeddingError(f"Ollama embedding failed (HTTP {res.status_code}): {res.text[:200]}")
-        vectors = res.json().get("embeddings") or []
+        vectors = self._vectors(res.json())
         if len(vectors) != len(texts):
             raise OllamaEmbeddingError("Ollama returned a different number of embeddings than inputs.")
         out = []
@@ -111,13 +121,24 @@ class OllamaEmbeddingBackend:
         self.dim = len(out[0])
         return out
 
+    def _endpoint(self) -> str:
+        if self.api == "ollama":
+            return f"{self.base_url}/api/embed"
+        return f"{self.base_url}/embeddings" if self.base_url.endswith("/v1") else f"{self.base_url}/v1/embeddings"
+
+    def _vectors(self, payload: dict) -> list:
+        if self.api == "ollama":
+            return payload.get("embeddings") or []
+        rows = payload.get("data") or []
+        return [r.get("embedding") for r in sorted(rows, key=lambda r: r.get("index", 0))]
+
 
 @dataclass(frozen=True)
 class EmbeddingStatus:
     """What was asked for and what runs; shown on the System Status page (#101)."""
 
-    requested: str  # "ollama" | "hash"
-    active: str  # "ollama" | "hash"
+    requested: str  # "ollama" | "openai" | "hash"
+    active: str  # "ollama" | "openai" | "hash"
     model: str  # "bge-m3" or the hash signature
     url: str = ""
     warning: str = ""
@@ -137,17 +158,18 @@ class EmbeddingStatus:
 
 
 def build_embedding_backend_with_status() -> tuple[EmbeddingBackend, EmbeddingStatus]:
-    """``VETMIND_RAG_EMBEDDING=ollama`` (default, bge-m3) or ``hash``; never fails app startup.
+    """``VETMIND_RAG_EMBEDDING=ollama`` (default, bge-m3), ``openai`` (bge-m3 behind an
+    OpenAI-compatible server such as llama-server) or ``hash``; never fails app startup.
 
-    If Ollama or the model is not reachable the hash backend is used and the status says why.
+    If the server or the model is not reachable the hash backend is used and the status says why.
     """
     kind = os.getenv("VETMIND_RAG_EMBEDDING", "ollama").strip().lower()
-    if kind != "ollama":
+    if kind not in EMBEDDING_APIS:
         hashed = default_embedding_backend()
         return hashed, EmbeddingStatus("hash", "hash", str(getattr(hashed, "signature", "hash")))
     model = os.getenv("VETMIND_RAG_EMBEDDING_MODEL", OLLAMA_EMBED_DEFAULT_MODEL).strip() or OLLAMA_EMBED_DEFAULT_MODEL
     url = os.getenv("VETMIND_RAG_EMBEDDING_URL", OLLAMA_EMBED_DEFAULT_URL)
-    backend = OllamaEmbeddingBackend(model, base_url=url)
+    backend = OllamaEmbeddingBackend(model, base_url=url, api=kind)
     try:
         backend.embed("bağlantı testi")
     except OllamaEmbeddingError as exc:
@@ -157,9 +179,9 @@ def build_embedding_backend_with_status() -> tuple[EmbeddingBackend, EmbeddingSt
         print(f"WARNING: {msg}", file=sys.stderr)
         hashed = default_embedding_backend()
         return hashed, EmbeddingStatus(
-            "ollama", "hash", str(getattr(hashed, "signature", "hash")), url=url, warning=str(exc)
+            kind, "hash", str(getattr(hashed, "signature", "hash")), url=url, warning=str(exc)
         )
-    return backend, EmbeddingStatus("ollama", "ollama", model, url=url)
+    return backend, EmbeddingStatus(kind, kind, model, url=url)
 
 
 def build_embedding_backend() -> EmbeddingBackend:
