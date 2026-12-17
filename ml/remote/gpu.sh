@@ -6,6 +6,7 @@
 #   ml/remote/gpu.sh run   NAME [--commit C] [--env ENV] [--resume] -- PYTHON ARGS...
 #   ml/remote/gpu.sh status [NAME] | logs NAME [N] | gpu | stop NAME | files NAME
 #   ml/remote/gpu.sh fetch NAME [FILE...]
+#   ml/remote/gpu.sh llm install | configure | start | stop | status | log [N] | downloads
 #
 # In PYTHON ARGS, {run} is the run folder and {data} the dataset folder on the workstation.
 set -euo pipefail
@@ -17,11 +18,24 @@ REMOTE_ROOT="C:/vetmind-train"
 DEFAULT_ENV="spine"
 DEFAULT_REQ="ml/training/spine_seg/requirements.txt"
 
+# Private LLM server: pinned llama.cpp build (CUDA 12.4 runs on driver 556.39 / Pascal) and model.
+LLAMA_BUILD="b13413"
+LLAMA_ZIP="llama-b13413-bin-win-cuda-12.4-x64.zip"
+LLAMA_SHA="31dca40637e4044d86a6ca00e62fc5d989127b78d3ec3d00bf9e017fb7ddc74d"
+CUDART_ZIP="cudart-llama-bin-win-cuda-12.4-x64.zip"
+CUDART_SHA="8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+LLM_MODEL="Qwen3-8B-Q4_K_M.gguf"
+LLM_MODEL_URL="https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf"
+LLM_MODEL_SHA="d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+LLM_CTX=8192
+LLM_PORT=8080
+
 die() { echo "gpu.sh: $*" >&2; exit 1; }
 remote() { ssh "$HOST" "powershell -NoProfile -ExecutionPolicy Bypass -File $REMOTE_ROOT/bin/vmtrain.ps1 $*"; }
+llm() { ssh "$HOST" "powershell -NoProfile -ExecutionPolicy Bypass -File $REMOTE_ROOT/bin/vmllm.ps1 $*"; }
 push_tool() {
   ssh "$HOST" "powershell -NoProfile -Command \"[void](New-Item -ItemType Directory -Force $REMOTE_ROOT/bin,$REMOTE_ROOT/src)\""
-  scp -q "$TOOL" "$HOST:$REMOTE_ROOT/bin/vmtrain.ps1"
+  scp -q "$TOOL" "$(dirname "$TOOL")/vmllm.ps1" "$HOST:$REMOTE_ROOT/bin/"
 }
 
 # Upload ml/ exactly as it is in COMMIT (never the working tree). Prints the full sha.
@@ -110,5 +124,26 @@ case "$cmd" in
     if [[ $ok -eq 0 ]] && compgen -G "$dest/*.pt" > /dev/null; then
       die "could not get checkpoint hashes from the workstation; nothing was verified"
     fi ;;
-  *) sed -n '2,10p' "$0" ;;
+  llm)
+    sub="${1:-status}"; shift || true
+    case "$sub" in
+      install)
+        # GitHub is slow from the workstation: fetch the llama.cpp zips here, verify, copy over Tailscale.
+        push_tool; llm downloads > /dev/null  # creates the llm folders
+        cache="${XDG_CACHE_HOME:-$HOME/.cache}/vetmind-llm"; mkdir -p "$cache"
+        for pair in "$LLAMA_ZIP:$LLAMA_SHA" "$CUDART_ZIP:$CUDART_SHA"; do
+          zip="${pair%%:*}"; want="${pair##*:}"
+          if [[ ! -f "$cache/$zip" ]] || [[ "$(shasum -a 256 "$cache/$zip" | cut -d' ' -f1)" != "$want" ]]; then
+            curl -fL --retry 5 -o "$cache/$zip" "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD/$zip"
+          fi
+          [[ "$(shasum -a 256 "$cache/$zip" | cut -d' ' -f1)" == "$want" ]] || die "sha256 mismatch: $zip"
+          scp -q "$cache/$zip" "$HOST:$REMOTE_ROOT/llm/downloads/$zip"
+        done
+        llm install-bin "$LLAMA_BUILD" "$LLAMA_ZIP" "$LLAMA_SHA" "$CUDART_ZIP" "$CUDART_SHA"
+        llm download "$LLM_MODEL_URL" "$LLM_MODEL_SHA" "$LLM_MODEL" ;;
+      configure) push_tool; llm configure "$LLAMA_BUILD" "$LLM_MODEL" "$LLM_CTX" "$LLM_PORT" ;;
+      start|stop|status|log|downloads) llm "$sub" "$@" ;;
+      *) die "llm install | configure | start | stop | status | log [N] | downloads" ;;
+    esac ;;
+  *) sed -n '2,11p' "$0" ;;
 esac
