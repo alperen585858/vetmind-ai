@@ -7,7 +7,7 @@ from itertools import permutations
 import pytest
 
 from app.llm.finding_match import same_finding, same_spot, spot_of
-from app.orchestration.model_runs import conflicts_between_runs, matches_between_runs
+from app.orchestration.model_runs import conflicts_between_runs, doubts_between_runs, matches_between_runs
 from app.schemas.enums import ModelExecutionStatus
 from app.schemas.findings import Finding
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -156,3 +156,55 @@ def test_the_api_serves_matches_next_to_the_untouched_originals(client, containe
     runs = _runs(client, case_id)
     assert runs[A]["execution_status"] == ModelExecutionStatus.SUCCESS.value
     assert runs[B]["output"]["findings"][0]["anatomical_location"] == "C5-6 disk aralığı"
+
+
+def _pair(base, a: str, b: str, **kw_b):
+    """Two models, same code and location text; only the descriptions (or the side field) differ."""
+    return [
+        _run("a", _f("IVDD", "C5-C6", a, model="a"), base=base),
+        _run("b", _f("IVDD", "C5-C6", b, model="b", **kw_b), base=base),
+    ]
+
+
+@pytest.mark.parametrize(("a", "b", "kw_b"), [
+    ("Solda disk taşması.", "Sağda disk taşması.", {}),
+    ("Left-sided protrusion.", "Right-sided protrusion.", {}),
+    ("Solda disk taşması.", "Disk taşması.", {"laterality": "RIGHT"}),
+])
+def test_opposite_sides_named_only_in_the_text_are_a_conflict(base, a, b, kw_b) -> None:
+    runs = _pair(base, a, b, **kw_b)
+    conflicts = conflicts_between_runs(runs)
+    assert [c.reason_codes for c in conflicts] == [["multi_model", "opposing_laterality"]]
+    assert {m.model_id for m in conflicts[0].members} == {"a", "b"}
+    assert doubts_between_runs(runs, conflicts) == []
+
+
+def test_a_side_conflict_is_reported_once(base) -> None:
+    runs = [
+        _run("a", _f("IVDD", "C5-C6", "Solda taşma.", model="a", laterality="LEFT"), base=base),
+        _run("b", _f("IVDD", "C5-C6", "Sağda taşma.", model="b", laterality="RIGHT"), base=base),
+    ]
+    assert len(conflicts_between_runs(runs)) == 1
+
+
+def test_one_model_with_both_sides_does_not_contradict_the_other(base) -> None:
+    runs = [
+        _run("a", _f("IVDD", "C5-C6", "Solda taşma.", model="a"),
+             _f("IVDD", "C5-C6", "Sağda taşma.", model="a", finding_id="a-2"), base=base),
+        _run("b", _f("IVDD", "C5-C6", "Solda taşma.", model="b"), base=base),
+    ]
+    assert conflicts_between_runs(runs) == []
+    assert [d.reason_codes for d in doubts_between_runs(runs, [])] == [["different_side"]]
+
+
+@pytest.mark.parametrize(("a", "b", "reasons"), [
+    ("Solda disk taşması.", "Her iki tarafta disk taşması.", ["different_side"]),
+    ("Disk taşması izleniyor.", "Disk taşması izlenmedi.", ["may_be_denied"]),
+    ("Solda disk taşması.", "Solda disk taşması.", None),
+    ("Solda disk taşması.", "Disk taşması.", None),  # no side stated: nothing to differ from
+    ("Taşma izlenmedi.", "Taşma yok.", None),
+])
+def test_same_code_and_place_is_not_called_the_same_when_the_texts_differ(base, a, b, reasons) -> None:
+    runs = _pair(base, a, b)
+    assert conflicts_between_runs(runs) == []
+    assert [d.reason_codes for d in doubts_between_runs(runs, [])] == ([reasons] if reasons else [])

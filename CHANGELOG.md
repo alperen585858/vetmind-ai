@@ -10,6 +10,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Modeller uyuşuyor mu, vakanın üstünde:** birden fazla model çalıştıysa tek satır, kaç bulguda çeliştiklerini, uyuştuklarını ve hangilerini tek modelin bildirdiğini söyler; tıklayınca Modeller açılır. Uyuşmaları bulgunun doğru olduğunu göstermez.
+- **Modeller nerede yanılıyor:** Model Performansı sayfası, uzman kararlarını bölgeye ve bulgu türüne göre model model sayar. Sıralama ya da klinik doğruluk ölçümü değildir.
+- **Zıt taraf artık "aynı bulgu" görünmez:** iki model aynı yer için biri sol, biri sağ yazdıysa, taraf yalnızca açıklamada geçse bile "Olası çelişki" olur. Metinlerden biri "izlenmedi" diyorsa ya da taraflar tam tutmuyorsa satır "Ayrıntı farklı" yazar.
 - **Yönetici paneli bütün vakaları sayar:** vaka sayısı, durum grafiği ve son vakalar artık tarayıcıdaki vaka belleğinden değil sunucudan gelir; Modüller sayfasındaki vaka sayısı da öyle. Büyük kurulumda 5 000'den sonraki vakalar da sayılır.
 - **Klinik panelinde geciken raporlar bütün kliniği kapsar:** geciken ve 12 saat içinde dolacak raporlar, bekleyen rapor sayısı ve son vakalar araması sunucudan gelir; büyük klinikte de eksik kalmaz.
 - **Ekibim sayfası bütün vakaları sayar:** her radyoloğun ve veteriner hekimin açık, geciken ve tamamlanan vaka sayıları ile atanmamış vakalar sunucuda sayılır; büyük klinikte de eksik kalmaz. Klinik panelindeki ekip özeti de aynı sayıları gösterir.

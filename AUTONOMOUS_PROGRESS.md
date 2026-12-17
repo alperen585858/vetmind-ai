@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/region-required`
+## Current batch: `feat/model-agreement`
+Goal: the radiologist sees at once whether the models agree, and the admin sees where each one was wrong.
+- `orchestration/model_runs.py`: opposite sides named only in the descriptions are a conflict (`opposing_laterality`). Same code and place with other sides, or with one text that may deny it, is a `doubt`; the row then reads "Ayrıntı farklı". Read-time only: fusion, the stored runs and the report do not change.
+- `ModelAgreementLine.tsx` counts the rows of the Models tab for the latest analysis; no line when fewer than two models started.
+- `model_review.py` `areas`: rated decisions per region and per finding family. A missed finding has no code, so it counts per region only; codes outside the ontology are pooled as `OTHER`.
+- Limits: sides and denials are found by word lists. Findings whose location text itself differs ("Sol frontal lob" / "Sağ frontal lob") stay two rows. Tried with demo models and written examples only.
+
+## Before it: `fix/region-required` (PR #391, merged)
 Goal: when DICOM names no usable region or modality, the vet chooses it; no technical error.
 - New case: `newCase/studyChoice.ts`; the suggestion cannot be accepted and submit stays off until the choice is made; nothing is preselected. Known server errors of a background task are translated by `taskErrorMessage`.
 - Known limit: sent without opening the suggestion, the case still fails on the server, now with a clear text; "Yeniden dene" opens an empty form. Region and modality are not checked against each other (XR with cervical is refused by the server, as before). The test-only page `DicomUpload.tsx` keeps the old behaviour.
@@ -24,7 +31,7 @@ Goal: the report PDF says whose mark a figure shows, in Turkish, and names the a
 - `evidence_renderer.py`: label uses the font of `report_figures.py`, wraps and shrinks to the image. The PDF and the label need Arial Unicode, DejaVu or Liberation on the host; the Dockerfile installs none, so check Turkish letters before a container is used.
 - `reports.py` looks the approver's name up when the PDF is made; without a known name it prints the account.
 - Seen in the same demo rehearsal, not fixed: the demo model's mark has no image position but can be ticked for the PDF, and no figure follows; the processing page stays on "AI İşliyor" when done; the upload summary says "Sınıflandırma bekleniyor" after the preview; the sample shows 12 slices and keeps 2.
-- Before it: model findings worded differently share a row (PR #382, merged). Tried with written examples only; the row "same finding" still needs only the same code and location text, so opposite sides named only in the descriptions share it.
+- Before it: model findings worded differently share a row (PR #382, merged). Tried with written examples only.
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 

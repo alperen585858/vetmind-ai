@@ -2810,6 +2810,30 @@
       "undecided": "No decision"
     }
   },
+  "modelAreas": {
+    "title": "Where do the models go wrong?",
+    "note": "Counted from radiologist decisions. Models may have been judged on different cases; do not conclude from few decisions.",
+    "by": {
+      "region": "Region",
+      "finding": "Kind of finding"
+    },
+    "wrong": "{bad} incorrect of {n} decisions",
+    "partly": "{n} partly correct",
+    "missed": "{n} missed",
+    "none": "No decision",
+    "kind": {
+      "IVDD": "Disc disease",
+      "MENINGIOMA": "Brain mass",
+      "HYDROCEPHALUS": "Ventricles",
+      "BRAIN": "Brain tissue",
+      "SPINAL_CORD": "Spinal cord lesion",
+      "SPINAL_CORD_COMPRESSION": "Spinal cord compression",
+      "URINARY_BLADDER": "Urinary bladder",
+      "FRACTURE": "Fracture",
+      "TECHNIQUE": "Image and technique",
+      "OTHER": "Other"
+    }
+  },
   "modelRegression": {
     "title": "Is the new version better than the last?",
     "subtitle": "Two model versions compared on findings radiologists decided",
@@ -2862,7 +2886,7 @@
     "row": {
       "similar": "Similar finding, worded differently",
       "conflict": "Possible conflict",
-      "differs": "Different status",
+      "differs": "Different detail",
       "single": "One model only",
       "same": "Same finding",
       "only_model": "No other model to compare"
@@ -2903,7 +2927,9 @@
       "opposing_status": "different statuses",
       "opposing_laterality": "opposite sides",
       "same_sop_divergent": "different reading of the same slice",
-      "opposing_readings": "opposite readings across slices"
+      "opposing_readings": "opposite readings across slices",
+      "different_side": "different sides written",
+      "may_be_denied": "one text may say \"absent\""
     },
     "status": {
       "suspected": "suspected",
@@ -2916,6 +2942,18 @@
       "RIGHT": "right",
       "MIDLINE": "midline"
     }
+  },
+  "modelAgreement": {
+    "compared": "{n} models compared",
+    "notCompared": "No comparison: models that answered: {n}",
+    "conflicts": "conflicts: {n}",
+    "differs": "differ in detail: {n}",
+    "agree": "in agreement: {n}",
+    "single": "reported by one model only: {n}",
+    "noFindings": "none reported a finding (does not mean normal)",
+    "noAnswer": "models without an answer: {n}",
+    "open": "Open the Models tab",
+    "failed": "Could not load the model comparison."
   },
   "readingRoom": {
     "phrases": {
