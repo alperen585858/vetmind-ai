@@ -609,8 +609,11 @@ def build_approved_report_pdf(
     quarantine: Any | None = None,
     evidence_root: Path | None = None,
     preview: bool = False,
+    approver_name: str | None = None,
 ) -> bytes:
     """Build a PDF that mirrors the ApprovedReport page (same sections + rapor görselleri).
+
+    ``approver_name``: the name of the account in ``reviewed_by``; without one the account is printed.
 
     ``preview``: an unapproved draft shown while editing — watermarked, no approval data.
     """
@@ -711,7 +714,8 @@ def build_approved_report_pdf(
     report_no = case.case_id.replace("case-", "VMR-").upper()
     case_no = case.case_id.replace("case-", "VM-").upper()
     # Match screen: plain reviewer name (no demo suffix) in the printable document.
-    approver = (reviewed_by or "").strip() or "—"
+    account = (reviewed_by or "").strip()
+    approver = ((approver_name or "").strip() if account else "") or account or "—"
     clinic = case.referring_clinic or case.clinic_id or "—"
     breed = (case.breed or "").strip() or "—"
     species_breed = f"{_species_label(case)} · {breed}"

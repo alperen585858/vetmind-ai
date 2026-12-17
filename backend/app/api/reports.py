@@ -313,6 +313,7 @@ def download_approved_report_pdf(
             snap,
             quarantine=quarantine,
             evidence_root=container.evidence_store.root,
+            approver_name=service.collaboration.display_name_for(snap.reviewed_by or snap.content.reviewed_by),
         )
         ver = version
     else:
@@ -330,6 +331,7 @@ def download_approved_report_pdf(
                 snap,
                 quarantine=quarantine,
                 evidence_root=container.evidence_store.root,
+                approver_name=service.collaboration.display_name_for(snap.reviewed_by or snap.content.reviewed_by),
             )
             ver = snap.version
         else:
@@ -338,6 +340,7 @@ def download_approved_report_pdf(
                 report,
                 quarantine=quarantine,
                 evidence_root=container.evidence_store.root,
+                approver_name=service.collaboration.display_name_for(report.reviewed_by),
             )
             ver = report.version
     filename = f"radyoloji-raporu-{case_id}-v{ver}.pdf"

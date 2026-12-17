@@ -157,3 +157,26 @@ def test_approved_version_pdf_survives_an_open_revision(client: TestClient) -> N
     assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version={open_version}").status_code == 409
     # Without a version the case itself must be approved.
     assert client.get(f"/api/v1/cases/{case_id}/report/pdf").status_code == 409
+
+
+def test_downloaded_pdf_names_the_approver(client: TestClient, monkeypatch) -> None:
+    """The PDF shows the person's name, as the report page does, not the sign-in address."""
+    import app.api.reports as reports_api
+
+    real = reports_api.build_approved_report_pdf
+    names: list[str | None] = []
+
+    def _capture(*args, **kwargs):
+        names.append(kwargs.get("approver_name"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(reports_api, "build_approved_report_pdf", _capture)
+    case_id = _analyze(client)
+    approved = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert@demo.local", "action": "approve", "comment": "ok"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf").status_code == 200
+    assert client.get(f"/api/v1/cases/{case_id}/report/pdf?version=1").status_code == 200
+    assert names == ["Prof. Dr. Ahmet Demir"] * 2

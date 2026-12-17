@@ -4,17 +4,49 @@ from __future__ import annotations
 
 from app.models.evidence_store import EvidenceArtifactStore
 from app.schemas.case import CaseRecord
-from app.schemas.findings import EVIDENCE_DISCLAIMER, EvidenceReference, StructuredFindings
+from app.schemas.findings import EvidenceReference, Finding, StructuredFindings
 from app.schemas.report import DraftReport, ReportEvidenceFigure
+
+# Printed under the figure in the approved report: whose mark it is comes first.
+_FIGURE_NOTE_TR = {
+    "vet_manual": "Radyoloğun işaretlediği bölge. Destekleyici görüntüdür; tek başına tanı değildir.",
+    "ai_proposed": (
+        "Yapay zekânın önerdiği, radyoloğun kabul ettiği bölge. "
+        "Destekleyici görüntüdür; tek başına tanı değildir."
+    ),
+}
+# Fixed English fillers of the code, not something a person or a model wrote about this image.
+_FILLER_DESCRIPTIONS = frozenset(
+    {
+        "Radiologist manual mark",
+        "Radiologist-adjusted localization",
+        "Detection bounding box evidence",
+        "Segmentation mask reference",
+    }
+)
+
+
+def _figure_caption(finding: Finding, ev: EvidenceReference) -> str:
+    """Where the mark is, plus the mark's own note. Never an internal id, and not the AI's
+    finding text: the radiologist may have written something else in the report."""
+    place = " ".join((finding.anatomical_location or "").split())
+    if "_" in place and place.upper() == place:  # bare enum such as THORACOLUMBAR_SPINE
+        place = ""
+    note = (ev.description or "").strip()
+    if note in _FILLER_DESCRIPTIONS:
+        note = ""
+    if place:
+        place = ("İ" if place[0] == "i" else place[0].upper()) + place[1:]
+    return " · ".join(bit for bit in (place, note) if bit) or "İşaretli bölge"
 
 
 def collect_reportable_evidence(
     findings: StructuredFindings | None,
-) -> list[tuple[str, EvidenceReference]]:
-    """Return (finding_id, EvidenceReference) pairs eligible for PDF."""
+) -> list[tuple[Finding, EvidenceReference]]:
+    """Return (finding, evidence) pairs eligible for PDF."""
     if findings is None:
         return []
-    out: list[tuple[str, EvidenceReference]] = []
+    out: list[tuple[Finding, EvidenceReference]] = []
     for finding in findings.findings:
         for ev in finding.evidence_references:
             if not ev.include_in_report:
@@ -23,7 +55,7 @@ def collect_reportable_evidence(
                 continue
             if not ev.overlay_ref:
                 continue
-            out.append((finding.finding_id, ev))
+            out.append((finding, ev))
     return out
 
 
@@ -42,7 +74,7 @@ def freeze_evidence_into_report(
     selected = collect_reportable_evidence(sf)
     figures: list[ReportEvidenceFigure] = []
     version = int(draft.version)
-    for finding_id, ev in selected:
+    for finding, ev in selected:
         try:
             art = store.copy_into_report_package(
                 case_id=case.case_id,
@@ -59,16 +91,15 @@ def freeze_evidence_into_report(
                 "missing; the figure is not in the approved report.",
             ]
             continue
-        caption = f"{finding_id}: {ev.description or 'AI-supported imaging evidence'}"
         figures.append(
             ReportEvidenceFigure(
-                finding_id=finding_id,
+                finding_id=finding.finding_id,
                 evidence_id=ev.evidence_id,
                 origin=ev.origin,
                 overlay_ref=art.relative_path,
                 overlay_content_sha256=art.content_sha256,
-                caption=caption.strip(),
-                disclaimer=EVIDENCE_DISCLAIMER,
+                caption=_figure_caption(finding, ev),
+                disclaimer=_FIGURE_NOTE_TR[ev.origin],
                 sop_instance_uid=ev.sop_instance_uid,
                 frame_index=ev.frame_index,
             )
@@ -127,7 +158,6 @@ def append_evidence_figures(
                     f"Evidence {ev.evidence_id} overlay missing on disk; skipped.",
                 ]
                 continue
-            caption = f"{finding.finding_id}: {ev.description or 'AI-supported imaging evidence'}"
             figures.append(
                 ReportEvidenceFigure(
                     finding_id=finding.finding_id,
@@ -135,8 +165,8 @@ def append_evidence_figures(
                     origin=ev.origin,
                     overlay_ref=art.relative_path,
                     overlay_content_sha256=art.content_sha256,
-                    caption=caption.strip(),
-                    disclaimer=EVIDENCE_DISCLAIMER,
+                    caption=_figure_caption(finding, ev),
+                    disclaimer=_FIGURE_NOTE_TR[ev.origin],
                     sop_instance_uid=ev.sop_instance_uid,
                     frame_index=ev.frame_index,
                 )
