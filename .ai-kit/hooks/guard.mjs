@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { CONFIG_PATH, RECEIPTS, ROOT, checkoutOf, config, git, isMain, isPrivate, matches, needsAudit, readState, snapshot } from '../lib.mjs'
 import { RUN_COMMANDS, barred, barredCommand, describe, ghWords, join as joinRun, limitsOf, overdue, runOf, step, subcommandAt } from '../limits.mjs'
 import { load, options, save, shortId } from '../state.mjs'
@@ -286,7 +286,8 @@ function judgeStart(args, settings) {
 export function judgeRun(run, { line = null, path = null, verdict = null, root = ROOT, settings = config() }) {
   if (!run) return verdict
   if (path !== null) {
-    const inside = relative(realPath(root), realPath(resolve(root, path)))
+    // Limits and private paths are written with '/'; Windows answers with '\\'.
+    const inside = relative(realPath(root), realPath(resolve(root, path))).split(sep).join('/')
     if (inside.startsWith('..')) return verdict
     if (run.halted) return deny('The owner halted this run. Finish it with: node .ai-kit/autopilot.mjs report')
     const why = barred(inside, run.limits, settings)
@@ -334,7 +335,7 @@ export function judgeFile(path, { agent = null, settings = config(), root = ROOT
   if (isLookup(agent, settings)) return NO_LOOKUP
   if (agent === 'auditor') return deny('The auditor reviews and never changes anything.')
   if (/\/\.git\//.test(path)) return deny('Files under .git, including the receipts, are not edited by hand.')
-  if (isPrivate(relative(root, resolve(root, path)), settings)) return ask('This file can hold secrets or private data.')
+  if (isPrivate(relative(root, resolve(root, path)).split(sep).join('/'), settings)) return ask('This file can hold secrets or private data.')
   return null
 }
 
