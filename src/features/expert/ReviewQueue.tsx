@@ -6,7 +6,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import { isUrgentCase, waitLabel } from './ExpertWorklistTable'
 import { viewFromParams, type QueueView } from './lib/queueFilters'
-import { useServerWorklist, useWorklistCounts, WORKLIST_PAGE_SIZE } from './lib/worklistApi'
+import { useServerWorklist, useWorklistCounts, worklistQueryFor, WORKLIST_PAGE_SIZE } from './lib/worklistApi'
 import { HoloOrgan } from '../../shared/ui/HoloOrgan'
 import { CardWave } from '../../shared/ui/CardWave'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
@@ -154,9 +154,9 @@ export default function ReviewQueue() {
   }, [q])
 
   // The server pages, sorts and counts the queue (#368): one page and the tab counters on open.
-  const query = useMemo(() => ({ view, q: qDebounced, modality, me }), [view, qDebounced, modality, me])
+  const query = useMemo(() => worklistQueryFor(view, qDebounced, modality, me), [view, qDebounced, modality, me])
   const list = useServerWorklist(query)
-  const { counts } = useWorklistCounts(qDebounced, modality, countsNonce)
+  const { counts, error: countsError } = useWorklistCounts(qDebounced, modality, countsNonce)
   const loading = list.loading
   const error = list.error
   const sorted = list.rows
@@ -232,9 +232,7 @@ export default function ReviewQueue() {
         ? t('review.emptyUrgentText')
         : view === 'mine'
           ? t('review.emptyMineText')
-          : error
-            ? t('review.emptyApiText', { error })
-            : t('review.emptyExpandFilters')
+          : t('review.emptyExpandFilters')
 
 
   return (
@@ -257,9 +255,11 @@ export default function ReviewQueue() {
               </button>
             </header>
 
-            {error ? (
+            {error || countsError ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">
-                <span>{t('review.apiFallbackSubtitle', { error })}</span>
+                <span>
+                  {error ? t('review.apiFallbackSubtitle', { error }) : t('review.countsFailed', { error: countsError ?? '' })}
+                </span>
                 <Button size="sm" variant="secondary" onClick={load}>
                   {t('common.retry')}
                 </Button>
@@ -346,6 +346,8 @@ export default function ReviewQueue() {
                 <p className="flex items-center gap-2 px-5 py-10 text-sm text-slate-500" role="status">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('review.loadingWorklist')}
                 </p>
+              ) : sorted.length === 0 && error ? (
+                <p className="px-5 py-10 text-center text-sm text-slate-500">{t('review.loadFailed')}</p>
               ) : sorted.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-5 py-14 text-center">
                   <HoloOrgan region="OTHER" size={56} />

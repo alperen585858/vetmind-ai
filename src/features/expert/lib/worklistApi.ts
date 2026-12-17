@@ -22,6 +22,15 @@ export type WorklistQuery = {
   me: string
 }
 
+/**
+ * The query a worklist tab asks for, or ``null`` when there is nothing to ask: without the
+ * caller's id "assigned to me" would send an empty filter and list everyone's cases.
+ */
+export function worklistQueryFor(view: QueueView, q: string, modality: string, me: string): WorklistQuery | null {
+  if (view === 'mine' && !me) return null
+  return { view, q, modality, me }
+}
+
 export function worklistParams(query: WorklistQuery): URLSearchParams {
   const params = new URLSearchParams({ status: 'awaiting_review' })
   if (query.modality) params.set('modality', query.modality)
