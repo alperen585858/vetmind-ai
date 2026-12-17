@@ -150,3 +150,46 @@ test('clinic owner dashboard: late reports, counts and search come from the serv
   await expect(page.getByText('Pamuk-Bulundu')).toBeVisible()
   expect(searched).toContain('pamuk')
 })
+
+test('clinic team: per-person workload comes from the server, not the case copy', async ({ page }) => {
+  const headers = { 'content-type': 'application/json', 'access-control-expose-headers': 'X-Total-Count' }
+  const summary = (id: string, name: string) => ({
+    case_id: id,
+    patient_name: name,
+    species: 'canine',
+    modality: 'MR',
+    anatomical_region: 'BRAIN',
+    status: 'awaiting_review',
+    created_at: new Date().toISOString(),
+    review_due_at: new Date(Date.now() - 3600_000).toISOString(),
+  })
+  const c = (total: number, open: number, overdue: number) => ({ total, open, overdue, due_soon: 0, approved: total - open })
+  await page.route(/\/api\/v1\/cases\/team(\?|$)/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        reviewers: [{ id: 'buyuk-rad@x.test', name: 'Buyuk Radyolog', ...c(9000, 120, 7), open_cases: [summary('CASE-R1', 'Acik-Vaka-1')] }],
+        senders: [],
+        unassigned_open: 55,
+        unassigned_cases: [summary('CASE-U1', 'Atanmamis-1')],
+        overdue: 9,
+      }),
+    }),
+  )
+  // The browser's own copy of the list: empty.
+  await page.route(/\/api\/v1\/cases\?/, (route) =>
+    route.fulfill({ status: 200, headers: { ...headers, 'x-total-count': '0' }, body: '[]' }),
+  )
+
+  await loginAs(page, 'clinic-owner@demo.local')
+  await page.goto('/')
+  await expect(page.getByText(/55 vaka henüz bir radyologa atanmadı/)).toBeVisible()
+
+  await page.goto('/ekibim')
+  await expect(page.getByText('Buyuk Radyolog')).toBeVisible()
+  await expect(page.getByText('Acik-Vaka-1')).toBeVisible()
+  await expect(page.getByText('+119 vaka daha')).toBeVisible() // 120 open, one listed
+  await expect(page.getByRole('heading', { name: '55 vaka atanmadı' })).toBeVisible()
+  await expect(page.getByText('Atanmamis-1')).toBeVisible()
+})
