@@ -18,6 +18,7 @@ import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { OVERDUE_FILTER } from '../../shared/lib/caseStatusMap'
 import { radiologistRows, vetRows, type TeamCounts } from './lib/clinicTeam'
+import { useTeamWorkload } from './lib/useTeamWorkload'
 
 type Tab = 'radyolog' | 'veteriner'
 
@@ -30,7 +31,8 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
-  const { cases, refreshBackendCases, backendSyncing, role: myRole } = useApp()
+  const { backendSyncing, role: myRole } = useApp()
+  const { team, reload: reloadTeam } = useTeamWorkload()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
@@ -40,7 +42,7 @@ export default function ClinicTeam() {
   const { remind, stateOf } = useReviewerReminder()
 
   const load = () => {
-    void refreshBackendCases()
+    reloadTeam()
     void getClinicStats()
       .then(setStats)
       .catch(() => setStats(null))
@@ -48,12 +50,13 @@ export default function ClinicTeam() {
       .then(setInsights)
       .catch(() => setInsights(null))
   }
-  useEffect(load, [refreshBackendCases])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount load only; the refresh button calls it again
+  useEffect(load, [])
 
-  const rad = useMemo(() => radiologistRows(cases, t, intlLocale, stats?.staff ?? []), [cases, t, intlLocale, stats])
-  const vets = useMemo(() => vetRows(cases, stats?.staff ?? [], intlLocale), [cases, stats, intlLocale])
+  const rad = useMemo(() => radiologistRows(team, intlLocale, stats?.staff ?? []), [team, intlLocale, stats])
+  const vets = useMemo(() => vetRows(team, stats?.staff ?? [], intlLocale), [team, stats, intlLocale])
   const perfBy = useMemo(() => new Map((insights?.radiologists ?? []).map((p) => [p.subject.toLowerCase(), p])), [insights])
-  const openTotal = rad.rows.reduce((n, r) => n + r.open, 0) + rad.unassigned.length
+  const openTotal = rad.rows.reduce((n, r) => n + r.open, 0) + rad.unassignedCount
 
   const setTab = (next: Tab) => {
     const p = new URLSearchParams(params)
@@ -151,15 +154,15 @@ export default function ClinicTeam() {
                   remindState={stateOf(c.id)}
                 />
               ))}
-              {r.openCases.length > 4 ? <MoreLine n={r.openCases.length - 4} onClick={() => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}`)} /> : null}
+              {r.open > r.openCases.length ? <MoreLine n={r.open - r.openCases.length} onClick={() => nav(`/vakalar?uzman=${encodeURIComponent(r.id)}`)} /> : null}
             </PersonCard>
           ))}
 
-          {rad.unassigned.length ? (
+          {rad.unassignedCount ? (
             <section className="rounded-3xl bg-amber-50/60 p-5 ring-1 ring-amber-200">
               <h2 className="flex items-center gap-2 font-display text-base font-semibold text-amber-900">
                 <UserRound className="h-4 w-4" aria-hidden />
-                {t('team.unassignedTitle', { count: rad.unassigned.length })}
+                {t('team.unassignedTitle', { count: rad.unassignedCount })}
               </h2>
               <p className="mt-1 text-xs text-amber-800/80">{t('team.unassignedHint')}</p>
               <ul className="mt-3 space-y-1.5">
@@ -170,7 +173,7 @@ export default function ClinicTeam() {
             </section>
           ) : null}
 
-          {!rad.rows.length && !rad.unassigned.length ? <EmptyCard text={t('team.emptyRadiologists')} /> : null}
+          {!rad.rows.length && !rad.unassignedCount ? <EmptyCard text={t('team.emptyRadiologists')} /> : null}
         </div>
         </>
       ) : (
@@ -203,7 +206,7 @@ export default function ClinicTeam() {
               {v.recent.slice(0, 4).map((c) => (
                 <CaseLine key={c.id} c={c} />
               ))}
-              {v.recent.length > 4 ? <MoreLine n={v.recent.length - 4} onClick={() => nav(`/vakalar?veteriner=${encodeURIComponent(v.email)}`)} /> : null}
+              {v.total > v.recent.length ? <MoreLine n={v.total - v.recent.length} onClick={() => nav(`/vakalar?veteriner=${encodeURIComponent(v.email)}`)} /> : null}
             </PersonCard>
           ))}
           {!vets.length ? <EmptyCard text={t('team.emptyVets')} /> : null}

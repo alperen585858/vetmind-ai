@@ -7,8 +7,6 @@ import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patie
 import type { LocalizationHint } from '../../../shared/lib/neuroLocalization'
 import { Button } from '../../../shared/ui/Button'
 import type {
-  BackendAnatomicalRegion,
-  BackendModality,
   ClinicalInfo,
   DicomUploadResponse,
   NeuroExam,
@@ -17,16 +15,17 @@ import type {
 import type { IntakeMode } from '../lib/analysisChannel'
 import { DEMO_FIXTURES_ENABLED, NOT_ENTERED, instanceCountOf, PIPELINE_OPTIONS, type PipelineMode, type UploadFile } from './constants'
 import { Field, Summary } from './fields'
+import { ANALYSIS_MODALITIES, ANALYSIS_REGIONS, missingChoice, unclearParts, type ModalityChoice, type RegionChoice } from './studyChoice'
 import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
 import { PatientCheckNotice } from './DicomIntake'
 
 export interface ClassificationChoice {
   acceptSuggestion: boolean
   setAcceptSuggestion: (v: boolean) => void
-  overrideModality: BackendModality
-  setOverrideModality: (v: BackendModality) => void
-  overrideRegion: BackendAnatomicalRegion
-  setOverrideRegion: (v: BackendAnatomicalRegion) => void
+  overrideModality: ModalityChoice
+  setOverrideModality: (v: ModalityChoice) => void
+  overrideRegion: RegionChoice
+  setOverrideRegion: (v: RegionChoice) => void
 }
 
 export function SummaryStep({
@@ -78,6 +77,9 @@ export function SummaryStep({
   const item = (value: string | null | undefined) => nv(neuroItemText(value, NOT_ENTERED))
   const none = t('cases.detail.none')
   const instanceCount = instanceCountOf(dicomPreview)
+  const choiceMissing =
+    pipeline === 'dicom_metadata' &&
+    missingChoice(dicomPreview, { modality: classification.overrideModality, region: classification.overrideRegion }) !== null
   return (
     <div className="animate-fade-up space-y-5">
       <h2 className="text-lg font-semibold text-navy-900">{t('cases.stepSummary')}</h2>
@@ -184,6 +186,7 @@ export function SummaryStep({
             disabled={
               !patientStepReady ||
               submitting ||
+              choiceMissing ||
               (pipeline === 'dicom_metadata' && Boolean(dicomPreview?.blocked))
             }
             icon={<Sparkles className="h-4 w-4" />}
@@ -218,6 +221,8 @@ function ClassificationPanel({
   choice: ClassificationChoice
 }) {
   const { t } = useLocale()
+  const unclear = unclearParts(dicomPreview)
+  const missing = missingChoice(dicomPreview, { modality: choice.overrideModality, region: choice.overrideRegion })
   return (
     <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
       <p className="mb-2 text-sm font-semibold text-navy-900">{t('newCase.classificationTitle')}</p>
@@ -231,22 +236,31 @@ function ClassificationPanel({
       )}
       {dicomPreview?.classification && !dicomPreview.blocked && (
         <>
-          <label className="mb-3 flex items-center gap-2 text-sm text-navy-800">
-            <input type="checkbox" checked={choice.acceptSuggestion} onChange={(e) => choice.setAcceptSuggestion(e.target.checked)} />
-            {t('newCase.acceptSuggestion')} ({studyLabel(t, dicomPreview.classification.suggested_modality, dicomPreview.classification.suggested_anatomical_region)})
-          </label>
+          {unclear.modality || unclear.region ? (
+            <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+              {missing && <strong>{t(missing)} </strong>}
+              {t('newCase.suggestionUnclearHint')}
+            </p>
+          ) : (
+            <label className="mb-3 flex items-center gap-2 text-sm text-navy-800">
+              <input type="checkbox" checked={choice.acceptSuggestion} onChange={(e) => choice.setAcceptSuggestion(e.target.checked)} />
+              {t('newCase.acceptSuggestion')} ({studyLabel(t, dicomPreview.classification.suggested_modality, dicomPreview.classification.suggested_anatomical_region)})
+            </label>
+          )}
           {!choice.acceptSuggestion && (
             <div className="mb-3 grid gap-3 sm:grid-cols-2">
               <Field label={t('newCase.overrideModality')}>
-                <select className="input" value={choice.overrideModality} onChange={(e) => choice.setOverrideModality(e.target.value as BackendModality)}>
-                  <option value="MR">MR</option>
-                  <option value="CT">CT</option>
-                  <option value="XR">XR</option>
+                <select className="input" value={choice.overrideModality} onChange={(e) => choice.setOverrideModality(e.target.value as ModalityChoice)}>
+                  {unclear.modality && <option value="" disabled>{t('newCase.modalityPlaceholder')}</option>}
+                  {ANALYSIS_MODALITIES.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
                 </select>
               </Field>
               <Field label={t('newCase.overrideRegion')}>
-                <select className="input" value={choice.overrideRegion} onChange={(e) => choice.setOverrideRegion(e.target.value as BackendAnatomicalRegion)}>
-                  {(['BRAIN', 'CERVICAL', 'THORAX', 'THORACOLUMBAR'] as const).map((r) => (
+                <select className="input" value={choice.overrideRegion} onChange={(e) => choice.setOverrideRegion(e.target.value as RegionChoice)}>
+                  {unclear.region && <option value="" disabled>{t('newCase.regionPlaceholder')}</option>}
+                  {ANALYSIS_REGIONS.map((r) => (
                     <option key={r} value={r}>
                       {regionLabel(t, r)}
                     </option>

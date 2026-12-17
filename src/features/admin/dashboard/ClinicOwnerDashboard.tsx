@@ -84,7 +84,7 @@ function ClinicMetric({
 }
 
 export function ClinicOwnerDashboard() {
-  const { user, cases, refreshBackendCases } = useApp()
+  const { user } = useApp()
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [stats, setStats] = useState<BackendClinicStats | null>(null)
@@ -101,11 +101,10 @@ export function ClinicOwnerDashboard() {
   const recentCases = useRecentCases(8, { q: qDebounced })
 
   useEffect(() => {
-    void refreshBackendCases()
     void getClinicStats().then(setStats).catch(() => setStats(null))
     void getClinicDashboard().then(setDash).catch(() => setDash(null))
     void getClinicInsights().then(setInsights).catch(() => setInsights(null))
-  }, [refreshBackendCases])
+  }, [])
 
   // null = not known yet (a dash), never a made-up 0.
   const total = stats?.case_count ?? caseCounts.counts?.all ?? null
@@ -234,7 +233,7 @@ export function ClinicOwnerDashboard() {
         </div>
       )}
 
-      <ClinicRadiologistsCard cases={cases} />
+      <ClinicRadiologistsCard />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '180ms' }}>
