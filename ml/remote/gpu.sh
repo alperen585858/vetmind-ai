@@ -85,6 +85,7 @@ case "$cmd" in
     else
       for f in "$@"; do scp -q "$HOST:$REMOTE_ROOT/runs/$name/$f" "$dest/"; done
     fi
+    chmod 644 "$dest"/* 2>/dev/null || true  # Windows ACLs arrive as odd modes
     (cd "$dest" && ls -l && shasum -a 256 ./*.pt 2>/dev/null || true) ;;
   *) sed -n '2,10p' "$0" ;;
 esac

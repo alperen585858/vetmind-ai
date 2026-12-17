@@ -37,6 +37,7 @@ function State([string]$rd) {
     if (IsRunning $rd) { return "running" }
     $code = ReadText "$rd\exitcode.txt"
     if ($code -eq "0") { return "finished" }
+    if ($code -eq "stopped") { return "stopped (continue with --resume)" }
     if ($code) { return "failed (exit $code)" }
     return "died (no exit code: machine restart or killed)"
 }
