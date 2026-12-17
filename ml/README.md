@@ -17,6 +17,7 @@ ml/
   model_cards/    # versioned approval docs
   tests/          # CPU tests on synthetic data (run in CI)
   configs/        # YAML train/infer configs
+  remote/         # run training on the Windows GPU workstation over SSH (see its README)
 ```
 
 ## Rules
