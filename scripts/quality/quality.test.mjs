@@ -12,7 +12,7 @@ import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
 import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, checkoutOf, classify, fingerprint, readState } from './lib.mjs'
-import { claimed, overview } from './parallel.mjs'
+import { claimed, conflicts, overview } from './parallel.mjs'
 import { keyLines, outline, report, sections } from './where.mjs'
 import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
 
@@ -460,7 +460,7 @@ test('docs: outdated, contradictory and copied statements', () => {
 test('docs: an ignored folder that a worktree links to is no false statement', () => {
   const r = repo({ '.gitignore': 'backend/.venv\n', 'README.md': 'The tests use `backend/.venv`.\n', 'backend/app/a.py': 'x = 1\n', 'package.json': '{}' })
   mkdirSync(join(r.dir, 'elsewhere'))
-  symlinkSync(join(r.dir, 'elsewhere'), join(r.dir, 'backend/.venv'))
+  symlinkSync(join(r.dir, 'elsewhere'), join(r.dir, 'backend/.venv'), 'junction') // no admin right needed on Windows
   try { assert.deepEqual(docs({ cwd: r.dir }).wrong, []) } finally { r.done() }
 })
 test('docs: agents and skills are described, and a changed one is looked at', () => {
@@ -597,6 +597,26 @@ test('parallel: shared files, real conflicts and claimed paths', () => {
     assert.deepEqual(pair('main', 'feat/b').shared, [])
     assert.deepEqual(claimed(['src/b.ts'], all), [{ branch: 'feat/d', files: ['src/b.ts'] }])
     assert.deepEqual(claimed(['src/bb'], all), [])
+  } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }); r.done() }
+})
+test('parallel: edits not committed yet are merged too, not called clean', () => {
+  const r = repo({ 'src/a.ts': '1\n2\n3\n' })
+  const trees = ['b', 'c'].map((n) => `${r.dir}-${n}`)
+  try {
+    trees.forEach((dir, i) => r.run('worktree', 'add', '-q', '-b', `feat/${'bc'[i]}`, dir))
+    writeFileSync(join(trees[0], 'src/a.ts'), 'B\n2\n3\n')
+    writeFileSync(join(trees[1], 'src/a.ts'), 'C\n2\n3\n')
+    const before = trees.map((dir) => r.run('-C', dir, 'status', '--porcelain'))
+    const pair = overview(r.dir).pairs.find((p) => p.a.branch === 'feat/b' && p.b.branch === 'feat/c')
+    assert.deepEqual([pair.shared, pair.conflicts], [['src/a.ts'], ['src/a.ts']])
+    assert.deepEqual(trees.map((dir) => r.run('-C', dir, 'status', '--porcelain')), before, 'nothing is written to either checkout')
+    assert.deepEqual(r.run('-C', trees[0], 'stash', 'list'), '', 'no stash entry is left behind')
+    assert.match(conflicts('0123456789abcdef0123456789abcdef01234567', 'HEAD', r.dir)[0], /^unknown: /, 'a commit git does not know is not clean')
+    // A merge in progress: the uncommitted state cannot be snapshot, so the pair is unknown, and nothing throws.
+    r.run('-C', trees[1], 'commit', '-qam', 'c'); r.run('-C', trees[0], 'commit', '-qam', 'b')
+    assert.throws(() => r.run('-C', trees[0], 'merge', '-q', 'feat/c'), 'the two edits conflict')
+    const stuck = overview(r.dir).pairs.find((p) => p.a.branch === 'feat/b' && p.b.branch === 'feat/c')
+    assert.match(stuck.conflicts[0], /^unknown: /)
   } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }); r.done() }
 })
 test('where: a file answers with its outline', () => {
