@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Raporlar kendi GPU sunucumuzda:** rapor taslağı (Qwen3 8B) ve bilgi kaynağı araması (bge-m3) Tailscale üzerinden okulun GPU iş istasyonundaki llama.cpp sunucusunda çalışabilir; vaka metni dış servise gitmez. Sunucu hazır değilken ya da yanıt vermezse taslak ve arama otomatik olarak mevcut sağlayıcıyla (ör. Gemini) devam eder; hazır olunca kendiliğinden geri döner. Taslağı hangi modelin yazdığı raporda görünür. Uzman onayı ve rapor denetimi aynı kalır.
 - **Aynı bulguyu farklı yazan modeller yan yana:** Modeller sekmesi, türü ve yeri (taraf, omur düzeyi) uyuşan bulguları "Benzer bulgu, farklı yazılmış" olarak tek satırda gösterir; örneğin "C5-C6" ile "C5-6 disk aralığı". Komşu diskler, karşı taraflar ve emin olunamayanlar ayrı kalır.
 - **Paneller sunucudan:** radyolog panelinin sayıları, kuyruk tablosu ve modalite dağılımı, kenar menüdeki iş listesi rozeti ve üç paneldeki 7 günlük grafik artık tarayıcıdaki vaka belleğinden değil sunucudan gelir; büyük klinikte 5 000 vakadan eskiler de sayılır ve grafik günleri izleyicinin saatine göre ayırır.
 - **Yeni model sürümü öncekinden iyi mi:** uzmanların model bulgularına verdiği kararlardan kimliksiz bir test seti çıkarılır ve iki sürüm bunun üzerinde karşılaştırılır; gerileme Model Performansı sayfasında açıkça yazar. Klinik doğruluk ölçümü değildir.
