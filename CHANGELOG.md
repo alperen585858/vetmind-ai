@@ -60,6 +60,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Radyoloğu değiştir:** açık bir vakanın radyoloğu vaka sayfasından ve geciken vakalar listesinden değiştirilebilir;
   yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
+- **Görüntüleyici daha hızlı açılır:** ilk görüntüler diğerleri yüklenirken görünür, kontrast sürüklemesi akıcıdır. Röntgende hazır pencere ayarları artık dosyanın kendi penceresi ve kontrast adımlarıdır; BT ayarları BT'de kalır. Vaka değişirken önceki hastanın görüntüsü hiç gösterilmez.
 
 ### Değişenler
 - **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.

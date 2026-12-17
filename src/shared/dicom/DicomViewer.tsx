@@ -40,7 +40,7 @@ import {
 } from './viewerCoords'
 import { AnnotatePanel } from './viewer/AnnotatePanel'
 import {
-  PRESET_DEFS,
+  presetsFor,
   drawEvidenceBoxes,
   formatDistance,
   type AnnotateCommitPayload,
@@ -244,6 +244,26 @@ export function DicomViewer({
     if (shouldShowVhsGuide()) setVhsGuideOpen(true)
   }
   const dragRef = useRef<{ x: number; y: number; wc: number; ww: number; panX: number; panY: number; zoom: number } | null>(null)
+  const wlPendingRef = useRef<{ wc: number; ww: number } | null>(null)
+  const wlRafRef = useRef<number | null>(null)
+  const flushWindowDrag = useCallback(() => {
+    if (wlRafRef.current != null) {
+      cancelAnimationFrame(wlRafRef.current)
+      wlRafRef.current = null
+    }
+    const next = wlPendingRef.current
+    wlPendingRef.current = null
+    if (next) {
+      setWc(next.wc)
+      setWw(next.ww)
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      if (wlRafRef.current != null) cancelAnimationFrame(wlRafRef.current)
+    },
+    [],
+  )
   const measureStartRef = useRef<{ x: number; y: number } | null>(null)
   const roiStartRef = useRef<{ x: number; y: number } | null>(null)
   const [draftAnnotate, setDraftAnnotate] = useState<DraftAnnotate | null>(null)
@@ -738,8 +758,9 @@ export function DicomViewer({
     const dx = e.clientX - d.x
     const dy = e.clientY - d.y
     if (tool === 'wwwl') {
-      setWw(Math.max(1, d.ww + dx * 2))
-      setWc(d.wc - dy * 2)
+      // At most one repaint per frame: keep the latest values and apply them on the next animation frame.
+      wlPendingRef.current = { wc: d.wc - dy * 2, ww: Math.max(1, d.ww + dx * 2) }
+      if (wlRafRef.current == null) wlRafRef.current = requestAnimationFrame(flushWindowDrag)
     } else if (tool === 'pan') {
       setPan({ x: d.panX + dx, y: d.panY + dy })
     } else if (tool === 'zoom') {
@@ -748,6 +769,7 @@ export function DicomViewer({
   }
 
   const onPointerUp = () => {
+    flushWindowDrag()
     if (tool === 'annotate') {
       annotateDragRef.current = null
       return
@@ -886,7 +908,7 @@ export function DicomViewer({
       setWw(aw.width)
       return
     }
-    const p = PRESET_DEFS.find((x) => x.id === id)
+    const p = presetsFor(frame).find((x) => x.id === id)
     if (p) {
       setWc(p.wc)
       setWw(p.ww)
@@ -898,7 +920,8 @@ export function DicomViewer({
     transformOrigin: 'center center' as const,
   }
 
-  if (loading) {
+  // Frames that already decoded are shown while the rest still load.
+  if (loading && !frames.length) {
     return (
       <div
         className={`flex min-h-[420px] items-center justify-center rounded-xl border border-[#12233a] bg-[#071B30] text-sm text-slate-300 ${className}`}
@@ -1009,6 +1032,7 @@ export function DicomViewer({
         }}
         fullscreen={fullscreen}
         onToggleFullscreen={() => void toggleFullscreen()}
+        presets={presetsFor(frame)}
         onPreset={applyPreset}
         status={[statusBits, !frame.pixelSpacingMm && (tool === 'measure' || tool === 'angle') ? t('viewer.noSpacing') : ''].filter(Boolean).join(' · ')}
       />
