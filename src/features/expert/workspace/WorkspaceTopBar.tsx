@@ -21,6 +21,8 @@ export function WorkspaceTopBar({
   onPrev,
   onNext,
   saving,
+  saveStatus = null,
+  savedAt = null,
   immutable,
   approveBlocked,
   validationFailed,
@@ -38,6 +40,9 @@ export function WorkspaceTopBar({
   onPrev: () => void
   onNext: () => void
   saving: boolean
+  /** Shown beside the save button: unsaved text, the last save time, or a failed autosave. */
+  saveStatus?: 'unsaved' | 'saved' | 'failed' | null
+  savedAt?: Date | null
   immutable: boolean
   approveBlocked: boolean
   validationFailed: boolean
@@ -48,7 +53,8 @@ export function WorkspaceTopBar({
   /** Reading room: part of the dark frame around the image. */
   room?: boolean
 }) {
-  const { t } = useLocale()
+  const { t, intlLocale } = useLocale()
+  const savedTime = savedAt ? savedAt.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' }) : ''
   const navButton = `inline-flex h-9 w-9 items-center justify-center rounded-lg transition disabled:cursor-not-allowed disabled:opacity-30 ${
     room ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-600 hover:bg-slate-100'
   }`
@@ -114,6 +120,20 @@ export function WorkspaceTopBar({
             <Button variant={room ? 'onDark' : 'ghost'} size="sm" icon={<Save className="h-3.5 w-3.5" />} onClick={onSave} disabled={saving} title="⌘S">
               {saving ? t('review.workspace.savingDraft') : t('wsSections.save')}
             </Button>
+          )}
+          {immutable || saving || !saveStatus ? null : (
+            <span
+              role="status"
+              className={`text-xs ${
+                saveStatus === 'failed' ? (room ? 'font-medium text-rose-300' : 'font-medium text-rose-700') : room ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
+              {saveStatus === 'failed'
+                ? t('review.workspace.autosaveFailed')
+                : saveStatus === 'unsaved'
+                  ? t('review.workspace.unsavedChanges')
+                  : t('review.workspace.savedAt', { time: savedTime })}
+            </span>
           )}
           {immutable ? (
             <Button variant={room ? 'onDark' : 'secondary'} size="sm" icon={<Send className="h-3.5 w-3.5" />} onClick={onRevise}>

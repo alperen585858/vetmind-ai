@@ -50,7 +50,12 @@ test('approval leads to the next waiting case, where the earlier report can be r
   })
   await page.goto(`/vakalar/${first}/calisma`)
   await page.getByRole('button', { name: /^Onayla$/i }).click()
-  await page.getByRole('button', { name: /Onayı onayla/i }).click()
+  // The report is still the AI draft word for word: the dialog says so and asks for a tick first.
+  const confirmApprove = page.getByRole('button', { name: /Onayı onayla/i })
+  await expect(page.getByText(/AI taslağıyla kelimesi kelimesine aynı/)).toBeVisible()
+  await expect(confirmApprove).toBeDisabled()
+  await page.getByRole('checkbox', { name: /Gördüm, raporu yine de onaylıyorum/ }).check()
+  await confirmApprove.click()
   const offer = page.getByRole('dialog', { name: 'Rapor onaylandı' })
   await expect(offer).toBeVisible({ timeout: 30_000 })
   await expect(offer.getByText(name)).toBeVisible()

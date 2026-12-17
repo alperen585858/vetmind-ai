@@ -66,7 +66,7 @@ import {
   collectOverlayInputsFromFindings,
   eligibleOverlaysForFrame,
 } from '../../shared/lib/overlayEligibility'
-import type { BackendCaseSummary, ReportSections } from '../../shared/types'
+import type { BackendCaseSummary, ReportSections, VetCase } from '../../shared/types'
 import { WorkspaceTopBar } from './workspace/WorkspaceTopBar'
 import { WorkspaceSection, useWorkspaceSections, type SectionId } from './workspace/WorkspaceSection'
 import { buildSpineMap } from '../../shared/lib/spineMap'
@@ -88,6 +88,8 @@ import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { approvalChecks, canAutosave, sameReportText } from './workspace/approvalChecks'
+import { useDraftAutosave } from './workspace/useDraftAutosave'
 import { usePageParts } from '../../shared/shell/PageParts'
 
 const figureItemOf = (m: ViewerMark): FigureItem => ({ sop_instance_uid: m.sop_instance_uid, frame_index: m.frame_index })
@@ -102,6 +104,17 @@ export default function RadiologistWorkspace() {
   const c = getCase(id) ?? (routeId ? getCase(routeId) : undefined)
   const [hydrating, setHydrating] = useState(() => Boolean(isBackendCaseId(id) && !c))
   const [text, setText] = useState<ReportSections | undefined>(c?.report ?? c?.aiDraft)
+  // Which case the editor text belongs to and what the server last stored: autosave and the
+  // unsaved-text guard compare against it, and never write one case's text into another.
+  const [textOwner, setTextOwner] = useState<DraftOwner | null>(() => draftOwnerOf(c))
+  const [savedText, setSavedText] = useState<ReportSections | undefined>(c?.report)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const [autosaveFailed, setAutosaveFailed] = useState(false)
+  const [imagesShown, setImagesShown] = useState(0)
+  const shownFramesRef = useRef(new Set<string>())
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve())
+  // The case and text sent with a reject: that text is never autosaved afterwards.
+  const rejectedRef = useRef<{ rowId: string; sections: ReportSections } | null>(null)
   const [saving, setSaving] = useState(false)
   const [modal, setModal] = useState<ReviewModal>(null)
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
@@ -168,6 +181,11 @@ export default function RadiologistWorkspace() {
   useEffect(() => {
     // Drop previous case's editor text immediately so Approve can't hit a case with no draft.
     setText(undefined)
+    setTextOwner(null)
+    setSavedAt(null)
+    setAutosaveFailed(false)
+    shownFramesRef.current = new Set()
+    setImagesShown(0)
     if (!isBackendCaseId(id)) {
       setHydrating(false)
       return
@@ -177,6 +195,8 @@ export default function RadiologistWorkspace() {
     void hydrateBackendCase(id).then((mapped) => {
       if (cancelled) return
       setText(mapped?.report ?? mapped?.aiDraft)
+      setTextOwner(draftOwnerOf(mapped))
+      setSavedText(mapped?.report)
       setHydrating(false)
     })
     return () => {
@@ -239,6 +259,77 @@ export default function RadiologistWorkspace() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Judged on the case the text belongs to, so a case switch still flushes the previous text.
+  const ownerCase = textOwner ? getCase(textOwner.rowId) : undefined
+  // Approved, rejected or cancelled cases take no more draft writes (a reject must not be followed by a save).
+  const draftDirty =
+    Boolean(textOwner) &&
+    canAutosave({
+      caseKey: textOwner?.key ?? '',
+      status: ownerCase?.status,
+      immutable: Boolean(ownerCase?.backendDraft?.immutable),
+      sections: text,
+    }) &&
+    !sameReportText(text, savedText)
+
+  /**
+   * Stores `sections` as the draft of `target`. Saves run one after another, so a manual
+   * save never races an automatic one. Never touches the frozen AI text (`aiDraft`).
+   */
+  function persistDraft(target: DraftOwner, sections: ReportSections, opts: { silent?: boolean; auto?: boolean } = {}) {
+    const run = async () => {
+      if (opts.auto) {
+        const rejected = rejectedRef.current?.rowId === target.rowId ? rejectedRef.current.sections : null
+        const live = getCaseRef.current(target.rowId)
+        const allowed = canAutosave({
+          caseKey: target.key,
+          status: live?.status,
+          immutable: Boolean(live?.backendDraft?.immutable),
+          sections,
+          rejectedWith: rejected,
+        })
+        if (!allowed) return false
+      }
+      setSaving(true)
+      try {
+        const draft = await saveBackendDraftReport(target.key, sections)
+        updateCase(target.rowId, { report: sections, backendDraft: draft })
+        setSavedText((prev) => (textOwnerRef.current?.rowId === target.rowId ? sections : prev))
+        setSavedAt(new Date())
+        setAutosaveFailed(false)
+        if (!opts.silent) pushToast({ tone: 'success', title: t('review.workspace.toastDraftSaved') })
+        return true
+      } catch (err) {
+        // A failed automatic save shows beside the save button instead of a toast on every pause.
+        if (opts.auto) setAutosaveFailed(true)
+        else
+          pushToast({
+            tone: 'error',
+            title: t('review.workspace.toastDraftSaveFailed'),
+            body: toastErrorBody(err, t),
+          })
+        return false
+      } finally {
+        setSaving(false)
+      }
+    }
+    const next = saveQueueRef.current.then(run, run)
+    saveQueueRef.current = next
+    return next
+  }
+  const textOwnerRef = useRef(textOwner)
+  textOwnerRef.current = textOwner
+  // The store as of the latest render: an automatic save re-checks the case right before it runs.
+  const getCaseRef = useRef(getCase)
+  getCaseRef.current = getCase
+
+  useDraftAutosave({
+    identity: textOwner?.rowId ?? '',
+    dirty: draftDirty,
+    editKey: text,
+    save: () => (textOwner && text ? persistDraft(textOwner, text, { silent: true, auto: true }) : Promise.resolve(false)),
+  })
+
   if (hydrating) {
     return (
       <Card>
@@ -291,6 +382,8 @@ export default function RadiologistWorkspace() {
                     .then(async (draft) => {
                       const sections = draftToSections(draft)
                       setText(sections)
+                      setTextOwner({ key: caseKey, rowId: c.id })
+                      setSavedText(sections)
                       updateCase(c.id, {
                         report: sections,
                         aiDraft: sections,
@@ -369,22 +462,7 @@ export default function RadiologistWorkspace() {
 
   async function onSaveDraft(opts?: { silent?: boolean }) {
     if (!text || immutable) return false
-    setSaving(true)
-    try {
-      const draft = await saveBackendDraftReport(caseKey, text)
-      updateCase(caseRow.id, { report: text, aiDraft: text, backendDraft: draft })
-      if (!opts?.silent) pushToast({ tone: 'success', title: t('review.workspace.toastDraftSaved') })
-      return true
-    } catch (err) {
-      pushToast({
-        tone: 'error',
-        title: t('review.workspace.toastDraftSaveFailed'),
-        body: toastErrorBody(err, t),
-      })
-      return false
-    } finally {
-      setSaving(false)
-    }
+    return persistDraft({ key: caseKey, rowId: caseRow.id }, text, opts)
   }
 
   onSaveDraftRef.current = onSaveDraft
@@ -495,7 +573,11 @@ export default function RadiologistWorkspace() {
     caseKey,
     immutable,
     text,
-    setText,
+    // Text from the server (after approve, revision or a new AI draft) is saved by definition.
+    setText: (next) => {
+      setText(next)
+      if (typeof next !== 'function') setSavedText(next)
+    },
     reason,
     reasonCodes,
     rememberLesson,
@@ -617,6 +699,8 @@ export default function RadiologistWorkspace() {
       onPrev={() => void goAssigned(worklistNav.prev)}
       onNext={() => void goAssigned(worklistNav.next)}
       saving={saving}
+      saveStatus={autosaveFailed && draftDirty ? 'failed' : draftDirty ? 'unsaved' : savedAt ? 'saved' : null}
+      savedAt={savedAt}
       immutable={immutable}
       approveBlocked={approveBlocked}
       validationFailed={validationFailed}
@@ -705,7 +789,15 @@ export default function RadiologistWorkspace() {
       focusSopUid={evidenceFocus?.sop}
       focusFrameIndex={evidenceFocus?.frameIndex}
       focusRequestId={focusRequestId}
-      onActiveFrameChange={(fr) => setActiveViewerFrame(fr)}
+      onActiveFrameChange={(fr) => {
+        setActiveViewerFrame(fr)
+        // Counted for the approve dialog: was any image of this case actually shown?
+        const key = `${fr.sopInstanceUid || fr.fileName || ''}#${fr.frameIndex ?? 0}`
+        if (!shownFramesRef.current.has(key)) {
+          shownFramesRef.current.add(key)
+          setImagesShown(shownFramesRef.current.size)
+        }
+      }}
       vhsEnabled={c.modality === 'XR'}
       vhsSpecies={vhsSpeciesFrom(c.patient.species)}
       onVhsCommit={immutable ? undefined : appendVhsToReport}
@@ -940,6 +1032,12 @@ export default function RadiologistWorkspace() {
         immutable={immutable}
         isBackendCase={caseKey.startsWith('case-')}
         reportableEvidenceCount={reportableEvidenceCount}
+        approvalChecks={approvalChecks({
+          text,
+          draft: c.backendDraft,
+          imagesAvailable: totalFiles > 0 || frames.length > 0,
+          imagesShown,
+        })}
         checkWarning={
           checkCounts.conflict || checkCounts.check || openSerious
             ? [
@@ -972,7 +1070,11 @@ export default function RadiologistWorkspace() {
         regenerating={regenerating}
         onClose={() => setModal(null)}
         onRegenerate={() => void regenerateWithAI()}
-        onDecide={(action) => void decide(action)}
+        onDecide={(action) => {
+          // A reject submits the text with the decision and leaves the case: no autosave after it.
+          if (action === 'reject' && text) rejectedRef.current = { rowId: caseRow.id, sections: text }
+          void decide(action)
+        }}
         care={approvalCare}
         setCare={setApprovalCare}
         recheck={modal === 'approve' && text ? (recheckInText(text.oneriler ?? '', true) ?? recheckInText(text.degerlendirme ?? '')) : null}
@@ -1217,3 +1319,10 @@ export default function RadiologistWorkspace() {
 const TODO_STEP =
   'inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-teal-50 hover:text-teal-800 hover:ring-teal-200'
 const TODO_NUM = 'flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white'
+
+/** The case an editor text belongs to: backend key for saving, store row id for updates. */
+type DraftOwner = { key: string; rowId: string }
+
+function draftOwnerOf(c: VetCase | undefined | null): DraftOwner | null {
+  return c ? { key: canonicalizeCaseId(c.backendCaseId || c.id), rowId: c.id } : null
+}
