@@ -234,6 +234,7 @@ NOT_CASE_DATA = {
     "/api/v1/llm/warning-checks": "list of check kinds",
     "/api/v1/labels/catalog": "label vocabulary",
     "/api/v1/models/readiness": "model availability",
+    "/api/v1/models/regression/latest": "offline comparison file, admin only: counts and finding codes",
     "/api/v1/pacs/connection": "the clinic's own key status",
     "/api/v1/pacs/status": "the clinic's own connection status",
     "/api/v1/peer-review/policy": "sampling settings",

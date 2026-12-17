@@ -11,6 +11,7 @@ import type {
   BackendScenario,
   BackendSpecies,
   ModelDecisionInput,
+  ModelRegressionResult,
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
@@ -258,6 +259,11 @@ export async function addModelDecision(caseId: string, body: ModelDecisionInput)
 /** Per-model counts from radiologist decisions (admin only). */
 export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<ModelReviewSummary> {
   return request<ModelReviewSummary>('/models/review-summary', { signal })
+}
+
+/** Newest old-versus-new model comparison (admin only); null when none was run yet (204). */
+export async function fetchLatestModelRegression(signal?: AbortSignal): Promise<ModelRegressionResult | null> {
+  return (await request<ModelRegressionResult | undefined>('/models/regression/latest', { signal })) ?? null
 }
 
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */

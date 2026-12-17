@@ -23,6 +23,7 @@ import {
   type TrainingExportPolicy,
   type TrainingExportResult,
 } from '../../shared/api'
+import { ModelRegressionCard } from './ModelRegressionCard'
 import { ModelReviewCard } from './ModelReviewCard'
 import { ReferenceEvalCard } from './ReferenceEvalCard'
 import { WarningFeedbackCard } from './WarningFeedbackCard'
@@ -434,6 +435,7 @@ export default function ModelPerformance() {
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('modelReview.section')}</h2>
       <ModelReviewCard />
+      <ModelRegressionCard />
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.refEvalTitle')}</h2>
       <ReferenceEvalCard result={refEval} />
       <WarningFeedbackCard />

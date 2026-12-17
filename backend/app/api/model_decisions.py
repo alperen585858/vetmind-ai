@@ -1,18 +1,28 @@
 """Radiologist decisions on model outputs, and the admin summary built from them."""
 
-from fastapi import APIRouter, Depends, status
+import logging
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN, CAP_REVIEW
 from app.container import AppContainer
+from app.evaluation.decision_regression import RegressionResult, RegressionResultView
 from app.evaluation.model_review import CaseReview, summarize_reviews
 from app.schemas.model_decisions import DecisionInput, ModelDecision, ModelDecisionView
 from app.security.audit import AuditOutcome
 from app.services.case_service import CaseService
 from app.services.model_decisions import record_decision
 
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/v1", tags=["model-decisions"], dependencies=[Depends(require_auth)])
+
+# Written by scripts/decision_regression.py; git ignores the folder.
+REGRESSION_RUNS_DIR = Path(__file__).resolve().parents[2] / "eval" / "vrm" / "runs"
 
 
 def _view(decision: ModelDecision, principal: AuthPrincipal) -> ModelDecisionView:
@@ -70,3 +80,23 @@ def review_summary(
     return summarize_reviews(
         reviews, min_decisions=settings.review_min_decisions, min_cases=settings.review_min_cases
     )
+
+
+@router.get("/models/regression/latest", response_model=RegressionResultView)
+def latest_regression(
+    _auth: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+) -> RegressionResultView | Response:
+    """Newest old-versus-new comparison on radiologist decisions (#348): counts and finding codes."""
+    # Names carry the timestamp (reg-YYYYMMDD-HHMMSS-micros.json).
+    files = sorted(REGRESSION_RUNS_DIR.glob("reg-*.json"), reverse=True) if REGRESSION_RUNS_DIR.is_dir() else []
+    for path in files:
+        try:
+            result = RegressionResult.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            log.warning("regression result %s cannot be read: %s", path.name, type(exc).__name__)
+            continue
+        return RegressionResultView(file=path.name, **result.model_dump())
+    if files:
+        # "Nothing compared yet" would be untrue.
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Karşılaştırma dosyası okunamadı.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

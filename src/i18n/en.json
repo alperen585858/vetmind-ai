@@ -2805,6 +2805,34 @@
       "undecided": "No decision"
     }
   },
+  "modelRegression": {
+    "title": "Is the new version better than the last?",
+    "subtitle": "Two model versions compared on findings radiologists decided",
+    "failed": "Could not load the comparison.",
+    "empty": "No comparison has been run yet.",
+    "synthetic": "Made with demo data; not a result of a real model.",
+    "state": {
+      "worse": "The new version is worse on some points",
+      "steady": "No regression seen",
+      "nothing": "No shared findings to compare"
+    },
+    "lost": "The new version gave no answer on {n} cases the previous one answered.",
+    "baseline": "Previous version",
+    "candidate": "New version",
+    "split": "Part",
+    "dev": "Development",
+    "test": "Test",
+    "col": {
+      "cases": "Cases",
+      "points": "Decided points",
+      "both_met": "Both right",
+      "fixed": "Fixed",
+      "regressed": "Worse",
+      "both_failed": "Both wrong"
+    },
+    "needsCode": "{n} missed findings were not scored because their code was not filled in by hand.",
+    "note": "This is not a measure of clinical accuracy. The decisions come from outputs of earlier models; it only shows the difference between two versions."
+  },
   "modelRuns": {
     "tab": "Models",
     "summary": "Each model's own output and how they differ",

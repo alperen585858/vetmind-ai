@@ -73,6 +73,15 @@ class AIOrchestrator:
     def validator(self) -> ReportValidator:
         return self._validator
 
+    def has_model(self, model_id: str) -> bool:
+        return model_id in self._models
+
+    def read_with(self, model_id: str, case: CaseRecord) -> StructuredFindings:
+        """One model's answer for offline evaluation. Works on a copy: the case does not change."""
+        copy = case.model_copy(deep=True)
+        copy.model_input = self._prep.prepare(case=copy)
+        return self._models[model_id].analyze(copy)
+
     def regenerate_report(
         self,
         case: CaseRecord,

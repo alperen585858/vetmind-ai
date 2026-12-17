@@ -242,3 +242,35 @@ python scripts/gold_set_export.py --all-approved  # eğitim işareti olmayan ona
   için bulut sağlayıcılar reddedilir; yerel model veya GPU sunucusu kullanılır.
 - Bu set **geliştirme seti değil, ölçüm seti** olarak kalmalı: istem yazarken bakılan vakalar `used_for_tuning: true`
   yapılır (§1).
+
+## 7. Uzman kararlarından gerileme testi
+
+Uzman, Modeller sekmesinde bir bulguya "doğru" ya da "yanlış" der veya kaçırılan bulguyu yazar. Bu kararlar,
+yeni bir model sürümünün öncekinden kötü olup olmadığını sınamak için kullanılır (#348).
+
+```bash
+cd backend
+python scripts/decision_regression.py versions    # veritabanındaki model sürümleri
+python scripts/decision_regression.py export      # → eval/vrm/decisions-<tarih>.json
+python scripts/decision_regression.py compare --set eval/vrm/decisions-<tarih>.json \
+    --baseline "<model>@<eski sürüm>" --candidate "<model>@<yeni sürüm>"
+# Yeni model henüz bu vakalarda çalışmadıysa: şimdiki ayarlarla seti okur, vakaları değiştirmez
+python scripts/decision_regression.py compare --set … --baseline "<model>@<eski sürüm>" --candidate <model> --run
+```
+
+- **Sete giren:** bütün uzmanların aynı kararı verdiği "doğru" (yeniden bulunmalı) ve "yanlış" (bir daha çıkmamalı)
+  bulgular, bir de kaçırılanlar. "Kısmen", "değerlendirilemez", geri alınan, uzmanların ayrıldığı ve birbiriyle çelişen
+  kararlar girmez; kaç tane olduğu yazılır. Demo kararları yalnızca `--include-synthetic` ile girer.
+- **Kaçırılan bulgu** serbest metindir. Puanlanması için dosyada `finding_code` alanı elle doldurulur. Yalnızca
+  `app/models/finding_ontology.yaml` içindeki kodlar kabul edilir.
+- **Eşleştirme:** aynı bulgu ailesi; yazılmışsa taraf ve omur düzeyi de uymalıdır. Konum yazılmamışsa yalnızca aileye bakılır.
+- **Bölme** hasta bazındadır: bir hastanın bütün vakaları ya geliştirme ya test bölümündedir. Ayar yaparken test
+  bölümüne bakılmaz. Hasta, hasta kaydından, yoksa DICOM hasta numarasından, o da yoksa klinik + addan tanınır; aynı
+  hastanın vakaları farklı yollarla tanınıyorsa ayrı bölümlere düşebilir.
+- **Sonuç:** `eval/vrm/runs/reg-<zaman>.json` ve Model Performansı sayfası. Önceki sürümün tuttuğu bir noktayı yeni
+  sürüm tutmazsa ya da yanıt veremezse "gerileme" yazılır ve komut 3 koduyla biter.
+- **Gizlilik:** vaka kimliği, isim, not ve uzman bilgisi yazılmaz; metinler temizlenir ve yeniden taranır. Dosya yalnız
+  `eval/vrm/` içine yazılır ve bir kez elle okunmalıdır. `--run` yalnızca bu bilgisayardaki ya da güvenilir
+  listedeki modeli çalıştırır; dış model engellenirse sonuç yazılmaz (kod 2).
+- **Sınırı:** kararlar önceki modellerin söylediklerinden gelir. Bu yüzden klinik doğruluk ölçümü değildir (bunun için §4, #130);
+  hakkında karar olmayan yeni bulgular ayrıca sayılır, yanlış sayılmaz.

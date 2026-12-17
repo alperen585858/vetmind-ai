@@ -2805,6 +2805,34 @@
       "undecided": "Karar yok"
     }
   },
+  "modelRegression": {
+    "title": "Yeni sürüm öncekinden iyi mi?",
+    "subtitle": "Uzmanların karar verdiği bulgularda iki model sürümünün karşılaştırması",
+    "failed": "Karşılaştırma alınamadı.",
+    "empty": "Henüz karşılaştırma yapılmadı.",
+    "synthetic": "Demo verisiyle yapıldı; gerçek model sonucu değildir.",
+    "state": {
+      "worse": "Gerileme var",
+      "steady": "Gerileme görülmedi",
+      "nothing": "Karşılaştırılacak ortak bulgu yok"
+    },
+    "lost": "Yeni sürüm, öncekinin yanıt verdiği {n} vakada yanıt veremedi.",
+    "baseline": "Önceki sürüm",
+    "candidate": "Yeni sürüm",
+    "split": "Bölüm",
+    "dev": "Geliştirme",
+    "test": "Test",
+    "col": {
+      "cases": "Vaka",
+      "points": "Karar noktası",
+      "both_met": "İkisi de doğru",
+      "fixed": "Düzelen",
+      "regressed": "Kötüleşen",
+      "both_failed": "İkisi de yanlış"
+    },
+    "needsCode": "{n} kaçırılan bulgu, kodu elle yazılmadığı için puanlanmadı.",
+    "note": "Bu bir klinik doğruluk ölçümü değildir. Kararlar önceki modellerin çıktılarından gelir; yalnızca iki sürüm arasındaki farkı gösterir."
+  },
   "modelRuns": {
     "tab": "Modeller",
     "summary": "Her modelin kendi çıktısı ve aralarındaki farklar",

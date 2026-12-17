@@ -742,6 +742,7 @@ python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --repeat 3
 python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --prompts v4,v5 --repeat 3   # prompt A/B
 python scripts/llm_eval.py --provider ollama --models qwen2.5:7b --verify                    # hakemli
 python scripts/reference_eval.py --set eval/vrm/<set>.json --provider ollama --judge-model qwen2.5:14b  # uzman raporuna göre (#130)
+python scripts/decision_regression.py versions             # uzman kararlarından test seti, eski/yeni model sürümü karşılaştırması (#348; docs/VRM_TEST_SETI.md §7)
 python scripts/gold_set_export.py                        # onaylı raporlardan altın set → eval/vrm/gold-<tarih>.json (yalnız yerel modelle ölçülür)
 ```
 
@@ -1060,6 +1061,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
 | GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
+| GET | `/models/regression/latest` | Uzman kararları üzerinde eski / yeni model sürümü karşılaştırmasının son sonucu (yönetici; yoksa 204) |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |
 | GET | `/cases/{id}/findings` | Structured findings |

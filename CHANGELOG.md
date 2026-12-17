@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Yeni model sürümü öncekinden iyi mi:** uzmanların model bulgularına verdiği kararlardan kimliksiz bir test seti çıkarılır ve iki sürüm bunun üzerinde karşılaştırılır; gerileme Model Performansı sayfasında açıkça yazar. Klinik doğruluk ölçümü değildir.
 - **Büyük kuyrukta hızlı iş listesi:** radyolog iş listesi açılışta yalnızca ilk 50 vakayı ve sekme sayılarını sunucudan alır, gerisi "daha yükle" ile gelir; arama tür, modalite, bölge ve vaka numarasında bütün kuyruğu tarar. Liste alınamazsa boş liste yerine hata ve Yeniden dene görünür.
 - **Sessiz kalan PACS bağlantısı:** cihazdan yedi gündür tetkik gelmediyse Gelen Tetkikler sayfası bunu sarı bir işaretle ve bakılacak yerle söyler.
 - **Onaydan sonra sıradaki vaka:** radyolog bir raporu onaylayınca, kendisinde bekleyen en acil vaka tek tıkla açılır; onaylı rapor da bir tık uzakta. Çalışma alanındaki Önceki / Sonraki düğmeleri artık yalnızca inceleme bekleyen vakalarda, aciller önde gezer.
