@@ -29,3 +29,30 @@ test('expert can load beyond 96 files and resets budget when switching cases', a
   expect(state.frames).toHaveLength(96)
   await act(async () => tree.unmount())
 })
+
+test("while the next case loads, the previous patient's images are never handed to the viewer", async () => {
+  const files = Array.from({ length: 3 }, (_, i) => ({ filename: `${i}.dcm` }))
+  let release!: () => void
+  m.fetch.mockImplementation(async (id: string, _limit, pick) => {
+    if (id === 'case-two') await new Promise<void>((r) => { release = r })
+    return pick(files).map((i: number) => new File(['x'], `${id}-${files[i].filename}`))
+  })
+  let state!: ReturnType<typeof useCaseFrames>
+  const seen: string[][] = []
+  function Harness({ id }: { id: string }) {
+    state = useCaseFrames({ id, fromBackend: true } as VetCase)
+    seen.push(state.frames.map((f) => f.fileName))
+    return null
+  }
+  let tree!: ReactTestRenderer
+  await act(async () => { tree = create(React.createElement(Harness, { id: 'case-one' })) })
+  expect(state.frames[0].fileName).toBe('case-one-0.dcm')
+  seen.length = 0
+  await act(async () => tree.update(React.createElement(Harness, { id: 'case-two' })))
+  // From the very first render of case two on, nothing of case one is shown.
+  expect(seen.flat().some((n) => n.startsWith('case-one'))).toBe(false)
+  expect(state.frames).toHaveLength(0)
+  await act(async () => release())
+  expect(state.frames.map((f) => f.fileName)).toEqual(['case-two-0.dcm', 'case-two-1.dcm', 'case-two-2.dcm'])
+  await act(async () => tree.unmount())
+})
