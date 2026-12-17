@@ -109,6 +109,13 @@ export async function updateCaseOwner(
   })
 }
 
+export type CaseReportViewLink = { token: string; expires_at: number; report_version: number }
+
+/** Share link for the current approved report. The raw token is returned once. */
+export async function createCaseReportViewLink(caseId: string): Promise<CaseReportViewLink> {
+  return request(`/cases/${encodeURIComponent(caseId)}/report-view-links`, { method: 'POST' })
+}
+
 export async function revokeCaseReportViewLinks(caseId: string): Promise<BackendCaseRecord> {
   return request(`/cases/${encodeURIComponent(caseId)}/report-view-links/revoke`, { method: 'POST' })
 }
