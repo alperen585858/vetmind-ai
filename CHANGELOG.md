@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Raporlar kendi GPU sunucumuzda:** rapor taslağı (Qwen3 8B) ve bilgi kaynağı araması (bge-m3) Tailscale üzerinden uzak GPU iş istasyonundaki llama.cpp sunucusunda çalışabilir; vaka metni dış servise gitmez. Sunucu hazır değilken ya da yanıt vermezse taslak ve arama otomatik olarak mevcut sağlayıcıyla (ör. Gemini) devam eder; hazır olunca kendiliğinden geri döner. Taslağı hangi modelin yazdığı raporda görünür. Uzman onayı ve rapor denetimi aynı kalır.
 - **Modeller uyuşuyor mu, vakanın üstünde:** birden fazla model çalıştıysa tek satır, kaç bulguda çeliştiklerini, uyuştuklarını ve hangilerini tek modelin bildirdiğini söyler; tıklayınca Modeller açılır. Uyuşmaları bulgunun doğru olduğunu göstermez.
 - **Modeller nerede yanılıyor:** Model Performansı sayfası, uzman kararlarını bölgeye ve bulgu türüne göre model model sayar. Sıralama ya da klinik doğruluk ölçümü değildir.
 - **Zıt taraf artık "aynı bulgu" görünmez:** iki model aynı yer için biri sol, biri sağ yazdıysa, taraf yalnızca açıklamada geçse bile "Olası çelişki" olur. Metinlerden biri "izlenmedi" diyorsa ya da taraflar tam tutmuyorsa satır "Ayrıntı farklı" yazar.

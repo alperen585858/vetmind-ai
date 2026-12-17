@@ -1586,7 +1586,7 @@
     "systemSubtitleIdle": "Son güncelleme: az önce · canlı health",
     "apiLive": "Sunucu çalışıyor",
     "ragEmbeddingLabel": "Anlamsal arama (embedding)",
-    "ragEmbeddingBge": "{model} (anlamsal, Ollama)",
+    "ragEmbeddingBge": "{model} (anlamsal)",
     "ragEmbeddingHash": "hash (kelime benzerliği)",
     "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
     "ragStoreLabel": "Vektör deposu",

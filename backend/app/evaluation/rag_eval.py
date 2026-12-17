@@ -19,6 +19,7 @@ Synthetic set, not clinical validation.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -182,13 +183,28 @@ def case_query(case: RagEvalCase, *, clean: bool) -> str:
 _OLLAMA_BACKENDS: dict[str, object] = {}
 
 
+def uses_dense_server() -> bool:
+    """``VETMIND_RAG_EMBEDDING=openai``: the bge-m3 rows go to the OpenAI-compatible server (llama-server)."""
+    return os.getenv("VETMIND_RAG_EMBEDDING", "").strip().lower() == "openai"
+
+
+def dense_backend(model: str, *, cache_size: int = 2048):  # noqa: ANN201
+    """bge-m3 through the app's embedding server: Ollama by default, or the OpenAI-compatible one,
+    so both can be scored on the same set."""
+    from app.rag.ollama_embeddings import OllamaEmbeddingBackend
+
+    if uses_dense_server():
+        return OllamaEmbeddingBackend(
+            model, cache_size=cache_size, api="openai", base_url=os.getenv("VETMIND_RAG_EMBEDDING_URL", "")
+        )
+    return OllamaEmbeddingBackend(model, cache_size=cache_size)
+
+
 def _backend_for(config: RetrievalConfig):  # noqa: ANN202
     if config.embedding.startswith("ollama:"):
-        from app.rag.ollama_embeddings import OllamaEmbeddingBackend
-
         model = config.embedding.split(":", 1)[1]
         # One instance per model so its cache is shared across configs.
-        return _OLLAMA_BACKENDS.setdefault(model, OllamaEmbeddingBackend(model))
+        return _OLLAMA_BACKENDS.setdefault(model, dense_backend(model))
     return HashEmbeddingBackend(dim=config.dim, stem_prefix=config.stem_prefix, stopwords=config.stopwords)
 
 

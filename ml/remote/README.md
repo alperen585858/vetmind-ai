@@ -58,3 +58,51 @@ ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to t
 - **X-ray classifier** (`ml/training/train_xray_classifier.py`): trains on synthetic pixels only today; needs
   a real image loader and an authorized labelled export first.
 - **VLM fine-tuning:** not realistic on 16 GB Pascal, and no code for it here.
+
+## Private LLM server (llama.cpp)
+
+Report generation (Qwen3 8B Q4_K_M, non-thinking, 8192-token context) and RAG embeddings (bge-m3)
+run on the workstation with llama.cpp's `llama-server`, reachable only over Tailscale.
+
+- **Why llama.cpp:** current Ollama needs NVIDIA driver 570+ for Pascal (compute capability 6.1); the
+  workstation has 556.39 and the driver is not upgraded. The llama.cpp CUDA 12.4 build runs on it.
+- **Pinned and checked:** build `b13413` and both models are sha256-verified (`gpu.sh` constants). bge-m3 is
+  the exact GGUF Ollama serves, so its vectors match the ones the retrieval floors were tuned on.
+- **Two servers, two startup tasks (SYSTEM):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)
+  and `embed` on port 8081 (alias `bge-m3`). Each binds only to the Tailscale address; the firewall rule
+  admits only 100.64.0.0/10. No API key: access is the tailnet.
+
+```bash
+ml/remote/gpu.sh llm install      # llama.cpp zips via the Mac (GitHub is slow there), models on the workstation
+ml/remote/gpu.sh llm downloads    # model download progress / sha256 result
+ml/remote/gpu.sh llm configure    # write configs, register startup tasks + firewall rules
+ml/remote/gpu.sh llm start        # or: start chat | start embed
+ml/remote/gpu.sh llm status       # task, process, /health, GPU memory
+ml/remote/gpu.sh llm log chat 40
+ml/remote/gpu.sh llm stop         # frees the GPU until `start` or the next boot
+```
+
+VetMind uses them as **preferred** servers (`backend/.env`, `<ip>` = the workstation's Tailscale address).
+The existing provider (`VETMIND_LLM_PROVIDER`, e.g. Gemini) and embeddings (`VETMIND_RAG_EMBEDDING`) stay as
+fallbacks: until both servers pass their checks, and whenever one fails, those answer instead.
+
+```text
+VETMIND_LLM_PREFERRED_ENDPOINT=http://<ip>:8080/v1
+VETMIND_LLM_PREFERRED_MODEL_ID=qwen3-8b
+VETMIND_LLM_PREFERRED_CONTEXT_TOKENS=8192
+VETMIND_RAG_EMBEDDING_PREFERRED_URL=http://<ip>:8081/v1
+VETMIND_TRUSTED_MODEL_ORIGINS=http://<ip>:8080,http://<ip>:8081
+```
+
+- **LLM check** (`backend/app/llm/preferred.py`): trusted origin, `/health` ok, and a JSON-schema answer with
+  no thinking. Rechecked every 60 s (`VETMIND_PREFERRED_RECHECK_S`); a timeout or connection error during a
+  report switches that report to the fallback at once. `generation.model_id` shows which model wrote a draft.
+- **Embedding check** (`backend/app/rag/preferred.py`): trusted origin, `/health` ok, and the server's vectors for
+  four reference texts match Ollama's bge-m3 (cosine >= 0.999, `backend/app/rag/data/bge_m3_reference.json`).
+  The persisted index keeps the fallback embeddings; retrieval uses an in-memory bge-m3 copy built in the
+  background, and any embedding error answers from the fallback.
+- `/health` shows `preferred_models` (in use or not).
+
+Not Ollama, so the privacy check (`backend/app/security/model_endpoint.py`) sends case text only to an origin
+listed in `VETMIND_TRUSTED_MODEL_ORIGINS`. The other providers (Gemini, Anthropic, OpenAI, Ollama) stay
+available: switching back is a change of these settings.
