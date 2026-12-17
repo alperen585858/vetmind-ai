@@ -2,16 +2,14 @@
 # Driven by `ml/remote/gpu.sh llm ...`. Windows PowerShell 5.1, ASCII only.
 #   C:\vetmind-train\llm\bin\<build>\   llama.cpp CUDA 12.4 build (works with driver 556.39, Pascal sm_61)
 #   C:\vetmind-train\llm\models\        GGUF files, each verified against its published sha256
-#   C:\vetmind-train\llm\server\        serve.ps1, server.conf, server.log
-# The server listens only on the Tailscale address; the firewall rule admits only 100.64.0.0/10.
+#   C:\vetmind-train\llm\server\        serve.ps1, <role>.conf, <role>.log  (role: chat | embed)
+# Each server listens only on the Tailscale address; the firewall rule admits only 100.64.0.0/10.
 param(
     [Parameter(Position = 0)][string]$Cmd = "help",
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)][string[]]$Rest = @()
 )
 $ErrorActionPreference = "Stop"
 $Root = "C:\vetmind-train\llm"
-$Task = "VetMind LLM"
-$Rule = "VetMind LLM (Tailscale only)"
 foreach ($d in "bin", "models", "server", "downloads") { New-Item -ItemType Directory -Force -Path "$Root\$d" | Out-Null }
 
 function Need([int]$i, [string]$what) {
@@ -23,10 +21,19 @@ function SafeFile([string]$s) {
     return $s
 }
 function Sha([string]$p) { return (Get-FileHash $p -Algorithm SHA256).Hash.ToLower() }
-function Conf() {
+function Role([string]$r) { if ($r -notin "chat", "embed") { throw "role is chat or embed: $r" }; return $r }
+function Roles() { if ($Rest.Count) { return @(Role $Rest[0]) } return @("chat", "embed") }
+function TaskName([string]$role) { return "VetMind LLM $role" }
+function ServerProcess([string]$role) {
+    $port = (Conf $role).port
+    if (-not $port) { return $null }
+    return Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'" |
+        Where-Object { $_.CommandLine -match ('--port ' + $port + '( |$)') } | Select-Object -First 1
+}
+function Conf([string]$role) {
     $c = @{}
-    if (Test-Path "$Root\server\server.conf") {
-        Get-Content "$Root\server\server.conf" | ForEach-Object { $k, $v = $_ -split "=", 2; if ($k) { $c[$k] = $v } }
+    if (Test-Path "$Root\server\$role.conf") {
+        Get-Content "$Root\server\$role.conf" | ForEach-Object { $k, $v = $_ -split "=", 2; if ($k) { $c[$k] = $v } }
     }
     return $c
 }
@@ -84,71 +91,87 @@ switch ($Cmd) {
         & "$dir\llama-server.exe" --version 2>&1 | ForEach-Object { "$_" }
     }
     "configure" {
-        # Writes server.conf + serve.ps1, registers the startup task (SYSTEM) and the firewall rule.
-        $build = SafeFile (Need 0 "build"); $model = SafeFile (Need 1 "model file")
-        $ctx = [int](Need 2 "context"); $port = [int](Need 3 "port")
+        # ROLE chat|embed: writes <role>.conf, registers a SYSTEM startup task and a Tailscale-only firewall rule.
+        $role = Role (Need 0 "role"); $build = SafeFile (Need 1 "build"); $model = SafeFile (Need 2 "model file")
+        $ctx = [int](Need 3 "context"); $port = [int](Need 4 "port"); $alias = SafeFile (Need 5 "alias")
         if (-not (Test-Path "$Root\bin\$build\llama-server.exe")) { throw "build $build not installed" }
         if (-not (Test-Path "$Root\models\$model")) { throw "model $model not downloaded" }
-        $alias = ($model -replace '\.gguf$', '').ToLower()
-        @("build=$build", "model=$model", "alias=$alias", "ctx=$ctx", "port=$port") | Set-Content "$Root\server\server.conf" -Encoding ascii
+        # chat: Qwen3 non-thinking (reasoning budget 0), sampling from the Qwen3 card, one slot so the
+        # KV cache is exactly ctx tokens. embed: bge-m3 (CLS pooling, normalised), whole inputs in one batch.
+        $flags = if ($role -eq "chat") {
+            "-np 1 --jinja --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0"
+        } else {
+            "-np 1 --embedding --pooling cls -b $ctx -ub $ctx"
+        }
+        @("build=$build", "model=$model", "alias=$alias", "ctx=$ctx", "port=$port", "flags=$flags") |
+            Set-Content "$Root\server\$role.conf" -Encoding ascii
         @(
+            'param([string]$Role)',
             '$ErrorActionPreference = "Continue"',
             '$root = "' + $Root + '"',
-            '$c = @{}; Get-Content "$root\server\server.conf" | ForEach-Object { $k, $v = $_ -split "=", 2; $c[$k] = $v }',
+            '$c = @{}; Get-Content "$root\server\$Role.conf" | ForEach-Object { $k, $v = $_ -split "=", 2; $c[$k] = $v }',
+            '$log = "$root\server\$Role.log"',
             'while ($true) {',
             '    $ip = (Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias "Tailscale" -ErrorAction SilentlyContinue).IPAddress',
             '    if (-not $ip) { Start-Sleep 5; continue }',
-            '    Add-Content "$root\server\server.log" ("=== start " + (Get-Date).ToString("o") + " " + $c.model + " on " + $ip) -Encoding ascii',
-            '    # Qwen3 non-thinking: reasoning budget 0. One slot, so the KV cache stays at ctx tokens.',
+            '    Add-Content $log ("=== start " + (Get-Date).ToString("o") + " " + $c.model + " on " + $ip) -Encoding ascii',
             '    $exe = "$root\bin\" + $c.build + "\llama-server.exe"',
-            '    $cmdArgs = "-m $root\models\" + $c.model + " -a " + $c.alias + " --host $ip --port " + $c.port + " -c " + $c.ctx + " -np 1 -ngl 99 --jinja --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --metrics --no-webui"',
-            '    & cmd.exe /c "$exe $cmdArgs >> $root\server\server.log 2>&1"',
-            '    Add-Content "$root\server\server.log" ("=== exit " + $LASTEXITCODE + " " + (Get-Date).ToString("o")) -Encoding ascii',
-            '    if (Test-Path "$root\server\stopped") { break }',
+            '    $cmdArgs = "-m $root\models\" + $c.model + " -a " + $c.alias + " --host $ip --port " + $c.port + " -c " + $c.ctx + " -ngl 99 --metrics --no-webui " + $c.flags',
+            '    & cmd.exe /c "$exe $cmdArgs >> $log 2>&1"',
+            '    Add-Content $log ("=== exit " + $LASTEXITCODE + " " + (Get-Date).ToString("o")) -Encoding ascii',
+            '    if (Test-Path "$root\server\$Role.stopped") { break }',
             '    Start-Sleep 10',
             '}'
         ) | Set-Content "$Root\server\serve.ps1" -Encoding ascii
-        $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File $Root\server\serve.ps1"
+        $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File $Root\server\serve.ps1 -Role $role"
         $trigger = New-ScheduledTaskTrigger -AtStartup
         $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-        Register-ScheduledTask -TaskName $Task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-        Get-NetFirewallRule -DisplayName $Rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-        New-NetFirewallRule -DisplayName $Rule -Direction Inbound -Protocol TCP -LocalPort $port -RemoteAddress "100.64.0.0/10" -Action Allow | Out-Null
-        "configured: $model, context $ctx, port $port (Tailscale only); task '$Task' starts at boot"
+        Register-ScheduledTask -TaskName (TaskName $role) -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+        $rule = "VetMind LLM $role (Tailscale only)"
+        Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        New-NetFirewallRule -DisplayName $rule -Direction Inbound -Protocol TCP -LocalPort $port -RemoteAddress "100.64.0.0/10" -Action Allow | Out-Null
+        "configured $role : $model as '$alias', context $ctx, port $port (Tailscale only); starts at boot"
     }
     "start" {
-        Remove-Item "$Root\server\stopped" -ErrorAction SilentlyContinue
-        Start-ScheduledTask -TaskName $Task
-        "started task '$Task'"
+        foreach ($role in (Roles)) {
+            Remove-Item "$Root\server\$role.stopped" -ErrorAction SilentlyContinue
+            Start-ScheduledTask -TaskName (TaskName $role)
+            "started $role"
+        }
     }
     "stop" {
         # Frees the GPU (e.g. for training). Stays stopped until `start` or the next boot.
-        New-Item "$Root\server\stopped" -ItemType File -Force | Out-Null
-        Stop-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
-        Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force
-        "stopped"
+        foreach ($role in (Roles)) {
+            New-Item "$Root\server\$role.stopped" -ItemType File -Force | Out-Null
+            Stop-ScheduledTask -TaskName (TaskName $role) -ErrorAction SilentlyContinue
+            $p = ServerProcess $role
+            if ($p) { taskkill.exe /PID $p.ProcessId /F | Out-Null }
+            "stopped $role"
+        }
     }
     "status" {
-        $c = Conf
-        $t = Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue
-        "task     : " + $(if ($t) { $t.State } else { "not configured" })
-        "config   : model=$($c.model) alias=$($c.alias) ctx=$($c.ctx) port=$($c.port) build=$($c.build)"
-        $p = Get-Process llama-server -ErrorAction SilentlyContinue
-        "process  : " + $(if ($p) { "pid $($p.Id), $([int]($p.WorkingSet64 / 1MB)) MB RAM" } else { "not running" })
         $ip = TailscaleIp
-        if ($p -and $ip -and $c.port) {
-            try { "health   : " + (Invoke-RestMethod "http://${ip}:$($c.port)/health" -TimeoutSec 5 | ConvertTo-Json -Compress) }
-            catch { "health   : not ready ($($_.Exception.Message))" }
+        foreach ($role in "chat", "embed") {
+            $c = Conf $role
+            if (-not $c.port) { "$role : not configured"; continue }
+            $t = Get-ScheduledTask -TaskName (TaskName $role) -ErrorAction SilentlyContinue
+            $p = ServerProcess $role
+            $h = "-"
+            if ($p -and $ip) {
+                try { $h = (Invoke-RestMethod "http://${ip}:$($c.port)/health" -TimeoutSec 5 | ConvertTo-Json -Compress) }
+                catch { $h = "not ready" }
+            }
+            "{0,-5} : task {1}, {2}, health {3}" -f $role, $(if ($t) { $t.State } else { "-" }), $(if ($p) { "pid $($p.ProcessId)" } else { "not running" }), $h
+            "        $($c.alias) ($($c.model)) on http://${ip}:$($c.port)/v1  ctx $($c.ctx)  build $($c.build)"
         }
-        "gpu      : " + (nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader)
-        if (Test-Path "$Root\server\server.log") { Get-Content "$Root\server\server.log" -Tail 3 }
+        "gpu   : " + (nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader)
     }
     "log" {
-        $n = if ($Rest.Count) { [int]$Rest[0] } else { 40 }
-        Get-Content "$Root\server\server.log" -Tail $n
+        $role = Role (Need 0 "role"); $n = if ($Rest.Count -gt 1) { [int]$Rest[1] } else { 40 }
+        Get-Content "$Root\server\$role.log" -Tail $n
     }
     default {
-        "commands: download URL SHA FILE | downloads | install-bin BUILD ZIP SHA CUDARTZIP SHA | configure BUILD MODEL CTX PORT | start | stop | status | log [N]"
+        "commands: download URL SHA FILE | downloads | install-bin BUILD ZIP SHA CUDARTZIP SHA | configure ROLE BUILD MODEL CTX PORT ALIAS | start [ROLE] | stop [ROLE] | status | log ROLE [N]"
     }
 }
