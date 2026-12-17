@@ -19,7 +19,7 @@ Goal: radiologist decisions become a de-identified regression set, and two versi
 - Admin: newest result on the Model Performance page (`GET /models/regression/latest`).
 - Tried with mock models only. Not an accuracy figure: the labels come from what earlier models said (#130 stays open).
 - A missed finding is free text and is scored only after a person fills in its `finding_code`.
-- From the batch before: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidate: measurements kept with the case (#347).
+- From the batch before: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (`feat/own-dialogs`), measurements kept with the case (#347).
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:

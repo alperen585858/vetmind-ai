@@ -19,13 +19,13 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.evaluation.deid_check import check_text
 from app.evaluation.model_review import source_label
 from app.llm.consistency import finding_levels, finding_sides
 from app.llm.privacy import case_known_values, redact_personal_data
-from app.models.ontology import canonicalize_finding_code, code_family, is_technique_code
+from app.models.ontology import canonicalize_finding_code, code_family, is_known_finding_code, is_technique_code
 from app.schemas.case import CaseRecord
 from app.schemas.enums import FindingStatus
 from app.schemas.findings import Finding, StructuredFindings
@@ -63,6 +63,18 @@ class RegressionLabel(Spot):
     description: str
     anatomical_location: str = ""
 
+    @field_validator("finding_code")
+    @classmethod
+    def _one_spelling(cls, value: str | None) -> str | None:
+        return canonicalize_finding_code(value) if value else None
+
+    @model_validator(mode="after")
+    def _typed_code_is_known(self) -> RegressionLabel:
+        # Typed by a person: free text would reach the results and the page.
+        if self.basis == "missed" and self.finding_code and not is_known_finding_code(self.finding_code):
+            raise ValueError("finding_code is not in finding_ontology.yaml")
+        return self
+
 
 class RegressionCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -84,6 +96,12 @@ class RegressionSet(BaseModel):
     cases: list[RegressionCase] = Field(default_factory=list)
     left_out: dict[str, int] = Field(default_factory=dict)  # reason → number of labels
 
+    @model_validator(mode="after")
+    def _one_entry_per_case(self) -> RegressionSet:
+        if len({c.key for c in self.cases}) != len(self.cases):
+            raise ValueError("the same case is in the set twice")
+        return self
+
     def digest(self) -> str:
         """Version of the content: the same labels give the same value, whatever the name."""
         blob = json.dumps([c.model_dump(mode="json") for c in self.cases], sort_keys=True, ensure_ascii=False)
@@ -97,6 +115,46 @@ class Prediction(BaseModel):
 
     answered: bool
     spots: list[Spot] = Field(default_factory=list)
+
+
+class SplitCounts(BaseModel):
+    cases: int
+    points: int
+    both_met: int
+    both_failed: int
+    fixed: int
+    regressed: int
+
+
+class Change(BaseModel):
+    case: str
+    split: Literal["dev", "test"]
+    change: Literal["fixed", "regressed"]
+    basis: Basis
+    expected: Expected
+    finding_code: str
+
+
+class RegressionResult(BaseModel):
+    """What the admin page may show of a result file; anything else in the file is dropped."""
+
+    set: str
+    set_sha256: str
+    synthetic: bool
+    baseline: str
+    candidate: str
+    n_cases: int
+    coverage: dict[str, int]
+    total: SplitCounts
+    splits: dict[Literal["dev", "test"], SplitCounts] = Field(min_length=2)
+    agreement: Optional[float] = None
+    needs_code: int
+    changes: list[Change]
+    regression: bool
+
+
+class RegressionResultView(RegressionResult):
+    file: str
 
 
 def case_key(case_id: str) -> str:

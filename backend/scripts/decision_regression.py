@@ -10,8 +10,8 @@ Run from backend/, venv active, same .env as the app so it reads the same databa
   python scripts/decision_regression.py compare ... --candidate vlm-a --run    # run the model now
 
 Without --run both versions are read from stored analyses. With --run the candidate, as configured
-now, reads each case of the set again; cases in the app do not change. Real cases go only to a
-model on this machine or a trusted origin.
+now, reads each case of the set again; cases in the app do not change. Cases go only to a model on
+this machine or a trusted origin, whatever the set file says about itself.
 
 The set and the results stay in eval/vrm/, which git ignores. Read the set once by hand before use,
 and fill in ``finding_code`` for missed findings you want scored.
@@ -41,6 +41,7 @@ from app.evaluation.decision_regression import (  # noqa: E402
     stored_predictions,
 )
 from app.schemas.model_runs import ModelRunOutcome, outcome_of  # noqa: E402
+from app.security.model_endpoint import ModelEndpointBlocked  # noqa: E402
 
 VRM_DIR = ROOT / "eval" / "vrm"
 
@@ -87,7 +88,11 @@ def _run_now(container, model_id: str, regression_set: RegressionSet, case_ids: 
         print(f"  {i}/{len(regression_set.cases)} {entry.key}", flush=True)
         try:
             output = container.orchestrator.read_with(model_id, case)
+        except ModelEndpointBlocked:
+            raise
         except Exception as exc:  # noqa: BLE001 — one failed case must not end the run
+            if isinstance(exc.__cause__, ModelEndpointBlocked):
+                raise exc.__cause__ from None  # nothing was sent: says nothing about the model
             print(f"    failed: {type(exc).__name__}", file=sys.stderr)  # messages can hold paths or names
             out[entry.key] = Prediction(answered=False)
             continue
@@ -143,8 +148,8 @@ def _compare(args: argparse.Namespace) -> int:
         return 2
     container = None
     if args.run:
-        if not regression_set.synthetic:
-            os.environ["VETMIND_LOCAL_MODELS_ONLY"] = "true"  # real cases never go outside
+        # Always: the cases come from the database, and a flag in a file cannot prove they are not real.
+        os.environ["VETMIND_LOCAL_MODELS_ONLY"] = "true"
         container = _container()
     repo = container.repo if container else _repo()
     reviews = repo.list_model_reviews()
@@ -162,7 +167,11 @@ def _compare(args: argparse.Namespace) -> int:
         return 2
     if container:
         model_id = _split_name(args.candidate)[0]
-        ran = _run_now(container, model_id, regression_set, {case_key(cid): cid for cid in reviews})
+        try:
+            ran = _run_now(container, model_id, regression_set, {case_key(cid): cid for cid in reviews})
+        except ModelEndpointBlocked as exc:
+            print(f"Stopped, no result written. {exc}", file=sys.stderr)
+            return 2
         if ran is None:
             print(f"Model {model_id} is not configured.", file=sys.stderr)
             return 2
@@ -181,7 +190,9 @@ def _compare(args: argparse.Namespace) -> int:
     runs = VRM_DIR / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     path = runs / f"reg-{datetime.now():%Y%m%d-%H%M%S-%f}.json"
-    path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    partial = path.with_suffix(".tmp")  # the page may look while we write
+    partial.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    partial.replace(path)
     text = render_markdown(result)
     path.with_suffix(".md").write_text(text, encoding="utf-8")
     print(text)

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from app.container import AppContainer
 from app.evaluation.decision_regression import (
     Prediction,
     RegressionCase,
@@ -21,10 +22,12 @@ from app.evaluation.decision_regression import (
     same_spot,
     stored_predictions,
 )
+from app.settings import Settings
 from tests.conftest import make_payload
 from tests.test_model_decisions import _decide, _post
 from tests.test_model_runs import A, B, _analyze, _runs, _wrap
 
+MASS, EDEMA, DISC, CYST = "MENINGIOMA", "HYDROCEPHALUS", "IVDD", "FRACTURE"
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "decision_regression.py"
 
 
@@ -141,11 +144,11 @@ def _said(*codes, answered=True):
 
 def test_changes_are_counted_per_split_and_regression_is_marked() -> None:
     s = _set(
-        ("a", "dev", [_label("X"), _label("Y", "absent", "rejected")]),
-        ("b", "test", [_label("X"), _label("Z", basis="missed"), _label(None, basis="missed")]),
+        ("a", "dev", [_label(MASS), _label(EDEMA, "absent", "rejected")]),
+        ("b", "test", [_label(MASS), _label(DISC, basis="missed"), _label(None, basis="missed")]),
     )
-    old = {"a": _said("X", "Y"), "b": _said("X")}
-    new = {"a": _said("X"), "b": _said("Z", "NEW")}
+    old = {"a": _said(MASS, EDEMA), "b": _said(MASS)}
+    new = {"a": _said(MASS), "b": _said(DISC, CYST)}
     r = compare_versions(s, old, new)
     assert r["splits"]["dev"] == {"cases": 1, "points": 2, "both_met": 1, "both_failed": 0, "fixed": 1, "regressed": 0}
     assert r["splits"]["test"] == {"cases": 1, "points": 2, "both_met": 0, "both_failed": 0, "fixed": 1, "regressed": 1}
@@ -159,9 +162,9 @@ def test_changes_are_counted_per_split_and_regression_is_marked() -> None:
 
 
 def test_a_version_that_stops_answering_is_a_regression() -> None:
-    s = _set(("a", "test", [_label("X")]), ("b", "test", [_label("X")]), ("c", "dev", [_label("X")]))
-    old = {"a": _said("X"), "b": _said("X"), "c": _said(answered=False)}
-    r = compare_versions(s, old, {"a": _said("X"), "b": _said(answered=False), "c": _said("X")})
+    s = _set(("a", "test", [_label(MASS)]), ("b", "test", [_label(MASS)]), ("c", "dev", [_label(MASS)]))
+    old = {"a": _said(MASS), "b": _said(MASS), "c": _said(answered=False)}
+    r = compare_versions(s, old, {"a": _said(MASS), "b": _said(answered=False), "c": _said(MASS)})
     assert r["coverage"] == {"baseline_failed": 1, "candidate_failed": 1, "compared": 1}
     assert r["total"]["points"] == 1 and r["regression"] is True
     text = render_markdown({**r, "baseline": "m@1", "candidate": "m@2"})
@@ -222,17 +225,56 @@ def test_command_exports_compares_and_flags(client, container, script, tmp_path,
     assert case_id not in results[-1].read_text(encoding="utf-8")
 
 
-def test_running_on_real_cases_blocks_models_outside(client, container, script, tmp_path) -> None:
-    import os
-
+@pytest.mark.parametrize("flag", [True, False])
+def test_run_never_sends_a_case_to_an_outside_model(client, container, script, tmp_path, monkeypatch, capsys, flag) -> None:
+    """Whatever the file claims: a set marked synthetic may still name real cases."""
     case_id, _ = _analyze(client)
     run = _runs(client, case_id)[A]
     _decide(client, case_id, run, "correct")
     script.main(["export", "--name", "s", "--include-synthetic"])
     path = tmp_path / "vrm" / "s.json"
-    path.write_text(json.dumps({**json.loads(path.read_text()), "synthetic": False}))
-    script.main(["compare", "--set", str(path), "--baseline", f"{A}@{run['model_version']}", "--candidate", A, "--run"])
-    assert os.environ["VETMIND_LOCAL_MODELS_ONLY"] == "true"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "synthetic": flag}))
+    monkeypatch.setenv("GEMINI_KEY", "test-key")
+    outside = AppContainer(repo=container.repo, settings=Settings(
+        storage_backend="memory", sqlite_path=tmp_path / "u", quarantine_root=tmp_path / "q",
+        analyze_gate_path=tmp_path / "g", vlm_enabled=True,
+        vlm_models_json=json.dumps(
+            [{"id": "vlm-out", "provider": "gemini", "model": "gemini-2.5-flash", "api_key_env": "GEMINI_KEY"}]
+        ),
+    ))
+    monkeypatch.setattr(script, "_container", lambda: outside)
+    args = ["compare", "--set", str(path), "--baseline", f"{A}@{run['model_version']}", "--candidate", "vlm-out", "--run"]
+    assert script.main(args) == 2
+    assert "VETMIND_LOCAL_MODELS_ONLY" in capsys.readouterr().err
+    assert not (tmp_path / "vrm" / "runs").exists()  # a refused model is not a worse model
+
+
+def test_the_same_version_twice_gives_the_same_result(client, container, script, tmp_path) -> None:
+    for _ in range(4):
+        case_id, _ = _analyze(client)
+        runs = _runs(client, case_id)
+        _decide(client, case_id, runs[A], "correct")
+        _decide(client, case_id, runs[B], "incorrect")
+    # The order the database returns must not matter.
+    reviews = container.repo.list_model_reviews()
+    turned = {c: (dict(reversed(r.items())), d[::-1]) for c, (r, d) in reversed(reviews.items())}
+    sets = [build_regression_set(r, container.repo.get_case, name="s", include_synthetic=True) for r in (reviews, turned)]
+    assert sets[0] == sets[1] and sets[0].digest() == sets[1].digest()
+    script.main(["export", "--name", "s", "--include-synthetic"])
+    version = f"{A}@{runs[A]['model_version']}"
+    for extra in ([version], [version], [A, "--run"], [A, "--run"]):
+        script.main(["compare", "--set", str(tmp_path / "vrm" / "s.json"), "--baseline", version, "--candidate", *extra])
+    results = [json.loads(p.read_text()) for p in sorted((tmp_path / "vrm" / "runs").glob("reg-*.json"))]
+    assert len(results) == 4 and all(r == results[0] for r in results)
+    assert results[0]["agreement"] == 1.0 and results[0]["total"]["points"] > 0
+
+
+def test_hand_edited_sets_are_checked() -> None:
+    with pytest.raises(ValueError, match="ontology"):
+        _label("Boncuk", basis="missed")
+    assert _label("", basis="missed").finding_code is None
+    with pytest.raises(ValueError, match="twice"):
+        _set(("a", "dev", [_label(MASS)]), ("a", "test", [_label(MASS)]))
 
 
 def test_cases_without_decisions_are_not_in_the_set(client, container) -> None:
@@ -253,8 +295,19 @@ def test_latest_result_is_for_admins_and_empty_is_not_an_error(tmp_path, monkeyp
     for who in ("vet@demo.local", "expert@demo.local"):
         assert client.get(url, headers=_auth(_token(client, who))).status_code == 403
     assert client.get(url, headers=admin).status_code == 204
-    (tmp_path / "runs").mkdir()
-    for stamp, name in (("20261216-100000", "old"), ("20261217-100000", "new")):
-        (tmp_path / "runs" / f"reg-{stamp}.json").write_text(json.dumps({"set": name, "changes": []}))
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    result = {"baseline": "m@1", "candidate": "m@2", "note": "Boncuk",
+              **compare_versions(_set(("a", "dev", [_label(MASS)])), {"a": _said(MASS)}, {"a": _said()})}
+    for day in ("16", "17"):
+        (runs / f"reg-202612{day}-100000.json").write_text(json.dumps({**result, "set": day}))
     got = client.get(url, headers=admin).json()
-    assert got["set"] == "new" and got["file"] == "reg-20261217-100000.json"
+    assert (got["set"], got["file"], got["regression"]) == ("17", "reg-20261217-100000.json", True)
+    assert "Boncuk" not in json.dumps(got)  # only known fields leave the file
+    # A damaged newest file does not hide the older result.
+    for i, bad in enumerate(('{"set": "x"', "[]", json.dumps({**result, "splits": {}}))):
+        (runs / f"reg-2026121{8 + i % 2}-10000{i}.json").write_text(bad)
+    assert client.get(url, headers=admin).json()["set"] == "17"
+    for day in ("16", "17"):
+        (runs / f"reg-202612{day}-100000.json").unlink()
+    assert client.get(url, headers=admin).status_code == 500  # not "nothing compared yet"
