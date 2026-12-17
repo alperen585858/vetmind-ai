@@ -183,6 +183,7 @@ CASE_DATA = {
     "/api/v1/cases/worklist",
     "/api/v1/cases/worklist/counts",
     "/api/v1/cases/trend",
+    "/api/v1/cases/team",
     "/api/v1/cases/counts",
     "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
@@ -323,6 +324,15 @@ def test_counts_are_own_clinic_only(world) -> None:
         # Last 7 days: only the two recent studies, both with the radiologist.
         trend = client.get("/api/v1/cases/trend", headers=_hdr(clinic.token)).json()
         assert sum(d["created"] for d in trend) == 2 and sum(d["in_review"] for d in trend) == 2, trend
+        team = client.get("/api/v1/cases/team", headers=_hdr(clinic.token)).json()
+        assert sum(r["total"] for r in team["senders"]) == 4, team
+        assert sum(r["total"] for r in team["reviewers"]) + team["unassigned_open"] <= 4, team
+        listed = (
+            [c["case_id"] for r in team["reviewers"] for c in r["open_cases"]]
+            + [c["case_id"] for c in team["unassigned_cases"]]
+            + [c["case_id"] for r in team["senders"] for c in r["recent"]]
+        )
+        assert listed and set(listed) <= set(clinic.case_ids), team
     stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
     assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats
 

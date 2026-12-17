@@ -31,6 +31,7 @@ from app.schemas.case import (
     CaseSummary,
     CaseTrendDay,
     ClinicDashboardStats,
+    TeamWorkload,
     WorklistCounts,
 )
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
@@ -111,7 +112,7 @@ def _series_of_files(case) -> tuple[dict[str, tuple], dict[str, tuple]]:
     by_name: dict[str, tuple] = {}
     clashing: set[str] = set()
     study = getattr(case, "dicom_study", None)
-    for series in (study.series if study is not None else []):
+    for series in study.series if study is not None else []:
         for inst in series.instances:
             info = (series.series_instance_uid, series.series_description, inst.instance_number, inst.sop_instance_uid)
             if inst.quarantine_relative_path:
@@ -307,6 +308,16 @@ def case_trend(
     return [CaseTrendDay.model_validate(r) for r in rows]
 
 
+@router.get("/team", response_model=TeamWorkload)
+def team_workload(
+    per_person: int = Query(default=4, ge=0, le=20, description="Cases listed per person."),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> TeamWorkload:
+    """Open, late and finished cases per radiologist and per sending vet (tenant-scoped, #368)."""
+    return TeamWorkload.model_validate(service.team_workload(principal=principal, per_person=per_person))
+
+
 @router.get("/dashboard", response_model=ClinicDashboardStats)
 def clinic_dashboard(
     status: str | None = Query(default=None),
@@ -339,11 +350,7 @@ def post_message(
     principal: AuthPrincipal = Depends(require_auth),
 ) -> CaseMessageView:
     """Vet, radiologist, or pet owner (own approved case) may post."""
-    if not (
-        principal.can(CAP_CASE_WRITE)
-        or principal.can(CAP_REVIEW)
-        or principal.role == "owner"
-    ):
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW) or principal.role == "owner"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Messaging not allowed for this role.")
     return service.post_message(case_id, payload, principal=principal)
 
@@ -565,9 +572,7 @@ def attach_case_document(
     if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
     container = get_container(request)
-    case = service.attach_document_ingest(
-        case_id, payload, principal=principal, documents_svc=container.documents
-    )
+    case = service.attach_document_ingest(case_id, payload, principal=principal, documents_svc=container.documents)
     return case_for_principal(case, principal)
 
 
@@ -613,7 +618,7 @@ def hide_case(
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> Response:
-    """"Listemden gizle" — remove the case from the caller's own lists only."""
+    """ "Listemden gizle" — remove the case from the caller's own lists only."""
     service.hide_case(case_id, principal=principal)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -688,10 +693,7 @@ def list_case_dicom_files(
             )
             for i, (ingest_id, local_i, ref) in enumerate(flat)
         ],
-        note=(
-            "Display bytes from quarantine across all linked DICOM ingests. "
-            "Not a clinical PACS retrieval."
-        ),
+        note=("Display bytes from quarantine across all linked DICOM ingests. Not a clinical PACS retrieval."),
     )
 
 
