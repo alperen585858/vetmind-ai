@@ -29,6 +29,7 @@ from app.schemas.case import (
     CaseOwnerUpdate,
     CaseRecord,
     CaseSummary,
+    CaseTrendDay,
     ClinicDashboardStats,
     WorklistCounts,
 )
@@ -251,7 +252,7 @@ def get_usual_report_time(
 @router.get("/worklist", response_model=list[CaseSummary])
 def list_worklist(
     response: Response,
-    status: str | None = Query(default=None),
+    status: list[str] | None = Query(default=None, description="Any of these statuses."),
     modality: str | None = Query(default=None),
     priority: list[str] | None = Query(default=None, description="Any of these priorities."),
     assigned_to: str | None = Query(default=None),
@@ -282,7 +283,7 @@ def list_worklist(
 
 @router.get("/worklist/counts", response_model=WorklistCounts)
 def worklist_counts(
-    status: str | None = Query(default=None),
+    status: list[str] | None = Query(default=None, description="Any of these statuses."),
     modality: str | None = Query(default=None),
     q: str | None = Query(default=None, max_length=200),
     service: CaseService = Depends(get_case_service),
@@ -292,6 +293,18 @@ def worklist_counts(
     return WorklistCounts.model_validate(
         service.worklist_counts(principal=principal, status=status, modality=modality, q=q)
     )
+
+
+@router.get("/trend", response_model=list[CaseTrendDay])
+def case_trend(
+    days: int = Query(default=7, ge=1, le=31),
+    utc_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60, description="Viewer's offset for days."),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> list[CaseTrendDay]:
+    """Cases created per day with their current state, for the dashboards' chart (tenant-scoped)."""
+    rows = service.case_trend(principal=principal, days=days, utc_offset_minutes=utc_offset_minutes)
+    return [CaseTrendDay.model_validate(r) for r in rows]
 
 
 @router.get("/dashboard", response_model=ClinicDashboardStats)

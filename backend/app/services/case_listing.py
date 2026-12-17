@@ -24,6 +24,8 @@ from app.services.case_columns import CaseQuery, scope_for_principal, summary_fr
 
 _log = logging.getLogger(__name__)
 
+# The trend chart's "with the radiologist" line.
+_IN_REVIEW = frozenset({CaseLifecycleStatus.AWAITING_REVIEW.value, CaseLifecycleStatus.REVISION_REQUESTED.value})
 # The worklist's "Acil" tab: STAT and urgent cases.
 _URGENT_PRIORITIES = frozenset({"stat", "urgent"})
 
@@ -285,14 +287,15 @@ class CaseListingMixin(_MixinBase):
         self,
         principal: AuthPrincipal | None,
         *,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
         priority: str | Iterable[str] | None = None,
         assigned_to: str | None = None,
         q: str | None = None,
         sla: bool = False,
     ) -> CaseQuery:
-        status_l = (status or "").strip().lower()
+        wanted_status = [status] if isinstance(status, str) else list(status or ())
+        status_set = frozenset(s.strip().lower() for s in wanted_status if s and s.strip())
         modality_u = (modality or "").strip().upper()
         wanted = [priority] if isinstance(priority, str) else list(priority or ())
         priorities = frozenset(p.strip().lower() for p in wanted if p and p.strip())
@@ -300,8 +303,8 @@ class CaseListingMixin(_MixinBase):
         search = (q or "").strip().lower()
         filters: dict[str, object] = {}
         # Cancelled drafts never belong on a worklist unless asked for explicitly.
-        statuses = frozenset({status_l}) if status_l else None
-        if not status_l:
+        statuses = status_set or None
+        if not status_set:
             filters["exclude_statuses"] = _CANCELLED
         if modality_u:
             filters["modalities"] = frozenset({modality_u})
@@ -321,7 +324,7 @@ class CaseListingMixin(_MixinBase):
         self,
         *,
         principal: AuthPrincipal | None = None,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
         priority: str | None = None,
         assigned_to: str | None = None,
@@ -336,7 +339,7 @@ class CaseListingMixin(_MixinBase):
         self,
         *,
         principal: AuthPrincipal | None = None,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
         priority: str | Iterable[str] | None = None,
         assigned_to: str | None = None,
@@ -363,7 +366,7 @@ class CaseListingMixin(_MixinBase):
         self,
         *,
         principal: AuthPrincipal | None,
-        status: str | None = None,
+        status: str | Iterable[str] | None = None,
         modality: str | None = None,
         q: str | None = None,
     ) -> dict[str, object]:
@@ -393,6 +396,34 @@ class CaseListingMixin(_MixinBase):
             },
             "by_region": by_region,
         }
+
+    def case_trend(
+        self, *, principal: AuthPrincipal | None, days: int = 7, utc_offset_minutes: int = 0
+    ) -> list[dict[str, object]]:
+        """Cases created per local day over the last ``days`` days, with their current state (#368).
+
+        Days follow the viewer's calendar (``utc_offset_minutes``); only the window's rows are read.
+        """
+        offset = timedelta(minutes=utc_offset_minutes)
+        today = (utcnow() + offset).date()
+        first = today - timedelta(days=days - 1)
+        start_utc = datetime(first.year, first.month, first.day, tzinfo=timezone.utc) - offset
+        query = replace(self._visible_query(principal), created_after=start_utc.isoformat())
+        out = {
+            (first + timedelta(days=i)).isoformat(): {"created": 0, "approved": 0, "in_review": 0}
+            for i in range(days)
+        }
+        for created_at, status in self._repo.created_status_rows(query):
+            local = (datetime.fromisoformat(created_at) + offset).date().isoformat()
+            row = out.get(local)
+            if row is None:
+                continue
+            row["created"] += 1
+            if status == CaseLifecycleStatus.APPROVED.value:
+                row["approved"] += 1
+            elif status in _IN_REVIEW:
+                row["in_review"] += 1
+        return [{"day": day, **row} for day, row in out.items()]
 
     def clinic_dashboard(
         self,

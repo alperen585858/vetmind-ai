@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useWorklistBadge } from '../hooks/useWorklistBadge'
 import { useLocalePath, useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import {
   Activity,
@@ -53,11 +54,11 @@ export function Sidebar({
   collapsed: boolean
   onToggleCollapsed: () => void
 }) {
-  const { role, cases, signOut, pushToast } = useApp()
+  const { role, signOut, pushToast } = useApp()
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const lp = useLocalePath()
-  const queue = cases.filter((c) => c.status === 'uzman_incelemesinde').length
+  const queue = useWorklistBadge(role === 'expert')
   const pacsCount = usePacsInbox(role === 'vet' || role === 'clinic_owner').items?.length ?? 0
   const ic = 'h-[18px] w-[18px] shrink-0'
   const isClinic = role === 'clinic_owner'

@@ -212,6 +212,37 @@ export async function updateCaseAssignment(
   })
 }
 
+export type WorklistCounts = {
+  all: number
+  urgent: number
+  sla: number
+  mine: number
+  /** Whole queue, whatever the search. */
+  by_modality: Record<string, number>
+  /** Whole queue, whatever the search. */
+  by_region: Record<string, number>
+}
+
+/** Worklist tab counters (#368): ``statuses`` default to the review queue. */
+export async function fetchWorklistCounts(
+  query: { q?: string; modality?: string; statuses?: string[] },
+  signal?: AbortSignal,
+): Promise<WorklistCounts> {
+  const params = new URLSearchParams()
+  for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
+  if (query.modality) params.set('modality', query.modality)
+  if (query.q) params.set('q', query.q)
+  return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
+}
+
+/** One day of the dashboards' chart, in the viewer's calendar (#368). */
+export type CaseTrendDay = { day: string; created: number; approved: number; in_review: number }
+
+export async function fetchCaseTrend(days = 7, signal?: AbortSignal): Promise<CaseTrendDay[]> {
+  const params = new URLSearchParams({ days: String(days), utc_offset_minutes: String(-new Date().getTimezoneOffset()) })
+  return request<CaseTrendDay[]>(`/cases/trend?${params}`, { signal })
+}
+
 export async function getClinicDashboard(filters?: {
   status?: string
   q?: string
