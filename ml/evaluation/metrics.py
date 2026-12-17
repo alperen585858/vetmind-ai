@@ -83,3 +83,75 @@ def best_f1_threshold(
         if f1 > best_f1 or (f1 == best_f1 and abs(t - default) < abs(best_t - default)):
             best_t, best_f1 = t, f1
     return float(min(max(best_t, 0.01), 0.99)), float(best_f1)
+
+
+def _masked_f1(probs, truth, mask, j: int, cut: float, rows: Sequence[int]) -> tuple[int, int, int, int]:
+    tp = fp = fn = tn = 0
+    for i in rows:
+        if mask[i][j] != 1.0:
+            continue
+        t, p = int(truth[i][j]), int(probs[i][j] >= cut)
+        tp += t and p
+        fp += (not t) and p
+        fn += t and not p
+        tn += (not t) and not p
+    return tp, fp, fn, tn
+
+
+def _f1(tp: int, fp: int, fn: int) -> float:
+    prec = tp / (tp + fp) if (tp + fp) else 0.0
+    rec = tp / (tp + fn) if (tp + fn) else 0.0
+    return 0.0 if prec + rec == 0 else 2 * prec * rec / (prec + rec)
+
+
+def score_held_out(
+    probs: Sequence[Sequence[float]],
+    truth: Sequence[Sequence[float]],
+    mask: Sequence[Sequence[float]],
+    cuts: Sequence[float],
+    label_names: Sequence[str],
+    *,
+    patients: Sequence[str],
+    seed: int = 0,
+    n_boot: int = 1000,
+) -> dict:
+    """Held-out scores at fixed cuts (chosen elsewhere): per label F1, sensitivity, specificity,
+    AUROC; macro-F1 with a 95% bootstrap interval that resamples whole patients (images of one
+    animal are not independent). Masked (unmentioned) labels are left out."""
+    import random
+
+    rows = list(range(len(probs)))
+    per_label: dict[str, dict] = {}
+    for j, name in enumerate(label_names):
+        tp, fp, fn, tn = _masked_f1(probs, truth, mask, j, cuts[j], rows)
+        ps = [probs[i][j] for i in rows if mask[i][j] == 1.0]
+        ys = [int(truth[i][j]) for i in rows if mask[i][j] == 1.0]
+        per_label[name] = {
+            "n": tp + fp + fn + tn,
+            "n_pos": tp + fn,
+            "f1": _f1(tp, fp, fn),
+            "sensitivity": tp / (tp + fn) if (tp + fn) else None,
+            "specificity": tn / (tn + fp) if (tn + fp) else None,
+            "auroc": binary_auroc(ps, ys),
+        }
+
+    def macro(sample: Sequence[int]) -> float:
+        scores = [_f1(*_masked_f1(probs, truth, mask, j, cuts[j], sample)[:3]) for j in range(len(label_names))]
+        return sum(scores) / len(scores) if scores else 0.0
+
+    by_patient: dict[str, list[int]] = {}
+    for i, pid in enumerate(patients):
+        by_patient.setdefault(pid, []).append(i)
+    groups = list(by_patient.values())
+    rng = random.Random(seed)
+    boots = sorted(
+        macro([i for _ in groups for i in rng.choice(groups)]) for _ in range(n_boot)
+    ) if len(groups) > 1 else []
+    ci = [boots[int(0.025 * (len(boots) - 1))], boots[int(0.975 * (len(boots) - 1))]] if boots else None
+    return {
+        "macro_f1": macro(rows),
+        "macro_f1_ci95_patient_bootstrap": ci,
+        "n_patients": len(groups),
+        "per_label": per_label,
+        "thresholds": "chosen on val, applied unchanged",
+    }
