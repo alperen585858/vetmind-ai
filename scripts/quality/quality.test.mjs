@@ -612,6 +612,11 @@ test('parallel: edits not committed yet are merged too, not called clean', () =>
     assert.deepEqual(trees.map((dir) => r.run('-C', dir, 'status', '--porcelain')), before, 'nothing is written to either checkout')
     assert.deepEqual(r.run('-C', trees[0], 'stash', 'list'), '', 'no stash entry is left behind')
     assert.match(conflicts('0123456789abcdef0123456789abcdef01234567', 'HEAD', r.dir)[0], /^unknown: /, 'a commit git does not know is not clean')
+    // A merge in progress: the uncommitted state cannot be snapshot, so the pair is unknown, and nothing throws.
+    r.run('-C', trees[1], 'commit', '-qam', 'c'); r.run('-C', trees[0], 'commit', '-qam', 'b')
+    assert.throws(() => r.run('-C', trees[0], 'merge', '-q', 'feat/c'), 'the two edits conflict')
+    const stuck = overview(r.dir).pairs.find((p) => p.a.branch === 'feat/b' && p.b.branch === 'feat/c')
+    assert.match(stuck.conflicts[0], /^unknown: /)
   } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }); r.done() }
 })
 test('where: a file answers with its outline', () => {

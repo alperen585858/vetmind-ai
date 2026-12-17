@@ -16,7 +16,8 @@ const lines = (args, cwd) => git(['-c', 'core.quotePath=false', ...args], { cwd 
 function changed(tree) {
   const dirty = lines(['status', '--porcelain', '--untracked-files=no', '--no-renames'], tree.path).map((l) => l.slice(3))
   // Uncommitted edits as a commit object: `stash create` writes no ref, no stash entry and nothing to the checkout.
-  const content = (dirty.length && git(['stash', 'create'], { cwd: tree.path }).trim()) || tree.commit
+  // A checkout git cannot snapshot (a merge in progress) gets no content: its pairs say "unknown", not "clean".
+  const content = dirty.length ? git(['stash', 'create'], { cwd: tree.path, allowFail: true }).trim() || null : tree.commit
   return { ...tree, dirty, content, files: [...new Set([...lines(['diff', '--no-renames', '--name-only', 'origin/main...HEAD'], tree.path), ...dirty])] }
 }
 /** Files git cannot merge between two commits; it writes nothing to either checkout. */
@@ -33,7 +34,7 @@ export function overview(cwd = ROOT) {
   const trees = worktrees(cwd).map(changed)
   const pairs = trees.flatMap((a, i) => trees.slice(i + 1).map((b) => {
     const shared = a.files.filter((f) => b.files.includes(f))
-    return { a, b, shared, conflicts: shared.length ? conflicts(a.content, b.content, cwd) : [] }
+    return { a, b, shared, conflicts: !shared.length ? [] : a.content && b.content ? conflicts(a.content, b.content, cwd) : ['unknown: uncommitted edits could not be read (a merge in progress?)'] }
   }))
   return { trees, pairs }
 }
