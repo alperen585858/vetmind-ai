@@ -56,21 +56,7 @@ export async function pageCaseList(
   return { items, total: Number.isFinite(total) ? total : items.length }
 }
 
-export type CaseListCounts = {
-  all: number
-  in_progress: number
-  overdue: number
-  approved: number
-  failed: number
-  cancelled: number
-  by_status: Record<string, number>
-  experts: { id: string; name?: string | null; count: number }[]
-}
-
-/** Case list cards over every visible case, counted on the server. */
-export async function fetchCaseListCounts(signal?: AbortSignal): Promise<CaseListCounts> {
-  return request<CaseListCounts>('/cases/counts', { signal })
-}
+export { fetchCaseListCounts, type CaseListCounts } from '../../../shared/api/cases'
 
 /** Every visible case matching ``filters`` as CSV, built on the server. */
 export async function downloadCaseListCsv(filters: CaseListFilters, lang: 'tr' | 'en'): Promise<Blob> {
