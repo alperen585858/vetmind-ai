@@ -141,7 +141,7 @@ test('clinic owner dashboard: late reports, counts and search come from the serv
   await expect(page.getByText('Gecikmis-Sunucu')).toBeVisible()
   await expect(page.getByText('+6 vaka daha')).toBeVisible()
   const late = lateAsked.at(-1)!
-  expect(late.searchParams.get('sort')).toBe('worklist_due')
+  expect(late.searchParams.get('sort')).toBe('due')
   expect(late.searchParams.getAll('status')).toContain('awaiting_review')
   expect(late.searchParams.getAll('status')).not.toContain('approved')
 

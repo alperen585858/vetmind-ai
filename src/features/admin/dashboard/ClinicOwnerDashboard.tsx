@@ -107,11 +107,12 @@ export function ClinicOwnerDashboard() {
     void getClinicInsights().then(setInsights).catch(() => setInsights(null))
   }, [refreshBackendCases])
 
-  const total = stats?.case_count ?? caseCounts.counts?.all ?? 0
+  // null = not known yet (a dash), never a made-up 0.
+  const total = stats?.case_count ?? caseCounts.counts?.all ?? null
   const awaiting = stats?.awaiting_review ?? dash?.awaiting_review ?? 0
   const approved = stats?.approved ?? dash?.completed_reports ?? 0
   // Pet-owner submissions were removed (B2B); show cases still waiting for a report instead.
-  const awaitingReport = caseCounts.counts?.in_progress ?? 0
+  const awaitingReport = caseCounts.counts?.in_progress ?? null
   const urgent = dash?.urgent_cases ?? 0
   const staff = stats?.staff ?? []
   const activeStaff = staff.filter((s) => s.active).length
@@ -160,7 +161,7 @@ export function ClinicOwnerDashboard() {
                 onClick={() => nav(`/vakalar?durum=${AWAITING_REPORT_FILTER}`)}
               >
                 {t('dashboard.quickAwaitingReport')}
-                {awaitingReport > 0 ? ` · ${awaitingReport}` : ''}
+                {awaitingReport ? ` · ${awaitingReport}` : ''}
               </Button>
             </div>
           </div>
@@ -189,7 +190,7 @@ export function ClinicOwnerDashboard() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}
-          value={stats ? total : dashFallback}
+          value={total ?? dashFallback}
           hint={t('dashboard.clinicStatTotalHint')}
           to="/vakalar"
           delayMs={40}
@@ -211,7 +212,7 @@ export function ClinicOwnerDashboard() {
         />
         <ClinicMetric
           label={t('dashboard.quickAwaitingReport')}
-          value={awaitingReport}
+          value={awaitingReport ?? dashFallback}
           hint={t('dashboard.clinicStatAwaitingReportHint')}
           to={`/vakalar?durum=${AWAITING_REPORT_FILTER}`}
           delayMs={160}

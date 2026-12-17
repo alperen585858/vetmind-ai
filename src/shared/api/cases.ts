@@ -227,7 +227,8 @@ export async function fetchReportsRunningLate(limit: number, signal?: AbortSigna
   const params = new URLSearchParams()
   for (const s of AWAITING_REPORT_STATUSES) params.append('status', s)
   params.set('sla', 'true')
-  params.set('sort', 'worklist_due')
+  // Time left only, as the strip always sorted; priority does not lift a case above a late one.
+  params.set('sort', 'due')
   params.set('limit', String(limit))
   return requestPage(`/cases/worklist?${params}`, signal)
 }
