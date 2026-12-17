@@ -13,13 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/decision-regression-set` (#348)
-Goal: radiologist decisions become a de-identified regression set, and two versions of a model are compared on it.
-- `backend/scripts/decision_regression.py` (versions, export, compare); logic in `app/evaluation/decision_regression.py`. Set and results stay in `eval/vrm/` (git-ignored). Usage and limits: `docs/VRM_TEST_SETI.md` §7.
-- Admin: newest result on the Model Performance page (`GET /models/regression/latest`).
-- Tried with mock models only. Not an accuracy figure: the labels come from what earlier models said (#130 stays open).
-- A missed finding is free text and is scored only after a person fills in its `finding_code`.
-- From the batch before: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (`feat/own-dialogs`), measurements kept with the case (#347).
+## Current batch: `feat/model-compare-matching`
+Goal: models that word the same finding differently share a row in the Models tab.
+- `app/llm/finding_match.py`: `same_spot` (kind, side, level) scores the regression set; `same_finding` builds on it and is stricter, for the Models tab (`matches` of `GET /cases/{id}/model-runs`). Neighbouring discs (C5-C6, C6-C7) are two places in both.
+- Doubtful pairs stay apart on purpose: a level one of them does not state, place words in two languages, any text with a denial or "normal" in it.
+- Known, from before: the row "same finding" needs the same code and location text only, so opposite sides named only in the descriptions still share it.
+- Tried with written examples only; no real model has run yet.
+- Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
+- Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 
 ## Open work
 PACS first, in this order; each starts with a failing test, in a batch of its own:
@@ -33,7 +34,6 @@ Others:
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person
-- PR #193 (several VLMs): its owner merges it.
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.
 - GitHub: `main` has no branch protection; deferred by the owner to production readiness (2026-12-15), then a repository admin turns it on (`docs/engineering/SYSTEM.md`).
 

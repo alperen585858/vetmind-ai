@@ -65,6 +65,18 @@ describe('compareRows', () => {
     expect(one({ finding_status: 'uncertain' })).toBe('differs')
     expect(one({ laterality: 'LEFT' })).toBe('differs')
   })
+  it('puts matched findings in one row, and a conflict wins over a match', () => {
+    const runs = [run('a', [f('a', '1', 'IVDD', { anatomical_location: 'C5-C6' })]), run('b', [f('b', '9', 'DISC_HERNIATION', { anatomical_location: 'C5-6 disk aralığı' })])]
+    const members = [{ model_id: 'a', finding_id: '1' }, { model_id: 'b', finding_id: '9' }]
+    const rows = compareRows({ ...entry(runs), matches: [{ members }] })
+    expect(rows.map((r) => r.kind)).toEqual(['similar'])
+    expect(rows[0]!.cells.b!.map((x) => x.finding_id)).toEqual(['9'])
+    expect(compareRows(entry(runs)).map((r) => r.kind)).toEqual(['single', 'single'])
+    const conflict = { conflict_id: 'c', members, reason_codes: ['opposing_codes'] }
+    expect(compareRows({ ...entry(runs, [conflict]), matches: [{ members }] }).map((r) => r.kind)).toEqual(['conflict'])
+    runs[1]!.output!.findings[0]!.finding_status = 'uncertain'
+    expect(compareRows({ ...entry(runs), matches: [{ members }] })[0]!.kind).toBe('differs')
+  })
   it('a failed or not-run model is not shown as having said nothing', () => {
     const failed = run('b', [], { outcome: 'failed', output: null })
     const rows = compareRows(entry([run('a', [f('a', '1', 'X')]), failed]))

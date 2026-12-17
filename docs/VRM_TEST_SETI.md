@@ -263,7 +263,7 @@ python scripts/decision_regression.py compare --set … --baseline "<model>@<esk
   kararlar girmez; kaç tane olduğu yazılır. Demo kararları yalnızca `--include-synthetic` ile girer.
 - **Kaçırılan bulgu** serbest metindir. Puanlanması için dosyada `finding_code` alanı elle doldurulur. Yalnızca
   `app/models/finding_ontology.yaml` içindeki kodlar kabul edilir.
-- **Eşleştirme:** aynı bulgu ailesi; yazılmışsa taraf ve omur düzeyi de uymalıdır. Konum yazılmamışsa yalnızca aileye bakılır.
+- **Eşleştirme:** aynı bulgu ailesi; yazılmışsa taraf ve omur düzeyi de uymalıdır (komşu diskler, ör. C5-C6 ile C6-C7, ayrı sayılır). Konum yazılmamışsa yalnızca aileye bakılır.
 - **Bölme** hasta bazındadır: bir hastanın bütün vakaları ya geliştirme ya test bölümündedir. Ayar yaparken test
   bölümüne bakılmaz. Hasta, hasta kaydından, yoksa DICOM hasta numarasından, o da yoksa klinik + addan tanınır; aynı
   hastanın vakaları farklı yollarla tanınıyorsa ayrı bölümlere düşebilir.
