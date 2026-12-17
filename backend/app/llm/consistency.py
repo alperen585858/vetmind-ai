@@ -249,6 +249,11 @@ def finding_sides(f: object) -> set[str]:
     return _sides(_finding_text(f))
 
 
+def finding_levels(f: object) -> list[tuple[int, int]]:
+    """Vertebral spans (first, last) a finding's location and description name, in column order."""
+    return sorted({(first, last) for _, first, last in _levels(_finding_text(f))})
+
+
 def _positive_clauses(sentence: str) -> list[str]:
     """Clauses that state something is there (pertinent negatives say nothing about a side/level)."""
     return [c for c in _clauses(MARKER_GROUP_RE.sub(" ", sentence)) if not _NEGATED_RE.search(c) and not needs_no_citation(c)]

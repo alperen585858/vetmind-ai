@@ -1,6 +1,10 @@
 """Radiologist decisions on model outputs, and the admin summary built from them."""
 
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import Response
 
 from app.api.deps import get_case_service, get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
@@ -13,6 +17,9 @@ from app.services.case_service import CaseService
 from app.services.model_decisions import record_decision
 
 router = APIRouter(prefix="/api/v1", tags=["model-decisions"], dependencies=[Depends(require_auth)])
+
+# Written by scripts/decision_regression.py; git ignores the folder.
+REGRESSION_RUNS_DIR = Path(__file__).resolve().parents[2] / "eval" / "vrm" / "runs"
 
 
 def _view(decision: ModelDecision, principal: AuthPrincipal) -> ModelDecisionView:
@@ -70,3 +77,13 @@ def review_summary(
     return summarize_reviews(
         reviews, min_decisions=settings.review_min_decisions, min_cases=settings.review_min_cases
     )
+
+
+@router.get("/models/regression/latest", response_model=None)
+def latest_regression(_auth: AuthPrincipal = Depends(require_capability(CAP_ADMIN))) -> dict | Response:
+    """Newest old-versus-new comparison on radiologist decisions (#348): counts and finding codes."""
+    # Names carry the timestamp (reg-YYYYMMDD-HHMMSS-micros.json).
+    files = sorted(REGRESSION_RUNS_DIR.glob("reg-*.json")) if REGRESSION_RUNS_DIR.is_dir() else []
+    if not files:
+        return Response(status_code=204)  # nothing compared yet is not an error
+    return {"file": files[-1].name, **json.loads(files[-1].read_text(encoding="utf-8"))}
