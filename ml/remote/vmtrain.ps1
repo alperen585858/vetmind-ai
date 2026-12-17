@@ -100,6 +100,8 @@ switch ($Cmd) {
     "start" {
         $name = SafeName (Need 0 "run name"); $sha = Need 1 "commit"; $envName = SafeName (Need 2 "env")
         $b64 = Need 3 "args"; $mode = if ($Rest.Count -gt 4) { $Rest[4] } else { "new" }
+        $needGb = if ($Rest.Count -gt 5) { [double]$Rest[5] } else { 6 }
+        $stopLlm = ($Rest.Count -gt 6) -and ($Rest[6] -eq "stop-llm")
         $rd = RunDir $name; $src = "$Root\src\$sha"; $py = "$Root\envs\$envName\Scripts\python.exe"
         if (-not (Test-Path "$src\.complete")) { throw "snapshot $sha missing" }
         if (-not (Test-Path $py)) { throw "env $envName missing: run gpu.sh env $envName first" }
@@ -144,8 +146,29 @@ switch ($Cmd) {
             "& cmd.exe /c $rd\run.cmd",
             "`$code = `$LASTEXITCODE",
             "Stop-Process -Id `$mon.Id -Force -ErrorAction SilentlyContinue",
-            "Set-Content '$rd\exitcode.txt' `$code -Encoding ascii"
+            "Set-Content '$rd\exitcode.txt' `$code -Encoding ascii",
+            "if (Test-Path '$rd\restart-llm') { Remove-Item '$rd\restart-llm'; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File '$Root\bin\vmllm.ps1' start | Out-Null }"
         ) | Set-Content "$rd\run.ps1" -Encoding ascii
+        # GPU memory guard: the private LLM servers (llama-server) share this GPU.
+        $llmUp = [bool](Get-Process llama-server -ErrorAction SilentlyContinue)
+        if ($stopLlm -and $llmUp) {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" stop | Out-Null
+            Set-Content "$rd\restart-llm" "" -Encoding ascii
+        }
+        $freeMb = [int](nvidia-smi.exe --query-gpu=memory.free --format=csv,noheader,nounits)
+        for ($i = 0; $stopLlm -and $llmUp -and $i -lt 15 -and $freeMb -lt $needGb * 1024; $i++) {
+            Start-Sleep 1  # the driver frees the servers' memory shortly after they exit
+            $freeMb = [int](nvidia-smi.exe --query-gpu=memory.free --format=csv,noheader,nounits)
+        }
+        if ($freeMb -lt $needGb * 1024) {
+            if (Test-Path "$rd\restart-llm") {  # refused after all: give the GPU back to the LLM
+                Remove-Item "$rd\restart-llm"
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" start | Out-Null
+            }
+            if ($isNew) { Remove-Item -Recurse -Force $rd }
+            $hint = if ($llmUp -and -not $stopLlm) { " The LLM servers hold GPU memory: add --stop-llm (restarted after the run) or lower --gpu-mem." } else { "" }
+            throw ("only {0:N1} GB GPU memory free, the run asks for {1} GB.{2}" -f ($freeMb / 1024), $needGb, $hint)
+        }
         Remove-Item "$rd\exitcode.txt" -ErrorAction SilentlyContinue
         # Win32_Process.Create starts the job outside the SSH session, so it keeps running after disconnect.
         $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
@@ -153,6 +176,9 @@ switch ($Cmd) {
             CurrentDirectory = $rd
         }
         if ($r.ReturnValue -ne 0) {
+            if (Test-Path "$rd\restart-llm") {
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" start | Out-Null
+            }
             if ($isNew) { Remove-Item -Recurse -Force $rd }  # so the same name can be retried
             throw "process create failed: $($r.ReturnValue)"
         }
@@ -189,6 +215,11 @@ switch ($Cmd) {
         $procId = ReadText "$rd\wrapper.pid"
         taskkill.exe /PID $procId /T /F | Out-Null
         Set-Content "$rd\exitcode.txt" "stopped" -Encoding ascii
+        if (Test-Path "$rd\restart-llm") {
+            Remove-Item "$rd\restart-llm"
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Root\bin\vmllm.ps1" start | Out-Null
+            "LLM servers started again."
+        }
         "stopped (wrapper pid $procId and children). Continue later with --resume."
     }
     "files" {

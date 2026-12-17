@@ -112,7 +112,15 @@ def scrub_dicom_bytes(
         _scrub_dataset(ds, replacement_patient_id)
         buf = BytesIO()
         if part10:
-            ds.save_as(buf, enforce_file_format=True)
+            # Devices (and synthetic uploads) may leave the file meta incomplete: fill it from the
+            # dataset where it can be, else keep the file meta exactly as it came in.
+            meta = ds.file_meta
+            if not meta.get("MediaStorageSOPClassUID") and ds.get("SOPClassUID"):
+                meta.MediaStorageSOPClassUID = ds.SOPClassUID
+            if not meta.get("MediaStorageSOPInstanceUID") and ds.get("SOPInstanceUID"):
+                meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+            complete = all(meta.get(k) for k in ("MediaStorageSOPClassUID", "MediaStorageSOPInstanceUID", "TransferSyntaxUID"))
+            ds.save_as(buf, enforce_file_format=complete)
         else:
             ds.save_as(
                 buf,

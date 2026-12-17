@@ -16,7 +16,7 @@ const SUPPRESSIONS = /#\s*noqa|#\s*type:\s*ignore|#\s*nosec|eslint-disable|@ts-(
 const TEST_CASE = /^\s*(?:async\s+)?def test_|\b(?:it|test)(?:\.each\([^)]*\))?\(\s*['"`]/
 const ASSERTION = /\bassert\b|\bexpect(?:\.\w+)?\(|pytest\.raises\(/
 const TIMEOUT = /\b(timeout\w*|retries)\b["']?\s*[:=]\s*([\d_]+)/i
-const FLOORS = [[/cov-fail-under=(\d+)/, 'coverage floor', 'lower'], [/\b(?:branches|functions|lines|statements)['"]?\s*:\s*(\d+)/, 'coverage threshold', 'lower']]
+const FLOORS = [[/(?:cov-)?fail-under=(\d+)/, 'coverage floor', 'lower'], [/\b(?:branches|functions|lines|statements)['"]?\s*:\s*(\d+)/, 'coverage threshold', 'lower']]
 
 /** Parses a unified diff into {path: {added: [], removed: []}}. */
 export function parseDiff(text) {

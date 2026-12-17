@@ -161,7 +161,7 @@ export default function SystemStatus() {
               <div data-testid="rag-embedding">
                 <dt className="text-xs text-slate-500">{t('admin.ragEmbeddingLabel')}</dt>
                 <dd className="font-medium text-navy-900">
-                  {health.rag_embedding.active === 'ollama'
+                  {health.rag_embedding.active !== 'hash'
                     ? t('admin.ragEmbeddingBge', { model: health.rag_embedding.model })
                     : t('admin.ragEmbeddingHash')}
                 </dd>
