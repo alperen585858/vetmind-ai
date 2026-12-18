@@ -284,11 +284,14 @@ export default function NewCase() {
       const result = await validateDicomSelectionAsync(incoming)
       // Clearing/resetting the form must not resurrect a pending selection.
       if (version !== dicomSelectionVersion.current) return
-      setDicomPreview(null)
       // Recheck aggregate limits against the latest state after asynchronous sniffing.
       const before = dicomFilesRef.current.length
       const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
-      setDicomFiles(merged.accepted)
+      if (merged.accepted.length > before) {
+        setDicomPreview(null)
+        setPendingDemoKind(null)
+        setDicomFiles(merged.accepted)
+      }
       // Details (which files, why) live in the summary card under the drop zone.
       setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
     } finally {

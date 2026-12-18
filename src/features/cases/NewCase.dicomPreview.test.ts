@@ -77,3 +77,29 @@ it('keeps the preview when the selection is unchanged', async () => {
   expect(state.pushToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'newCase.previewStale' }))
   await act(async () => tree.unmount())
 })
+
+it('preserves a completed preview on a duplicate or rejected-only addition', async () => {
+  const tree = await openDicomStep()
+  const first = part10('first.dcm')
+  await act(async () => state.intake.onAddFiles([first]))
+  state.upload.mockResolvedValueOnce(reply('keep'))
+  await act(async () => { state.intake.onPreviewMetadata() })
+  for (const file of [first, new File(['bad'], 'bad.dcm')]) {
+    await act(async () => state.intake.onAddFiles([file]))
+    expect(state.intake.dicomPreview?.ingest_id).toBe('keep')
+    expect(state.intake.selectionSummary.skipped).toBe(1)
+  }
+  await act(async () => tree.unmount())
+})
+
+it('does not discard a running preview when a folder contains no new files', async () => {
+  const tree = await openDicomStep()
+  await act(async () => state.intake.onAddFiles([part10('a.dcm')]))
+  const pending = deferred<ReturnType<typeof reply>>()
+  state.upload.mockReturnValueOnce(pending.promise)
+  await act(async () => { state.intake.onPreviewMetadata() })
+  await act(async () => state.intake.onAddFiles(Promise.resolve([])))
+  await act(async () => pending.resolve(reply('keep-running')))
+  expect(state.intake.dicomPreview?.ingest_id).toBe('keep-running')
+  await act(async () => tree.unmount())
+})
