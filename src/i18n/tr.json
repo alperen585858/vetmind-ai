@@ -3537,5 +3537,43 @@
     "openInViewer": "Görüntüleyicide aç",
     "remove": "Kaldır",
     "removeNamed": "{name} kaldır"
+  },
+  "reportEditor": {
+    "restoreTitle": "Raporu AI / backend taslağına geri yükle",
+    "restore": "AI taslağına dön",
+    "exitFullscreenTitle": "Tam ekrandan çık (Esc)",
+    "fullscreenTitle": "Raporu tam ekran aç",
+    "exitFullscreen": "Küçült",
+    "fullscreen": "Tam ekran",
+    "title": "Veteriner Radyoloji Değerlendirme Raporu",
+    "reportNo": "Rapor No:",
+    "reportNoPending": "— (onay sonrası)",
+    "caseNo": "Vaka No:",
+    "patientInfo": "Hasta bilgileri",
+    "name": "Ad",
+    "speciesBreed": "Tür / Irk",
+    "ageWeight": "Yaş / Kilo",
+    "ageWeightValue": "{age} yaş · {weight} kg",
+    "owner": "Sahip",
+    "studyClinic": "İnceleme / klinik",
+    "clinic": "Klinik",
+    "modality": "Modalite",
+    "region": "Bölge",
+    "submitted": "Başvuru",
+    "review": "İnceleme",
+    "optionalPlaceholder": "Opsiyonel — boş bırakılabilir",
+    "sectionPlaceholder": "Bu bölüme yazın…",
+    "approver": "Onaylayan uzman",
+    "approvalDate": "Onay tarihi",
+    "partner": "VRM Görüntüleme ve Veteriner Sağlık Hizmetleri Tic. A.Ş. işbirliğiyle",
+    "citedFinding": "Görüntüleme bulgusu: {id}",
+    "invalidCitation": "Geçersiz atıf — modele verilen listede yok"
+  },
+  "processingScope": {
+    "batch": "parti {index}/{total}",
+    "detected": "tespit {count}",
+    "decoded": "decode {count}",
+    "images": "görsel {count}",
+    "series": "seri {done}/{total}"
   }
 }
