@@ -9,6 +9,7 @@ from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.orchestration.model_runs import (
+    CONFLICT_RULE,
     conflicting_findings,
     conflicts_between_runs,
     doubts_between_runs,
@@ -232,7 +233,7 @@ class AnalysisApplication(_HostBase):
             latest.structured_findings = working.structured_findings or latest.structured_findings
             latest.latest_job_id = working.latest_job_id
             latest.model_conflicts = ModelConflictMark(
-                job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs)
+                job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs), rule=CONFLICT_RULE
             )
             latest.updated_at = working.updated_at
             latest.model_input = working.model_input or latest.model_input
@@ -468,16 +469,25 @@ class AnalysisApplication(_HostBase):
         return recovered
 
     def fill_model_conflicts(self) -> int:
-        """Work out the worklist's "models disagree" mark for waiting cases that lack it.
+        """Work out the worklist's "models disagree" mark for waiting cases that lack it or
+        were counted with an older conflict rule (#401).
 
-        Cases analysed before the mark existed (migration 0015), or whose last analysis was
-        cancelled. Call once at startup; a second call finds nothing to do. Returns how many.
+        Cases analysed before the mark existed (migration 0015), whose last analysis was
+        cancelled, or whose mark predates ``CONFLICT_RULE``. Approved and closed cases keep
+        their mark. Call once at startup; a second call finds nothing to do. Returns how many.
         """
-        waiting = CaseQuery(
-            statuses=frozenset(s.value for s in OPEN_REVIEW_STATUSES), model_conflict_unknown=True
-        )
+        open_review = frozenset(s.value for s in OPEN_REVIEW_STATUSES)
+        unknown = CaseQuery(statuses=open_review, model_conflict_unknown=True)
+        todo = [row["case_id"] for row in self._repo.query_summaries(unknown)]
+        # List rows only (no case documents): the stored rule says which marks are stale.
+        todo += [
+            row["case_id"]
+            for row in self._repo.query_summaries(CaseQuery(statuses=open_review))
+            if row.get("_model_conflicts") is not None
+            and (row.get("_model_conflict_rule") or 1) < CONFLICT_RULE
+        ]
         done = 0
-        for case_id in [row["case_id"] for row in self._repo.query_summaries(waiting)]:
+        for case_id in dict.fromkeys(todo):
             try:
                 done += retry_on_conflict(lambda cid=case_id: self._fill_model_conflict(cid), what=f"model mark {case_id}")  # type: ignore[misc]
             except Exception as exc:  # noqa: BLE001 - one unreadable case must not stop the start
@@ -489,8 +499,13 @@ class AnalysisApplication(_HostBase):
             case = self._repo.get_case(case_id)
             if case is None or not case.latest_job_id:
                 return False
+            mark = case.model_conflicts
+            if mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE:
+                return False  # counted meanwhile, with the current rule
             runs = self._repo.list_model_runs(case_id).get(case.latest_job_id, [])
-            case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=conflicting_findings(runs))
+            case.model_conflicts = ModelConflictMark(
+                job_id=case.latest_job_id, findings=conflicting_findings(runs), rule=CONFLICT_RULE
+            )
             self._repo.save_case(case)
             return True
 

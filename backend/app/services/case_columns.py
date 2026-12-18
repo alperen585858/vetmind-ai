@@ -228,6 +228,8 @@ def summary_projection(c: CaseRecord) -> dict[str, Any]:
     out["_msgs"] = [[m.author_id, list(m.read_by)] for m in c.messages]
     out["_hidden_for"] = list(c.hidden_for)
     out["_model_conflicts"] = model_conflicts(c)
+    # Rule of that count (#401); rows stored before this key are rule 1, like their marks.
+    out["_model_conflict_rule"] = c.model_conflicts.rule if c.model_conflicts is not None else None
     return out
 
 

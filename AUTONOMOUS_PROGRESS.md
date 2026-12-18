@@ -16,7 +16,8 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
 Goal: the radiologist finds cases whose models disagree without opening each one.
 - `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
-- Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup. A later change of the conflict rule does not reach marks already stored.
+- Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup.
+- #401: the mark carries the rule it was counted with (`ModelConflictMark.rule`, `CONFLICT_RULE` in `orchestration/model_runs.py`; older marks are 1). Bump `CONFLICT_RULE` when the rule changes: at startup waiting cases with an older rule are counted again, without touching `updated_at`; approved and closed cases keep their mark. Going back to code from before #401: remove `rule` from `model_conflicts` in the payloads first (`ModelConflictMark` refuses unknown fields).
 - Seen by roles with the review capability, like the Models tab; a vet gets null, and 403 for the filter.
 - Going back to older code fails on cases that have the mark (`CaseRecord` refuses unknown fields): remove the field from the payloads first.
 
