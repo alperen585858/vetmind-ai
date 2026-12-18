@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ViewerMark } from '../api/marks'
-import { angleMark, arrowMark, cordMark, distanceMark, marksOnSlice, vhsMark } from './viewerMarks'
+import { angleMark, arrowMark, cordMark, distanceMark, keyMark, marksAsNotches, marksOnSlice, ownKeyImage, vhsMark } from './viewerMarks'
 
 const slice = { sopInstanceUid: '1.2.3', frameIndex: 2 }
 
@@ -50,5 +50,16 @@ describe('viewer marks', () => {
     expect(marksOnSlice(marks, slice).map((m) => m.mark_id)).toEqual(['1.2.3-2'])
     expect(marksOnSlice(marks, { sopInstanceUid: '1.2.3' }).map((m) => m.mark_id)).toEqual(['1.2.3-0'])
     expect(marksOnSlice(marks, null)).toEqual([])
+  })
+
+  it('names a key image by its series and number, and finds the reader\'s own (#411)', () => {
+    expect(keyMark(slice, ' T2 SAG ', 12)).toMatchObject({ kind: 'key', points: [], label: 'T2 SAG · #12', frame_index: 2 })
+    expect(keyMark(slice).label).toBe('')
+    const key = (id: string, author: string) => ({ ...keyMark(slice, 'T2', 1), mark_id: id, author_subject: author, created_at: '' }) as ViewerMark
+    const marks = [key('a', 'other'), key('b', 'me')]
+    expect(ownKeyImage(marks, slice, 'me')?.mark_id).toBe('b')
+    expect(ownKeyImage([marks[0]!], slice, 'me')).toBeNull()
+    expect(ownKeyImage(marks, null, 'me')).toBeNull()
+    expect(marksAsNotches(marks, (m) => m.label)[0]).toEqual({ sop: '1.2.3', label: 'T2 · #1', tone: 'vet', evidenceId: 'mark-a' })
   })
 })

@@ -27,6 +27,21 @@ export function withSpecItems(
   return kind === 'level_map' ? [spec, ...specs] : [...specs, spec]
 }
 
+const sameSlice = (a: FigureItem, b: FigureItem) =>
+  a.sop_instance_uid === b.sop_instance_uid && (a.frame_index ?? 0) === (b.frame_index ?? 0)
+
+export function isInPanels(specs: ReportFigureSpec[], item: FigureItem): boolean {
+  return specs.some((s) => s.kind === 'panel' && s.items.some((it) => sameSlice(it, item)))
+}
+
+/** #411: a key image goes into the first panel with room, else a new one; null when all are full. */
+export function withKeyImage(specs: ReportFigureSpec[], item: FigureItem): ReportFigureSpec[] | null {
+  if (isInPanels(specs, item)) return specs
+  const id = PANEL_IDS.find((p) => (specs.find((s) => s.figure_id === p)?.items.length ?? 0) < MAX_PANEL_SLICES)
+  if (!id) return null
+  return withSpecItems(specs, id, 'panel', [...(specs.find((s) => s.figure_id === id)?.items ?? []), item])
+}
+
 /** Imaged-field limits on the level map ("Görüntü alanının sınırları …" in the PDF). */
 export function withFieldOfView(
   specs: ReportFigureSpec[],
