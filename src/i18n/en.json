@@ -565,6 +565,7 @@
     "heroAllClear": "nothing needs you right now.",
     "todoTitle": "Needs your attention",
     "todoEmpty": "Nothing needs your attention right now.",
+    "overviewLoadFailed": "Could not load your dashboard. The numbers below may be missing.",
     "clinicRadOverdueAll": "{count} reports overdue",
     "clinicRadUnassigned": "{count} cases are not assigned to a radiologist yet.",
     "clinicTeamLine": "{radiologists} radiologists, {open} open reports",

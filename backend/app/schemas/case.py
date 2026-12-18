@@ -544,3 +544,51 @@ class TeamWorkload(BaseModel):
     unassigned_open: int = 0
     unassigned_cases: list[CaseSummary] = Field(default_factory=list)  # least time left first
     overdue: int = 0  # every open late case, assigned or not
+
+
+class VetPipeline(BaseModel):
+    """Where the vet's cases are: draft or AI analysis, radiologist, report ready, report shared."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preparing: int = 0
+    review: int = 0
+    ready: int = 0  # approved, report not delivered yet
+    shared: int = 0  # approved and delivered
+
+
+class VetSpeciesMix(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dog: int = 0
+    cat: int = 0
+    other: int = 0
+
+
+class VetTodo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["failed", "messages", "report", "draft"]
+    case: CaseSummary
+
+
+class VetWeek(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start: str  # YYYY-MM-DD, the week's Monday in the viewer's calendar
+    count: int = 0
+
+
+class VetOverview(BaseModel):
+    """The vet dashboard, counted on the server over every visible case (#368). Cancelled
+    drafts are left out of the pipeline, species, weeks and recent cases."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pipeline: VetPipeline
+    species: VetSpeciesMix
+    todo_counts: dict[str, int] = Field(default_factory=dict)  # per kind; a case counts once
+    todo_total: int = 0
+    todos: list[VetTodo] = Field(default_factory=list)  # most pressing first, then newest
+    weeks: list[VetWeek] = Field(default_factory=list)  # oldest first
+    recent: list[CaseSummary] = Field(default_factory=list)  # newest first

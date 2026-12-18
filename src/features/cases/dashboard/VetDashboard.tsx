@@ -23,12 +23,14 @@ import { getClinicDashboard } from '../../../shared/api'
 import { AnalysisTasksBanner } from '../../analysis/AnalysisTaskWidgets'
 import { PacsInboxCard } from '../../pacs/PacsInboxCard'
 import { CareBoard } from '../../care/CareBoard'
-import type { ClinicDashboardStats, VetCase } from '../../../shared/types'
+import type { ClinicDashboardStats } from '../../../shared/types'
+import type { VetTodoKind } from '../../../shared/api/cases'
+import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
 import { VetPipeline } from './VetPipeline'
-import { latestCases, overviewCounts } from './vetDashboardStats'
+import { useVetOverview } from './useVetOverview'
 
-const TODO_META: Record<TodoKind, { short: string; icon: JSX.Element; tone: string }> = {
+const TODO_META: Record<VetTodoKind, { short: string; icon: JSX.Element; tone: string }> = {
   failed: { short: 'dashboard.todoShortFailed', icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-rose-100 text-rose-700' },
   messages: { short: 'dashboard.todoShortMessages', icon: <MessageSquare className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-sky-100 text-sky-700' },
   report: { short: 'dashboard.todoShortReport', icon: <FileText className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-emerald-100 text-emerald-700' },
@@ -42,30 +44,13 @@ function formatClinicDate(intlLocale: string, d = new Date()) {
   return `${date} ${weekday}`
 }
 
-type TodoKind = 'failed' | 'messages' | 'report' | 'draft'
-
-/** What the vet has to do next, most pressing first (from the synced case list). */
-export function buildVetTodos(cases: VetCase[]): { kind: TodoKind; c: VetCase }[] {
-  const out: { kind: TodoKind; c: VetCase }[] = []
-  for (const c of cases) {
-    if (c.status === 'analiz_basarisiz') out.push({ kind: 'failed', c })
-    else if ((c.unreadMessages ?? 0) > 0) out.push({ kind: 'messages', c })
-    else if (c.status === 'onaylandi' && !c.reportDeliveredAt) out.push({ kind: 'report', c })
-    else if (c.status === 'taslak') out.push({ kind: 'draft', c })
-  }
-  const rank: Record<TodoKind, number> = { failed: 0, messages: 1, report: 2, draft: 3 }
-  return out.sort((a, b) => rank[a.kind] - rank[b.kind] || Date.parse(b.c.createdAt) - Date.parse(a.c.createdAt))
-}
-
 export function VetDashboard() {
-  const { cases, user, refreshBackendCases } = useApp()
+  const { user } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [stats, setStats] = useState<ClinicDashboardStats | null>(null)
 
-  useEffect(() => {
-    void refreshBackendCases()
-  }, [refreshBackendCases])
+  const { overview, error: overviewError, reload } = useVetOverview()
 
   useEffect(() => {
     void getClinicDashboard({})
@@ -73,14 +58,15 @@ export function VetDashboard() {
       .catch(() => setStats(null))
   }, [])
 
-  // Same count as the "With the radiologist" card below, so the two never disagree.
-  const review = useMemo(() => overviewCounts(cases).review, [cases])
-  const urgent =
-    stats?.urgent_cases ??
-    cases.filter((c) => (c.priority === 'STAT' || c.priority === 'Acil') && !['onaylandi', 'reddedildi'].includes(c.status))
-      .length
-  const todos = useMemo(() => buildVetTodos(cases), [cases])
-  const recent = useMemo(() => latestCases(cases), [cases])
+  // Counted on the server over every visible case (#368); the hero and the cards use one answer.
+  const review = overview?.pipeline.review
+  const urgent = stats?.urgent_cases ?? 0
+  const todoTotal = overview?.todo_total ?? 0
+  const todos = useMemo(
+    () => (overview?.todos ?? []).map((td) => ({ kind: td.kind, c: summaryToVetCase(td.case) })),
+    [overview],
+  )
+  const recent = useMemo(() => (overview?.recent ?? []).map(summaryToVetCase), [overview])
 
   return (
     <div className="space-y-4">
@@ -107,12 +93,16 @@ export function VetDashboard() {
               {t('dashboard.welcomeNamed', { name: user?.name ?? '' })}
             </p>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
-              {t('dashboard.heroInReview', { count: review })}{' '}
-              {todos.length ? (
-                <span className="font-semibold text-white">{t('dashboard.heroTodo', { count: todos.length })}</span>
-              ) : (
-                t('dashboard.heroAllClear')
-              )}
+              {overview ? (
+                <>
+                  {t('dashboard.heroInReview', { count: review ?? 0 })}{' '}
+                  {todoTotal ? (
+                    <span className="font-semibold text-white">{t('dashboard.heroTodo', { count: todoTotal })}</span>
+                  ) : (
+                    t('dashboard.heroAllClear')
+                  )}
+                </>
+              ) : null}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button size="sm" icon={<FilePlus2 className="h-4 w-4" />} onClick={() => nav('/vakalar/yeni')}>
@@ -126,8 +116,17 @@ export function VetDashboard() {
         </div>
       </div>
 
+      {overviewError ? (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>{t('dashboard.overviewLoadFailed')}</span>
+          <Button size="sm" variant="secondary" onClick={reload}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      ) : null}
+
       {/* Where the cases are */}
-      <VetPipeline cases={cases} />
+      <VetPipeline counts={overview?.pipeline ?? null} />
 
       {/* Only shown when something urgent is open */}
       {urgent > 0 ? (
@@ -154,23 +153,23 @@ export function VetDashboard() {
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
           <h2 id="vet-todo-title" className="flex items-center gap-2 font-display text-base font-semibold text-navy-900">
             {t('dashboard.todoTitle')}
-            {todos.length ? (
-              <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{todos.length}</span>
+            {todoTotal ? (
+              <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{todoTotal}</span>
             ) : null}
           </h2>
-          {todos.length > 4 ? (
+          {todoTotal > todos.length ? (
             <LocalizedLink to="/vakalar" className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline">
               {t('dashboard.viewAll')}
             </LocalizedLink>
           ) : null}
         </div>
-        {todos.length === 0 ? (
+        {!overview ? null : todos.length === 0 ? (
           <Card className="flex items-center gap-3 px-5 py-4 text-sm text-emerald-800">
             <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('dashboard.todoEmpty')}
           </Card>
         ) : (
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {todos.slice(0, 4).map(({ kind, c }) => {
+            {todos.map(({ kind, c }) => {
               const meta = TODO_META[kind]
               return (
                 <li key={c.id} className="min-w-0">
@@ -200,9 +199,9 @@ export function VetDashboard() {
       {/* Two simple pictures: cases over time, and which animals */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="lg:col-span-2">
-          <CaseFlowChart cases={cases} />
+          <CaseFlowChart weeks={overview?.weeks ?? null} />
         </div>
-        <SpeciesMixCard cases={cases} />
+        <SpeciesMixCard mix={overview?.species ?? null} />
       </div>
 
       {/* Latest cases */}
@@ -216,7 +215,7 @@ export function VetDashboard() {
             </LocalizedLink>
           }
         />
-        {recent.length === 0 ? (
+        {!overview ? null : recent.length === 0 ? (
           <EmptyState
             compact
             icon={<FolderOpen className="h-5 w-5" />}
