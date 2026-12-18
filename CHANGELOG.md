@@ -62,6 +62,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Radyolog istatistikleri:** vaka başka bir radyoloğa atanınca geçmiş onay artık ona geçmez. Onay, raporu ilk onaylayanda kalır; açık iş yükü güncel atamayı izler.
+- **Taslakta Türkçe anatomi adları:** modelin BÜYÜK HARFLE ya da farklı Unicode biçiminde yazdığı yer adı da sözlükte bulunur.
 - **İngilizce arayüzde Türkçe kalan yerler:** DICOM yükleme, rapor düzenleyici, rapor görselleri, seri listesi, görüntüleyici, bilgi tabanı ve sistem durumu ekranları artık seçilen dile uyar; Türkçe görünüm değişmez (#44).
 - **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.
 - **Veteriner paneli tüm vakaları sayar:** aşamalar, bekleyen işler, haftalık grafik, tür dağılımı ve son vakalar artık sunucuda, kliniğin bütün vakaları üzerinden hesaplanır; tarayıcıdaki vaka kopyası 5 000'de durduğunda sayılar eksik kalmaz. Panel yüklenemezse bunu söyler ve yeniden denemeyi önerir.
