@@ -7,7 +7,12 @@ from itertools import permutations
 import pytest
 
 from app.llm.finding_match import same_finding, same_spot, spot_of
-from app.orchestration.model_runs import conflicts_between_runs, doubts_between_runs, matches_between_runs
+from app.orchestration.model_runs import (
+    conflicting_findings,
+    conflicts_between_runs,
+    doubts_between_runs,
+    matches_between_runs,
+)
 from app.schemas.enums import ModelExecutionStatus
 from app.schemas.findings import Finding
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -208,3 +213,44 @@ def test_same_code_and_place_is_not_called_the_same_when_the_texts_differ(base, 
     runs = _pair(base, a, b)
     assert conflicts_between_runs(runs) == []
     assert [d.reason_codes for d in doubts_between_runs(runs, [])] == ([reasons] if reasons else [])
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("Sol frontal lob", "Sağ frontal lob"),
+    ("Frontal lob, solda", "Sağ frontal lob"),
+    ("Left frontal lobe", "right frontal lobe"),
+])
+def test_opposite_sides_in_the_location_text_are_one_conflict(base, a, b) -> None:
+    runs = [_run("a", _f("MENINGIOMA", a, model="a"), base=base), _run("b", _f("MENINGIOMA", b, model="b"), base=base)]
+    conflicts = conflicts_between_runs(runs)
+    assert [c.reason_codes for c in conflicts] == [["multi_model", "opposing_laterality"]]
+    assert {m.model_id for m in conflicts[0].members} == {"a", "b"}
+    assert conflicting_findings(runs) == 1
+
+
+def test_a_third_model_without_a_side_is_not_pulled_into_a_side_conflict(base) -> None:
+    places = {"a": "Sol frontal lob", "b": "Sağ frontal lob", "c": "Frontal lob"}
+    for order in permutations(places):
+        runs = [_run(m, _f("MENINGIOMA", places[m], model=m), base=base) for m in order]
+        conflicts = conflicts_between_runs(runs)
+        assert [{m.model_id for m in c.members} for c in conflicts] == [{"a", "b"}]
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("Sol frontal lob", "Sol frontal lob"),  # same side
+    ("Sol frontal lob", "Sağ temporal lob"),  # another place
+    ("Sol frontal lob", "Frontal lob"),  # one names no side
+    ("Solunum yolu", "Sağlam yol"),  # words that only start like a side
+])
+def test_only_opposite_sides_of_the_same_place_conflict(base, a, b) -> None:
+    runs = [_run("a", _f("MENINGIOMA", a, model="a"), base=base), _run("b", _f("MENINGIOMA", b, model="b"), base=base)]
+    assert conflicts_between_runs(runs) == []
+
+
+def test_punctuation_alone_does_not_make_a_place_name_a_side(base) -> None:
+    runs = [
+        _run("a", _f("MENINGIOMA", "Sol frontal lob", model="a"), base=base),
+        _run("b", _f("MENINGIOMA", "Sağ frontal lob", model="b"), base=base),
+        _run("c", _f("MENINGIOMA", "Frontal lob,", "Solda kitle.", model="c"), base=base),
+    ]
+    assert [{m.model_id for m in c.members} for c in conflicts_between_runs(runs)] == [{"a", "b"}]

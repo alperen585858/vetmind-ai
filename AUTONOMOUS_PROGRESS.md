@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
+## Current batch: `fix/model-sides-in-location`
+Opposite sides written in the location text itself ("Sol frontal lob" / "Sağ frontal lob") are one side conflict.
+- `_same_place` in `orchestration/model_runs.py` groups by code and `place_without_sides` (consistency.py); only `_side_conflicts` uses it. Doubts and matches still group by the exact location text.
+- With several location texts in a group, only findings whose location names a side (and their exact twins) take part: a finding without a side never joins left and right.
+- Stored marks (`model_conflicts`) of earlier analyses are not recounted; new analyses (and the startup fill of waiting cases that have no mark yet) use the new rule. The worklist count can therefore differ from the Models tab for older analyses until they are analysed again.
+- Limits: different finding codes at opposite sides (MENINGIOMA / INTRACRANIAL_MASS) stay apart; side words come from the word lists in consistency.py.
+
+## Before it: `feat/worklist-model-conflicts` (PR #394, merged)
 Goal: the radiologist finds cases whose models disagree without opening each one.
 - `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
 - Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup. A later change of the conflict rule does not reach marks already stored.
@@ -25,7 +32,7 @@ Goal: the radiologist sees at once whether the models agree, and the admin sees 
 - `orchestration/model_runs.py`: opposite sides named only in the descriptions are a conflict (`opposing_laterality`). Same code and place with other sides, or with one text that may deny it, is a `doubt`; the row then reads "Ayrıntı farklı". Read-time only: fusion, the stored runs and the report do not change.
 - `ModelAgreementLine.tsx` counts the rows of the Models tab for the latest analysis; no line when fewer than two models started.
 - `model_review.py` `areas`: rated decisions per region and per finding family. A missed finding has no code, so it counts per region only; codes outside the ontology are pooled as `OTHER`.
-- Limits: sides and denials are found by word lists. Findings whose location text itself differs ("Sol frontal lob" / "Sağ frontal lob") stay two rows. Tried with demo models and written examples only.
+- Limits: sides and denials are found by word lists. Tried with demo models and written examples only.
 
 ## Before it: `fix/region-required` (PR #391, merged)
 Goal: when DICOM names no usable region or modality, the vet chooses it; no technical error.
