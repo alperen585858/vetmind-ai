@@ -15,7 +15,7 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
@@ -288,20 +288,22 @@ export default function NewCase() {
         pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
         return
       }
-      if (version !== dicomSelectionVersion.current) return
-      const result = await validateDicomSelectionAsync(incoming)
-      // Clearing/resetting the form must not resurrect a pending selection.
-      if (version !== dicomSelectionVersion.current) return
-      // Recheck aggregate limits against the latest state after asynchronous sniffing.
-      const before = dicomFilesRef.current.length
-      const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
-      if (merged.accepted.length > before) {
-        setDicomPreview(null)
-        setPendingDemoKind(null)
-        setDicomFiles(merged.accepted)
+      // A concurrent addition can change which files fit. Recheck the original
+      // candidates against the new budget, including any previously skipped ones.
+      while (version === dicomSelectionVersion.current) {
+        const existing = dicomFilesRef.current
+        const result = await validateDicomSelectionAsync(incoming, existing)
+        if (version !== dicomSelectionVersion.current) return
+        if (existing !== dicomFilesRef.current) continue
+        const added = result.accepted.length - existing.length
+        if (added > 0) {
+          setDicomPreview(null)
+          setPendingDemoKind(null)
+          setDicomFiles(result.accepted)
+        }
+        setSelectionSummary(summarizeSelection(added, result.rejected))
+        return
       }
-      // Details (which files, why) live in the summary card under the drop zone.
-      setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
     } finally {
       if (version === dicomSelectionVersion.current) setPendingDicomChecks((n) => n - 1)
     }

@@ -131,3 +131,35 @@ it('clears the addition summary when the last file is removed', async () => {
   expect(state.intake.selectionSummary).toBeNull()
   await act(async () => tree.unmount())
 })
+
+it('uses the actual remaining space when a smaller slice follows oversized additions', async () => {
+  const tree = await openDicomStep()
+  const sized = (name: string, mib: number) => {
+    const file = part10(name)
+    Object.defineProperty(file, 'size', { value: mib * 1024 * 1024 })
+    return file
+  }
+  const existing = Array.from({ length: 7 }, (_, i) => sized(`old${i}.dcm`, 64))
+  const batch = Array.from({ length: 8 }, (_, i) => sized(`big${i}.dcm`, 64))
+  const last = sized('small.dcm', 32)
+  await act(async () => state.intake.onAddFiles([...existing, sized('half.dcm', 32)]))
+  await act(async () => state.intake.onAddFiles([...batch, last]))
+  expect(state.intake.dicomFiles.at(-1)).toBe(last)
+  expect(state.intake.selectionSummary).toMatchObject({ added: 1, skipped: 8 })
+  await act(async () => tree.unmount())
+})
+
+it('merges concurrent selections without losing a slice or counting a duplicate twice', async () => {
+  const tree = await openDicomStep()
+  const common = part10('common.dcm')
+  await act(async () => {
+    await Promise.all([
+      state.intake.onAddFiles([common, part10('first.dcm')]),
+      state.intake.onAddFiles([common, part10('second.dcm')]),
+    ])
+  })
+  expect(state.intake.dicomFiles.map((f: File) => f.name).sort()).toEqual(['common.dcm', 'first.dcm', 'second.dcm'])
+  expect(state.intake.selectionSummary).toMatchObject({ added: 1, skipped: 1 })
+  expect(state.intake.submitting).toBe(false)
+  await act(async () => tree.unmount())
+})
