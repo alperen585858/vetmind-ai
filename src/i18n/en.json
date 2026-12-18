@@ -620,15 +620,22 @@
     "stepShared": "Shared",
     "stepSharedHint": "Sent to the owner",
     "urgentBanner": "{count} urgent cases still open — tap to view",
-    "todoShortFailed": "Analysis failed",
-    "todoShortMessages": "New message",
-    "todoShortReport": "Report ready",
-    "todoShortDraft": "Draft",
-    "flowTitle": "Cases you sent in the last 8 weeks",
-    "flowUnit": "cases",
-    "flowTooltip": "Cases",
-    "speciesTitle": "Cases by species",
-    "speciesUnit": "cases"
+    "onTheWayTitle": "Reports on their way",
+    "onTheWayEmpty": "You are not waiting for a report right now.",
+    "onTheWayAi": "The AI is looking at the images",
+    "onTheWayReading": "{name} is reading it",
+    "onTheWayWaiting": "Waiting for a radiologist",
+    "onTheWayRevision": "The specialist is correcting the report",
+    "todoOpenReport": "Open report",
+    "todoSeenReport": "You opened the report; not shared with the owner yet",
+    "todoReportText": "Report ready",
+    "todoFailedText": "The AI could not read the images",
+    "todoMessagesText": "New message",
+    "todoDraftText": "Draft, not sent yet",
+    "todoContinue": "Continue",
+    "todoLook": "View",
+    "todoRead": "Read",
+    "weeksLine": "You sent {n} cases in the last 8 weeks."
   },
   "cases": {
     "csv": {
@@ -1034,10 +1041,10 @@
     "historySummary": "Prior studies, versions, resend to AI, delete",
     "save": "Save",
     "levelFigures": "Spine level figure",
-    "todoTitle": "To do:",
+    "todoTitle": "Before approval:",
     "todoMarks": "Decide on {n} AI marks",
     "todoReport": "Check the report",
-    "todoApprove": "Approve"
+    "moreActions": "More actions"
   },
   "spineMap": {
     "title": "Spine map",
@@ -1327,10 +1334,10 @@
     "askExpertPlaceholder": "e.g. Report says left-sided C2–C3 compression but weakness is right-sided — can you recheck?",
     "sendExpertQuestion": "Send to specialist",
     "expertThreadTitle": "Specialist Q&A",
-    "markDelivered": "Mark delivered to clinic",
-    "deliveredToastTitle": "Report delivered",
-    "deliveredToastBody": "Approved report marked as delivered to the clinic (content unchanged).",
-    "deliverFailed": "Could not mark delivered",
+    "markDelivered": "Shared with the owner",
+    "deliveredToastTitle": "Marked as shared",
+    "deliveredToastBody": "The report itself did not change.",
+    "deliverFailed": "Could not mark it",
     "versionCurrent": "Current (v{version})",
     "versionPrevious": "Previous (v{version})",
     "reportDocTitle": "Veterinary Radiology Evaluation Report",
@@ -2845,7 +2852,8 @@
     "compareSeries": "Comparison series",
     "compareSame": "Same series (slice)",
     "compareSlice": "Comparison slice",
-    "dragWidth": "Drag to set the width"
+    "dragWidth": "Drag to set the width",
+    "wlShort": "Light"
   },
   "reportFigures": {
     "title": "Report images",
@@ -3277,7 +3285,6 @@
     "noSlice": "No marked slice for this finding",
     "findingMissing": "This finding is no longer in the list.",
     "noSliceToast": "No marked slice for {alias}",
-    "shortcutsShort": "Shortcuts · N: next marked slice",
     "notLoadedToast": "The slice for {alias} isn't loaded in the viewer",
     "approveWarnSerious": "{n} serious warnings in the warnings card are still open (AI findings tab).",
     "approveWarnConflict": "{n} sentences contradict a finding.",
@@ -3343,7 +3350,7 @@
       "manuel_inceleme": "The AI can't read this study, so the specialist is looking at it directly.",
       "analiz_basarisiz": "The AI couldn't read the images. The specialist will look at them directly.",
       "reddedildi": "The specialist sent the case back. The reason is below.",
-      "onaylandi": "The report is ready. Open it from the Report tab.",
+      "onaylandi": "The report is ready.",
       "iptal": "This case was cancelled."
     },
     "usual": "Similar reports were usually ready in {usual} hours, most within {most}.",
@@ -3684,5 +3691,21 @@
     "emptyTitle": "No questions yet",
     "emptyVet": "Ask the radiologist anything about a case; the answer appears here.",
     "emptyExpert": "Questions from the vets appear here."
+  },
+  "finishedCase": {
+    "title": "Conclusion",
+    "approvedReport": "Approved report",
+    "noConclusion": "The report has no separate conclusion. Open the full report.",
+    "fullReport": "Full report",
+    "history": "Case history",
+    "approved": "Report approved",
+    "sent": "Case sent",
+    "tools": "Measuring and other tools",
+    "ask": "Ask",
+    "writeVet": "Write to the vet",
+    "version": "Version {n}",
+    "printPdf": "Print / PDF",
+    "intake": "What was sent: patient, clinical information, examination",
+    "draftedBy": "Draft written by the AI model: {model}"
   }
 }

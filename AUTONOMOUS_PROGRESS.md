@@ -13,12 +13,20 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/questions-page`
+## Current batch: `feat/calmer-screens` (on top of `feat/questions-page`)
+Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
+- `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
+- Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.
+- `CaseResult` is shown only for an approved case; before that the case page is as it was. What was sent (patient, clinical, examination) is folded there.
+- Opening a report no longer sets `report_delivered_at`. A ready report therefore stays in the vet's list until "Sahibiyle paylaşıldı" is pressed. Reports opened before this change stay counted as shared: the data does not say which were really shared.
+- Not tried: real multi-series studies of many hundred slices; the demo study is 128 px and one series.
+- Next proposal, not approved: clinic owner's home, search (Cmd+K), new case, lists on a phone.
+
+## Before it: `feat/questions-page` (PR #426)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
 - Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
 - Shown to a person: what they asked, what concerns their own cases, and a question to their role while the case has nobody yet. The clinic owner has no menu entry (not asked for).
 - Column `questions` (migration 0017): "open", "done" or NULL. A new answer is the unread `info_request_answered` notification; opening the page marks it read.
-- Next, after this: the proposed redesign (reading room, case and report page, "Bugün").
 
 ## Before it: `feat/347-viewer-state`
 Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.

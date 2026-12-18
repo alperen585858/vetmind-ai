@@ -10,6 +10,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Görüntü büyüdü, okuma ekranı sadeleşti:** radyolog bir vakayı açınca menü çekilir, görüntü kendisine ayrılan yeri doldurur; araçlar solda tek sütunda, rapor sağda durur. "Reddet" ve "Revizyon" artık "Diğer işlemler" altındadır. Ölçümler ve işaretler yerinde kalır.
+- **Biten vaka sonucuyla açılır:** görüntü ile radyoloğun yazdığı sonuç yan yana, kısa geçmiş ve uzmana yazma alanı altında; telefonda aynı sıra ve altta sabit düğmeler. Onaylı rapor sayfasında soru kutusu raporun altındadır.
+- **Veterinerin ana sayfası:** her işin yanında tek düğme, sağda yoldaki raporlar ve kalan süreleri. Grafikler kalktı. Rapor artık yalnızca "Sahibiyle paylaşıldı" seçilince paylaşılmış sayılır; açmak yetmez.
 - **Sorular menüde:** veteriner "Uzmana Sor", radyolog "Veteriner Soruları" sayfasından soru sorar, yanıtlar ve gelen yanıtı okur; vakayı tek tek açmak gerekmez. Menüdeki sayı yanıt bekleyen soruları ve yeni yanıtları gösterir. Radyoloğu henüz belli olmayan vakadaki soru, kliniğin bütün radyologlarına görünür.
 - **Kalıcı ölçümler:** radyoloğun görüntüleyicide bitirdiği mesafe, açı, VHS, kord ölçümleri ve oklar vakada saklanır; sayfa yenilenince ya da başka cihazda açılınca yerinde kalır. Her okuyucunun ölçümü kendine aittir, başkaları yalnızca görür; rapor onaylanınca ölçümler değişmez.
 - **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.

@@ -620,15 +620,22 @@
     "stepShared": "Paylaşıldı",
     "stepSharedHint": "Hasta sahibine iletildi",
     "urgentBanner": "{count} acil vaka hâlâ açık — görmek için tıklayın",
-    "todoShortFailed": "Analiz başarısız",
-    "todoShortMessages": "Yeni mesaj",
-    "todoShortReport": "Rapor hazır",
-    "todoShortDraft": "Taslak",
-    "flowTitle": "Son 8 haftada gönderdiğiniz vakalar",
-    "flowUnit": "vaka",
-    "flowTooltip": "Vaka",
-    "speciesTitle": "Vakalar türe göre",
-    "speciesUnit": "vaka"
+    "onTheWayTitle": "Yoldaki raporlar",
+    "onTheWayEmpty": "Şu an beklediğiniz bir rapor yok.",
+    "onTheWayAi": "AI görüntülere bakıyor",
+    "onTheWayReading": "{name} inceliyor",
+    "onTheWayWaiting": "Radyolog bekliyor",
+    "onTheWayRevision": "Uzman raporu düzeltiyor",
+    "todoOpenReport": "Raporu aç",
+    "todoSeenReport": "Raporu açtınız, sahibiyle henüz paylaşılmadı",
+    "todoReportText": "Raporu hazır",
+    "todoFailedText": "AI görüntüleri okuyamadı",
+    "todoMessagesText": "Yeni mesaj var",
+    "todoDraftText": "Taslak duruyor, henüz gönderilmedi",
+    "todoContinue": "Devam et",
+    "todoLook": "Bak",
+    "todoRead": "Oku",
+    "weeksLine": "Son 8 haftada {n} vaka gönderdiniz."
   },
   "cases": {
     "csv": {
@@ -1034,10 +1041,10 @@
     "historySummary": "Önceki çalışmalar, sürümler, AI'ya yeniden gönder, sil",
     "save": "Kaydet",
     "levelFigures": "Omurga seviye görseli",
-    "todoTitle": "Yapılacaklar:",
+    "todoTitle": "Onaydan önce:",
     "todoMarks": "{n} AI işaretine karar ver",
     "todoReport": "Raporu kontrol et",
-    "todoApprove": "Onayla"
+    "moreActions": "Diğer işlemler"
   },
   "spineMap": {
     "title": "Omurga haritası",
@@ -1327,10 +1334,10 @@
     "askExpertPlaceholder": "Örn. Raporda C2-C3 sol bası yazıyor, güçsüzlük sağda — tekrar bakabilir misiniz?",
     "sendExpertQuestion": "Uzmana gönder",
     "expertThreadTitle": "Uzman ile soru–yanıt",
-    "markDelivered": "Kliniğe iletildi olarak işaretle",
-    "deliveredToastTitle": "Rapor iletildi",
-    "deliveredToastBody": "Onaylı rapor kliniğe iletildi olarak işaretlendi (içerik değişmedi).",
-    "deliverFailed": "İletim işaretlenemedi",
+    "markDelivered": "Sahibiyle paylaşıldı",
+    "deliveredToastTitle": "Paylaşıldı olarak işaretlendi",
+    "deliveredToastBody": "Raporun içeriği değişmedi.",
+    "deliverFailed": "İşaretlenemedi",
     "versionCurrent": "Güncel (v{version})",
     "versionPrevious": "Önceki (v{version})",
     "reportDocTitle": "Veteriner Radyoloji Değerlendirme Raporu",
@@ -2845,7 +2852,8 @@
     "compareSeries": "Karşılaştırma serisi",
     "compareSame": "Aynı seri (dilim)",
     "compareSlice": "Karşılaştırma dilimi",
-    "dragWidth": "Sürükleyerek genişliği ayarlayın"
+    "dragWidth": "Sürükleyerek genişliği ayarlayın",
+    "wlShort": "Işık"
   },
   "reportFigures": {
     "title": "Rapor görselleri",
@@ -3277,7 +3285,6 @@
     "noSlice": "Bu bulgu için işaretli kesit yok",
     "findingMissing": "Bu bulgu artık listede yok.",
     "noSliceToast": "{alias} için işaretli kesit yok",
-    "shortcutsShort": "Kısayollar · N: sonraki işaretli kesit",
     "notLoadedToast": "{alias} kesiti görüntüleyicide yüklü değil",
     "approveWarnSerious": "Uyarı kartında bakılmamış {n} ciddi uyarı var (AI bulguları sekmesi).",
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
@@ -3343,7 +3350,7 @@
       "manuel_inceleme": "AI bu çekimi okuyamıyor, uzman kendisi bakıyor.",
       "analiz_basarisiz": "AI görüntüleri okuyamadı. Uzman kendisi bakacak.",
       "reddedildi": "Uzman vakayı geri çevirdi. Nedeni aşağıda.",
-      "onaylandi": "Rapor hazır. Rapor sekmesinden açabilirsiniz.",
+      "onaylandi": "Rapor hazır.",
       "iptal": "Bu vaka iptal edildi."
     },
     "usual": "Benzer raporlar genelde {usual} saatte, çoğu {most} saat içinde hazır oldu.",
@@ -3684,5 +3691,21 @@
     "emptyTitle": "Henüz soru yok",
     "emptyVet": "Bir vakayla ilgili aklınıza takılanı radyoloğa sorun; yanıtı burada görürsünüz.",
     "emptyExpert": "Veteriner hekimler soru sorduğunda burada görünür."
+  },
+  "finishedCase": {
+    "title": "Sonuç",
+    "approvedReport": "Onaylı rapor",
+    "noConclusion": "Raporda ayrı bir sonuç bölümü yok. Raporun tamamını açın.",
+    "fullReport": "Raporun tamamı",
+    "history": "Vakanın geçmişi",
+    "approved": "Rapor onaylandı",
+    "sent": "Vaka gönderildi",
+    "tools": "Ölçüm ve diğer araçlar",
+    "ask": "Soru sor",
+    "writeVet": "Veterinere yaz",
+    "version": "Sürüm {n}",
+    "printPdf": "Yazdır / PDF",
+    "intake": "Gönderirken yazılanlar: hasta, klinik bilgi, muayene",
+    "draftedBy": "Taslağı yazan AI modeli: {model}"
   }
 }
