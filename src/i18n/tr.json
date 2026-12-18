@@ -849,7 +849,7 @@
         "not_assessable": "Değerlendirilemedi"
       },
       "limitedSampling": "Sınırlı örneklem",
-      "caseStudy": "Vaka DICOM · {n} dosya",
+      "caseStudy": "Vakanın görüntüleri · {n} dosya",
       "noDicom": "DICOM yok",
       "retry": "Tekrar dene",
       "tabReport": "Rapor",
@@ -876,7 +876,9 @@
       "coverageUndecodable": " · çözülemeyen dosya {n}",
       "coverageMetadataOnly": "Yalnızca metadata/envanter — görsel analiz yapılmadı.",
       "coverageSeriesRow": ": tespit {detected} · decode {decoded} · görsel {visual}",
-      "coverageSeriesFallback": "seri"
+      "coverageSeriesFallback": "seri",
+      "ageOnly": "{age} yaş",
+      "weightOnly": "{weight} kg"
     },
     "processing": {
       "title": "AI İşleme",

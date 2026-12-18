@@ -849,7 +849,7 @@
         "not_assessable": "Not assessable"
       },
       "limitedSampling": "Limited sampling",
-      "caseStudy": "Case DICOM · {n} files",
+      "caseStudy": "Images of the case · {n} files",
       "noDicom": "No DICOM",
       "retry": "Try again",
       "tabReport": "Report",
@@ -876,7 +876,9 @@
       "coverageUndecodable": " · undecodable files {n}",
       "coverageMetadataOnly": "Metadata/inventory only — no visual analysis was done.",
       "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
-      "coverageSeriesFallback": "series"
+      "coverageSeriesFallback": "series",
+      "ageOnly": "{age} y",
+      "weightOnly": "{weight} kg"
     },
     "processing": {
       "title": "AI processing",

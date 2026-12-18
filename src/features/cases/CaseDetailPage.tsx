@@ -6,6 +6,7 @@ import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import {
   ArrowLeft,
   AlertCircle,
+  ChevronDown,
   FileSearch,
   FileText,
   History,
@@ -509,8 +510,11 @@ export default function CaseDetail() {
               </div>
             )}
             {finished ? (
-              <details className="rounded-2xl border border-slate-200/90 bg-white px-5 py-3" data-testid="case-intake">
-                <summary className="flex min-h-9 cursor-pointer items-center text-sm font-semibold text-navy-900">{t('finishedCase.intake')}</summary>
+              <details className="group rounded-2xl border border-slate-200/90 bg-white px-5 py-3" data-testid="case-intake">
+                <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-navy-900">
+                  {t('finishedCase.intake')}
+                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition group-open:rotate-180" aria-hidden />
+                </summary>
                 <div className="mt-3">
                   <Overview c={c} withMessages={false} />
                 </div>
