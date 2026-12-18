@@ -201,3 +201,23 @@ describe('dropped folders (New Case drag-and-drop)', () => {
     expect(await collectFilesFromDataTransfer(drop)).toEqual([dcm])
   })
 })
+
+describe('mixed DICOM selections', () => {
+  it('reserves the final slot for a file that passes the signature check', async () => {
+    const existing = Array.from({ length: MAX_DICOM_FILES - 1 }, (_, i) => makePart10File(`old-${i}.dcm`))
+    const valid = makePart10File('b.dcm')
+    const result = await validateDicomSelectionAsync([makeFile('a.dcm', 200), valid], existing)
+    expect(result.accepted[existing.length]).toBe(valid)
+    expect(result.truncated).toBe(0)
+    expect(result.rejected.map(r => r.reason)).toEqual(['not_dicom'])
+  })
+
+  it('does not charge unreadable bytes against the remaining byte limit', async () => {
+    const existing = Array.from({ length: 8 }, (_, i) => makeFile(`original-${i}.dcm`, MAX_DICOM_FILE_BYTES - 25))
+    const good = makePart10File('b.dcm', 68)
+    const result = await validateDicomSelectionAsync([makeFile('a.dcm', 200), good], existing)
+    expect(result.accepted[existing.length]).toBe(good)
+    expect(result.totalBytes).toBe(MAX_DICOM_FILE_BYTES * 8)
+  })
+
+})

@@ -96,14 +96,8 @@ export async function sniffDicomPart10(file: File): Promise<boolean> {
   }
 }
 
-/**
- * Synchronous budget/heuristic checks (no I/O).
- * Use {@link validateDicomSelectionAsync} for Part-10 sniffing before upload.
- */
-export function validateDicomSelectionSync(
-  incoming: File[],
-  existing: File[] = [],
-): SelectionValidation {
+/** Check limits before reading, but only reserve space once a file passes. */
+function prepareSelection(incoming: File[], existing: File[]) {
   const rejected: RejectedFile[] = []
   const existingKeys = new Set(existing.map(fileIdentityKey))
   const accepted: File[] = [...existing]
@@ -130,44 +124,46 @@ export function validateDicomSelectionSync(
     })
   }
 
-  for (const file of filtered) {
-    if (file.size > MAX_DICOM_FILE_BYTES) {
-      rejected.push({
-        name: file.name,
-        reason: 'oversized_file',
-        detail: `En fazla ${MAX_DICOM_FILE_BYTES} bayt`,
-      })
-      continue
-    }
-    const key = fileIdentityKey(file)
-    if (existingKeys.has(key) || accepted.some((f) => fileIdentityKey(f) === key)) {
-      rejected.push({ name: file.name, reason: 'duplicate' })
-      continue
-    }
-    if (accepted.length >= MAX_DICOM_FILES) {
+  function eligible(file: File): boolean {
+    let reason: FileRejectReason
+    if (file.size > MAX_DICOM_FILE_BYTES) reason = 'oversized_file'
+    else if (existingKeys.has(fileIdentityKey(file))) reason = 'duplicate'
+    else if (accepted.length >= MAX_DICOM_FILES) {
       truncated += 1
-      rejected.push({ name: file.name, reason: 'too_many' })
-      continue
-    }
-    if (totalBytes + file.size > MAX_DICOM_TOTAL_BYTES) {
-      rejected.push({
-        name: file.name,
-        reason: 'oversized_total',
-        detail: `Toplam bütçe ${MAX_DICOM_TOTAL_BYTES} bayt`,
-      })
-      continue
-    }
+      reason = 'too_many'
+    } else if (totalBytes + file.size > MAX_DICOM_TOTAL_BYTES) reason = 'oversized_total'
+    else return true
+
+    const entry: RejectedFile = { name: file.name, reason }
+    if (reason === 'oversized_file') entry.detail = `En fazla ${MAX_DICOM_FILE_BYTES} bayt`
+    if (reason === 'oversized_total') entry.detail = `Toplam bütçe ${MAX_DICOM_TOTAL_BYTES} bayt`
+    rejected.push(entry)
+    return false
+  }
+
+  function accept(file: File) {
     accepted.push(file)
-    existingKeys.add(key)
+    existingKeys.add(fileIdentityKey(file))
     totalBytes += file.size
   }
 
-  return {
-    accepted,
-    rejected,
-    truncated,
-    totalBytes,
+  const result = () => ({ accepted, rejected, truncated, totalBytes })
+  return { filtered, eligible, accept, rejected, result }
+}
+
+/**
+ * Synchronous budget/heuristic checks (no I/O).
+ * Use {@link validateDicomSelectionAsync} for Part-10 sniffing before upload.
+ */
+export function validateDicomSelectionSync(
+  incoming: File[],
+  existing: File[] = [],
+): SelectionValidation {
+  const selection = prepareSelection(incoming, existing)
+  for (const file of selection.filtered) {
+    if (selection.eligible(file)) selection.accept(file)
   }
+  return selection.result()
 }
 
 /** Async Part-10 sniff for newly added files; keeps already-accepted files. */
@@ -176,38 +172,20 @@ export async function validateDicomSelectionAsync(
   existing: File[] = [],
   opts?: { signal?: AbortSignal; sniff?: boolean },
 ): Promise<SelectionValidation> {
-  const sync = validateDicomSelectionSync(incoming, existing)
-  if (opts?.sniff === false) return sync
-
-  const existingSet = new Set(existing)
-  const newlyAccepted = sync.accepted.filter((f) => !existingSet.has(f))
-  const keptExisting = sync.accepted.filter((f) => existingSet.has(f))
-  const rejected = [...sync.rejected]
-  const sniffedOk: File[] = []
-
-  for (const file of newlyAccepted) {
-    if (opts?.signal?.aborted) {
-      throw new DOMException('Aborted', 'AbortError')
-    }
+  if (opts?.sniff === false) return validateDicomSelectionSync(incoming, existing)
+  const selection = prepareSelection(incoming, existing)
+  for (const file of selection.filtered) {
+    if (opts?.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    if (!selection.eligible(file)) continue
     const ok = await sniffDicomPart10(file)
-    if (!ok) {
-      rejected.push({
-        name: file.name,
-        reason: 'not_dicom',
-        detail: 'DICOM Part-10 imzası (DICM) bulunamadı',
-      })
-      continue
-    }
-    sniffedOk.push(file)
+    if (ok) selection.accept(file)
+    else selection.rejected.push({
+      name: file.name,
+      reason: 'not_dicom',
+      detail: 'DICOM Part-10 imzası (DICM) bulunamadı',
+    })
   }
-
-  const accepted = [...keptExisting, ...sniffedOk]
-  return {
-    accepted,
-    rejected,
-    truncated: sync.truncated,
-    totalBytes: accepted.reduce((n, f) => n + f.size, 0),
-  }
+  return selection.result()
 }
 
 type DirReader = {
