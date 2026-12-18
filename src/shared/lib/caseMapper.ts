@@ -245,7 +245,7 @@ export function summaryToVetCase(s: BackendCaseSummary): VetCase {
     clinic: displayClinic(s.referring_clinic) || displayClinic(s.clinic_id) || '',
     vetName: s.submitted_by_name?.trim() || (s.owner_subject ? demoAccountName(s.owner_subject) : undefined) || '',
     corrections: [],
-    timeline: [{ date: s.created_at, label: 'Vaka oluşturuldu', by: 'Sistem' }],
+    timeline: [{ date: s.created_at, label: 'caseLog.created', by: 'Sistem' }],
     backendCaseId: s.case_id,
     backendJobId: s.latest_job_id ?? undefined,
     fromBackend: true,
@@ -338,13 +338,14 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
   const reportNo = status === 'onaylandi' ? r.case_id.replace(/^case-/, 'VMR-').toUpperCase() : undefined
 
   const reviewLabels: Record<string, string> = {
-    approve: 'Uzman tarafından onaylandı',
-    reject: 'Rapor reddedildi',
-    request_revision: 'Revizyon istendi',
+    approve: 'caseLog.approved',
+    reject: 'caseLog.rejected',
+    request_revision: 'caseLog.revisionRequested',
   }
   const reviewEvents = (r.review_history ?? []).map((h) => ({
     date: r.updated_at,
-    label: `${reviewLabels[h.action] ?? h.action}${h.comment ? ` — ${h.comment}` : ''}`,
+    label: reviewLabels[h.action] ?? h.action,
+    detail: h.comment || undefined,
     by: ['expert@demo.local', 'expert-demo'].includes(h.reviewer_id) ? USERS.expert.name : h.reviewer_id,
   }))
 
@@ -415,14 +416,14 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     reportViewedAt: r.report_viewed_at ?? undefined,
     corrections: [],
     timeline: [
-      { date: r.created_at, label: 'Vaka oluşturuldu', by: 'Sistem' },
-      ...(r.latest_job_id ? [{ date: r.updated_at, label: 'AI ön değerlendirmesi oluşturuldu', by: 'Sistem' }] : []),
+      { date: r.created_at, label: 'caseLog.created', by: 'Sistem' },
+      ...(r.latest_job_id ? [{ date: r.updated_at, label: 'caseLog.aiReady', by: 'Sistem' }] : []),
       ...reviewEvents,
       ...(r.report_available_at
-        ? [{ date: r.report_available_at, label: 'Onaylı rapor hazır', by: 'Sistem' }]
+        ? [{ date: r.report_available_at, label: 'caseLog.reportReady', by: 'Sistem' }]
         : []),
       ...(r.report_delivered_at
-        ? [{ date: r.report_delivered_at, label: 'Rapor kliniklere iletildi', by: 'Sistem' }]
+        ? [{ date: r.report_delivered_at, label: 'caseLog.reportDelivered', by: 'Sistem' }]
         : []),
     ],
     backendCaseId: r.case_id,

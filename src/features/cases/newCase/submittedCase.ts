@@ -11,24 +11,24 @@ import { instanceCountOf, type UploadFile } from './constants'
 export type BuiltAssessment = ReturnType<typeof buildAssessment>
 
 /** Placeholder AI block + draft shown when the backend analysis failed. */
-export function failedAssessment(built: BuiltAssessment, errorMessage: string | null | undefined, stamp: string): BuiltAssessment {
+export function failedAssessment(built: BuiltAssessment, errorMessage: string | null | undefined, stamp: string, t: Translate): BuiltAssessment {
   return {
     ...built,
     ai: {
-      summary: `Analiz başarısız: ${errorMessage ?? 'unknown error'}.`,
+      summary: t('caseResult.failedSummary', { reason: errorMessage ?? 'unknown error' }),
       findings: [],
       differentials: [],
-      recommendedTests: ['Analizi daha sonra yeniden deneyin. Uzman incelemesi zorunludur.'],
-      validation: [{ kind: 'unsupported', text: 'Analiz başarısız', detail: errorMessage ?? 'failed' }],
-      model: 'yapay zekâ',
+      recommendedTests: [t('caseResult.failedRetry')],
+      validation: [{ kind: 'unsupported', text: t('caseResult.failed'), detail: errorMessage ?? 'failed' }],
+      model: t('caseResult.model'),
       generatedAt: stamp,
     },
     draft: {
-      klinikOzet: 'Analiz tamamlanamadı; taslak üretilemedi.',
-      bulgular: 'Yapılandırılmış bulgu yok.',
+      klinikOzet: t('caseResult.failedTechnique'),
+      bulgular: t('caseResult.failedFindings'),
       degerlendirme: errorMessage ?? 'failed',
-      ayiriciTanilar: 'Üretilmedi.',
-      oneriler: 'Klinik kullanım için uygun değildir.',
+      ayiriciTanilar: t('caseResult.failedDifferentials'),
+      oneriler: t('caseResult.failedRecommendations'),
     },
   }
 }
@@ -59,16 +59,16 @@ function caseDocuments(
         clinical,
         built.imaging,
       ),
-      size: `${instanceCountOf(dicomPreview)} görüntü`,
-      rawText: 'Yalnızca DICOM dosya bilgileri okundu; görüntü pikselleri klinik olarak yorumlanmadı.',
+      size: t('caseResult.imageCount', { count: instanceCountOf(dicomPreview) ?? 0 }),
+      rawText: t('caseResult.metadataOnly'),
       extracted: [
         { field: 'StudyInstanceUID', value: dicomPreview.study.study_instance_uid, source: 'DICOM' },
         {
-          field: 'Sınıflandırma',
+          field: t('caseResult.classification'),
           value: classification
             ? `${studyLabel(t, classification.suggested_modality, classification.suggested_anatomical_region)} (${confidenceLabel(t, classification.confidence)})`
             : '—',
-          source: 'DICOM sınıflandırıcı',
+          source: t('caseResult.classifier'),
         },
       ],
     },
@@ -118,16 +118,15 @@ export function buildSubmittedCase(input: SubmittedCaseInput): VetCase {
     report: { ...built.draft },
     corrections: [],
     timeline: [
-      { date: stamp, label: 'Vaka oluşturuldu', by: input.vetName },
+      { date: stamp, label: 'caseLog.created', by: input.vetName },
       {
         date: stamp,
-        label:
-          intakeMode === 'dicom'
-            ? `DICOM metadata ingest (${instanceCountOf(dicomPreview) ?? input.dicomFiles.length} instance)`
-            : `${files.length} tetkik belgesi yüklendi`,
+        ...(intakeMode === 'dicom'
+          ? { label: 'caseLog.dicomIngested', params: { count: instanceCountOf(dicomPreview) ?? input.dicomFiles.length } }
+          : { label: 'caseLog.documentsUploaded', params: { count: files.length } }),
         by: input.vetName,
       },
-      { date: stamp, label: `Analiz: ${backendOutcome} (${backendCaseId})`, by: 'backend' },
+      { date: stamp, label: 'caseLog.outcome', params: { outcome: backendOutcome ?? '—', id: backendCaseId }, by: 'backend' },
     ],
     processingStartedAt: Date.now(),
     backendCaseId,
@@ -140,23 +139,23 @@ export function buildSubmittedCase(input: SubmittedCaseInput): VetCase {
 }
 
 /** Status note, timeline label and toast shown when the (timed) analysis finishes. */
-export function completionMessages(outcome: VetCase['backendOutcome']) {
+export function completionMessages(outcome: VetCase['backendOutcome'], t: Translate) {
   const statusNote =
     outcome === 'failed'
-      ? 'Analiz başarısız. Bu uzman revizyon talebi değildir; onaylanabilir AI taslak yoktur.'
+      ? t('caseResult.failedNote')
       : outcome === 'unsupported'
-        ? 'Desteklenmeyen görüntüleme kombinasyonu. Manuel radyolog incelemesi gerekir; AI draft onayı kapalıdır.'
+        ? t('caseResult.unsupportedNote')
         : undefined
-  const timelineLabel =
+  const milestone =
     outcome === 'failed'
-      ? 'Analiz başarısız — AI draft üretilmedi'
+      ? { label: 'caseLog.analysisFailedNoDraft' }
       : outcome === 'unsupported'
-        ? 'Analiz: unsupported → manuel inceleme (AI draft yok)'
-        : `Analiz tamamlandı (${outcome}) — uzman incelemesine bırakıldı`
+        ? { label: 'caseLog.analysisUnsupported' }
+        : { label: 'caseLog.analysisDoneReview', params: { outcome: outcome ?? '—' } }
   const tone: 'error' | 'warning' | 'success' = outcome === 'failed' ? 'error' : outcome === 'unsupported' ? 'warning' : 'success'
   const title =
-    outcome === 'failed' ? 'Analiz başarısız' : outcome === 'unsupported' ? 'Manuel incelemeye yönlendirildi' : 'AI ön değerlendirmesi hazır'
-  return { statusNote, timelineLabel, tone, title }
+    t(`caseResult.${outcome === 'failed' ? 'failed' : outcome === 'unsupported' ? 'toManualReview' : 'ready'}`)
+  return { statusNote, milestone, tone, title }
 }
 
 /** Structured clinical history sent with scenario-based analysis requests. */
@@ -216,7 +215,7 @@ export function buildPendingDicomCase(input: {
     clinic: CLINIC,
     vetName: input.vetName,
     corrections: [],
-    timeline: [{ date: input.stamp, label: 'Analiz hazırlanıyor', by: input.vetName }],
+    timeline: [{ date: input.stamp, label: 'caseLog.preparing', by: input.vetName }],
     processingStartedAt: Date.now(),
     processingMs: estimateAnalysisDurationMs(input.instanceCount),
     dicomDemoKind: input.demoKind ?? undefined,

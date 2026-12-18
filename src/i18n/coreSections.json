@@ -3,6 +3,7 @@
   "analysisTasks",
   "apiErrors",
   "auth",
+  "caseLog",
   "cases",
   "common",
   "confidenceName",

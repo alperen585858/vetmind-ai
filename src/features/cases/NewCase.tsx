@@ -40,8 +40,6 @@ import { DocumentClassificationFields } from './DocumentClassificationFields'
 import { caseStatusFromBackendOutcome } from '../../shared/lib/caseStatusMap'
 import { autoAnalysisChannel, type IntakeMode } from './lib/analysisChannel'
 import {
-  BRAIN_BACKEND_FORM,
-  CERVICAL_BACKEND_FORM,
   DEMO_FIXTURES_ENABLED,
   EMPTY_CLINICAL,
   EMPTY_NEURO,
@@ -63,6 +61,7 @@ import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
 import { useDicomViewerState } from '../../shared/hooks/useDicomViewerState'
 import { missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './newCase/studyChoice'
+import { sampleForm } from './newCase/sampleForms'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type {
@@ -194,14 +193,14 @@ export default function NewCase() {
   }
 
   const fillSample = () =>
-    applyDemoForm(SAMPLE_FORM, 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
+    applyDemoForm(sampleForm('document', locale), 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
       title: t('newCase.toastSampleFilled'),
       body: t('newCase.toastSampleBody'),
     })
 
   const fillBrainBackend = () =>
     applyDemoForm(
-      BRAIN_BACKEND_FORM,
+      sampleForm('brain', locale),
       'brain_mri_suspected',
       [{ id: 'brain-placeholder', name: 'synthetic_brain_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
       { title: 'Brain MRI', body: t('newCase.toastSampleFilled') },
@@ -209,7 +208,7 @@ export default function NewCase() {
 
   const fillCervicalBackend = () =>
     applyDemoForm(
-      CERVICAL_BACKEND_FORM,
+      sampleForm('cervical', locale),
       'cervical_mri_suspected',
       [{ id: 'cerv-placeholder', name: 'synthetic_cervical_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
       { title: 'Cervical MRI', body: t('newCase.toastSampleFilled') },
@@ -223,28 +222,13 @@ export default function NewCase() {
     setDicomFiles([])
     setDicomPreview(null)
     setPendingDemoKind(kind)
-    if (kind === 'cervical_mri') {
-      setPatient(CERVICAL_BACKEND_FORM.patient)
-      setClinical(CERVICAL_BACKEND_FORM.clinical)
-      setNeuro(CERVICAL_BACKEND_FORM.neuro)
-    } else {
-      setPatient(BRAIN_BACKEND_FORM.patient)
-      setClinical(BRAIN_BACKEND_FORM.clinical)
-      setNeuro(BRAIN_BACKEND_FORM.neuro)
-      if (kind === 'thorax_xr') {
-        setClinical({
-          ...BRAIN_BACKEND_FORM.clinical,
-          complaint: 'Toraks radyografi şüphesi.',
-          history: 'Toraks radyografi değerlendirmesi için örnek kayıt.',
-        })
-      } else if (kind === 'brain_ct') {
-        setClinical({
-          ...BRAIN_BACKEND_FORM.clinical,
-          complaint: 'Beyin BT şüphesi.',
-          history: 'Beyin BT değerlendirmesi için örnek kayıt.',
-        })
-      }
-    }
+    const sample = sampleForm(
+      kind === 'cervical_mri' ? 'cervical' : kind === 'thorax_xr' ? 'thorax' : kind === 'brain_ct' ? 'brainCt' : 'brain',
+      locale,
+    )
+    setPatient(sample.patient)
+    setClinical(sample.clinical)
+    setNeuro(sample.neuro)
     setFiles([])
     const titles: Record<DicomDemoKind, string> = {
       brain_mri: 'DICOM · Brain MRI',
@@ -592,7 +576,7 @@ export default function NewCase() {
           draft: sections,
         }
       } else if (result.outcome === 'failed') {
-        built = failedAssessment(built, result.job.error_message, stamp)
+        built = failedAssessment(built, result.job.error_message, stamp, t)
       }
     } catch (err) {
       setSubmitting(false)
@@ -633,15 +617,15 @@ export default function NewCase() {
     setTimeout(() => {
       const done = nowStamp()
       const nextStatus = caseStatusFromBackendOutcome(backendOutcome)
-      const { statusNote, timelineLabel, tone, title } = completionMessages(backendOutcome)
+      const { statusNote, milestone, tone, title } = completionMessages(backendOutcome, t)
       updateCase(id, (c) => ({
         status: nextStatus,
         processingMs: PIPELINE_MS,
         statusNote: statusNote ?? c.statusNote,
         timeline: [
           ...c.timeline,
-          { date: done, label: 'Analiz tamamlandı', by: 'Sistem' },
-          { date: done, label: timelineLabel, by: 'Sistem' },
+          { date: done, label: 'caseLog.analysisDone', by: 'Sistem' },
+          { date: done, ...milestone, by: 'Sistem' },
         ],
       }))
       pushToast({ tone, title, body: t('newCase.toastCaseUpdated', { name: patient.name }) })
