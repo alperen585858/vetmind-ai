@@ -99,7 +99,7 @@ export default function Register() {
           <p className="mt-3 text-sm leading-relaxed text-navy-600">{t('auth.registerCheckInboxBody')}</p>
           <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 font-mono text-xs text-navy-700 ring-1 ring-inset ring-sky-100">{pendingEmail}</p>
           <p className="mt-3 text-xs leading-relaxed text-navy-500">{t('auth.registerCheckInboxHint')}</p>
-          <ResendVerification email={pendingEmail} light />
+          <ResendVerification email={pendingEmail} />
           <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-sky-600 hover:underline">
             {t('auth.backToLogin')}
           </LocalizedLink>
