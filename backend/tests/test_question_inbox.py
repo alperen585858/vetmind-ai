@@ -4,12 +4,14 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 
 from app.schemas.enums import CaseLifecycleStatus
 from app.schemas.workflow import InfoRequest
 from app.services.case_columns import CaseQuery
 from app.services.sqlite_repository import SqliteCaseRepository
-from app.storage.sql import run_migrations, sqlite_url
+from app.storage.sql import MIGRATIONS_DIR, run_migrations, sqlite_url
 from tests.test_phase6_e2e_journey import _auth_client, _demo_upload_confirm_analyze, _hdr, _token
 
 VET, EXPERT = "vet@demo.local", "expert@demo.local"
@@ -117,7 +119,7 @@ def test_only_vets_and_radiologists(c) -> None:
     assert c.get("/api/v1/questions").status_code == 401
 
 
-def test_migration_0017_finds_questions_asked_before_it(c, tmp_path: Path) -> None:
+def test_migration_0017_goes_back_and_finds_questions_asked_before_it(c, tmp_path: Path) -> None:
     cid = _demo_upload_confirm_analyze(c, headers=_hdr(_token(c, VET)))
     base = c.app.state.container.repo.get_case(cid)
     path = tmp_path / "old.sqlite3"
@@ -131,10 +133,13 @@ def test_migration_0017_finds_questions_asked_before_it(c, tmp_path: Path) -> No
         ]
         repo.save_case(case)
     repo.close()
-    with sqlite3.connect(path) as conn:  # back to before 0017
-        conn.execute("DROP INDEX idx_cases_questions")
-        conn.execute("ALTER TABLE cases DROP COLUMN questions")
-        conn.execute("UPDATE alembic_version SET version_num = '0016_case_report_delivered'")
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+    cfg.set_main_option("sqlalchemy.url", sqlite_url(path))
+    command.downgrade(cfg, "0016_case_report_delivered")
+    with sqlite3.connect(path) as conn:  # gone, and no case with it
+        assert "questions" not in {row[1] for row in conn.execute("PRAGMA table_info(cases)")}
+        assert conn.execute("SELECT count(*) FROM cases").fetchone()[0] == 3
     run_migrations(sqlite_url(path))
     repo = SqliteCaseRepository(path)
     found = {s: [x.case_id for x in repo.query_cases(CaseQuery(questions=s))] for s in ("open", "done")}
