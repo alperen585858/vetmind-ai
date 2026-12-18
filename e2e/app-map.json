@@ -22,7 +22,7 @@
       "roles": ["vet"],
       "expect": "Synthetic studies upload, invalid files are refused with a reason, every slice is reachable, overlays and VHS tool draw and save.",
       "paths": ["src/features/dicom/", "src/shared/dicom/", "backend/app/dicom/", "backend/app/ingest/", "backend/app/api/dicom.py", "backend/app/services/dicom_"],
-      "specs": ["e2e/dicom-upload-large-study.spec.ts", "e2e/annotation-overlays.spec.ts", "e2e/vhs-tool.spec.ts", "e2e/negative.spec.ts"]
+      "specs": ["e2e/dicom-upload-large-study.spec.ts", "e2e/annotation-overlays.spec.ts", "e2e/vhs-tool.spec.ts", "e2e/negative.spec.ts", "e2e/viewer-marks.spec.ts"]
     },
     "expert": {
       "routes": ["vakalar/:id/inceleme", "vakalar/:id/calisma", "kuyruk", "ai-tekrar"],

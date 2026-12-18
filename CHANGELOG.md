@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Kalıcı ölçümler:** radyoloğun görüntüleyicide bitirdiği mesafe, açı, VHS, kord ölçümleri ve oklar vakada saklanır; sayfa yenilenince ya da başka cihazda açılınca yerinde kalır. Her okuyucunun ölçümü kendine aittir, başkaları yalnızca görür; rapor onaylanınca ölçümler değişmez.
 - **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
 - **Vakanın sonucu:** klinik, onaylı raporun ardından ameliyatın, patolojinin ya da seyrin ne gösterdiğini yazar; raporu hazırlayan radyoloğa haber gider. Rapor değişmez.
 - **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.

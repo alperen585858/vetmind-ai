@@ -72,6 +72,10 @@ would take tens of seconds. This is the most important commercial blocker.
    collaborators/protocols; drive the mypy baseline toward zero in the core workflow.
 3. **Persistent imaging workspace** (F3) — server-side presentation state (measurements,
    annotations, key images) per study, reopened by second readers and comparisons.
+   *Started (#347):* finished distance, angle, VHS, cord and arrow marks are kept on the case
+   (`CaseRecord.viewer_marks`, `/cases/{id}/marks`), per reader, frozen with the approved
+   report and shown in the radiologist workspace. Window/level, slice position, key images and
+   the comparison screen are not kept yet.
 4. **AI evaluation loop** (F4) — model version stamped on every analysis, specialist
    decisions harvested into a regression set, per-version agreement metrics.
 5. **Realistic multi-clinic test fixtures + authenticated E2E** — shared seeded dataset

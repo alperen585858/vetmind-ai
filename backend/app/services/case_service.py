@@ -54,6 +54,7 @@ from app.services.care_alerts import CareAlertsMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
+from app.services.case_marks import CaseMarksMixin
 from app.services.host_bound import HostBound
 from app.services.notification_service import NotificationService
 from app.services.owner_contact import clean_owner_name
@@ -72,7 +73,7 @@ if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this
 _log = logging.getLogger(__name__)
 
 
-class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
+class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin, CaseMarksMixin):
     """Case records, assignment, and lifecycle.
 
     Analysis, reporting, and collaboration live on dedicated services.

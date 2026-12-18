@@ -63,10 +63,15 @@ import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
 import { SliceScrubber, type ScrubberMark } from './viewer/SliceScrubber'
 import { nextMarkedIndex, type SliceMark } from '../lib/sliceMarks'
+import { angleMark, arrowMark, cordMark, distanceMark, marksOnSlice, vhsMark } from '../lib/viewerMarks'
+import type { ViewerMark, ViewerMarkInput } from '../api/marks'
+import { SavedMarksLayer } from './viewer/SavedMarksLayer'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
 
 const MAX_FIGURE_ARROWS = 8
+
+const markSlice = (f: DicomFramePreview) => ({ sopInstanceUid: f.sopInstanceUid ?? '', frameIndex: f.frameIndex ?? 0 })
 
 export function DicomViewer({
   frames,
@@ -98,6 +103,9 @@ export function DicomViewer({
   onDistanceCommit,
   fill = false,
   sliceMarks,
+  marks,
+  markAuthor,
+  onMarkFinish,
 }: {
   frames: DicomFramePreview[]
   loading?: boolean
@@ -152,9 +160,19 @@ export function DicomViewer({
   fill?: boolean
   /** Slices with a finding mark: shown as notches on the slice bar; N / Shift+N jump between them. */
   sliceMarks?: SliceMark[]
+  /** #347: kept measurements and arrows; those of the shown slice are drawn. */
+  marks?: ViewerMark[]
+  /** Who is reading: other readers' marks are drawn fainter. */
+  markAuthor?: string | null
+  /** A distance, angle, VHS, cord or arrow is finished: the caller keeps it. */
+  onMarkFinish?: (mark: ViewerMarkInput) => void
 }) {
   const { t } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** A slice without a SOP UID (a damaged file) cannot be found again: its marks are not kept. */
+  const keepMark = (mark: ViewerMarkInput | null) => {
+    if (mark?.sop_instance_uid) onMarkFinish?.(mark)
+  }
   const viewportRef = useRef<HTMLDivElement>(null)
   /** The zoom/pan-transformed box around the image; its untransformed center is the image center. */
   const contentRef = useRef<HTMLDivElement>(null)
@@ -551,7 +569,10 @@ export function DicomViewer({
     if (tool === 'vhs') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setVhsPts((prev) => (prev.length >= VHS_POINT_COUNT ? [pt] : [...prev, pt]))
+      const next = vhsPts.length >= VHS_POINT_COUNT ? [pt] : [...vhsPts, pt]
+      setVhsPts(next)
+      const kept = frame && onMarkFinish ? vhsMark(markSlice(frame), next, vhsSpecies, frame.pixelSpacingMm) : null
+      keepMark(kept)
       return
     }
     if (tool === 'levels') {
@@ -564,17 +585,18 @@ export function DicomViewer({
       const pt = canvasLocalPoint(e)
       const sop = frame?.sopInstanceUid
       if (!sop || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setArrows((prev) =>
-        prev.filter((a) => a.sop === sop).length >= MAX_FIGURE_ARROWS
-          ? prev
-          : [...prev, { sop, x: pt.x, y: pt.y, color: arrowColor }],
-      )
+      if (arrows.filter((a) => a.sop === sop).length >= MAX_FIGURE_ARROWS) return
+      setArrows((prev) => [...prev, { sop, x: pt.x, y: pt.y, color: arrowColor }])
+      if (frame) keepMark(arrowMark(markSlice(frame), pt, arrowColor))
       return
     }
     if (tool === 'cord') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setCordPts((prev) => (prev.length >= CORD_POINT_COUNT ? [pt] : [...prev, pt]))
+      const next = cordPts.length >= CORD_POINT_COUNT ? [pt] : [...cordPts, pt]
+      setCordPts(next)
+      const kept = frame && onMarkFinish ? cordMark(markSlice(frame), next, frame.pixelSpacingMm) : null
+      keepMark(kept)
       return
     }
     if (tool === 'measure') {
@@ -601,6 +623,11 @@ export function DicomViewer({
       setAngle(next)
       const deg = angleDegrees(next)
       setAngleLabel(deg == null ? null : `${deg.toFixed(1)}°`)
+      const p = next.points
+      if (frame && p?.c && next.placed === 3) {
+        const kept = angleMark(markSlice(frame), p.a, p.b, p.c, deg)
+        keepMark(kept)
+      }
       return
     }
     dragRef.current = { x: e.clientX, y: e.clientY, wc, ww, panX: pan.x, panY: pan.y, zoom }
@@ -675,6 +702,14 @@ export function DicomViewer({
       setMeasureLabel(text)
       setMeasured(mm ? { mm, series: frame.seriesDescription, slice: frame.instanceNumber } : null)
       onMeasureMm?.(mm)
+      const kept = distanceMark(
+        markSlice(frame),
+        { x: measurePts.x0, y: measurePts.y0 },
+        { x: measurePts.x1, y: measurePts.y1 },
+        mm,
+        text,
+      )
+      keepMark(kept)
     }
     if (tool === 'roi' && roiPts && frame) {
       const stats = roiStats(frame, roiPts.x0, roiPts.y0, roiPts.x1, roiPts.y1)
@@ -1023,6 +1058,9 @@ export function DicomViewer({
             className={`block max-w-full ${fill ? '' : 'max-h-[min(58vh,600px)]'}`}
             style={fill ? { maxHeight: stageHeight ? Math.max(160, stageHeight - 16) : '60vh' } : undefined}
           />
+          {frame?.cols && frame.rows && marks?.length ? (
+            <SavedMarksLayer cols={frame.cols} rows={frame.rows} marks={marksOnSlice(marks, markSlice(frame))} mySubject={markAuthor} />
+          ) : null}
           {frame?.cols && frame.rows && (
             <MeasurementLayer
               cols={frame.cols}
