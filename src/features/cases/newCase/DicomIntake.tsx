@@ -6,12 +6,12 @@ import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { vhsSpeciesFrom } from '../../../shared/lib/vhs'
 import { Button } from '../../../shared/ui/Button'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
-import { SeriesExplorer } from '../../dicom/SeriesExplorer'
 import type { DicomDemoKind, DicomUploadResponse, Patient } from '../../../shared/types'
 import { countSeries, type SelectionSummary } from '../../../shared/lib/dicomIntakeSummary'
 import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
 import { DEMO_FIXTURES_ENABLED, formatFileSize } from './constants'
-import type { DicomViewerState } from '../../dicom/useDicomViewerState'
+import type { DicomViewerState } from '../../../shared/hooks/useDicomViewerState'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 const DEMO_PREVIEWS: { kind: DicomDemoKind; label: string }[] = [
   { kind: 'brain_mri', label: 'Brain MRI' },
@@ -56,6 +56,7 @@ export function DicomIntake({
   patientName: string
   onEditPatient: () => void
 }) {
+  const { SeriesExplorer } = usePageParts()
   const { t } = useLocale()
   const [drag, setDrag] = useState(false)
   const dicomInputRef = useRef<HTMLInputElement>(null)

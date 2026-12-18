@@ -10,7 +10,7 @@ import type { VetCase } from '../../../shared/types'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { OVERDUE_FILTER } from '../../../shared/lib/caseStatusMap'
 import { useReviewerReminder } from '../lib/useReviewerReminder'
-import { ReassignReviewer } from '../../cases/ReassignReviewer'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 const MAX_ROWS = 5
 
@@ -21,6 +21,7 @@ type Late = { rows: VetCase[]; total: number; overdue: number }
  * Asked from the server over every visible case (#368), not the browser's copy of the list.
  */
 export function OverdueStrip() {
+  const { ReassignReviewer } = usePageParts()
   const { t } = useLocale()
   const nav = useLocalizedNavigate()
   const { remind, stateOf } = useReviewerReminder()

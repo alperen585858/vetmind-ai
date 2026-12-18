@@ -6,7 +6,6 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { getClinicInsights, getClinicStats, type ClinicInsights } from '../../shared/api'
 import { RadiologistPerformanceStrip } from './RadiologistPerformanceStrip'
-import { PeerReviewPolicyCard } from '../peerReview/PeerReviewWidgets'
 import { useReviewerReminder } from './lib/useReviewerReminder'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import { formatSlaRemaining, slaBadgeClass, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
@@ -19,6 +18,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { OVERDUE_FILTER } from '../../shared/lib/caseStatusMap'
 import { radiologistRows, vetRows, type TeamCounts } from './lib/clinicTeam'
 import { useTeamWorkload } from './lib/useTeamWorkload'
+import { usePageParts } from '../../shared/shell/PageParts'
 
 type Tab = 'radyolog' | 'veteriner'
 
@@ -31,6 +31,7 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
+  const { PeerReviewPolicyCard } = usePageParts()
   const { role: myRole } = useApp()
   const { team, loading: backendSyncing, reload: reloadTeam } = useTeamWorkload()
   const { t, intlLocale } = useLocale()

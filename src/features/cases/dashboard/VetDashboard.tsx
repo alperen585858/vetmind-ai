@@ -20,15 +20,13 @@ import { CaseTable } from '../../../shared/ui/CaseTable'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { getClinicDashboard } from '../../../shared/api'
-import { AnalysisTasksBanner } from '../../analysis/AnalysisTaskWidgets'
-import { PacsInboxCard } from '../../pacs/PacsInboxCard'
-import { CareBoard } from '../../care/CareBoard'
 import type { ClinicDashboardStats } from '../../../shared/types'
 import type { VetTodoKind } from '../../../shared/api/cases'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
 import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
 import { VetPipeline } from './VetPipeline'
 import { useVetOverview } from './useVetOverview'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 const TODO_META: Record<VetTodoKind, { short: string; icon: JSX.Element; tone: string }> = {
   failed: { short: 'dashboard.todoShortFailed', icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-rose-100 text-rose-700' },
@@ -45,6 +43,7 @@ function formatClinicDate(intlLocale: string, d = new Date()) {
 }
 
 export function VetDashboard() {
+  const { AnalysisTasksBanner, CareBoard, PacsInboxCard } = usePageParts()
   const { user } = useApp()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()

@@ -9,8 +9,6 @@ import { Button } from '../../shared/ui/Button'
 import { ChangePasswordCard } from './ChangePasswordCard'
 import { MfaCard } from './MfaCard'
 import { OwnLeaveCard } from './OwnLeaveCard'
-import { ClinicStaffCard } from '../admin/ClinicStaffCard'
-import { PacsConnectionCard } from '../pacs/PacsConnectionCard'
 import { ROLE_BADGE } from '../../shared/shell/Topbar'
 import { isLocale } from '../../i18n/types'
 import {
@@ -19,6 +17,7 @@ import {
   updateUserSettings,
   type BackendUserSettings,
 } from '../../shared/api'
+import { usePageParts } from '../../shared/shell/PageParts'
 
 const COLLAPSE_KEY = 'vetmind.sidebar.collapsed'
 
@@ -71,6 +70,7 @@ function applySidebarPref(compact: boolean) {
 }
 
 export default function Settings() {
+  const { ClinicStaffCard, PacsConnectionCard } = usePageParts()
   const { role, user, signOut, pushToast, applyUserProfile } = useApp()
   const { t, locale, setLocale, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
