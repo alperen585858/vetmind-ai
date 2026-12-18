@@ -671,7 +671,7 @@ export function DicomViewer({
     if (tool === 'measure' && measureStartRef.current && measurePts && frame) {
       const dx = measurePts.x1 - measurePts.x0
       const dy = measurePts.y1 - measurePts.y0
-      const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm)
+      const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm, t('dicomViewer.uncalibrated'))
       setMeasureLabel(text)
       setMeasured(mm ? { mm, series: frame.seriesDescription, slice: frame.instanceNumber } : null)
       onMeasureMm?.(mm)
@@ -811,7 +811,7 @@ export function DicomViewer({
       <div
         className={`flex min-h-[420px] items-center justify-center rounded-xl border border-[#12233a] bg-[#071B30] text-sm text-slate-300 ${className}`}
       >
-        Seri yükleniyor…
+        {t('viewer.loadingSeries')}
       </div>
     )
   }
@@ -825,9 +825,9 @@ export function DicomViewer({
         <div className="flex items-start gap-2">
           <ImageOff className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <p className="font-semibold">Piksel önizlemesi yok</p>
+            <p className="font-semibold">{t('viewer.noPixelsTitle')}</p>
             <p className="mt-1 text-xs">
-              Metadata okundu; görüntü verisi yok veya transfer syntax desteklenmiyor.
+              {t('viewer.noPixelsBody')}
               {err ? ` (${err})` : ''}
             </p>
           </div>

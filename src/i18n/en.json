@@ -2135,6 +2135,54 @@
       "FAILED": "Failed"
     }
   },
+  "seriesExplorer": {
+    "otherFiles": "Other files",
+    "seriesAndImages": "{series} series · {images} images",
+    "fileCount": "{count} files",
+    "imageCount": "{count} images",
+    "active": "Active",
+    "openInViewer": "Open in the viewer",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}"
+  },
+  "reportEditor": {
+    "restoreTitle": "Restore the report to the AI / backend draft",
+    "restore": "Back to the AI draft",
+    "exitFullscreenTitle": "Leave full screen (Esc)",
+    "fullscreenTitle": "Open the report in full screen",
+    "exitFullscreen": "Reduce",
+    "fullscreen": "Full screen",
+    "title": "Veterinary Radiology Assessment Report",
+    "reportNo": "Report no.:",
+    "reportNoPending": "— (after approval)",
+    "caseNo": "Case no.:",
+    "patientInfo": "Patient details",
+    "name": "Name",
+    "speciesBreed": "Species / breed",
+    "ageWeight": "Age / weight",
+    "ageWeightValue": "{age} years · {weight} kg",
+    "owner": "Owner",
+    "studyClinic": "Review / clinic",
+    "clinic": "Clinic",
+    "modality": "Modality",
+    "region": "Region",
+    "submitted": "Submitted",
+    "review": "Review",
+    "optionalPlaceholder": "Optional — can be left empty",
+    "sectionPlaceholder": "Write in this section…",
+    "approver": "Approving specialist",
+    "approvalDate": "Approval date",
+    "partner": "In cooperation with VRM Görüntüleme ve Veteriner Sağlık Hizmetleri Tic. A.Ş.",
+    "citedFinding": "Imaging finding: {id}",
+    "invalidCitation": "Invalid citation — not in the list given to the model"
+  },
+  "processingScope": {
+    "batch": "batch {index}/{total}",
+    "detected": "detected {count}",
+    "decoded": "decoded {count}",
+    "images": "images {count}",
+    "series": "series {done}/{total}"
+  },
   "newCase": {
     "patientName": "Patient name",
     "patientNamePlaceholder": "e.g. Pasha",
@@ -2741,7 +2789,14 @@
       "ai": "AI mark, waiting for you",
       "done": "AI mark you accepted",
       "vet": "your mark"
-    }
+    },
+    "loadingSeries": "Loading the series…",
+    "noPixelsTitle": "No pixel preview",
+    "noPixelsBody": "The metadata was read; there is no image data or the transfer syntax is not supported.",
+    "compareSeries": "Comparison series",
+    "compareSame": "Same series (slice)",
+    "compareSlice": "Comparison slice",
+    "dragWidth": "Drag to set the width"
   },
   "reportFigures": {
     "title": "Report images",
@@ -3527,53 +3582,5 @@
   "dicomViewer": {
     "uncalibrated": " (uncalibrated)",
     "ariaLabel": "DICOM viewer"
-  },
-  "seriesExplorer": {
-    "otherFiles": "Other files",
-    "seriesAndImages": "{series} series · {images} images",
-    "fileCount": "{count} files",
-    "imageCount": "{count} images",
-    "active": "Active",
-    "openInViewer": "Open in the viewer",
-    "remove": "Remove",
-    "removeNamed": "Remove {name}"
-  },
-  "reportEditor": {
-    "restoreTitle": "Restore the report to the AI / backend draft",
-    "restore": "Back to the AI draft",
-    "exitFullscreenTitle": "Leave full screen (Esc)",
-    "fullscreenTitle": "Open the report in full screen",
-    "exitFullscreen": "Reduce",
-    "fullscreen": "Full screen",
-    "title": "Veterinary Radiology Assessment Report",
-    "reportNo": "Report no.:",
-    "reportNoPending": "— (after approval)",
-    "caseNo": "Case no.:",
-    "patientInfo": "Patient details",
-    "name": "Name",
-    "speciesBreed": "Species / breed",
-    "ageWeight": "Age / weight",
-    "ageWeightValue": "{age} years · {weight} kg",
-    "owner": "Owner",
-    "studyClinic": "Review / clinic",
-    "clinic": "Clinic",
-    "modality": "Modality",
-    "region": "Region",
-    "submitted": "Submitted",
-    "review": "Review",
-    "optionalPlaceholder": "Optional — can be left empty",
-    "sectionPlaceholder": "Write in this section…",
-    "approver": "Approving specialist",
-    "approvalDate": "Approval date",
-    "partner": "In cooperation with VRM Görüntüleme ve Veteriner Sağlık Hizmetleri Tic. A.Ş.",
-    "citedFinding": "Imaging finding: {id}",
-    "invalidCitation": "Invalid citation — not in the list given to the model"
-  },
-  "processingScope": {
-    "batch": "batch {index}/{total}",
-    "detected": "detected {count}",
-    "decoded": "decoded {count}",
-    "images": "images {count}",
-    "series": "series {done}/{total}"
   }
 }

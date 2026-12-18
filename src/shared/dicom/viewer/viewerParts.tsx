@@ -61,6 +61,7 @@ export function formatDistance(
   dx: number,
   dy: number,
   spacing?: [number, number],
+  uncalibrated = ' (kalibre değil)',
 ): { text: string; calibrated: boolean; mm: number | null } {
   const pxDist = Math.hypot(dx, dy)
   if (spacing) {
@@ -68,7 +69,7 @@ export function formatDistance(
     const mm = Math.hypot(dx * colMm, dy * rowMm)
     return { text: `${mm.toFixed(1)} mm`, calibrated: true, mm }
   }
-  return { text: `${pxDist.toFixed(1)} px (kalibre değil)`, calibrated: false, mm: null }
+  return { text: `${pxDist.toFixed(1)} px${uncalibrated}`, calibrated: false, mm: null }
 }
 
 export const VHS_LABELS = ['1', '2', '3', '4', 'T4', 'T8']
