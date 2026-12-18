@@ -271,7 +271,11 @@
     "reminder_recent": "A reminder for this case was already sent in the last hour.",
     "no_reviewer_assigned": "No radiologist is assigned to this case yet.",
     "case_not_awaiting_report": "This case is not waiting for a report.",
-    "case_conflict": "Someone else changed this case while you were working. Reload and try again; your change was not saved."
+    "case_conflict": "Someone else changed this case while you were working. Reload and try again; your change was not saved.",
+    "marks_locked": "The report is approved; its measurements no longer change.",
+    "marks_full": "This case has too many kept measurements; delete some first.",
+    "mark_not_yours": "Only the reader who drew a measurement can delete it.",
+    "mark_not_found": "This measurement no longer exists."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -3582,5 +3586,22 @@
   "dicomViewer": {
     "uncalibrated": " (uncalibrated)",
     "ariaLabel": "DICOM viewer"
+  },
+  "viewerMarks": {
+    "title": "Kept measurements ({count})",
+    "empty": "Measurements and arrows you finish are kept here; they stay after a reload.",
+    "mine": "You",
+    "show": "Show on slice",
+    "delete": "Delete measurement",
+    "locked": "The report is approved; its measurements no longer change.",
+    "loadFailed": "Kept measurements could not be loaded.",
+    "saveFailed": "The measurement could not be saved.",
+    "kind": {
+      "distance": "Distance",
+      "angle": "Angle",
+      "vhs": "VHS",
+      "cord": "Lesion / L2",
+      "arrow": "Arrow"
+    }
   }
 }

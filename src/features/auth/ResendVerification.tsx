@@ -12,9 +12,8 @@ const COOLDOWN_SECONDS = 60
  * "Send the verification link again" (issue #41). The backend answers the same for every
  * address, so the confirmation never says whether the account exists.
  * With ``email`` (right after sign-up) only the button shows; otherwise the user types it.
- * ``light``: on the light sign-in look (sign-up page); default is the dark auth card.
  */
-export function ResendVerification({ email: knownEmail, light = false }: { email?: string; light?: boolean }) {
+export function ResendVerification({ email: knownEmail }: { email?: string }) {
   const { t } = useLocale()
   const [email, setEmail] = useState(knownEmail ?? '')
   const [busy, setBusy] = useState(false)
@@ -48,7 +47,7 @@ export function ResendVerification({ email: knownEmail, light = false }: { email
   return (
     <form onSubmit={onSubmit} noValidate className="mt-5">
       {!knownEmail && (
-        <label className="block text-xs font-medium text-navy-300">
+        <label className="block text-xs font-medium text-navy-700">
           {t('auth.email')}
           <input
             className={`${authInputClass} mt-1.5`}
@@ -61,7 +60,7 @@ export function ResendVerification({ email: knownEmail, light = false }: { email
         </label>
       )}
       {sent && (
-        <p role="status" className={`mt-3 flex items-start gap-2 text-sm ${light ? 'text-sky-700' : 'text-teal-200'}`}>
+        <p role="status" className="mt-3 flex items-start gap-2 text-sm text-sky-700">
           <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
           {t('auth.verifyResent')}
         </p>
@@ -69,11 +68,7 @@ export function ResendVerification({ email: knownEmail, light = false }: { email
       {error && (
         <p
           role="alert"
-          className={
-            light
-              ? 'mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800'
-              : 'mt-3 rounded-lg bg-rose-500/15 px-3 py-2 text-sm text-rose-200 ring-1 ring-inset ring-rose-400/30'
-          }
+          className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"
         >
           {error}
         </p>

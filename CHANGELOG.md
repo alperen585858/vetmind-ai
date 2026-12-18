@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Kalıcı ölçümler:** radyoloğun görüntüleyicide bitirdiği mesafe, açı, VHS, kord ölçümleri ve oklar vakada saklanır; sayfa yenilenince ya da başka cihazda açılınca yerinde kalır. Her okuyucunun ölçümü kendine aittir, başkaları yalnızca görür; rapor onaylanınca ölçümler değişmez.
 - **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
 - **Vakanın sonucu:** klinik, onaylı raporun ardından ameliyatın, patolojinin ya da seyrin ne gösterdiğini yazar; raporu hazırlayan radyoloğa haber gider. Rapor değişmez.
 - **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.
@@ -58,6 +59,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 - **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
+- **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
 - **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.

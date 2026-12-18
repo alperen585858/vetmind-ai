@@ -26,6 +26,7 @@ from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
 from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
+from app.api.marks import router as marks_router
 from app.api.messaging import live_router
 from app.api.messaging import router as messaging_router
 from app.api.model_decisions import router as model_decisions_router
@@ -271,6 +272,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
     app.include_router(care_router)
+    app.include_router(marks_router)
     app.include_router(peer_review_router)
 
     if metrics_allowed(

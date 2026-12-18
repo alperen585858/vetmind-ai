@@ -343,6 +343,43 @@ class CaseClassificationUpdate(BaseModel):
     anatomical_region: AnatomicalRegion
 
 
+ViewerMarkKind = Literal["distance", "angle", "vhs", "cord", "arrow"]
+ViewerMarkUnit = Literal["mm", "deg", "vhs", "ratio"]
+ViewerArrowColor = Literal["yellow", "cyan", "red"]
+VIEWER_MARKS_PER_CASE = 300
+
+
+class ViewerMarkPoint(BaseModel):
+    """A point in the slice's native pixels."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = Field(ge=-1, le=100_000, allow_inf_nan=False)
+    y: float = Field(ge=-1, le=100_000, allow_inf_nan=False)
+
+
+class ViewerMarkCreate(BaseModel):
+    """A finished measurement or arrow on one slice (#347). The reader's working layer: it is not
+    part of the report, and the value is what the viewer showed when it was drawn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ViewerMarkKind
+    sop_instance_uid: str = Field(min_length=1, max_length=128)
+    frame_index: int = Field(default=0, ge=0, le=10_000)
+    points: list[ViewerMarkPoint] = Field(min_length=1, max_length=12)
+    value: Optional[float] = Field(default=None, allow_inf_nan=False)
+    unit: Optional[ViewerMarkUnit] = None
+    label: str = Field(default="", max_length=120)
+    color: Optional[ViewerArrowColor] = None
+
+
+class ViewerMark(ViewerMarkCreate):
+    mark_id: str = Field(default_factory=lambda: uuid4().hex)
+    author_subject: str
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class CaseRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -447,6 +484,9 @@ class CaseRecord(BaseModel):
     peer_review: Optional[PeerReview] = None
     # Written when an analysis ends; None = not worked out yet. Radiologists and admins only.
     model_conflicts: Optional[ModelConflictMark] = None
+    # #347: finished measurements and arrows readers kept on slices. Radiologists only; frozen
+    # once a report is approved.
+    viewer_marks: list[ViewerMark] = Field(default_factory=list)
 
 
 class CaseSummary(BaseModel):

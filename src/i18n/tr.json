@@ -271,7 +271,11 @@
     "reminder_recent": "Bu vaka için son bir saat içinde zaten hatırlatma gönderildi.",
     "no_reviewer_assigned": "Bu vakaya henüz radyolog atanmadı.",
     "case_not_awaiting_report": "Bu vaka rapor beklemiyor.",
-    "case_conflict": "Bu vaka siz çalışırken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin; yazdıklarınız kaydedilmedi."
+    "case_conflict": "Bu vaka siz çalışırken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin; yazdıklarınız kaydedilmedi.",
+    "marks_locked": "Rapor onaylandı; ölçümler artık değişmez.",
+    "marks_full": "Bu vakada çok fazla kayıtlı ölçüm var; önce bazılarını silin.",
+    "mark_not_yours": "Bir ölçümü yalnızca onu çizen okuyucu silebilir.",
+    "mark_not_found": "Bu ölçüm artık yok."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -3582,5 +3586,22 @@
   "dicomViewer": {
     "uncalibrated": " (kalibre değil)",
     "ariaLabel": "DICOM görüntüleyici"
+  },
+  "viewerMarks": {
+    "title": "Kayıtlı ölçümler ({count})",
+    "empty": "Bitirdiğiniz ölçümler ve oklar burada saklanır; sayfayı yenileyince de yerinde kalır.",
+    "mine": "Siz",
+    "show": "Kesitte göster",
+    "delete": "Ölçümü sil",
+    "locked": "Rapor onaylandı; ölçümler artık değişmez.",
+    "loadFailed": "Kayıtlı ölçümler yüklenemedi.",
+    "saveFailed": "Ölçüm kaydedilemedi.",
+    "kind": {
+      "distance": "Mesafe",
+      "angle": "Açı",
+      "vhs": "VHS",
+      "cord": "Lezyon / L2",
+      "arrow": "Ok"
+    }
   }
 }

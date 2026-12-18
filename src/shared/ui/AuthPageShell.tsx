@@ -10,10 +10,10 @@ export function AuthPageShell({
   hero,
   children,
 }: {
-  /** Which header button is the page itself. */
-  current: 'login' | 'register'
-  /** Left column (title and short text); under the form on small screens. */
-  hero: ReactNode
+  /** Which header button is the page itself; none on the small pages (forgot password, links). */
+  current?: 'login' | 'register'
+  /** Left column (title and short text); without it the card stands alone in the middle. */
+  hero?: ReactNode
   /** Right column: the form card and anything under it. */
   children: ReactNode
 }) {
@@ -66,10 +66,16 @@ export function AuthPageShell({
         <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-sky-300/30 blur-3xl" />
         <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-navy-800/10 blur-3xl" />
 
-        <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:gap-16 lg:px-8 lg:py-16">
-          <div className="flex-1">{hero}</div>
-          <div className="w-full max-w-md shrink-0">{children}</div>
-        </div>
+        {hero ? (
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:gap-16 lg:px-8 lg:py-16">
+            <div className="flex-1">{hero}</div>
+            <div className="w-full max-w-md shrink-0">{children}</div>
+          </div>
+        ) : (
+          <div className="relative mx-auto flex w-full max-w-lg flex-col justify-center px-4 py-12 sm:px-6 lg:py-16">
+            {children}
+          </div>
+        )}
       </main>
 
       <footer className="border-t border-sky-100 bg-navy-950 px-4 py-8 sm:px-6">

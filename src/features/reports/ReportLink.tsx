@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileText, ShieldAlert } from 'lucide-react'
-import { AuthCard, AuthError } from '../../shared/ui/AuthCard'
+import { AuthCard, AuthError, authButtonClass } from '../../shared/ui/AuthCard'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { presentApiError } from '../../shared/lib/apiErrors'
 import { BackendUnavailableError, checkPublicReportLink, fetchPublicReportView, type PublicReportView } from '../../shared/api'
@@ -83,7 +83,7 @@ export default function ReportLink() {
         title={t('reportLink.loadingTitle')}
         subtitle={t('reportLink.loadingBody')}
       >
-        <p className="text-sm text-navy-300">{t('common.loading')}</p>
+        <p className="text-sm text-navy-600">{t('common.loading')}</p>
       </AuthCard>
     )
   }
@@ -95,10 +95,10 @@ export default function ReportLink() {
         title={t('reportLink.readyTitle')}
         subtitle={t('reportLink.readyBody', { version: String(ready.report_version) })}
       >
-        <Button className="w-full" size="lg" disabled={opening} onClick={openReport}>
+        <Button className={`w-full ${authButtonClass}`} size="lg" disabled={opening} onClick={openReport}>
           {opening ? t('common.loading') : t('reportLink.open')}
         </Button>
-        <p className="mt-3 text-xs text-navy-300">
+        <p className="mt-3 text-xs text-navy-600">
           {t('reportLink.validUntil', { date: new Date(ready.expires_at * 1000).toLocaleString('tr-TR') })}
         </p>
       </AuthCard>
@@ -110,7 +110,7 @@ export default function ReportLink() {
       <AuthCard
         title={t('reportLink.errorTitle')}
         subtitle={t('reportLink.errorBody')}
-        icon={<ShieldAlert className="h-6 w-6 text-rose-300" />}
+        icon={<ShieldAlert className="h-6 w-6 text-rose-500" />}
       >
         <AuthError message={error || t('apiErrors.report_link_invalid')} />
       </AuthCard>
@@ -123,10 +123,10 @@ export default function ReportLink() {
       subtitle={t('reportLink.subtitle', { version: String(view.report_version) })}
       icon={<FileText className="h-6 w-6" />}
     >
-      <div className="space-y-4 text-sm text-navy-100">
+      <div className="space-y-4 text-sm text-navy-800">
         {view.technique ? (
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-teal-300/90">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.klinikOzet')}
             </h2>
             <p className="mt-1 whitespace-pre-wrap">{view.technique}</p>
@@ -134,30 +134,30 @@ export default function ReportLink() {
         ) : null}
         {view.findings ? (
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-teal-300/90">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.bulgular')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-100">{view.findings}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.findings}</p>
           </section>
         ) : null}
         {view.impression ? (
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-teal-300/90">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.degerlendirme')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-100">{view.impression}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.impression}</p>
           </section>
         ) : null}
         {view.recommendations ? (
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-teal-300/90">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.oneriler')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-100">{view.recommendations}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.recommendations}</p>
           </section>
         ) : null}
         {view.note ? (
-          <p className="rounded-lg bg-white/5 px-3 py-2 text-xs text-navy-200 ring-1 ring-inset ring-white/10">{view.note}</p>
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-navy-700 ring-1 ring-inset ring-sky-100">{view.note}</p>
         ) : null}
       </div>
     </AuthCard>
