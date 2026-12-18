@@ -1,6 +1,5 @@
 import { AWAITING_REPORT_FILTER } from '../../../shared/lib/caseStatusMap'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
-import { CareBoard } from '../../care/CareBoard'
 import { CareQualityCard } from './CareQualityCard'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
@@ -38,6 +37,7 @@ import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
 import { MonthlyReportCard } from './MonthlyReportCard'
 import { FirstStepsCard } from './FirstStepsCard'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 function clinicGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -84,6 +84,7 @@ function ClinicMetric({
 }
 
 export function ClinicOwnerDashboard() {
+  const { CareBoard } = usePageParts()
   const { user } = useApp()
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()

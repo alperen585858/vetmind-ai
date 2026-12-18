@@ -46,8 +46,6 @@ import { ModelAgreementLine } from './ModelAgreementLine'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
-import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
-import { ComparisonSection } from '../patients/ComparisonSection'
 import {
   hideBackendCase,
   draftToSections,
@@ -83,8 +81,10 @@ import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { usePageParts } from '../../shared/shell/PageParts'
 
 export default function RadiologistWorkspace() {
+  const { ComparisonSection, PriorStudiesPanel } = usePageParts()
   const { id: routeId = '' } = useParams()
   const id = canonicalizeCaseId(routeId)
   const nav = useLocalizedNavigate()

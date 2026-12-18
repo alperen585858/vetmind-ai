@@ -19,7 +19,7 @@ import {
   uploadDicomDemo,
   uploadDicomFiles,
 } from '../../shared/api'
-import { useDicomViewerState } from './useDicomViewerState'
+import { useDicomViewerState } from '../../shared/hooks/useDicomViewerState'
 import {
   collectFilesFromDataTransfer,
   collectFilesFromFileList,
