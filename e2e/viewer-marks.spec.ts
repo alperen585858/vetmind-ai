@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { syntheticDicom } from '../src/shared/lib/__fixtures__/syntheticDicom'
 import { loginAsExpert } from './helpers/auth'
 import { openExpertReviewForCase } from './helpers/workflow'
 
@@ -14,13 +15,15 @@ async function seedCase(request: APIRequestContext, kind = 'thorax_xr', patientI
     },
   })
   expect(up.ok(), await up.text()).toBeTruthy()
-  const ingestId = (await up.json()).ingest_id as string
+  return confirmAndAnalyze(request, (await up.json()).ingest_id as string, { accept_suggestion: true, ...(patientId ? { patient_id: patientId } : {}) })
+}
+
+async function confirmAndAnalyze(request: APIRequestContext, ingestId: string, choice: Record<string, unknown>): Promise<string> {
   const conf = await request.post(`${API}/dicom/ingestions/${ingestId}/confirm`, {
     data: {
-      accept_suggestion: true,
+      ...choice,
       imaging_source_permission_verified: true,
       imaging_analysis_consent_verified: true,
-      ...(patientId ? { patient_id: patientId } : {}),
     },
   })
   expect(conf.ok(), await conf.text()).toBeTruthy()
@@ -77,6 +80,8 @@ test('the viewer opens where the reader left it, and a key image stays and goes 
   await expect(slice).toContainText(/Kesit\s*2\s*\//)
   // Drag with the window tool: the window is no longer the automatic one.
   const canvas = viewer.locator('canvas').first()
+  const pixels = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  const automatic = await pixels()
   await canvas.scrollIntoViewIfNeeded()
   const box = (await canvas.boundingBox())!
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5)
@@ -86,7 +91,7 @@ test('the viewer opens where the reader left it, and a key image stays and goes 
   const saved = () => page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith('vetmind.viewer.'))?.[1] ?? '')
   const before = await saved()
   expect(JSON.parse(before).ww).toBeGreaterThan(0)
-  const pixels = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  await expect.poll(pixels).not.toBe(automatic)
   const picture = await pixels()
 
   const keys = page.getByTestId('key-images')
@@ -103,6 +108,53 @@ test('the viewer opens where the reader left it, and a key image stays and goes 
   await expect(keys.getByTestId('key-image')).toContainText('Raporda')
   const specs = (await (await request.get(`${API}/cases/${caseId}`)).json()).draft_report.figure_specs
   expect(specs.map((s: { kind: string; items: unknown[] }) => [s.kind, s.items.length])).toEqual([['panel', 1]])
+})
+
+test('a case left in its second series opens in that series again (#411)', async ({ page, request }) => {
+  // Two synthetic series of two slices; every slice has its own pattern, so the picture names the slice.
+  const study = `1.2.826.0.411.${Date.now()}`
+  const form = new FormData()
+  for (const series of [1, 2]) {
+    for (const slice of [1, 2]) {
+      const samples = Array.from({ length: 64 * 64 }, (_, i) => ((i % 64) * series * 7 + Math.floor(i / 64) * slice * 11) % 1000)
+      const uid = `${study}.${series}`
+      const dcm = syntheticDicom({ rows: 64, cols: 64, samples, studyInstanceUid: study, seriesInstanceUid: uid, sopInstanceUid: `${uid}.${slice}` })
+      form.append('files', new File([dcm.slice()], `IM${series}${slice}.dcm`, { type: 'application/dicom' }))
+    }
+  }
+  form.append('patient_name', `E2E-SERIES-${Date.now().toString(36)}`)
+  form.append('species', 'canine')
+  form.append('clinical_history', 'Synthetic two-series E2E.')
+  const up = await request.post(`${API}/dicom/upload`, { multipart: form })
+  expect(up.ok(), await up.text()).toBeTruthy()
+  const caseId = await confirmAndAnalyze(request, (await up.json()).ingest_id as string, {
+    accept_suggestion: false,
+    modality: 'MR',
+    anatomical_region: 'BRAIN',
+  })
+
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, caseId)
+  const viewer = page.getByRole('application', { name: 'DICOM görüntüleyici' })
+  const slice = viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/).first()
+  const pixels = () => viewer.locator('canvas').first().evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  await expect(slice).toContainText(/Kesit\s*1\s*\/\s*2/, { timeout: 30_000 })
+  const strip = viewer.getByRole('button', { name: /\(2\)$/ })
+  await expect(strip).toHaveCount(2)
+  await viewer.getByRole('button', { name: 'Sonraki kesit' }).first().click()
+  await expect(slice).toContainText(/Kesit\s*2\s*\//)
+  const firstSeries = await pixels()
+
+  await strip.nth(1).click()
+  await expect(slice).toContainText(/Kesit\s*1\s*\//)
+  await viewer.getByRole('button', { name: 'Sonraki kesit' }).first().click()
+  await expect(slice).toContainText(/Kesit\s*2\s*\//)
+  await expect.poll(pixels).not.toBe(firstSeries)
+  const secondSeries = await pixels()
+
+  await page.reload()
+  await expect(slice).toContainText(/Kesit\s*2\s*\//, { timeout: 30_000 })
+  await expect.poll(pixels).toBe(secondSeries)
 })
 
 test('the comparison shows the earlier study\'s kept measurements without a way to change them (#411)', async ({ page, request }) => {
