@@ -280,14 +280,14 @@ export default function KnowledgeBase() {
                       setCustom(docs.map(fromBackendDoc))
                       pushToast({
                         tone: 'success',
-                        title: `${res.added} kaynak toplu eklendi`,
+                        title: t('admin.kbBulkAdded', { count: res.added }),
                         body: res.note,
                       })
                     })
                     .catch((err) =>
                       pushToast({
                         tone: 'error',
-                        title: 'Toplu yükleme başarısız',
+                        title: t('admin.kbBulkFailed'),
                         body: err instanceof Error ? err.message : undefined,
                       }),
                     )
@@ -342,9 +342,9 @@ export default function KnowledgeBase() {
 
           {loading && (
             <div className="mt-5 space-y-1 rounded-lg bg-navy-950 p-4 font-mono text-xs text-navy-100">
-              <p><span className="text-teal-400">›</span> RAG araması çalışıyor…</p>
+              <p><span className="text-teal-400">›</span> {t('admin.kbSearching')}</p>
               <p className="flex items-center gap-2">
-                <Loader2 className="h-3 w-3 animate-spin text-teal-400" /> Sonuçlar hazırlanıyor
+                <Loader2 className="h-3 w-3 animate-spin text-teal-400" /> {t('admin.kbPreparing')}
               </p>
             </div>
           )}
@@ -367,7 +367,7 @@ export default function KnowledgeBase() {
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {kbSourceText(h.source, locale).section}
-                      {!pass && ' · retrieval benzerlik eşiği (0.78) altında — klinik güven değil'}
+                      {!pass && ` · ${t('admin.kbBelowThreshold')}`}
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-navy-800">{kbSourceText(h.source, locale).passage}</p>
                   </li>
@@ -446,22 +446,23 @@ export default function KnowledgeBase() {
         <div className="space-y-4">
           <div>
             <label className="label">{t('admin.sourceName')}</label>
-            <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="ör. Nöromüsküler Hastalıklar Notları (örnek)" />
+            <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('admin.kbTitlePlaceholder')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="label">{t('admin.colType')}</label>
               <select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as KbSource['type'] })}>
-                <option>Kitap</option>
-                <option>Bilimsel yayın</option>
-                <option>VRM örnek rapor</option>
+                {(['Kitap', 'Bilimsel yayın', 'VRM örnek rapor'] as const).map((type) => (
+                  <option key={type} value={type}>{kbTypeLabel(type, locale)}</option>
+                ))}
               </select>
             </div>
             <div>
               <label className="label">{t('admin.colLicense')}</label>
               <select className="input" value={form.license} onChange={(e) => setForm({ ...form, license: e.target.value as KbSource['license'] })}>
-                <option>İzinli</option>
-                <option>Beklemede</option>
+                {(['İzinli', 'Beklemede'] as const).map((license) => (
+                  <option key={license} value={license}>{kbLicenseLabel(license, locale)}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -471,7 +472,7 @@ export default function KnowledgeBase() {
               className="input min-h-[120px]"
               value={form.passage}
               onChange={(e) => setForm({ ...form, passage: e.target.value })}
-              placeholder="Kaynaktan RAG aramasında kullanılacak metni yapıştırın."
+              placeholder={t('admin.kbPassagePlaceholder')}
             />
           </div>
           <p className="text-xs text-slate-500">{t('admin.scopeAutoHint')}</p>

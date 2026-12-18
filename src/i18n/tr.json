@@ -1765,7 +1765,35 @@
     "refEvalSplitHint": "Hakem SD'sinden küçük GREEN farkları hakem gürültüsünden ayırt edilemez.",
     "refEvalErrorType": "Hata türü (ciddi var/yok)",
     "refEvalAgree": "Uyum",
-    "refEvalFooter": "GREEN = eşleşen bulgu / (eşleşen + ciddi hata). Üretilen rapor, uzman raporuyla hakem model tarafından karşılaştırılır; hakemin güvenilirliği uzman notlarıyla ölçülür."
+    "refEvalFooter": "GREEN = eşleşen bulgu / (eşleşen + ciddi hata). Üretilen rapor, uzman raporuyla hakem model tarafından karşılaştırılır; hakemin güvenilirliği uzman notlarıyla ölçülür.",
+    "sysHealthSub": "Canlı backend durumu (Vite proxy → :8000)",
+    "sysQuerying": "Sorgulanıyor…",
+    "sysModelsQuerying": "Model registry sorgulanıyor…",
+    "sysNextSteps": "İlk gerçek modele kalan adımlar",
+    "sysLatency": "Ortalama yanıt süresi",
+    "sysLatencyHint": "not configured · canlı p95 yok",
+    "sysThroughput": "Üretim hızı",
+    "sysThroughputHint": "not configured · token/s telemetrisi yok",
+    "sysQueue": "Kuyruktaki iş",
+    "sysQueueHint": "not configured · kuyruk derinliği bilinmiyor",
+    "sysLiveHint": "Canlı durum için /health ve model readiness panellerini kullanın.",
+    "retentionTitle": "Veri saklama (retention)",
+    "retentionSub": "Dry-run plan · onaylı apply (immutable raporlar korunur)",
+    "retentionPlanLoading": "Plan alınıyor…",
+    "retentionPlan": "Dry-run plan",
+    "retentionApply": "Apply (onaylı)",
+    "retentionConfirmTitle": "Retention apply onayı",
+    "retentionConfirmBody": "Bu işlem yapılandırılmış saklama politikasını uygular. Onaylı / immutable raporlar bloklanır; yine de yalnızca staging ortamında çalıştırın.",
+    "retentionCancel": "Vazgeç",
+    "retentionApplying": "Uygulanıyor…",
+    "retentionApplyConfirm": "Apply onayla",
+    "kbBulkAdded": "{count} kaynak toplu eklendi",
+    "kbBulkFailed": "Toplu yükleme başarısız",
+    "kbSearching": "RAG araması çalışıyor…",
+    "kbPreparing": "Sonuçlar hazırlanıyor",
+    "kbBelowThreshold": "retrieval benzerlik eşiği (0.78) altında — klinik güven değil",
+    "kbTitlePlaceholder": "ör. Nöromüsküler Hastalıklar Notları (örnek)",
+    "kbPassagePlaceholder": "Kaynaktan RAG aramasında kullanılacak metni yapıştırın."
   },
   "notifications": {
     "title": "Bildirimler",
@@ -2137,7 +2165,11 @@
       "ct_report": "BT Raporu",
       "lab_result": "Laboratuvar Sonucu",
       "prior_report": "Önceki Rapor"
-    }
+    },
+    "previewBlocked": "Ingest engellendi",
+    "previewReady": "Metadata önizlemesi hazır",
+    "previewSuggestion": "Öneri:",
+    "previewNeedsConfirmation": "onay gerekli"
   },
   "kb": {
     "sourcePanelTitle": "Kaynak [{id}]",
@@ -2624,7 +2656,16 @@
     "editHint": "Raporu doğrudan sayfanın üzerinde düzenleyin; PDF bu sayfadaki gibi çıkar.",
     "loadFailed": "Görsel yüklenemedi",
     "noImage": "Görsel yok",
-    "slice": "kesit"
+    "slice": "kesit",
+    "addTitle": "Rapora fotoğraf ekle",
+    "adding": "Ekleniyor…",
+    "addSelected": "Seçilenleri ekle ({count})",
+    "pickHint": "Workspace kanıtlarından seçin. Rapor metni değişmez; yalnızca görseller onaylı pakete eklenir.",
+    "loadingEvidence": "Kanıtlar yükleniyor…",
+    "evidenceFailed": "Kanıtlar yüklenemedi",
+    "noNewEvidence": "Eklenebilecek yeni kanıt görseli yok. Overlay’i olan AI / manuel işaretler burada listelenir.",
+    "added": "Fotoğraflar eklendi",
+    "addedBody": "Seçilen kanıt görselleri onaylı rapora eklendi. PDF’i yeniden indirin."
   },
   "clinicActivity": {
     "title": "Klinikler",
@@ -3387,5 +3428,15 @@
   "dicomViewer": {
     "uncalibrated": " (kalibre değil)",
     "ariaLabel": "DICOM görüntüleyici"
+  },
+  "seriesExplorer": {
+    "otherFiles": "Diğer dosyalar",
+    "seriesAndImages": "{series} seri · {images} görüntü",
+    "fileCount": "{count} dosya",
+    "imageCount": "{count} görüntü",
+    "active": "Aktif",
+    "openInViewer": "Görüntüleyicide aç",
+    "remove": "Kaldır",
+    "removeNamed": "{name} kaldır"
   }
 }

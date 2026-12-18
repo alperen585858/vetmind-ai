@@ -20,6 +20,7 @@ function FigureCard({
   version: number
   fig: BackendReportEvidenceFigure
 }) {
+  const { t } = useLocale()
   const [src, setSrc] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState(false)
@@ -54,7 +55,7 @@ function FigureCard({
         ) : err || !src ? (
           <div className="flex flex-col items-center gap-1 px-3 text-center text-xs text-slate-400">
             <ImageIcon className="h-5 w-5" />
-            Görsel yüklenemedi
+            {t('reportFigures.loadFailed')}
           </div>
         ) : (
           <img src={src} alt={fig.caption || fig.evidence_id} className="max-h-full max-w-full object-contain" />
@@ -152,7 +153,7 @@ export function ApprovedReportFigures({
       } catch (err) {
         if (!cancelled) {
           setCandidates([])
-          setError(err instanceof Error ? err.message : 'Kanıtlar yüklenemedi')
+          setError(err instanceof Error ? err.message : t('reportFigures.evidenceFailed'))
         }
       } finally {
         if (!cancelled) setLoadingCandidates(false)
@@ -161,7 +162,7 @@ export function ApprovedReportFigures({
     return () => {
       cancelled = true
     }
-  }, [pickerOpen, caseId, already])
+  }, [pickerOpen, caseId, already, t])
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -226,31 +227,31 @@ export function ApprovedReportFigures({
         onClose={() => {
           if (!saving) setPickerOpen(false)
         }}
-        title="Rapora fotoğraf ekle"
+        title={t('reportFigures.addTitle')}
         footer={
           <>
             <Button variant="secondary" size="sm" disabled={saving} onClick={() => setPickerOpen(false)}>
-              İptal
+              {t('common.cancel')}
             </Button>
             <Button size="sm" disabled={saving || selected.size === 0} onClick={onSave}>
-              {saving ? 'Ekleniyor…' : `Seçilenleri ekle (${selected.size})`}
+              {saving ? t('reportFigures.adding') : t('reportFigures.addSelected', { count: selected.size })}
             </Button>
           </>
         }
       >
         <div className="space-y-3">
           <p className="text-xs text-slate-500">
-            Workspace kanıtlarından seçin. Rapor metni değişmez; yalnızca görseller onaylı pakete eklenir.
+            {t('reportFigures.pickHint')}
           </p>
           {error ? <p className="text-xs text-rose-600">{error}</p> : null}
           {loadingCandidates ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Kanıtlar yükleniyor…
+              {t('reportFigures.loadingEvidence')}
             </div>
           ) : !candidates.length ? (
             <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
-              Eklenebilecek yeni kanıt görseli yok. Overlay’i olan AI / manuel işaretler burada listelenir.
+              {t('reportFigures.noNewEvidence')}
             </p>
           ) : (
             <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">

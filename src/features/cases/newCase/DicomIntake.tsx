@@ -187,16 +187,16 @@ function DicomPreviewCard({ preview }: { preview: DicomUploadResponse }) {
   const { t } = useLocale()
   return (
     <div className={`mt-5 rounded-xl border p-4 text-sm ${preview.blocked ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-teal-200 bg-teal-50/60 text-navy-900'}`}>
-      <p className="font-semibold">{preview.blocked ? 'Ingest engellendi' : 'Metadata önizlemesi hazır'}</p>
+      <p className="font-semibold">{preview.blocked ? t('newCase.previewBlocked') : t('newCase.previewReady')}</p>
       <p className="mt-1 text-xs opacity-80">ingest_id: {preview.ingest_id}</p>
       {preview.classification && (
         <p className="mt-2">
-          Öneri:{' '}
+          {t('newCase.previewSuggestion')}{' '}
           <strong>
             {studyLabel(t, preview.classification.suggested_modality, preview.classification.suggested_anatomical_region)}
           </strong>{' '}
           · {confidenceLabel(t, preview.classification.confidence)}
-          {preview.classification.needs_confirmation ? ' · onay gerekli' : ''}
+          {preview.classification.needs_confirmation ? ` · ${t('newCase.previewNeedsConfirmation')}` : ''}
         </p>
       )}
       {preview.issues.length > 0 && (

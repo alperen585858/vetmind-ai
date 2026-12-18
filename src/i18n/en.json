@@ -1765,7 +1765,35 @@
     "refEvalSplitHint": "GREEN differences smaller than the judge SD cannot be told apart from judge noise.",
     "refEvalErrorType": "Error type (significant yes/no)",
     "refEvalAgree": "Agreement",
-    "refEvalFooter": "GREEN = matched findings / (matched + significant errors). A judge model compares the generated report with the expert report; the judge's reliability is measured against expert grades."
+    "refEvalFooter": "GREEN = matched findings / (matched + significant errors). A judge model compares the generated report with the expert report; the judge's reliability is measured against expert grades.",
+    "sysHealthSub": "Live backend status (Vite proxy → :8000)",
+    "sysQuerying": "Checking…",
+    "sysModelsQuerying": "Checking the model registry…",
+    "sysNextSteps": "Steps left to the first real model",
+    "sysLatency": "Average response time",
+    "sysLatencyHint": "not configured · no live p95",
+    "sysThroughput": "Generation speed",
+    "sysThroughputHint": "not configured · no token/s telemetry",
+    "sysQueue": "Jobs in the queue",
+    "sysQueueHint": "not configured · queue depth unknown",
+    "sysLiveHint": "For the live status, use the /health and model readiness panels.",
+    "retentionTitle": "Data retention",
+    "retentionSub": "Dry-run plan · apply after confirmation (immutable reports are kept)",
+    "retentionPlanLoading": "Loading the plan…",
+    "retentionPlan": "Dry-run plan",
+    "retentionApply": "Apply (with confirmation)",
+    "retentionConfirmTitle": "Confirm applying retention",
+    "retentionConfirmBody": "This applies the configured retention policy. Approved / immutable reports are blocked; even so, run it only in a staging environment.",
+    "retentionCancel": "Cancel",
+    "retentionApplying": "Applying…",
+    "retentionApplyConfirm": "Confirm apply",
+    "kbBulkAdded": "{count} sources added in bulk",
+    "kbBulkFailed": "Bulk upload failed",
+    "kbSearching": "RAG search is running…",
+    "kbPreparing": "Preparing the results",
+    "kbBelowThreshold": "below the retrieval similarity threshold (0.78) — not a clinical confidence",
+    "kbTitlePlaceholder": "e.g. Notes on Neuromuscular Diseases (sample)",
+    "kbPassagePlaceholder": "Paste the text from the source that the RAG search should use."
   },
   "notifications": {
     "title": "Notifications",
@@ -2137,7 +2165,11 @@
       "ct_report": "CT report",
       "lab_result": "Lab result",
       "prior_report": "Prior report"
-    }
+    },
+    "previewBlocked": "Upload blocked",
+    "previewReady": "Metadata preview ready",
+    "previewSuggestion": "Suggestion:",
+    "previewNeedsConfirmation": "confirmation needed"
   },
   "kb": {
     "sourcePanelTitle": "Source [{id}]",
@@ -2624,7 +2656,16 @@
     "editHint": "Edit the report right on the page; the PDF comes out as shown here.",
     "loadFailed": "Image could not be loaded",
     "noImage": "No image",
-    "slice": "slice"
+    "slice": "slice",
+    "addTitle": "Add photos to the report",
+    "adding": "Adding…",
+    "addSelected": "Add selected ({count})",
+    "pickHint": "Choose from the workspace evidence. The report text does not change; only the images are added to the approved report.",
+    "loadingEvidence": "Loading evidence…",
+    "evidenceFailed": "Could not load the evidence",
+    "noNewEvidence": "There are no new evidence images to add. AI and manual marks that have an overlay are listed here.",
+    "added": "Photos added",
+    "addedBody": "The selected evidence images were added to the approved report. Download the PDF again."
   },
   "clinicActivity": {
     "title": "Clinics",
@@ -3387,5 +3428,15 @@
   "dicomViewer": {
     "uncalibrated": " (uncalibrated)",
     "ariaLabel": "DICOM viewer"
+  },
+  "seriesExplorer": {
+    "otherFiles": "Other files",
+    "seriesAndImages": "{series} series · {images} images",
+    "fileCount": "{count} files",
+    "imageCount": "{count} images",
+    "active": "Active",
+    "openInViewer": "Open in the viewer",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}"
   }
 }
