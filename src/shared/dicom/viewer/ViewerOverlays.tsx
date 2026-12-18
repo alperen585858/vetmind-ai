@@ -24,9 +24,9 @@ export const ComparePanel = forwardRef<
           className="mb-1 max-w-[90%] rounded border border-white/10 bg-[#0b1727] px-2 py-0.5 text-[10px] text-slate-200"
           value={compareSeriesKey || ''}
           onChange={(e) => onCompareSeries(e.target.value || null)}
-          aria-label="Karşılaştırma serisi"
+          aria-label={t('viewer.compareSeries')}
         >
-          <option value="">Aynı seri (dilim)</option>
+          <option value="">{t('viewer.compareSame')}</option>
           {groups.map((s) => (
             <option key={s.key} value={s.key}>
               {s.modality ? `${modalityLabel(t, s.modality)} · ` : ''}
@@ -44,7 +44,7 @@ export const ComparePanel = forwardRef<
           value={Math.min(compareIndex, poolSize - 1)}
           onChange={(e) => onCompareIndex(Number(e.target.value))}
           className="mt-2 w-4/5 accent-[#0D827B]"
-          aria-label="Karşılaştırma dilimi"
+          aria-label={t('viewer.compareSlice')}
         />
       )}
     </div>
