@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { GitCompare, Loader2 } from 'lucide-react'
 import { Card, CardHeader } from './Card'
 import { Button } from './Button'
-import { getReportVersion } from '../api'
+import { useReportVersionDiff, type ReportVersionPair } from '../hooks/useReportVersionDiff'
+import { userErrorMessage } from '../lib/apiErrors'
 import { useLocale } from '../shell/LocaleContext'
 import type { BackendDraftReport, BackendReportVersionSummary } from '../types'
 
@@ -39,54 +40,34 @@ export function sectionDiff(
   }))
 }
 
+/** Two chosen versions side by side. The texts always belong to the versions named above them. */
 export function ReportVersionCompare({
   caseId,
   versions,
-  autoCompare = false,
-  leftLabel: leftLabelProp,
-  rightLabel: rightLabelProp,
 }: {
   caseId: string
   versions: BackendReportVersionSummary[]
-  /** Run comparison as soon as two versions exist (approved report page). */
-  autoCompare?: boolean
-  leftLabel?: string
-  rightLabel?: string
 }) {
   const { t } = useLocale()
-  const leftLabel = leftLabelProp ?? t('versionCompare.left')
-  const rightLabel = rightLabelProp ?? t('versionCompare.right')
+  const leftLabel = t('versionCompare.left')
+  const rightLabel = t('versionCompare.right')
   const sorted = [...versions].sort((a, b) => a.version - b.version)
-  const [leftV, setLeftV] = useState(sorted[0]?.version ?? 1)
-  const [rightV, setRightV] = useState(sorted[sorted.length - 1]?.version ?? 1)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [rows, setRows] = useState<ReturnType<typeof sectionDiff>>([])
+  // A choice made for another case, or of a version that is gone, falls back to first and latest.
+  const [choice, setChoice] = useState<ReportVersionPair | null>(null)
+  const [asked, setAsked] = useState<ReportVersionPair | null>(null)
+  const pick = (chosen: number | undefined, fallback: number | undefined) =>
+    choice?.caseId === caseId && sorted.some((v) => v.version === chosen) ? chosen! : fallback ?? 1
+  const leftV = pick(choice?.left, sorted[0]?.version)
+  const rightV = pick(choice?.right, sorted[sorted.length - 1]?.version)
+  const current = asked?.caseId === caseId && asked.left === leftV && asked.right === rightV
+  const { result, error, loading, retry } = useReportVersionDiff(current ? asked : null)
+  const rows = result ? sectionDiff(result.left, result.right, sectionLabelsFromT(t)) : []
 
-  const compare = async (left = leftV, right = rightV) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [a, b] = await Promise.all([getReportVersion(caseId, left), getReportVersion(caseId, right)])
-      setRows(sectionDiff(a.content, b.content, sectionLabelsFromT(t)))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('versionCompare.failed'))
-      setRows([])
-    } finally {
-      setLoading(false)
-    }
+  const choose = (left: number, right: number) => {
+    setChoice({ caseId, left, right })
+    setAsked(null)
   }
-
-  useEffect(() => {
-    if (!autoCompare || sorted.length < 2) return
-    const left = sorted[0]?.version
-    const right = sorted[sorted.length - 1]?.version
-    if (left == null || right == null || left === right) return
-    setLeftV(left)
-    setRightV(right)
-    void compare(left, right)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when case/versions change
-  }, [autoCompare, caseId, sorted.map((v) => v.version).join(',')])
+  const compare = () => (current ? retry() : setAsked({ caseId, left: leftV, right: rightV }))
 
   if (sorted.length < 2) {
     return (
@@ -110,7 +91,7 @@ export function ReportVersionCompare({
           <select
             className="mt-1 block rounded-md border border-slate-200 px-2 py-1.5 text-sm"
             value={leftV}
-            onChange={(e) => setLeftV(Number(e.target.value))}
+            onChange={(e) => choose(Number(e.target.value), rightV)}
           >
             {sorted.map((v) => (
               <option key={v.version} value={v.version}>
@@ -126,7 +107,7 @@ export function ReportVersionCompare({
           <select
             className="mt-1 block rounded-md border border-slate-200 px-2 py-1.5 text-sm"
             value={rightV}
-            onChange={(e) => setRightV(Number(e.target.value))}
+            onChange={(e) => choose(leftV, Number(e.target.value))}
           >
             {sorted.map((v) => (
               <option key={v.version} value={v.version}>
@@ -137,16 +118,20 @@ export function ReportVersionCompare({
             ))}
           </select>
         </label>
-        <Button size="sm" onClick={() => void compare()} disabled={loading}>
+        <Button size="sm" onClick={compare} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('versionCompare.compare')}
         </Button>
       </div>
-      {error && <p className="px-5 pb-2 text-xs text-rose-700">{error}</p>}
-      {loading && !rows.length ? (
+      {error ? (
+        <p role="alert" className="px-5 pb-5 text-xs text-rose-700">
+          {t('versionCompare.failed')} {userErrorMessage(error, t)}
+        </p>
+      ) : null}
+      {loading ? (
         <p className="flex items-center gap-2 px-5 pb-5 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" /> {t('versionCompare.loading')}
         </p>
-      ) : (
+      ) : result ? (
         <div className="space-y-3 px-5 pb-5">
           <div className="hidden grid-cols-2 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:grid">
             <span>
@@ -188,7 +173,7 @@ export function ReportVersionCompare({
             </div>
           ))}
         </div>
-      )}
+      ) : null}
     </Card>
   )
 }

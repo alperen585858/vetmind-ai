@@ -63,6 +63,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 - **Radyolog istatistikleri:** vaka başka bir radyoloğa atanınca geçmiş onay artık ona geçmez. Onay, raporu ilk onaylayanda kalır; açık iş yükü güncel atamayı izler.
+- **Rapor sürümlerini karşılaştırma:** Geçmiş sekmesinde metinler her zaman başlıkta yazan sürümlere aittir. Onaylı rapordaki “Ne değişti?” ekrandaki sürümü bir öncekiyle karşılaştırır; yüklenemezse yeniden denenebilir.
 - **Taslakta Türkçe anatomi adları:** modelin BÜYÜK HARFLE ya da farklı Unicode biçiminde yazdığı yer adı da sözlükte bulunur.
 - **İngilizce arayüzde Türkçe kalan yerler:** DICOM yükleme, rapor düzenleyici, rapor görselleri, seri listesi, görüntüleyici, bilgi tabanı ve sistem durumu ekranları artık seçilen dile uyar; Türkçe görünüm değişmez (#44).
 - **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.
