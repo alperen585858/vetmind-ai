@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/347-viewer-state`
+## Current batch: `chore/visual-design-workflow`
+Goal (owner, 2026-12-18): a light, lasting way to improve screens with Impeccable, UI/UX Pro Max and Playwright MCP, then a redesign proposal.
+- Skill `visual-design`; screenshots with numbers through `e2e/visual/shots.config.ts`, kept in `artifacts/ui/` on this machine. Left out and why: `.claude/skills/visual-design/SOURCES.md`.
+- The redesign itself is proposed, not approved: reading room, case and report page, "Bugün". No screen changes before the owner's yes.
+- Not tried: the `.mcp.json` server from a fresh Claude Code session (it asks the owner once); Windows.
+
+## Before it: `feat/347-viewer-state`
 Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
 - `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.
 - Per reader: everyone with the review capability sees all marks, only the author deletes; after approval (same rule as evidence) adding and deleting is refused with 409 `marks_locked`. Vets get 403 on the endpoints and an empty list in the case.
