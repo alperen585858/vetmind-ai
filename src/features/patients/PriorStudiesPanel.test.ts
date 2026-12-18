@@ -136,3 +136,32 @@ it.each(['success', 'failure'])('ignores late write %s after changing cases', as
   expect(api.get).toHaveBeenCalledTimes(2)
   expect(tree.root.findByType('button').props.disabled).toBe(false)
 })
+
+it('closes the previous comparison and report before refreshing an unlinked case', async () => {
+  const refresh = deferred<BackendCasePriorStudies>()
+  const previous = history('Previous')
+  previous.studies.push({
+    case_id: 'prior', created_at: '2026-01-03T00:00:00Z', modality: 'MR',
+    anatomical_region: 'BRAIN', status: 'approved', comparable: true,
+    has_dicom: true, approved_report_version: 2,
+  })
+  api.get.mockResolvedValueOnce(previous).mockReturnValueOnce(refresh.promise)
+  await open()
+  const click = async (label: string) => {
+    const button = tree.root.findAllByType('button').find(node => node.children.includes(label))
+    if (!button) throw new Error(`Missing action ${label}`)
+    await act(async () => button.props.onClick())
+  }
+  await click('patients.readReport')
+  await click('patients.compare')
+  expect(text()).toContain('open-report')
+  expect(text()).toContain('open-comparison')
+  await click('patients.unlink')
+  expect(api.link).toHaveBeenCalledExactlyOnceWith('A', null)
+  expect(text()).toContain('patients.loadingPrior')
+  expect(text()).not.toContain('Previous')
+  await act(async () => refresh.resolve({ patient: null, studies: [], suggestions: [] }))
+  expect(text()).toContain('patients.notLinked')
+  expect(text()).not.toContain('open-comparison')
+  expect(text()).not.toContain('open-report')
+})

@@ -73,6 +73,8 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
       await linkCasePatient(caseId, patient?.patient_id ?? null)
       if (!writing.current) return
       setSearching(false)
+      setComparing(null)
+      setReading(null)
       pushToast({
         tone: 'success',
         title: patient ? t('patients.linkedToast', { name: patient.name }) : t('patients.unlinkedToast'),
