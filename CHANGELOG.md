@@ -57,6 +57,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Çoklu model, küçük düzeltmeler:** "Modeller nerede yanılıyor?" yalnızca kaçırılan bulgusu olan bir yerde "0 kararda 0 yanlış" yazmaz; vakanın üstündeki özet bu tür çekimi okumayan modeli ayrıca söyler (yanıt vermeyen sayılmaz); iş listesindeki çelişki sayısı, çelişki işaretinden önce kaydedilmiş satırlarda da hesaplanır.
 - **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
 - **Kendi onay pencerelerimiz:** ekipten çıkarma, 2FA sıfırlama, PACS anahtarı ve benzeri adımlar artık tarayıcının gri kutusuyla değil, düğmesinde ne olacağı yazan kendi penceremizle sorulur.
 - **Bölge belirsizse sorulur:** DICOM bilgisinden bölge (veya modalite) anlaşılamadığında yeni vaka ekranı "Lütfen bölge seçin" der ve seçim yapılmadan analiz başlamaz; önceden analiz teknik, İngilizce bir hatayla dururdu. Öneri açılmadan gönderilirse işleme ekranı aynı açıklamayı seçili dilde gösterir. Bir görüntü için elle seçilen bölge, sonradan seçilen başka görüntülere taşınmaz.

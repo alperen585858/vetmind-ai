@@ -2981,7 +2981,8 @@
     "noFindings": "hiçbiri bulgu bildirmedi (normal demek değildir)",
     "noAnswer": "{n} model yanıt vermedi",
     "open": "Modeller sekmesini aç",
-    "failed": "Model karşılaştırması alınamadı."
+    "failed": "Model karşılaştırması alınamadı.",
+    "unsupported": "{n} model bu tür çekimi okumuyor"
   },
   "readingRoom": {
     "phrases": {

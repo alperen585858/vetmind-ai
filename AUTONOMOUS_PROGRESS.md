@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
+## Current batch: `fix/model-agreement-loose-ends`
+Small points left by the audits of #393 and #394.
+- `SUMMARY_VERSION` 2: list rows stored before `_model_conflicts` existed are rebuilt on first read (one write per row, lazily).
+- `cellParts` in `admin/lib/reviewAreas.ts`: no "0 of 0 decisions" line where only misses were recorded.
+- `agreementOf().unsupported`: a model that does not read this kind of study is named apart from one that failed; with one answering model the line now appears to say so. `conflicting_findings` in the backend is unchanged (it counts conflicts only).
+
+## Before it: `feat/worklist-model-conflicts` (PR #394, merged)
 Goal: the radiologist finds cases whose models disagree without opening each one.
 - `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
 - Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup. A later change of the conflict rule does not reach marks already stored.
