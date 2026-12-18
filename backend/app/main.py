@@ -351,7 +351,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "storage": c.storage_backend,
             "sqlite_path": sqlite_path,
             "quarantine_root": quarantine_root,
-            "rag": getattr(c.rag, "method", None) if hasattr(c.rag, "gate") else c.rag_method,
+            "rag": c.rag_method,
             # #101: which embedding runs (bge-m3 or hash) and why, if it fell back.
             "rag_embedding": c.rag_embedding.as_dict() if getattr(c, "rag_embedding", None) else None,
             "rag_store": c.vector_store.kind if getattr(c, "vector_store", None) is not None else None,
