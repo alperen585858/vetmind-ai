@@ -2320,7 +2320,8 @@
     "previewBlocked": "Ingest engellendi",
     "previewReady": "Metadata önizlemesi hazır",
     "previewSuggestion": "Öneri:",
-    "previewNeedsConfirmation": "onay gerekli"
+    "previewNeedsConfirmation": "onay gerekli",
+    "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)"
   },
   "kb": {
     "sourcePanelTitle": "Kaynak [{id}]",

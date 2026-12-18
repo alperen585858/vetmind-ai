@@ -21,6 +21,7 @@ import {
   roiStats,
   type DicomFramePreview,
 } from '../lib/dicomPreview'
+import { previewErrorText } from '../lib/previewErrorText'
 import { useLocale } from '../shell/LocaleContext'
 import { VhsGuideModal } from './VhsGuideModal'
 import { indexFor, positionOf, sameView, type ViewSyncState } from './viewerSync'
@@ -167,7 +168,7 @@ export function DicomViewer({
   /** A distance, angle, VHS, cord or arrow is finished: the caller keeps it. */
   onMarkFinish?: (mark: ViewerMarkInput) => void
 }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   /** A slice without a SOP UID (a damaged file) cannot be found again: its marks are not kept. */
   const keepMark = (mark: ViewerMarkInput | null) => {
@@ -863,7 +864,7 @@ export function DicomViewer({
             <p className="font-semibold">{t('viewer.noPixelsTitle')}</p>
             <p className="mt-1 text-xs">
               {t('viewer.noPixelsBody')}
-              {err ? ` (${err})` : ''}
+              {err ? ` (${previewErrorText(err, locale)})` : ''}
             </p>
           </div>
         </div>

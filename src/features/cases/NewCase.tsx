@@ -190,7 +190,7 @@ export default function NewCase() {
   const fillSample = () =>
     applyDemoForm(SAMPLE_FORM, 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
       title: t('newCase.toastSampleFilled'),
-      body: 'Fındık — Beagle, akut pelvik parezi (doküman kanalı)',
+      body: t('newCase.toastSampleBody'),
     })
 
   const fillBrainBackend = () =>

@@ -43,7 +43,7 @@ export default function SystemStatus() {
           setHealth(null)
           setHealthError(
             err instanceof BackendUnavailableError
-              ? err.message
+              ? t('auth.backendUnreachable')
               : err instanceof Error
                 ? err.message
                 : t('admin.healthFetchFail'),
@@ -58,7 +58,7 @@ export default function SystemStatus() {
           setReadiness(null)
           setReadinessError(
             err instanceof BackendUnavailableError
-              ? err.message
+              ? t('auth.backendUnreachable')
               : err instanceof Error
                 ? err.message
                 : t('admin.readinessFetchFail'),
@@ -83,7 +83,7 @@ export default function SystemStatus() {
         setRetentionPlan(null)
         setRetentionError(
           err instanceof BackendUnavailableError
-            ? err.message
+            ? t('auth.backendUnreachable')
             : err instanceof Error
               ? err.message
               : t('admin.retentionFetchFail'),

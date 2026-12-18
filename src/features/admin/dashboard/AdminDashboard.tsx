@@ -130,7 +130,7 @@ export function AdminDashboard() {
           setHealth(null)
           setHealthError(
             err instanceof BackendUnavailableError
-              ? err.message
+              ? t('auth.backendUnreachable')
               : err instanceof Error
                 ? err.message
                 : t('admin.healthFetchFail'),

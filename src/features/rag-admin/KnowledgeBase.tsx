@@ -24,7 +24,10 @@ import { fromBackendDoc, localSearch, toggle, type Hit } from './lib/kbSearch'
 import { fmtDate, today } from '../../shared/lib/format'
 import type { KbSource } from '../../shared/types'
 
-const SUGGESTIONS = ['Dachshund akut disk ekstrüzyonu', 'FKE ağrısız mı', 'kedide nöbet idiyopatik epilepsi', 'derin ağrı prognoz']
+const SUGGESTIONS = {
+  tr: ['Dachshund akut disk ekstrüzyonu', 'FKE ağrısız mı', 'kedide nöbet idiyopatik epilepsi', 'derin ağrı prognoz'],
+  en: ['Dachshund acute disk extrusion', 'is FCE painless', 'idiopathic epilepsy seizures in cats', 'deep pain prognosis'],
+}
 
 const TAG_SOURCE_KEY: Record<string, string> = {
   rules: 'admin.scopeSourceRules',
@@ -335,7 +338,7 @@ export default function KnowledgeBase() {
             <Button type="submit" disabled={!q.trim() || loading}>{t('common.search')}</Button>
           </form>
           <div className="mt-3 flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
+            {SUGGESTIONS[locale].map((s) => (
               <button key={s} type="button" onClick={() => run(s)} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-teal-50 hover:text-teal-800">{s}</button>
             ))}
           </div>

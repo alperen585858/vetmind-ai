@@ -33,6 +33,7 @@ export function fromBackendDoc(d: RagCustomDocument, i: number): KbSource {
     type: (['Kitap', 'Bilimsel yayın', 'VRM örnek rapor'].includes(type) ? type : 'Bilimsel yayın') as KbSource['type'],
     license: license === 'İzinli' ? 'İzinli' : 'Beklemede',
     section: 'Eklenen kaynak',
+    sectionEn: 'Added source',
     passage: d.passage,
     chunks: d.chunks ?? 1,
     indexedAt: today(),
