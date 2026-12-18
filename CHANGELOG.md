@@ -58,6 +58,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 - **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
+- **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
 - **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.
