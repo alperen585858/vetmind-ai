@@ -12,7 +12,7 @@ import type {
 
 /**
  * Parts of one feature that pages of another feature show (#351). A feature may not import
- * another feature; ``src/app/pageParts.ts`` (the composition root) fills this registry and
+ * another feature; ``src/app/pageParts.tsx`` (the composition root) fills this registry and
  * pages read it with ``usePageParts()``. Props are typed here with shared types only, so the
  * app's registry is checked against them.
  */
