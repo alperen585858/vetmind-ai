@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/347-viewer-state`
+## Current batch: `feat/questions-page`
+Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
+- Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
+- Shown to a person: what they asked, what concerns their own cases, and a question to their role while the case has nobody yet. The clinic owner has no menu entry (not asked for).
+- Column `questions` (migration 0017): "open", "done" or NULL. A new answer is the unread `info_request_answered` notification; opening the page marks it read.
+- Next, after this: the proposed redesign (reading room, case and report page, "Bugün").
+
+## Before it: `feat/347-viewer-state`
 Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
 - `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.
 - Per reader: everyone with the review capability sees all marks, only the author deletes; after approval (same rule as evidence) adding and deleting is refused with 409 `marks_locked`. Vets get 403 on the endpoints and an empty list in the case.

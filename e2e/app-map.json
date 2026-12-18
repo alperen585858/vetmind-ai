@@ -52,6 +52,13 @@
       "paths": ["src/features/messaging/", "backend/app/api/messaging.py", "backend/app/api/notifications.py", "backend/app/services/messaging_"],
       "specs": ["e2e/messaging.spec.ts", "e2e/vet-ask-expert.spec.ts"]
     },
+    "questions": {
+      "routes": ["sorular"],
+      "roles": ["vet", "expert"],
+      "expect": "Both roles find their questions from the menu; only questions that concern the person are shown; the count falls once an answer is seen; an outage offers a retry.",
+      "paths": ["src/features/questions/", "src/shared/hooks/useQuestionCount.ts", "backend/app/api/questions.py", "backend/app/services/question_inbox.py"],
+      "specs": ["e2e/questions.spec.ts"]
+    },
     "pacs": {
       "routes": ["pacs"],
       "roles": ["vet", "clinic_owner"],

@@ -20,6 +20,7 @@ src/
     reports/        # Report list/print; editor widgets live in shared/ui
     expert/         # Worklist and radiologist workspace
     care/           # Critical findings, follow-up reminders (embedded in case pages)
+    questions/      # Questions between vet and radiologist over all cases
     pacs/           # Received studies page, connection card
     patients/       # Patient records, prior studies, comparison
     peerReview/     # Second reading panel (embedded in case and expert pages)
@@ -65,6 +66,7 @@ Flat folders are removed: `src/components/`, `src/lib/`, `src/data/`, `src/conte
 | reports | `shared/api/reports.ts` | `api/reports.py`, `services/report_application.py` |
 | expert | cases + reports APIs | worklist / review |
 | care | `shared/api/care.ts` | `api/care.py`, `services/care_alerts.py` |
+| questions | `shared/api/questions.ts` (ask, answer: `workflow.ts`) | `api/questions.py`, `services/question_inbox.py` |
 | patients | `shared/api/patients.ts` | `api/patients.py` |
 | pacs | `shared/api/pacs.ts` | `api/pacs.py`, `integrations/pacs.py` |
 | peerReview | `shared/api/peerReview.ts` | `api/peer_review.py` |
