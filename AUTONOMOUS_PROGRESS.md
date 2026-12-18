@@ -21,6 +21,12 @@ Goal (#411): a reader continues where they stopped, key images are kept, the com
 - The comparison shows the kept marks of both studies to radiologists and admins, read only; a vet has no right to `/marks` and sees none.
 - Going back to code from before this batch fails on cases with a key image (`ViewerMark.kind`): remove those marks from the payloads first.
 
+## Before it: `fix/412-415-anatomy-key-approver` (PR #425, merged)
+Goal: the four bugs #412, #413, #414 and #415.
+- #412: `anatomy_key` (`llm/anatomy_dictionary.py`) matches Turkish capitals and decomposed letters. `location_key` in `models/normalizer.py` is unchanged on purpose: the model conflict rule (`CONFLICT_RULE`) depends on it.
+- #415: an approval counts for the person who approved first (`first_approver` in `report_versioning.py`), also after reassignment. Without a recorded approver the assignment counts. `SUMMARY_VERSION` 2 rebuilds old list rows when they are read; no migration.
+- #413, #414: `useReportVersionDiff` ties a comparison to its case and version pair. "What changed?" compares the version on screen with the nearest earlier one.
+
 ## Before it: `feat/347-viewer-state` (PR #409, merged)
 Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
 - `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.

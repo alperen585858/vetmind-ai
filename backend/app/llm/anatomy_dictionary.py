@@ -6,10 +6,10 @@ from hashlib import sha256
 from pathlib import Path
 from threading import RLock
 from typing import Literal
+from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.normalizer import location_key
 from app.schemas.enums import Species
 from app.schemas.report import AnatomyDictionaryVersion, AnatomyTermMatch
 
@@ -111,9 +111,9 @@ class AnatomyDictionary:
         index: dict[str, set[str]] = defaultdict(set)
         for term in source.terms:
             for label in term.Search_Labels:
-                if key := location_key(label):
+                if key := anatomy_key(label):
                     index[key].add(term.Term_ID)
-        ambiguous = {location_key(query) for query in source.metadata.Ambiguous_Query_Candidates}
+        ambiguous = {anatomy_key(query) for query in source.metadata.Ambiguous_Query_Candidates}
         self._ambiguous = ambiguous | {key for key, ids in index.items() if len(ids) > 1}
         self._terms = {
             key: by_id[next(iter(ids))]
@@ -127,7 +127,7 @@ class AnatomyDictionary:
 
     def unresolved_reason(self, location: str, *, species: Species) -> str | None:
         """Explain conservative matching without selecting an ambiguous candidate."""
-        key = location_key(location)
+        key = anatomy_key(location)
         if key in self._ambiguous:
             return "ambiguous"
         term = self._terms.get(key)
@@ -150,7 +150,7 @@ class AnatomyDictionary:
     def resolve(self, location: str, *, species: Species) -> AnatomyTermMatch | None:
         if self.unresolved_reason(location, species=species) is not None:
             return None
-        term = self._terms[location_key(location)]
+        term = self._terms[anatomy_key(location)]
         label = term.Turkish_Term
         if self.version.mode == "reviewed":
             locative = self._approved_locatives.get(term.Term_ID)
@@ -165,6 +165,18 @@ class AnatomyDictionary:
             turkish_locative=locative,
             definition_tr=term.Definition_TR,
         )
+
+
+def anatomy_key(text: str) -> str:
+    """One key for every way a name is written: NFC or NFD, Turkish or English capitals (#412).
+
+    "BEYİN", "beyin" and "BEYIN" give the same key, so ``ı`` and ``i`` are one letter here. Two
+    terms that meet that way become ambiguous in the index; neither is picked. Separate from
+    ``location_key``, which also decides which findings the models disagree on.
+    """
+    folded = normalize("NFC", text).replace("İ", "i").lower()
+    # lower() of "İ" elsewhere leaves i + a combining dot.
+    return " ".join(folded.replace("i\u0307", "i").replace("ı", "i").split())
 
 
 _CACHE_LOCK = RLock()
