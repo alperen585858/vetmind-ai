@@ -33,20 +33,30 @@ export function PatientPicker({
   const [attempt, setAttempt] = useState(0)
   const term = query.trim()
   const [recent, setRecent] = useState<BackendPatient[]>([])
-  const [available, setAvailable] = useState(true)
+  const linked = selected !== null
 
   // Recent patients double as the source for name suggestions.
   useEffect(() => {
+    if (linked) return
     const ctrl = new AbortController()
     searchPatients('', { signal: ctrl.signal })
-      .then(setRecent)
+      .then(rows => {
+        if (!ctrl.signal.aborted) setRecent(rows)
+      })
       .catch(() => {
-        if (!ctrl.signal.aborted) setAvailable(false)
+        // Suggestions are optional. An outage must not disable manual lookup.
+        if (!ctrl.signal.aborted) setRecent([])
       })
     return () => ctrl.abort()
-  }, [])
+  }, [linked])
 
   useEffect(() => {
+    if (linked) {
+      setQuery('')
+      setRecent([])
+      setResult({ status: 'loading' })
+      return
+    }
     if (!term) return
     const ctrl = new AbortController()
     const id = window.setTimeout(() => {
@@ -62,14 +72,12 @@ export function PatientPicker({
       window.clearTimeout(id)
       ctrl.abort()
     }
-  }, [term, attempt])
+  }, [term, attempt, linked])
 
   const suggestions = useMemo(
     () => (selected ? [] : namesakes(recent, typedName, toBackendSpecies(typedSpecies))),
     [recent, typedName, typedSpecies, selected],
   )
-
-  if (!available) return null
 
   if (selected) {
     return (

@@ -95,3 +95,30 @@ it('retries a failed query without presenting it as an empty result', async () =
   expect(text()).toContain('Luna')
   expect(tree.root.findAllByProps({ role: 'alert' })).toHaveLength(0)
 })
+
+it('allows unlinking a selected patient without a directory request', async () => {
+  await mount(patient('Luna'))
+  expect(search).not.toHaveBeenCalled()
+  act(() => buttons()[0].props.onClick())
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith(null)
+})
+
+it('keeps manual lookup available when recent patients cannot be loaded', async () => {
+  search.mockRejectedValueOnce(new Error('unavailable'))
+  await mount(null, 'Luna')
+  search.mockResolvedValueOnce([patient('Milo')])
+  type('Milo')
+  await settle()
+  act(() => buttons()[0].props.onClick())
+  expect(onSelect).toHaveBeenCalledWith(patient('Milo'))
+})
+
+it('hides namesake suggestions while searching and restores them on clear', async () => {
+  search.mockResolvedValueOnce([patient('Luna')])
+  await mount(null, 'Luna')
+  expect(text()).toContain('patients.namesakeTitle')
+  type('Milo')
+  expect(buttons()).toHaveLength(0)
+  type('')
+  expect(buttons()).toHaveLength(1)
+})
