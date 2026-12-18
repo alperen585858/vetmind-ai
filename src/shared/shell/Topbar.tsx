@@ -22,7 +22,7 @@ export function Topbar({
   menuOpen,
   notificationSlot,
 }: {
-  menuButton: RefObject<HTMLButtonElement>
+  menuButton: RefObject<HTMLButtonElement | null>
   menuOpen: boolean
   onMenu: () => void
   notificationSlot?: ReactNode
