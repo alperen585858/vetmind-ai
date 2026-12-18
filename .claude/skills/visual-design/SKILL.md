@@ -9,7 +9,7 @@ The owner's taste wins over every guide here: 3D animal icons, pastel cards, her
 
 ## Steps
 1. **See.** `SHOTS=before npx playwright test -c e2e/visual/shots.config.ts` (about 30 seconds) puts every main screen at 1440 and 390 px, with numbers, into `artifacts/ui/before/`. It starts its own servers with synthetic demo cases, so `npm run dev` may keep running; the browser tests may not. One role: `-g "expert 1440"`. Add a missing screen to `SCREENS` in `e2e/visual/screens.shots.ts`. Look at the pictures before opening code. Delete an old set first.
-2. **Use.** Do the role's main task once by hand in a browser: the Browser pane, or the `playwright` MCP server where there is no pane. Only local addresses and demo data; never a real case or the owner's own database.
+2. **Use.** Do the role's main task once by hand in a browser: the Browser pane, or the `playwright` MCP server where there is no pane. Open only local addresses and demo data; the server's address list does not stop redirects, so this is up to you. Never a real case or the owner's own database.
 3. **Judge.** For each screen write down the one thing its user came for and whether the first screen shows it. Blur test: is the first, second and third thing still clear? Then read the guide that fits, not all of them:
 
    | Question | Guide |
