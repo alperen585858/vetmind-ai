@@ -40,8 +40,8 @@ export async function mergePatients(keepId: string, duplicateId: string): Promis
   })
 }
 
-export async function getCasePriorStudies(caseId: string): Promise<BackendCasePriorStudies> {
-  return request(`/cases/${encodeURIComponent(caseId)}/prior-studies`)
+export async function getCasePriorStudies(caseId: string, opts?: { signal?: AbortSignal }): Promise<BackendCasePriorStudies> {
+  return request(`/cases/${encodeURIComponent(caseId)}/prior-studies`, { signal: opts?.signal })
 }
 
 /** Link a case to a patient, or unlink it with ``null``. */

@@ -2462,6 +2462,7 @@
     "microchip": "Mikroçip",
     "clinicNo": "Klinik no",
     "priorTitle": "Önceki tetkikler",
+    "priorLoadFailed": "Önceki tetkikler yüklenemedi.",
     "loadingPrior": "Önceki tetkikler yükleniyor…",
     "notLinked": "Bu vaka henüz bir hasta kaydına bağlı değil, bu yüzden önceki tetkikler gösterilemiyor.",
     "suggestDicom": "DICOM hasta kimliği {name} ({species}) ile eşleşiyor. Aynı hayvan mı?",

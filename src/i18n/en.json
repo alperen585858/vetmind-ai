@@ -2462,6 +2462,7 @@
     "microchip": "Microchip",
     "clinicNo": "Clinic no.",
     "priorTitle": "Prior studies",
+    "priorLoadFailed": "Could not load prior studies.",
     "loadingPrior": "Loading prior studies…",
     "notLinked": "This case is not linked to a patient record yet, so prior studies cannot be shown.",
     "suggestDicom": "The DICOM patient ID matches {name} ({species}). Same animal?",
