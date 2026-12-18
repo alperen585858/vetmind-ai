@@ -514,7 +514,11 @@ export default function ApprovedReport() {
               </span>
             ) : null}
           </div>
-          <ReportRevisionSimple caseId={id} versions={sortedVersions} />
+          <ReportRevisionSimple
+            caseId={id}
+            versions={sortedVersions}
+            shownVersion={Number(c.backendDraft?.version ?? currentVer)}
+          />
         </div>
       )}
 

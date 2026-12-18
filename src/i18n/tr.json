@@ -277,7 +277,8 @@
     "marks_locked": "Rapor onaylandı; ölçümler artık değişmez.",
     "marks_full": "Bu vakada çok fazla kayıtlı ölçüm var; önce bazılarını silin.",
     "mark_not_yours": "Bir ölçümü yalnızca onu çizen okuyucu silebilir.",
-    "mark_not_found": "Bu ölçüm artık yok."
+    "mark_not_found": "Bu ölçüm artık yok.",
+    "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -2589,7 +2590,8 @@
       "existingHint": "Aynı hayvan olup olmadığını vaka sayfasındaki \"Önceki tetkikler\" bölümünden kontrol edip bağlayın.",
       "cases": "{n} vaka",
       "more": "+{n} daha"
-    }
+    },
+    "compareMarks": "Kayıtlı ölçüm ve anahtar görüntü: {count}. Çubuktaki işaretler bulundukları kesitleri gösterir."
   },
   "security": {
     "title": "Güvenlik / Audit",
@@ -3655,7 +3657,8 @@
       "angle": "Açı",
       "vhs": "VHS",
       "cord": "Lezyon / L2",
-      "arrow": "Ok"
+      "arrow": "Ok",
+      "key": "Anahtar görüntü"
     }
   },
   "questions": {
@@ -3709,5 +3712,16 @@
     "printPdf": "Yazdır / PDF",
     "intake": "Gönderirken yazılanlar: hasta, klinik bilgi, muayene",
     "draftedBy": "Taslağı yazan AI modeli: {model}"
+  },
+  "keyImages": {
+    "title": "Anahtar görüntüler ({count})",
+    "mark": "Bu kesiti işaretle",
+    "unmark": "İşareti kaldır",
+    "empty": "Önemli kesitleri işaretleyin; buradan tek tıkla açılır ve rapora eklenir.",
+    "addToReport": "Rapora ekle",
+    "inReport": "Raporda",
+    "remove": "Anahtar görüntüyü kaldır",
+    "addedBody": "Görsel 'Rapor görselleri' bölümünde; onayda PDF'e girer.",
+    "panelsFull": "Rapor panelleri dolu; önce bir görseli kaldırın."
   }
 }

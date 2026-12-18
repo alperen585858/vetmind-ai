@@ -442,3 +442,24 @@ def test_each_stream_carries_only_own_clinic_events(seeded) -> None:
                 mine = container.notification_store.list_for(email)
                 assert any(n.kind == event["kind"] for n in mine), (email, event)
                 assert all(case_clinic.get(n.case_id, clinic_of[email]) == clinic_of[email] for n in mine)
+
+
+def test_a_radiologist_of_another_clinic_cannot_touch_kept_marks(seeded) -> None:
+    """#411: the capability alone is not enough; every marks endpoint checks the clinic."""
+    client, clinics, world = seeded
+    owner, stranger = clinics["b"], clinics["c"]
+    case = world.container.repo.get_case(owner.case_id)
+    sop = case.dicom_study.series[0].instances[0].sop_instance_uid
+    url = f"/api/v1/cases/{owner.case_id}/marks"
+    key = {"kind": "key", "sop_instance_uid": sop}
+    other = _hdr(stranger.rad_token)
+    assert client.get(url, headers=other).status_code in (403, 404)
+    assert client.post(url, json=key, headers=other).status_code in (403, 404)
+    before = client.get(url, headers=_hdr(owner.rad_token))
+    assert before.status_code == 200, before.text
+    added = client.post(url, json=key, headers=_hdr(owner.rad_token))
+    assert added.status_code == 200, added.text
+    mine = [m for m in added.json() if m not in before.json()]
+    assert len(mine) == 1
+    assert client.delete(f"{url}/{mine[0]['mark_id']}", headers=other).status_code in (403, 404)
+    assert client.delete(f"{url}/{mine[0]['mark_id']}", headers=_hdr(owner.rad_token)).json() == before.json()

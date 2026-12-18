@@ -1083,8 +1083,8 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |
 | GET | `/questions/count` | Menüdeki sayı: yanıt bekleyen sorular ve görülmemiş yanıtlar |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
-| GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle). Radyologlar için; veteriner 403 (#347) |
-| POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
+| GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle) ve anahtar görüntüler (`key`). Radyologlar için; veteriner 403 (#347) |
+| POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Kesit vakanın kendi görüntüsü olmalı, değilse 422 `mark_unknown_slice`. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
 | DELETE | `/cases/{id}/marks/{mark_id}` | Ölçümü sil; yalnızca çizen okuyucu (`mark_not_yours`), onaydan sonra 409 |
 | PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |

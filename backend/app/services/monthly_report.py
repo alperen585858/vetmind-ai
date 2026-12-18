@@ -20,7 +20,7 @@ from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
 from app.security.audit_insights import csv_cell
 from app.services.care_alerts import follow_up_done_by, later_study_index
-from app.services.clinic_insights import PeriodStats, _approved_at, _aware, _period, _report_hours, _reviewer
+from app.services.clinic_insights import PeriodStats, _approved_at, _approver, _aware, _period, _report_hours
 
 
 class RadiologistMonth(BaseModel):
@@ -116,7 +116,7 @@ def build_monthly_report(
             report.urgent_cases += c.priority in ("urgent", "stat")
 
         done = _approved_at(c)
-        who = _reviewer(c)
+        who = _approver(c)
         if done is not None and start <= done < end and who:
             h = _report_hours(c)
             if h is not None:

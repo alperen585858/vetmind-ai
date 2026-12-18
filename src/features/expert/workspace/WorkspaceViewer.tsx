@@ -40,6 +40,7 @@ export function WorkspaceViewer({
   marks,
   markAuthor,
   onMarkFinish,
+  viewStore,
 }: {
   totalFiles?: number
   loadedFiles?: number
@@ -76,6 +77,7 @@ export function WorkspaceViewer({
   marks?: ViewerProps['marks']
   markAuthor?: ViewerProps['markAuthor']
   onMarkFinish?: ViewerProps['onMarkFinish']
+  viewStore?: ViewerProps['viewStore']
 }) {
   const { t } = useLocale()
   const overlaySwitch = (
@@ -149,6 +151,7 @@ export function WorkspaceViewer({
                 </>
               ) : undefined
             }
+            viewStore={viewStore}
           />
           </div>
           {fill ? null : (
