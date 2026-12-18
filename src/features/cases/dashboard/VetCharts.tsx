@@ -1,23 +1,22 @@
 import { useMemo } from 'react'
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { useLocale } from '../../../shared/shell/LocaleContext'
-import type { VetCase } from '../../../shared/types'
 import { Card } from '../../../shared/ui/Card'
 import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
-import { speciesMix, weeklySent, wholePercents, type SpeciesKey } from './vetDashboardStats'
+import { localDay, wholePercents, type SpeciesKey } from './vetDashboardStats'
 
 const TOOLTIP_STYLE = { borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12, boxShadow: '0 8px 24px -12px rgba(15,23,42,0.25)' }
 
-/** Cases sent per week, last 8 weeks: one teal area, the total as the headline. */
-export function CaseFlowChart({ cases }: { cases: VetCase[] }) {
+/** Cases sent per week, last 8 weeks: one teal area, the total as the headline. ``weeks`` null: not loaded. */
+export function CaseFlowChart({ weeks }: { weeks: { start: string; count: number }[] | null }) {
   const { t, intlLocale } = useLocale()
   const data = useMemo(
     () =>
-      weeklySent(cases).map((w) => ({
-        label: w.start.toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' }),
+      (weeks ?? []).map((w) => ({
+        label: localDay(w.start).toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' }),
         count: w.count,
       })),
-    [cases, intlLocale],
+    [weeks, intlLocale],
   )
   const total = data.reduce((n, d) => n + d.count, 0)
 
@@ -25,7 +24,7 @@ export function CaseFlowChart({ cases }: { cases: VetCase[] }) {
     <Card className="vm-fade-up flex flex-col p-5">
       <p className="text-sm font-medium text-slate-500">{t('dashboard.flowTitle')}</p>
       <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-navy-900">
-        {total}
+        {weeks ? total : '—'}
         <span className="ml-2 text-sm font-normal text-slate-400">{t('dashboard.flowUnit')}</span>
       </p>
       <div className="mt-3 h-40">
@@ -67,10 +66,9 @@ const SPECIES: { key: SpeciesKey; label: string; color: string; icon: string }[]
 ]
 
 /** Donut of patients by species, total in the middle, animal icons in the legend. */
-export function SpeciesMixCard({ cases }: { cases: VetCase[] }) {
+export function SpeciesMixCard({ mix }: { mix: Record<SpeciesKey, number> | null }) {
   const { t } = useLocale()
-  const mix = useMemo(() => speciesMix(cases), [cases])
-  const rows = SPECIES.map((s) => ({ ...s, name: t(s.label), value: mix[s.key] })).filter((r) => r.value > 0)
+  const rows = SPECIES.map((s) => ({ ...s, name: t(s.label), value: mix?.[s.key] ?? 0 })).filter((r) => r.value > 0)
   const total = rows.reduce((n, r) => n + r.value, 0)
   const percents = wholePercents(rows.map((r) => r.value))
 
@@ -78,7 +76,9 @@ export function SpeciesMixCard({ cases }: { cases: VetCase[] }) {
     <Card className="vm-fade-up flex flex-col p-5">
       <p className="text-sm font-medium text-slate-500">{t('dashboard.speciesTitle')}</p>
       {total === 0 ? (
-        <p className="flex flex-1 items-center justify-center py-10 text-sm text-slate-400">{t('dashboard.recentCasesEmpty')}</p>
+        <p className="flex flex-1 items-center justify-center py-10 text-sm text-slate-400">
+          {mix ? t('dashboard.recentCasesEmpty') : '—'}
+        </p>
       ) : (
         <div className="mt-2 flex flex-1 items-center gap-3 sm:gap-4">
           <div className="relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">

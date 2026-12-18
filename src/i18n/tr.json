@@ -565,6 +565,7 @@
     "heroAllClear": "sizi bekleyen bir iş yok.",
     "todoTitle": "Sizi bekleyenler",
     "todoEmpty": "Şu an sizi bekleyen bir iş yok.",
+    "overviewLoadFailed": "Panel yüklenemedi. Aşağıdaki sayılar eksik olabilir.",
     "clinicRadOverdueAll": "{count} rapor gecikti",
     "clinicRadUnassigned": "{count} vaka henüz bir radyologa atanmadı.",
     "clinicTeamLine": "{radiologists} radyolog, {open} bekleyen rapor",

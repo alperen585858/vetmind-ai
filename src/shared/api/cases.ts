@@ -301,6 +301,24 @@ export async function fetchTeamWorkload(perPerson = 4, signal?: AbortSignal): Pr
   return request<TeamWorkload>(`/cases/team?per_person=${perPerson}`, { signal })
 }
 
+/** What the vet dashboard shows, counted on the server over every visible case (#368). */
+export type VetTodoKind = 'failed' | 'messages' | 'report' | 'draft'
+export type VetOverview = {
+  pipeline: { preparing: number; review: number; ready: number; shared: number }
+  species: { dog: number; cat: number; other: number }
+  todo_counts: Partial<Record<VetTodoKind, number>>
+  todo_total: number
+  todos: { kind: VetTodoKind; case: BackendCaseSummary }[]
+  /** Oldest first; ``start`` is the week's Monday (YYYY-MM-DD) in the viewer's calendar. */
+  weeks: { start: string; count: number }[]
+  recent: BackendCaseSummary[]
+}
+
+export async function fetchVetOverview(signal?: AbortSignal): Promise<VetOverview> {
+  const params = new URLSearchParams({ utc_offset_minutes: String(-new Date().getTimezoneOffset()) })
+  return request<VetOverview>(`/cases/overview?${params}`, { signal })
+}
+
 /** One day of the dashboards' chart, in the viewer's calendar (#368). */
 export type CaseTrendDay = { day: string; created: number; approved: number; in_review: number }
 
