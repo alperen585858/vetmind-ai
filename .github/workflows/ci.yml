@@ -228,9 +228,15 @@ jobs:
           python -m pytest tests/test_cpu_train_contract.py -q --tb=short -p no:cacheprovider
 
   e2e:
-    name: E2E (Playwright · desktop + mobile + protected)
+    # Demo-mode specs are split over parallel runners (whole files); each runner starts its own
+    # backend and database, so the runners share no state. Every spec still runs exactly once.
+    name: E2E (Playwright · ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       CI: 'true'
     steps:
@@ -252,10 +258,10 @@ jobs:
           backend/.venv/bin/pip install -r backend/requirements-dev.txt
       - name: Browser (system Google Chrome, playwright channel "chrome")
         run: google-chrome --version
-      - name: Demo mode (desktop + mobile)
-        run: npx playwright test --project=desktop-chrome --project=mobile-chrome
-      - name: Protected mode (auth on)
-        if: success() || failure()
+      - name: Demo mode (desktop + mobile), this runner's share
+        run: npx playwright test --project=desktop-chrome --project=mobile-chrome --shard=${{ matrix.shard }}/3
+      - name: Protected mode (auth on), on one runner
+        if: matrix.shard == 1 && (success() || failure())
         env:
           E2E_PROTECTED: '1'
         run: npx playwright test --project=e2e-protected
@@ -263,7 +269,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e-report/
             e2e-report-protected/
