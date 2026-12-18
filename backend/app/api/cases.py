@@ -37,6 +37,7 @@ from app.schemas.case import (
     CaseTrendDay,
     ClinicDashboardStats,
     TeamWorkload,
+    VetOverview,
     WorklistCounts,
 )
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
@@ -335,6 +336,27 @@ def team_workload(
 ) -> TeamWorkload:
     """Open, late and finished cases per radiologist and per sending vet (tenant-scoped, #368)."""
     return TeamWorkload.model_validate(service.team_workload(principal=principal, per_person=per_person))
+
+
+@router.get("/overview", response_model=VetOverview)
+def vet_overview(
+    todo_limit: int = Query(default=4, ge=0, le=20, description="Cases listed under what needs the vet."),
+    recent_limit: int = Query(default=5, ge=0, le=20),
+    weeks: int = Query(default=8, ge=1, le=26),
+    utc_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60, description="Viewer's offset for weeks."),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> VetOverview:
+    """Vet dashboard: pipeline, to-dos, weekly cases, species and newest cases (tenant-scoped, #368)."""
+    return VetOverview.model_validate(
+        service.vet_overview(
+            principal=principal,
+            todo_limit=todo_limit,
+            recent_limit=recent_limit,
+            weeks=weeks,
+            utc_offset_minutes=utc_offset_minutes,
+        )
+    )
 
 
 @router.get("/dashboard", response_model=ClinicDashboardStats)

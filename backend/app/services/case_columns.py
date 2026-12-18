@@ -52,6 +52,8 @@ COLUMN_NAMES = (
     "anatomical_region",
     # 0015
     "model_conflict",
+    # 0016
+    "report_delivered",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
@@ -64,8 +66,8 @@ PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
 # ``worklist_due``: priority, then the least time left first (cases without a due time last).
 ORDERS = ("created_desc", "created_asc", "priority", "due", "updated_desc", "worklist", "worklist_due")
 # Index columns a count may be grouped by (``count_by_column``).
-GroupColumn = Literal["modality", "anatomical_region"]
-GROUP_COLUMNS: frozenset[str] = frozenset({"modality", "anatomical_region"})
+GroupColumn = Literal["modality", "anatomical_region", "species"]
+GROUP_COLUMNS: frozenset[str] = frozenset({"modality", "anatomical_region", "species"})
 # Orders read newest first (descending sort keys).
 DESC_ORDERS = frozenset({"created_desc", "updated_desc"})
 
@@ -276,7 +278,12 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "species": getattr(case.species, "value", case.species),
         "anatomical_region": getattr(case.anatomical_region, "value", case.anatomical_region),
         "model_conflict": _model_conflict_flag(case),
+        "report_delivered": "1" if case.report_delivered_at else None,
     }
+
+
+def _has_unread(case: CaseRecord, subject: str) -> bool:
+    return any(m.author_id != subject and subject not in m.read_by for m in case.messages)
 
 
 def message_rows(case: CaseRecord) -> list[tuple[str, str, str, str]]:
@@ -318,6 +325,10 @@ class CaseQuery:
     due_before: Optional[str] = None  # ISO-8601 UTC; review_due_at <= this (not null)
     species: Optional[frozenset[str]] = None
     care_open: Optional[bool] = None
+    report_delivered: Optional[bool] = None  # True: the approved report reached the clinic
+    # Cases with a message this subject neither wrote nor read (unread_for), or without one.
+    unread_for: Optional[str] = None
+    no_unread_for: Optional[str] = None
     model_conflict: bool = False  # True: only cases whose models disagree
     model_conflict_unknown: bool = False  # True: only cases where that is not worked out yet
     modalities: Optional[frozenset[str]] = None
@@ -386,6 +397,9 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
         query.due_before is None or (cols["review_due_at"] is not None and cols["review_due_at"] <= query.due_before),
         query.species is None or cols["species"] in query.species,
         query.care_open is None or care_open(case) == query.care_open,
+        query.report_delivered is None or (cols["report_delivered"] is not None) == query.report_delivered,
+        query.unread_for is None or _has_unread(case, query.unread_for),
+        query.no_unread_for is None or not _has_unread(case, query.no_unread_for),
         not query.model_conflict or cols["model_conflict"] == "1",
         not query.model_conflict_unknown or cols["model_conflict"] is None,
         query.modalities is None or cols["modality"] in query.modalities,
@@ -605,6 +619,18 @@ def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
         _null("model_conflict", True)
     if query.care_open is not None:
         _null("care_open", not query.care_open)
+    if query.report_delivered is not None:
+        _null("report_delivered", not query.report_delivered)
+    for subject, wanted in ((query.unread_for, True), (query.no_unread_for, False)):
+        if subject is None:
+            continue
+        # Same rule as count_unread_messages; ``cases.`` because case_messages has a case_id too.
+        exists = (
+            "EXISTS (SELECT 1 FROM case_messages um WHERE um.case_id = "
+            f"{p or 'cases.'}case_id AND um.author_id <> ? AND um.read_by NOT LIKE ? ESCAPE '\\')"
+        )
+        parts.append(exists if wanted else f"NOT {exists}")
+        args.extend((subject, f"%|{like_escape(subject)}|%"))
     if query.modalities is not None:
         _in("modality", query.modalities)
     if query.priorities is not None:

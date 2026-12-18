@@ -184,6 +184,7 @@ CASE_DATA = {
     "/api/v1/cases/worklist/counts",
     "/api/v1/cases/trend",
     "/api/v1/cases/team",
+    "/api/v1/cases/overview",
     "/api/v1/cases/counts",
     "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
@@ -334,6 +335,13 @@ def test_counts_are_own_clinic_only(world) -> None:
             + [c["case_id"] for r in team["senders"] for c in r["recent"]]
         )
         assert listed and set(listed) <= set(clinic.case_ids), team
+        overview = client.get(
+            "/api/v1/cases/overview", params={"todo_limit": 20, "recent_limit": 20}, headers=_hdr(clinic.token)
+        ).json()
+        assert sum(overview["pipeline"].values()) <= 4, overview
+        assert sum(overview["species"].values()) == 4, overview
+        shown = [c["case_id"] for c in overview["recent"]] + [t["case"]["case_id"] for t in overview["todos"]]
+        assert shown and set(shown) <= set(clinic.case_ids), overview
     stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
     assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats
 
