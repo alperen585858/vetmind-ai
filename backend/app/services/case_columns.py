@@ -54,6 +54,8 @@ COLUMN_NAMES = (
     "model_conflict",
     # 0016
     "report_delivered",
+    # 0017
+    "questions",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
@@ -139,6 +141,14 @@ def care_open(case: CaseRecord) -> bool:
         return True
     plan = case.follow_up
     return plan is not None and plan.dismissed_at is None and plan.done_by_case_id is None
+
+
+def questions_state(case: CaseRecord) -> Optional[str]:
+    """"open": a question between vet and radiologist waits for an answer; "done": all were
+    answered or closed; None: nobody asked anything. Keep in step with migration 0017."""
+    if not case.info_requests:
+        return None
+    return "open" if any(q.status == "OPEN" for q in case.info_requests) else "done"
 
 
 def _utc(value: datetime) -> datetime:
@@ -281,6 +291,7 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "anatomical_region": getattr(case.anatomical_region, "value", case.anatomical_region),
         "model_conflict": _model_conflict_flag(case),
         "report_delivered": "1" if case.report_delivered_at else None,
+        "questions": questions_state(case),
     }
 
 
@@ -328,6 +339,7 @@ class CaseQuery:
     species: Optional[frozenset[str]] = None
     care_open: Optional[bool] = None
     report_delivered: Optional[bool] = None  # True: the approved report reached the clinic
+    questions: Optional[str] = None  # "open" or "done", see questions_state
     # Cases with a message this subject neither wrote nor read (unread_for), or without one.
     unread_for: Optional[str] = None
     no_unread_for: Optional[str] = None
@@ -400,6 +412,7 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
         query.species is None or cols["species"] in query.species,
         query.care_open is None or care_open(case) == query.care_open,
         query.report_delivered is None or (cols["report_delivered"] is not None) == query.report_delivered,
+        query.questions is None or cols["questions"] == query.questions,
         query.unread_for is None or _has_unread(case, query.unread_for),
         query.no_unread_for is None or not _has_unread(case, query.no_unread_for),
         not query.model_conflict or cols["model_conflict"] == "1",
@@ -623,6 +636,8 @@ def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
         _null("care_open", not query.care_open)
     if query.report_delivered is not None:
         _null("report_delivered", not query.report_delivered)
+    if query.questions is not None:
+        _eq("questions", query.questions)
     for subject, wanted in ((query.unread_for, True), (query.no_unread_for, False)):
         if subject is None:
             continue
