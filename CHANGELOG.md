@@ -56,6 +56,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
   yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
+### Değişenler
+- **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
+
 ### Düzeltilenler
 - **Veteriner paneli tüm vakaları sayar:** aşamalar, bekleyen işler, haftalık grafik, tür dağılımı ve son vakalar artık sunucuda, kliniğin bütün vakaları üzerinden hesaplanır; tarayıcıdaki vaka kopyası 5 000'de durduğunda sayılar eksik kalmaz. Panel yüklenemezse bunu söyler ve yeniden denemeyi önerir.
 - **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
