@@ -15,6 +15,7 @@ from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
 from app.schemas.case import CaseMessage, CaseRecord, CriticalFinding, FollowUpPlan, PeerReview
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
+from app.schemas.workflow import InfoRequest
 from app.services.case_columns import (
     CaseQuery,
     TenantScope,
@@ -87,6 +88,11 @@ def _synthetic_cases(n: int, seed: int = 7) -> list[CaseRecord]:
         # Without a random draw, so the other fields stay as they were (#368 vet dashboard).
         if status == CaseLifecycleStatus.APPROVED and len(case.messages) != 1:
             case.report_delivered_at = BASE
+        if i % 5 == 0:
+            case.info_requests = [
+                InfoRequest(from_role="vet", from_subject="vet@a.local", to_role="expert", body="synthetic", status=s)
+                for s in (["ANSWERED", "OPEN"] if i % 10 == 0 else ["CLOSED"])
+            ]
         if rnd.random() < 0.3:
             case.peer_review = PeerReview(
                 reviewer_id=rnd.choice(["Expert@A.local", "expert@b.local"]),
@@ -135,6 +141,8 @@ QUERIES = [
     CaseQuery(care_open=False, statuses=frozenset({"approved"})),
     CaseQuery(report_delivered=True),
     CaseQuery(report_delivered=False, statuses=frozenset({"approved"})),
+    CaseQuery(questions="open"),
+    CaseQuery(questions="done", scope=TenantScope(clinic_id="clinic-a"), order="updated_desc", limit=5),
     CaseQuery(unread_for="vet@a.local"),
     CaseQuery(unread_for="Expert@A.local", order="created_asc", limit=9),
     CaseQuery(no_unread_for="vet@a.local", statuses=frozenset({"approved", "created"})),

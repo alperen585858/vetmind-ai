@@ -137,7 +137,9 @@
     "taglineClinic": "Clinic operations",
     "taglineAdmin": "Platform control panel",
     "taglinePartner": "In partnership with VRM Technology",
-    "pacsInbox": "Incoming Studies"
+    "pacsInbox": "Incoming Studies",
+    "askExpert": "Ask the Specialist",
+    "vetQuestions": "Questions from Vets"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -3649,6 +3651,42 @@
       "arrow": "Arrow",
       "key": "Key image"
     }
+  },
+  "questions": {
+    "titleVet": "Ask the Specialist",
+    "titleExpert": "Questions from Vets",
+    "hintVet": "What you asked the radiologist, and the answers.",
+    "hintExpert": "Questions from the vets; you can answer them here.",
+    "askExpert": "Ask the specialist",
+    "askVet": "Ask the vet",
+    "group": {
+      "forMe": "Waiting for your answer",
+      "waiting": "Waiting for an answer",
+      "answered": "Answered"
+    },
+    "you": "You",
+    "openCase": "Open case",
+    "expertReply": "Specialist's answer",
+    "vetReply": "Vet's answer",
+    "new": "New",
+    "closed": "Closed without an answer.",
+    "yourReply": "Your answer",
+    "sendReply": "Send answer",
+    "replySent": "Answer sent",
+    "replyFailed": "The answer could not be sent",
+    "whichPatient": "Which patient is it about?",
+    "searchPatient": "Type a patient name or case number",
+    "changeCase": "Change",
+    "noCase": "No matching case.",
+    "casesFailed": "The cases could not be loaded.",
+    "yourQuestion": "Your question",
+    "sentToExpert": "Question sent to the specialist",
+    "sentToVet": "Question sent to the vet",
+    "sendFailed": "The question could not be sent",
+    "loadFailed": "The questions could not be loaded.",
+    "emptyTitle": "No questions yet",
+    "emptyVet": "Ask the radiologist anything about a case; the answer appears here.",
+    "emptyExpert": "Questions from the vets appear here."
   },
   "keyImages": {
     "title": "Key images ({count})",

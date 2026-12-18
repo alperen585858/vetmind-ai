@@ -188,6 +188,8 @@ CASE_DATA = {
     "/api/v1/cases/counts",
     "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
+    "/api/v1/questions",
+    "/api/v1/questions/count",
     "/api/v1/cases/usual-report-time",
     "/api/v1/clinic/insights",
     "/api/v1/clinic/monthly-report",

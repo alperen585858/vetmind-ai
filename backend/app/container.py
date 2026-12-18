@@ -73,6 +73,7 @@ from app.services.patient_service import PatientService
 from app.services.patient_store import build_patient_store
 from app.services.peer_review import PeerReviewService
 from app.services.ports import OwnerDelivery
+from app.services.question_inbox import QuestionInbox
 from app.services.radiologist_assignment import RadiologistAssigner
 from app.services.radiologist_payout_service import RadiologistPayoutService
 from app.services.radiologist_payout_store import build_radiologist_payout_store
@@ -396,6 +397,12 @@ class AppContainer:
                 smtp_configured=bool(self.settings.smtp_host),
                 public_base_url=self.settings.public_base_url,
             ),
+        )
+        self.questions = QuestionInbox(
+            self.repo,
+            self.notification_store,
+            tenant_isolation=self.settings.tenant_isolation,
+            display_name=self.cases.collaboration._note_author_name,
         )
         self.cases.sla_sweep_interval_s = self.settings.sla_sweep_interval_s
         # One SLA sweep per interval across every worker sharing the database (memory mode is

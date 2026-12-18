@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/411-viewer-state`
+## Current batch: `feat/questions-page`
+Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
+- Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
+- Shown to a person: what they asked, what concerns their own cases, and a question to their role while the case has nobody yet. The clinic owner has no menu entry (not asked for).
+- Column `questions` (migration 0017): "open", "done" or NULL. A new answer is the unread `info_request_answered` notification; opening the page marks it read.
+- Next, after this: the proposed redesign (reading room, case and report page, "Bugün").
+
+## Before it: `feat/411-viewer-state` (PR #427, merged)
 Goal (#411): a reader continues where they stopped, key images are kept, the comparison shows kept marks.
 - Slice, zoom, pan and window are kept in the browser (`src/shared/lib/viewerView.ts`), per reader and case, until sign-out; at most 100 cases. Not on the server: writing the case on every scroll would collide with report saves (`row_version`). So they do not follow the reader to another computer.
 - A key image is a `ViewerMark` of kind `key` without points: same author, clinic and approval rules as measurements, once per reader and slice. "Rapora ekle" puts it into a report panel (`figure_specs`).

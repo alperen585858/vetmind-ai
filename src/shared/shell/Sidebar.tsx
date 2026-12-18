@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useWorklistBadge } from '../hooks/useWorklistBadge'
+import { useQuestionCount } from '../hooks/useQuestionCount'
 import { useLocalePath, useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import {
   Activity,
@@ -16,6 +17,7 @@ import {
   LayoutDashboard,
   Layers,
   LogOut,
+  MessageCircleQuestion,
   MessageSquare,
   Settings,
   ShieldAlert,
@@ -59,6 +61,7 @@ export function Sidebar({
   const nav = useLocalizedNavigate()
   const lp = useLocalePath()
   const queue = useWorklistBadge(role === 'expert')
+  const questions = useQuestionCount(role === 'vet' || role === 'expert')
   const pacsCount = usePacsInbox(role === 'vet' || role === 'clinic_owner').items?.length ?? 0
   const ic = 'h-[18px] w-[18px] shrink-0'
   const isClinic = role === 'clinic_owner'
@@ -77,11 +80,13 @@ export function Sidebar({
       { to: '/vakalar', label: t('nav.cases'), icon: <FolderOpen className={ic} /> },
       { to: '/hastalar', label: t('nav.patients'), icon: <PawPrint className={ic} /> },
       { to: '/pacs', label: t('nav.pacsInbox'), icon: <Inbox className={ic} />, badge: pacsCount },
+      { to: '/sorular', label: t('nav.askExpert'), icon: <MessageCircleQuestion className={ic} />, badge: questions },
       { to: '/mesajlar', label: t('nav.messages'), icon: <MessageSquare className={ic} /> },
     ],
     expert: [
       { to: '/', label: t('nav.expertOverview'), icon: <LayoutDashboard className={ic} /> },
       { to: '/kuyruk', label: t('nav.expertWorklist'), icon: <ClipboardCheck className={ic} />, badge: queue },
+      { to: '/sorular', label: t('nav.vetQuestions'), icon: <MessageCircleQuestion className={ic} />, badge: questions },
       { to: '/ai-tekrar', label: t('nav.expertAiAnalysis'), icon: <Sparkles className={ic} /> },
       { to: '/ai-dersleri', label: t('nav.aiLessons'), icon: <GraduationCap className={ic} /> },
       { to: '/vakalar', label: t('nav.cases'), icon: <FolderOpen className={ic} /> },
