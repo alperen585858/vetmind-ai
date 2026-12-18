@@ -21,6 +21,7 @@ from app.schemas.case import CaseRecord, CaseSummary
 from app.schemas.enums import CaseLifecycleStatus
 from app.services.care_alerts import CareQuality, build_care_quality
 from app.services.peer_review import PeerStats
+from app.services.report_versioning import first_approver
 
 
 class PeriodStats(BaseModel):
@@ -88,13 +89,16 @@ def _report_hours(case: CaseRecord | CaseSummary) -> float | None:
     return (done - start).total_seconds() / 3600
 
 
-def _reviewer(case: CaseRecord | CaseSummary) -> str | None:
-    if case.assigned_reviewer_id:
-        return case.assigned_reviewer_id.strip().lower() or None
-    for v in reversed(getattr(case, "report_versions", None) or []):
-        if getattr(v, "reviewed_by", None):
-            return str(v.reviewed_by).strip().lower()
-    return None
+def _assignee(case: CaseRecord | CaseSummary) -> str | None:
+    """Whose open work the case is now."""
+    return (case.assigned_reviewer_id or "").strip().lower() or None
+
+
+def _approver(case: CaseRecord | CaseSummary) -> str | None:
+    """Who the approval at ``_approved_at`` is credited to: the first approver, whoever the case
+    was assigned to later (#415). Only a case with no recorded approver uses its assignment."""
+    who = first_approver(case) if isinstance(case, CaseRecord) else case.first_approved_by
+    return who or _assignee(case)
 
 
 def _period(cases: Iterable[CaseRecord | CaseSummary], start: datetime, end: datetime) -> PeriodStats:
@@ -138,26 +142,28 @@ def build_clinic_insights(
         last_week=_period(mine, now - timedelta(days=14), now - timedelta(days=7)),
     )
 
-    rows: dict[str, dict] = {
-        s.strip().lower(): {"hours": [], "on_time": 0, "open": 0, "overdue": 0, "daily": [0] * 14}
-        for s in radiologists
-        if s
-    }
+    rows: dict[str, dict] = {}
+
+    def row_of(who: str) -> dict:
+        return rows.setdefault(who, {"hours": [], "on_time": 0, "open": 0, "overdue": 0, "daily": [0] * 14})
+
+    for s in radiologists:
+        if s:
+            row_of(s.strip().lower())
     since_30 = now - timedelta(days=30)
     day0 = (now - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
     for c in mine:
-        who = _reviewer(c)
-        if not who:
-            continue
-        row = rows.setdefault(who, {"hours": [], "on_time": 0, "open": 0, "overdue": 0, "daily": [0] * 14})
-        if c.status in OPEN_REVIEW_STATUSES:
-            row["open"] += 1
+        assignee = _assignee(c)
+        if assignee and c.status in OPEN_REVIEW_STATUSES:
+            work = row_of(assignee)
+            work["open"] += 1
             due = _aware(c.review_due_at)
             if due is not None and due <= now:
-                row["overdue"] += 1
-        done = _approved_at(c)
-        if done is None:
+                work["overdue"] += 1
+        done, approver = _approved_at(c), _approver(c)
+        if done is None or not approver:
             continue
+        row = row_of(approver)
         idx = (done - day0).days
         if 0 <= idx < 14:
             row["daily"][idx] += 1

@@ -525,6 +525,8 @@ class CaseSummary(BaseModel):
     # Findings on which the models of the latest analysis disagree; None = unknown or not for this role.
     model_conflicts: Optional[int] = None
     report_available_at: Optional[datetime] = None
+    # Who gave the first approval (#415): for the clinic figures only, never sent to a client.
+    first_approved_by: Optional[str] = Field(default=None, exclude=True)
     report_delivered_at: Optional[datetime] = None
     report_viewed_at: Optional[datetime] = None
     pet_id: Optional[str] = None

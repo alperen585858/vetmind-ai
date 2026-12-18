@@ -23,6 +23,7 @@ from typing import Any, Iterable, Literal, Optional
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import principal_is_global
 from app.schemas.case import CaseRecord, CaseSummary
+from app.services.report_versioning import first_approver
 
 COLUMN_NAMES = (
     "clinic_id",
@@ -57,7 +58,8 @@ COLUMN_NAMES = (
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
-SUMMARY_VERSION = 1
+# 2: ``first_approved_by`` (#415).
+SUMMARY_VERSION = 2
 # Fields of CaseSummary that depend on who is asking; computed per request.
 PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages", "model_conflicts"})
 PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
@@ -225,6 +227,7 @@ def summary_projection(c: CaseRecord) -> dict[str, Any]:
         follow_up=c.follow_up,
     )
     out = row.model_dump(mode="json", exclude=set(PER_REQUEST_FIELDS))
+    out["first_approved_by"] = first_approver(c)  # excluded from every dump, so added by hand
     out["_msgs"] = [[m.author_id, list(m.read_by)] for m in c.messages]
     out["_hidden_for"] = list(c.hidden_for)
     out["_model_conflicts"] = model_conflicts(c)
