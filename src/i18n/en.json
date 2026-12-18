@@ -2981,7 +2981,8 @@
     "noFindings": "none reported a finding (does not mean normal)",
     "noAnswer": "models without an answer: {n}",
     "open": "Open the Models tab",
-    "failed": "Could not load the model comparison."
+    "failed": "Could not load the model comparison.",
+    "unsupported": "models that do not read this kind of study: {n}"
   },
   "readingRoom": {
     "phrases": {

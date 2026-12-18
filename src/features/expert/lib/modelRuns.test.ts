@@ -101,7 +101,7 @@ describe('agreementOf', () => {
       { conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '2' }, { model_id: 'b', finding_id: '2' }], reason_codes: ['opposing_codes'] },
       { conflict_id: 'c2', members: [{ model_id: 'a', finding_id: '3' }, { model_id: 'a', finding_id: '4' }], reason_codes: ['single_model'] },
     ]
-    expect(agreementOf(entry(runs, conflicts))).toEqual({ models: 2, noAnswer: 0, conflicts: 1, differs: 0, agree: 1, single: 1 })
+    expect(agreementOf(entry(runs, conflicts))).toEqual({ models: 2, noAnswer: 0, unsupported: 0, conflicts: 1, differs: 0, agree: 1, single: 1 })
   })
   it('one model alone gives nothing to compare; a failed second one is mentioned', () => {
     const one = run('a', [f('a', '1', 'X')])
@@ -109,6 +109,10 @@ describe('agreementOf', () => {
     expect(agreementOf(entry([one]))).toBeNull()
     expect(agreementOf(entry([one, run('b', [], { outcome: 'not_run', output: null })]))).toBeNull()
     expect(agreementOf(entry([one, run('b', [], { outcome: 'failed', output: null })]))).toMatchObject({ models: 1, noAnswer: 1 })
+  })
+  it('a model that cannot read this kind of study is named apart from one that failed', () => {
+    const one = run('a', [f('a', '1', 'X')])
+    expect(agreementOf(entry([one, run('b', [], { outcome: 'unsupported', output: null })]))).toMatchObject({ models: 1, noAnswer: 0, unsupported: 1 })
   })
 })
 

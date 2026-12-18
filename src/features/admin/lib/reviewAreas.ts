@@ -5,6 +5,15 @@ export type AreaRow = { name: string; cells: (ModelReviewArea | null)[] }
 
 export const reviewModelKey = (m: ReviewModel) => `${m.model_id}|${m.model_version}|${m.source}`
 export const rated = (a: ModelReviewArea) => a.correct + a.partially_correct + a.incorrect
+
+/** Lines of one table cell. No "0 of 0 decisions" when the radiologist only recorded misses. */
+export function cellParts(a: ModelReviewArea): ('wrong' | 'partly' | 'missed')[] {
+  return [
+    ...(rated(a) ? (['wrong'] as const) : []),
+    ...(a.partially_correct ? (['partly'] as const) : []),
+    ...(a.missed ? (['missed'] as const) : []),
+  ]
+}
 const errors = (a: ModelReviewArea | null) => (a ? a.incorrect + (a.missed ?? 0) : 0)
 
 /** Models with at least one counted decision; one column each, never pooled across sources. */

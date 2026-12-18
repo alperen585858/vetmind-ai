@@ -1,6 +1,6 @@
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { ModelReviewSummary } from '../../shared/types'
-import { areaModels, areaRows, rated, reviewModelKey } from './lib/reviewAreas'
+import { areaModels, areaRows, cellParts, rated, reviewModelKey } from './lib/reviewAreas'
 
 /** Where radiologists found each model wrong. Counts only: models may have been judged on other cases. */
 export function ModelErrorAreas({ data }: { data: ModelReviewSummary }) {
@@ -40,17 +40,17 @@ export function ModelErrorAreas({ data }: { data: ModelReviewSummary }) {
                     {row.cells.map((cell, i) => (
                       <td key={reviewModelKey(models[i]!)} className="px-2 py-2 tabular-nums">
                         {cell ? (
-                          <>
-                            <span className={cell.incorrect ? 'font-semibold text-rose-800' : 'text-slate-700'}>
-                              {t('modelAreas.wrong', { bad: cell.incorrect, n: rated(cell) })}
-                            </span>
-                            {cell.partially_correct ? (
-                              <span className="block text-[11px] text-slate-500">{t('modelAreas.partly', { n: cell.partially_correct })}</span>
-                            ) : null}
-                            {cell.missed ? (
-                              <span className="block text-[11px] text-slate-500">{t('modelAreas.missed', { n: cell.missed })}</span>
-                            ) : null}
-                          </>
+                          cellParts(cell).map((part) =>
+                            part === 'wrong' ? (
+                              <span key={part} className={`block ${cell.incorrect ? 'font-semibold text-rose-800' : 'text-slate-700'}`}>
+                                {t('modelAreas.wrong', { bad: cell.incorrect, n: rated(cell) })}
+                              </span>
+                            ) : (
+                              <span key={part} className="block text-[11px] text-slate-500">
+                                {t(`modelAreas.${part}`, { n: part === 'partly' ? cell.partially_correct : (cell.missed ?? 0) })}
+                              </span>
+                            ),
+                          )
                         ) : (
                           <span className="text-[11px] text-slate-500">{t('modelAreas.none')}</span>
                         )}
