@@ -71,12 +71,15 @@ export function filterDicomFiles(files: File[]): File[] {
     seen.add(key)
     out.push(file)
   }
-  out.sort((a, b) => {
+  return sortByPath(out)
+}
+
+function sortByPath(files: File[]): File[] {
+  return files.sort((a, b) => {
     const pa = a.webkitRelativePath || a.name
     const pb = b.webkitRelativePath || b.name
     return pa.localeCompare(pb, undefined, { numeric: true })
   })
-  return out
 }
 
 export function capFiles(files: File[], max = MAX_DICOM_FILES): { files: File[]; truncated: number } {
@@ -111,7 +114,8 @@ function prepareSelection(incoming: File[], existing: File[]) {
     if (!SKIP_NAMES.test(file.name)) rejected.push({ name: file.name, reason: 'empty' })
     return false
   })
-  const filtered = filterDicomFiles(nonempty)
+  // Deduplicate only against accepted files, after the signature check.
+  const filtered = sortByPath(nonempty.filter(isLikelyDicomFile))
   const heuristicRejected = nonempty.length - filtered.length
   if (heuristicRejected > 0) {
     const kept = new Set(filtered)

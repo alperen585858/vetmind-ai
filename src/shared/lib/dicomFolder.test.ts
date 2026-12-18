@@ -227,3 +227,18 @@ describe('mixed DICOM selections', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
+
+it('reports repeated files as duplicates, including repeated references', async () => {
+  const file = makePart10File('scan.dcm')
+  const result = await validateDicomSelectionAsync([file, file, makePart10File('scan.dcm')])
+  expect(result.accepted).toHaveLength(1)
+  expect(result.rejected.map(r => r.reason)).toEqual(['duplicate', 'duplicate'])
+})
+
+it('allows a valid copy when an unreadable file has the same identity', async () => {
+  const good = makePart10File('same.dcm')
+  const bad = makeFile(good.name, good.size)
+  const result = await validateDicomSelectionAsync([bad, good])
+  expect(result.accepted[0]).toBe(good)
+  expect(result.rejected.map(r => r.reason)).toEqual(['not_dicom'])
+})
