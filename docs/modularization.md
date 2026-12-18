@@ -51,7 +51,8 @@ Flat folders are removed: `src/components/`, `src/lib/`, `src/data/`, `src/conte
    - third-party packages / `react-router-dom`
 3. `shared/**` **must not** import from `features/**`.
 4. `src/app/**` and `src/App.tsx` may import both `features/**` and `shared/**`. Pass feature UI into the shell as slots (`notificationSlot`, `sourcePanel`) instead of importing it from `shared/shell`.
-5. New code targets `features/`, `shared/`, or `src/app/` when it is composition. Do not add `src/pages/` facades.
+5. A page that shows another feature's card or panel reads it with `usePageParts()` (`shared/shell/PageParts.tsx`); `src/app/pageParts.tsx` fills that registry, each part loaded lazily with its page so the entry bundle stays small. Add a part there (props typed with `shared/` types only) instead of importing the other feature. The cross-feature baseline is empty since #351.
+6. New code targets `features/`, `shared/`, or `src/app/` when it is composition. Do not add `src/pages/` facades.
 
 ## Domain map (FE ↔ BE)
 
