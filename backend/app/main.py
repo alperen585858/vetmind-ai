@@ -18,6 +18,7 @@ from app.api.analysis import router as analysis_router
 from app.api.architecture import router as architecture_router
 from app.api.auth import router as auth_router
 from app.api.care import router as care_router
+from app.api.marks import router as marks_router
 from app.api.cases import router as cases_router
 from app.api.dicom import router as dicom_router
 from app.api.documents import router as documents_router
@@ -271,6 +272,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
     app.include_router(care_router)
+    app.include_router(marks_router)
     app.include_router(peer_review_router)
 
     if metrics_allowed(

@@ -51,6 +51,7 @@ from app.schemas.workflow import (
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
 from app.services.care_alerts import CareAlertsMixin
+from app.services.case_marks import CaseMarksMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
@@ -72,7 +73,7 @@ if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this
 _log = logging.getLogger(__name__)
 
 
-class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
+class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin, CaseMarksMixin):
     """Case records, assignment, and lifecycle.
 
     Analysis, reporting, and collaboration live on dedicated services.
