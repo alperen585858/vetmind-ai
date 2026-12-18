@@ -18,7 +18,6 @@ from app.api.analysis import router as analysis_router
 from app.api.architecture import router as architecture_router
 from app.api.auth import router as auth_router
 from app.api.care import router as care_router
-from app.api.marks import router as marks_router
 from app.api.cases import router as cases_router
 from app.api.dicom import router as dicom_router
 from app.api.documents import router as documents_router
@@ -27,6 +26,7 @@ from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
 from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
+from app.api.marks import router as marks_router
 from app.api.messaging import live_router
 from app.api.messaging import router as messaging_router
 from app.api.model_decisions import router as model_decisions_router

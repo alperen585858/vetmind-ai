@@ -51,10 +51,10 @@ from app.schemas.workflow import (
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
 from app.services.care_alerts import CareAlertsMixin
-from app.services.case_marks import CaseMarksMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
+from app.services.case_marks import CaseMarksMixin
 from app.services.host_bound import HostBound
 from app.services.notification_service import NotificationService
 from app.services.owner_contact import clean_owner_name
