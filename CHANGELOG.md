@@ -57,6 +57,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
 ### Düzeltilenler
+- **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.
 - **Veteriner paneli tüm vakaları sayar:** aşamalar, bekleyen işler, haftalık grafik, tür dağılımı ve son vakalar artık sunucuda, kliniğin bütün vakaları üzerinden hesaplanır; tarayıcıdaki vaka kopyası 5 000'de durduğunda sayılar eksik kalmaz. Panel yüklenemezse bunu söyler ve yeniden denemeyi önerir.
 - **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
 - **Kendi onay pencerelerimiz:** ekipten çıkarma, 2FA sıfırlama, PACS anahtarı ve benzeri adımlar artık tarayıcının gri kutusuyla değil, düğmesinde ne olacağı yazan kendi penceremizle sorulur.

@@ -71,3 +71,21 @@ test('vet dashboard: a failed load says so and retries', async ({ page }) => {
   await expect(alert).toBeHidden()
   await expect(page.locator('#vet-overview-title + ol li', { hasText: 'Paylaşıldı' })).toContainText('12345')
 })
+
+test('signing in does not load every case into the browser (#368)', async ({ page }) => {
+  // The browser keeps only the cases it opens; lists and dashboards ask the server.
+  const listReads: string[] = []
+  page.on('request', (req) => {
+    const url = new URL(req.url())
+    if (url.pathname.endsWith('/api/v1/cases') && req.method() === 'GET') listReads.push(url.search)
+  })
+  await loginAs(page, 'vet@demo.local')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: /Sizi bekleyenler/ })).toBeVisible()
+  await page.goto('/vakalar')
+  await expect(page.getByRole('heading', { name: 'Vakalar', level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  // Only the case list's own page (50 rows) is asked, never the old 250-row store fill.
+  expect(listReads.filter((q) => q.includes('limit=250'))).toEqual([])
+  expect(listReads.length).toBeGreaterThan(0)
+})

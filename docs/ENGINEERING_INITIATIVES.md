@@ -257,9 +257,9 @@ Measured with that world (SQLite, Windows laptop, p50 through the API):
 | `GET /cases/counts` | 688 ms |
 | `GET /cases/export.csv`, ~9 000 rows | 7 318 ms |
 
-Not done here: the shared frontend store still fills up to 5 000 cases at sign-in for the
-other screens (dashboards, patient pages), and the radiologist worklist still reads its
-`awaiting_review` queue in one request.
+Since #368 the shared frontend store no longer fills at sign-in: it keeps only the cases the
+session opened, created or changed, and the worklist, dashboards and team pages page and
+count on the server.
 
 Success measure: at 3 000 (and 30 000) cases the hot requests above stay roughly flat
 (target < 100 ms at 30k for scoped lists), with identical results and all tenant tests green.
