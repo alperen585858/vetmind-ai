@@ -135,3 +135,18 @@ describe('DICOM drop zone', () => {
     await act(async () => tree.unmount())
   })
 })
+
+it('resets both native pickers after handing off the selection', async () => {
+  const p = props()
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(DicomIntake, p)) })
+  const pickers = tree.root.findAllByProps({ type: 'file' })
+  expect(pickers).toHaveLength(2)
+  for (const picker of pickers) {
+    const target = { files: [new File(['data'], 'scan.dcm')], value: 'scan.dcm' }
+    picker.props.onChange({ target })
+    expect(p.onAddFiles).toHaveBeenCalledWith(target.files)
+    expect(target.value).toBe('')
+  }
+  await act(async () => tree.unmount())
+})

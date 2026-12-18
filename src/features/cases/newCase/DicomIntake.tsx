@@ -1,5 +1,5 @@
 import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES, readDroppedFiles } from '../../../shared/lib/dicomFolder'
-import { useId, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes } from 'react'
 import { AlertTriangle, CheckCircle2, FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
@@ -61,6 +61,10 @@ export function DicomIntake({
   const [drag, setDrag] = useState(false)
   const dicomInputRef = useRef<HTMLInputElement>(null)
   const dicomFolderRef = useRef<HTMLInputElement>(null)
+  const handlePick = (event: ChangeEvent<HTMLInputElement>) => {
+    onAddFiles(event.target.files)
+    event.target.value = ''
+  }
   const { frames, framesLoading } = viewer
   const isRadiograph =
     dicomPreview?.classification?.suggested_modality === 'XR' ||
@@ -93,11 +97,12 @@ export function DicomIntake({
         <p className="mt-1 text-xs text-slate-500">{t('newCase.dicomLimits', { count: MAX_DICOM_FILES, fileMiB: MAX_DICOM_FILE_BYTES / 1048576, totalMiB: MAX_DICOM_TOTAL_BYTES / 1048576 })}</p>
         <input
           ref={dicomInputRef}
+          onClick={(e) => e.stopPropagation()}
           type="file"
           multiple
           accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
           className="hidden"
-          onChange={(e) => onAddFiles(e.target.files)}
+          onChange={handlePick}
         />
       </div>
       <input
@@ -105,7 +110,7 @@ export function DicomIntake({
         type="file"
         multiple
         className="hidden"
-        onChange={(e) => onAddFiles(e.target.files)}
+        onChange={handlePick}
         {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
       />
       {selectionSummary && (
