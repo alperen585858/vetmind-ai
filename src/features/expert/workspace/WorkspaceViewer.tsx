@@ -40,6 +40,7 @@ export function WorkspaceViewer({
   marks,
   markAuthor,
   onMarkFinish,
+  viewStore,
 }: {
   totalFiles?: number
   loadedFiles?: number
@@ -76,6 +77,7 @@ export function WorkspaceViewer({
   marks?: ViewerProps['marks']
   markAuthor?: ViewerProps['markAuthor']
   onMarkFinish?: ViewerProps['onMarkFinish']
+  viewStore?: ViewerProps['viewStore']
 }) {
   const { t } = useLocale()
   return (
@@ -144,6 +146,7 @@ export function WorkspaceViewer({
             marks={marks}
             markAuthor={markAuthor}
             onMarkFinish={onMarkFinish}
+            viewStore={viewStore}
           />
           </div>
           {fill ? null : (

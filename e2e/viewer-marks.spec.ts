@@ -4,9 +4,9 @@ import { openExpertReviewForCase } from './helpers/workflow'
 
 const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
 
-/** Synthetic thorax radiograph case, analyzed with the mock pipeline (no real model). */
-async function seedCase(request: APIRequestContext): Promise<string> {
-  const up = await request.post(`${API}/dicom/demo/thorax_xr`, {
+/** Synthetic case (a thorax radiograph unless told otherwise), analyzed with the mock pipeline (no real model). */
+async function seedCase(request: APIRequestContext, kind = 'thorax_xr', patientId?: string): Promise<string> {
+  const up = await request.post(`${API}/dicom/demo/${kind}`, {
     multipart: {
       patient_name: `E2E-MARKS-${Date.now().toString(36)}`,
       species: 'canine',
@@ -16,7 +16,12 @@ async function seedCase(request: APIRequestContext): Promise<string> {
   expect(up.ok(), await up.text()).toBeTruthy()
   const ingestId = (await up.json()).ingest_id as string
   const conf = await request.post(`${API}/dicom/ingestions/${ingestId}/confirm`, {
-    data: { accept_suggestion: true, imaging_source_permission_verified: true, imaging_analysis_consent_verified: true },
+    data: {
+      accept_suggestion: true,
+      imaging_source_permission_verified: true,
+      imaging_analysis_consent_verified: true,
+      ...(patientId ? { patient_id: patientId } : {}),
+    },
   })
   expect(conf.ok(), await conf.text()).toBeTruthy()
   const caseId = (await conf.json()).case_id as string
@@ -58,4 +63,67 @@ test('a finished distance is kept on the case: it is still there after a reload 
   await expect(list).toContainText('Kayıtlı ölçümler (0)')
   await page.reload()
   await expect(list).toContainText('Kayıtlı ölçümler (0)')
+})
+
+test('the viewer opens where the reader left it, and a key image stays and goes into the report (#411)', async ({ page, request }) => {
+  const caseId = await seedCase(request, 'brain_mri')
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, caseId)
+  const viewer = page.getByRole('application', { name: 'DICOM görüntüleyici' })
+  const slice = viewer.getByText(/Kesit\s*\d+\s*\/\s*\d+/).first()
+  await expect(slice).toContainText(/Kesit\s*1\s*\//, { timeout: 30_000 })
+
+  await viewer.getByRole('button', { name: 'Sonraki kesit' }).first().click()
+  await expect(slice).toContainText(/Kesit\s*2\s*\//)
+  // Drag with the window tool: the window is no longer the automatic one.
+  const canvas = viewer.locator('canvas').first()
+  await canvas.scrollIntoViewIfNeeded()
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.4 + 60, box.y + box.height * 0.5 + 20, { steps: 4 })
+  await page.mouse.up()
+  const saved = () => page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith('vetmind.viewer.'))?.[1] ?? '')
+  const before = await saved()
+  expect(JSON.parse(before).ww).toBeGreaterThan(0)
+  const pixels = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  const picture = await pixels()
+
+  const keys = page.getByTestId('key-images')
+  await keys.getByRole('button', { name: 'Bu kesiti işaretle' }).click()
+  await expect(keys).toContainText('Anahtar görüntüler (1)')
+
+  await page.reload()
+  await expect(slice).toContainText(/Kesit\s*2\s*\//, { timeout: 30_000 })
+  await expect.poll(pixels).toBe(picture)
+  expect(await saved()).toBe(before)
+
+  await expect(keys).toContainText('Anahtar görüntüler (1)')
+  await keys.getByRole('button', { name: 'Rapora ekle' }).click()
+  await expect(keys.getByTestId('key-image')).toContainText('Raporda')
+  const specs = (await (await request.get(`${API}/cases/${caseId}`)).json()).draft_report.figure_specs
+  expect(specs.map((s: { kind: string; items: unknown[] }) => [s.kind, s.items.length])).toEqual([['panel', 1]])
+})
+
+test('the comparison shows the earlier study\'s kept measurements without a way to change them (#411)', async ({ page, request }) => {
+  const patient = await request.post(`${API}/patients`, { data: { name: `Marks-${Date.now().toString(36)}`, species: 'canine' } })
+  expect(patient.ok(), await patient.text()).toBeTruthy()
+  const patientId = (await patient.json()).patient_id as string
+  const older = await seedCase(request, 'brain_mri', patientId)
+  const sop = (await (await request.get(`${API}/cases/${older}`)).json()).dicom_study.series[0].instances[0].sop_instance_uid
+  const kept = await request.post(`${API}/cases/${older}/marks`, {
+    data: { kind: 'distance', sop_instance_uid: sop, points: [{ x: 5, y: 5 }, { x: 30, y: 5 }], value: 12.5, unit: 'mm', label: '12.5 mm' },
+  })
+  expect(kept.ok(), await kept.text()).toBeTruthy()
+  const approve = await request.post(`${API}/cases/${older}/review`, { data: { reviewer_id: 'expert-demo', action: 'approve' } })
+  expect(approve.ok(), await approve.text()).toBeTruthy()
+  const newer = await seedCase(request, 'brain_mri', patientId)
+
+  await loginAsExpert(page)
+  await page.goto(`/vakalar/${newer}`)
+  await page.getByRole('button', { name: 'Karşılaştır', exact: true }).click({ timeout: 30_000 })
+  const compare = page.getByRole('region', { name: 'Yan yana karşılaştırma' })
+  await expect(compare.getByText(/Kayıtlı ölçüm ve anahtar görüntü: 1\./)).toBeVisible({ timeout: 30_000 })
+  await expect(compare.locator('[data-testid="saved-marks"] [data-mark-kind="distance"]')).toHaveCount(1)
+  await expect(compare.getByRole('button', { name: 'Ölçümü sil' })).toHaveCount(0)
 })

@@ -67,6 +67,7 @@ import { nextMarkedIndex, type SliceMark } from '../lib/sliceMarks'
 import { angleMark, arrowMark, cordMark, distanceMark, marksOnSlice, vhsMark } from '../lib/viewerMarks'
 import type { ViewerMark, ViewerMarkInput } from '../api/marks'
 import { SavedMarksLayer } from './viewer/SavedMarksLayer'
+import type { SavedView, ViewStore } from '../lib/viewerView'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
 
@@ -107,6 +108,7 @@ export function DicomViewer({
   marks,
   markAuthor,
   onMarkFinish,
+  viewStore,
 }: {
   frames: DicomFramePreview[]
   loading?: boolean
@@ -167,6 +169,8 @@ export function DicomViewer({
   markAuthor?: string | null
   /** A distance, angle, VHS, cord or arrow is finished: the caller keeps it. */
   onMarkFinish?: (mark: ViewerMarkInput) => void
+  /** #411: opens where this reader left the case, and remembers where they go. Keep it stable per case. */
+  viewStore?: ViewStore
 }) {
   const { t, locale } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -287,6 +291,22 @@ export function DicomViewer({
 
   // Slice a focus request wants after it switches series (the series reset below would zero it).
   const pendingIndexRef = useRef<number | null>(null)
+  // #411: the view to open at; given up once the reader moves or a slice is asked for.
+  const restoreRef = useRef<SavedView | null>(null)
+  const restoredZoomRef = useRef<SavedView | null>(null)
+  const restoredWindowRef = useRef<SavedView | null>(null)
+  /** Only what the reader does is remembered, not the first slice shown while images load. */
+  const movedRef = useRef(false)
+  const onReaderInput = () => {
+    movedRef.current = true
+    restoreRef.current = null
+    restoredWindowRef.current = null
+  }
+  useEffect(() => {
+    movedRef.current = false
+    restoredWindowRef.current = null
+    restoreRef.current = viewStore?.load() ?? null
+  }, [viewStore])
   /** Slice on screen at the last commit; lets a growing series keep the reader's place. */
   const shownRef = useRef<{ series: string; key: string } | null>(null)
   useEffect(() => {
@@ -302,8 +322,10 @@ export function DicomViewer({
     }
     setIndex(pendingIndexRef.current ?? 0)
     pendingIndexRef.current = null
-    setZoom(1)
-    setPan({ x: 0, y: 0 })
+    const restored = restoredZoomRef.current
+    restoredZoomRef.current = null
+    setZoom(restored?.zoom ?? 1)
+    setPan({ x: restored?.panX ?? 0, y: restored?.panY ?? 0 })
     setInvert(false)
     setRotation(0)
     setFlipH(false)
@@ -337,11 +359,37 @@ export function DicomViewer({
         if (viewIdx >= 0) setIndex(viewIdx)
         setCine(false)
         appliedFocusRef.current = focusRequestId
+        onReaderInput()
         break
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per focus request, not on series changes
   }, [focusSopUid, focusFrameIndex, focusRequestId, seriesGroups])
+
+  useEffect(() => {
+    const want = restoreRef.current
+    if (!want) return
+    for (const g of seriesGroups) {
+      const shown = g.frames.filter((f) => f.ok && f.pixels && f.rows && f.cols)
+      const at = shown.findIndex((f) => f.sopInstanceUid === want.sop && (f.frameIndex ?? 0) === want.frame)
+      if (at < 0) continue
+      restoreRef.current = null
+      restoredWindowRef.current = want
+      if (g.key !== seriesKey) {
+        // The series reset runs once more after this change: it takes the slice and zoom from here.
+        pendingIndexRef.current = at
+        restoredZoomRef.current = want
+        setSeriesKey(g.key)
+      }
+      setIndex(at)
+      setZoom(want.zoom)
+      setPan({ x: want.panX, y: want.panY })
+      setWc(want.wc)
+      setWw(want.ww)
+      return
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per case, when its images arrive
+  }, [viewStore, seriesGroups])
 
   // Declared after the reset/focus effects so they still see the previous commit's slice.
   useEffect(() => {
@@ -357,7 +405,10 @@ export function DicomViewer({
     if (!frame) return
     const synced = syncWindowRef.current
     syncWindowRef.current = null
-    const aw = synced ? { center: synced.wc, width: synced.ww } : autoWindow(frame)
+    const restored = restoredWindowRef.current?.sop === frame.sopInstanceUid ? restoredWindowRef.current : null
+    if (restored) restoredWindowRef.current = null
+    const kept = synced ?? restored
+    const aw = kept ? { center: kept.wc, width: kept.ww } : autoWindow(frame)
     setWc(aw.center)
     setWw(aw.width)
   }, [frame?.fileName, frame?.sopInstanceUid])
@@ -398,6 +449,11 @@ export function DicomViewer({
     onViewChange(view)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- emit on view changes only
   }, [safeIndex, viewable.length, zoom, pan.x, pan.y, wc, ww])
+
+  useEffect(() => {
+    if (!viewStore || !movedRef.current || !frame?.sopInstanceUid) return
+    viewStore.save({ sop: frame.sopInstanceUid, frame: frame.frameIndex ?? 0, zoom, panX: pan.x, panY: pan.y, wc, ww })
+  }, [viewStore, frame, zoom, pan.x, pan.y, wc, ww])
 
   useEffect(() => {
     if (!frame) return
@@ -914,6 +970,9 @@ export function DicomViewer({
       tabIndex={0}
       ref={viewportRef}
       onKeyDown={onKeyDown}
+      onKeyDownCapture={onReaderInput}
+      onPointerDownCapture={onReaderInput}
+      onWheelCapture={onReaderInput}
       role="application"
       aria-label={t('dicomViewer.ariaLabel')}
     >

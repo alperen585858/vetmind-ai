@@ -1,8 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, Loader2, Ruler, X } from 'lucide-react'
 import { DicomViewer } from '../../shared/dicom/DicomViewer'
 import { measureDelta, sameView, type ViewSyncState } from '../../shared/dicom/viewerSync'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { useApp } from '../../shared/shell/AppContext'
+import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
+import { marksAsNotches } from '../../shared/lib/viewerMarks'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import type { BackendPriorStudy } from '../../shared/types'
 import { relativeAge, studyDate } from '../../shared/lib/patientLib'
@@ -31,6 +34,11 @@ export function ComparisonViewer({
   const { t, locale } = useLocale()
   const current = useCaseFrames(currentCaseId)
   const previous = useCaseFrames(prior.case_id)
+  // Kept measurements are the radiologists' (#347): shown here, never changed (#411).
+  const { role } = useApp()
+  const reads = role === 'expert' || role === 'admin'
+  const currentMarks = useCaseMarks(reads ? currentCaseId : null)
+  const priorMarks = useCaseMarks(reads ? prior.case_id : null)
   const [sync, setSync] = useState(true)
   const [syncWindow, setSyncWindow] = useState(false)
   const [target, setTarget] = useState<Record<Side, ViewSyncState | null>>({ current: null, prior: null })
@@ -90,6 +98,7 @@ export function ComparisonViewer({
           title={t('patients.compareCurrent')}
           subtitle={dateFmt.format(currentDate)}
           state={current}
+          kept={currentMarks}
           syncView={target.current}
           onViewChange={(v) => onViewChange('current', v)}
           onMeasureMm={(v) => setMm((m) => ({ ...m, current: v }))}
@@ -98,6 +107,7 @@ export function ComparisonViewer({
           title={t('patients.comparePrior')}
           subtitle={`${dateFmt.format(priorDate)} · ${t(`patients.ago.${age.unit}`, { n: age.value })} · ${modalityLabel(t, prior.modality)} · ${regionLabel(t, prior.anatomical_region)}`}
           state={previous}
+          kept={priorMarks}
           syncView={target.prior}
           onViewChange={(v) => onViewChange('prior', v)}
           onMeasureMm={(v) => setMm((m) => ({ ...m, prior: v }))}
@@ -111,6 +121,7 @@ function Panel({
   title,
   subtitle,
   state,
+  kept,
   syncView,
   onViewChange,
   onMeasureMm,
@@ -118,11 +129,13 @@ function Panel({
   title: string
   subtitle: string
   state: CaseFramesState
+  kept: ReturnType<typeof useCaseMarks>
   syncView: ViewSyncState | null
   onViewChange: (v: ViewSyncState) => void
   onMeasureMm: (mm: number | null) => void
 }) {
   const { t } = useLocale()
+  const notches = useMemo(() => marksAsNotches(kept.marks, (m) => m.label || t(`viewerMarks.kind.${m.kind}`)), [kept.marks, t])
   return (
     <div className="min-w-0">
       <p className="text-sm font-semibold text-navy-900">{title}</p>
@@ -145,7 +158,19 @@ function Panel({
             syncSliceCount={state.total}
             onViewChange={onViewChange}
             onMeasureMm={onMeasureMm}
+            marks={kept.marks}
+            sliceMarks={notches}
           />
+          {kept.failure ? (
+            <p role="alert" className="mt-2 text-xs text-rose-700">
+              {t('viewerMarks.loadFailed')}{' '}
+              <button type="button" className="font-semibold underline" onClick={kept.reload}>
+                {t('common.retry')}
+              </button>
+            </p>
+          ) : kept.marks.length ? (
+            <p className="mt-2 text-xs text-slate-500">{t('patients.compareMarks', { count: kept.marks.length })}</p>
+          ) : null}
           {/* Large studies load in parts: say how much is here and offer the rest (#292). */}
           {state.total > state.frames.length && (
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">

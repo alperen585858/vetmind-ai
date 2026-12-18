@@ -2,7 +2,8 @@
 
 The viewer's finished distance, angle, VHS, cord and arrow marks are stored on the case, so they
 are still there after a reload or on another device. Each reader has their own marks: others see
-them but only the author may delete one. They are working marks, not part of the report; once a
+them but only the author may delete one. A slice can also be kept as a key image (#411), a mark
+without points. A mark must lie on a slice of the case's own study. They are working marks, not part of the report; once a
 report is approved they no longer change (the report itself is never touched here).
 """
 
@@ -37,6 +38,21 @@ def _assert_unlocked(case: CaseRecord) -> None:
         )
 
 
+def case_slices(case: CaseRecord) -> set[str]:
+    """SOP instance UIDs of the case's own images."""
+    stored = {i.sop_instance_uid for s in case.dicom_study.series for i in s.instances} if case.dicom_study else set()
+    frames = (f.sop_instance_uid for s in case.model_input.series for f in s.frames) if case.model_input else ()
+    return stored | {uid for uid in frames if uid}
+
+
+def _same_key_image(a: ViewerMark, b: ViewerMark) -> bool:
+    return (
+        a.kind == b.kind == "key"
+        and a.author_subject == b.author_subject
+        and (a.sop_instance_uid, a.frame_index) == (b.sop_instance_uid, b.frame_index)
+    )
+
+
 class CaseMarksMixin(_MixinBase):
     """Viewer marks for CaseService."""
 
@@ -50,6 +66,13 @@ class CaseMarksMixin(_MixinBase):
 
         def apply(case: CaseRecord) -> None:
             _assert_unlocked(case)
+            if mark.sop_instance_uid not in case_slices(case):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=api_error("mark_unknown_slice", "This slice is not part of the case's images."),
+                )
+            if any(_same_key_image(m, mark) for m in case.viewer_marks):
+                return
             if len(case.viewer_marks) >= VIEWER_MARKS_PER_CASE:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,

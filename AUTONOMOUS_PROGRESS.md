@@ -13,13 +13,20 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/347-viewer-state`
+## Current batch: `feat/411-viewer-state`
+Goal (#411): a reader continues where they stopped, key images are kept, the comparison shows kept marks.
+- Slice, zoom, pan and window are kept in the browser (`src/shared/lib/viewerView.ts`), per reader and case, until sign-out; at most 100 cases. Not on the server: writing the case on every scroll would collide with report saves (`row_version`). So they do not follow the reader to another computer.
+- A key image is a `ViewerMark` of kind `key` without points: same author, clinic and approval rules as measurements, once per reader and slice. "Rapora ekle" puts it into a report panel (`figure_specs`).
+- Every new mark must lie on a slice of the case (422 `mark_unknown_slice`).
+- The comparison shows the kept marks of both studies to radiologists and admins, read only; a vet has no right to `/marks` and sees none.
+- Going back to code from before this batch fails on cases with a key image (`ViewerMark.kind`): remove those marks from the payloads first.
+
+## Before it: `feat/347-viewer-state` (PR #409, merged)
 Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
 - `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.
 - Per reader: everyone with the review capability sees all marks, only the author deletes; after approval (same rule as evidence) adding and deleting is refused with 409 `marks_locked`. Vets get 403 on the endpoints and an empty list in the case.
 - Saving a mark does not change `updated_at` (measuring is not case activity).
 - Frontend: `DicomViewer` reports a finished mark through `onMarkFinish` and draws kept ones with `SavedMarksLayer`; `useCaseMarks` loads and saves; `ViewerMarksList` sits under the workspace viewer.
-- Not done: window/level and slice position, key images, the comparison screen (it shows another case).
 - Going back to code from before this batch fails on cases with marks (`CaseRecord` refuses unknown fields): remove `viewer_marks` from the payloads first.
 - Local vitest needs an upper-case drive path (`C:\...`); from `c:\...` every suite fails with "reading 'config'".
 

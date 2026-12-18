@@ -10,6 +10,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Görüntüye kalınan yerden dönüş:** radyolog vakayı yeniden açınca görüntü aynı seri, kesit, yakınlaştırma ve pencere ayarıyla gelir; aynı tarayıcıda, çıkış yapılana kadar (#411).
+- **Anahtar görüntüler:** radyolog önemli kesitleri işaretler, listeden tek tıkla açar ve rapora görsel olarak ekler; rapor onaylanınca değişmez (#411).
+- **Karşılaştırmada kayıtlı ölçümler:** yan yana karşılaştırma, iki tetkikin saklanan ölçümlerini radyoloğa gösterir; oradan değiştirilemez (#411).
 - **Kalıcı ölçümler:** radyoloğun görüntüleyicide bitirdiği mesafe, açı, VHS, kord ölçümleri ve oklar vakada saklanır; sayfa yenilenince ya da başka cihazda açılınca yerinde kalır. Her okuyucunun ölçümü kendine aittir, başkaları yalnızca görür; rapor onaylanınca ölçümler değişmez.
 - **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
 - **Vakanın sonucu:** klinik, onaylı raporun ardından ameliyatın, patolojinin ya da seyrin ne gösterdiğini yazar; raporu hazırlayan radyoloğa haber gider. Rapor değişmez.
