@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocale } from '../../../shared/shell/LocaleContext'
 
 const SPLIT_KEY = 'vm.readingRoom.split'
 const MIN_SPLIT = 40
@@ -58,6 +59,7 @@ export function ReadingRoom({
   /** Shown above the tabs (the short to-do line). */
   panelTop?: ReactNode
 }) {
+  const { t } = useLocale()
   const roomRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState<number>(640)
   const [split, setSplit] = useState(readSplit)
@@ -110,7 +112,7 @@ export function ReadingRoom({
         aria-valuemax={MAX_SPLIT}
         aria-valuenow={split}
         tabIndex={0}
-        title="Sürükleyerek genişliği ayarlayın"
+        title={t('viewer.dragWidth')}
         onPointerDown={(e) => {
           setDragging(true)
           e.currentTarget.setPointerCapture(e.pointerId)

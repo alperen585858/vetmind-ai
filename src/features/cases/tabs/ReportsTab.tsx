@@ -10,9 +10,10 @@ import { GroundingWarnings } from '../../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../../shared/hooks/useMinorChecks'
 import type { VetCase } from '../../../shared/types'
-import { ComparisonSection } from '../../patients/ComparisonSection'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 export function ReportWorkspace({ c }: { c: VetCase }) {
+  const { ComparisonSection } = usePageParts()
   const { t } = useLocale()
   const { role } = useApp()
   const nav = useLocalizedNavigate()

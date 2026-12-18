@@ -13,7 +13,7 @@ vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('./newCase/PatientStep', () => ({ PatientStep: (props: unknown) => { state.patientStep = props; return null } }))
 vi.mock('./newCase/UploadStep', () => ({ UploadStep: (props: { dicom: unknown }) => props.dicom, DemoQuickFill: () => null }))
 vi.mock('./newCase/DicomIntake', () => ({ DicomIntake: (props: unknown) => { state.intake = props; return null } }))
-vi.mock('../dicom/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, headers: [], headerFrames: [], resetSelection: vi.fn() }) }))
+vi.mock('../../shared/hooks/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, headers: [], headerFrames: [], resetSelection: vi.fn() }) }))
 vi.mock('../../shared/api', () => ({ uploadDicomFiles: state.upload, toBackendSpecies: () => 'canine' }))
 
 function part10(name: string): File {
@@ -75,5 +75,91 @@ it('keeps the preview when the selection is unchanged', async () => {
   await act(async () => { state.intake.onPreviewMetadata() })
   expect(state.intake.dicomPreview?.ingest_id).toBe('current-ingest')
   expect(state.pushToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'newCase.previewStale' }))
+  await act(async () => tree.unmount())
+})
+
+it('preserves a completed preview on a duplicate or rejected-only addition', async () => {
+  const tree = await openDicomStep()
+  const first = part10('first.dcm')
+  await act(async () => state.intake.onAddFiles([first]))
+  state.upload.mockResolvedValueOnce(reply('keep'))
+  await act(async () => { state.intake.onPreviewMetadata() })
+  for (const file of [first, new File(['bad'], 'bad.dcm')]) {
+    await act(async () => state.intake.onAddFiles([file]))
+    expect(state.intake.dicomPreview?.ingest_id).toBe('keep')
+    expect(state.intake.selectionSummary.skipped).toBe(1)
+  }
+  await act(async () => tree.unmount())
+})
+
+it('does not discard a running preview when a folder contains no new files', async () => {
+  const tree = await openDicomStep()
+  await act(async () => state.intake.onAddFiles([part10('a.dcm')]))
+  const pending = deferred<ReturnType<typeof reply>>()
+  state.upload.mockReturnValueOnce(pending.promise)
+  await act(async () => { state.intake.onPreviewMetadata() })
+  await act(async () => state.intake.onAddFiles(Promise.resolve([])))
+  await act(async () => pending.resolve(reply('keep-running')))
+  expect(state.intake.dicomPreview?.ingest_id).toBe('keep-running')
+  await act(async () => tree.unmount())
+})
+
+it('retires old folder checks without unlocking a newer selection', async () => {
+  const tree = await openDicomStep()
+  const old = deferred<File[]>()
+  const next = deferred<File[]>()
+  await act(async () => { void state.intake.onAddFiles(old.promise) })
+  expect(state.intake.submitting).toBe(true)
+  await act(async () => state.intake.onClearAll())
+  expect(state.intake.submitting).toBe(false)
+  await act(async () => { void state.intake.onAddFiles(next.promise) })
+  await act(async () => old.resolve([part10('old.dcm')]))
+  expect(state.intake.submitting).toBe(true)
+  expect(state.intake.dicomFiles).toHaveLength(0)
+  await act(async () => next.resolve([part10('new.dcm')]))
+  expect(state.intake.submitting).toBe(false)
+  expect(state.intake.dicomFiles[0].name).toBe('new.dcm')
+  await act(async () => tree.unmount())
+})
+
+it('clears the addition summary when the last file is removed', async () => {
+  const tree = await openDicomStep()
+  const file = part10('last.dcm')
+  await act(async () => state.intake.onAddFiles([file]))
+  expect(state.intake.selectionSummary.added).toBe(1)
+  await act(async () => state.intake.onRemoveFile(file))
+  expect(state.intake.selectionSummary).toBeNull()
+  await act(async () => tree.unmount())
+})
+
+it('uses the actual remaining space when a smaller slice follows oversized additions', async () => {
+  const tree = await openDicomStep()
+  const sized = (name: string, mib: number) => {
+    const file = part10(name)
+    Object.defineProperty(file, 'size', { value: mib * 1024 * 1024 })
+    return file
+  }
+  const existing = Array.from({ length: 7 }, (_, i) => sized(`old${i}.dcm`, 64))
+  const batch = Array.from({ length: 8 }, (_, i) => sized(`big${i}.dcm`, 64))
+  const last = sized('small.dcm', 32)
+  await act(async () => state.intake.onAddFiles([...existing, sized('half.dcm', 32)]))
+  await act(async () => state.intake.onAddFiles([...batch, last]))
+  expect(state.intake.dicomFiles.at(-1)).toBe(last)
+  expect(state.intake.selectionSummary).toMatchObject({ added: 1, skipped: 8 })
+  await act(async () => tree.unmount())
+})
+
+it('merges concurrent selections without losing a slice or counting a duplicate twice', async () => {
+  const tree = await openDicomStep()
+  const common = part10('common.dcm')
+  await act(async () => {
+    await Promise.all([
+      state.intake.onAddFiles([common, part10('first.dcm')]),
+      state.intake.onAddFiles([common, part10('second.dcm')]),
+    ])
+  })
+  expect(state.intake.dicomFiles.map((f: File) => f.name).sort()).toEqual(['common.dcm', 'first.dcm', 'second.dcm'])
+  expect(state.intake.selectionSummary).toMatchObject({ added: 1, skipped: 1 })
+  expect(state.intake.submitting).toBe(false)
   await act(async () => tree.unmount())
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, MailCheck } from 'lucide-react'
-import { AuthCard, AuthError, authInputClass } from '../../shared/ui/AuthCard'
+import { AuthCard, AuthError, authButtonClass, authInputClass } from '../../shared/ui/AuthCard'
 import { Button } from '../../shared/ui/Button'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -43,15 +43,15 @@ export default function ForgotPassword() {
   if (sent) {
     return (
       <AuthCard icon={<MailCheck className="h-5 w-5" />} title={t('auth.forgotSentTitle')}>
-        <p className="text-sm leading-relaxed text-navy-200" role="status">
+        <p className="text-sm leading-relaxed text-navy-700" role="status">
           {t('auth.forgotSentBody')}
         </p>
         {demoMode && (
-          <p className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-xs text-amber-100 ring-1 ring-inset ring-amber-300/30">
+          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             {t('auth.forgotDemoNote')}
           </p>
         )}
-        <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-teal-300 hover:underline">
+        <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-sky-600 hover:underline">
           {t('auth.backToLogin')}
         </LocalizedLink>
       </AuthCard>
@@ -61,7 +61,7 @@ export default function ForgotPassword() {
   return (
     <AuthCard icon={<KeyRound className="h-5 w-5" />} title={t('auth.forgotTitle')} subtitle={t('auth.forgotSubtitle')}>
       <form onSubmit={onSubmit}>
-        <label className="block text-xs font-medium text-navy-300">
+        <label className="block text-xs font-medium text-navy-700">
           {t('auth.email')}
           <input
             className={`${authInputClass} mt-1.5`}
@@ -76,7 +76,7 @@ export default function ForgotPassword() {
         <AuthError message={error} />
         <Button
           type="submit"
-          className="mt-5 w-full"
+          className={`mt-5 w-full ${authButtonClass}`}
           size="lg"
           disabled={busy || !email.includes('@')}
           icon={<ArrowRight className="h-4 w-4" />}
@@ -84,7 +84,7 @@ export default function ForgotPassword() {
           {busy ? t('common.loading') : t('auth.forgotSubmit')}
         </Button>
         <p className="mt-4 text-center text-sm">
-          <LocalizedLink to="/giris" className="font-semibold text-teal-300 hover:underline">
+          <LocalizedLink to="/giris" className="font-semibold text-sky-600 hover:underline">
             {t('auth.backToLogin')}
           </LocalizedLink>
         </p>

@@ -37,6 +37,9 @@ export function WorkspaceViewer({
   fill = false,
   sliceMarks,
   flashKey = 0,
+  marks,
+  markAuthor,
+  onMarkFinish,
 }: {
   totalFiles?: number
   loadedFiles?: number
@@ -70,6 +73,9 @@ export function WorkspaceViewer({
   sliceMarks?: SliceMark[]
   /** Changes when a report chip asks for a slice: the viewer frame glows once. */
   flashKey?: number
+  marks?: ViewerProps['marks']
+  markAuthor?: ViewerProps['markAuthor']
+  onMarkFinish?: ViewerProps['onMarkFinish']
 }) {
   const { t } = useLocale()
   return (
@@ -135,6 +141,9 @@ export function WorkspaceViewer({
             annotateLabelOptions={annotateLabelOptions}
             selectedEvidenceId={selectedEvidenceId}
             onAnnotateCommit={onAnnotateCommit}
+            marks={marks}
+            markAuthor={markAuthor}
+            onMarkFinish={onMarkFinish}
           />
           </div>
           {fill ? null : (

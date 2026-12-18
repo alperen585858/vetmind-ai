@@ -201,3 +201,44 @@ describe('dropped folders (New Case drag-and-drop)', () => {
     expect(await collectFilesFromDataTransfer(drop)).toEqual([dcm])
   })
 })
+
+describe('mixed DICOM selections', () => {
+  it('reserves the final slot for a file that passes the signature check', async () => {
+    const existing = Array.from({ length: MAX_DICOM_FILES - 1 }, (_, i) => makePart10File(`old-${i}.dcm`))
+    const valid = makePart10File('b.dcm')
+    const result = await validateDicomSelectionAsync([makeFile('a.dcm', 200), valid], existing)
+    expect(result.accepted[existing.length]).toBe(valid)
+    expect(result.truncated).toBe(0)
+    expect(result.rejected.map(r => r.reason)).toEqual(['not_dicom'])
+  })
+
+  it('does not charge unreadable bytes against the remaining byte limit', async () => {
+    const existing = Array.from({ length: 8 }, (_, i) => makeFile(`original-${i}.dcm`, MAX_DICOM_FILE_BYTES - 25))
+    const good = makePart10File('b.dcm', 68)
+    const result = await validateDicomSelectionAsync([makeFile('a.dcm', 200), good], existing)
+    expect(result.accepted[existing.length]).toBe(good)
+    expect(result.totalBytes).toBe(MAX_DICOM_FILE_BYTES * 8)
+  })
+
+  it('honors cancellation during the final read', async () => {
+    const controller = new AbortController()
+    const pending = validateDicomSelectionAsync([makePart10File('last.dcm')], [], { signal: controller.signal })
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+it('reports repeated files as duplicates, including repeated references', async () => {
+  const file = makePart10File('scan.dcm')
+  const result = await validateDicomSelectionAsync([file, file, makePart10File('scan.dcm')])
+  expect(result.accepted).toHaveLength(1)
+  expect(result.rejected.map(r => r.reason)).toEqual(['duplicate', 'duplicate'])
+})
+
+it('allows a valid copy when an unreadable file has the same identity', async () => {
+  const good = makePart10File('same.dcm')
+  const bad = makeFile(good.name, good.size)
+  const result = await validateDicomSelectionAsync([bad, good])
+  expect(result.accepted[0]).toBe(good)
+  expect(result.rejected.map(r => r.reason)).toEqual(['not_dicom'])
+})

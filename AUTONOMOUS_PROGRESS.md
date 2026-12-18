@@ -13,7 +13,25 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/model-agreement`
+## Current batch: `feat/347-viewer-state`
+Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
+- `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.
+- Per reader: everyone with the review capability sees all marks, only the author deletes; after approval (same rule as evidence) adding and deleting is refused with 409 `marks_locked`. Vets get 403 on the endpoints and an empty list in the case.
+- Saving a mark does not change `updated_at` (measuring is not case activity).
+- Frontend: `DicomViewer` reports a finished mark through `onMarkFinish` and draws kept ones with `SavedMarksLayer`; `useCaseMarks` loads and saves; `ViewerMarksList` sits under the workspace viewer.
+- Not done: window/level and slice position, key images, the comparison screen (it shows another case).
+- Going back to code from before this batch fails on cases with marks (`CaseRecord` refuses unknown fields): remove `viewer_marks` from the payloads first.
+- Local vitest needs an upper-case drive path (`C:\...`); from `c:\...` every suite fails with "reading 'config'".
+
+## Before it: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
+Goal: the radiologist finds cases whose models disagree without opening each one.
+- `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
+- Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup.
+- #401: the mark carries the rule it was counted with (`ModelConflictMark.rule`, `CONFLICT_RULE` in `orchestration/model_runs.py`; older marks are 1). Bump `CONFLICT_RULE` when the rule changes: at startup waiting cases with an older rule are counted again, without touching `updated_at`; approved and closed cases keep their mark. Going back to code from before #401: remove `rule` from `model_conflicts` in the payloads first (`ModelConflictMark` refuses unknown fields).
+- Seen by roles with the review capability, like the Models tab; a vet gets null, and 403 for the filter.
+- Going back to older code fails on cases that have the mark (`CaseRecord` refuses unknown fields): remove the field from the payloads first.
+
+## Before it: `feat/model-agreement` (PR #393)
 Goal: the radiologist sees at once whether the models agree, and the admin sees where each one was wrong.
 - `orchestration/model_runs.py`: opposite sides named only in the descriptions are a conflict (`opposing_laterality`). Same code and place with other sides, or with one text that may deny it, is a `doubt`; the row then reads "Ayrıntı farklı". Read-time only: fusion, the stored runs and the report do not change.
 - `ModelAgreementLine.tsx` counts the rows of the Models tab for the latest analysis; no line when fewer than two models started.
@@ -59,7 +77,7 @@ PACS first, in this order; each starts with a failing test, in a batch of its ow
 Others:
 1. #44: English interface still shows Turkish in places; PR #330 covers the new-case screens.
 2. React 19 (draft PR #325): tests pass, but first load is 181.5 KB gzip against a budget of 160. Trim about 22 KB (for example split `tr.json` by page) or raise the budget on purpose.
-3. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`).
+3. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 

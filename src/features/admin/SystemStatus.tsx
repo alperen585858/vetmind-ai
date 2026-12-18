@@ -43,7 +43,7 @@ export default function SystemStatus() {
           setHealth(null)
           setHealthError(
             err instanceof BackendUnavailableError
-              ? err.message
+              ? t('auth.backendUnreachable')
               : err instanceof Error
                 ? err.message
                 : t('admin.healthFetchFail'),
@@ -58,7 +58,7 @@ export default function SystemStatus() {
           setReadiness(null)
           setReadinessError(
             err instanceof BackendUnavailableError
-              ? err.message
+              ? t('auth.backendUnreachable')
               : err instanceof Error
                 ? err.message
                 : t('admin.readinessFetchFail'),
@@ -83,7 +83,7 @@ export default function SystemStatus() {
         setRetentionPlan(null)
         setRetentionError(
           err instanceof BackendUnavailableError
-            ? err.message
+            ? t('auth.backendUnreachable')
             : err instanceof Error
               ? err.message
               : t('admin.retentionFetchFail'),
@@ -143,9 +143,9 @@ export default function SystemStatus() {
       </div>
 
       <Card className="mb-6">
-        <CardHeader title="FastAPI /health" subtitle="Canlı backend durumu (Vite proxy → :8000)" icon={<Server className="h-5 w-5" />} />
+        <CardHeader title="FastAPI /health" subtitle={t('admin.sysHealthSub')} icon={<Server className="h-5 w-5" />} />
         {loading && !health && !healthError && (
-          <p className="px-5 pb-5 text-sm text-slate-500">Sorgulanıyor…</p>
+          <p className="px-5 pb-5 text-sm text-slate-500">{t('admin.sysQuerying')}</p>
         )}
         {healthError && (
           <p className="px-5 pb-5 text-sm text-amber-800">{healthError}</p>
@@ -225,7 +225,7 @@ export default function SystemStatus() {
           icon={<BrainCircuit className="h-5 w-5" />}
         />
         {loading && !readiness && !readinessError && (
-          <p className="px-5 pb-5 text-sm text-slate-500">Model registry sorgulanıyor…</p>
+          <p className="px-5 pb-5 text-sm text-slate-500">{t('admin.sysModelsQuerying')}</p>
         )}
         {readinessError && <p className="px-5 pb-5 text-sm text-amber-800">{readinessError}</p>}
         {readiness && (
@@ -290,7 +290,7 @@ export default function SystemStatus() {
             </div>
             {(readiness.remaining_steps_to_first_real_model || []).length > 0 && (
               <div className="border-t border-slate-100 px-5 py-3">
-                <p className="text-xs font-semibold text-navy-900">İlk gerçek modele kalan adımlar</p>
+                <p className="text-xs font-semibold text-navy-900">{t('admin.sysNextSteps')}</p>
                 <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[11px] text-slate-600">
                   {readiness.remaining_steps_to_first_real_model!.slice(0, 6).map((s) => (
                     <li key={s}>{s}</li>
@@ -343,28 +343,28 @@ export default function SystemStatus() {
 
         <div className="space-y-4">
           <StatCard
-            label="Ortalama yanıt süresi"
+            label={t('admin.sysLatency')}
             value="—"
             icon={<Timer className="h-5 w-5" />}
             tone="amber"
-            hint="not configured · canlı p95 yok"
+            hint={t('admin.sysLatencyHint')}
           />
           <StatCard
-            label="Üretim hızı"
+            label={t('admin.sysThroughput')}
             value="—"
             icon={<Zap className="h-5 w-5" />}
             tone="teal"
-            hint="not configured · token/s telemetrisi yok"
+            hint={t('admin.sysThroughputHint')}
           />
           <StatCard
-            label="Kuyruktaki iş"
+            label={t('admin.sysQueue')}
             value={health?.job_backend ? String(health.job_backend) : '—'}
             icon={<ListOrdered className="h-5 w-5" />}
             tone="violet"
             hint={
               health?.job_backend
                 ? `job_backend=${health.job_backend} (health)`
-                : 'not configured · kuyruk derinliği bilinmiyor'
+                : t('admin.sysQueueHint')
             }
           />
         </div>
@@ -372,13 +372,13 @@ export default function SystemStatus() {
 
       <Card className="mb-6">
         <CardHeader
-          title="Veri saklama (retention)"
-          subtitle="Dry-run plan · onaylı apply (immutable raporlar korunur)"
+          title={t('admin.retentionTitle')}
+          subtitle={t('admin.retentionSub')}
           icon={<Timer className="h-5 w-5" />}
         />
         <div className="flex flex-wrap gap-2 px-5 pb-3">
           <Button variant="secondary" size="sm" disabled={retentionLoading} onClick={loadRetentionDryRun}>
-            {retentionLoading ? 'Plan alınıyor…' : 'Dry-run plan'}
+            {retentionLoading ? t('admin.retentionPlanLoading') : t('admin.retentionPlan')}
           </Button>
           <Button
             variant="danger"
@@ -386,7 +386,7 @@ export default function SystemStatus() {
             disabled={!retentionPlan || retentionLoading}
             onClick={() => setApplyOpen(true)}
           >
-            Apply (onaylı)
+            {t('admin.retentionApply')}
           </Button>
         </div>
         {retentionError && <p className="px-5 pb-4 text-sm text-amber-800">{retentionError}</p>}
@@ -417,15 +417,14 @@ export default function SystemStatus() {
       <Modal
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
-        title="Retention apply onayı"
+        title={t('admin.retentionConfirmTitle')}
       >
         <p className="text-sm text-slate-700">
-          Bu işlem yapılandırılmış saklama politikasını uygular. Onaylı / immutable raporlar bloklanır; yine de yalnızca
-          staging ortamında çalıştırın.
+          {t('admin.retentionConfirmBody')}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => setApplyOpen(false)}>
-            Vazgeç
+            {t('admin.retentionCancel')}
           </Button>
           <Button
             variant="danger"
@@ -444,7 +443,7 @@ export default function SystemStatus() {
                 .finally(() => setApplying(false))
             }}
           >
-            {applying ? 'Uygulanıyor…' : 'Apply onayla'}
+            {applying ? t('admin.retentionApplying') : t('admin.retentionApplyConfirm')}
           </Button>
         </div>
       </Modal>
@@ -454,7 +453,7 @@ export default function SystemStatus() {
         <p className="px-5 pb-5 text-sm text-slate-500">{t('admin.deploymentsEmptyBody')}</p>
       </Card>
       <p className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-        <Gauge className="h-3.5 w-3.5" /> Canlı durum için /health ve model readiness panellerini kullanın.
+        <Gauge className="h-3.5 w-3.5" /> {t('admin.sysLiveHint')}
       </p>
     </>
   )

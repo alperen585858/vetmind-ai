@@ -41,13 +41,14 @@ import { Card } from '../../shared/ui/Card'
 import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
+import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
+import { ViewerMarksList } from '../../shared/dicom/viewer/ViewerMarksList'
+import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelAgreementLine } from './ModelAgreementLine'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
-import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
-import { ComparisonSection } from '../patients/ComparisonSection'
 import {
   hideBackendCase,
   draftToSections,
@@ -83,12 +84,14 @@ import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { usePageParts } from '../../shared/shell/PageParts'
 
 export default function RadiologistWorkspace() {
+  const { ComparisonSection, PriorStudiesPanel } = usePageParts()
   const { id: routeId = '' } = useParams()
   const id = canonicalizeCaseId(routeId)
   const nav = useLocalizedNavigate()
-  const { getCase, hydrateBackendCase, pushToast, updateCase, removeCase, role } = useApp()
+  const { getCase, hydrateBackendCase, pushToast, updateCase, removeCase, role, session } = useApp()
   const { t, locale } = useLocale()
   const c = getCase(id) ?? (routeId ? getCase(routeId) : undefined)
   const [hydrating, setHydrating] = useState(() => Boolean(isBackendCaseId(id) && !c))
@@ -97,6 +100,7 @@ export default function RadiologistWorkspace() {
   const [modal, setModal] = useState<ReviewModal>(null)
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
+  const caseMarks = useCaseMarks(c?.backendCaseId)
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
   const [deleting, setDeleting] = useState(false)
@@ -688,6 +692,28 @@ export default function RadiologistWorkspace() {
       annotateLabelOptions={annotateLabelOptions}
       selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
       onAnnotateCommit={onAnnotateCommit}
+      marks={caseMarks.marks}
+      markAuthor={session?.email}
+      onMarkFinish={immutable || !c.backendCaseId ? undefined : (mark) => void caseMarks.add(mark)}
+      footer={
+        c.backendCaseId ? (
+          <ViewerMarksList
+            marks={caseMarks.marks}
+            mySubject={session?.email}
+            locked={immutable}
+            error={
+              caseMarks.failure
+                ? caseMarks.failure.kind === 'load'
+                  ? t('viewerMarks.loadFailed')
+                  : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
+                : null
+            }
+            onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
+            onShow={(m) => showInViewer({ evidenceId: `mark-${m.mark_id}`, sop: m.sop_instance_uid, frameIndex: m.frame_index })}
+            onDelete={(m) => void caseMarks.remove(m.mark_id)}
+          />
+        ) : null
+      }
     />
   )
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
@@ -7,7 +8,13 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
-from app.orchestration.model_runs import conflicts_between_runs, doubts_between_runs, matches_between_runs
+from app.orchestration.model_runs import (
+    CONFLICT_RULE,
+    conflicting_findings,
+    conflicts_between_runs,
+    doubts_between_runs,
+    matches_between_runs,
+)
 from app.orchestration.orchestrator import AIOrchestrator
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import (
@@ -25,14 +32,17 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
-from app.schemas.model_runs import CaseModelRuns
+from app.schemas.model_runs import CaseModelRuns, ModelConflictMark
 from app.security.audit import AuditOutcome
+from app.services.case_columns import CaseQuery
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
     attach_pipeline_draft,
 )
 from app.workers.job_backend import ThreadJobBackend
+
+_log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
@@ -222,6 +232,9 @@ class AnalysisApplication(_HostBase):
             prior_draft = latest.draft_report
             latest.structured_findings = working.structured_findings or latest.structured_findings
             latest.latest_job_id = working.latest_job_id
+            latest.model_conflicts = ModelConflictMark(
+                job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs), rule=CONFLICT_RULE
+            )
             latest.updated_at = working.updated_at
             latest.model_input = working.model_input or latest.model_input
             if result.report is not None:
@@ -454,6 +467,47 @@ class AnalysisApplication(_HostBase):
                 )
         self._analyze_gate.reset()
         return recovered
+
+    def fill_model_conflicts(self) -> int:
+        """Work out the worklist's "models disagree" mark for waiting cases that lack it or
+        were counted with an older conflict rule (#401).
+
+        Cases analysed before the mark existed (migration 0015), whose last analysis was
+        cancelled, or whose mark predates ``CONFLICT_RULE``. Approved and closed cases keep
+        their mark. Call once at startup; a second call finds nothing to do. Returns how many.
+        """
+        open_review = frozenset(s.value for s in OPEN_REVIEW_STATUSES)
+        unknown = CaseQuery(statuses=open_review, model_conflict_unknown=True)
+        todo = [row["case_id"] for row in self._repo.query_summaries(unknown)]
+        # List rows only (no case documents): the stored rule says which marks are stale.
+        todo += [
+            row["case_id"]
+            for row in self._repo.query_summaries(CaseQuery(statuses=open_review))
+            if row.get("_model_conflicts") is not None
+            and (row.get("_model_conflict_rule") or 1) < CONFLICT_RULE
+        ]
+        done = 0
+        for case_id in dict.fromkeys(todo):
+            try:
+                done += retry_on_conflict(lambda cid=case_id: self._fill_model_conflict(cid), what=f"model mark {case_id}")  # type: ignore[misc]
+            except Exception as exc:  # noqa: BLE001 - one unreadable case must not stop the start
+                _log.warning("model conflicts of %s not worked out: %s", case_id, type(exc).__name__)
+        return done
+
+    def _fill_model_conflict(self, case_id: str) -> bool:
+        with self._lock:
+            case = self._repo.get_case(case_id)
+            if case is None or not case.latest_job_id:
+                return False
+            mark = case.model_conflicts
+            if mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE:
+                return False  # counted meanwhile, with the current rule
+            runs = self._repo.list_model_runs(case_id).get(case.latest_job_id, [])
+            case.model_conflicts = ModelConflictMark(
+                job_id=case.latest_job_id, findings=conflicting_findings(runs), rule=CONFLICT_RULE
+            )
+            self._repo.save_case(case)
+            return True
 
     def request_cancel_job(
         self, job_id: str, *, principal: AuthPrincipal | None = None

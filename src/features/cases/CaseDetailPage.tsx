@@ -37,11 +37,9 @@ import { SourcesView } from './tabs/RagTab'
 import { ReportWorkspace } from './tabs/ReportsTab'
 import { Documents } from './tabs/DocumentsTab'
 import { CaseHistoryPanel } from './tabs/HistoryTab'
-import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
-import { CaseCareBanners } from '../care/CaseCareBanners'
 import { CaseOutcomeCard } from './CaseOutcomeCard'
-import { PeerReviewPanel } from '../peerReview/PeerReviewPanel'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
+import { usePageParts } from '../../shared/shell/PageParts'
 export { AssessmentView }
 
 // #73: one tab row; each tab has its own ?tab= address.
@@ -85,6 +83,7 @@ function DetailSkeleton({ loadingLabel }: { loadingLabel: string }) {
 }
 
 export default function CaseDetail() {
+  const { CaseCareBanners, PeerReviewPanel, PriorStudiesPanel } = usePageParts()
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const { getCase, role, hydrateBackendCase, pushToast } = useApp()

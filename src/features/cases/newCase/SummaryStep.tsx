@@ -108,7 +108,7 @@ export function SummaryStep({
         <Summary title={t('cases.stepClinical')} editLabel={t('common.edit')} onEdit={() => goToStep(1)} rows={[
           [t('newCase.complaint'), clinical.complaint || '—'],
           [t('newCase.radiologistQuestions'), radiologistQuestions.trim() || '—'],
-          [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).join(' · ') || none],
+          [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).map(nv).join(' · ') || none],
           [t('newCase.history'), clinical.history || '—'],
           [t('newCase.medications'), clinical.medications || '—'],
         ]} />

@@ -29,7 +29,7 @@ export function Layout({
       return false
     }
   })
-  const { role, refreshBackendCases, pushToast } = useApp()
+  const { role } = useApp()
   const { pathname } = useLocation()
   // Same page in TR and EN: switching language must not remount it and drop typed form data (#299).
   const pageKey = toCanonicalPath(pathname)
@@ -44,16 +44,6 @@ export function Layout({
       delete root.dataset.drawer
     }
   }, [menu])
-
-  // Cases start empty after a page refresh; load them once for every signed-in page
-  // (dashboards, sidebar badge) instead of relying on each page to fetch.
-  useEffect(() => {
-    void refreshBackendCases().then((r) => {
-      if (!r.ok && r.error) {
-        pushToast({ tone: 'warning', title: r.error })
-      }
-    })
-  }, [role, refreshBackendCases, pushToast])
 
   useEffect(() => {
     const sync = () => {

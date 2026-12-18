@@ -124,20 +124,20 @@ export function ReportDocumentEditor({
               disabled={disabled}
               onClick={() => onChange({ ...aiDraft })}
               className="inline-flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 shadow-sm transition hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
-              title="Raporu AI / backend taslağına geri yükle"
+              title={t('reportEditor.restoreTitle')}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              AI taslağına dön
+              {t('reportEditor.restore')}
             </button>
           ) : null}
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-navy-800 shadow-sm transition hover:bg-slate-50"
-            title={fullscreen ? 'Tam ekrandan çık (Esc)' : 'Raporu tam ekran aç'}
+            title={fullscreen ? t('reportEditor.exitFullscreenTitle') : t('reportEditor.fullscreenTitle')}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            {fullscreen ? 'Küçült' : 'Tam ekran'}
+            {fullscreen ? t('reportEditor.exitFullscreen') : t('reportEditor.fullscreen')}
           </button>
         </div>
       </div>
@@ -176,13 +176,13 @@ export function ReportDocumentEditor({
               <Logo />
             </div>
             <div className="text-left text-sm sm:text-right">
-              <p className="text-lg font-semibold text-navy-900">Veteriner Radyoloji Değerlendirme Raporu</p>
+              <p className="text-lg font-semibold text-navy-900">{t('reportEditor.title')}</p>
               <p className="text-slate-500">
-                Rapor No:{' '}
-                <span className="font-mono font-medium text-navy-800">{caseData.reportNo ?? '— (onay sonrası)'}</span>
+                {t('reportEditor.reportNo')}{' '}
+                <span className="font-mono font-medium text-navy-800">{caseData.reportNo ?? t('reportEditor.reportNoPending')}</span>
               </p>
               <p className="text-slate-500">
-                Vaka No: <span className="font-mono">{caseData.no}</span>
+                {t('reportEditor.caseNo')} <span className="font-mono">{caseData.no}</span>
               </p>
             </div>
           </header>
@@ -190,15 +190,15 @@ export function ReportDocumentEditor({
           <section className="grid gap-6 border-b border-slate-100 px-8 py-5 text-sm sm:grid-cols-2">
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Hasta bilgileri
+                {t('reportEditor.patientInfo')}
               </p>
               <dl className="space-y-1">
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Ad</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.name')}</dt>
                   <dd className="font-medium text-navy-900">{p.name}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Tür / Irk</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.speciesBreed')}</dt>
                   <dd className="text-navy-900">
                     {speciesLabel(p.species, t)} · {p.breed || '—'}
                   </dd>
@@ -206,13 +206,13 @@ export function ReportDocumentEditor({
                 {!caseData.fromBackend && (
                   <>
                     <div className="flex gap-2">
-                      <dt className="w-28 shrink-0 text-slate-500">Yaş / Kilo</dt>
+                      <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.ageWeight')}</dt>
                       <dd className="text-navy-900">
-                        {p.age} yaş · {p.weight} kg
+                        {t('reportEditor.ageWeightValue', { age: p.age, weight: p.weight })}
                       </dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-28 shrink-0 text-slate-500">Sahip</dt>
+                      <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.owner')}</dt>
                       <dd className="text-navy-900">{p.ownerName}</dd>
                     </div>
                   </>
@@ -221,27 +221,27 @@ export function ReportDocumentEditor({
             </div>
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                İnceleme / klinik
+                {t('reportEditor.studyClinic')}
               </p>
               <dl className="space-y-1">
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Klinik</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.clinic')}</dt>
                   <dd className="text-navy-900">{caseData.clinic || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Modalite</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.modality')}</dt>
                   <dd className="text-navy-900">{modalityLabel(t, caseData.modality) || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Bölge</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.region')}</dt>
                   <dd className="text-navy-900">{regionLabel(t, caseData.anatomicalRegion) || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">Başvuru</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.submitted')}</dt>
                   <dd className="text-navy-900">{fmtDate(caseData.createdAt, locale)}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-28 shrink-0 text-slate-500">İnceleme</dt>
+                  <dt className="w-28 shrink-0 text-slate-500">{t('reportEditor.review')}</dt>
                   <dd className="text-navy-900">{reviewStatus}</dd>
                 </div>
               </dl>
@@ -267,8 +267,8 @@ export function ReportDocumentEditor({
                     disabled={disabled}
                     placeholder={
                       key === 'ayiriciTanilar'
-                        ? 'Opsiyonel — boş bırakılabilir'
-                        : 'Bu bölüme yazın…'
+                        ? t('reportEditor.optionalPlaceholder')
+                        : t('reportEditor.sectionPlaceholder')
                     }
                     onChange={(v) => onChange({ ...value, [key]: v })}
                   />
@@ -288,21 +288,21 @@ export function ReportDocumentEditor({
               <div className="flex items-start gap-3">
                 <BadgeCheck className="h-8 w-8 text-emerald-600/80" />
                 <div className="text-sm">
-                  <p className="text-slate-500">Onaylayan uzman</p>
+                  <p className="text-slate-500">{t('reportEditor.approver')}</p>
                   <p className="font-semibold text-navy-900">
                     {approverDisplay(caseData, caseData.approvedBy || caseData.backendDraft?.reviewed_by) || '—'}
                   </p>
                 </div>
               </div>
               <div className="text-sm sm:text-right">
-                <p className="text-slate-500">Onay tarihi</p>
+                <p className="text-slate-500">{t('reportEditor.approvalDate')}</p>
                 <p className="font-semibold text-navy-900">
                   {caseData.approvedAt ? fmtDate(caseData.approvedAt, locale) : t('reports.doc.afterApproval')}
                 </p>
               </div>
             </div>
             <p className="mt-5 border-t border-slate-200/80 pt-4 text-[10px] font-medium text-slate-500">
-              VRM Görüntüleme ve Veteriner Sağlık Hizmetleri Tic. A.Ş. işbirliğiyle
+              {t('reportEditor.partner')}
             </p>
           </footer>
         </article>

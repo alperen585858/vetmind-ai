@@ -1,3 +1,4 @@
+import { neuroValueText } from '../../../shared/lib/neuroValueText'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import type { ClinicalInfo } from '../../../shared/types'
 import { Field, Pills } from './fields'
@@ -13,7 +14,8 @@ export function ClinicalStep({
   radiologistQuestions: string
   setRadiologistQuestions: (v: string) => void
 }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const label = (value: string) => neuroValueText(value, locale)
   const C = setField
   return (
     <div className="animate-fade-up">
@@ -23,10 +25,10 @@ export function ClinicalStep({
           <textarea rows={3} className="input" value={clinical.complaint} onChange={(e) => C('complaint', e.target.value)} placeholder={t('newCase.complaintPlaceholder')} />
         </Field>
         <Field label={t('newCase.onset')}>
-          <Pills options={['Akut', 'Kronik'] as const} value={clinical.onset} onChange={(v) => C('onset', v)} />
+          <Pills options={['Akut', 'Kronik'] as const} value={clinical.onset} onChange={(v) => C('onset', v)} label={label} />
         </Field>
         <Field label={t('newCase.course')}>
-          <Pills options={['Progresif', 'Stabil', 'İyileşen'] as const} value={clinical.course} onChange={(v) => C('course', v)} />
+          <Pills options={['Progresif', 'Stabil', 'İyileşen'] as const} value={clinical.course} onChange={(v) => C('course', v)} label={label} />
         </Field>
         <Field label={t('newCase.history')}>
           <textarea rows={3} className="input" value={clinical.history} onChange={(e) => C('history', e.target.value)} />

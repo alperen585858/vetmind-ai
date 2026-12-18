@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canStartDemoAnalysis,
-  classificationConfirmationLabel,
+  classificationState,
   deriveSelectionPhase,
   phaseFromBackendLifecycle,
   phaseFromJobStatus,
@@ -60,18 +60,23 @@ describe('dicomWorkflow', () => {
     expect(phaseFromJobStatus('timed_out')).toBe('FAILED')
   })
 
-  it('clarifies classification confirmation labels', () => {
+  it('names the classification confirmation state', () => {
     expect(
-      classificationConfirmationLabel({ needsConfirmation: true, blocked: false }),
-    ).toBe('Sınıflandırma onayı bekleniyor')
-    expect(classificationConfirmationLabel({ classificationConfirmed: true })).toBe(
-      'Sınıflandırma onaylandı',
+      classificationState({ needsConfirmation: true, blocked: false }),
+    ).toBe('needsConfirmation')
+    expect(classificationState({ classificationConfirmed: true })).toBe(
+      'confirmed',
     )
-    expect(classificationConfirmationLabel({ blocked: true })).toBe('Engellendi')
+    expect(classificationState({ blocked: true })).toBe('blocked')
   })
 
   it('validates patient form and analysis gate without payment', () => {
     expect(validatePatientForm({ patientName: 'Pax', species: 'Köpek', consent: true })).toEqual({})
+    expect(validatePatientForm({ patientName: ' ', species: '', consent: false })).toEqual({
+      patientName: 'nameRequired',
+      species: 'speciesRequired',
+      consent: 'consentRequired',
+    })
     expect(
       canStartDemoAnalysis({
         phase: 'READY_FOR_CONFIRMATION',

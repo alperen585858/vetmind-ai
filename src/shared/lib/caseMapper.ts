@@ -262,6 +262,7 @@ export function summaryToVetCase(s: BackendCaseSummary): VetCase {
     awaitingReviewSince: s.awaiting_review_since ?? undefined,
     reviewDueAt: s.review_due_at ?? undefined,
     unreadMessages: s.unread_messages ?? 0,
+    modelConflicts: s.model_conflicts ?? undefined,
     reportAvailableAt: s.report_available_at ?? undefined,
     reportDeliveredAt: s.report_delivered_at ?? undefined,
     reportViewedAt: s.report_viewed_at ?? undefined,
@@ -532,7 +533,7 @@ export function analysisStatusLabel(status: CaseStatus, t: TranslateFn = default
 /**
  * Merge list sync with in-memory cases.
  * Preserves hydrated report/findings when list API returns summary-only rows
- * (critical for print-PDF after refreshBackendCases).
+ * (critical for print-PDF after a list refresh).
  */
 export function mergeBackendCases(local: VetCase[], backend: VetCase[]): VetCase[] {
   const hydrated = new Map(

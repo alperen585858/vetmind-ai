@@ -21,11 +21,11 @@ import { Card } from '../../../shared/ui/Card'
 import { ExpertNodeAccent, ExpertWaveAccent } from '../../../shared/ui/ExpertBrandMark'
 import { ExpertWorklistTable } from '../ExpertWorklistTable'
 import { Button } from '../../../shared/ui/Button'
-import { PeerReviewQueueCard } from '../../peerReview/PeerReviewWidgets'
 
 import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
 import { getClinicDashboard } from '../../../shared/api'
 import { useServerWorklist, useWorklistCounts } from '../lib/worklistApi'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 /** The dashboard's queue: cases awaiting review or in manual review. */
 const DASHBOARD_QUEUE = ['awaiting_review', 'manual_review']
@@ -110,6 +110,7 @@ function ExpertMetric({
 }
 
 export function ExpertDashboard() {
+  const { PeerReviewQueueCard } = usePageParts()
   const { user } = useApp()
   const { t } = useLocale()
   const nav = useLocalizedNavigate()

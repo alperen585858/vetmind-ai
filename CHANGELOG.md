@@ -10,6 +10,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Kalıcı ölçümler:** radyoloğun görüntüleyicide bitirdiği mesafe, açı, VHS, kord ölçümleri ve oklar vakada saklanır; sayfa yenilenince ya da başka cihazda açılınca yerinde kalır. Her okuyucunun ölçümü kendine aittir, başkaları yalnızca görür; rapor onaylanınca ölçümler değişmez.
+- **İş listesinde model çelişkisi:** son analizde modelleri çelişen vakalar işaretlenir ve tek tıkla süzülür. Süzgeç yalnızca böyle bir vaka varsa görünür; veteriner hekime gösterilmez.
 - **Vakanın sonucu:** klinik, onaylı raporun ardından ameliyatın, patolojinin ya da seyrin ne gösterdiğini yazar; raporu hazırlayan radyoloğa haber gider. Rapor değişmez.
 - **Sekmede bildirim sayısı:** okunmamış bildirim varsa tarayıcı sekmesinde sayısı görünür; başka sekmede çalışırken de fark edilir.
 - **Unutulan kontrol hatırlatması:** rapor "4 hafta sonra kontrol önerilir" diyor ama hatırlatma seçilmemişse onay penceresi cümleyi gösterir ve tek tuşla eklemeyi önerir.
@@ -55,7 +57,14 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
   yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
 
+### Değişenler
+- **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
+- **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
+
 ### Düzeltilenler
+- **İngilizce arayüzde Türkçe kalan yerler:** DICOM yükleme, rapor düzenleyici, rapor görselleri, seri listesi, görüntüleyici, bilgi tabanı ve sistem durumu ekranları artık seçilen dile uyar; Türkçe görünüm değişmez (#44).
+- **Giriş daha hafif:** tarayıcı artık girişte bütün vakaları (en fazla 5 000) indirmez; yalnızca açılan vakaları tutar. Listeler, sayılar ve paneller zaten sunucudan geliyor; büyük klinikte giriş ve sayfa geçişleri hızlanır.
+- **Veteriner paneli tüm vakaları sayar:** aşamalar, bekleyen işler, haftalık grafik, tür dağılımı ve son vakalar artık sunucuda, kliniğin bütün vakaları üzerinden hesaplanır; tarayıcıdaki vaka kopyası 5 000'de durduğunda sayılar eksik kalmaz. Panel yüklenemezse bunu söyler ve yeniden denemeyi önerir.
 - **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
 - **Kendi onay pencerelerimiz:** ekipten çıkarma, 2FA sıfırlama, PACS anahtarı ve benzeri adımlar artık tarayıcının gri kutusuyla değil, düğmesinde ne olacağı yazan kendi penceremizle sorulur.
 - **Bölge belirsizse sorulur:** DICOM bilgisinden bölge (veya modalite) anlaşılamadığında yeni vaka ekranı "Lütfen bölge seçin" der ve seçim yapılmadan analiz başlamaz; önceden analiz teknik, İngilizce bir hatayla dururdu. Öneri açılmadan gönderilirse işleme ekranı aynı açıklamayı seçili dilde gösterir. Bir görüntü için elle seçilen bölge, sonradan seçilen başka görüntülere taşınmaz.

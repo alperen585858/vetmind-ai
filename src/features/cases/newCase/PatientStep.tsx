@@ -1,9 +1,9 @@
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { OwnerNameField } from '../../../shared/ui/OwnerNameField'
-import { PatientPicker } from '../../patients/PatientPicker'
 import type { BackendPatient, Patient } from '../../../shared/types'
 import { neuteredLabel, sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import { Field, Pills } from './fields'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 export function PatientStep({
   patient,
@@ -16,6 +16,7 @@ export function PatientStep({
   linkedPatient: BackendPatient | null
   onPickPatient: (record: BackendPatient | null) => void
 }) {
+  const { PatientPicker } = usePageParts()
   const { t } = useLocale()
   const P = setField
   return (

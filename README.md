@@ -1058,10 +1058,11 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/owner-summary.pdf` | Onaylı özetin PDF'i |
 | GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
 | GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |
-| GET | `/cases/worklist` | Radyolog iş listesi; sayfalı (`limit`, `offset`, `X-Total-Count`): `status` (tekrarlanabilir), `modality`, `priority` (tekrarlanabilir), `assigned_to`, `q`, `sla=true` (gecikmiş ya da 12 saat içinde dolacak), `sort=worklist` (öncelik, en son gelen önce) / `worklist_due` (öncelik, en az süre kalan önce) (#368) |
-| GET | `/cases/worklist/counts` | İş listesi sekme sayaçları: `all` / `urgent` / `sla` / `mine` arama ve modaliteye uyar; `by_modality`, `by_region` bütün kuyruk (SQL'de sayılır, #368) |
+| GET | `/cases/worklist` | Radyolog iş listesi; sayfalı (`limit`, `offset`, `X-Total-Count`): `status` (tekrarlanabilir), `modality`, `priority` (tekrarlanabilir), `assigned_to`, `q`, `sla=true` (gecikmiş ya da 12 saat içinde dolacak), `model_conflict=true` (son analizde modelleri çelişen vakalar; radyolog ve yönetici, diğer roller 403), `sort=worklist` (öncelik, en son gelen önce) / `worklist_due` (öncelik, en az süre kalan önce) (#368) |
+| GET | `/cases/worklist/counts` | İş listesi sekme sayaçları: `all` / `urgent` / `sla` / `mine` / `model_conflicts` arama, modalite ve `model_conflict` süzgecine uyar; `model_conflicts` yetkisiz rolde `null`; `by_modality`, `by_region` bütün kuyruk (SQL'de sayılır, #368) |
 | GET | `/cases/trend` | Panellerin 7 günlük grafiği: gün başına oluşturulan vakalar ve bugünkü durumları (`created`, `approved`, `in_review`); `days` 1-31, `utc_offset_minutes` izleyicinin takvimi için (#368) |
 | GET | `/cases/team` | Klinik ekibinin iş yükü: radyolog ve gönderen veteriner başına toplam, açık, geciken, 12 saat içinde dolacak ve onaylı vaka sayıları; her kişinin ilk `per_person` (0-20, varsayılan 4) vakası ve atanmamış açık vakalar. İptal edilen taslaklar sayılmaz (#368) |
+| GET | `/cases/overview` | Veteriner paneli: aşamalar (hazırlanıyor, radyologda, rapor hazır, paylaşıldı), tür dağılımı, son `weeks` (1-26, varsayılan 8) haftada gönderilen vakalar (izleyenin takviminde, pazartesiden), en yeni `recent_limit` vaka ve veterineri bekleyen işler (başarısız analiz, okunmamış mesaj, iletilmemiş onaylı rapor, taslak; tür başına sayı, ilk `todo_limit` vaka). Hepsi sunucuda, kliniğin tüm görünen vakaları üzerinden; iptal edilen taslaklar sayılmaz (#368) |
 | GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
 | GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
@@ -1079,6 +1080,9 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
 | POST | `/cases/{id}/review` | Uzman inceleme |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
+| GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle). Radyologlar için; veteriner 403 (#347) |
+| POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
+| DELETE | `/cases/{id}/marks/{mark_id}` | Ölçümü sil; yalnızca çizen okuyucu (`mark_not_yours`), onaydan sonra 409 |
 | PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |
@@ -1257,8 +1261,10 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 
 Playwright izole sqlite kullanır (`e2e/.data/`); üretim `backend/data/` dokunulmaz. Backend'i
 `scripts/e2e-backend.mjs` başlatır (her işletim sisteminde; her çalıştırmada veri sıfırlanır, gerçek
-LLM çağrılmaz). CI'da (`.github/workflows/ci.yml` → **E2E** işi) her push ve PR'da çalışır; hata
-olursa Playwright raporu ve trace'ler `playwright-report` artifact'i olarak indirilebilir.
+LLM çağrılmaz). CI'da (`.github/workflows/ci.yml` → **E2E** işi) her push ve PR'da çalışır; demo
+testleri 3 paralel makineye bölünür (`--shard`, her makinenin kendi backend'i ve veritabanı vardır),
+korumalı mod birinci makinede çalışır. Hata olursa Playwright raporu ve trace'ler makine başına
+`playwright-report-1`, `-2`, `-3` artifact'i olarak indirilebilir.
 Trace açmak için: `npx playwright show-trace <trace.zip>`.
 
 ### Backend test odakları (örnek)

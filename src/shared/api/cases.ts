@@ -248,6 +248,8 @@ export type WorklistCounts = {
   urgent: number
   sla: number
   mine: number
+  /** Cases whose models disagree; null for a role that may not know. */
+  model_conflicts?: number | null
   /** Whole queue, whatever the search. */
   by_modality: Record<string, number>
   /** Whole queue, whatever the search. */
@@ -256,13 +258,14 @@ export type WorklistCounts = {
 
 /** Worklist tab counters (#368): ``statuses`` default to the review queue. */
 export async function fetchWorklistCounts(
-  query: { q?: string; modality?: string; statuses?: string[] },
+  query: { q?: string; modality?: string; statuses?: string[]; conflict?: boolean },
   signal?: AbortSignal,
 ): Promise<WorklistCounts> {
   const params = new URLSearchParams()
   for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
   if (query.modality) params.set('modality', query.modality)
   if (query.q) params.set('q', query.q)
+  if (query.conflict) params.set('model_conflict', 'true')
   return request<WorklistCounts>(`/cases/worklist/counts?${params}`, { signal })
 }
 
@@ -296,6 +299,24 @@ export type TeamWorkload = {
 
 export async function fetchTeamWorkload(perPerson = 4, signal?: AbortSignal): Promise<TeamWorkload> {
   return request<TeamWorkload>(`/cases/team?per_person=${perPerson}`, { signal })
+}
+
+/** What the vet dashboard shows, counted on the server over every visible case (#368). */
+export type VetTodoKind = 'failed' | 'messages' | 'report' | 'draft'
+export type VetOverview = {
+  pipeline: { preparing: number; review: number; ready: number; shared: number }
+  species: { dog: number; cat: number; other: number }
+  todo_counts: Partial<Record<VetTodoKind, number>>
+  todo_total: number
+  todos: { kind: VetTodoKind; case: BackendCaseSummary }[]
+  /** Oldest first; ``start`` is the week's Monday (YYYY-MM-DD) in the viewer's calendar. */
+  weeks: { start: string; count: number }[]
+  recent: BackendCaseSummary[]
+}
+
+export async function fetchVetOverview(signal?: AbortSignal): Promise<VetOverview> {
+  const params = new URLSearchParams({ utc_offset_minutes: String(-new Date().getTimezoneOffset()) })
+  return request<VetOverview>(`/cases/overview?${params}`, { signal })
 }
 
 /** One day of the dashboards' chart, in the viewer's calendar (#368). */

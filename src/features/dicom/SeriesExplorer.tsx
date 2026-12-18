@@ -166,7 +166,10 @@ export function SeriesExplorer({
           </p>
           <p className="mt-0.5 truncate text-[11px] text-slate-500">
             {tree.studyDescription || 'Study'}
-            {tree.studyUid ? ` · ${tree.series.length} seri · ${totalImages} görüntü` : ` · ${totalImages} dosya`}
+            {' · '}
+            {tree.studyUid
+              ? t('seriesExplorer.seriesAndImages', { series: tree.series.length, images: totalImages })
+              : t('seriesExplorer.fileCount', { count: totalImages })}
           </p>
         </div>
         {onClearAll && (
@@ -175,7 +178,7 @@ export function SeriesExplorer({
             onClick={onClearAll}
             className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-50 hover:text-rose-600"
           >
-            Temizle
+            {t('common.clear')}
           </button>
         )}
       </div>
@@ -205,20 +208,22 @@ export function SeriesExplorer({
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium text-[#172B45]">
-                    {series.seriesDescription ||
+                    {(series.key === 'files-only' && series.seriesDescription
+                      ? t('seriesExplorer.otherFiles')
+                      : series.seriesDescription) ||
                       (series.seriesInstanceUid
                         ? `Series ${series.seriesInstanceUid.slice(-8)}`
                         : 'Series')}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    {[series.modality, `${series.instances.length} görüntü`, series.bodyPart]
+                    {[series.modality, t('seriesExplorer.imageCount', { count: series.instances.length }), series.bodyPart]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
                 {isActive && (
                   <span className="shrink-0 rounded bg-[#0D827B]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#0D827B]">
-                    Aktif
+                    {t('seriesExplorer.active')}
                   </span>
                 )}
               </button>
@@ -240,7 +245,7 @@ export function SeriesExplorer({
                         <button
                           type="button"
                           className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-[#0D827B]"
-                          title="Görüntüleyicide aç"
+                          title={t('seriesExplorer.openInViewer')}
                           onClick={() =>
                             onSelectInstance?.({
                               sopInstanceUid: inst.sopInstanceUid,
@@ -261,8 +266,8 @@ export function SeriesExplorer({
                           <button
                             type="button"
                             className="shrink-0 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            title="Kaldır"
-                            aria-label={`${inst.label} kaldır`}
+                            title={t('seriesExplorer.remove')}
+                            aria-label={t('seriesExplorer.removeNamed', { name: inst.label })}
                             onClick={() => onRemoveFile(inst.file!)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

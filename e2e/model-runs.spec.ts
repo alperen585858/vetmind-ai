@@ -120,3 +120,30 @@ test('two models that word the same finding differently share a row; the next di
   await row.scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('similar.png') })
 })
+
+test('the worklist marks a case whose models disagree and can list only those', async ({ page, request }) => {
+  const id = await conflictingCase(request)
+  const name = (await (await request.get(`${API}/cases/${id}`)).json()).patient_name as string
+  const calm = await request.post(`${API}/cases`, {
+    data: { patient_name: `Uyumlu-${Date.now().toString(36)}`, species: 'canine', modality: 'MR', anatomical_region: 'BRAIN', clinical_history: 'Sentetik' },
+  })
+  const calmCase = await calm.json()
+  expect((await request.post(`${API}/cases/${calmCase.case_id}/analyze`)).ok()).toBeTruthy()
+
+  await loginAsExpert(page)
+  await page.goto('/kuyruk')
+  const row = page.getByRole('row', { name: new RegExp(name) })
+  await expect(row.getByText('Modeller 1 bulguda çelişiyor')).toBeVisible()
+  const calmRow = page.getByRole('row', { name: new RegExp(calmCase.patient_name) })
+  await expect(calmRow).toBeVisible()
+  await expect(calmRow.getByText(/çelişiyor/)).toHaveCount(0)
+
+  const filter = page.getByRole('button', { name: /^Modeller çelişiyor/ })
+  await filter.click()
+  await expect(filter).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/celiski=1/)
+  await expect(calmRow).toHaveCount(0)
+  await expect(row).toBeVisible()
+  await page.getByRole('button', { name: 'Filtreleri temizle' }).first().click()
+  await expect(calmRow).toBeVisible()
+})

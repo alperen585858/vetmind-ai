@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Iterator
 
 from app.auth.principal import AuthPrincipal
+from app.auth.rbac import CAP_REVIEW
 from app.auth.tenancy import can_access_owned
 from app.clock import utcnow
 from app.review_sla import ATTENTION_WITHIN_HOURS, OPEN_REVIEW_STATUSES
@@ -130,6 +131,8 @@ class CaseListingMixin(_MixinBase):
         isolation = self._tenant_isolation  # type: ignore[attr-defined]
         names: dict[str, str | None] = {}
         subject = principal.subject if principal is not None and principal.via != "disabled" else None
+        # Same readers as the Models tab.
+        sees_models = principal is not None and principal.can(CAP_REVIEW)
         out: list[CaseSummary] = []
         for proj in self._repo.query_summaries(query):  # type: ignore[attr-defined]
             # The SQL scope already matches can_access_owned; keep it as the authoritative gate.
@@ -144,6 +147,7 @@ class CaseListingMixin(_MixinBase):
                     assigned_reviewer_name=self._reviewer_name(proj.get("assigned_reviewer_id"), names),
                     submitted_by_name=self._reviewer_name(proj.get("owner_subject"), names),
                     unread_messages=unread_in_projection(proj, subject) if subject else 0,
+                    model_conflicts=proj.get("_model_conflicts") if sees_models else None,
                 )
             )
         return out
@@ -299,6 +303,7 @@ class CaseListingMixin(_MixinBase):
         assigned_to: str | None = None,
         q: str | None = None,
         sla: bool = False,
+        model_conflict: bool = False,
     ) -> CaseQuery:
         wanted_status = [status] if isinstance(status, str) else list(status or ())
         status_set = frozenset(s.strip().lower() for s in wanted_status if s and s.strip())
@@ -324,6 +329,8 @@ class CaseListingMixin(_MixinBase):
             filters["assigned_reviewer"] = assigned
         if search:
             filters["search"] = search
+        if model_conflict:
+            filters["model_conflict"] = True
         return self._visible_query(principal, statuses, **filters)
 
     def list_worklist(
@@ -354,6 +361,7 @@ class CaseListingMixin(_MixinBase):
         offset: int = 0,
         sort: str = "priority",
         sla: bool = False,
+        model_conflict: bool = False,
     ) -> tuple[list[CaseSummary], int]:
         """Worklist page, STAT > urgent > high > normal then oldest first by default.
 
@@ -361,7 +369,8 @@ class CaseListingMixin(_MixinBase):
         """
         self.sweep_sla_if_due()  # type: ignore[attr-defined]
         base = self._worklist_query(
-            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q, sla=sla
+            principal, status=status, modality=modality, priority=priority, assigned_to=assigned_to, q=q, sla=sla,
+            model_conflict=model_conflict,
         )
         query = replace(base, order=sort, limit=limit, offset=offset)
         rows = self._summaries(query, principal)
@@ -375,14 +384,15 @@ class CaseListingMixin(_MixinBase):
         status: str | Iterable[str] | None = None,
         modality: str | None = None,
         q: str | None = None,
+        model_conflict: bool = False,
     ) -> dict[str, object]:
         """Worklist tab counters, counted in SQL (#368).
 
-        ``all`` / ``urgent`` / ``sla`` / ``mine`` follow the search and modality filter, as the
-        tabs do; ``by_modality`` and ``by_region`` describe the whole queue of ``status``.
+        ``all`` / ``urgent`` / ``sla`` / ``mine`` / ``model_conflicts`` follow the search, modality
+        and "models disagree" filters, as the tabs do; ``by_modality`` and ``by_region`` describe the whole queue of ``status``.
         """
         self.sweep_sla_if_due()  # type: ignore[attr-defined]
-        base = self._worklist_query(principal, status=status, modality=modality, q=q)
+        base = self._worklist_query(principal, status=status, modality=modality, q=q, model_conflict=model_conflict)
         queue = self._worklist_query(principal, status=status)
         me = (principal.subject or "").strip() if principal is not None else ""
         count = self._repo.count_cases
@@ -395,6 +405,9 @@ class CaseListingMixin(_MixinBase):
             "urgent": count(replace(base, priorities=_URGENT_PRIORITIES)),
             "sla": count(replace(base, due_before=_attention_cutoff())),
             "mine": count(replace(base, assigned_reviewer=me)) if me else 0,
+            "model_conflicts": count(replace(base, model_conflict=True))
+            if principal is not None and principal.can(CAP_REVIEW)
+            else None,
             "by_modality": {
                 (m or "").upper(): n for m, n in self._repo.count_by_column(queue, "modality").items() if m
             },
@@ -427,6 +440,88 @@ class CaseListingMixin(_MixinBase):
             elif status in _IN_REVIEW:
                 row["in_review"] += 1
         return [{"day": day, **row} for day, row in out.items()]
+
+    def vet_overview(
+        self,
+        *,
+        principal: AuthPrincipal | None,
+        todo_limit: int = 4,
+        recent_limit: int = 5,
+        weeks: int = 8,
+        utc_offset_minutes: int = 0,
+    ) -> dict[str, object]:
+        """The vet dashboard over every visible case (#368): where the cases are, what needs the
+        vet, cases sent per week, species and the newest cases. Counted in SQL; only the listed
+        cases are read as list rows, all with the same visible query (clinic scope)."""
+        base = self._visible_query(principal)
+        live = replace(base, exclude_statuses=_CANCELLED)
+        by_status: dict[str, int] = {}
+        for (st, _pr), n in self._repo.count_by_status_priority(live).items():  # type: ignore[attr-defined]
+            by_status[st] = by_status.get(st, 0) + n
+        approved = by_status.get(CaseLifecycleStatus.APPROVED.value, 0)
+        shared = self._repo.count_cases(  # type: ignore[attr-defined]
+            replace(base, statuses=frozenset({CaseLifecycleStatus.APPROVED.value}), report_delivered=True)
+        )
+        pipeline = {
+            "preparing": sum(by_status.get(s, 0) for s in _PREPARING),
+            "review": sum(by_status.get(s, 0) for s in _IN_REVIEW_ALL),
+            "ready": approved - shared,
+            "shared": shared,
+        }
+
+        species = {"dog": 0, "cat": 0, "other": 0}
+        for value, n in self._repo.count_by_column(live, "species").items():  # type: ignore[attr-defined]
+            species[_SPECIES_KEYS.get(value or "", "other")] += n
+
+        # What needs the vet, most pressing first; a case is listed once (first matching kind).
+        subject = principal.subject if principal is not None and principal.via != "disabled" else None
+        kinds: list[tuple[str, CaseQuery | None]] = [
+            ("failed", replace(base, statuses=frozenset({CaseLifecycleStatus.FAILED.value}))),
+            ("messages", replace(base, unread_for=subject, exclude_statuses=frozenset(
+                {CaseLifecycleStatus.FAILED.value, CaseLifecycleStatus.CANCELLED.value}
+            )) if subject else None),
+            ("report", replace(
+                base, statuses=frozenset({CaseLifecycleStatus.APPROVED.value}), report_delivered=False, no_unread_for=subject
+            )),
+            ("draft", replace(base, statuses=_DRAFT, no_unread_for=subject)),
+        ]
+        todo_counts: dict[str, int] = {}
+        todos: list[dict[str, object]] = []
+        for kind, query in kinds:
+            n = self._repo.count_cases(query) if query is not None else 0  # type: ignore[attr-defined]
+            todo_counts[kind] = n
+            room = todo_limit - len(todos)
+            if n and room > 0 and query is not None:
+                listed = self._summaries(replace(query, order="created_desc", limit=room), principal)
+                todos.extend({"kind": kind, "case": c} for c in listed)
+
+        # Cases sent per week (Monday first, viewer's calendar), oldest week first.
+        offset = timedelta(minutes=utc_offset_minutes)
+        today = (utcnow() + offset).date()
+        monday = today - timedelta(days=today.weekday())
+        first = monday - timedelta(weeks=weeks - 1)
+        start_utc = datetime(first.year, first.month, first.day, tzinfo=timezone.utc) - offset
+        per_week = [0] * weeks
+        for created_at, _status in self._repo.created_status_rows(  # type: ignore[attr-defined]
+            replace(live, created_after=start_utc.isoformat())
+        ):
+            idx = ((datetime.fromisoformat(created_at) + offset).date() - first).days // 7
+            if 0 <= idx < weeks:
+                per_week[idx] += 1
+
+        return {
+            "pipeline": pipeline,
+            "species": species,
+            "todo_counts": todo_counts,
+            "todo_total": sum(todo_counts.values()),
+            "todos": todos,
+            "weeks": [
+                {"start": (first + timedelta(weeks=i)).isoformat(), "count": n} for i, n in enumerate(per_week)
+            ],
+            "recent": self._summaries(replace(live, order="created_desc", limit=recent_limit), principal)
+            if recent_limit
+            else [],
+        }
 
     def team_workload(self, *, principal: AuthPrincipal | None, per_person: int = 4) -> dict[str, object]:
         """Who carries which cases (#368): per radiologist and per sending vet, over every visible case.
@@ -522,6 +617,19 @@ class CaseListingMixin(_MixinBase):
 
 
 _CANCELLED = frozenset({CaseLifecycleStatus.CANCELLED.value})
+# Vet dashboard stages (the screen's pipelineStage): draft + AI analysis = "preparing".
+_DRAFT = frozenset(
+    {CaseLifecycleStatus.CREATED.value, CaseLifecycleStatus.AWAITING_CLASSIFICATION_CONFIRMATION.value}
+)
+_PREPARING = _DRAFT | frozenset({CaseLifecycleStatus.ANALYZING.value, CaseLifecycleStatus.FAILED.value})
+_IN_REVIEW_ALL = frozenset(
+    {
+        CaseLifecycleStatus.AWAITING_REVIEW.value,
+        CaseLifecycleStatus.REVISION_REQUESTED.value,
+        CaseLifecycleStatus.MANUAL_REVIEW.value,
+    }
+)
+_SPECIES_KEYS = {"canine": "dog", "feline": "cat"}
 # A report is no longer awaited (the list's isAwaitingReport is false).
 _FINISHED = frozenset(
     {CaseLifecycleStatus.APPROVED.value, CaseLifecycleStatus.REJECTED.value, CaseLifecycleStatus.CANCELLED.value}

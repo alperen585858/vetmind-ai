@@ -765,8 +765,8 @@ export default function ApprovedReport() {
             }
             pushToast({
               tone: 'success',
-              title: 'Fotoğraflar eklendi',
-              body: 'Seçilen kanıt görselleri onaylı rapora eklendi. PDF’i yeniden indirin.',
+              title: t('reportFigures.added'),
+              body: t('reportFigures.addedBody'),
             })
           }}
         />

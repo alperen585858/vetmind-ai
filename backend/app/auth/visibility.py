@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.auth.rbac import CAP_REVIEW
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord
 from app.schemas.report import DraftReport, ReportStatus, ReportVersionSnapshot
@@ -59,6 +60,12 @@ def report_not_approved() -> HTTPException:
 
 def case_for_principal(case: CaseRecord, principal: AuthPrincipal | None) -> CaseRecord:
     """Copy of ``case`` with radiologist-only material removed for vets/owners."""
+    if principal is not None and not principal.can(CAP_REVIEW) and case.model_conflicts is not None:
+        # Same readers as /cases/{id}/model-runs, also when auth is off and a demo role is set.
+        case = case.model_copy(update={"model_conflicts": None})
+    if principal is not None and not principal.can(CAP_REVIEW) and case.viewer_marks:
+        # #347: the radiologists' working marks, like their draft.
+        case = case.model_copy(update={"viewer_marks": []})
     if can_see_radiologist_fields(principal):
         return case
     approved = latest_approved_report(case)

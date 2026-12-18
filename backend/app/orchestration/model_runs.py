@@ -191,6 +191,29 @@ def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
     return conflicts + _side_conflicts(runs, conflicts)
 
 
+_ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, ModelRunOutcome.INCONCLUSIVE})
+
+
+# Bump when ``conflicting_findings`` (or the conflicts it counts) changes what is a conflict:
+# at startup, waiting cases counted with an older rule are counted again (#401).
+CONFLICT_RULE = 1
+
+
+def conflicting_findings(runs: list[ModelRun]) -> int:
+    """Conflict rows between two or more models, counted as the Models tab shows them.
+
+    Same rule as ``agreementOf`` in src/features/expert/lib/modelRuns.ts: conflicts that share a
+    finding are one row, and a model that contradicts only itself does not count.
+    """
+    answered = {r.model_id for r in runs if r.outcome in _ANSWERED}
+    rows: list[set[tuple[str, str]]] = []
+    for conflict in conflicts_between_runs(runs):
+        row = {(m.model_id, m.finding_id) for m in conflict.members}
+        touching = [r for r in rows if r & row]
+        rows = [r for r in rows if not r & row] + [row.union(*touching)]
+    return sum(len({model for model, _ in row if model in answered}) > 1 for row in rows)
+
+
 def matches_between_runs(runs: list[ModelRun], conflicts: list[ModelRunConflict]) -> list[ModelRunMatch]:
     """Findings of two or more models that differ in wording but not in kind and place.
 

@@ -4,7 +4,7 @@ import { confidenceLabel, modalityLabel, regionLabel, studyLabel } from '../../.
 import { Button } from '../../../shared/ui/Button'
 import { OwnerNameField } from '../../../shared/ui/OwnerNameField'
 import type { BackendAnatomicalRegion, BackendModality, DicomUploadResponse, Patient } from '../../../shared/types'
-import { classificationConfirmationLabel } from '../lib/dicomWorkflow'
+import { classificationState } from '../lib/dicomWorkflow'
 
 export interface UploadPatientForm {
   patientName: string
@@ -141,15 +141,15 @@ export function ClinicalPanel({
         </h3>
         <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
           <div>
-            <dt className="text-slate-500">Modalite</dt>
+            <dt className="text-slate-500">{t('dicomUpload.modality')}</dt>
             <dd className="font-medium text-navy-900">{studySummary.modality ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Görüntü</dt>
+            <dt className="text-slate-500">{t('dicomUpload.images')}</dt>
             <dd className="font-medium text-navy-900">{studySummary.imageCount}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Seri</dt>
+            <dt className="text-slate-500">{t('dicomUpload.series')}</dt>
             <dd className="font-medium text-navy-900">{studySummary.seriesCount || '—'}</dd>
           </div>
           <div className="col-span-2">
@@ -172,14 +172,14 @@ export function ClinicalPanel({
           onChange={(e) => onForm.setConsent(e.target.checked)}
         />
         <span>
-          AI sonucunun ön değerlendirme olduğunu ve uzman veteriner hekim onayının zorunlu olduğunu kabul ediyorum.
+          {t('dicomUpload.consent')}
         </span>
       </label>
     </section>
 
     {preview?.classification && !preview.blocked && (
       <section className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 text-sm">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-800">Sınıflandırma</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-800">{t('dicomUpload.classification')}</p>
         <p className="mt-1 text-sm font-medium text-navy-900">
           {studyLabel(t, preview.classification.suggested_modality, preview.classification.suggested_anatomical_region)}
           <span className="ml-1 text-xs font-normal text-slate-600">
@@ -202,7 +202,7 @@ export function ClinicalPanel({
         )}
         <label className="mt-2 flex items-center gap-2 text-xs">
           <input type="checkbox" checked={classification.acceptSuggestion} onChange={(e) => classification.setAcceptSuggestion(e.target.checked)} />
-          Öneriyi kabul et
+          {t('dicomUpload.acceptSuggestion')}
         </label>
         {!classification.acceptSuggestion && (
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -231,34 +231,34 @@ export function ClinicalPanel({
     )}
 
     <section className="rounded-xl border border-slate-200 bg-white px-3.5 py-3.5 shadow-sm">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Analiz özeti</h3>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t('dicomUpload.summaryTitle')}</h3>
       <ul className="mt-2.5 divide-y divide-slate-100 text-xs text-navy-900">
         <li className="flex items-center justify-between gap-2 py-2 first:pt-0">
-          <span className="text-slate-500">Sınıflandırma</span>
+          <span className="text-slate-500">{t('dicomUpload.classification')}</span>
           <span className="font-semibold">
-            {classificationConfirmationLabel({
+            {t(`dicomUpload.classificationState.${classificationState({
               blocked: preview?.blocked,
               needsConfirmation: preview?.classification?.needs_confirmation,
               ingestAccepted: false,
-            })}
+            })}`)}
           </span>
         </li>
         <li className="flex items-center justify-between gap-2 py-2">
-          <span className="text-slate-500">Doğrulama</span>
+          <span className="text-slate-500">{t('dicomUpload.validation')}</span>
           <span className="font-semibold">
-            {preview?.blocked ? 'Engellendi' : preview ? 'Hazır' : fileCount ? 'Bekliyor' : 'Dosya yok'}
+            {preview?.blocked ? t('dicomUpload.stateBlocked') : preview ? t('dicomUpload.stateReady') : fileCount ? t('dicomUpload.stateWaiting') : t('dicomUpload.noFile')}
           </span>
         </li>
         <li className="flex items-center justify-between gap-2 py-2">
-          <span className="text-slate-500">Seçili analiz</span>
+          <span className="text-slate-500">{t('dicomUpload.selectedAnalysis')}</span>
           <span className="max-w-[55%] truncate text-right font-semibold">
             {preview?.classification
               ? studyLabel(t, preview.classification.suggested_modality, preview.classification.suggested_anatomical_region)
-              : studySummary.modality ? modalityLabel(t, studySummary.modality) : 'DICOM sınıflandırma'}
+              : studySummary.modality ? modalityLabel(t, studySummary.modality) : t('dicomUpload.dicomClassification')}
           </span>
         </li>
         <li className="flex items-center justify-between gap-2 py-2 last:pb-0">
-          <span className="text-slate-500">Dosya</span>
+          <span className="text-slate-500">{t('dicomUpload.file')}</span>
           <span className="font-semibold">{fileCount}</span>
         </li>
       </ul>
@@ -270,7 +270,7 @@ export function ClinicalPanel({
       {preview?.issues?.some((i) => i.severity === 'warning') && !preview.blocked && (
         <p className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-800">
           <Info className="mt-0.5 h-3 w-3 shrink-0" />
-          {preview.issues.filter((i) => i.severity === 'warning').length} uyarı — incelemeye devam edilebilir.
+          {t('dicomUpload.warnings', { count: preview.issues.filter((i) => i.severity === 'warning').length })}
         </p>
       )}
     </section>
@@ -278,7 +278,7 @@ export function ClinicalPanel({
     <div className="flex flex-col gap-2 pt-1">
       {hasStudy && (
         <Button variant="secondary" disabled={busy || fileCount === 0} onClick={onPreview}>
-          Metadata önizle
+          {t('dicomUpload.previewMetadata')}
         </Button>
       )}
       <Button
@@ -295,7 +295,7 @@ export function ClinicalPanel({
       )}
       {(busy || uploading) && (
         <Button variant="secondary" className="w-full" onClick={onCancel}>
-          Analizi / yüklemeyi durdur
+          {t('dicomUpload.stopUpload')}
         </Button>
       )}
     </div>

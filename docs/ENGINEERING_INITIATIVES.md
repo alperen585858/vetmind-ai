@@ -72,6 +72,10 @@ would take tens of seconds. This is the most important commercial blocker.
    collaborators/protocols; drive the mypy baseline toward zero in the core workflow.
 3. **Persistent imaging workspace** (F3) — server-side presentation state (measurements,
    annotations, key images) per study, reopened by second readers and comparisons.
+   *Started (#347):* finished distance, angle, VHS, cord and arrow marks are kept on the case
+   (`CaseRecord.viewer_marks`, `/cases/{id}/marks`), per reader, frozen with the approved
+   report and shown in the radiologist workspace. Window/level, slice position, key images and
+   the comparison screen are not kept yet.
 4. **AI evaluation loop** (F4) — model version stamped on every analysis, specialist
    decisions harvested into a regression set, per-version agreement metrics.
 5. **Realistic multi-clinic test fixtures + authenticated E2E** — shared seeded dataset
@@ -257,9 +261,9 @@ Measured with that world (SQLite, Windows laptop, p50 through the API):
 | `GET /cases/counts` | 688 ms |
 | `GET /cases/export.csv`, ~9 000 rows | 7 318 ms |
 
-Not done here: the shared frontend store still fills up to 5 000 cases at sign-in for the
-other screens (dashboards, patient pages), and the radiologist worklist still reads its
-`awaiting_review` queue in one request.
+Since #368 the shared frontend store no longer fills at sign-in: it keeps only the cases the
+session opened, created or changed, and the worklist, dashboards and team pages page and
+count on the server.
 
 Success measure: at 3 000 (and 30 000) cases the hot requests above stay roughly flat
 (target < 100 ms at 30k for scoped lists), with identical results and all tenant tests green.

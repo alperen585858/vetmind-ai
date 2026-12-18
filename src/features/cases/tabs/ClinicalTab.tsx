@@ -1,3 +1,4 @@
+import { neuroValueText } from '../../../shared/lib/neuroValueText'
 import { DocumentClassificationFields } from '../DocumentClassificationFields'
 import { ageWeightLabel, sexNeuteredLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import { useEffect, useState } from 'react'
@@ -200,8 +201,8 @@ export function Overview({ c }: { c: VetCase }) {
   ]
   const clinicalRows: [string, ReactNode][] = [
     [t('cases.detail.rowComplaint'), cleanClinicalHistory(c.clinical.complaint)],
-    [t('cases.detail.rowOnset'), c.clinical.onset],
-    [t('cases.detail.rowCourse'), c.clinical.course],
+    [t('cases.detail.rowOnset'), c.clinical.onset && neuroValueText(c.clinical.onset, locale)],
+    [t('cases.detail.rowCourse'), c.clinical.course && neuroValueText(c.clinical.course, locale)],
     [t('cases.detail.rowHistory'), cleanClinicalHistory(c.clinical.history)],
     [t('cases.detail.rowMedications'), c.clinical.medications],
     [t('cases.detail.rowHandoffNotes'), c.handoffNotes],

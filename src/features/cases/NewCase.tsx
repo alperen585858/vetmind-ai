@@ -15,7 +15,7 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
@@ -61,7 +61,7 @@ import { DocumentIntake } from './newCase/DocumentIntake'
 import { DemoQuickFill, UploadStep } from './newCase/UploadStep'
 import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
-import { useDicomViewerState } from '../dicom/useDicomViewerState'
+import { useDicomViewerState } from '../../shared/hooks/useDicomViewerState'
 import { missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './newCase/studyChoice'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
@@ -159,10 +159,16 @@ export default function NewCase() {
     [patient.name, patient.species, viewer.headers],
   )
 
+  const resetSelectionChecks = () => {
+    dicomSelectionVersion.current += 1
+    setPendingDicomChecks(0)
+    setSelectionSummary(null)
+    setPendingDemoKind(null)
+  }
+
   const clearDicomFiles = () => {
     setDicomPreview(null)
-    setSelectionSummary(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     viewer.resetSelection()
   }
@@ -178,7 +184,7 @@ export default function NewCase() {
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     setPatient(form.patient)
     setClinical(form.clinical)
@@ -190,7 +196,7 @@ export default function NewCase() {
   const fillSample = () =>
     applyDemoForm(SAMPLE_FORM, 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
       title: t('newCase.toastSampleFilled'),
-      body: 'Fındık — Beagle, akut pelvik parezi (doküman kanalı)',
+      body: t('newCase.toastSampleBody'),
     })
 
   const fillBrainBackend = () =>
@@ -213,7 +219,7 @@ export default function NewCase() {
     selectPatient(null)
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     setDicomPreview(null)
     setPendingDemoKind(kind)
@@ -278,21 +284,28 @@ export default function NewCase() {
       try {
         incoming = list instanceof Promise ? await list : Array.from(list)
       } catch (err) {
+        if (version !== dicomSelectionVersion.current) return
         pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
         return
       }
-      const result = await validateDicomSelectionAsync(incoming)
-      // Clearing/resetting the form must not resurrect a pending selection.
-      if (version !== dicomSelectionVersion.current) return
-      setDicomPreview(null)
-      // Recheck aggregate limits against the latest state after asynchronous sniffing.
-      const before = dicomFilesRef.current.length
-      const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
-      setDicomFiles(merged.accepted)
-      // Details (which files, why) live in the summary card under the drop zone.
-      setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
+      // A concurrent addition can change which files fit. Recheck the original
+      // candidates against the new budget, including any previously skipped ones.
+      while (version === dicomSelectionVersion.current) {
+        const existing = dicomFilesRef.current
+        const result = await validateDicomSelectionAsync(incoming, existing)
+        if (version !== dicomSelectionVersion.current) return
+        if (existing !== dicomFilesRef.current) continue
+        const added = result.accepted.length - existing.length
+        if (added > 0) {
+          setDicomPreview(null)
+          setPendingDemoKind(null)
+          setDicomFiles(result.accepted)
+        }
+        setSelectionSummary(summarizeSelection(added, result.rejected))
+        return
+      }
     } finally {
-      setPendingDicomChecks((n) => n - 1)
+      if (version === dicomSelectionVersion.current) setPendingDicomChecks((n) => n - 1)
     }
   }
 
@@ -719,7 +732,7 @@ export default function NewCase() {
                 onEditPatient={() => setStep(0)}
                 onRemoveFile={(file) => {
                   setDicomPreview(null)
-                  dicomSelectionVersion.current += 1
+                  resetSelectionChecks()
                   setDicomFiles((fs) => fs.filter((x) => x !== file))
                 }}
                 onClearAll={clearDicomFiles}

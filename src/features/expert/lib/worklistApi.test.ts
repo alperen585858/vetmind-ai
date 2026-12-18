@@ -35,6 +35,13 @@ describe('worklistParams', () => {
     expect(worklistParams({ ...base, view: 'mine' }).get('assigned_to')).toBe('rad@x')
   })
 
+  it('"the models disagree" narrows any tab, and is left out when off', () => {
+    const mine = worklistQueryFor('mine', '', '', 'rad@x', true)!
+    expect(worklistParams(mine).get('model_conflict')).toBe('true')
+    expect(worklistParams(mine).get('assigned_to')).toBe('rad@x')
+    expect(worklistParams(base).has('model_conflict')).toBe(false)
+  })
+
   it('passes search and modality through, and leaves them out when empty', () => {
     const p = worklistParams({ ...base, q: 'kedi', modality: 'CT' })
     expect(p.get('q')).toBe('kedi')
@@ -43,6 +50,14 @@ describe('worklistParams', () => {
 })
 
 describe('worklist requests', () => {
+  it('the counters follow the "models disagree" filter', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    await fetchWorklistCounts({ conflict: true })
+    const url = new URL((fetch.mock.calls[0] as unknown as [string])[0], 'http://x')
+    expect(url.searchParams.get('model_conflict')).toBe('true')
+  })
+
   it('asks for exactly one page and reads the unpaged total', async () => {
     const fetch = vi.fn(async () => new Response('[]', { status: 200, headers: { 'X-Total-Count': '4321' } }))
     vi.stubGlobal('fetch', fetch)
