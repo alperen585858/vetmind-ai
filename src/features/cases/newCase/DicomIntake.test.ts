@@ -150,3 +150,20 @@ it('resets both native pickers after handing off the selection', async () => {
   }
   await act(async () => tree.unmount())
 })
+
+it('opens the file picker with Enter or Space and leaves Tab alone', async () => {
+  const click = vi.fn()
+  const preventDefault = vi.fn()
+  let tree!: ReturnType<typeof create>
+  await act(async () => {
+    tree = create(createElement(DicomIntake, props()), {
+      createNodeMock: node => node.type === 'input' ? { click } : null,
+    })
+  })
+  const zone = tree.root.findByProps({ role: 'button', 'aria-label': 'dicom.dropHint' })
+  expect(zone.props.tabIndex).toBe(0)
+  for (const key of ['Enter', ' ', 'Tab']) zone.props.onKeyDown({ key, preventDefault })
+  expect(click).toHaveBeenCalledTimes(2)
+  expect(preventDefault).toHaveBeenCalledTimes(2)
+  await act(async () => tree.unmount())
+})

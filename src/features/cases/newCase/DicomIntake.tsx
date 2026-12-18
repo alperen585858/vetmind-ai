@@ -88,7 +88,16 @@ export function DicomIntake({
           onAddFiles(readDroppedFiles(e.dataTransfer))
         }}
         onClick={() => dicomInputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
+        role="button"
+        tabIndex={0}
+        aria-label={t('dicom.dropHint')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            dicomInputRef.current?.click()
+          }
+        }}
+        className={`flex cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500 flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
           drag ? 'border-teal-500 bg-teal-50' : 'border-slate-300 bg-slate-50/50 hover:border-teal-400 hover:bg-teal-50/40'
         }`}
       >
