@@ -74,8 +74,9 @@ would take tens of seconds. This is the most important commercial blocker.
    annotations, key images) per study, reopened by second readers and comparisons.
    *Started (#347):* finished distance, angle, VHS, cord and arrow marks are kept on the case
    (`CaseRecord.viewer_marks`, `/cases/{id}/marks`), per reader, frozen with the approved
-   report and shown in the radiologist workspace. Window/level, slice position, key images and
-   the comparison screen are not kept yet.
+   report and shown in the radiologist workspace. *#411:* key images are kept the same way and can
+   go into the report as a figure; the comparison screen shows the marks of both studies. Slice,
+   zoom and window are remembered in the browser only, per reader, until sign-out.
 4. **AI evaluation loop** (F4) — model version stamped on every analysis, specialist
    decisions harvested into a regression set, per-version agreement metrics.
 5. **Realistic multi-clinic test fixtures + authenticated E2E** — shared seeded dataset

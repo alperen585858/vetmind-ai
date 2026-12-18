@@ -277,7 +277,8 @@
     "marks_locked": "The report is approved; its measurements no longer change.",
     "marks_full": "This case has too many kept measurements; delete some first.",
     "mark_not_yours": "Only the reader who drew a measurement can delete it.",
-    "mark_not_found": "This measurement no longer exists."
+    "mark_not_found": "This measurement no longer exists.",
+    "mark_unknown_slice": "This slice is not among the case's images."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -2580,7 +2581,8 @@
       "existingHint": "Check on the case page (\"Prior studies\") whether it is the same animal, then link it.",
       "cases": "{n} cases",
       "more": "+{n} more"
-    }
+    },
+    "compareMarks": "Kept measurements and key images: {count}. The notches on the bar show their slices."
   },
   "security": {
     "title": "Security / Audit",
@@ -3646,7 +3648,8 @@
       "angle": "Angle",
       "vhs": "VHS",
       "cord": "Lesion / L2",
-      "arrow": "Arrow"
+      "arrow": "Arrow",
+      "key": "Key image"
     }
   },
   "questions": {
@@ -3684,5 +3687,16 @@
     "emptyTitle": "No questions yet",
     "emptyVet": "Ask the radiologist anything about a case; the answer appears here.",
     "emptyExpert": "Questions from the vets appear here."
+  },
+  "keyImages": {
+    "title": "Key images ({count})",
+    "mark": "Mark this slice",
+    "unmark": "Remove the mark",
+    "empty": "Mark the important slices; they open from here with one click and can go into the report.",
+    "addToReport": "Add to the report",
+    "inReport": "In the report",
+    "remove": "Remove the key image",
+    "addedBody": "The image is under 'Report figures'; it goes into the PDF at approval.",
+    "panelsFull": "The report panels are full; remove an image first."
   }
 }

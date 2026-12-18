@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from app.clock import utcnow
 
@@ -343,7 +343,8 @@ class CaseClassificationUpdate(BaseModel):
     anatomical_region: AnatomicalRegion
 
 
-ViewerMarkKind = Literal["distance", "angle", "vhs", "cord", "arrow"]
+# "key" marks the whole slice as a key image (#411): it has no points.
+ViewerMarkKind = Literal["distance", "angle", "vhs", "cord", "arrow", "key"]
 ViewerMarkUnit = Literal["mm", "deg", "vhs", "ratio"]
 ViewerArrowColor = Literal["yellow", "cyan", "red"]
 VIEWER_MARKS_PER_CASE = 300
@@ -367,11 +368,17 @@ class ViewerMarkCreate(BaseModel):
     kind: ViewerMarkKind
     sop_instance_uid: str = Field(min_length=1, max_length=128)
     frame_index: int = Field(default=0, ge=0, le=10_000)
-    points: list[ViewerMarkPoint] = Field(min_length=1, max_length=12)
+    points: list[ViewerMarkPoint] = Field(default_factory=list, max_length=12)
     value: Optional[float] = Field(default=None, allow_inf_nan=False)
     unit: Optional[ViewerMarkUnit] = None
     label: str = Field(default="", max_length=120)
     color: Optional[ViewerArrowColor] = None
+
+    @model_validator(mode="after")
+    def _points_fit_the_kind(self) -> "ViewerMarkCreate":
+        if (self.kind == "key") == bool(self.points):
+            raise ValueError("a key image has no points; every other mark needs at least one")
+        return self
 
 
 class ViewerMark(ViewerMarkCreate):
@@ -525,6 +532,8 @@ class CaseSummary(BaseModel):
     # Findings on which the models of the latest analysis disagree; None = unknown or not for this role.
     model_conflicts: Optional[int] = None
     report_available_at: Optional[datetime] = None
+    # Who gave the first approval (#415): for the clinic figures only, never sent to a client.
+    first_approved_by: Optional[str] = Field(default=None, exclude=True)
     report_delivered_at: Optional[datetime] = None
     report_viewed_at: Optional[datetime] = None
     pet_id: Optional[str] = None
