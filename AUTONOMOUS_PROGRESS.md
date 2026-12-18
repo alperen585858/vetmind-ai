@@ -13,7 +13,17 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
+## Current batch: `feat/347-viewer-state`
+Goal (#347, owner chose "finished measurements are kept"): measurements no longer disappear on reload.
+- `CaseRecord.viewer_marks` holds finished distance, angle, VHS, cord and arrow marks (points in native pixels, the value the viewer showed). Stored in the case payload, so clinic scope, `row_version` retries (`mutate_case`), backups and case deletion already apply; no migration.
+- Per reader: everyone with the review capability sees all marks, only the author deletes; after approval (same rule as evidence) adding and deleting is refused with 409 `marks_locked`. Vets get 403 on the endpoints and an empty list in the case.
+- Saving a mark does not change `updated_at` (measuring is not case activity).
+- Frontend: `DicomViewer` reports a finished mark through `onMarkFinish` and draws kept ones with `SavedMarksLayer`; `useCaseMarks` loads and saves; `ViewerMarksList` sits under the workspace viewer.
+- Not done: window/level and slice position, key images, the comparison screen (it shows another case).
+- Going back to code from before this batch fails on cases with marks (`CaseRecord` refuses unknown fields): remove `viewer_marks` from the payloads first.
+- Local vitest needs an upper-case drive path (`C:\...`); from `c:\...` every suite fails with "reading 'config'".
+
+## Before it: `feat/worklist-model-conflicts` (on top of `feat/model-agreement`)
 Goal: the radiologist finds cases whose models disagree without opening each one.
 - `CaseRecord.model_conflicts` = job id + number of conflicting findings, written when an analysis ends; it counts only while that job is the case's latest. `conflicting_findings` follows the rule of `agreementOf` in the frontend: change both together.
 - Column `model_conflict` (migration 0015): "1", "0" or NULL = not worked out. `fill_model_conflicts` fills waiting cases at startup.
