@@ -159,10 +159,16 @@ export default function NewCase() {
     [patient.name, patient.species, viewer.headers],
   )
 
+  const resetSelectionChecks = () => {
+    dicomSelectionVersion.current += 1
+    setPendingDicomChecks(0)
+    setSelectionSummary(null)
+    setPendingDemoKind(null)
+  }
+
   const clearDicomFiles = () => {
     setDicomPreview(null)
-    setSelectionSummary(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     viewer.resetSelection()
   }
@@ -178,7 +184,7 @@ export default function NewCase() {
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     setPatient(form.patient)
     setClinical(form.clinical)
@@ -213,7 +219,7 @@ export default function NewCase() {
     selectPatient(null)
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     setDicomPreview(null)
     setPendingDemoKind(kind)
@@ -278,9 +284,11 @@ export default function NewCase() {
       try {
         incoming = list instanceof Promise ? await list : Array.from(list)
       } catch (err) {
+        if (version !== dicomSelectionVersion.current) return
         pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
         return
       }
+      if (version !== dicomSelectionVersion.current) return
       const result = await validateDicomSelectionAsync(incoming)
       // Clearing/resetting the form must not resurrect a pending selection.
       if (version !== dicomSelectionVersion.current) return
@@ -295,7 +303,7 @@ export default function NewCase() {
       // Details (which files, why) live in the summary card under the drop zone.
       setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
     } finally {
-      setPendingDicomChecks((n) => n - 1)
+      if (version === dicomSelectionVersion.current) setPendingDicomChecks((n) => n - 1)
     }
   }
 
@@ -722,7 +730,7 @@ export default function NewCase() {
                 onEditPatient={() => setStep(0)}
                 onRemoveFile={(file) => {
                   setDicomPreview(null)
-                  dicomSelectionVersion.current += 1
+                  resetSelectionChecks()
                   setDicomFiles((fs) => fs.filter((x) => x !== file))
                 }}
                 onClearAll={clearDicomFiles}
