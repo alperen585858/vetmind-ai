@@ -412,7 +412,7 @@ export default function DicomUpload() {
       clinic: CLINIC,
       vetName: user?.name ?? '',
       corrections: [],
-      timeline: [{ date: stamp, label: 'Analiz hazırlanıyor', by: user?.name ?? 'vet' }],
+      timeline: [{ date: stamp, label: 'caseLog.preparing', by: user?.name ?? 'vet' }],
       processingStartedAt: Date.now(),
       processingMs: estimateAnalysisDurationMs(instanceCount),
       dicomDemoKind: pendingDemo ?? undefined,
