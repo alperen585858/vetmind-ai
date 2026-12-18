@@ -5,7 +5,7 @@ import type { BackendCasePriorStudies, BackendPatient } from '../../shared/types
 import { PriorStudiesPanel } from './PriorStudiesPanel'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), link: vi.fn(), toast: vi.fn() }))
-vi.mock('../../shared/api', () => ({ getCasePriorStudies: api.get, linkCasePatient: api.link }))
+vi.mock('../../shared/api', () => ({ ApiError: class extends Error {}, BackendUnavailableError: class extends Error {}, getCasePriorStudies: api.get, linkCasePatient: api.link }))
 vi.mock('../../shared/shell/AppContext', () => ({ useApp: () => ({ pushToast: api.toast }) }))
 vi.mock('../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (key: string) => key, locale: 'en' }) }))
 vi.mock('../../shared/shell/LocalizedLink', () => ({ LocalizedLink: () => null }))
@@ -87,4 +87,52 @@ it('retries a failed history read without enabling patient edits for a read-only
   expect(text()).toContain('Recovered')
   expect(tree.root.findAllByType('button')).toHaveLength(0)
   expect(api.link).not.toHaveBeenCalled()
+})
+
+it('accepts only one patient selection while the first write is in flight', async () => {
+  const pending = deferred<void>()
+  api.link.mockReturnValueOnce(pending.promise)
+  api.get.mockResolvedValueOnce({
+    patient: null, studies: [],
+    suggestions: ['First', 'Second'].map(name => ({ patient: record(name), reason: 'name_species' })),
+  })
+  await open()
+  const [first, second] = tree.root.findAllByType('button')
+  act(() => {
+    first.props.onClick()
+    second.props.onClick()
+  })
+  expect(api.link).toHaveBeenCalledExactlyOnceWith('A', 'First')
+  expect(first.props.disabled).toBe(true)
+  await act(async () => pending.resolve())
+  expect(linked).toHaveBeenCalledTimes(1)
+  expect(api.get).toHaveBeenCalledTimes(2)
+})
+
+it('releases the lock after an unsuccessful unlink without dropping the old history', async () => {
+  api.link.mockRejectedValueOnce(new Error('network'))
+  await open()
+  await act(async () => tree.root.findByType('button').props.onClick())
+  expect(text()).toContain('Current')
+  expect(linked).not.toHaveBeenCalled()
+  expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }))
+  await act(async () => tree.root.findByType('button').props.onClick())
+  expect(api.link).toHaveBeenCalledTimes(2)
+  expect(linked).toHaveBeenCalledTimes(1)
+})
+
+it.each(['success', 'failure'])('ignores late write %s after changing cases', async outcome => {
+  const pending = deferred<void>()
+  api.link.mockReturnValueOnce(pending.promise)
+  await open()
+  act(() => tree.root.findByType('button').props.onClick())
+  await act(async () => tree.update(panel('B')))
+  await act(async () => {
+    if (outcome === 'success') pending.resolve()
+    else pending.reject(new Error('previous case'))
+  })
+  expect(api.toast).not.toHaveBeenCalled()
+  expect(linked).not.toHaveBeenCalled()
+  expect(api.get).toHaveBeenCalledTimes(2)
+  expect(tree.root.findByType('button').props.disabled).toBe(false)
 })

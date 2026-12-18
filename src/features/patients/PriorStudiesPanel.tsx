@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, ChevronDown, FileText, History, Link2, Loader2, Unlink } from 'lucide-react'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
@@ -61,10 +61,17 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
     return () => controller.abort()
   }, [caseId, revision])
 
+  // A second click can arrive before React commits the disabled state.
+  const writing = useRef(false)
+  useEffect(() => () => { writing.current = false }, [])
+
   const link = async (patient: BackendPatient | null) => {
+    if (!canLink || writing.current) return
+    writing.current = true
     setBusy(true)
     try {
       await linkCasePatient(caseId, patient?.patient_id ?? null)
+      if (!writing.current) return
       setSearching(false)
       pushToast({
         tone: 'success',
@@ -73,9 +80,13 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
       load()
       onLinked?.()
     } catch (err) {
+      if (!writing.current) return
       pushToast({ tone: 'error', title: t('patients.linkFailed'), body: toastErrorBody(err, t) })
     } finally {
-      setBusy(false)
+      if (writing.current) {
+        writing.current = false
+        setBusy(false)
+      }
     }
   }
 
@@ -137,7 +148,7 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
                 ))}
               </ul>
             )}
-            {canLink &&
+            {canLink && !busy &&
               (searching ? (
                 <PatientPicker selected={null} onSelect={(p) => p && void link(p)} typedName="" typedSpecies="Diğer" />
               ) : (
