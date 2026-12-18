@@ -495,6 +495,12 @@ class CaseListingMixin(_MixinBase):
                 listed = self._summaries(replace(query, order="created_desc", limit=room), principal)
                 todos.extend({"kind": kind, "case": c} for c in listed)
 
+        # Sent and not back yet, least time left first (a failed analysis is a to-do instead).
+        waiting = _IN_REVIEW_ALL | frozenset({CaseLifecycleStatus.ANALYZING.value})
+        on_the_way = (
+            self._summaries(replace(base, statuses=waiting, order="due", limit=todo_limit), principal) if todo_limit else []
+        )
+
         # Cases sent per week (Monday first, viewer's calendar), oldest week first.
         offset = timedelta(minutes=utc_offset_minutes)
         today = (utcnow() + offset).date()
@@ -515,6 +521,7 @@ class CaseListingMixin(_MixinBase):
             "todo_counts": todo_counts,
             "todo_total": sum(todo_counts.values()),
             "todos": todos,
+            "on_the_way": on_the_way,
             "weeks": [
                 {"start": (first + timedelta(weeks=i)).isoformat(), "count": n} for i, n in enumerate(per_week)
             ],

@@ -69,7 +69,10 @@ def test_report_delivery_and_immutable(client: TestClient) -> None:
     viewed = client.post(f"/api/v1/cases/{case_id}/report/viewed")
     assert viewed.status_code == 200
     assert viewed.json()["report_viewed_at"] is not None
-    assert viewed.json()["report_delivered_at"] is not None
+    # Opening it is not sharing it: "shared" needs its own click.
+    assert viewed.json()["report_delivered_at"] is None
+    delivered = client.post(f"/api/v1/cases/{case_id}/report/deliver")
+    assert delivered.json()["report_delivered_at"] is not None
     # Content unchanged
     assert viewed.json()["draft_report"]["impression"]["text"] == body["draft_report"]["impression"]["text"]
     assert viewed.json()["draft_report"]["status"] == ReportStatus.APPROVED.value

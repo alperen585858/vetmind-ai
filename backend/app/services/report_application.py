@@ -113,8 +113,7 @@ class ReportApplication(_HostBase):
         # Never mutates approved report content — only delivery metadata on the case.
         if case.report_available_at is None:
             case.report_available_at = _now()
-        if case.report_delivered_at is None:
-            case.report_delivered_at = _now()
+        # Opening a report is not sharing it: only mark_report_delivered says it was passed on.
         if case.report_viewed_at is None:
             case.report_viewed_at = _now()
         case.updated_at = _now()
