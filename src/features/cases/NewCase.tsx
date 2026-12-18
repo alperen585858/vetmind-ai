@@ -445,7 +445,7 @@ export default function NewCase() {
     setSubmitting(true)
     try {
       const questions = radiologistQuestions.trim()
-      const history = [clinical.complaint, clinical.history, questions ? `Radyoloğa sorular:\n${questions}` : '']
+      const history = [clinical.complaint, clinical.history, questions ? `${t('newCase.radiologistQuestions')}:\n${questions}` : '']
         .filter((part) => part.trim())
         .join('\n')
         .trim()
@@ -486,7 +486,7 @@ export default function NewCase() {
           clinical: { ...clinical },
           neuro: { ...neuro },
           priority,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
           pendingId,
           files: dicomFiles.slice(),
           pendingDemo: pendingDemoKind,
@@ -541,7 +541,7 @@ export default function NewCase() {
           patientId,
           patientAgeYears: patient.age || undefined,
           priority: triage,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
         })
       } else {
         // "Belge" without a file: the typed history stays the case's history and no document is
@@ -558,7 +558,7 @@ export default function NewCase() {
           patientAgeYears: patient.age || undefined,
           ownerName,
           priority: triage,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
           signal: controller.signal,
           cancelBackendOnAbort: true,
         })

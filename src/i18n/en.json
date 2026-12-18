@@ -2321,7 +2321,10 @@
     "previewReady": "Metadata preview ready",
     "previewSuggestion": "Suggestion:",
     "previewNeedsConfirmation": "confirmation needed",
-    "toastSampleBody": "Fındık — Beagle, acute pelvic limb paresis (document channel)"
+    "toastSampleBody": "Fındık — Beagle, acute pelvic limb paresis (document channel)",
+    "handoffTitle": "Clinic→radiologist handoff",
+    "handoffSexUnknown": "sex not stated",
+    "handoffNeutered": "neutered"
   },
   "caseLog": {
     "created": "Case created",

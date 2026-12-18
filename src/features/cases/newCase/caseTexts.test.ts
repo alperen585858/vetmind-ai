@@ -6,7 +6,7 @@ import { SAMPLE_FORM } from '../../../shared/demo/clinic'
 import { buildCaseTimeline } from '../../../shared/lib/caseTimeline'
 import { EMPTY_CLINICAL, EMPTY_NEURO, EMPTY_PATIENT, PIPELINE_OPTIONS } from './constants'
 import { sampleForm, type SampleKind } from './sampleForms'
-import { type BuiltAssessment, buildSubmittedCase, completionMessages, failedAssessment } from './submittedCase'
+import { type BuiltAssessment, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './submittedCase'
 
 // #44: what the new case page writes itself follows the language; the Turkish words stay the same.
 const TURKISH = /[çğışöüÇĞİŞÖÜ]/
@@ -55,6 +55,15 @@ it('a failed analysis is described in the chosen language', () => {
     expect([statusNote, title, row.label].join()).not.toMatch(TURKISH)
     expect([title, row.label].join()).not.toContain('case')
   }
+})
+
+it('the handoff note to the radiologist follows the language', () => {
+  const { patient, clinical, neuro } = sampleForm('cervical', 'tr')
+  const note = (p: typeof patient, t: typeof trT) => buildStructuredHistory(p, clinical, neuro, '', t).handoff_notes
+  expect(note(patient, trT)).toBe('Klinik→radyolog handoff · Köpek · Fransız Bulldog · Dişi (kısır) · 11 kg')
+  expect(note(sampleForm('cervical', 'en').patient, enT)).toBe('Clinic→radiologist handoff · Dog · French Bulldog · Female (neutered) · 11 kg')
+  expect(note(EMPTY_PATIENT, trT)).toBe('Klinik→radyolog handoff · Köpek · — · cinsiyet belirtilmedi · ? kg')
+  expect(note(EMPTY_PATIENT, enT)).toBe('Clinic→radiologist handoff · Dog · — · sex not stated · ? kg')
 })
 
 it('every history and result text has both languages', () => {

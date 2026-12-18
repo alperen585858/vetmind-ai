@@ -3,6 +3,7 @@ import { buildAssessment, makeDocument } from '../../../shared/demo/caseTemplate
 import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { estimateAnalysisDurationMs } from '../../../shared/lib/analysisProgress'
 import { today } from '../../../shared/lib/format'
+import { sexLabel, speciesLabel } from '../../../shared/lib/patientLabels'
 import type { TranslateFn as Translate } from '../../../i18n'
 import type { ClinicalInfo, DicomDemoKind, DicomUploadResponse, NeuroExam, Patient, Priority, VetCase } from '../../../shared/types'
 import type { IntakeMode } from '../lib/analysisChannel'
@@ -159,7 +160,7 @@ export function completionMessages(outcome: VetCase['backendOutcome'], t: Transl
 }
 
 /** Structured clinical history sent with scenario-based analysis requests. */
-export function buildStructuredHistory(patient: Patient, clinical: ClinicalInfo, neuro: NeuroExam, questions: string) {
+export function buildStructuredHistory(patient: Patient, clinical: ClinicalInfo, neuro: NeuroExam, questions: string, t: Translate) {
   return {
     complaint: clinical.complaint || undefined,
     onset: clinical.onset || undefined,
@@ -167,7 +168,7 @@ export function buildStructuredHistory(patient: Patient, clinical: ClinicalInfo,
     medications: clinical.medications || undefined,
     relevant_history: clinical.history || undefined,
     radiologist_questions: questions || undefined,
-    handoff_notes: `Klinik→radyolog handoff · ${patient.species} · ${patient.breed || '—'} · ${patient.sex || 'cinsiyet belirtilmedi'}${patient.neutered ? ' (kısır)' : ''} · ${patient.weight || '?'} kg`,
+    handoff_notes: `${t('newCase.handoffTitle')} · ${speciesLabel(patient.species, t)} · ${patient.breed || '—'} · ${sexLabel(patient.sex, t) || t('newCase.handoffSexUnknown')}${patient.neutered ? ` (${t('newCase.handoffNeutered')})` : ''} · ${patient.weight || '?'} kg`,
     sex: patient.sex || undefined,
     weight_kg: patient.weight > 0 ? patient.weight : undefined,
     neutered: patient.neutered ?? undefined,

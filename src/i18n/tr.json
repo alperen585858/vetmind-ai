@@ -2321,7 +2321,10 @@
     "previewReady": "Metadata önizlemesi hazır",
     "previewSuggestion": "Öneri:",
     "previewNeedsConfirmation": "onay gerekli",
-    "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)"
+    "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)",
+    "handoffTitle": "Klinik→radyolog handoff",
+    "handoffSexUnknown": "cinsiyet belirtilmedi",
+    "handoffNeutered": "kısır"
   },
   "caseLog": {
     "created": "Vaka oluşturuldu",
