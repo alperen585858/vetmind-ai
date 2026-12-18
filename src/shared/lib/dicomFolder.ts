@@ -178,6 +178,7 @@ export async function validateDicomSelectionAsync(
     if (opts?.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     if (!selection.eligible(file)) continue
     const ok = await sniffDicomPart10(file)
+    if (opts?.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     if (ok) selection.accept(file)
     else selection.rejected.push({
       name: file.name,

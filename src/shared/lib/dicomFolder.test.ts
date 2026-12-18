@@ -220,4 +220,10 @@ describe('mixed DICOM selections', () => {
     expect(result.totalBytes).toBe(MAX_DICOM_FILE_BYTES * 8)
   })
 
+  it('honors cancellation during the final read', async () => {
+    const controller = new AbortController()
+    const pending = validateDicomSelectionAsync([makePart10File('last.dcm')], [], { signal: controller.signal })
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })
