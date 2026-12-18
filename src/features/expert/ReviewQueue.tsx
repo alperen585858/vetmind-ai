@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Bone, Brain, ChevronDown, ChevronRight, Clock, EyeOff, Layers, Loader2, PawPrint, RefreshCw, ScanLine, Search, X } from 'lucide-react'
+import { AlertTriangle, Bone, Brain, ChevronDown, ChevronRight, Clock, EyeOff, Layers, Loader2, PawPrint, RefreshCw, ScanLine, Search, X } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import { isUrgentCase, waitLabel } from './ExpertWorklistTable'
-import { viewFromParams, type QueueView } from './lib/queueFilters'
+import { conflictFromParams, viewFromParams, type QueueView } from './lib/queueFilters'
 import { useServerWorklist, useWorklistCounts, worklistQueryFor, WORKLIST_PAGE_SIZE } from './lib/worklistApi'
 import { HoloOrgan } from '../../shared/ui/HoloOrgan'
 import { CardWave } from '../../shared/ui/CardWave'
@@ -146,6 +146,7 @@ export default function ReviewQueue() {
   const [deleting, setDeleting] = useState(false)
   const [countsNonce, setCountsNonce] = useState(0)
   const view = viewFromParams(params)
+  const conflict = conflictFromParams(params)
   const me = safeActorId()
 
   useEffect(() => {
@@ -154,9 +155,9 @@ export default function ReviewQueue() {
   }, [q])
 
   // The server pages, sorts and counts the queue (#368): one page and the tab counters on open.
-  const query = useMemo(() => worklistQueryFor(view, qDebounced, modality, me), [view, qDebounced, modality, me])
+  const query = useMemo(() => worklistQueryFor(view, qDebounced, modality, me, conflict), [view, qDebounced, modality, me, conflict])
   const list = useServerWorklist(query)
-  const { counts, error: countsError } = useWorklistCounts(qDebounced, modality, countsNonce)
+  const { counts, error: countsError } = useWorklistCounts(qDebounced, modality, countsNonce, undefined, conflict)
   const loading = list.loading
   const error = list.error
   const sorted = list.rows
@@ -177,12 +178,21 @@ export default function ReviewQueue() {
     setParams(p, { replace: true })
   }
 
-  const hasFilters = Boolean(q.trim() || modality || view !== 'all')
+  const toggleConflict = () => {
+    const p = new URLSearchParams(params)
+    if (conflict) p.delete('celiski')
+    else p.set('celiski', '1')
+    setParams(p, { replace: true })
+  }
+
+  const hasFilters = Boolean(q.trim() || modality || view !== 'all' || conflict)
 
   const clearFilters = () => {
     setQ('')
     setModality('')
-    setView('all')
+    const p = new URLSearchParams(params)
+    for (const key of ['sla', 'acil', 'bana', 'celiski']) p.delete(key)
+    setParams(p, { replace: true })
   }
 
   const countFor = (v: QueueView): number | string => (counts ? counts[v] : t('common.dash'))
@@ -217,16 +227,18 @@ export default function ReviewQueue() {
     [counts],
   )
 
-  const emptyTitle =
-    view === 'sla'
+  const emptyTitle = conflict
+    ? t('review.emptyNoMatch')
+    : view === 'sla'
       ? t('review.emptySlaTitle')
       : view === 'urgent'
         ? t('review.emptyUrgentTitle')
         : view === 'mine'
           ? t('review.emptyMineTitle')
           : t('review.emptyNoMatch')
-  const emptyText =
-    view === 'sla'
+  const emptyText = conflict
+    ? t('review.emptyExpandFilters')
+    : view === 'sla'
       ? t('review.emptySlaText')
       : view === 'urgent'
         ? t('review.emptyUrgentText')
@@ -292,8 +304,8 @@ export default function ReviewQueue() {
               })}
             </div>
 
-            <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <label htmlFor="wl-q" className="relative block min-w-0 flex-1">
+            <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+              <label htmlFor="wl-q" className="relative block min-w-0 flex-1 md:min-w-60">
                 <span className="sr-only">{t('common.search')}</span>
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
                 <input
@@ -328,6 +340,21 @@ export default function ReviewQueue() {
                     )
                   })}
                 </div>
+                {/* Only where it can matter: one model alone never disagrees. */}
+                {counts?.model_conflicts || conflict ? (
+                  <button
+                    type="button"
+                    aria-pressed={conflict}
+                    onClick={toggleConflict}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium shadow-sm ring-1 transition ${
+                      conflict ? 'bg-rose-700 text-white ring-rose-700' : 'bg-white text-rose-800 ring-rose-200 hover:bg-rose-50'
+                    }`}
+                  >
+                    <AlertTriangle className="h-4 w-4" aria-hidden />
+                    {t('review.modelConflictFilter')}
+                    {counts?.model_conflicts != null ? <span className="tabular-nums">({counts.model_conflicts})</span> : null}
+                  </button>
+                ) : null}
                 {hasFilters ? (
                   <button
                     type="button"
@@ -408,6 +435,12 @@ export default function ReviewQueue() {
                                     {c.priority !== 'Normal' ? <PriorityBadge priority={c.priority} /> : null}
                                   </span>
                                   <span className="block truncate text-xs text-slate-500 xl:hidden">{[c.patient.species, breed].filter(Boolean).join(' · ')}</span>
+                                  {c.modelConflicts ? (
+                                    <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800 ring-1 ring-inset ring-rose-200">
+                                      <AlertTriangle className="h-3 w-3" aria-hidden />
+                                      {t('review.modelConflictRow', { n: c.modelConflicts })}
+                                    </span>
+                                  ) : null}
                                 </span>
                               </div>
                             </td>

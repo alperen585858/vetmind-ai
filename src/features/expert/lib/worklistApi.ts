@@ -25,15 +25,17 @@ export type WorklistQuery = {
   me: string
   /** Lifecycle statuses to list; default the review queue (awaiting_review). */
   statuses?: string[]
+  /** Only cases whose models disagree. */
+  conflict?: boolean
 }
 
 /**
  * The query a worklist tab asks for, or ``null`` when there is nothing to ask: without the
  * caller's id "assigned to me" would send an empty filter and list everyone's cases.
  */
-export function worklistQueryFor(view: QueueView, q: string, modality: string, me: string): WorklistQuery | null {
+export function worklistQueryFor(view: QueueView, q: string, modality: string, me: string, conflict = false): WorklistQuery | null {
   if (view === 'mine' && !me) return null
-  return { view, q, modality, me }
+  return { view, q, modality, me, ...(conflict ? { conflict } : {}) }
 }
 
 export function worklistParams(query: WorklistQuery): URLSearchParams {
@@ -41,6 +43,7 @@ export function worklistParams(query: WorklistQuery): URLSearchParams {
   for (const s of query.statuses ?? ['awaiting_review']) params.append('status', s)
   if (query.modality) params.set('modality', query.modality)
   if (query.q) params.set('q', query.q)
+  if (query.conflict) params.set('model_conflict', 'true')
   if (query.view === 'urgent') {
     params.append('priority', 'stat')
     params.append('priority', 'urgent')
@@ -86,13 +89,14 @@ export function useWorklistCounts(
   modality: string,
   nonce: number,
   statuses?: string[],
+  conflict = false,
 ): { counts: WorklistCounts | null; error: string | null } {
   const statusKey = (statuses ?? []).join(',')
   const [counts, setCounts] = useState<WorklistCounts | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const c = new AbortController()
-    fetchWorklistCounts({ q, modality, statuses: statusKey ? statusKey.split(',') : undefined }, c.signal)
+    fetchWorklistCounts({ q, modality, statuses: statusKey ? statusKey.split(',') : undefined, conflict }, c.signal)
       .then((r) => {
         setCounts(r)
         setError(null)
@@ -101,6 +105,6 @@ export function useWorklistCounts(
         if (!c.signal.aborted) setError(err instanceof Error ? err.message : String(err))
       })
     return () => c.abort()
-  }, [q, modality, nonce, statusKey])
+  }, [q, modality, nonce, statusKey, conflict])
   return { counts, error }
 }

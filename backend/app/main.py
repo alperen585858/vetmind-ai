@@ -150,6 +150,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     if fresh_process:
         # Fresh process: analyses the previous one was running are gone (#118).
         app.state.container.analysis.recover_interrupted_jobs()
+        app.state.container.analysis.fill_model_conflicts()
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:

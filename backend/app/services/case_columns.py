@@ -50,12 +50,14 @@ COLUMN_NAMES = (
     "species",
     # 0014
     "anatomical_region",
+    # 0015
+    "model_conflict",
 )
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
 SUMMARY_VERSION = 1
 # Fields of CaseSummary that depend on who is asking; computed per request.
-PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages"})
+PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages", "model_conflicts"})
 PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
 # ``worklist``: priority, then the latest arrival first. Within one priority every case has
 # the same SLA window, so a later due time = a later arrival (#368).
@@ -157,6 +159,19 @@ def activity_at(case: CaseRecord) -> str:
     return max(times).isoformat()
 
 
+def model_conflicts(case: CaseRecord) -> Optional[int]:
+    """Findings the models of the latest analysis disagree on; None = not worked out yet."""
+    if not case.latest_job_id:
+        return 0
+    mark = case.model_conflicts
+    return mark.findings if mark is not None and mark.job_id == case.latest_job_id else None
+
+
+def _model_conflict_flag(case: CaseRecord) -> Optional[str]:
+    n = model_conflicts(case)
+    return None if n is None else ("1" if n else "0")
+
+
 def summary_projection(c: CaseRecord) -> dict[str, Any]:
     """The list row of ``c`` without per-request fields, plus message read state (JSON-safe)."""
     row = CaseSummary(
@@ -210,6 +225,7 @@ def summary_projection(c: CaseRecord) -> dict[str, Any]:
     out = row.model_dump(mode="json", exclude=set(PER_REQUEST_FIELDS))
     out["_msgs"] = [[m.author_id, list(m.read_by)] for m in c.messages]
     out["_hidden_for"] = list(c.hidden_for)
+    out["_model_conflicts"] = model_conflicts(c)
     return out
 
 
@@ -259,6 +275,7 @@ def case_columns(case: CaseRecord) -> dict[str, Any]:
         "activity_at": activity_at(case),
         "species": getattr(case.species, "value", case.species),
         "anatomical_region": getattr(case.anatomical_region, "value", case.anatomical_region),
+        "model_conflict": _model_conflict_flag(case),
     }
 
 
@@ -301,6 +318,8 @@ class CaseQuery:
     due_before: Optional[str] = None  # ISO-8601 UTC; review_due_at <= this (not null)
     species: Optional[frozenset[str]] = None
     care_open: Optional[bool] = None
+    model_conflict: bool = False  # True: only cases whose models disagree
+    model_conflict_unknown: bool = False  # True: only cases where that is not worked out yet
     modalities: Optional[frozenset[str]] = None
     priorities: Optional[frozenset[str]] = None
     search: Optional[str] = None  # substring of search_text (case-insensitive)
@@ -367,6 +386,8 @@ def case_matches(query: CaseQuery, case: CaseRecord) -> bool:
         query.due_before is None or (cols["review_due_at"] is not None and cols["review_due_at"] <= query.due_before),
         query.species is None or cols["species"] in query.species,
         query.care_open is None or care_open(case) == query.care_open,
+        not query.model_conflict or cols["model_conflict"] == "1",
+        not query.model_conflict_unknown or cols["model_conflict"] is None,
         query.modalities is None or cols["modality"] in query.modalities,
         query.priorities is None or cols["priority"] in query.priorities,
         not query.search or query.search.lower() in cols["search_text"],
@@ -578,6 +599,10 @@ def sql_where(query: CaseQuery, prefix: str = "") -> tuple[str, list[object]]:
         args.append(query.due_before)
     if query.species is not None:
         _in("species", query.species)
+    if query.model_conflict:
+        _eq("model_conflict", "1")
+    if query.model_conflict_unknown:
+        _null("model_conflict", True)
     if query.care_open is not None:
         _null("care_open", not query.care_open)
     if query.modalities is not None:

@@ -255,6 +255,17 @@ def get_usual_report_time(
     return usual_report_time(rows, urgent=is_urgent_priority(priority))
 
 
+def _model_conflict_filter(
+    model_conflict: bool = Query(
+        default=False, description="Only cases whose models disagree in the latest analysis (radiologist / admin)."
+    ),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> bool:
+    if model_conflict and not principal.can(CAP_REVIEW):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not available for this role.")
+    return model_conflict
+
+
 @router.get("/worklist", response_model=list[CaseSummary])
 def list_worklist(
     response: Response,
@@ -264,6 +275,7 @@ def list_worklist(
     assigned_to: str | None = Query(default=None),
     q: str | None = Query(default=None, max_length=200),
     sla: bool = Query(default=False, description="Only cases overdue or due within 12 hours."),
+    model_conflict: bool = Depends(_model_conflict_filter),
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size; omit for the whole worklist."),
     offset: int = Query(default=0, ge=0),
     sort: str = Query(default="priority", pattern=_WORKLIST_SORT),
@@ -282,6 +294,7 @@ def list_worklist(
         offset=offset,
         sort=sort,
         sla=sla,
+        model_conflict=model_conflict,
     )
     response.headers["X-Total-Count"] = str(total)
     return rows
@@ -292,12 +305,13 @@ def worklist_counts(
     status: list[str] | None = Query(default=None, description="Any of these statuses."),
     modality: str | None = Query(default=None),
     q: str | None = Query(default=None, max_length=200),
+    model_conflict: bool = Depends(_model_conflict_filter),
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> WorklistCounts:
     """Worklist tab counters (tenant-scoped, counted in SQL)."""
     return WorklistCounts.model_validate(
-        service.worklist_counts(principal=principal, status=status, modality=modality, q=q)
+        service.worklist_counts(principal=principal, status=status, modality=modality, q=q, model_conflict=model_conflict)
     )
 
 
