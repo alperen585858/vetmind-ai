@@ -79,7 +79,16 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
     }
   }
 
-  if (failed) return null
+  if (failed) {
+    return (
+      <Card className="p-5">
+        <div role="alert" className="text-sm text-rose-700">
+          {t('patients.priorLoadFailed')}
+          <button type="button" className="ml-2 underline" onClick={load}>{t('common.retry')}</button>
+        </div>
+      </Card>
+    )
+  }
   if (!data) {
     return (
       <Card className="p-5">
