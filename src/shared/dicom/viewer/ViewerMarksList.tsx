@@ -14,6 +14,7 @@ export function ViewerMarksList({
   onRetry,
   onShow,
   onDelete,
+  flush = false,
 }: {
   marks: ViewerMark[]
   mySubject?: string | null
@@ -23,11 +24,20 @@ export function ViewerMarksList({
   onRetry?: () => void
   onShow: (mark: ViewerMark) => void
   onDelete: (mark: ViewerMark) => void
+  /** Reading room: the last line of the dark frame, opening upwards as a light sheet. */
+  flush?: boolean
 }) {
   const { t } = useLocale()
   return (
-    <details className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" open={marks.length > 0}>
-      <summary className="cursor-pointer select-none font-medium text-slate-700">
+    <details
+      className={
+        flush
+          ? 'group max-h-[30%] shrink-0 overflow-y-auto border-t border-white/10 bg-[#0b1727] px-3 py-2 text-sm open:bg-white'
+          : 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm'
+      }
+      open={marks.length > 0}
+    >
+      <summary className={`cursor-pointer select-none font-medium ${flush ? 'text-slate-300 group-open:text-slate-700' : 'text-slate-700'}`}>
         {t('viewerMarks.title', { count: marks.length })}
       </summary>
       {error ? (

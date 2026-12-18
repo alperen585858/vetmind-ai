@@ -17,8 +17,8 @@ export function SavedMarksLayer({
   mySubject?: string | null
 }) {
   if (!marks.length) return null
-  const stroke = Math.max(1.5, cols / 350)
-  const font = Math.max(10, Math.round(Math.max(cols, rows) / 45))
+  const stroke = cols / 350
+  const font = Math.max(cols, rows) / 45
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full"

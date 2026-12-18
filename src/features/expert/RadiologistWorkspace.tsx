@@ -599,6 +599,7 @@ export default function RadiologistWorkspace() {
       onApprove={() => setModal('approve')}
       onRevise={() => setModal('revizyon')}
       onReject={() => setModal('reddedildi')}
+      room={wide}
     />
   )
 
@@ -617,18 +618,6 @@ export default function RadiologistWorkspace() {
         <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
           <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
           {t('wsSections.todoReport')}
-        </button>
-      </li>
-      <li>
-        <button
-          type="button"
-          disabled={approveBlocked}
-          onClick={() => setModal('approve')}
-          className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
-          title="⌘↵"
-        >
-          <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
-          {t('wsSections.todoApprove')}
         </button>
       </li>
     </ol>
@@ -701,6 +690,7 @@ export default function RadiologistWorkspace() {
             marks={caseMarks.marks}
             mySubject={session?.email}
             locked={immutable}
+            flush={wide}
             error={
               caseMarks.failure
                 ? caseMarks.failure.kind === 'load'
@@ -968,7 +958,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'report',
               label: t('readingRoom.tabReport'),
-              icon: <FileText className="h-4 w-4" aria-hidden />,
               attention: Boolean(checkCounts.conflict),
               content: (
                 <div className="space-y-4">
@@ -994,7 +983,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'findings',
               label: t('readingRoom.tabFindings'),
-              icon: <Sparkles className="h-4 w-4" aria-hidden />,
               badge: findingsCount || null,
               attention: pendingMarks > 0,
               content: (
@@ -1013,12 +1001,11 @@ export default function RadiologistWorkspace() {
               ),
             },
             ...(modelsBody
-              ? [{ id: 'models', label: t('modelRuns.tab'), icon: <Layers className="h-4 w-4" aria-hidden />, content: modelsBody }]
+              ? [{ id: 'models', label: t('modelRuns.tab'), content: modelsBody }]
               : []),
             {
               id: 'patient',
               label: t('readingRoom.tabPatient'),
-              icon: <Stethoscope className="h-4 w-4" aria-hidden />,
               attention: Boolean(c.radiologistQuestions),
               content: (
                 <div className="space-y-5">
@@ -1030,8 +1017,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'history',
               label: t('readingRoom.tabHistory'),
-              icon: <History className="h-4 w-4" aria-hidden />,
-              badge: versions.length || null,
               content: techTools,
             },
           ]}

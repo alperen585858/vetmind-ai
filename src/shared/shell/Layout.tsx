@@ -87,7 +87,7 @@ export function Layout({
         onToggleCollapsed={toggleCollapsed}
       />
       <div
-        className={`print:pl-0 transition-[padding] duration-200 ease-out ${
+        className={`vm-app-body print:pl-0 transition-[padding] duration-200 ease-out ${
           collapsed ? 'lg:pl-[64px]' : 'lg:pl-64'
         }`}
       >

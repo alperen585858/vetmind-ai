@@ -322,6 +322,19 @@ body {
   backdrop-filter: blur(14px) saturate(1.2);
 }
 
+/* Reading room (wide screens): the study gets the whole window; its own bar has the way back. */
+html[data-room='on'] .vm-sidebar,
+html[data-room='on'] .vm-topbar-glass {
+  display: none;
+}
+html[data-room='on'] .vm-app-body {
+  padding-left: 0;
+}
+html[data-room='on'] .vm-app-body > main {
+  max-width: none;
+  padding: 0;
+}
+
 /* Reading room: a questioned sentence blinks when reached from the check bar. */
 .vm-flash {
   animation: vm-flash 1.4s ease-out;

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { modalityLabel } from '../../shared/lib/displayClean'
 import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { Button } from '../../shared/ui/Button'
 import { STATUS_META, statusLabel } from '../../shared/ui/StatusBadge'
@@ -432,7 +433,7 @@ export default function ExpertAiResend() {
                           active ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {(c.modality || '—').slice(0, 2)}
+                        {(modalityLabel(t, c.modality) || '—').slice(0, 2)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-navy-950">
@@ -486,7 +487,7 @@ export default function ExpertAiResend() {
                       {selected.patient.name}
                     </h2>
                     <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-navy-800">
-                      {selected.modality || '—'}
+                      {modalityLabel(t, selected.modality) || '—'}
                     </span>
                   </div>
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">

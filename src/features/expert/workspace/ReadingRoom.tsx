@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 
-const SPLIT_KEY = 'vm.readingRoom.split'
+const SPLIT_KEY = 'vm.readingRoom.split2'
 const MIN_SPLIT = 40
-const MAX_SPLIT = 72
+const MAX_SPLIT = 78
 
 /** True while the media query matches (re-renders on change). */
 export function useMediaQuery(query: string): boolean {
@@ -27,13 +27,12 @@ function readSplit(): number {
   } catch {
     /* private mode */
   }
-  return 58
+  return 66
 }
 
 export type RoomTab = {
   id: string
   label: string
-  icon: ReactNode
   /** Small count or dot next to the label. */
   badge?: ReactNode
   /** Amber dot: something here needs the radiologist. */
@@ -69,7 +68,15 @@ export function ReadingRoom({
     const el = roomRef.current
     if (!el) return
     const top = el.getBoundingClientRect().top + window.scrollY
-    setHeight(Math.max(560, Math.round(window.innerHeight - top - 30)))
+    setHeight(Math.max(520, Math.floor(window.innerHeight - top)))
+  }, [])
+
+  // While reading, the app's menu and top bar step aside (index.css); the back arrow leaves.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.room = 'on'
+    return () => {
+      delete document.documentElement.dataset.room
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -125,16 +132,16 @@ export function ReadingRoom({
           if (e.key === 'ArrowLeft') setSplit((s) => Math.max(MIN_SPLIT, s - 2))
           if (e.key === 'ArrowRight') setSplit((s) => Math.min(MAX_SPLIT, s + 2))
         }}
-        className="group flex w-3 shrink-0 cursor-col-resize items-center justify-center focus-visible:outline-none"
+        className="group flex w-2 shrink-0 cursor-col-resize items-center justify-center bg-slate-100 focus-visible:outline-none"
       >
         <span
           className={`h-14 w-1 rounded-full transition ${
-            dragging ? 'bg-teal-500' : 'bg-slate-200 group-hover:bg-teal-400 group-focus-visible:bg-teal-500'
+            dragging ? 'bg-teal-500' : 'bg-slate-300 group-hover:bg-teal-400 group-focus-visible:bg-teal-500'
           }`}
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
         {panelTop ? <div className="border-b border-slate-100 px-4 py-2.5">{panelTop}</div> : null}
         <div role="tablist" className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-slate-100 px-2 pt-2 [scrollbar-width:none]">
           {tabs.map((tab) => {
@@ -146,14 +153,13 @@ export function ReadingRoom({
                 role="tab"
                 aria-selected={on}
                 onClick={() => onTab(tab.id)}
-                className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg px-2.5 py-2 text-[13px] font-medium transition ${
+                className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg px-2 py-2.5 text-sm font-medium transition ${
                   on ? 'text-navy-900' : 'text-slate-500 hover:bg-slate-50 hover:text-navy-900'
                 }`}
               >
-                <span className={on ? 'text-teal-600' : 'text-slate-400'}>{tab.icon}</span>
                 {tab.label}
                 {tab.badge != null && tab.badge !== false ? (
-                  <span className="rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold text-slate-600">{tab.badge}</span>
+                  <span className="rounded-full bg-slate-100 px-1.5 text-xs font-semibold text-slate-600">{tab.badge}</span>
                 ) : null}
                 {tab.attention ? <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden /> : null}
                 {on ? <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-teal-600" aria-hidden /> : null}
