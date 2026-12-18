@@ -533,7 +533,7 @@ export function analysisStatusLabel(status: CaseStatus, t: TranslateFn = default
 /**
  * Merge list sync with in-memory cases.
  * Preserves hydrated report/findings when list API returns summary-only rows
- * (critical for print-PDF after refreshBackendCases).
+ * (critical for print-PDF after a list refresh).
  */
 export function mergeBackendCases(local: VetCase[], backend: VetCase[]): VetCase[] {
   const hydrated = new Map(

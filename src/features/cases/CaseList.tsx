@@ -75,7 +75,7 @@ function TableSkeleton({ loadingLabel }: { loadingLabel: string }) {
 }
 
 export default function CaseList() {
-  const { role, refreshBackendCases, pushToast } = useApp()
+  const { role, pushToast } = useApp()
   const { t, intlLocale, locale } = useLocale()
   const nav = useLocalizedNavigate()
   const [q, setQ] = useState('')
@@ -143,8 +143,6 @@ export default function CaseList() {
   const onSync = () => {
     list.reload()
     setCountsNonce((n) => n + 1)
-    // Other screens still read the shared store; keep it fresh too.
-    void refreshBackendCases()
   }
 
   const clearFilters = () => {

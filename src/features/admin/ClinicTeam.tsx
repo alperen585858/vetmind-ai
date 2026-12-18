@@ -31,8 +31,8 @@ const STAT_STYLE = {
 
 /** Clinic manager: the radiologists reading this clinic's cases and the clinic's vets, with their workload. */
 export default function ClinicTeam() {
-  const { backendSyncing, role: myRole } = useApp()
-  const { team, reload: reloadTeam } = useTeamWorkload()
+  const { role: myRole } = useApp()
+  const { team, loading: backendSyncing, reload: reloadTeam } = useTeamWorkload()
   const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [params, setParams] = useSearchParams()
