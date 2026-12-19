@@ -19,6 +19,7 @@ import { validateDicomSelectionAsync } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
+import { DICOM_PATIENT_FIELDS, fillPatientFromDicom, patientFromDicom, type DicomPatient, type DicomPatientField } from '../../shared/lib/dicomPatientFill'
 import { matchingPatientId } from '../../shared/lib/patientIdentity'
 import { usePatientLink } from './newCase/usePatientLink'
 import { PatientLinkNotice } from './newCase/PatientLinkNotice'
@@ -89,6 +90,8 @@ export default function NewCase() {
   // null = follow the neuro exam suggestion (neuroPriority).
   const [priorityChoice, setPriorityChoice] = useState<NeuroPriority | null>(null)
   const [patient, setPatient] = useState<Patient>(EMPTY_PATIENT)
+  const patientRef = useRef(patient)
+  patientRef.current = patient
   // Questions the referring vet wants the radiologist to answer (issue #89).
   const [radiologistQuestions, setRadiologistQuestions] = useState('')
   const [clinical, setClinical] = useState<ClinicalInfo>(EMPTY_CLINICAL)
@@ -121,14 +124,21 @@ export default function NewCase() {
 
   // The profile link is a default. Any explicit choice in this wizard takes precedence.
   const patientEdited = useRef(false)
+  /** Fields the vet typed or chose (or a record / sample set): the DICOM files never replace them. */
+  const touchedFields = useRef(new Set<keyof Patient>())
+  const touchAllFields = () => {
+    for (const k of Object.keys(EMPTY_PATIENT) as (keyof Patient)[]) touchedFields.current.add(k)
+  }
   const P = <K extends keyof Patient>(k: K, v: Patient[K]) => {
     patientEdited.current = true
+    touchedFields.current.add(k)
     setPatient((p) => ({ ...p, [k]: v }))
   }
   const patientLink = usePatientLink(patient, setPatient)
   const { linkedPatient, setLinkedPatient, pickPatient } = patientLink
   const selectPatient = (record: Parameters<typeof pickPatient>[0]) => {
     patientEdited.current = true
+    if (record) touchAllFields()
     pickPatient(record)
   }
   /** Chosen patient, or a new record for this animal. Never blocks the case if it fails. */
@@ -152,6 +162,27 @@ export default function NewCase() {
   const hint = localize(neuro, clinical, locale)
 
   const viewer = useDicomViewerState(dicomFiles)
+  // On the patient step, fill what the vet left empty from the files' own patient tags, once
+  // every picked file is read (a partial batch may hold only one of two animals). Later steps
+  // keep the advisory mismatch check instead.
+  const [dicomFilled, setDicomFilled] = useState<DicomPatientField[]>([])
+  const dicomOwned = useRef<DicomPatient>({})
+  const stepRef = useRef(step)
+  stepRef.current = step
+  useEffect(() => {
+    if (viewer.headersLoading || stepRef.current !== 0) return
+    const result = fillPatientFromDicom(patientRef.current, patientFromDicom(viewer.headers), {
+      touched: touchedFields.current,
+      speciesOpen: !touchedFields.current.has('species'),
+      previous: dicomOwned.current,
+      empty: EMPTY_PATIENT,
+    })
+    dicomOwned.current = result.filled
+    // Set state only on a real change: the hook may hand over an equal list on every render.
+    const fields = DICOM_PATIENT_FIELDS.filter((f) => f in result.filled)
+    setDicomFilled((prev) => (prev.length === fields.length && prev.every((f, i) => f === fields[i]) ? prev : fields))
+    if (result.patient !== patientRef.current) setPatient(result.patient)
+  }, [viewer.headers, viewer.headersLoading])
   const patientCheck = useMemo(
     // Headers cover every picked file; decoded frames are only the viewer's budget.
     () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.headers),
@@ -185,6 +216,7 @@ export default function NewCase() {
     setDicomPreview(null)
     resetSelectionChecks()
     setDicomFiles([])
+    touchAllFields()
     setPatient(form.patient)
     setClinical(form.clinical)
     setNeuro(form.neuro)
@@ -226,6 +258,7 @@ export default function NewCase() {
       kind === 'cervical_mri' ? 'cervical' : kind === 'thorax_xr' ? 'thorax' : kind === 'brain_ct' ? 'brainCt' : 'brain',
       locale,
     )
+    touchAllFields()
     setPatient(sample.patient)
     setClinical(sample.clinical)
     setNeuro(sample.neuro)
@@ -311,7 +344,10 @@ export default function NewCase() {
     let cancelled = false
     getPatient(hastaId)
       .then((record) => {
-        if (!cancelled && !patientEdited.current) pickPatient(record)
+        if (!cancelled && !patientEdited.current) {
+          touchAllFields()
+          pickPatient(record)
+        }
       })
       .catch(() => {
         /* Unknown or not visible: the vet simply fills in the form. */
@@ -334,6 +370,7 @@ export default function NewCase() {
         if (cancelled) return
         setIntakeMode('dicom')
         setPipeline('dicom_metadata')
+        touchedFields.current.add('species')
         setPatient((p) => ({
           ...p,
           name: p.name || record.patient_name,
@@ -666,7 +703,26 @@ export default function NewCase() {
         )}
         {step === 0 && (
           <fieldset disabled={patientLink.saving}>
-            <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={selectPatient} />
+            <PatientStep
+              patient={patient}
+              setField={P}
+              linkedPatient={linkedPatient}
+              onPickPatient={selectPatient}
+              dicomFill={
+                pacsIngestId
+                  ? undefined
+                  : {
+                      fileCount: dicomFiles.length,
+                      reading: viewer.headersLoading || pendingDicomChecks > 0,
+                      filled: dicomFilled,
+                      onAddFiles: (list) => {
+                        setIntakeMode('dicom')
+                        setPipeline(autoAnalysisChannel('dicom'))
+                        void addDicomFiles(list)
+                      },
+                    }
+              }
+            />
           </fieldset>
         )}
 
