@@ -2211,6 +2211,12 @@
     "series": "seri {done}/{total}"
   },
   "newCase": {
+    "fillFromDicom": "Dosyadan doldur",
+    "fillFromDicomFolder": "Klasörden doldur",
+    "fillFromDicomHint": "Görüntüleri şimdi seçerseniz boş alanlar dosyadaki hasta bilgileriyle doldurulur. Dosyalar yükleme adımında hazır bekler.",
+    "dicomReading": "{count} dosya okunuyor…",
+    "dicomFilled": "Dosyadan dolduruldu: {fields}. Lütfen kontrol edin.",
+    "dicomNothingToFill": "{count} dosya seçildi; dosyalarda boş alanları dolduracak hasta bilgisi yok.",
     "patientName": "Hasta adı",
     "patientNamePlaceholder": "ör. Paşa",
     "species": "Tür",
