@@ -147,7 +147,7 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - name: Install the pinned test tools (coverage comes with pytest-cov)
         run: pip install -r requirements-dev.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: backend-coverage-shard-*
           path: backend
