@@ -15,7 +15,7 @@ pylibjpeg==2.1.0
 pylibjpeg-libjpeg==2.5.0
 numpy==2.5.4
 python-multipart==0.0.34
-pypdf==6.21.4
+pypdf==7.4.0
 psycopg[binary]==3.3.10
 # Schema migrations (#102); SQLAlchemy is only used by Alembic.
 alembic==1.20.1
