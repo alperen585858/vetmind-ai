@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.clock import utcnow as _now
 from app.llm.privacy import redact_personal_data
+from app.storage.sql import SqlConnection
 
 MAX_LESSON_CHARS = 500
 DEFAULT_MAX_LESSONS = 3
@@ -90,7 +91,7 @@ class LessonStore:
     """Lessons in the ``revision_lessons`` table when ``conn`` is given (#102), else a JSON file
     at ``path``, else memory only (tests). All lessons are also kept in memory for matching."""
 
-    def __init__(self, path: Path | None = None, *, conn: object = None) -> None:
+    def __init__(self, path: Path | None = None, *, conn: SqlConnection | None = None) -> None:
         self._conn = conn
         self.path = None if conn is not None else path
         self._lock = threading.Lock()

@@ -28,6 +28,14 @@ from app.schemas.findings import (
 class VlmFindingsMapperMixin:
     """Response → findings mapping for OpenAiCompatibleVlmVisionModel."""
 
+    # Provided by OpenAiCompatibleVlmVisionModel (declared for the type checker only).
+    model_id: str
+    version: str
+    _chat_model_id: str
+    _last_inventory: dict[str, str]
+    _max_images: int
+    _timeout_s: float
+
     def _processing_meta(self, sent: list[SentFrame]) -> dict[str, str]:
         return {
             "adapter": "openai_compatible_vlm",

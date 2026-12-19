@@ -69,6 +69,11 @@ class _Approvals(BaseModel):
 
 
 class AnatomyDictionary:
+    _approved_locatives: dict[str, str]
+    _ambiguous: set[str]
+    _terms: dict[str, _Term]
+    version: AnatomyDictionaryVersion
+
     def __init__(self, path: Path, approvals_path: Path | None = None) -> None:
         # Lookup tables are private and read-only after loading. Copy public
         # metadata so callers cannot change another instance's version.
@@ -91,7 +96,7 @@ class AnatomyDictionary:
             raise ValueError("Report anatomy dictionary count or term IDs are inconsistent.")
 
         digest = sha256(raw).hexdigest()
-        self._approved_locatives: dict[str, str] = {}
+        self._approved_locatives = {}
         mode: Literal["demo", "reviewed"] = "demo"
         approvals_digest = None
         if approvals_path is not None:
