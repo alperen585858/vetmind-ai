@@ -14,6 +14,8 @@ import { QuestionCard } from './QuestionCard'
 import { questionGroups } from './questionGroups'
 
 /** Menu: the vet's questions to the radiologist and back, with their answers, over all cases. */
+const SEEN_AFTER_MS = 400
+
 export default function QuestionsPage() {
   const { t } = useLocale()
   const { role } = useApp()
@@ -22,20 +24,26 @@ export default function QuestionsPage() {
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState(false)
   const request = useRef<AbortController | null>(null)
+  // Answers shown as new on this visit. Opening the page marks them read, so a second load
+  // (role restored, a retry) would no longer say so: keep the mark until the next visit.
+  const shownNew = useRef(new Map<string, string>())
 
   const load = useCallback(() => {
     request.current?.abort()
     const c = new AbortController()
     request.current = c
     listQuestions(c.signal)
-      .then(async (list) => {
+      .then((list) => {
         if (c.signal.aborted) return
-        setItems(list)
+        for (const q of list) if (q.new_answer_notice) shownNew.current.set(q.request_id, q.new_answer_notice)
+        setItems(
+          list.map((q) =>
+            q.new_answer_notice || !shownNew.current.has(q.request_id)
+              ? q
+              : { ...q, new_answer_notice: shownNew.current.get(q.request_id) },
+          ),
+        )
         setFailed(false)
-        // On screen now, so no longer new in the menu; the mark on the card stays until the next visit.
-        const notices = list.flatMap((q) => q.new_answer_notice ?? [])
-        await Promise.allSettled(notices.map((id) => markNotificationRead(id)))
-        refreshQuestionCount()
       })
       .catch(() => {
         if (!c.signal.aborted) setFailed(true)
@@ -46,6 +54,18 @@ export default function QuestionsPage() {
     load()
     return () => request.current?.abort()
   }, [load, role])
+
+  // An answer is read once it has been on screen for a moment: a page left at once (switching
+  // role leaves it right after loading the list for the new role) does not use up the mark.
+  // The mark on the card stays until the next visit.
+  useEffect(() => {
+    const notices = (items ?? []).flatMap((q) => q.new_answer_notice ?? [])
+    if (!notices.length) return
+    const timer = window.setTimeout(() => {
+      void Promise.allSettled(notices.map((id) => markNotificationRead(id))).then(() => refreshQuestionCount())
+    }, SEEN_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [items])
 
   const ask = (
     <Button icon={<PenLine className="h-4 w-4" />} onClick={() => setAsking(true)}>
