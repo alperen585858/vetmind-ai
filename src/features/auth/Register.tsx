@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowRight, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
+import { ArrowRight, Building2, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
@@ -15,9 +15,10 @@ import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { BackendUnavailableError, backendRegister } from '../../shared/api'
 import { ResendVerification } from './ResendVerification'
 
-// B2B: only veterinarians can sign up. They verify their email (issue #41), then an admin
-// assigns a clinic and activates the account; sign-up itself never signs anyone in.
-const SIGNUP_ROLE = 'vet' as const
+// B2B: a veterinarian joins an existing clinic (an admin assigns it), or a clinic owner opens a
+// NEW clinic (the server makes its id). Both verify their email (issue #41) and wait for an admin
+// to activate them; sign-up itself never signs anyone in.
+type SignupRole = 'vet' | 'clinic_owner'
 
 export default function Register() {
   const { t } = useLocale()
@@ -29,6 +30,8 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
+  const [signupRole, setSignupRole] = useState<SignupRole>('vet')
+  const [clinicName, setClinicName] = useState('')
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -36,10 +39,17 @@ export default function Register() {
     const weak = passwordError(password)
     if (weak) return setError(weak)
     if (password !== confirm) return setError(t('auth.passwordsDontMatch'))
+    if (signupRole === 'clinic_owner' && !clinicName.trim()) return setError(t('auth.clinicNameRequired'))
     setBusy(true)
     try {
       // Same answer whether or not the address already has an account (no email-exists leak).
-      const res = await backendRegister({ email, password, role: SIGNUP_ROLE, display_name: name.trim() || undefined })
+      const res = await backendRegister({
+        email,
+        password,
+        role: signupRole,
+        display_name: name.trim() || undefined,
+        clinic_name: signupRole === 'clinic_owner' ? clinicName.trim() : undefined,
+      })
       setPendingEmail(res.email)
     } catch (err) {
       setError(err instanceof BackendUnavailableError ? t('auth.backendUnreachable') : userErrorMessage(err, t) || t('auth.loginFailed'))
@@ -108,6 +118,35 @@ export default function Register() {
         <form onSubmit={onSubmit} noValidate className={authLightCardClass}>
           <h2 className="text-lg font-semibold text-navy-900">{t('auth.registerTitle')}</h2>
           <p className="mt-1 text-sm text-navy-500">{t('auth.registerSubtitle')}</p>
+
+          <fieldset className="mt-4">
+            <legend className="text-xs font-medium text-navy-700">{t('auth.signupAs')}</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('auth.signupAs')}>
+              {(['vet', 'clinic_owner'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={signupRole === r}
+                  onClick={() => setSignupRole(r)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 ${signupRole === r ? 'bg-sky-600 text-white ring-sky-600' : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'}`}
+                >
+                  {t(r === 'vet' ? 'auth.signupAsVet' : 'auth.signupAsClinic')}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-navy-500">
+              {t(signupRole === 'vet' ? 'auth.signupVetHint' : 'auth.signupClinicHint')}
+            </p>
+          </fieldset>
+
+          {signupRole === 'clinic_owner' &&
+            field(t('auth.clinicName'), <Building2 className="h-4 w-4" aria-hidden />, {
+              autoComplete: 'organization',
+              value: clinicName,
+              onChange: setClinicName,
+              maxLength: 120,
+            })}
 
           {field(t('auth.fullName'), <UserRound className="h-4 w-4" aria-hidden />, {
             autoComplete: 'name',

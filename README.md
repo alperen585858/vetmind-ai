@@ -594,7 +594,9 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 Job alanları (özet): `status`, `outcome`, `cancel_requested`, `idempotency_key`, `timeout_s`, `routed_model_versions`, `analysis_mode`.
 
-**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken önceki süreçten kalan `queued` / `running` / `cancel_requested` işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz sayacı (`data/analyze_gate.count`) da sıfırlanır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır). Thread arka ucuyla aynı veritabanına bağlı birden fazla API süreci çalıştırılmamalıdır.
+**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken önceki süreçten kalan `queued` / `running` / `cancel_requested` işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz sayacı (`data/analyze_gate.count`) da sıfırlanır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır).
+
+**Birden fazla API süreci (aynı SQLite/PostgreSQL):** her süreç her 30 sn'de bir kalp atışı yazar ve başlattığı işi kendi kimliğiyle işaretler (`runner_id`). Açılan bir süreç yalnızca kalp atışı 2 dakikadır gelmeyen sürecin işlerini kapatır; canlı bir kopyanın analizine dokunmaz. Analiz sayacı yalnızca başka canlı süreç yokken sıfırlanır (sayaç aynı makinedeki süreçler için ortaktır; farklı makinelerde her biri kendi sınırını uygular). MFA biletinin tek kullanımlığı ortak `job_leases` tablosunda tutulur. Canlı bildirimler için `VETMIND_LIVE_EVENT_BUS=db` verin: olaylar `live_events` tablosu üzerinden ~1 sn gecikmeyle diğer süreçlere ulaşır, akış biletleri imzalı olur ve bir süreçte alınan bilet diğerinde bir kez açılır, mesajlardaki "çevrimiçi" bilgisi diğer süreçleri de sayar. Varsayılan `local` tek süreç içindir.
 
 ---
 
@@ -994,6 +996,7 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 | `/ai-dersleri` | `rag-admin/AiLessons.tsx` | expert, admin | `/lessons` |
 | `/moduller`, `/bilgi-tabani` | `rag-admin/Modules.tsx`, `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
 | `/kullanicilar`, `/radyologlarim` | `admin/AdminUsers.tsx`, `admin/AdminRadiologists.tsx` | admin | kullanıcı yönetimi |
+| `/faturalama` | `admin/AdminBilling.tsx` | admin | fiyat listesi ve kliniklerin aylık hesap dökümü |
 | `/guvenlik` | `admin/SecurityAudit.tsx` | admin, clinic_owner (kendi kliniği) | `GET /admin/audit`, `/summary`, `/export.csv` |
 | `/ai-mimarisi` | `admin/AiArchitecture.tsx` | admin | çalışan AI hattının şeması |
 | `/sistem`, `/model-performansi` | `admin/SystemStatus.tsx`, `admin/ModelPerformance.tsx` | admin | `GET /health`, değerlendirme sonuçları |
@@ -1027,7 +1030,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
 | GET | `/auth/status` | Auth zorunlu mu? |
 | POST | `/auth/login` | Access + refresh token |
-| POST | `/auth/register` | Veteriner kaydı (doğrulama e-postası + admin onayı) |
+| POST | `/auth/register` | Veteriner kaydı veya yeni klinik kaydı (`role: clinic_owner` + `clinic_name`; klinik numarasını sunucu üretir). İkisi de doğrulama e-postası + admin onayı ister |
 | POST | `/auth/verify-email` | E-postadaki link ile adresi doğrula |
 | POST | `/auth/verify-email/resend` | Yeni doğrulama linki (her adrese aynı cevap) |
 | POST | `/auth/refresh` | Token çiftini yenile (rotation) |
@@ -1037,6 +1040,10 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/auth/mfa/setup` · `/enable` · `/disable` · `/backup-codes` | Kurulum (QR), açma (yedek kodlar bir kez gösterilir), kapatma ve yeni yedek kodlar (şifre + kod) |
 | PUT | `/clinic/name` | Klinik sahibi: kliniğin adı; yeni vakalara ve raporlarına yazılır, eskiler değişmez |
 | GET / PUT | `/me/leave` | Radyolog: kendi izninin son günü; otomatik atama o güne kadar onu atlar |
+| GET | `/admin/clinics` | Admin: hesabı olan her klinik (ad, üye sayısı, onay bekleyen yeni klinik sahibi); klinik numarası yazmak yerine seçmek için |
+| GET / PUT | `/admin/billing/prices` | Admin: fiyat listesi (para birimi, modaliteye göre taban fiyat, aciliyete göre ek ücret) |
+| GET | `/admin/billing/statement?clinic_id=&month=YYYY-MM[&format=csv]` | Admin: bir kliniğin aylık hesap dökümü (ay içinde ilk kez onaylanan raporlar × fiyat listesi; tahsilat yok) |
+| GET | `/clinic/billing/statement?month=YYYY-MM[&format=csv]` | Klinik sahibi: kendi kliniğinin aylık hesap dökümü |
 | GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |

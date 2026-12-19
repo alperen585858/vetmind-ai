@@ -8,10 +8,12 @@ const ModelPerformance = lazyPage(() => import('./ModelPerformance'))
 const AiArchitecture = lazyPage(() => import('./AiArchitecture'))
 const SecurityAudit = lazyPage(() => import('./SecurityAudit'))
 const ClinicTeam = lazyPage(() => import('./ClinicTeam'))
+const AdminBilling = lazyPage(() => import('./AdminBilling'))
 
 export const adminRoutes = [
   ...dualRoutes('kullanicilar', 'users', <Gate roles={['admin']}><AdminUsers /></Gate>),
   ...dualRoutes('radyologlarim', 'my-radiologists', <Gate roles={['admin']}><AdminRadiologists /></Gate>),
+  ...dualRoutes('faturalama', 'billing', <Gate roles={['admin']}><AdminBilling /></Gate>),
   ...dualRoutes('sistem', 'system', <Gate roles={['admin']}><SystemStatus /></Gate>),
   // Issue #106: clinic owners see their own clinic's events (backend-scoped).
   ...dualRoutes('ekibim', 'team', <Gate roles={['clinic_owner']}><ClinicTeam /></Gate>),

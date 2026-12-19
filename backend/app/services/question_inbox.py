@@ -25,8 +25,12 @@ from app.services.case_recipients import submitting_vet
 from app.services.notification_store import NotificationStore
 from app.services.repository import CaseRepository
 
-# Cases whose questions are all answered: the newest are shown, older ones stay in their case.
+# Cases whose questions are all answered: the newest that concern the caller are shown, older
+# ones stay in their case. Read in pages, at most ANSWERED_SCAN_LIMIT cases, so other people's
+# newer cases cannot crowd the caller's own out.
 ANSWERED_CASES = 50
+ANSWERED_PAGE = 100
+ANSWERED_SCAN_LIMIT = 1000
 QUESTION_ROLES = frozenset({"vet", "expert"})
 
 QuestionState = Literal["for_me", "waiting", "answered", "closed"]
@@ -112,10 +116,7 @@ class QuestionInbox:
 
     def overview(self, *, principal: AuthPrincipal) -> QuestionOverview:
         self._require_role(principal)
-        cases = [
-            *self._cases(principal, "open"),
-            *self._cases(principal, "done", limit=ANSWERED_CASES),
-        ]
+        cases = [*self._cases(principal, "open"), *self._answered_cases(principal)]
         notices = {self._request_id(n): n.notification_id for n in self._new_answers(principal)}
         names: dict[str, str | None] = {}
 
@@ -162,13 +163,30 @@ class QuestionInbox:
         if principal.role not in QUESTION_ROLES:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
 
-    def _cases(self, principal: AuthPrincipal, state: str, *, limit: int | None = None) -> list[CaseRecord]:
+    def _answered_cases(self, principal: AuthPrincipal) -> list[CaseRecord]:
+        """Newest answered cases that concern the caller, up to ANSWERED_CASES."""
+        found: list[CaseRecord] = []
+        offset = 0
+        while len(found) < ANSWERED_CASES and offset < ANSWERED_SCAN_LIMIT:
+            page = self._cases(principal, "done", limit=ANSWERED_PAGE, offset=offset)
+            found += [c for c in page if any(concerns(c, q, principal) for q in c.info_requests)]
+            if len(page) < ANSWERED_PAGE:
+                break
+            offset += ANSWERED_PAGE
+        return found[:ANSWERED_CASES]
+
+    def _cases(
+        self, principal: AuthPrincipal, state: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[CaseRecord]:
         query = CaseQuery(
             scope=scope_for_principal(principal, isolation=self._isolation),
             questions=state,
             exclude_statuses=frozenset({CaseLifecycleStatus.CANCELLED.value}),
+            # A case the caller removed from their own lists keeps its questions out of here too.
+            not_hidden_for=principal.subject.strip().lower(),
             order="updated_desc",
             limit=limit,
+            offset=offset,
         )
         # The SQL scope already matches can_access_owned; keep it as the authoritative gate.
         return [c for c in self._repo.query_cases(query) if can_access_owned(principal, c, isolation=self._isolation)]

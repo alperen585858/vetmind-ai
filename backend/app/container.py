@@ -62,6 +62,8 @@ from app.services.case_service import CaseService
 from app.services.clinic_names import ClinicNames
 from app.services.dicom_service import DicomService
 from app.services.document_service import DocumentService
+from app.services.instance_registry import INSTANCE_ID, InstanceRegistry
+from app.services.live_event_bus import DbLiveEventBus
 from app.services.live_events import LiveEventBroker, StreamTicketService
 from app.services.messaging_facade import MessagingFacade
 from app.services.messaging_service import MessagingService
@@ -461,9 +463,21 @@ class AppContainer:
         self.radiologist_payouts.bind_workflow(self.workflow)
         self.workflow.sync_auth_directory()
         self.messaging_store = build_messaging_store(self.settings)
-        # Live updates (SSE): one in-process broker + single-use stream tickets.
+        # Live updates (SSE): an in-process broker + single-use stream tickets. With several
+        # API processes (VETMIND_LIVE_EVENT_BUS=db) events go through the database and tickets
+        # are signed and claimed in the shared lease table.
         self.live_events = LiveEventBroker()
-        self.stream_tickets = StreamTicketService()
+        self.live_event_bus: DbLiveEventBus | None = None
+        if self.settings.live_event_bus == "db" and in_db:
+            self.live_event_bus = DbLiveEventBus(
+                connect_from_settings(self.settings),
+                origin=INSTANCE_ID,
+                deliver=self.live_events.deliver_local,
+            )
+            self.live_events.bus = self.live_event_bus
+            self.stream_tickets = StreamTicketService(secret=self.settings.jwt_secret, leases=self.leases)
+        else:
+            self.stream_tickets = StreamTicketService()
         if hasattr(self.notifications, "bind_live"):
             self.notifications.bind_live(self.live_events)
         self.messaging = MessagingService(
@@ -492,6 +506,12 @@ class AppContainer:
         # Admin-set switches (2FA roles, minor warning checks): one store for all of them.
         self.app_settings = build_app_settings_store(self.settings)
         self.clinic_names = ClinicNames(self.app_settings)
+        # Live API processes (heartbeats), so startup recovery never closes another replica's job.
+        self.instances = InstanceRegistry(self.app_settings)
+        if self.live_event_bus is not None:
+            # "Online" in messages also counts streams open on the other API processes.
+            self.live_events.online_elsewhere = self.instances.online_elsewhere
+            self.instances.online_here = self.live_events.online_subjects
         for creates_cases in (self.cases, self.dicom, self.documents):
             creates_cases.clinic_name = self.clinic_names.get
         # PACS / modality connection keys (app/integrations/pacs.py), one per clinic.
@@ -523,7 +543,7 @@ class AppContainer:
             required_roles=self.settings.mfa_required_roles,
             settings_store=self.app_settings,
         )
-        self.mfa_challenges = MfaChallenges(self.settings.jwt_secret)
+        self.mfa_challenges = MfaChallenges(self.settings.jwt_secret, leases=self.leases)
         self.password_resets = PasswordResetService(
             build_password_reset_store(self.settings),
             ttl_seconds=self.settings.password_reset_ttl_seconds,
@@ -534,6 +554,7 @@ class AppContainer:
         )
         self.dicom.bind_owner_directory(auth_users=self._auth_users, workflow_store=self.workflow_store)
         self.analysis = self.cases.analysis
+        self.analysis.instances = self.instances
         self.reports = self.cases.reports
         self.collaboration = self.cases.collaboration
         self.messaging_domain = MessagingFacade(self.messaging, self.collaboration)

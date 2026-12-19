@@ -37,6 +37,7 @@ import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
 import { MonthlyReportCard } from './MonthlyReportCard'
+import { BillingStatementCard } from '../billing/BillingStatementCard'
 import { FirstStepsCard } from './FirstStepsCard'
 import { usePageParts } from '../../../shared/shell/PageParts'
 
@@ -188,6 +189,7 @@ export function ClinicOwnerDashboard() {
       <WeeklySummaryCard insights={insights} />
       <CareQualityCard quality={insights?.care} />
       <MonthlyReportCard />
+      <BillingStatementCard />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}

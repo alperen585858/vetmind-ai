@@ -139,7 +139,8 @@
     "taglinePartner": "In partnership with VRM Technology",
     "pacsInbox": "Incoming Studies",
     "askExpert": "Ask the Specialist",
-    "vetQuestions": "Questions from Vets"
+    "vetQuestions": "Questions from Vets",
+    "billing": "Billing"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -278,7 +279,9 @@
     "marks_full": "This case has too many kept measurements; delete some first.",
     "mark_not_yours": "Only the reader who drew a measurement can delete it.",
     "mark_not_found": "This measurement no longer exists.",
-    "mark_unknown_slice": "This slice is not among the case's images."
+    "mark_unknown_slice": "This slice is not among the case's images.",
+    "clinic_name_required": "Enter the name of the clinic you are signing up.",
+    "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -377,7 +380,14 @@
     "tempPasswordBody": "Welcome {name}. Your clinic manager opened your account with a temporary password. Choose a new password only you know before continuing.",
     "tempPasswordCurrent": "Temporary password",
     "tempPasswordSubmit": "Set my password and continue",
-    "tempPasswordDone": "From now on, sign in with your new password."
+    "tempPasswordDone": "From now on, sign in with your new password.",
+    "signupAs": "Sign up as",
+    "signupAsVet": "Veterinarian",
+    "signupAsClinic": "New clinic",
+    "signupVetHint": "An administrator links your account to your clinic and activates it.",
+    "signupClinicHint": "You open your clinic. Once an administrator approves it, you add your own vets and radiologists.",
+    "clinicName": "Clinic name",
+    "clinicNameRequired": "Enter the name of the clinic you are signing up."
   },
   "settings": {
     "title": "Settings",
@@ -1809,7 +1819,8 @@
     "kbPreparing": "Preparing the results",
     "kbBelowThreshold": "below the retrieval similarity threshold (0.78) — not a clinical confidence",
     "kbTitlePlaceholder": "e.g. Notes on Neuromuscular Diseases (sample)",
-    "kbPassagePlaceholder": "Paste the text from the source that the RAG search should use."
+    "kbPassagePlaceholder": "Paste the text from the source that the RAG search should use.",
+    "newClinicSignup": "New clinic sign-up"
   },
   "notifications": {
     "title": "Notifications",
@@ -3723,5 +3734,33 @@
     "remove": "Remove the key image",
     "addedBody": "The image is under 'Report figures'; it goes into the PDF at approval.",
     "panelsFull": "The report panels are full; remove an image first."
+  },
+  "billing": {
+    "pageTitle": "Billing",
+    "pageSubtitle": "Price list and each clinic's monthly statement. No payment is taken; invoices are written from it.",
+    "statementTitle": "Monthly statement",
+    "statementHint": "Reports first approved in the month; an addendum is not charged again.",
+    "month": "Month",
+    "clinic": "Clinic",
+    "pickClinic": "Pick a clinic",
+    "modality": "Modality",
+    "priority": "Urgency",
+    "reports": "Reports",
+    "unitPrice": "Unit price",
+    "amount": "Amount",
+    "total": "Total",
+    "empty": "No report approved this month.",
+    "unpriced": "{n} reports have no price yet; complete the price list.",
+    "downloadCsv": "Download CSV",
+    "loadFailed": "Statement could not be loaded",
+    "downloadFailed": "CSV could not be downloaded",
+    "pricesTitle": "Price list",
+    "pricesHint": "Base price per modality and surcharge per urgency. The saved list is used for every statement.",
+    "currency": "Currency",
+    "basePrices": "Base price (per report)",
+    "surcharges": "Urgency surcharge",
+    "save": "Save prices",
+    "saved": "Price list saved",
+    "saveFailed": "Price list could not be saved"
   }
 }

@@ -58,6 +58,24 @@ class LeaseStore:
                 raise
             return cur.rowcount == 1
 
+    def purge_expired(self, prefix: str) -> None:
+        """Drop expired leases whose name starts with ``prefix`` (one-off names, e.g. used tickets)."""
+        now = self._clock()
+        with self._lock:
+            if self._conn is None:
+                for name in [n for n, (_, exp) in self._memory.items() if n.startswith(prefix) and exp <= now]:
+                    del self._memory[name]
+                return
+            try:
+                self._conn.execute(
+                    "DELETE FROM job_leases WHERE SUBSTR(name, 1, ?) = ? AND expires_at <= ?",
+                    (len(prefix), prefix, now),
+                )
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
     def holder_of(self, name: str) -> str | None:
         with self._lock:
             if self._conn is None:

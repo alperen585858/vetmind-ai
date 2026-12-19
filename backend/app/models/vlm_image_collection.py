@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import threading
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydicom import dcmread
 
@@ -32,6 +33,9 @@ from app.models.vlm_parsing import (
 )
 from app.schemas.case import CaseRecord
 
+if TYPE_CHECKING:
+    from app.storage.quarantine import QuarantineStore
+
 _log = logging.getLogger(__name__)
 
 
@@ -40,6 +44,10 @@ class VlmImageCollectionMixin:
 
     # Set by the adapter: True when the VLM endpoint is outside this machine / deployment.
     _gate_external: bool = False
+    # Provided by OpenAiCompatibleVlmVisionModel (declared for the type checker only).
+    _max_images: int
+    _quarantine: QuarantineStore
+    _tls: threading.local
 
     def _text_held_counts(self) -> dict[str, int]:
         """Per-analysis tally of frames held back by the burned-in text gate (reason → count)."""

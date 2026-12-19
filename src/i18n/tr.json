@@ -139,7 +139,8 @@
     "taglinePartner": "VRM Teknoloji iş birliğiyle",
     "pacsInbox": "Gelen Tetkikler",
     "askExpert": "Uzmana Sor",
-    "vetQuestions": "Veteriner Soruları"
+    "vetQuestions": "Veteriner Soruları",
+    "billing": "Faturalama"
   },
   "topbar": {
     "openMenu": "Menüyü aç",
@@ -278,7 +279,9 @@
     "marks_full": "Bu vakada çok fazla kayıtlı ölçüm var; önce bazılarını silin.",
     "mark_not_yours": "Bir ölçümü yalnızca onu çizen okuyucu silebilir.",
     "mark_not_found": "Bu ölçüm artık yok.",
-    "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok."
+    "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
+    "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
+    "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -377,7 +380,14 @@
     "tempPasswordBody": "Hoş geldiniz {name}. Hesabınız klinik yöneticiniz tarafından geçici bir şifreyle açıldı. Devam etmeden önce yalnızca sizin bildiğiniz yeni bir şifre belirleyin.",
     "tempPasswordCurrent": "Geçici şifre",
     "tempPasswordSubmit": "Şifremi belirle ve devam et",
-    "tempPasswordDone": "Artık yeni şifrenizle giriş yapacaksınız."
+    "tempPasswordDone": "Artık yeni şifrenizle giriş yapacaksınız.",
+    "signupAs": "Kayıt türü",
+    "signupAsVet": "Veteriner hekim",
+    "signupAsClinic": "Yeni klinik",
+    "signupVetHint": "Bir yönetici hesabınızı kliniğinize bağlayıp etkinleştirir.",
+    "signupClinicHint": "Kliniğinizi açarsınız. Bir yönetici onayladıktan sonra hekimlerinizi ve radyologlarınızı kendiniz eklersiniz.",
+    "clinicName": "Klinik adı",
+    "clinicNameRequired": "Kaydettiğiniz kliniğin adını yazın."
   },
   "settings": {
     "title": "Ayarlar",
@@ -1809,7 +1819,8 @@
     "kbPreparing": "Sonuçlar hazırlanıyor",
     "kbBelowThreshold": "retrieval benzerlik eşiği (0.78) altında — klinik güven değil",
     "kbTitlePlaceholder": "ör. Nöromüsküler Hastalıklar Notları (örnek)",
-    "kbPassagePlaceholder": "Kaynaktan RAG aramasında kullanılacak metni yapıştırın."
+    "kbPassagePlaceholder": "Kaynaktan RAG aramasında kullanılacak metni yapıştırın.",
+    "newClinicSignup": "Yeni klinik başvurusu"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -3723,5 +3734,33 @@
     "remove": "Anahtar görüntüyü kaldır",
     "addedBody": "Görsel 'Rapor görselleri' bölümünde; onayda PDF'e girer.",
     "panelsFull": "Rapor panelleri dolu; önce bir görseli kaldırın."
+  },
+  "billing": {
+    "pageTitle": "Faturalama",
+    "pageSubtitle": "Fiyat listesi ve kliniklerin aylık hesap dökümü. Tahsilat yapılmaz; fatura bu dökümden kesilir.",
+    "statementTitle": "Aylık hesap dökümü",
+    "statementHint": "Ay içinde ilk kez onaylanan raporlar; ek rapor yeniden ücretlendirilmez.",
+    "month": "Ay",
+    "clinic": "Klinik",
+    "pickClinic": "Bir klinik seçin",
+    "modality": "Modalite",
+    "priority": "Aciliyet",
+    "reports": "Rapor",
+    "unitPrice": "Birim fiyat",
+    "amount": "Tutar",
+    "total": "Toplam",
+    "empty": "Bu ay onaylanan rapor yok.",
+    "unpriced": "{n} raporun fiyatı tanımlı değil; fiyat listesini tamamlayın.",
+    "downloadCsv": "CSV indir",
+    "loadFailed": "Hesap dökümü yüklenemedi",
+    "downloadFailed": "CSV indirilemedi",
+    "pricesTitle": "Fiyat listesi",
+    "pricesHint": "Modaliteye göre taban fiyat ve aciliyete göre ek ücret. Kaydedilen liste tüm dökümlerde kullanılır.",
+    "currency": "Para birimi",
+    "basePrices": "Taban fiyat (rapor başına)",
+    "surcharges": "Aciliyet ek ücreti",
+    "save": "Fiyatları kaydet",
+    "saved": "Fiyat listesi kaydedildi",
+    "saveFailed": "Fiyat listesi kaydedilemedi"
   }
 }

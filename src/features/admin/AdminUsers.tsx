@@ -8,11 +8,12 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import {
   createManagedUser,
   createPasswordResetLink,
+  listClinics,
   listManagedUsers,
   resetManagedUserMfa,
   updateManagedUser,
 } from '../../shared/api'
-import type { BackendManagedUser } from '../../shared/types'
+import type { BackendClinicSummary, BackendManagedUser } from '../../shared/types'
 import { MfaPolicyCard } from './MfaPolicyCard'
 import { useConfirm } from '../../shared/ui/useConfirm'
 
@@ -33,6 +34,7 @@ export default function AdminUsers() {
   const { t } = useLocale()
   const [ask, confirmDialog] = useConfirm()
   const [users, setUsers] = useState<BackendManagedUser[]>([])
+  const [clinics, setClinics] = useState<BackendClinicSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [email, setEmail] = useState('')
@@ -47,8 +49,12 @@ export default function AdminUsers() {
   const [resetLink, setResetLink] = useState<{ email: string; link: string; minutes: number } | null>(null)
   const [copied, setCopied] = useState(false)
 
+  const clinicNames = Object.fromEntries(clinics.filter((c) => c.name).map((c) => [c.clinic_id, c.name as string]))
+
   const load = () => {
     setLoading(true)
+    // Known clinics for the pickers; the page still works (free text) if this list fails.
+    void listClinics().then(setClinics).catch(() => setClinics([]))
     void listManagedUsers()
       .then(setUsers)
       .catch((e) => setError(e instanceof Error ? e.message : t('admin.loadUsersFail')))
@@ -219,16 +225,30 @@ export default function AdminUsers() {
               <label className="label">
                 {t('admin.role')}
                 <select className="input mt-1" value={role} onChange={(e) => setRole(e.target.value)}>
-                  <option value="vet">vet</option>
-                  <option value="expert">expert</option>
-                  <option value="clinic_owner">clinic_owner</option>
-                  <option value="admin">admin</option>
+                  {(['vet', 'expert', 'clinic_owner', 'admin'] as const).map((r) => (
+                    <option key={r} value={r}>
+                      {t(`roles.${r}`)}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="label">
                 {t('admin.clinicId')}
-                <input className="input mt-1" value={clinic} onChange={(e) => setClinic(e.target.value)} disabled={role === 'admin'} />
+                <input
+                  className="input mt-1"
+                  list="admin-known-clinics"
+                  value={clinic}
+                  onChange={(e) => setClinic(e.target.value)}
+                  disabled={role === 'admin'}
+                />
               </label>
+              <datalist id="admin-known-clinics">
+                {clinics.map((c) => (
+                  <option key={c.clinic_id} value={c.clinic_id}>
+                    {c.name ? `${c.name} · ${c.active_members}/${c.members}` : `${c.active_members}/${c.members}`}
+                  </option>
+                ))}
+              </datalist>
               <Button onClick={() => void onCreate()} disabled={saving || !email.includes('@') || password.length < 8}>
                 {saving ? t('admin.saving') : t('admin.create')}
               </Button>
@@ -268,11 +288,12 @@ export default function AdminUsers() {
                           </span>
                         ) : null}
                       </td>
-                      <td className="td text-xs font-mono">{u.role}</td>
+                      <td className="td text-xs">{t(`roles.${u.role}`)}</td>
                       <td className="td text-xs">
                         {needsClinicToActivate(u) ? (
                           <input
                             className="input h-8 w-36 text-xs"
+                            list="admin-known-clinics"
                             aria-label={`${t('admin.clinicToActivate')}: ${u.email}`}
                             placeholder={DEFAULT_CLINIC}
                             value={activationClinic[u.email] ?? DEFAULT_CLINIC}
@@ -280,8 +301,20 @@ export default function AdminUsers() {
                               setActivationClinic((prev) => ({ ...prev, [u.email]: e.target.value }))
                             }
                           />
+                        ) : u.clinic_id ? (
+                          <>
+                            {clinicNames[u.clinic_id] ? (
+                              <span className="block text-navy-900">{clinicNames[u.clinic_id]}</span>
+                            ) : null}
+                            <span className="font-mono text-slate-500">{u.clinic_id}</span>
+                            {u.role === 'clinic_owner' && !u.active ? (
+                              <span className="mt-1 block w-fit rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
+                                {t('admin.newClinicSignup')}
+                              </span>
+                            ) : null}
+                          </>
                         ) : (
-                          u.clinic_id || t('common.dash')
+                          t('common.dash')
                         )}
                       </td>
                       <td className="td text-xs">

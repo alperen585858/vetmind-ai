@@ -13,7 +13,7 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/calmer-screens` (on top of `feat/questions-page`)
+## Current batch: `feat/calmer-screens`
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
 - `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
 - Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.
@@ -22,10 +22,16 @@ Goal (owner approved the proposal, 2026-12-18): reading room, finished case with
 - Not tried: real multi-series studies of many hundred slices; the demo study is 128 px and one series.
 - Next proposal, not approved: clinic owner's home, search (Cmd+K), new case, lists on a phone.
 
-## Before it: `feat/questions-page` (PR #426)
+## Done 2026-12-19 (on main, owner's go-ahead)
+- Review of PRs #396–#427: fixed a failed analysis being marked "0 model conflicts", the questions page losing the caller's own answered questions, and hidden cases listing their questions.
+- Clinic self sign-up (`role: clinic_owner` + `clinic_name`; the server makes the clinic id), `GET /admin/clinics`.
+- Billing: admin price list, monthly statement per clinic (screen + CSV), page `/faturalama`, owner dashboard card. No payment is taken. E2E: `e2e/billing.spec.ts`.
+- Several API processes on one database: job `runner_id` + heartbeats (startup recovery leaves live replicas alone), MFA single use in `job_leases`, `VETMIND_LIVE_EVENT_BUS=db` (migration 0018 `live_events`, signed stream tickets, shared presence).
+- Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables (a data migration on case rows, no measured need yet); the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
+
+## Before it: `feat/questions-page` (PR #426, merged)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
 - Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
-- Shown to a person: what they asked, what concerns their own cases, and a question to their role while the case has nobody yet. The clinic owner has no menu entry (not asked for).
 - Column `questions` (migration 0017): "open", "done" or NULL. A new answer is the unread `info_request_answered` notification; opening the page marks it read.
 
 ## Before it: `feat/411-viewer-state` (PR #427, merged)
@@ -103,9 +109,9 @@ PACS first, in this order; each starts with a failing test, in a batch of its ow
 - **P3, the warning never appears** after 24 hours or when the first images were uploaded by hand. Decide first whether this is intended.
 
 Others:
-1. #44: English interface still shows Turkish in places; PR #330 covers the new-case screens.
+1. #44: a scan on 2026-12-19 found no visible Turkish left in `.tsx` (the rest are stored values and developer errors); close after a look at `.ts` helpers.
 2. React 19 (draft PR #325): tests pass, but first load is 181.5 KB gzip against a budget of 160. Trim about 22 KB (for example split `tr.json` by page) or raise the budget on purpose.
-3. Debt with a ratchet: mypy baseline (387), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (79 on 2026-12-19), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
