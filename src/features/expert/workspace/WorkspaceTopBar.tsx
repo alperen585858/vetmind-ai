@@ -20,6 +20,8 @@ export function WorkspaceTopBar({
   onPrev,
   onNext,
   saving,
+  saveStatus = null,
+  savedAt = null,
   immutable,
   approveBlocked,
   validationFailed,
@@ -36,6 +38,9 @@ export function WorkspaceTopBar({
   onPrev: () => void
   onNext: () => void
   saving: boolean
+  /** Shown beside the save button: unsaved text, the last save time, or a failed autosave. */
+  saveStatus?: 'unsaved' | 'saved' | 'failed' | null
+  savedAt?: Date | null
   immutable: boolean
   approveBlocked: boolean
   validationFailed: boolean
@@ -44,7 +49,8 @@ export function WorkspaceTopBar({
   onRevise: () => void
   onReject: () => void
 }) {
-  const { t } = useLocale()
+  const { t, intlLocale } = useLocale()
+  const savedTime = savedAt ? savedAt.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' }) : ''
   const navButton =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30'
   return (
@@ -103,6 +109,18 @@ export function WorkspaceTopBar({
             <Button variant="ghost" size="sm" icon={<Save className="h-3.5 w-3.5" />} onClick={onSave} disabled={saving} title="⌘S">
               {saving ? t('review.workspace.savingDraft') : t('wsSections.save')}
             </Button>
+          )}
+          {immutable || saving || !saveStatus ? null : (
+            <span
+              role="status"
+              className={`text-xs ${saveStatus === 'failed' ? 'font-medium text-rose-700' : 'text-slate-500'}`}
+            >
+              {saveStatus === 'failed'
+                ? t('review.workspace.autosaveFailed')
+                : saveStatus === 'unsaved'
+                  ? t('review.workspace.unsavedChanges')
+                  : t('review.workspace.savedAt', { time: savedTime })}
+            </span>
           )}
           {immutable ? null : (
             <Button variant="ghost" size="sm" icon={<XCircle className="h-3.5 w-3.5" />} onClick={onReject} className="text-rose-700 hover:bg-rose-50">

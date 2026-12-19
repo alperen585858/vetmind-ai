@@ -49,6 +49,9 @@ class Writer {
   }
 }
 
+/** MR Image Storage: the files are written with modality MR. */
+const MR_IMAGE_STORAGE = '1.2.840.10008.5.1.4.1.1.4'
+
 export interface SyntheticDicomOptions {
   transferSyntax?: string
   rows: number
@@ -81,7 +84,12 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   const bitsAllocated = o.bitsAllocated ?? 16
   const le = ts !== TS.explicitBe
 
+  const sopInstanceUid = o.sopInstanceUid ?? '1.2.3.4.5'
+  // A complete file meta header, as a real modality writes it: the server's
+  // de-identification refuses a file without its SOP class and instance (0002,0002/0003).
   const meta = new Writer(true)
+  meta.text(0x0002, 0x0002, 'UI', MR_IMAGE_STORAGE)
+  meta.text(0x0002, 0x0003, 'UI', sopInstanceUid)
   meta.text(0x0002, 0x0010, 'UI', ts)
   const head = new Writer(true)
   head.raw(new Array(128).fill(0))
@@ -92,7 +100,8 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   head.raw(meta.bytes)
 
   const ds = new Writer(le)
-  ds.text(0x0008, 0x0018, 'UI', o.sopInstanceUid ?? '1.2.3.4.5')
+  ds.text(0x0008, 0x0016, 'UI', MR_IMAGE_STORAGE)
+  ds.text(0x0008, 0x0018, 'UI', sopInstanceUid)
   ds.text(0x0008, 0x0060, 'CS', 'MR')
   if (o.patientName !== undefined) ds.text(0x0010, 0x0010, 'PN', o.patientName)
   if (o.patientSpecies !== undefined) ds.text(0x0010, 0x2201, 'LO', o.patientSpecies)

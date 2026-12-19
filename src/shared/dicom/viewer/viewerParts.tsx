@@ -19,7 +19,9 @@ export type AnnotateCommitPayload = {
   label?: AnnotateLabelChoice
 }
 
-export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number }[] = [
+export type WindowPreset = { id: string; labelKey: string; wc: number; ww: number }
+
+export const PRESET_DEFS: WindowPreset[] = [
   { id: 'auto', labelKey: 'dicom.viewer.presetAuto', wc: 0, ww: 0 },
   { id: 'soft', labelKey: 'dicom.viewer.presetSoft', wc: 40, ww: 400 },
   { id: 'brain', labelKey: 'dicom.viewer.presetBrain', wc: 40, ww: 80 },
@@ -27,6 +29,39 @@ export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number
   { id: 'lung', labelKey: 'dicom.viewer.presetLung', wc: -600, ww: 1500 },
   { id: 'abdomen', labelKey: 'dicom.viewer.presetAbdomen', wc: 40, ww: 350 },
 ]
+
+type PresetFrame = {
+  modality?: string
+  defaultWindowCenter?: number
+  defaultWindowWidth?: number
+  pixelMin?: number
+  pixelMax?: number
+}
+
+/**
+ * Window presets that make sense for the image. Hounsfield presets are only meaningful for CT;
+ * radiographs and the rest get the file's own window and contrast steps relative to the pixel range.
+ * `auto` always comes first (wc/ww 0 = "compute from the frame").
+ */
+export function presetsFor(frame?: PresetFrame | null): WindowPreset[] {
+  if (frame?.modality?.trim().toUpperCase() === 'CT') return PRESET_DEFS
+  const out: WindowPreset[] = [PRESET_DEFS[0]!]
+  if (!frame) return out
+  if (frame.defaultWindowCenter != null && frame.defaultWindowWidth != null && frame.defaultWindowWidth > 0) {
+    out.push({ id: 'file', labelKey: 'dicom.viewer.presetFile', wc: frame.defaultWindowCenter, ww: frame.defaultWindowWidth })
+  }
+  const { pixelMin: min, pixelMax: max } = frame
+  if (min != null && max != null && Number.isFinite(min) && Number.isFinite(max) && max > min) {
+    const range = max - min
+    const mid = min + range / 2
+    out.push(
+      { id: 'lowContrast', labelKey: 'dicom.viewer.presetLowContrast', wc: mid, ww: range * 1.5 },
+      { id: 'fullRange', labelKey: 'dicom.viewer.presetFullRange', wc: mid, ww: range },
+      { id: 'highContrast', labelKey: 'dicom.viewer.presetHighContrast', wc: mid, ww: range * 0.5 },
+    )
+  }
+  return out
+}
 
 export function ToolButton({
   active,

@@ -530,15 +530,47 @@ def update_case_owner(
     return case_for_principal(service.update_owner_contact(case_id, payload, principal=principal), principal)
 
 
+class ReportViewLinkCreated(BaseModel):
+    """The raw token is returned once; only its hash is stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str
+    expires_at: float  # unix seconds
+    report_version: int
+
+
+@router.post("/{case_id}/report-view-links", response_model=ReportViewLinkCreated, status_code=status.HTTP_201_CREATED)
+def create_report_view_link(
+    case_id: str,
+    response: Response,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> ReportViewLinkCreated:
+    """Make a share link for the current approved report. The vet passes it on; nothing is sent."""
+    # The clinic side: vets write cases, clinic owners manage the clinic. Specialists do not share.
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_CLINIC_MANAGE)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("forbidden", "Only the clinic can share a report with the pet owner."),
+        )
+    response.headers["Cache-Control"] = "no-store"
+    token, expires_at, version = service.issue_report_view_link(case_id, principal=principal)
+    return ReportViewLinkCreated(token=token, expires_at=expires_at, report_version=version)
+
+
 @router.post("/{case_id}/report-view-links/revoke", response_model=CaseRecord)
 def revoke_report_view_links(
     case_id: str,
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> CaseRecord:
-    """Invalidate outstanding emailed report-view links for this case."""
-    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
+    """Invalidate outstanding report-view links for this case. The clinic side, like issuing."""
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_CLINIC_MANAGE)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("forbidden", "Only the clinic can revoke report links."),
+        )
     return case_for_principal(service.revoke_report_view_links(case_id, principal=principal), principal)
 
 

@@ -21,7 +21,7 @@ import {
   ZoomIn,
 } from 'lucide-react'
 import { useLocale } from '../../shell/LocaleContext'
-import { PRESET_DEFS, ToolButton, type Tool } from './viewerParts'
+import { ToolButton, type Tool, type WindowPreset } from './viewerParts'
 
 export function ViewerToolbar({
   tool,
@@ -46,6 +46,7 @@ export function ViewerToolbar({
   onToggleCompare,
   fullscreen,
   onToggleFullscreen,
+  presets,
   onPreset,
   status,
 }: {
@@ -71,6 +72,7 @@ export function ViewerToolbar({
   onToggleCompare: () => void
   fullscreen: boolean
   onToggleFullscreen: () => void
+  presets: WindowPreset[]
   onPreset: (id: string) => void
   status: string
 }) {
@@ -181,7 +183,7 @@ export function ViewerToolbar({
           className="rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-[11px] text-slate-200"
         >
           <option value="">—</option>
-          {PRESET_DEFS.map((p) => (
+          {presets.map((p) => (
             <option key={p.id} value={p.id}>
               {t(p.labelKey)}
             </option>

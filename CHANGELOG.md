@@ -21,6 +21,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Unutulan kontrol hatırlatması:** rapor "4 hafta sonra kontrol önerilir" diyor ama hatırlatma seçilmemişse onay penceresi cümleyi gösterir ve tek tuşla eklemeyi önerir.
 - **Radyolog kendi iznini girer:** Ayarlar sayfasında izinli olduğu son günü yazar; o güne kadar yeni vakalar kendiliğinden ona verilmez.
 - **Raporlar kendi GPU sunucumuzda:** rapor taslağı (Qwen3 8B) ve bilgi kaynağı araması (bge-m3) Tailscale üzerinden uzak GPU iş istasyonundaki llama.cpp sunucusunda çalışabilir; vaka metni dış servise gitmez. Sunucu hazır değilken ya da yanıt vermezse taslak ve arama otomatik olarak mevcut sağlayıcıyla (ör. Gemini) devam eder; hazır olunca kendiliğinden geri döner. Taslağı hangi modelin yazdığı raporda görünür. Uzman onayı ve rapor denetimi aynı kalır.
+- **Sahibiyle paylaşılacak rapor bağlantısı:** onaylı vakada veteriner tek tuşla bağlantı oluşturur, kopyalar ya da WhatsApp / e-posta metnine koyar; bağlantı süresi dolana ya da iptal edilene kadar açılır. VetMind AI hiçbir şey göndermez.
 - **Modeller uyuşuyor mu, vakanın üstünde:** birden fazla model çalıştıysa tek satır, kaç bulguda çeliştiklerini, uyuştuklarını ve hangilerini tek modelin bildirdiğini söyler; tıklayınca Modeller açılır. Uyuşmaları bulgunun doğru olduğunu göstermez.
 - **Modeller nerede yanılıyor:** Model Performansı sayfası, uzman kararlarını bölgeye ve bulgu türüne göre model model sayar. Sıralama ya da klinik doğruluk ölçümü değildir.
 - **Zıt taraf artık "aynı bulgu" görünmez:** iki model aynı yer için biri sol, biri sağ yazdıysa, taraf yalnızca açıklamada geçse bile "Olası çelişki" olur. Metinlerden biri "izlenmedi" diyorsa ya da taraflar tam tutmuyorsa satır "Ayrıntı farklı" yazar.
@@ -60,6 +61,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Radyoloğu değiştir:** açık bir vakanın radyoloğu vaka sayfasından ve geciken vakalar listesinden değiştirilebilir;
   yalnızca vakayı görebilen aktif radyologlar seçilebilir, yeni radyoloğa bildirim gider, neden vaka geçmişine yazılır.
 - Veteriner menüsünde "Gelen Tetkikler" sayfası: bekleyen çalışma sayısı, bağlantı durumu ve son gönderim zamanı.
+- **Görüntüleyici daha hızlı açılır:** ilk görüntüler diğerleri yüklenirken görünür, kontrast sürüklemesi akıcıdır. Röntgende hazır pencere ayarları artık dosyanın kendi penceresi ve kontrast adımlarıdır; BT ayarları BT'de kalır. Vaka değişirken önceki hastanın görüntüsü hiç gösterilmez.
 
 ### Değişenler
 - **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
@@ -74,6 +76,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Veteriner paneli tüm vakaları sayar:** aşamalar, bekleyen işler, haftalık grafik, tür dağılımı ve son vakalar artık sunucuda, kliniğin bütün vakaları üzerinden hesaplanır; tarayıcıdaki vaka kopyası 5 000'de durduğunda sayılar eksik kalmaz. Panel yüklenemezse bunu söyler ve yeniden denemeyi önerir.
 - **PACS ayar kartı:** kartın içindeki yazılar kenara yapışıyordu.
 - **Kendi onay pencerelerimiz:** ekipten çıkarma, 2FA sıfırlama, PACS anahtarı ve benzeri adımlar artık tarayıcının gri kutusuyla değil, düğmesinde ne olacağı yazan kendi penceremizle sorulur.
+- **Rapor yazarken güvenlik:** taslak kendi kendine kaydedilir, vaka değişince ya da sayfadan çıkınca kaydedilmemiş metin saklanır, sekme kapatılırken sorar. "AI taslağına dön" artık kayıttan sonra da AI'nın asıl metnine döner. Onay penceresi, rapor AI taslağıyla aynıysa ya da hiç görüntü açılmadıysa bunu söyler ve "Gördüm" onayı ister.
 - **Bölge belirsizse sorulur:** DICOM bilgisinden bölge (veya modalite) anlaşılamadığında yeni vaka ekranı "Lütfen bölge seçin" der ve seçim yapılmadan analiz başlamaz; önceden analiz teknik, İngilizce bir hatayla dururdu. Öneri açılmadan gönderilirse işleme ekranı aynı açıklamayı seçili dilde gösterir. Bir görüntü için elle seçilen bölge, sonradan seçilen başka görüntülere taşınmaz.
 - **PDF raporunda işaretin sahibi:** radyoloğun çizdiği işaretin altında artık "AI-suspected region" değil, radyoloğun işareti olduğu yazar; yapay zekâ işaretinde radyoloğun kabul ettiği belirtilir. Reddedilen işaret onaydan sonra da rapora eklenemez. Görsel açıklaması bulgunun yerini yazar; iç kod ya da modelin kendi cümlesi girmez. Görseldeki yazı Türkçe harfleri doğru gösterir ve kenardan taşmaz; onaylayanın e-postası yerine adı yazar. Daha önce onaylanmış raporların görsel açıklamaları değişmez.
 - **Süslü parantezli yazılar:** hasta sayfasındaki sahip sayısı ve test raporundaki bir etiket, sayıyı süslü parantez içinde gösteriyordu.

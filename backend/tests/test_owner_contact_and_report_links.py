@@ -167,3 +167,109 @@ def test_expired_link_is_refused(tmp_path: Path) -> None:
     assert res.status_code == 410
     assert res.json()["detail"]["code"] == "report_link_expired"
     assert client.post("/api/v1/public/report-link", json={"token": raw}).status_code == 410
+
+
+def _approved_case(client: TestClient, vet: str, expert: str) -> str:
+    case_id = client.post("/api/v1/cases", json=_case_body(), headers=_hdr(vet)).json()["case_id"]
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    review = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={
+            "reviewer_id": "expert@demo.local",
+            "action": "approve",
+            "edited_technique": "Teknik",
+            "edited_findings": "Bulgular",
+            "edited_impression": "Yorum",
+            "edited_recommendations": "Öneri",
+        },
+        headers=_hdr(expert),
+    )
+    assert review.status_code == 200, review.text
+    return case_id
+
+
+def test_vet_issues_share_link_for_approved_report(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _approved_case(client, vet, expert)
+
+    res = client.post(f"/api/v1/cases/{case_id}/report-view-links", headers=_hdr(vet))
+    assert res.status_code == 201, res.text
+    assert res.headers["cache-control"] == "no-store"
+    body = res.json()
+    assert body["report_version"] == 1
+    assert body["expires_at"] > 0
+
+    # The issued token opens the public page, repeatedly, and is audited.
+    assert client.post("/api/v1/public/report-link", json={"token": body["token"]}).status_code == 200
+    for _ in range(2):
+        ok = client.post("/api/v1/public/report-view", json={"token": body["token"]})
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["findings"] == "Bulgular"
+    container = client.app.state.container  # type: ignore[attr-defined]
+    issued = [e for e in container.audit.list_events(limit=200) if e["event_type"] == "report_link.issue"]
+    assert len(issued) == 1
+    assert body["token"] not in str(issued)
+
+    # A new link replaces the old one.
+    second = client.post(f"/api/v1/cases/{case_id}/report-view-links", headers=_hdr(vet)).json()
+    assert client.post("/api/v1/public/report-view", json={"token": body["token"]}).status_code == 410
+    assert client.post("/api/v1/public/report-view", json={"token": second["token"]}).status_code == 200
+
+    # Revoke invalidates the issued link.
+    assert client.post(f"/api/v1/cases/{case_id}/report-view-links/revoke", headers=_hdr(vet)).status_code == 200
+    gone = client.post("/api/v1/public/report-view", json={"token": second["token"]})
+    assert gone.status_code == 410
+    assert gone.json()["detail"]["code"] == "report_link_revoked"
+    revoked = [e for e in container.audit.list_events(limit=200) if e["event_type"] == "report_link.revoke"]
+    assert len(revoked) == 1
+
+
+def test_share_link_refused_for_other_clinic_and_unapproved(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    vet_b = _token(client, "vet-b@demo.local")
+
+    draft_id = client.post("/api/v1/cases", json=_case_body(), headers=_hdr(vet)).json()["case_id"]
+    not_approved = client.post(f"/api/v1/cases/{draft_id}/report-view-links", headers=_hdr(vet))
+    assert not_approved.status_code == 409
+    assert not_approved.json()["detail"]["code"] == "report_not_approved"
+
+    case_id = _approved_case(client, vet, expert)
+    other = client.post(f"/api/v1/cases/{case_id}/report-view-links", headers=_hdr(vet_b))
+    assert other.status_code in {403, 404}
+    by_expert = client.post(f"/api/v1/cases/{case_id}/report-view-links", headers=_hdr(expert))
+    assert by_expert.status_code == 403
+    assert by_expert.json()["detail"]["code"] == "forbidden"
+    assert client.post(f"/api/v1/cases/{case_id}/report-view-links").status_code in {401, 403}
+    container = client.app.state.container  # type: ignore[attr-defined]
+    assert not [e for e in container.audit.list_events(limit=200) if e["event_type"] == "report_link.issue"]
+
+
+def test_clinic_owner_shares_own_clinic_report_only(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    owner_a = _token(client, "clinic-owner@demo.local")
+    vet_b = _token(client, "vet-b@demo.local")
+    case_id = _approved_case(client, vet, expert)
+
+    res = client.post(f"/api/v1/cases/{case_id}/report-view-links", headers=_hdr(owner_a))
+    assert res.status_code == 201, res.text
+    assert client.post("/api/v1/public/report-view", json={"token": res.json()["token"]}).status_code == 200
+
+    # The clinic owner can take the link back too; the specialist cannot.
+    by_expert = client.post(f"/api/v1/cases/{case_id}/report-view-links/revoke", headers=_hdr(expert))
+    assert by_expert.status_code == 403
+    assert by_expert.json()["detail"]["code"] == "forbidden"
+    assert client.post(f"/api/v1/cases/{case_id}/report-view-links/revoke", headers=_hdr(owner_a)).status_code == 200
+    assert client.post("/api/v1/public/report-view", json={"token": res.json()["token"]}).status_code == 410
+
+    # Another clinic's case: clinic A's owner gets no link.
+    other = client.post("/api/v1/cases", json=_case_body(), headers=_hdr(vet_b)).json()["case_id"]
+    refused = client.post(f"/api/v1/cases/{other}/report-view-links", headers=_hdr(owner_a))
+    assert refused.status_code in {403, 404}
+    refused_revoke = client.post(f"/api/v1/cases/{other}/report-view-links/revoke", headers=_hdr(owner_a))
+    assert refused_revoke.status_code in {403, 404}

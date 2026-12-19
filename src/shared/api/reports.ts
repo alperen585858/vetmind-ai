@@ -210,6 +210,22 @@ export function draftToSections(report: BackendDraftReport): ReportSections {
   }
 }
 
+/**
+ * The model's own text, as it was before any expert edit. The backend freezes it in
+ * `ai_sections` when the pipeline draft is made; a manually started report has none (null).
+ */
+export function aiOriginalSections(report: BackendDraftReport | undefined | null): ReportSections | null {
+  const ai = report?.ai_sections
+  if (!report || !ai || ![ai.technique, ai.findings, ai.impression, ai.recommendations].some((v) => v?.trim())) return null
+  return {
+    ...draftToSections(report),
+    klinikOzet: ai.technique ?? '',
+    bulgular: ai.findings ?? '',
+    degerlendirme: ai.impression ?? '',
+    oneriler: ai.recommendations ?? '',
+  }
+}
+
 function isDisclaimerWarning(text: string): boolean {
   return /SENTETİK|klinik doğrulan|klinik doğrulama yok|eğitilmemiş genel model|tıbbi görüntü yorumu|demo çıktı|radyolog incelemesi zorunlu|sentetiktir|pikselleri analiz etmez/i.test(
     text,
