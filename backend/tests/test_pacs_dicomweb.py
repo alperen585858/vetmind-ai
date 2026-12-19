@@ -602,3 +602,52 @@ def test_part_classified_against_a_changed_entry_is_classified_again(container, 
     assert sum(len(s.instances) for s in entry.study.series) == 4
     assert entry.received_parts == 3
     assert pacs_module._CLASSIFY_ATTEMPTS >= 2
+
+
+# ------------------------------------------- "already in a case" beyond the merge window (P3)
+
+
+def test_a_late_part_after_the_merge_window_still_points_to_the_case(container) -> None:
+    from datetime import timedelta
+
+    from app.integrations.pacs import MERGE_WINDOW
+
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _receive(container, files[:2])
+    (entry,) = _pending(container)
+    case = _confirm(container, entry.ingest_id)
+    accepted = container.repo.get_ingestion(entry.ingest_id)
+    old = accepted.created_at - MERGE_WINDOW - timedelta(hours=1)
+    accepted.created_at, accepted.last_received_at = old, old
+    container.repo.save_ingestion(accepted)
+
+    _receive(container, files[2:])
+    (late,) = [r for r in _pending(container) if not r.accepted]
+    assert late.related_case_id == case.case_id
+
+
+def _hand_upload_and_confirm(container, files: list[bytes], clinic: str):
+    from app.auth.principal import AuthPrincipal
+    from app.schemas.enums import Species
+
+    vet = AuthPrincipal(subject="vet@demo.local", role="vet", via="jwt", clinic_id=clinic)
+    up = container.dicom.upload(
+        files=[(f"im{i}.dcm", d) for i, d in enumerate(files)], patient_name="Pax", species=Species.CANINE, principal=vet
+    )
+    return _confirm(container, up.ingest_id)
+
+
+def test_a_pacs_part_of_a_study_uploaded_by_hand_points_to_its_case(container) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    case = _hand_upload_and_confirm(container, files[:2], "clinic-a")
+    _receive(container, files[2:], scope="clinic-a")
+    (late,) = [r for r in _pending(container) if not r.accepted]
+    assert late.related_case_id == case.case_id
+
+
+def test_the_same_study_in_another_clinic_is_not_linked(container) -> None:
+    files = [_vet_named(d) for _, d in brain_mri_study_files(3)]
+    _hand_upload_and_confirm(container, files[:2], "clinic-a")
+    _receive(container, files[2:], scope="clinic-b")
+    (late,) = [r for r in _pending(container) if not r.accepted]
+    assert late.related_case_id is None
