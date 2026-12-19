@@ -21,6 +21,7 @@ const OVERVIEW = {
   todo_counts: { failed: 0, messages: 1, report: 7_000, draft: 0 },
   todo_total: 7_001,
   todos: [{ kind: 'messages', case: row('CASE-MSG-1', 'Mesajli-Hasta', 'awaiting_review') }],
+  on_the_way: [row('CASE-WAY-1', 'Yoldaki-Hasta', 'awaiting_review')],
   weeks: [{ start: '2026-12-14', count: 5 }],
   recent: [row('CASE-NEW-1', 'Sunucudan-Yeni', 'approved')],
 }
@@ -47,6 +48,8 @@ test('vet dashboard: pipeline, to-dos and latest cases come from the server', as
   await expect(page.locator('#vet-overview-title + ol li', { hasText: 'Paylaşıldı' })).toContainText('12345')
   await expect(page.getByRole('heading', { name: /Sizi bekleyenler/ })).toContainText('7001')
   await expect(page.getByText('Mesajli-Hasta')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Oku: Mesajli-Hasta' })).toBeVisible()
+  await expect(page.getByText('Yoldaki-Hasta')).toBeVisible()
   await expect(page.getByText('Sunucudan-Yeni')).toBeVisible()
 })
 

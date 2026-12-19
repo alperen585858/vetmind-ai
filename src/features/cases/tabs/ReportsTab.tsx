@@ -5,6 +5,7 @@ import { useApp } from '../../../shared/shell/AppContext'
 import { Card } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
 import { EmptyState } from '../../../shared/ui/EmptyState'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { CitedText } from '../../../shared/ui/CitedText'
 import { GroundingWarnings } from '../../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../../shared/hooks/useWarningVerdict'
@@ -20,9 +21,6 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
   const draft = c.backendDraft
   const onVerdict = useWarningVerdict(c)
   const minorChecks = useMinorChecks()
-  const prov = draft
-    ? `${draft.generation?.model_id ?? '—'} · v${draft.version ?? c.currentReportVersion ?? '—'}${draft.immutable ? ' · immutable' : ''}`
-    : null
 
   if (!draft && !c.aiDraft && !c.report) {
     // The referring side gets the approved report only (server rule); until then it waits.
@@ -47,11 +45,13 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-navy-900">{t('cases.detail.reportStatus')}</p>
-            <p className="mt-1 text-xs text-slate-600">
-              {draft?.status ?? c.status}
-              {draft?.expert_review_status ? ` · review=${draft.expert_review_status}` : ''}
-            </p>
-            <p className="mt-1 font-mono text-xs text-slate-500">{prov}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <StatusBadge status={c.status} />
+              {draft?.version ? t('finishedCase.version', { n: draft.version }) : null}
+            </div>
+            {draft?.generation?.model_id ? (
+              <p className="mt-1 text-xs text-slate-500">{t('finishedCase.draftedBy', { model: draft.generation.model_id })}</p>
+            ) : null}
             {draft?.synthetic !== false && (
               <p className="mt-2 text-xs font-semibold text-amber-800">{t('cases.detail.aiDraftNotCertified')}</p>
             )}
@@ -59,13 +59,13 @@ export function ReportWorkspace({ c }: { c: VetCase }) {
           <div className="flex flex-wrap gap-2">
             {c.status === 'onaylandi' && (
               <Button size="sm" onClick={() => nav(`/raporlar/${c.id}`)}>
-                Print / PDF
+                {t('finishedCase.printPdf')}
               </Button>
             )}
             {/* The radiologist workspace is expert-only; vets would just be bounced. */}
             {role === 'expert' && c.status === 'uzman_incelemesinde' && (
               <Button size="sm" variant="secondary" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>
-                Uzman inceleme
+                {t('cases.detail.workspace')}
               </Button>
             )}
           </div>

@@ -14,8 +14,9 @@ export const ComparePanel = forwardRef<
     poolSize: number
     compareIndex: number
     onCompareIndex: (index: number) => void
+    size: { width: number; height: number } | null
   }
->(function ComparePanel({ groups, compareSeriesKey, onCompareSeries, poolSize, compareIndex, onCompareIndex }, ref) {
+>(function ComparePanel({ groups, compareSeriesKey, onCompareSeries, poolSize, compareIndex, onCompareIndex, size }, ref) {
   const { t } = useLocale()
   return (
     <div className="flex w-1/2 flex-col items-center justify-center border-l border-white/10">
@@ -35,7 +36,7 @@ export const ComparePanel = forwardRef<
           ))}
         </select>
       )}
-      <canvas ref={ref} className="max-h-[min(58vh,600px)] max-w-full" />
+      <canvas ref={ref} className={size ? '' : 'max-h-[min(58vh,600px)] max-w-full'} style={size ?? undefined} />
       {poolSize > 1 && (
         <input
           type="range"

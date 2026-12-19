@@ -189,7 +189,7 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
                   const earlier = when.getTime() <= caseDate.getTime()
                   return (
                     <li key={s.case_id} className="flex flex-wrap items-start gap-3 px-3 py-3">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-[min(16rem,100%)] flex-1">
                         <p className="text-sm font-medium text-navy-900">
                           {dateFmt.format(when)}
                           <span className="ml-2 text-xs font-normal text-slate-500">

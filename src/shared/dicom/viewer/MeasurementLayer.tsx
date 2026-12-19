@@ -34,7 +34,8 @@ export function MeasurementLayer({
   arrows?: FigureArrow[]
   draft: DraftAnnotate | null
 }) {
-  const stroke = Math.max(1, cols / 400)
+  // Relative to the image only: it fills the screen at any pixel count.
+  const stroke = cols / 400
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none">
       {measure && <line x1={measure.x0} y1={measure.y0} x2={measure.x1} y2={measure.y1} stroke="#5eead4" strokeWidth={stroke} />}
@@ -55,10 +56,10 @@ export function MeasurementLayer({
           strokeWidth={stroke}
         />
       )}
-      {vhsPoints.length > 0 && <VhsOverlay points={vhsPoints} stroke={Math.max(1.5, cols / 350)} />}
-      {cordPoints.length > 0 && <CordOverlay points={cordPoints} stroke={Math.max(1.5, cols / 350)} />}
+      {vhsPoints.length > 0 && <VhsOverlay points={vhsPoints} stroke={cols / 350} />}
+      {cordPoints.length > 0 && <CordOverlay points={cordPoints} stroke={cols / 350} />}
       {levelItems.length > 0 && (
-        <LevelOverlay items={levelItems} lesion={levelLesion ?? new Set()} stroke={Math.max(1.5, cols / 350)} />
+        <LevelOverlay items={levelItems} lesion={levelLesion ?? new Set()} stroke={cols / 350} />
       )}
       {arrows.length > 0 && <ArrowOverlay arrows={arrows} size={Math.max(cols, rows)} />}
       {draft && (
@@ -69,8 +70,8 @@ export function MeasurementLayer({
           height={Math.max(1, draft.box.y_max - draft.box.y_min)}
           fill="rgba(29,78,216,0.15)"
           stroke="#1d4ed8"
-          strokeWidth={Math.max(2, cols / 300)}
-          strokeDasharray={draft.mode === 'create' ? '8 4' : undefined}
+          strokeWidth={cols / 300}
+          strokeDasharray={draft.mode === 'create' ? `${cols / 90} ${cols / 180}` : undefined}
         />
       )}
     </svg>

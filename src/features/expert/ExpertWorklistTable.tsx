@@ -3,7 +3,7 @@ import { speciesLabel } from '../../shared/lib/patientLabels'
 import { ChevronRight, Clock, Loader2 } from 'lucide-react'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
-import { studyLabel } from '../../shared/lib/displayClean'
+import { modalityLabel, studyLabel } from '../../shared/lib/displayClean'
 import {
   compareBySlaUrgency,
   formatSlaRemaining,
@@ -180,7 +180,7 @@ export function ExpertWorklistTable({
                 <td className={`${cell} align-middle`}>
                   <span className="inline-flex items-center gap-2">
                     <span className="rounded-md bg-[color:var(--vm-sidebar,#102a43)] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
-                      {c.modality || t('common.dash')}
+                      {modalityLabel(t, c.modality) || t('common.dash')}
                     </span>
                     <span className="font-medium text-slate-800">{studyLine(c, t)}</span>
                   </span>

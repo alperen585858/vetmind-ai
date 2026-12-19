@@ -309,6 +309,8 @@ export type VetOverview = {
   todo_counts: Partial<Record<VetTodoKind, number>>
   todo_total: number
   todos: { kind: VetTodoKind; case: BackendCaseSummary }[]
+  /** With the AI or a radiologist, least time left first. */
+  on_the_way: BackendCaseSummary[]
   /** Oldest first; ``start`` is the week's Monday (YYYY-MM-DD) in the viewer's calendar. */
   weeks: { start: string; count: number }[]
   recent: BackendCaseSummary[]

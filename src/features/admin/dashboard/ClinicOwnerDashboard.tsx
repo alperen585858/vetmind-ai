@@ -19,6 +19,7 @@ import { ChevronRight, ClipboardCheck, FolderOpen, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
+import { modalityLabel } from '../../../shared/lib/displayClean'
 import type { TranslateFn } from '../../../i18n'
 import { Card } from '../../../shared/ui/Card'
 import { ClinicGridAccent, ClinicWaveAccent } from '../../../shared/ui/ExpertBrandMark'
@@ -350,7 +351,7 @@ export function ClinicOwnerDashboard() {
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {speciesLabel(c.patient.species, t)}
-                        {c.modality ? ` · ${c.modality}` : ''}
+                        {c.modality ? ` · ${modalityLabel(t, c.modality)}` : ''}
                         {' · '}
                         {c.no} · {fmtDate(c.createdAt, locale)}
                       </p>

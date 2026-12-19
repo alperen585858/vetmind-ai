@@ -479,90 +479,6 @@ export default function ApprovedReport() {
         </div>
       )}
 
-      {(canAskExpert || canReplyAsExpert) && (
-        <Card className="no-print mb-5">
-          <div className="space-y-3 px-5 py-4">
-            <div>
-              <p className="text-sm font-semibold text-navy-900">{t('reports.askExpertTitle')}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{t('reports.askExpertHint')}</p>
-            </div>
-            {canAskExpert && (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <label className="block flex-1 text-xs text-slate-600">
-                  {t('cases.detail.askExpert')}
-                  <textarea
-                    className="input mt-1 min-h-[72px] text-sm"
-                    value={expertAsk}
-                    onChange={(e) => setExpertAsk(e.target.value)}
-                    placeholder={t('reports.askExpertPlaceholder')}
-                    data-testid="ask-expert-input"
-                  />
-                </label>
-                <Button
-                  size="sm"
-                  disabled={expertAskBusy || !expertAsk.trim()}
-                  icon={<Send className="h-4 w-4" />}
-                  onClick={sendExpertQuestion}
-                  data-testid="ask-expert-send"
-                >
-                  {t('reports.sendExpertQuestion')}
-                </Button>
-              </div>
-            )}
-            {infoRequests.length > 0 && (
-              <div className="space-y-2 border-t border-slate-100 pt-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  {t('reports.expertThreadTitle')}
-                </p>
-                <ul className="space-y-2 text-xs">
-                  {infoRequests.map((r) => (
-                    <li
-                      key={r.request_id}
-                      className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
-                      data-testid={`info-request-${r.request_id}`}
-                    >
-                      <p className="font-medium text-navy-900">
-                        {t('cases.detail.requestMeta', {
-                          status: statusLabel(r.status),
-                          role: roleLabel(r.to_role),
-                        })}
-                      </p>
-                      <p className="mt-0.5 text-navy-900">{r.body}</p>
-                      {r.reply ? (
-                        <p className="mt-1 text-teal-800" data-testid="info-request-reply">
-                          {t('cases.detail.replyLabel')} {r.reply}
-                        </p>
-                      ) : null}
-                      {r.status === 'OPEN' && canReplyAsExpert && r.to_role === 'expert' && (
-                        <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <input
-                            className="input flex-1 text-sm"
-                            placeholder={t('cases.detail.replyPlaceholder')}
-                            value={replyDraft[r.request_id] || ''}
-                            onChange={(e) =>
-                              setReplyDraft((prev) => ({ ...prev, [r.request_id]: e.target.value }))
-                            }
-                            data-testid="ask-expert-reply-input"
-                          />
-                          <Button
-                            size="sm"
-                            disabled={expertAskBusy || !(replyDraft[r.request_id] || '').trim()}
-                            onClick={() => replyExpertQuestion(r.request_id)}
-                            data-testid="ask-expert-reply-send"
-                          >
-                            {t('cases.detail.reply')}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
-
       {hasRevisionHistory && (
         <div className="no-print mb-5 space-y-3">
           <div className="inline-flex items-center gap-2">
@@ -807,6 +723,90 @@ export default function ApprovedReport() {
           <p className="mt-2 text-[10px] text-slate-400">{t('reports.footerPartner')}</p>
         </footer>
       </article>
+
+      {(canAskExpert || canReplyAsExpert) && (
+        <Card className="no-print mt-5">
+          <div className="space-y-3 px-5 py-4">
+            <div>
+              <p className="text-sm font-semibold text-navy-900">{t('reports.askExpertTitle')}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{t('reports.askExpertHint')}</p>
+            </div>
+            {canAskExpert && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <label className="block flex-1 text-sm text-slate-600">
+                  {t('cases.detail.askExpert')}
+                  <textarea
+                    className="input mt-1 min-h-[72px] text-sm"
+                    value={expertAsk}
+                    onChange={(e) => setExpertAsk(e.target.value)}
+                    placeholder={t('reports.askExpertPlaceholder')}
+                    data-testid="ask-expert-input"
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  disabled={expertAskBusy || !expertAsk.trim()}
+                  icon={<Send className="h-4 w-4" />}
+                  onClick={sendExpertQuestion}
+                  data-testid="ask-expert-send"
+                >
+                  {t('reports.sendExpertQuestion')}
+                </Button>
+              </div>
+            )}
+            {infoRequests.length > 0 && (
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {t('reports.expertThreadTitle')}
+                </p>
+                <ul className="space-y-2 text-sm">
+                  {infoRequests.map((r) => (
+                    <li
+                      key={r.request_id}
+                      className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                      data-testid={`info-request-${r.request_id}`}
+                    >
+                      <p className="font-medium text-navy-900">
+                        {t('cases.detail.requestMeta', {
+                          status: statusLabel(r.status),
+                          role: roleLabel(r.to_role),
+                        })}
+                      </p>
+                      <p className="mt-0.5 text-navy-900">{r.body}</p>
+                      {r.reply ? (
+                        <p className="mt-1 text-teal-800" data-testid="info-request-reply">
+                          {t('cases.detail.replyLabel')} {r.reply}
+                        </p>
+                      ) : null}
+                      {r.status === 'OPEN' && canReplyAsExpert && r.to_role === 'expert' && (
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <input
+                            className="input flex-1 text-sm"
+                            placeholder={t('cases.detail.replyPlaceholder')}
+                            value={replyDraft[r.request_id] || ''}
+                            onChange={(e) =>
+                              setReplyDraft((prev) => ({ ...prev, [r.request_id]: e.target.value }))
+                            }
+                            data-testid="ask-expert-reply-input"
+                          />
+                          <Button
+                            size="sm"
+                            disabled={expertAskBusy || !(replyDraft[r.request_id] || '').trim()}
+                            onClick={() => replyExpertQuestion(r.request_id)}
+                            data-testid="ask-expert-reply-send"
+                          >
+                            {t('cases.detail.reply')}
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       <Modal
         open={reviseOpen}

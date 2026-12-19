@@ -639,5 +639,6 @@ class VetOverview(BaseModel):
     todo_counts: dict[str, int] = Field(default_factory=dict)  # per kind; a case counts once
     todo_total: int = 0
     todos: list[VetTodo] = Field(default_factory=list)  # most pressing first, then newest
+    on_the_way: list[CaseSummary] = Field(default_factory=list)  # with AI or radiologist, least time left first
     weeks: list[VetWeek] = Field(default_factory=list)  # oldest first
     recent: list[CaseSummary] = Field(default_factory=list)  # newest first

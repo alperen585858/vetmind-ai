@@ -13,6 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
+## Current batch: `feat/calmer-screens`
+Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
+- `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
+- Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.
+- `CaseResult` is shown only for an approved case; before that the case page is as it was. What was sent (patient, clinical, examination) is folded there.
+- Opening a report no longer sets `report_delivered_at`. A ready report therefore stays in the vet's list until "Sahibiyle paylaşıldı" is pressed. Reports opened before this change stay counted as shared: the data does not say which were really shared.
+- Not tried: real multi-series studies of many hundred slices; the demo study is 128 px and one series.
+- Next proposal, not approved: clinic owner's home, search (Cmd+K), new case, lists on a phone.
+
 ## Done 2026-12-19 (on main, owner's go-ahead)
 - Review of PRs #396–#427: fixed a failed analysis being marked "0 model conflicts", the questions page losing the caller's own answered questions, and hidden cases listing their questions.
 - Clinic self sign-up (`role: clinic_owner` + `clinic_name`; the server makes the clinic id), `GET /admin/clinics`.
@@ -20,11 +29,10 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 - Several API processes on one database: job `runner_id` + heartbeats (startup recovery leaves live replicas alone), MFA single use in `job_leases`, `VETMIND_LIVE_EVENT_BUS=db` (migration 0018 `live_events`, signed stream tickets, shared presence).
 - Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables (a data migration on case rows, no measured need yet); the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
 
-## Before it: `feat/questions-page`
+## Before it: `feat/questions-page` (PR #426, merged)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
 - Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
 - Column `questions` (migration 0017): "open", "done" or NULL. A new answer is the unread `info_request_answered` notification; opening the page marks it read.
-- Next: the proposed redesign (reading room, case and report page, "Bugün").
 
 ## Before it: `feat/411-viewer-state` (PR #427, merged)
 Goal (#411): a reader continues where they stopped, key images are kept, the comparison shows kept marks.

@@ -80,9 +80,20 @@ export function WorkspaceViewer({
   viewStore?: ViewerProps['viewStore']
 }) {
   const { t } = useLocale()
+  const overlaySwitch = (
+    <label className={`inline-flex shrink-0 cursor-pointer items-center gap-2 text-xs ${fill ? 'text-slate-300' : 'text-slate-600'}`}>
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+        checked={overlaysVisible}
+        onChange={onToggleOverlays}
+      />
+      {t('review.overlayToggle')}
+    </label>
+  )
   return (
-    <div className={fill ? 'flex h-full flex-col gap-2' : 'min-h-[420px] space-y-3 xl:min-h-[560px]'}>
-      {totalFiles > 0 && <div className="flex items-center gap-3 text-sm">
+    <div className={fill ? 'flex h-full flex-col bg-[#0b1727]' : 'min-h-[420px] space-y-3 xl:min-h-[560px]'}>
+      {totalFiles > 0 && (!fill || hasMore) && <div className={`flex items-center gap-3 text-sm ${fill ? 'px-3 py-1.5 text-slate-200' : ''}`}>
         <span>{t('dicom.loadedFiles', { loaded: loadedFiles, total: totalFiles })}</span>
         {hasMore && <button type="button" disabled={loadingFrames} onClick={loadMore} className="rounded border px-3 py-1 disabled:opacity-50">{t('dicom.loadMore')}</button>}
       </div>}
@@ -101,23 +112,7 @@ export function WorkspaceViewer({
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-              <input
-                type="checkbox"
-                className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-                checked={overlaysVisible}
-                onChange={onToggleOverlays}
-              />
-              {t('review.overlayToggle')}
-            </label>
-            {fill ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400" title={t('review.workspace.shortcutsHelp')}>
-                <Keyboard className="h-3.5 w-3.5" aria-hidden />
-                {t('readingRoom.shortcutsShort')}
-              </span>
-            ) : null}
-          </div>
+          {fill ? null : overlaySwitch}
           <div className={`relative ${fill ? 'min-h-0 flex-1' : ''}`}>
           {flashKey ? <span key={flashKey} className="vm-viewer-flash pointer-events-none absolute inset-0 z-20 rounded-xl" aria-hidden /> : null}
           <DicomViewer
@@ -146,6 +141,16 @@ export function WorkspaceViewer({
             marks={marks}
             markAuthor={markAuthor}
             onMarkFinish={onMarkFinish}
+            footerStart={
+              fill ? (
+                <>
+                  {overlaySwitch}
+                  <span role="img" title={t('review.workspace.shortcutsHelp')} aria-label={t('review.workspace.shortcutsHelp')}>
+                    <Keyboard className="h-4 w-4 text-slate-400" aria-hidden />
+                  </span>
+                </>
+              ) : undefined
+            }
             viewStore={viewStore}
           />
           </div>

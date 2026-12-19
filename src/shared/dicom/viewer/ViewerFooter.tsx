@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { DicomFramePreview } from '../../lib/dicomPreview'
 import { useLocale } from '../../shell/LocaleContext'
 
@@ -13,6 +14,9 @@ export function ViewerFooter({
   onSelect,
   onWc,
   onWw,
+  compact = false,
+  start,
+  status,
 }: {
   viewable: DicomFramePreview[]
   index: number
@@ -23,11 +27,16 @@ export function ViewerFooter({
   onSelect: (index: number) => void
   onWc: (wc: number) => void
   onWw: (ww: number) => void
+  /** Reading room: one line; the slice bar beside the image already moves through the slices. */
+  compact?: boolean
+  start?: ReactNode
+  status?: string
 }) {
   const { t } = useLocale()
   return (
-    <div className="space-y-2 border-t border-white/10 bg-[#0b1727] px-3 py-2">
-      {viewable.length > 1 && (
+    <div className={`border-t border-white/10 bg-[#0b1727] px-3 py-2 ${compact ? 'flex items-center gap-4' : 'space-y-2'}`}>
+      {start}
+      {viewable.length > 1 && !compact && (
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -61,8 +70,8 @@ export function ViewerFooter({
           </span>
         </div>
       )}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="flex items-center gap-2 text-[11px] text-slate-400">
+      <div className={compact ? 'flex min-w-0 flex-1 items-center gap-4' : 'grid gap-2 sm:grid-cols-2'}>
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-slate-400">
           {t('viewer.brightness')}
           <input
             type="range"
@@ -70,10 +79,10 @@ export function ViewerFooter({
             max={Math.round((frame.pixelMax ?? 4000) + 500)}
             value={Math.round(wc)}
             onChange={(e) => onWc(Number(e.target.value))}
-            className="flex-1 accent-[#0D827B]"
+            className="min-w-0 flex-1 accent-[#0D827B]"
           />
         </label>
-        <label className="flex items-center gap-2 text-[11px] text-slate-400">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-slate-400">
           {t('viewer.contrast')}
           <input
             type="range"
@@ -81,12 +90,14 @@ export function ViewerFooter({
             max={Math.max(100, Math.round(((frame.pixelMax ?? 4000) - (frame.pixelMin ?? 0)) * 2))}
             value={Math.round(ww)}
             onChange={(e) => onWw(Number(e.target.value))}
-            className="flex-1 accent-[#0D827B]"
+            className="min-w-0 flex-1 accent-[#0D827B]"
           />
         </label>
       </div>
 
-      {viewable.length > 1 && (
+      {status && compact ? <span className="max-w-[40%] shrink-0 truncate text-xs tabular-nums text-teal-200">{status}</span> : null}
+
+      {viewable.length > 1 && !compact && (
         <div className="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin]">
           {viewable.map((f, i) => {
             const aspect = f.cols && f.rows && f.cols > 0 ? Math.max(0.55, Math.min(1.35, f.rows / f.cols)) : 1
