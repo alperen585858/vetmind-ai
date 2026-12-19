@@ -4,7 +4,6 @@ import { useQuestionCount } from '../hooks/useQuestionCount'
 import { useLocalePath, useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import {
   Activity,
-  Network,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -14,11 +13,15 @@ import {
   Gauge,
   GraduationCap,
   HelpCircle,
-  LayoutDashboard,
+  Inbox,
   Layers,
+  LayoutDashboard,
   LogOut,
   MessageCircleQuestion,
   MessageSquare,
+  Network,
+  PawPrint,
+  Receipt,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -26,8 +29,6 @@ import {
   Users,
   Wallet,
   X,
-  Inbox,
-  PawPrint,
 } from 'lucide-react'
 import { startTransition, useEffect, useRef, type RefObject, type ReactNode } from 'react'
 import { useApp } from './AppContext'
@@ -105,6 +106,7 @@ export function Sidebar({
       { to: '/', label: t('nav.systemSummary'), icon: <LayoutDashboard className={ic} /> },
       { to: '/mesajlar', label: t('nav.messagesSupport'), icon: <MessageSquare className={ic} /> },
       { to: '/radyologlarim', label: t('nav.myRadiologists'), icon: <Wallet className={ic} /> },
+      { to: '/faturalama', label: t('nav.billing'), icon: <Receipt className={ic} /> },
       { to: '/kullanicilar', label: t('nav.users'), icon: <ShieldCheck className={ic} /> },
       { to: '/guvenlik', label: t('nav.security'), icon: <ShieldAlert className={ic} /> },
       { to: '/moduller', label: t('nav.modules'), icon: <Layers className={ic} /> },

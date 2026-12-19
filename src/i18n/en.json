@@ -139,7 +139,8 @@
     "taglinePartner": "In partnership with VRM Technology",
     "pacsInbox": "Incoming Studies",
     "askExpert": "Ask the Specialist",
-    "vetQuestions": "Questions from Vets"
+    "vetQuestions": "Questions from Vets",
+    "billing": "Billing"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -3708,5 +3709,33 @@
     "remove": "Remove the key image",
     "addedBody": "The image is under 'Report figures'; it goes into the PDF at approval.",
     "panelsFull": "The report panels are full; remove an image first."
+  },
+  "billing": {
+    "pageTitle": "Billing",
+    "pageSubtitle": "Price list and each clinic's monthly statement. No payment is taken; invoices are written from it.",
+    "statementTitle": "Monthly statement",
+    "statementHint": "Reports first approved in the month; an addendum is not charged again.",
+    "month": "Month",
+    "clinic": "Clinic",
+    "pickClinic": "Pick a clinic",
+    "modality": "Modality",
+    "priority": "Urgency",
+    "reports": "Reports",
+    "unitPrice": "Unit price",
+    "amount": "Amount",
+    "total": "Total",
+    "empty": "No report approved this month.",
+    "unpriced": "{n} reports have no price yet; complete the price list.",
+    "downloadCsv": "Download CSV",
+    "loadFailed": "Statement could not be loaded",
+    "downloadFailed": "CSV could not be downloaded",
+    "pricesTitle": "Price list",
+    "pricesHint": "Base price per modality and surcharge per urgency. The saved list is used for every statement.",
+    "currency": "Currency",
+    "basePrices": "Base price (per report)",
+    "surcharges": "Urgency surcharge",
+    "save": "Save prices",
+    "saved": "Price list saved",
+    "saveFailed": "Price list could not be saved"
   }
 }

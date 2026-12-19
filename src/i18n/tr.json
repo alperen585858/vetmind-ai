@@ -139,7 +139,8 @@
     "taglinePartner": "VRM Teknoloji iş birliğiyle",
     "pacsInbox": "Gelen Tetkikler",
     "askExpert": "Uzmana Sor",
-    "vetQuestions": "Veteriner Soruları"
+    "vetQuestions": "Veteriner Soruları",
+    "billing": "Faturalama"
   },
   "topbar": {
     "openMenu": "Menüyü aç",
@@ -3708,5 +3709,33 @@
     "remove": "Anahtar görüntüyü kaldır",
     "addedBody": "Görsel 'Rapor görselleri' bölümünde; onayda PDF'e girer.",
     "panelsFull": "Rapor panelleri dolu; önce bir görseli kaldırın."
+  },
+  "billing": {
+    "pageTitle": "Faturalama",
+    "pageSubtitle": "Fiyat listesi ve kliniklerin aylık hesap dökümü. Tahsilat yapılmaz; fatura bu dökümden kesilir.",
+    "statementTitle": "Aylık hesap dökümü",
+    "statementHint": "Ay içinde ilk kez onaylanan raporlar; ek rapor yeniden ücretlendirilmez.",
+    "month": "Ay",
+    "clinic": "Klinik",
+    "pickClinic": "Bir klinik seçin",
+    "modality": "Modalite",
+    "priority": "Aciliyet",
+    "reports": "Rapor",
+    "unitPrice": "Birim fiyat",
+    "amount": "Tutar",
+    "total": "Toplam",
+    "empty": "Bu ay onaylanan rapor yok.",
+    "unpriced": "{n} raporun fiyatı tanımlı değil; fiyat listesini tamamlayın.",
+    "downloadCsv": "CSV indir",
+    "loadFailed": "Hesap dökümü yüklenemedi",
+    "downloadFailed": "CSV indirilemedi",
+    "pricesTitle": "Fiyat listesi",
+    "pricesHint": "Modaliteye göre taban fiyat ve aciliyete göre ek ücret. Kaydedilen liste tüm dökümlerde kullanılır.",
+    "currency": "Para birimi",
+    "basePrices": "Taban fiyat (rapor başına)",
+    "surcharges": "Aciliyet ek ücreti",
+    "save": "Fiyatları kaydet",
+    "saved": "Fiyat listesi kaydedildi",
+    "saveFailed": "Fiyat listesi kaydedilemedi"
   }
 }

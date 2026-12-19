@@ -994,6 +994,7 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 | `/ai-dersleri` | `rag-admin/AiLessons.tsx` | expert, admin | `/lessons` |
 | `/moduller`, `/bilgi-tabani` | `rag-admin/Modules.tsx`, `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
 | `/kullanicilar`, `/radyologlarim` | `admin/AdminUsers.tsx`, `admin/AdminRadiologists.tsx` | admin | kullanıcı yönetimi |
+| `/faturalama` | `admin/AdminBilling.tsx` | admin | fiyat listesi ve kliniklerin aylık hesap dökümü |
 | `/guvenlik` | `admin/SecurityAudit.tsx` | admin, clinic_owner (kendi kliniği) | `GET /admin/audit`, `/summary`, `/export.csv` |
 | `/ai-mimarisi` | `admin/AiArchitecture.tsx` | admin | çalışan AI hattının şeması |
 | `/sistem`, `/model-performansi` | `admin/SystemStatus.tsx`, `admin/ModelPerformance.tsx` | admin | `GET /health`, değerlendirme sonuçları |
@@ -1038,6 +1039,9 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | PUT | `/clinic/name` | Klinik sahibi: kliniğin adı; yeni vakalara ve raporlarına yazılır, eskiler değişmez |
 | GET / PUT | `/me/leave` | Radyolog: kendi izninin son günü; otomatik atama o güne kadar onu atlar |
 | GET | `/admin/clinics` | Admin: hesabı olan her klinik (ad, üye sayısı, onay bekleyen yeni klinik sahibi); klinik numarası yazmak yerine seçmek için |
+| GET / PUT | `/admin/billing/prices` | Admin: fiyat listesi (para birimi, modaliteye göre taban fiyat, aciliyete göre ek ücret) |
+| GET | `/admin/billing/statement?clinic_id=&month=YYYY-MM[&format=csv]` | Admin: bir kliniğin aylık hesap dökümü (ay içinde ilk kez onaylanan raporlar × fiyat listesi; tahsilat yok) |
+| GET | `/clinic/billing/statement?month=YYYY-MM[&format=csv]` | Klinik sahibi: kendi kliniğinin aylık hesap dökümü |
 | GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |
