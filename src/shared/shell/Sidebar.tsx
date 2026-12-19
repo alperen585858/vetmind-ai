@@ -52,7 +52,7 @@ export function Sidebar({
   onToggleCollapsed,
 }: {
   open: boolean
-  menuButton: RefObject<HTMLButtonElement>
+  menuButton: RefObject<HTMLButtonElement | null>
   onClose: () => void
   collapsed: boolean
   onToggleCollapsed: () => void

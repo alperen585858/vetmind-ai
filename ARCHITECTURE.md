@@ -21,7 +21,7 @@ VetMind AI, **multimodal / multi-model AI destekli veteriner teleradyoloji** pla
 
 | Katman | Teknoloji |
 |--------|-----------|
-| Frontend | React 18, TypeScript, Vite, Tailwind, React Router |
+| Frontend | React 19, TypeScript, Vite, Tailwind, React Router |
 | Backend | Python 3.11+, FastAPI, Pydantic, pydicom |
 | Kalıcılık | PostgreSQL (varsayılan, Alembic) / SQLite (yerel geliştirme) / memory (testler) |
 | Jobs | Thread worker (varsayılan) veya RQ + Redis |

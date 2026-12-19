@@ -20,7 +20,8 @@ afterEach(() => {
 })
 
 it('keeps live regions mounted and sends only errors to the urgent region', () => {
-  const tree = create(createElement(Toasts))
+  let tree!: ReturnType<typeof create>
+  act(() => { tree = create(createElement(Toasts)) })
   const status = tree.root.findByProps({ 'aria-live': 'polite' })
   const alert = tree.root.findByProps({ 'aria-live': 'assertive' })
   expect(status.children).toHaveLength(0)
@@ -46,7 +47,8 @@ it.each([['tr', 'Kapat'], ['en', 'Close']] as const)('labels dismiss buttons in 
     { id: 7, tone: 'info', title: 'First' },
     { id: 8, tone: 'info', title: 'Second' },
   ]
-  const tree = create(createElement(Toasts))
+  let tree!: ReturnType<typeof create>
+  act(() => { tree = create(createElement(Toasts)) })
   const buttons = tree.root.findAllByType('button')
   expect(buttons.map((button) => button.props['aria-label'])).toEqual([name, name])
   act(() => buttons[1].props.onClick())
