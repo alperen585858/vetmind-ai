@@ -25,16 +25,6 @@ export type DicomWorkspacePhase =
   | 'COMPLETED'
   | 'FAILED'
 
-/** Phases that exist only in the UI / ingest session (not CaseLifecycleStatus). */
-export const INGEST_UI_PHASES: ReadonlySet<DicomWorkspacePhase> = new Set([
-  'EMPTY',
-  'SELECTING',
-  'VALIDATING',
-  'UPLOADING',
-  'UPLOADED',
-  'READY_FOR_CONFIRMATION',
-])
-
 export type BackendLifecycleStatus =
   | 'created'
   | 'awaiting_classification_confirmation'
@@ -140,10 +130,6 @@ export function validatePatientForm(input: PatientFormInput): PatientFormErrors 
     errors.consent = 'consentRequired'
   }
   return errors
-}
-
-export function isPatientFormValid(input: PatientFormInput): boolean {
-  return Object.keys(validatePatientForm(input)).length === 0
 }
 
 /** Gate for starting demo/mock analysis (no payment prerequisites). */

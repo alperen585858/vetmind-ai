@@ -245,10 +245,6 @@ export function dismissTask(key: string) {
   emit()
 }
 
-export function findTask(id: string): AnalysisTask | undefined {
-  return tasks.find((t) => t.key === id || t.pendingId === id || t.caseId === id)
-}
-
 /** Patch the task at most once per whole percent so sessionStorage and listeners stay quiet. */
 function uploadProgressReporter(key: string) {
   let lastPct = -1

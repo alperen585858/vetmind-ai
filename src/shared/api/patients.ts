@@ -33,13 +33,6 @@ export async function getPatientStudies(patientId: string): Promise<BackendPatie
   return request(`/patients/${encodeURIComponent(patientId)}/studies`)
 }
 
-export async function mergePatients(keepId: string, duplicateId: string): Promise<BackendPatient> {
-  return request(`/patients/${encodeURIComponent(keepId)}/merge`, {
-    method: 'POST',
-    body: JSON.stringify({ duplicate_patient_id: duplicateId }),
-  })
-}
-
 export async function getCasePriorStudies(caseId: string, opts?: { signal?: AbortSignal }): Promise<BackendCasePriorStudies> {
   return request(`/cases/${encodeURIComponent(caseId)}/prior-studies`, { signal: opts?.signal })
 }

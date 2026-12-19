@@ -83,7 +83,7 @@ Provider nesting and `useMergedAppState()` live in `src/app/`. `useApp()` in `sh
 | `USERS`, `ROLE_LABELS` | `shared/demo/users.ts` |
 | `CLINIC`, `EMPTY_NEURO`, `SAMPLE_FORM`, `SECTION_LABELS`, `getSectionLabels` | `shared/demo/clinic.ts` |
 | `KB_SOURCES`, `getKbSources`, `kbSourceText`, `kbTypeLabel`, `kbLicenseLabel` | `features/rag-admin/demoKb.ts` |
-| `SERVICES`, `GPU_SERIES`, `DEPLOYMENTS` | `features/admin/demoInfra.ts` |
+| `SERVICES` | `features/admin/demoInfra.ts` |
 | `MODULES` | `features/rag-admin/demoModules.ts` |
 | Case AI templates | `shared/demo/caseTemplates.ts`, `caseTemplatesEn.ts` |
 

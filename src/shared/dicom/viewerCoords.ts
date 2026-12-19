@@ -85,19 +85,6 @@ export function clientToNativePixel(
   return { x: imgX, y: imgY }
 }
 
-/** Legacy AABB mapping — correct when rotation is 0 (flip/zoom/pan via transformed rect). */
-export function clientToNativeViaRect(
-  clientX: number,
-  clientY: number,
-  rect: { left: number; top: number; width: number; height: number },
-  cols: number,
-  rows: number,
-): { x: number; y: number } {
-  const x = ((clientX - rect.left) / Math.max(1, rect.width)) * cols
-  const y = ((clientY - rect.top) / Math.max(1, rect.height)) * rows
-  return { x, y }
-}
-
 export function normalizeBBox(a: { x: number; y: number }, b: { x: number; y: number }): NativeBBox {
   return {
     x_min: Math.min(a.x, b.x),
@@ -118,10 +105,6 @@ export function clampBBoxToImage(box: NativeBBox, cols: number, rows: number): N
     x_max: Math.max(x_min + 1, x_max),
     y_max: Math.max(y_min + 1, y_max),
   }
-}
-
-export function bboxArea(box: NativeBBox): number {
-  return Math.max(0, box.x_max - box.x_min) * Math.max(0, box.y_max - box.y_min)
 }
 
 export function bboxValidForSave(box: NativeBBox, cols: number, rows: number, minSide = 2): boolean {

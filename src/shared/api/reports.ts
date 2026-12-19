@@ -155,15 +155,6 @@ export async function getReportVersion(
   return request(`/cases/${caseId}/report/versions/${version}`, { signal })
 }
 
-export async function getBackendReport(
-  caseId: string,
-  version?: number,
-  signal?: AbortSignal,
-): Promise<import('../types').BackendDraftReport> {
-  const q = version != null ? `?version=${version}` : ''
-  return request(`/cases/${caseId}/report${q}`, { signal })
-}
-
 /** Expert revision request → LLM rewrites the draft as a new version (can take ~10-60 s). */
 export async function regenerateBackendReport(caseId: string, note: string) {
   return request<BackendCaseRecord>(`/cases/${caseId}/report/regenerate`, {
