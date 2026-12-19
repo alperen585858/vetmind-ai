@@ -27,7 +27,7 @@ function readSplit(): number {
   } catch {
     /* private mode */
   }
-  return 66
+  return 67
 }
 
 export type RoomTab = {

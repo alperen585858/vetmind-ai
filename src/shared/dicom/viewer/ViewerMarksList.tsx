@@ -24,7 +24,7 @@ export function ViewerMarksList({
   onRetry?: () => void
   onShow: (mark: ViewerMark) => void
   onDelete: (mark: ViewerMark) => void
-  /** Reading room: the last line of the dark frame, opening upwards as a light sheet. */
+  /** Reading room: shares the last line of the dark frame with the key images. */
   flush?: boolean
 }) {
   const { t } = useLocale()
@@ -32,16 +32,16 @@ export function ViewerMarksList({
     <details
       className={
         flush
-          ? 'group max-h-[30%] shrink-0 overflow-y-auto border-t border-white/10 bg-[#0b1727] px-3 py-2 text-sm open:bg-white'
+          ? 'min-w-0 flex-1 overflow-y-auto px-3 py-2 text-sm'
           : 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm'
       }
       open={marks.length > 0}
     >
-      <summary className={`cursor-pointer select-none font-medium ${flush ? 'text-slate-300 group-open:text-slate-700' : 'text-slate-700'}`}>
+      <summary className={`cursor-pointer select-none font-medium ${flush ? 'text-slate-300' : 'text-slate-700'}`}>
         {t('viewerMarks.title', { count: marks.length })}
       </summary>
       {error ? (
-        <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-rose-700">
+        <p role="alert" className={`mt-2 flex flex-wrap items-center gap-2 text-xs ${flush ? 'text-rose-300' : 'text-rose-700'}`}>
           {error}
           {onRetry ? (
             <button type="button" className="font-semibold underline" onClick={onRetry}>
@@ -51,21 +51,21 @@ export function ViewerMarksList({
         </p>
       ) : null}
       {marks.length === 0 ? (
-        <p className="mt-2 text-xs text-slate-500">{t('viewerMarks.empty')}</p>
+        <p className={`mt-2 text-xs ${flush ? 'text-slate-400' : 'text-slate-500'}`}>{t('viewerMarks.empty')}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-slate-100">
+        <ul className={`mt-2 divide-y ${flush ? 'divide-white/10' : 'divide-slate-100'}`}>
           {marks.map((m) => {
             const mine = !mySubject || m.author_subject === mySubject
             return (
               <li key={m.mark_id} className="flex items-center gap-2 py-1.5" data-testid="viewer-mark">
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium text-slate-800">{t(`viewerMarks.kind.${m.kind}`)}</span>
-                  {m.label ? <span className="ml-2 tabular-nums text-slate-600">{m.label}</span> : null}
+                  <span className={`font-medium ${flush ? 'text-slate-100' : 'text-slate-800'}`}>{t(`viewerMarks.kind.${m.kind}`)}</span>
+                  {m.label ? <span className={`ml-2 tabular-nums ${flush ? 'text-slate-300' : 'text-slate-600'}`}>{m.label}</span> : null}
                   <span className="ml-2 text-xs text-slate-400">{mine ? t('viewerMarks.mine') : m.author_subject}</span>
                 </span>
                 <button
                   type="button"
-                  className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  className={`rounded p-1 ${flush ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
                   onClick={() => onShow(m)}
                   title={t('viewerMarks.show')}
                   aria-label={t('viewerMarks.show')}
@@ -75,7 +75,7 @@ export function ViewerMarksList({
                 {mine && !locked ? (
                   <button
                     type="button"
-                    className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                    className={`rounded p-1 ${flush ? 'text-slate-300 hover:bg-white/10 hover:text-rose-300' : 'text-slate-500 hover:bg-rose-50 hover:text-rose-700'}`}
                     onClick={() => onDelete(m)}
                     title={t('viewerMarks.delete')}
                     aria-label={t('viewerMarks.delete')}
@@ -88,7 +88,7 @@ export function ViewerMarksList({
           })}
         </ul>
       )}
-      {locked ? <p className="mt-2 text-xs text-slate-500">{t('viewerMarks.locked')}</p> : null}
+      {locked ? <p className={`mt-2 text-xs ${flush ? 'text-slate-400' : 'text-slate-500'}`}>{t('viewerMarks.locked')}</p> : null}
     </details>
   )
 }

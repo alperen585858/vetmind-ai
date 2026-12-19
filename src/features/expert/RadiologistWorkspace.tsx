@@ -723,36 +723,36 @@ export default function RadiologistWorkspace() {
       onMarkFinish={immutable || !c.backendCaseId ? undefined : (mark) => void caseMarks.add(mark)}
       footer={
         c.backendCaseId ? (
-          <>
-          <ViewerMarksList
-            marks={caseMarks.marks.filter((m) => !isKeyImage(m))}
-            mySubject={session?.email}
-            locked={immutable}
-            flush={wide}
-            error={
-              caseMarks.failure
-                ? caseMarks.failure.kind === 'load'
-                  ? t('viewerMarks.loadFailed')
-                  : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
-                : null
-            }
-            onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
-            onShow={showMark}
-            onDelete={(m) => void caseMarks.remove(m.mark_id)}
-          />
-          <KeyImagesList
-            images={caseMarks.marks.filter(isKeyImage)}
-            mySubject={session?.email}
-            locked={immutable}
-            flush={wide}
-            current={currentKey}
-            onToggle={shownSlice ? toggleKeyImage : undefined}
-            inReport={(m) => isInPanels(figureSpecs, figureItemOf(m))}
-            onAddToReport={caseRow.backendDraft ? (m) => void addKeyImage(m) : undefined}
-            onShow={showMark}
-            onDelete={(m) => void caseMarks.remove(m.mark_id)}
-          />
-          </>
+          <div className={wide ? 'flex max-h-[30%] shrink-0 border-t border-white/10 bg-[#0b1727]' : 'space-y-3'}>
+            <ViewerMarksList
+              marks={caseMarks.marks.filter((m) => !isKeyImage(m))}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              error={
+                caseMarks.failure
+                  ? caseMarks.failure.kind === 'load'
+                    ? t('viewerMarks.loadFailed')
+                    : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
+                  : null
+              }
+              onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+            <KeyImagesList
+              images={caseMarks.marks.filter(isKeyImage)}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              current={currentKey}
+              onToggle={shownSlice ? toggleKeyImage : undefined}
+              inReport={(m) => isInPanels(figureSpecs, figureItemOf(m))}
+              onAddToReport={caseRow.backendDraft ? (m) => void addKeyImage(m) : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+          </div>
         ) : null
       }
     />

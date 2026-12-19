@@ -40,6 +40,12 @@ test('reading room: the image fills its place and a measurement is the same at e
   const canvas = viewer.locator('canvas').first()
   await expect(canvas).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('navigation')).toHaveCount(0)
+  // Polled: the menu slides away first.
+  const stageShare = async () => {
+    const stage = (await viewer.getByTestId('viewer-stage').boundingBox())!
+    return (stage.width * stage.height) / (1440 * 900)
+  }
+  await expect.poll(stageShare).toBeGreaterThanOrEqual(0.5)
   await viewer.getByRole('button', { name: /^Mesafe/ }).click()
 
   const wide = await measure(page, canvas)

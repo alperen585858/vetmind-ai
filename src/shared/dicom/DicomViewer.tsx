@@ -1124,6 +1124,7 @@ export function DicomViewer({
       {fill && !simple ? toolbar : null}
       <div
         ref={stageRef}
+        data-testid="viewer-stage"
         className={`relative flex ${fill ? 'min-h-0' : 'min-h-[min(62vh,640px)]'} min-w-0 flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
