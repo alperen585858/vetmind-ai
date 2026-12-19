@@ -32,6 +32,7 @@ from app.schemas.case import (
     CaseMessageCreate,
     CaseMessageView,
     CaseOwnerUpdate,
+    CasePatientInfoUpdate,
     CaseRecord,
     CaseSummary,
     CaseTrendDay,
@@ -518,6 +519,22 @@ def update_document_classification(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_WRITE)),
 ) -> CaseRecord:
     return case_for_principal(service.update_document_classification(case_id, payload, principal=principal), principal)
+
+
+@router.patch("/{case_id}/patient-info", response_model=CaseRecord)
+def update_case_patient_info(
+    case_id: str,
+    payload: CasePatientInfoUpdate,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> CaseRecord:
+    """Correct the patient details and history before the specialist decides (the clinic side)."""
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_CLINIC_MANAGE)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("forbidden", "Only the clinic corrects the patient details."),
+        )
+    return case_for_principal(service.update_patient_info(case_id, payload, principal=principal), principal)
 
 
 @router.patch("/{case_id}/owner", response_model=CaseRecord)

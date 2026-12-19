@@ -211,6 +211,9 @@
     "validUntil": "Bu bağlantı {date} tarihine kadar geçerlidir."
   },
   "apiErrors": {
+    "case_locked": "Uzman karar verdi; bilgiler artık değişmez. Klinik not ekleyebilirsiniz.",
+    "species_locked": "Analiz bu türe göre yapıldı; tür değiştirilemez.",
+    "field_required": "Bu alan boş bırakılamaz.",
     "unexpected": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
     "server": "Sunucu şu an işlemi tamamlayamadı. Lütfen kısa süre sonra tekrar deneyin.",
     "network": "Bağlantı kurulamadı. Ağınızı kontrol edip yeniden deneyin.",
@@ -3763,5 +3766,14 @@
     "save": "Fiyatları kaydet",
     "saved": "Fiyat listesi kaydedildi",
     "saveFailed": "Fiyat listesi kaydedilemedi"
+  },
+  "patientCorrection": {
+    "linkedPatient": "Bu vaka kayıtlı bir hasta kartına bağlı. Burada yaptığınız düzeltme yalnızca bu vakayı değiştirir; hasta kartını da düzeltmek için hasta sayfasını açın.",
+    "open": "Bilgileri düzelt",
+    "title": "Hasta bilgilerini ve öyküyü düzelt",
+    "hint": "Uzman karar verene kadar düzeltebilirsiniz; her değişiklik vaka geçmişine yazılır. Karardan sonra klinik not ekleyin.",
+    "speciesFixed": "Analiz bu türe göre yapıldı; değiştirilemez.",
+    "saved": "Bilgiler düzeltildi",
+    "failed": "Bilgiler kaydedilemedi"
   }
 }
