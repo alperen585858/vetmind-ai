@@ -232,8 +232,14 @@ class AnalysisApplication(_HostBase):
             prior_draft = latest.draft_report
             latest.structured_findings = working.structured_findings or latest.structured_findings
             latest.latest_job_id = working.latest_job_id
-            latest.model_conflicts = ModelConflictMark(
-                job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs), rule=CONFLICT_RULE
+            # A failed or cancelled analysis says nothing about agreement: unknown, never a
+            # reassuring 0 (and the old mark belongs to an older analysis, so it goes too).
+            latest.model_conflicts = (
+                None
+                if terminal_fail
+                else ModelConflictMark(
+                    job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs), rule=CONFLICT_RULE
+                )
             )
             latest.updated_at = working.updated_at
             latest.model_input = working.model_input or latest.model_input
@@ -502,6 +508,9 @@ class AnalysisApplication(_HostBase):
             mark = case.model_conflicts
             if mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE:
                 return False  # counted meanwhile, with the current rule
+            job = self._repo.get_job(case.latest_job_id)
+            if job is not None and job.status in {JobStatus.CANCELLED, JobStatus.FAILED, JobStatus.TIMED_OUT}:
+                return False  # the last analysis did not finish: stays unknown
             runs = self._repo.list_model_runs(case_id).get(case.latest_job_id, [])
             case.model_conflicts = ModelConflictMark(
                 job_id=case.latest_job_id, findings=conflicting_findings(runs), rule=CONFLICT_RULE

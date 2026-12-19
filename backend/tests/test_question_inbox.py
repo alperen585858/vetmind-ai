@@ -145,3 +145,37 @@ def test_migration_0017_goes_back_and_finds_questions_asked_before_it(c, tmp_pat
     found = {s: [x.case_id for x in repo.query_cases(CaseQuery(questions=s))] for s in ("open", "done")}
     assert found == {"open": ["case-open"], "done": ["case-done"]}
     repo.close()
+
+
+def _answered(c, vet: str, exp: str, cid: str, body: str) -> str:
+    rid = _ask(c, cid, vet, body, "expert")
+    res = c.post(f"/api/v1/cases/{cid}/info-requests/{rid}/reply", json={"reply": "Tamam."}, headers=_hdr(exp))
+    assert res.status_code == 200, res.text
+    return rid
+
+
+def test_own_answered_questions_are_not_crowded_out_by_newer_cases_of_others(c, monkeypatch) -> None:
+    import app.services.question_inbox as inbox
+
+    monkeypatch.setattr(inbox, "ANSWERED_CASES", 2)
+    vet, exp = _token(c, VET), _token(c, EXPERT)
+    mine = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _assign(c, mine, EXPERT)
+    rid = _answered(c, vet, exp, mine, "Benim sorum")
+    for i in range(3):  # newer answered cases read by another radiologist
+        other = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+        _answered(c, vet, exp, other, f"Başkası {i}")
+        _assign(c, other, "other-radiologist@demo.local")
+    assert rid in {i["request_id"] for i in _items(c, exp)}
+
+
+def test_a_case_the_user_hid_does_not_list_its_questions(c) -> None:
+    vet, exp = _token(c, VET), _token(c, EXPERT)
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _ask(c, cid, vet, "Gizlenecek vaka", "expert")
+    repo = c.app.state.container.repo
+    case = repo.get_case(cid)
+    case.hidden_for = [VET]
+    repo.save_case(case)
+    assert _items(c, vet) == []
+    assert len(_items(c, exp)) == 1  # hidden only for the one who hid it
