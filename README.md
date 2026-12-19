@@ -1027,7 +1027,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
 | GET | `/auth/status` | Auth zorunlu mu? |
 | POST | `/auth/login` | Access + refresh token |
-| POST | `/auth/register` | Veteriner kaydı (doğrulama e-postası + admin onayı) |
+| POST | `/auth/register` | Veteriner kaydı veya yeni klinik kaydı (`role: clinic_owner` + `clinic_name`; klinik numarasını sunucu üretir). İkisi de doğrulama e-postası + admin onayı ister |
 | POST | `/auth/verify-email` | E-postadaki link ile adresi doğrula |
 | POST | `/auth/verify-email/resend` | Yeni doğrulama linki (her adrese aynı cevap) |
 | POST | `/auth/refresh` | Token çiftini yenile (rotation) |
@@ -1037,6 +1037,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/auth/mfa/setup` · `/enable` · `/disable` · `/backup-codes` | Kurulum (QR), açma (yedek kodlar bir kez gösterilir), kapatma ve yeni yedek kodlar (şifre + kod) |
 | PUT | `/clinic/name` | Klinik sahibi: kliniğin adı; yeni vakalara ve raporlarına yazılır, eskiler değişmez |
 | GET / PUT | `/me/leave` | Radyolog: kendi izninin son günü; otomatik atama o güne kadar onu atlar |
+| GET | `/admin/clinics` | Admin: hesabı olan her klinik (ad, üye sayısı, onay bekleyen yeni klinik sahibi); klinik numarası yazmak yerine seçmek için |
 | GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |

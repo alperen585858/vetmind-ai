@@ -316,6 +316,39 @@ def clinics_activity(
     return [r.model_copy(update={"name": container.clinic_names.get(r.clinic_id)}) for r in rows]
 
 
+class ClinicSummary(BaseModel):
+    """One clinic for the admin: name, members, whether its owner still waits for activation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    clinic_id: str
+    name: Optional[str] = None
+    members: int = 0
+    active_members: int = 0
+    pending_owner: Optional[str] = None  # email of a self-registered owner awaiting activation
+
+
+@router.get("/admin/clinics", response_model=list[ClinicSummary])
+def list_clinics(
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> list[ClinicSummary]:
+    """Every clinic that has accounts, for picking one instead of typing its id. Pending clinic
+    sign-ups first."""
+    rows: dict[str, ClinicSummary] = {}
+    for user in service.list_users(principal=principal):
+        if not user.clinic_id:
+            continue
+        row = rows.setdefault(user.clinic_id, ClinicSummary(clinic_id=user.clinic_id))
+        row.members += 1
+        row.active_members += int(user.active)
+        if user.role == "clinic_owner" and not user.active:
+            row.pending_owner = user.email
+    out = [r.model_copy(update={"name": container.clinic_names.get(r.clinic_id)}) for r in rows.values()]
+    return sorted(out, key=lambda r: (r.pending_owner is None, (r.name or r.clinic_id).lower()))
+
+
 @router.get("/admin/users", response_model=list[ManagedUserPublic])
 def list_users(
     principal: AuthPrincipal = Depends(require_auth),

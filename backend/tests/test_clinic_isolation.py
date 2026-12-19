@@ -212,6 +212,7 @@ CASE_DATA = {
     "/api/v1/rag/search",
     "/api/v1/admin/audit",
     "/api/v1/admin/clinics/activity",
+    "/api/v1/admin/clinics",
     "/api/v1/admin/audit/export.csv",
     "/api/v1/admin/audit/summary",
     "/api/v1/admin/radiologist-payouts",
