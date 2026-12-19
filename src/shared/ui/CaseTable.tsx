@@ -12,22 +12,12 @@ import { HoloOrgan } from './HoloOrgan'
 import { reviewerDisplay, reviewerInitials } from '../lib/reviewer'
 import { SpeciesIcon3D } from './SpeciesIcon3D'
 
-const SPECIES_EMOJI: Record<string, string> = { Kedi: '🐱', Köpek: '🐶' }
-
 /** Statuses with no report still to come; their deadline no longer matters. */
 const CLOSED = new Set<VetCase['status']>(['onaylandi', 'reddedildi', 'iptal'])
 
 /** #81: approved cases open straight on the approved report (PDF download there). */
 export function caseOpenPath(c: Pick<VetCase, 'id' | 'status'>): string {
   return c.status === 'onaylandi' ? `/raporlar/${c.id}` : `/vakalar/${c.id}`
-}
-
-export function SpeciesIcon({ species }: { species: string }) {
-  return (
-    <span className="text-base leading-none" role="img" aria-label={species}>
-      {SPECIES_EMOJI[species] ?? '🐾'}
-    </span>
-  )
 }
 
 function studyText(c: VetCase, t: TranslateFn): string {
