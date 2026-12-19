@@ -96,9 +96,6 @@ export const LAYERS: Layer[] = [
 export const PIPELINE_MS = LAYERS[LAYERS.length - 1].end
 export const AI_PHASE_START = LAYERS[1].start
 
-export const LOCAL_DEMO_BANNER =
-  'Yerel ilerleme animasyonu — canlı job alanları Processing ekranında gösterilir.'
-
 /** Fiction layer logs are only for local demo timelines. */
 export function shouldShowFictionLayers(mode: 'local' | 'backend'): boolean {
   return mode === 'local'

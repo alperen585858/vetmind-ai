@@ -572,11 +572,6 @@ async function decodeDicomFramePreviews(
   }
 }
 
-/** First frame of a file (single-image callers). */
-export async function buildDicomPreview(file: File): Promise<DicomFramePreview> {
-  return (await buildDicomFramePreviews(file))[0]!
-}
-
 /** Decode files with spatial sort. Yields periodically for large studies (lazy-friendly). */
 export async function buildDicomPreviews(
   files: File[],
@@ -603,20 +598,4 @@ export async function buildDicomPreviews(
 /** Stable identity of a viewer frame: SOP UID plus frame number for multi-frame files. */
 export function frameKey(f: Pick<DicomFramePreview, 'sopInstanceUid' | 'frameIndex' | 'fileName'>): string {
   return `${f.sopInstanceUid || f.fileName}#${f.frameIndex ?? 0}`
-}
-
-/** Client-side AI package summary (mirrors backend ImagingModelInput fields). */
-export function buildClientImagingHints(frames: DicomFramePreview[]) {
-  const ok = frames.filter((f) => f.ok)
-  const series = new Map<string, number>()
-  for (const f of ok) {
-    const key = f.seriesInstanceUid || f.seriesDescription || 'unknown'
-    series.set(key, (series.get(key) ?? 0) + 1)
-  }
-  return {
-    frame_count: ok.length,
-    series_count: series.size,
-    modality: ok[0]?.modality ?? null,
-    note: 'Display decode only. Backend ImagingModelInput is the AI contract.',
-  }
 }
