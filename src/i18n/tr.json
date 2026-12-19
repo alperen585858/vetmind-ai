@@ -889,7 +889,8 @@
       "coverageSeriesRow": ": tespit {detected} · decode {decoded} · görsel {visual}",
       "coverageSeriesFallback": "seri",
       "ageOnly": "{age} yaş",
-      "weightOnly": "{weight} kg"
+      "weightOnly": "{weight} kg",
+      "toastCloseFailed": "Soru kapatılamadı"
     },
     "processing": {
       "title": "AI İşleme",
@@ -1376,8 +1377,7 @@
       "manual": "MANUEL RADYOLOG TASLAĞI — AI çıktısı değildir; klinik sertifikasyon iddiası yoktur",
       "real": "GERÇEK MODEL TASLAĞI — Uzman incelemesi zorunludur; klinik sertifikasyon iddiası yoktur",
       "mixed": "KARMA KAYNAK — Kaynaklar karışıktır; klinik doğrulama değildir",
-      "approvedBy": "Onaylandı · {name}",
-      "immutableSuffix": " · immutable"
+      "approvedBy": "Onaylandı · {name}"
     },
     "doc": {
       "name": "Ad",
@@ -3389,7 +3389,8 @@
     "addInfo": "Bilgi olarak ekle",
     "questions": "Sorular",
     "addedInfo": "Eklenen bilgiler",
-    "imaging": "Çekim"
+    "imaging": "Çekim",
+    "messagesFailed": "Sorular ve eklenen bilgiler yüklenemedi."
   },
   "docsTab": {
     "title": "Belgeler ({count})",

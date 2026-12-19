@@ -26,28 +26,28 @@ export function CaseMessages({ c }: { c: VetCase }) {
   const [msg, setMsg] = useState('')
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [backendExtras, setBackendExtras] = useState<Pick<
-    BackendCaseRecord,
-    'info_requests' | 'clinical_notes_log'
-  > | null>(null)
+  const [loaded, setLoaded] = useState<(Pick<BackendCaseRecord, 'info_requests' | 'clinical_notes_log'> & { caseKey: string }) | null>(null)
+  // A failed load keeps what this case already showed, never another case's questions.
+  const backendExtras = loaded?.caseKey === caseKey ? loaded : null
+  const [failedCase, setFailedCase] = useState<string | null>(null)
+  const loadFailed = failedCase === caseKey
   const [extrasTick, setExtrasTick] = useState(0)
 
   useEffect(() => {
-    if (!c.fromBackend || !caseKey.startsWith('case-')) {
-      setBackendExtras(null)
-      return
-    }
+    if (!c.fromBackend || !caseKey.startsWith('case-')) return
     let cancelled = false
     void getBackendCase(caseKey)
       .then((rec) => {
         if (cancelled) return
-        setBackendExtras({
+        setFailedCase(null)
+        setLoaded({
+          caseKey,
           info_requests: rec.info_requests,
           clinical_notes_log: rec.clinical_notes_log,
         })
       })
       .catch(() => {
-        if (!cancelled) setBackendExtras(null)
+        if (!cancelled) setFailedCase(caseKey)
       })
     return () => {
       cancelled = true
@@ -149,6 +149,20 @@ export function CaseMessages({ c }: { c: VetCase }) {
             </Button>
           </div>
 
+          {loadFailed ? (
+            <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-rose-700">
+              {t('summaryTab.messagesFailed')}
+              <button
+                type="button"
+                className="min-h-9 font-semibold underline"
+                data-testid="case-messages-retry"
+                onClick={() => setExtrasTick((n) => n + 1)}
+              >
+                {t('common.retry')}
+              </button>
+            </p>
+          ) : null}
+
           {requests.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-semibold text-slate-500">{t('summaryTab.questions')}</p>
@@ -199,6 +213,9 @@ export function CaseMessages({ c }: { c: VetCase }) {
                           void closeCaseInfoRequest(caseKey, r.request_id)
                             .then(() => refresh())
                             .then(() => pushToast({ tone: 'info', title: t('cases.detail.toastRequestClosed') }))
+                            .catch((e) =>
+                              pushToast({ tone: 'error', title: t('cases.detail.toastCloseFailed'), body: toastErrorBody(e, t) }),
+                            )
                         }
                       >
                         {t('cases.detail.closeRequest')}

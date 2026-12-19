@@ -69,6 +69,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Vaka içindeki sorular yüklenemezse söylenir:** bağlantı hatasında kutu artık hiç soru yokmuş gibi görünmez; "Yeniden dene" sunar ve gösterdiği soruları silmez.
 - **Radyolog istatistikleri:** vaka başka bir radyoloğa atanınca geçmiş onay artık ona geçmez. Onay, raporu ilk onaylayanda kalır; açık iş yükü güncel atamayı izler.
 - **Rapor sürümlerini karşılaştırma:** Geçmiş sekmesinde metinler her zaman başlıkta yazan sürümlere aittir. Onaylı rapordaki “Ne değişti?” ekrandaki sürümü bir öncekiyle karşılaştırır; yüklenemezse yeniden denenebilir.
 - **Taslakta Türkçe anatomi adları:** modelin BÜYÜK HARFLE ya da farklı Unicode biçiminde yazdığı yer adı da sözlükte bulunur.
