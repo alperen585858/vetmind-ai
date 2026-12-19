@@ -150,7 +150,11 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         traces_sample_rate=settings.sentry_traces_sample_rate,
     )
     if fresh_process:
-        # Fresh process: analyses the previous one was running are gone (#118).
+        # Fresh process: analyses the previous one was running are gone (#118). Beat first, so
+        # other replicas see this process alive; jobs of live replicas are left alone.
+        app.state.container.instances.start()
+        if app.state.container.live_event_bus is not None:
+            app.state.container.live_event_bus.start()
         app.state.container.analysis.recover_interrupted_jobs()
         app.state.container.analysis.fill_model_conflicts()
 

@@ -530,6 +530,10 @@ class AIOrchestrator:
 
     @staticmethod
     def new_job(case_id: str) -> AnalysisJob:
-        job = AnalysisJob(job_id=f"job-{uuid4().hex[:12]}", case_id=case_id, status=JobStatus.QUEUED)
+        from app.services.instance_registry import INSTANCE_ID
+
+        job = AnalysisJob(
+            job_id=f"job-{uuid4().hex[:12]}", case_id=case_id, status=JobStatus.QUEUED, runner_id=INSTANCE_ID
+        )
         apply_pipeline_progress(job, "queued")
         return job
