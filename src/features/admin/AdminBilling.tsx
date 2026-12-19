@@ -26,6 +26,7 @@ export default function AdminBilling() {
     <label className="text-xs text-slate-600">
       {t('billing.clinic')}
       <select
+        aria-label={t('billing.clinic')}
         value={clinicId}
         onChange={(e) => setClinicId(e.target.value)}
         className="mt-1 block rounded-lg border-0 py-1.5 pl-3 pr-8 text-sm text-slate-900 ring-1 ring-slate-200 focus:ring-2 focus:ring-teal-400"
