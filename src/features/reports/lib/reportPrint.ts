@@ -99,7 +99,7 @@ export function reportProvenance(c: VetCase): ProvenanceLabel {
   const version = draft?.version ?? c.currentReportVersion
   const versionLabel =
     version != null
-      ? `v${version}${draft?.immutable ? translate(locale, 'reports.provenance.immutableSuffix') : ''}`
+      ? `v${version}`
       : translate(locale, 'common.dash')
 
   return {

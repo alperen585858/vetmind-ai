@@ -889,7 +889,8 @@
       "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
       "coverageSeriesFallback": "series",
       "ageOnly": "{age} y",
-      "weightOnly": "{weight} kg"
+      "weightOnly": "{weight} kg",
+      "toastCloseFailed": "The question could not be closed"
     },
     "processing": {
       "title": "AI processing",
@@ -1376,8 +1377,7 @@
       "manual": "MANUAL RADIOLOGIST DRAFT — Not AI output; no clinical certification claim",
       "real": "REAL MODEL DRAFT — Specialist review required; no clinical certification claim",
       "mixed": "MIXED SOURCE — Sources are mixed; not clinical validation",
-      "approvedBy": "Approved · {name}",
-      "immutableSuffix": " · immutable"
+      "approvedBy": "Approved · {name}"
     },
     "doc": {
       "name": "Name",
@@ -3389,7 +3389,8 @@
     "addInfo": "Add as information",
     "questions": "Questions",
     "addedInfo": "Added information",
-    "imaging": "Study"
+    "imaging": "Study",
+    "messagesFailed": "The questions and added information could not be loaded."
   },
   "docsTab": {
     "title": "Documents ({count})",
