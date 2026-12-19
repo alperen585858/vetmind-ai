@@ -33,7 +33,7 @@ Goal (owner, 2026-12-18): a light, lasting way to improve screens with Impeccabl
 - Clinic self sign-up (`role: clinic_owner` + `clinic_name`; the server makes the clinic id), `GET /admin/clinics`.
 - Billing: admin price list, monthly statement per clinic (screen + CSV), page `/faturalama`, owner dashboard card. No payment is taken. E2E: `e2e/billing.spec.ts`.
 - Several API processes on one database: job `runner_id` + heartbeats (startup recovery leaves live replicas alone), MFA single use in `job_leases`, `VETMIND_LIVE_EVENT_BUS=db` (migration 0018 `live_events`, signed stream tickets, shared presence).
-- Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables (a data migration on case rows, no measured need yet); the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
+- Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables. Measured on the seeded world (2026-12-20): they are 0.5% of a ~25 KB case payload (report versions 31%, draft 29%, model input 16%), lists read the `summary` column and unread counts read `case_messages`, so a data migration would buy nothing; the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
 
 ## Before it: `feat/questions-page` (PR #426, merged)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
@@ -111,12 +111,11 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - Last package (`feat/case-outcome`): own dialogs, specialist leave, forgotten recheck reminder, outcome of the case. Day report: `docs/ENGINEERING_STATUS.md`. Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
 
 ## Open work
-PACS first, in this order; each starts with a failing test, in a batch of its own:
-- **P3, the warning never appears** after 24 hours or when the first images were uploaded by hand. Decide first whether this is intended.
+PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
 
 Others:
 1. #44: a scan on 2026-12-19 found no visible Turkish left in `.tsx` (the rest are stored values and developer errors); close after a look at `.ts` helpers.
-2. React 19 (draft PR #325): tests pass, but first load is 181.5 KB gzip against a budget of 160. Trim about 22 KB (for example split `tr.json` by page) or raise the budget on purpose.
+2. React 19 is on main (2026-12-20, redone from draft PR #325, which can be closed): first load 157.4 KB gzip, under the 160 KB budget with little room.
 3. Debt with a ratchet: mypy baseline (79 on 2026-12-19), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
