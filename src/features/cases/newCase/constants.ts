@@ -1,5 +1,4 @@
 import { EMPTY_NEURO } from '../../../shared/demo/clinic'
-import { NORMAL_NEURO } from '../../../shared/lib/neuroExam'
 import type { BackendScenario, ClinicalInfo, DicomUploadResponse, DocType, Patient } from '../../../shared/types'
 
 export { EMPTY_NEURO }
@@ -18,42 +17,18 @@ export const EMPTY_CLINICAL: ClinicalInfo = { complaint: '', onset: '', course: 
 
 export type PipelineMode = BackendScenario | 'dicom_metadata'
 
-export const PIPELINE_OPTIONS: { id: PipelineMode; label: string }[] = [
+export const PIPELINE_OPTIONS: { id: PipelineMode; label: string; labelEn?: string }[] = [
   { id: 'dicom_metadata', label: 'DICOM metadata' },
   { id: 'brain_mri_suspected', label: 'Brain MRI' },
   { id: 'cervical_mri_suspected', label: 'Cervical MRI' },
   { id: 'ct_brain_suspected', label: 'Brain CT' },
   { id: 'xr_thorax_suspected', label: 'Thorax XR' },
-  { id: 'document_context', label: 'Doküman / multimodal' },
-  { id: 'no_findings', label: 'Bulgu yok' },
-  { id: 'unsupported', label: 'Desteklenmeyen' },
-  { id: 'model_failure', label: 'Model hatası' },
-  { id: 'conflicting', label: 'Çelişen çıktılar' },
+  { id: 'document_context', label: 'Doküman / multimodal', labelEn: 'Document / multimodal' },
+  { id: 'no_findings', label: 'Bulgu yok', labelEn: 'No findings' },
+  { id: 'unsupported', label: 'Desteklenmeyen', labelEn: 'Unsupported' },
+  { id: 'model_failure', label: 'Model hatası', labelEn: 'Model failure' },
+  { id: 'conflicting', label: 'Çelişen çıktılar', labelEn: 'Conflicting outputs' },
 ]
-
-export const BRAIN_BACKEND_FORM = {
-  patient: { name: 'Pax', species: 'Köpek' as const, breed: 'Golden Retriever', sex: 'Erkek' as const, neutered: true, age: 7, weight: 32, ownerName: 'Mehmet Yılmaz', ownerPhone: '0555 000 00 01' },
-  clinical: {
-    complaint: 'Nöbet şüphesi.',
-    onset: 'Akut' as const,
-    course: 'Progresif' as const,
-    history: 'Akut başlangıçlı nöbet öyküsü.',
-    medications: 'Yok',
-  },
-  neuro: { ...NORMAL_NEURO, cranialNervesStatus: 'Bulgu var' as const, cranialNerves: ['Nistagmus'] },
-}
-
-export const CERVICAL_BACKEND_FORM = {
-  patient: { name: 'Mila', species: 'Köpek' as const, breed: 'Fransız Bulldog', sex: 'Dişi' as const, neutered: true, age: 4, weight: 11, ownerName: 'Mehmet Yılmaz', ownerPhone: '0555 000 00 01' },
-  clinical: {
-    complaint: 'Boyun ağrısı şüphesi.',
-    onset: 'Akut' as const,
-    course: 'Progresif' as const,
-    history: 'Boyun ağrısı ve hareket kısıtlılığı öyküsü.',
-    medications: 'Yok',
-  },
-  neuro: { ...NORMAL_NEURO, hyperesthesia: 'Servikal' as const },
-}
 
 export interface UploadFile {
   id: string

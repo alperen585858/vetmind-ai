@@ -66,8 +66,8 @@ export function buildCaseFromHandoff(
           clinical,
           built.imaging,
         ),
-        size: `${instanceCount} görüntü`,
-        rawText: 'Yalnızca DICOM dosya bilgileri okundu; görüntü pikselleri analiz edilmedi.',
+        size: t('caseResult.imageCount', { count: instanceCount }),
+        rawText: t('caseResult.metadataNotAnalyzed'),
         extracted: [
           {
             field: 'StudyInstanceUID',
@@ -75,7 +75,7 @@ export function buildCaseFromHandoff(
             source: 'DICOM',
           },
           {
-            field: 'Sınıflandırma',
+            field: t('caseResult.classification'),
             value: uploadSnap?.classification
               ? formatStudyLabel(
                   t,
@@ -83,7 +83,7 @@ export function buildCaseFromHandoff(
                   uploadSnap.classification.suggested_anatomical_region,
                 )
               : '—',
-            source: 'DICOM sınıflandırıcı',
+            source: t('caseResult.classifier'),
           },
         ],
       },
@@ -99,8 +99,8 @@ export function buildCaseFromHandoff(
     report: { ...built.draft },
     corrections: [],
     timeline: [
-      { date: stamp, label: 'Giriş sonrası DICOM metadata yüklendi', by: handoff.vetName },
-      { date: stamp, label: `Analiz kuyruğa alındı (${job.job_id})`, by: 'Sistem' },
+      { date: stamp, label: 'caseLog.dicomUploaded', by: handoff.vetName },
+      { date: stamp, label: 'caseLog.queued', params: { job: job.job_id }, by: 'Sistem' },
     ],
     processingStartedAt: Date.now(),
     processingMs: estimateAnalysisDurationMs(instanceCount),

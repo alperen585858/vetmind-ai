@@ -55,6 +55,7 @@ from app.services.case_export import iter_csv
 from app.services.case_listing import CaseListFilter
 from app.services.case_service import CaseService
 from app.services.clinic_insights import UsualReportTime, usual_report_time
+from app.storage.quarantine import QuarantineFileRef
 
 router = APIRouter(
     prefix="/api/v1/cases",
@@ -144,9 +145,9 @@ def _series_fields(info: tuple | None) -> dict:
     }
 
 
-def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, object]]:
+def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, QuarantineFileRef]]:
     """Return list of (ingest_id, local_index, quarantine_ref) for every linked DICOM ingest."""
-    flat: list[tuple[str, int, object]] = []
+    flat: list[tuple[str, int, QuarantineFileRef]] = []
     for ingest_id in _case_dicom_ingest_ids(case):
         refs = container.quarantine.list_files(ingest_id)
         for local_i, ref in enumerate(refs):

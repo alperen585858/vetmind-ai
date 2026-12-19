@@ -1,14 +1,9 @@
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import {
-  AlertTriangle,
-  CheckCircle2,
   ChevronRight,
   FilePlus2,
-  FileText,
   FolderOpen,
-  MessageSquare,
-  PencilLine,
   Timer,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -18,22 +13,14 @@ import { Button } from '../../../shared/ui/Button'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { CaseTable } from '../../../shared/ui/CaseTable'
 import { EmptyState } from '../../../shared/ui/EmptyState'
-import { SpeciesIcon3D } from '../../../shared/ui/SpeciesIcon3D'
 import { getClinicDashboard } from '../../../shared/api'
 import type { ClinicDashboardStats } from '../../../shared/types'
-import type { VetTodoKind } from '../../../shared/api/cases'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
-import { CaseFlowChart, SpeciesMixCard } from './VetCharts'
+import { OnTheWay } from './OnTheWay'
+import { TodoList } from './TodoList'
 import { VetPipeline } from './VetPipeline'
 import { useVetOverview } from './useVetOverview'
 import { usePageParts } from '../../../shared/shell/PageParts'
-
-const TODO_META: Record<VetTodoKind, { short: string; icon: JSX.Element; tone: string }> = {
-  failed: { short: 'dashboard.todoShortFailed', icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-rose-100 text-rose-700' },
-  messages: { short: 'dashboard.todoShortMessages', icon: <MessageSquare className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-sky-100 text-sky-700' },
-  report: { short: 'dashboard.todoShortReport', icon: <FileText className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-emerald-100 text-emerald-700' },
-  draft: { short: 'dashboard.todoShortDraft', icon: <PencilLine className="h-3.5 w-3.5" aria-hidden />, tone: 'bg-amber-100 text-amber-700' },
-}
 
 /** "27.11.2026 Cuma" for the top-left corner of the welcome card. */
 function formatClinicDate(intlLocale: string, d = new Date()) {
@@ -65,6 +52,8 @@ export function VetDashboard() {
     () => (overview?.todos ?? []).map((td) => ({ kind: td.kind, c: summaryToVetCase(td.case) })),
     [overview],
   )
+  const onTheWay = useMemo(() => (overview?.on_the_way ?? []).map(summaryToVetCase), [overview])
+  const sent = overview ? overview.weeks.reduce((n, week) => n + week.count, 0) : null
   const recent = useMemo(() => (overview?.recent ?? []).map(summaryToVetCase), [overview])
 
   return (
@@ -147,67 +136,36 @@ export function VetDashboard() {
       {/* Studies the clinic's PACS sent (only when there are some) */}
       <PacsInboxCard />
 
-      {/* What needs the vet: one picture tile per patient */}
-      <section aria-labelledby="vet-todo-title" className="vm-fade-up">
-        <div className="mb-2 flex items-center justify-between gap-2 px-1">
-          <h2 id="vet-todo-title" className="flex items-center gap-2 font-display text-base font-semibold text-navy-900">
-            {t('dashboard.todoTitle')}
-            {todoTotal ? (
-              <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{todoTotal}</span>
+      <div className="vm-fade-up grid gap-x-12 gap-y-8 px-1 py-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="vet-todo-title">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h2 id="vet-todo-title" className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">
+              {t('dashboard.todoTitle')}
+              {todoTotal ? (
+                <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{todoTotal}</span>
+              ) : null}
+            </h2>
+            {todoTotal > todos.length ? (
+              <LocalizedLink to="/vakalar" className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline">
+                {t('dashboard.viewAll')}
+              </LocalizedLink>
             ) : null}
+          </div>
+          {overview ? <TodoList todos={todos} /> : null}
+        </section>
+        <section aria-labelledby="vet-way-title">
+          <h2 id="vet-way-title" className="mb-1 font-display text-lg font-semibold text-navy-900">
+            {t('dashboard.onTheWayTitle')}
           </h2>
-          {todoTotal > todos.length ? (
-            <LocalizedLink to="/vakalar" className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline">
-              {t('dashboard.viewAll')}
-            </LocalizedLink>
-          ) : null}
-        </div>
-        {!overview ? null : todos.length === 0 ? (
-          <Card className="flex items-center gap-3 px-5 py-4 text-sm text-emerald-800">
-            <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('dashboard.todoEmpty')}
-          </Card>
-        ) : (
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {todos.map(({ kind, c }) => {
-              const meta = TODO_META[kind]
-              return (
-                <li key={c.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => nav(kind === 'report' ? `/raporlar/${c.id}` : `/vakalar/${c.id}`)}
-                    className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-slate-200/80 bg-surface-elevated px-3 pb-4 pt-5 text-center shadow-soft transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-                  >
-                    <span className="relative">
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-slate-50 to-slate-100">
-                        <SpeciesIcon3D species={c.patient.species} size={48} />
-                      </span>
-                      <span className={`absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-white ${meta.tone}`}>
-                        {meta.icon}
-                      </span>
-                    </span>
-                    <span className="mt-1 block w-full truncate text-sm font-semibold text-slate-900">{c.patient.name}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.tone}`}>{t(meta.short)}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* Two simple pictures: cases over time, and which animals */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
-        <div className="lg:col-span-2">
-          <CaseFlowChart weeks={overview?.weeks ?? null} />
-        </div>
-        <SpeciesMixCard mix={overview?.species ?? null} />
+          {overview ? <OnTheWay cases={onTheWay} /> : null}
+        </section>
       </div>
 
       {/* Latest cases */}
       <Card>
         <CardHeader
           title={t('dashboard.recentCasesTitle')}
-          subtitle={t('dashboard.recentCasesHint')}
+          subtitle={sent == null ? t('dashboard.recentCasesHint') : t('dashboard.weeksLine', { n: sent })}
           action={
             <LocalizedLink to="/vakalar" className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline">
               {t('dashboard.viewAll')}

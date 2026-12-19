@@ -1,9 +1,9 @@
 import { NavLink } from 'react-router-dom'
 import { useWorklistBadge } from '../hooks/useWorklistBadge'
+import { useQuestionCount } from '../hooks/useQuestionCount'
 import { useLocalePath, useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
 import {
   Activity,
-  Network,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -13,10 +13,15 @@ import {
   Gauge,
   GraduationCap,
   HelpCircle,
-  LayoutDashboard,
+  Inbox,
   Layers,
+  LayoutDashboard,
   LogOut,
+  MessageCircleQuestion,
   MessageSquare,
+  Network,
+  PawPrint,
+  Receipt,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -24,8 +29,6 @@ import {
   Users,
   Wallet,
   X,
-  Inbox,
-  PawPrint,
 } from 'lucide-react'
 import { startTransition, useEffect, useRef, type RefObject, type ReactNode } from 'react'
 import { useApp } from './AppContext'
@@ -59,6 +62,7 @@ export function Sidebar({
   const nav = useLocalizedNavigate()
   const lp = useLocalePath()
   const queue = useWorklistBadge(role === 'expert')
+  const questions = useQuestionCount(role === 'vet' || role === 'expert')
   const pacsCount = usePacsInbox(role === 'vet' || role === 'clinic_owner').items?.length ?? 0
   const ic = 'h-[18px] w-[18px] shrink-0'
   const isClinic = role === 'clinic_owner'
@@ -77,11 +81,13 @@ export function Sidebar({
       { to: '/vakalar', label: t('nav.cases'), icon: <FolderOpen className={ic} /> },
       { to: '/hastalar', label: t('nav.patients'), icon: <PawPrint className={ic} /> },
       { to: '/pacs', label: t('nav.pacsInbox'), icon: <Inbox className={ic} />, badge: pacsCount },
+      { to: '/sorular', label: t('nav.askExpert'), icon: <MessageCircleQuestion className={ic} />, badge: questions },
       { to: '/mesajlar', label: t('nav.messages'), icon: <MessageSquare className={ic} /> },
     ],
     expert: [
       { to: '/', label: t('nav.expertOverview'), icon: <LayoutDashboard className={ic} /> },
       { to: '/kuyruk', label: t('nav.expertWorklist'), icon: <ClipboardCheck className={ic} />, badge: queue },
+      { to: '/sorular', label: t('nav.vetQuestions'), icon: <MessageCircleQuestion className={ic} />, badge: questions },
       { to: '/ai-tekrar', label: t('nav.expertAiAnalysis'), icon: <Sparkles className={ic} /> },
       { to: '/ai-dersleri', label: t('nav.aiLessons'), icon: <GraduationCap className={ic} /> },
       { to: '/vakalar', label: t('nav.cases'), icon: <FolderOpen className={ic} /> },
@@ -100,6 +106,7 @@ export function Sidebar({
       { to: '/', label: t('nav.systemSummary'), icon: <LayoutDashboard className={ic} /> },
       { to: '/mesajlar', label: t('nav.messagesSupport'), icon: <MessageSquare className={ic} /> },
       { to: '/radyologlarim', label: t('nav.myRadiologists'), icon: <Wallet className={ic} /> },
+      { to: '/faturalama', label: t('nav.billing'), icon: <Receipt className={ic} /> },
       { to: '/kullanicilar', label: t('nav.users'), icon: <ShieldCheck className={ic} /> },
       { to: '/guvenlik', label: t('nav.security'), icon: <ShieldAlert className={ic} /> },
       { to: '/moduller', label: t('nav.modules'), icon: <Layers className={ic} /> },

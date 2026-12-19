@@ -21,6 +21,7 @@ const TR_TO_EN: Record<string, string> = {
   'ai-tekrar': 'ai-resend',
   'ai-dersleri': 'ai-lessons',
   mesajlar: 'messages',
+  sorular: 'questions',
   kullanicilar: 'users',
   radyologlarim: 'my-radiologists',
   ekibim: 'team',

@@ -33,7 +33,8 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 # Roles anyone may sign up for. Vets start inactive (admin assigns a clinic and activates):
 # an active vet account sees its clinic's cases, so it must not be self-service.
-SelfRegisterRole = Literal["vet"]
+SelfRegisterRole = Literal["vet", "clinic_owner"]
+CLINIC_NAME_MAX = 120
 # Roles an admin may assign. ``owner`` is kept in ManagedRole only so legacy rows still load.
 ASSIGNABLE_ROLES = frozenset({"vet", "expert", "clinic_owner", "admin"})
 
@@ -67,6 +68,16 @@ def _assert_password_allowed(password: str) -> None:
     weak = password_policy_detail(password)
     if weak:
         raise HTTPException(status_code=422, detail=weak)
+
+
+def new_clinic_id(name: str) -> str:
+    """Fresh, unguessable id for a self-registered clinic: ``clinic-<slug>-<random>``."""
+    import secrets
+    import unicodedata
+
+    ascii_name = unicodedata.normalize("NFKD", name.replace("ı", "i")).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")[:24].strip("-") or "klinik"
+    return f"clinic-{slug}-{secrets.token_hex(4)}"
 
 
 class WorkflowService:
@@ -268,11 +279,11 @@ class WorkflowService:
         return user.to_public()
 
     @staticmethod
-    def validate_registration(*, email: str, password: str, role: str) -> str:
+    def validate_registration(*, email: str, password: str, role: str, clinic_name: str | None = None) -> str:
         """Checks that do not depend on whether the address is registered (issue #41).
 
         The API runs them before answering; the lookup itself happens after the response.
-        Returns the normalized email.
+        Returns the normalized email. A clinic owner signs up a NEW clinic and must name it.
         """
         email = email.strip().lower()
         if not _EMAIL_RE.match(email):
@@ -280,10 +291,15 @@ class WorkflowService:
                 status_code=422,
                 detail=api_error("invalid_email", "Enter a valid email address."),
             )
-        if role != "vet":
+        if role not in {"vet", "clinic_owner"}:
             raise HTTPException(
                 status_code=422,
                 detail=api_error("role_not_self_registerable", "This role cannot be self-registered."),
+            )
+        if role == "clinic_owner" and not " ".join((clinic_name or "").split()):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error("clinic_name_required", "Enter the name of the clinic you are signing up."),
             )
         _assert_password_allowed(password)
         return email
@@ -296,15 +312,18 @@ class WorkflowService:
         role: SelfRegisterRole,
         display_name: str | None = None,
         owner_clinic_id: str | None = None,
+        clinic_name: str | None = None,
     ) -> ManagedUser:
-        """Public sign-up for vets. Accounts wait for admin activation (B2B only)."""
-        email = self.validate_registration(email=email, password=password, role=role)
+        """Public sign-up. A vet joins no clinic until an admin assigns one; a clinic owner gets a
+        NEW clinic of their own. Both wait for admin activation (B2B only)."""
+        email = self.validate_registration(email=email, password=password, role=role, clinic_name=clinic_name)
         name = (display_name or "").strip() or email.split("@")[0]
         user = ManagedUser(
             email=email,
             role=role,
-            # Never let the client pick a clinic: an active clinic member sees its cases.
-            clinic_id=None,
+            # Never let the client pick a clinic: an active clinic member sees its cases. A new
+            # clinic's id is made here, so it can never point at an existing clinic.
+            clinic_id=new_clinic_id(clinic_name or "") if role == "clinic_owner" else None,
             display_name=name[:80],
             active=False,
             email_verified=False,

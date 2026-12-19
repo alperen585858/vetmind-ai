@@ -16,6 +16,7 @@ import { analysisRoutes } from './features/analysis/routes'
 import { expertRoutes } from './features/expert/routes'
 import { publicReportLinkRoutes, reportRoutes } from './features/reports/routes'
 import { messagingRoutes } from './features/messaging/routes'
+import { questionRoutes } from './features/questions/routes'
 import { ragAdminRoutes } from './features/rag-admin/routes'
 import { adminRoutes } from './features/admin/routes'
 import { pacsRoutes } from './features/pacs/routes'
@@ -94,6 +95,7 @@ export default function App() {
               {dicomRoutes}
               {analysisRoutes}
               {expertRoutes}
+              {questionRoutes}
               {messagingRoutes}
               {reportRoutes}
               {ragAdminRoutes}

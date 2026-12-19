@@ -77,6 +77,10 @@ def test_a_failed_new_analysis_does_not_keep_the_old_mark(world) -> None:
         _wrap(container, model, exc=ImagingAdapterError("down"))
     client.post(f"/api/v1/cases/{case_id}/analyze")
     assert _list(client, model_conflict=True) == {}
+    # A failed analysis says nothing about agreement: unknown, never a reassuring 0.
+    assert _list(client)[case_id] is None
+    container.analysis.fill_model_conflicts()  # the startup pass does not invent a 0 either
+    assert _list(client)[case_id] is None
 
 
 def test_a_vet_learns_nothing_about_it(world) -> None:

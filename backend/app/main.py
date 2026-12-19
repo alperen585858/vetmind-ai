@@ -37,6 +37,7 @@ from app.api.pacs import router as pacs_router
 from app.api.pacs import stow_router as dicomweb_router
 from app.api.patients import router as patients_router
 from app.api.peer_review import router as peer_review_router
+from app.api.questions import router as questions_router
 from app.api.radiologist_assignment import case_router as case_reassign_router
 from app.api.radiologist_assignment import router as radiologist_assignment_router
 from app.api.radiologist_payouts import router as radiologist_payouts_router
@@ -149,7 +150,11 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         traces_sample_rate=settings.sentry_traces_sample_rate,
     )
     if fresh_process:
-        # Fresh process: analyses the previous one was running are gone (#118).
+        # Fresh process: analyses the previous one was running are gone (#118). Beat first, so
+        # other replicas see this process alive; jobs of live replicas are left alone.
+        app.state.container.instances.start()
+        if app.state.container.live_event_bus is not None:
+            app.state.container.live_event_bus.start()
         app.state.container.analysis.recover_interrupted_jobs()
         app.state.container.analysis.fill_model_conflicts()
 
@@ -272,6 +277,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
     app.include_router(care_router)
+    app.include_router(questions_router)
     app.include_router(marks_router)
     app.include_router(peer_review_router)
 

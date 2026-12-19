@@ -137,7 +137,10 @@
     "taglineClinic": "Clinic operations",
     "taglineAdmin": "Platform control panel",
     "taglinePartner": "In partnership with VRM Technology",
-    "pacsInbox": "Incoming Studies"
+    "pacsInbox": "Incoming Studies",
+    "askExpert": "Ask the Specialist",
+    "vetQuestions": "Questions from Vets",
+    "billing": "Billing"
   },
   "topbar": {
     "openMenu": "Open menu",
@@ -275,7 +278,10 @@
     "marks_locked": "The report is approved; its measurements no longer change.",
     "marks_full": "This case has too many kept measurements; delete some first.",
     "mark_not_yours": "Only the reader who drew a measurement can delete it.",
-    "mark_not_found": "This measurement no longer exists."
+    "mark_not_found": "This measurement no longer exists.",
+    "mark_unknown_slice": "This slice is not among the case's images.",
+    "clinic_name_required": "Enter the name of the clinic you are signing up.",
+    "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -374,7 +380,14 @@
     "tempPasswordBody": "Welcome {name}. Your clinic manager opened your account with a temporary password. Choose a new password only you know before continuing.",
     "tempPasswordCurrent": "Temporary password",
     "tempPasswordSubmit": "Set my password and continue",
-    "tempPasswordDone": "From now on, sign in with your new password."
+    "tempPasswordDone": "From now on, sign in with your new password.",
+    "signupAs": "Sign up as",
+    "signupAsVet": "Veterinarian",
+    "signupAsClinic": "New clinic",
+    "signupVetHint": "An administrator links your account to your clinic and activates it.",
+    "signupClinicHint": "You open your clinic. Once an administrator approves it, you add your own vets and radiologists.",
+    "clinicName": "Clinic name",
+    "clinicNameRequired": "Enter the name of the clinic you are signing up."
   },
   "settings": {
     "title": "Settings",
@@ -618,15 +631,22 @@
     "stepShared": "Shared",
     "stepSharedHint": "Sent to the owner",
     "urgentBanner": "{count} urgent cases still open — tap to view",
-    "todoShortFailed": "Analysis failed",
-    "todoShortMessages": "New message",
-    "todoShortReport": "Report ready",
-    "todoShortDraft": "Draft",
-    "flowTitle": "Cases you sent in the last 8 weeks",
-    "flowUnit": "cases",
-    "flowTooltip": "Cases",
-    "speciesTitle": "Cases by species",
-    "speciesUnit": "cases"
+    "onTheWayTitle": "Reports on their way",
+    "onTheWayEmpty": "You are not waiting for a report right now.",
+    "onTheWayAi": "The AI is looking at the images",
+    "onTheWayReading": "{name} is reading it",
+    "onTheWayWaiting": "Waiting for a radiologist",
+    "onTheWayRevision": "The specialist is correcting the report",
+    "todoOpenReport": "Open report",
+    "todoSeenReport": "You opened the report; not shared with the owner yet",
+    "todoReportText": "Report ready",
+    "todoFailedText": "The AI could not read the images",
+    "todoMessagesText": "New message",
+    "todoDraftText": "Draft, not sent yet",
+    "todoContinue": "Continue",
+    "todoLook": "View",
+    "todoRead": "Read",
+    "weeksLine": "You sent {n} cases in the last 8 weeks."
   },
   "cases": {
     "csv": {
@@ -840,7 +860,7 @@
         "not_assessable": "Not assessable"
       },
       "limitedSampling": "Limited sampling",
-      "caseStudy": "Case DICOM · {n} files",
+      "caseStudy": "Images of the case · {n} files",
       "noDicom": "No DICOM",
       "retry": "Try again",
       "tabReport": "Report",
@@ -867,7 +887,9 @@
       "coverageUndecodable": " · undecodable files {n}",
       "coverageMetadataOnly": "Metadata/inventory only — no visual analysis was done.",
       "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
-      "coverageSeriesFallback": "series"
+      "coverageSeriesFallback": "series",
+      "ageOnly": "{age} y",
+      "weightOnly": "{weight} kg"
     },
     "processing": {
       "title": "AI processing",
@@ -1032,10 +1054,10 @@
     "historySummary": "Prior studies, versions, resend to AI, delete",
     "save": "Save",
     "levelFigures": "Spine level figure",
-    "todoTitle": "To do:",
+    "todoTitle": "Before approval:",
     "todoMarks": "Decide on {n} AI marks",
     "todoReport": "Check the report",
-    "todoApprove": "Approve"
+    "moreActions": "More actions"
   },
   "spineMap": {
     "title": "Spine map",
@@ -1325,10 +1347,10 @@
     "askExpertPlaceholder": "e.g. Report says left-sided C2–C3 compression but weakness is right-sided — can you recheck?",
     "sendExpertQuestion": "Send to specialist",
     "expertThreadTitle": "Specialist Q&A",
-    "markDelivered": "Mark delivered to clinic",
-    "deliveredToastTitle": "Report delivered",
-    "deliveredToastBody": "Approved report marked as delivered to the clinic (content unchanged).",
-    "deliverFailed": "Could not mark delivered",
+    "markDelivered": "Shared with the owner",
+    "deliveredToastTitle": "Marked as shared",
+    "deliveredToastBody": "The report itself did not change.",
+    "deliverFailed": "Could not mark it",
     "versionCurrent": "Current (v{version})",
     "versionPrevious": "Previous (v{version})",
     "reportDocTitle": "Veterinary Radiology Evaluation Report",
@@ -1797,7 +1819,8 @@
     "kbPreparing": "Preparing the results",
     "kbBelowThreshold": "below the retrieval similarity threshold (0.78) — not a clinical confidence",
     "kbTitlePlaceholder": "e.g. Notes on Neuromuscular Diseases (sample)",
-    "kbPassagePlaceholder": "Paste the text from the source that the RAG search should use."
+    "kbPassagePlaceholder": "Paste the text from the source that the RAG search should use.",
+    "newClinicSignup": "New clinic sign-up"
   },
   "notifications": {
     "title": "Notifications",
@@ -2321,7 +2344,48 @@
     "previewReady": "Metadata preview ready",
     "previewSuggestion": "Suggestion:",
     "previewNeedsConfirmation": "confirmation needed",
-    "toastSampleBody": "Fındık — Beagle, acute pelvic limb paresis (document channel)"
+    "toastSampleBody": "Fındık — Beagle, acute pelvic limb paresis (document channel)",
+    "handoffTitle": "Clinic→radiologist handoff",
+    "handoffSexUnknown": "sex not stated",
+    "handoffNeutered": "neutered"
+  },
+  "caseLog": {
+    "created": "Case created",
+    "preparing": "Preparing the analysis",
+    "aiReady": "AI pre-assessment created",
+    "approved": "Approved by the specialist",
+    "rejected": "Report rejected",
+    "revisionRequested": "Revision requested",
+    "reportReady": "Approved report ready",
+    "reportDelivered": "Report delivered to the clinics",
+    "dicomUploaded": "DICOM metadata uploaded after sign-in",
+    "queued": "Analysis queued ({job})",
+    "dicomIngested": "DICOM metadata ingest ({count} instances)",
+    "documentsUploaded": "Study documents uploaded: {count}",
+    "outcome": "Analysis: {outcome} ({id})",
+    "analysisDone": "Analysis completed",
+    "analysisDoneReview": "Analysis completed ({outcome}) — left for specialist review",
+    "analysisFailedNoDraft": "Analysis failed — no AI draft was produced",
+    "analysisUnsupported": "Analysis: unsupported → manual review (no AI draft)"
+  },
+  "caseResult": {
+    "failed": "Analysis failed",
+    "failedSummary": "Analysis failed: {reason}.",
+    "failedRetry": "Try the analysis again later. Specialist review is required.",
+    "failedTechnique": "The analysis could not be completed; no draft was produced.",
+    "failedFindings": "No structured findings.",
+    "failedDifferentials": "Not produced.",
+    "failedRecommendations": "Not suitable for clinical use.",
+    "failedNote": "Analysis failed. This is not a revision request from the specialist; there is no AI draft to approve.",
+    "unsupportedNote": "Unsupported imaging combination. A radiologist must review it manually; approving an AI draft is turned off.",
+    "toManualReview": "Sent to manual review",
+    "ready": "AI pre-assessment ready",
+    "model": "AI",
+    "imageCount": "Images: {count}",
+    "metadataOnly": "Only the DICOM file information was read; the image pixels were not interpreted clinically.",
+    "metadataNotAnalyzed": "Only the DICOM file information was read; the image pixels were not analysed.",
+    "classification": "Classification",
+    "classifier": "DICOM classifier"
   },
   "kb": {
     "sourcePanelTitle": "Source [{id}]",
@@ -2537,7 +2601,8 @@
       "existingHint": "Check on the case page (\"Prior studies\") whether it is the same animal, then link it.",
       "cases": "{n} cases",
       "more": "+{n} more"
-    }
+    },
+    "compareMarks": "Kept measurements and key images: {count}. The notches on the bar show their slices."
   },
   "security": {
     "title": "Security / Audit",
@@ -2802,7 +2867,8 @@
     "compareSeries": "Comparison series",
     "compareSame": "Same series (slice)",
     "compareSlice": "Comparison slice",
-    "dragWidth": "Drag to set the width"
+    "dragWidth": "Drag to set the width",
+    "wlShort": "Light"
   },
   "reportFigures": {
     "title": "Report images",
@@ -3234,7 +3300,6 @@
     "noSlice": "No marked slice for this finding",
     "findingMissing": "This finding is no longer in the list.",
     "noSliceToast": "No marked slice for {alias}",
-    "shortcutsShort": "Shortcuts · N: next marked slice",
     "notLoadedToast": "The slice for {alias} isn't loaded in the viewer",
     "approveWarnSerious": "{n} serious warnings in the warnings card are still open (AI findings tab).",
     "approveWarnConflict": "{n} sentences contradict a finding.",
@@ -3300,7 +3365,7 @@
       "manuel_inceleme": "The AI can't read this study, so the specialist is looking at it directly.",
       "analiz_basarisiz": "The AI couldn't read the images. The specialist will look at them directly.",
       "reddedildi": "The specialist sent the case back. The reason is below.",
-      "onaylandi": "The report is ready. Open it from the Report tab.",
+      "onaylandi": "The report is ready.",
       "iptal": "This case was cancelled."
     },
     "usual": "Similar reports were usually ready in {usual} hours, most within {most}.",
@@ -3603,7 +3668,99 @@
       "angle": "Angle",
       "vhs": "VHS",
       "cord": "Lesion / L2",
-      "arrow": "Arrow"
+      "arrow": "Arrow",
+      "key": "Key image"
     }
+  },
+  "questions": {
+    "titleVet": "Ask the Specialist",
+    "titleExpert": "Questions from Vets",
+    "hintVet": "What you asked the radiologist, and the answers.",
+    "hintExpert": "Questions from the vets; you can answer them here.",
+    "askExpert": "Ask the specialist",
+    "askVet": "Ask the vet",
+    "group": {
+      "forMe": "Waiting for your answer",
+      "waiting": "Waiting for an answer",
+      "answered": "Answered"
+    },
+    "you": "You",
+    "openCase": "Open case",
+    "expertReply": "Specialist's answer",
+    "vetReply": "Vet's answer",
+    "new": "New",
+    "closed": "Closed without an answer.",
+    "yourReply": "Your answer",
+    "sendReply": "Send answer",
+    "replySent": "Answer sent",
+    "replyFailed": "The answer could not be sent",
+    "whichPatient": "Which patient is it about?",
+    "searchPatient": "Type a patient name or case number",
+    "changeCase": "Change",
+    "noCase": "No matching case.",
+    "casesFailed": "The cases could not be loaded.",
+    "yourQuestion": "Your question",
+    "sentToExpert": "Question sent to the specialist",
+    "sentToVet": "Question sent to the vet",
+    "sendFailed": "The question could not be sent",
+    "loadFailed": "The questions could not be loaded.",
+    "emptyTitle": "No questions yet",
+    "emptyVet": "Ask the radiologist anything about a case; the answer appears here.",
+    "emptyExpert": "Questions from the vets appear here."
+  },
+  "finishedCase": {
+    "title": "Conclusion",
+    "approvedReport": "Approved report",
+    "noConclusion": "The report has no separate conclusion. Open the full report.",
+    "fullReport": "Full report",
+    "history": "Case history",
+    "approved": "Report approved",
+    "sent": "Case sent",
+    "tools": "Measuring and other tools",
+    "ask": "Ask",
+    "writeVet": "Write to the vet",
+    "version": "Version {n}",
+    "printPdf": "Print / PDF",
+    "intake": "What was sent: patient, clinical information, examination",
+    "draftedBy": "Draft written by the AI model: {model}"
+  },
+  "keyImages": {
+    "title": "Key images ({count})",
+    "mark": "Mark this slice",
+    "unmark": "Remove the mark",
+    "empty": "Mark the important slices; they open from here with one click and can go into the report.",
+    "addToReport": "Add to the report",
+    "inReport": "In the report",
+    "remove": "Remove the key image",
+    "addedBody": "The image is under 'Report figures'; it goes into the PDF at approval.",
+    "panelsFull": "The report panels are full; remove an image first."
+  },
+  "billing": {
+    "pageTitle": "Billing",
+    "pageSubtitle": "Price list and each clinic's monthly statement. No payment is taken; invoices are written from it.",
+    "statementTitle": "Monthly statement",
+    "statementHint": "Reports first approved in the month; an addendum is not charged again.",
+    "month": "Month",
+    "clinic": "Clinic",
+    "pickClinic": "Pick a clinic",
+    "modality": "Modality",
+    "priority": "Urgency",
+    "reports": "Reports",
+    "unitPrice": "Unit price",
+    "amount": "Amount",
+    "total": "Total",
+    "empty": "No report approved this month.",
+    "unpriced": "{n} reports have no price yet; complete the price list.",
+    "downloadCsv": "Download CSV",
+    "loadFailed": "Statement could not be loaded",
+    "downloadFailed": "CSV could not be downloaded",
+    "pricesTitle": "Price list",
+    "pricesHint": "Base price per modality and surcharge per urgency. The saved list is used for every statement.",
+    "currency": "Currency",
+    "basePrices": "Base price (per report)",
+    "surcharges": "Urgency surcharge",
+    "save": "Save prices",
+    "saved": "Price list saved",
+    "saveFailed": "Price list could not be saved"
   }
 }

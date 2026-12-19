@@ -137,7 +137,10 @@
     "taglineClinic": "Klinik operasyon merkezi",
     "taglineAdmin": "Platform yönetim paneli",
     "taglinePartner": "VRM Teknoloji iş birliğiyle",
-    "pacsInbox": "Gelen Tetkikler"
+    "pacsInbox": "Gelen Tetkikler",
+    "askExpert": "Uzmana Sor",
+    "vetQuestions": "Veteriner Soruları",
+    "billing": "Faturalama"
   },
   "topbar": {
     "openMenu": "Menüyü aç",
@@ -275,7 +278,10 @@
     "marks_locked": "Rapor onaylandı; ölçümler artık değişmez.",
     "marks_full": "Bu vakada çok fazla kayıtlı ölçüm var; önce bazılarını silin.",
     "mark_not_yours": "Bir ölçümü yalnızca onu çizen okuyucu silebilir.",
-    "mark_not_found": "Bu ölçüm artık yok."
+    "mark_not_found": "Bu ölçüm artık yok.",
+    "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
+    "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
+    "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -374,7 +380,14 @@
     "tempPasswordBody": "Hoş geldiniz {name}. Hesabınız klinik yöneticiniz tarafından geçici bir şifreyle açıldı. Devam etmeden önce yalnızca sizin bildiğiniz yeni bir şifre belirleyin.",
     "tempPasswordCurrent": "Geçici şifre",
     "tempPasswordSubmit": "Şifremi belirle ve devam et",
-    "tempPasswordDone": "Artık yeni şifrenizle giriş yapacaksınız."
+    "tempPasswordDone": "Artık yeni şifrenizle giriş yapacaksınız.",
+    "signupAs": "Kayıt türü",
+    "signupAsVet": "Veteriner hekim",
+    "signupAsClinic": "Yeni klinik",
+    "signupVetHint": "Bir yönetici hesabınızı kliniğinize bağlayıp etkinleştirir.",
+    "signupClinicHint": "Kliniğinizi açarsınız. Bir yönetici onayladıktan sonra hekimlerinizi ve radyologlarınızı kendiniz eklersiniz.",
+    "clinicName": "Klinik adı",
+    "clinicNameRequired": "Kaydettiğiniz kliniğin adını yazın."
   },
   "settings": {
     "title": "Ayarlar",
@@ -618,15 +631,22 @@
     "stepShared": "Paylaşıldı",
     "stepSharedHint": "Hasta sahibine iletildi",
     "urgentBanner": "{count} acil vaka hâlâ açık — görmek için tıklayın",
-    "todoShortFailed": "Analiz başarısız",
-    "todoShortMessages": "Yeni mesaj",
-    "todoShortReport": "Rapor hazır",
-    "todoShortDraft": "Taslak",
-    "flowTitle": "Son 8 haftada gönderdiğiniz vakalar",
-    "flowUnit": "vaka",
-    "flowTooltip": "Vaka",
-    "speciesTitle": "Vakalar türe göre",
-    "speciesUnit": "vaka"
+    "onTheWayTitle": "Yoldaki raporlar",
+    "onTheWayEmpty": "Şu an beklediğiniz bir rapor yok.",
+    "onTheWayAi": "AI görüntülere bakıyor",
+    "onTheWayReading": "{name} inceliyor",
+    "onTheWayWaiting": "Radyolog bekliyor",
+    "onTheWayRevision": "Uzman raporu düzeltiyor",
+    "todoOpenReport": "Raporu aç",
+    "todoSeenReport": "Raporu açtınız, sahibiyle henüz paylaşılmadı",
+    "todoReportText": "Raporu hazır",
+    "todoFailedText": "AI görüntüleri okuyamadı",
+    "todoMessagesText": "Yeni mesaj var",
+    "todoDraftText": "Taslak duruyor, henüz gönderilmedi",
+    "todoContinue": "Devam et",
+    "todoLook": "Bak",
+    "todoRead": "Oku",
+    "weeksLine": "Son 8 haftada {n} vaka gönderdiniz."
   },
   "cases": {
     "csv": {
@@ -840,7 +860,7 @@
         "not_assessable": "Değerlendirilemedi"
       },
       "limitedSampling": "Sınırlı örneklem",
-      "caseStudy": "Vaka DICOM · {n} dosya",
+      "caseStudy": "Vakanın görüntüleri · {n} dosya",
       "noDicom": "DICOM yok",
       "retry": "Tekrar dene",
       "tabReport": "Rapor",
@@ -867,7 +887,9 @@
       "coverageUndecodable": " · çözülemeyen dosya {n}",
       "coverageMetadataOnly": "Yalnızca metadata/envanter — görsel analiz yapılmadı.",
       "coverageSeriesRow": ": tespit {detected} · decode {decoded} · görsel {visual}",
-      "coverageSeriesFallback": "seri"
+      "coverageSeriesFallback": "seri",
+      "ageOnly": "{age} yaş",
+      "weightOnly": "{weight} kg"
     },
     "processing": {
       "title": "AI İşleme",
@@ -1032,10 +1054,10 @@
     "historySummary": "Önceki çalışmalar, sürümler, AI'ya yeniden gönder, sil",
     "save": "Kaydet",
     "levelFigures": "Omurga seviye görseli",
-    "todoTitle": "Yapılacaklar:",
+    "todoTitle": "Onaydan önce:",
     "todoMarks": "{n} AI işaretine karar ver",
     "todoReport": "Raporu kontrol et",
-    "todoApprove": "Onayla"
+    "moreActions": "Diğer işlemler"
   },
   "spineMap": {
     "title": "Omurga haritası",
@@ -1325,10 +1347,10 @@
     "askExpertPlaceholder": "Örn. Raporda C2-C3 sol bası yazıyor, güçsüzlük sağda — tekrar bakabilir misiniz?",
     "sendExpertQuestion": "Uzmana gönder",
     "expertThreadTitle": "Uzman ile soru–yanıt",
-    "markDelivered": "Kliniğe iletildi olarak işaretle",
-    "deliveredToastTitle": "Rapor iletildi",
-    "deliveredToastBody": "Onaylı rapor kliniğe iletildi olarak işaretlendi (içerik değişmedi).",
-    "deliverFailed": "İletim işaretlenemedi",
+    "markDelivered": "Sahibiyle paylaşıldı",
+    "deliveredToastTitle": "Paylaşıldı olarak işaretlendi",
+    "deliveredToastBody": "Raporun içeriği değişmedi.",
+    "deliverFailed": "İşaretlenemedi",
     "versionCurrent": "Güncel (v{version})",
     "versionPrevious": "Önceki (v{version})",
     "reportDocTitle": "Veteriner Radyoloji Değerlendirme Raporu",
@@ -1797,7 +1819,8 @@
     "kbPreparing": "Sonuçlar hazırlanıyor",
     "kbBelowThreshold": "retrieval benzerlik eşiği (0.78) altında — klinik güven değil",
     "kbTitlePlaceholder": "ör. Nöromüsküler Hastalıklar Notları (örnek)",
-    "kbPassagePlaceholder": "Kaynaktan RAG aramasında kullanılacak metni yapıştırın."
+    "kbPassagePlaceholder": "Kaynaktan RAG aramasında kullanılacak metni yapıştırın.",
+    "newClinicSignup": "Yeni klinik başvurusu"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -2321,7 +2344,48 @@
     "previewReady": "Metadata önizlemesi hazır",
     "previewSuggestion": "Öneri:",
     "previewNeedsConfirmation": "onay gerekli",
-    "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)"
+    "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)",
+    "handoffTitle": "Klinik→radyolog handoff",
+    "handoffSexUnknown": "cinsiyet belirtilmedi",
+    "handoffNeutered": "kısır"
+  },
+  "caseLog": {
+    "created": "Vaka oluşturuldu",
+    "preparing": "Analiz hazırlanıyor",
+    "aiReady": "AI ön değerlendirmesi oluşturuldu",
+    "approved": "Uzman tarafından onaylandı",
+    "rejected": "Rapor reddedildi",
+    "revisionRequested": "Revizyon istendi",
+    "reportReady": "Onaylı rapor hazır",
+    "reportDelivered": "Rapor kliniklere iletildi",
+    "dicomUploaded": "Giriş sonrası DICOM metadata yüklendi",
+    "queued": "Analiz kuyruğa alındı ({job})",
+    "dicomIngested": "DICOM metadata ingest ({count} instance)",
+    "documentsUploaded": "{count} tetkik belgesi yüklendi",
+    "outcome": "Analiz: {outcome} ({id})",
+    "analysisDone": "Analiz tamamlandı",
+    "analysisDoneReview": "Analiz tamamlandı ({outcome}) — uzman incelemesine bırakıldı",
+    "analysisFailedNoDraft": "Analiz başarısız — AI draft üretilmedi",
+    "analysisUnsupported": "Analiz: unsupported → manuel inceleme (AI draft yok)"
+  },
+  "caseResult": {
+    "failed": "Analiz başarısız",
+    "failedSummary": "Analiz başarısız: {reason}.",
+    "failedRetry": "Analizi daha sonra yeniden deneyin. Uzman incelemesi zorunludur.",
+    "failedTechnique": "Analiz tamamlanamadı; taslak üretilemedi.",
+    "failedFindings": "Yapılandırılmış bulgu yok.",
+    "failedDifferentials": "Üretilmedi.",
+    "failedRecommendations": "Klinik kullanım için uygun değildir.",
+    "failedNote": "Analiz başarısız. Bu uzman revizyon talebi değildir; onaylanabilir AI taslak yoktur.",
+    "unsupportedNote": "Desteklenmeyen görüntüleme kombinasyonu. Manuel radyolog incelemesi gerekir; AI draft onayı kapalıdır.",
+    "toManualReview": "Manuel incelemeye yönlendirildi",
+    "ready": "AI ön değerlendirmesi hazır",
+    "model": "yapay zekâ",
+    "imageCount": "{count} görüntü",
+    "metadataOnly": "Yalnızca DICOM dosya bilgileri okundu; görüntü pikselleri klinik olarak yorumlanmadı.",
+    "metadataNotAnalyzed": "Yalnızca DICOM dosya bilgileri okundu; görüntü pikselleri analiz edilmedi.",
+    "classification": "Sınıflandırma",
+    "classifier": "DICOM sınıflandırıcı"
   },
   "kb": {
     "sourcePanelTitle": "Kaynak [{id}]",
@@ -2537,7 +2601,8 @@
       "existingHint": "Aynı hayvan olup olmadığını vaka sayfasındaki \"Önceki tetkikler\" bölümünden kontrol edip bağlayın.",
       "cases": "{n} vaka",
       "more": "+{n} daha"
-    }
+    },
+    "compareMarks": "Kayıtlı ölçüm ve anahtar görüntü: {count}. Çubuktaki işaretler bulundukları kesitleri gösterir."
   },
   "security": {
     "title": "Güvenlik / Audit",
@@ -2802,7 +2867,8 @@
     "compareSeries": "Karşılaştırma serisi",
     "compareSame": "Aynı seri (dilim)",
     "compareSlice": "Karşılaştırma dilimi",
-    "dragWidth": "Sürükleyerek genişliği ayarlayın"
+    "dragWidth": "Sürükleyerek genişliği ayarlayın",
+    "wlShort": "Işık"
   },
   "reportFigures": {
     "title": "Rapor görselleri",
@@ -3234,7 +3300,6 @@
     "noSlice": "Bu bulgu için işaretli kesit yok",
     "findingMissing": "Bu bulgu artık listede yok.",
     "noSliceToast": "{alias} için işaretli kesit yok",
-    "shortcutsShort": "Kısayollar · N: sonraki işaretli kesit",
     "notLoadedToast": "{alias} kesiti görüntüleyicide yüklü değil",
     "approveWarnSerious": "Uyarı kartında bakılmamış {n} ciddi uyarı var (AI bulguları sekmesi).",
     "approveWarnConflict": "{n} cümle bulguyla çelişiyor.",
@@ -3300,7 +3365,7 @@
       "manuel_inceleme": "AI bu çekimi okuyamıyor, uzman kendisi bakıyor.",
       "analiz_basarisiz": "AI görüntüleri okuyamadı. Uzman kendisi bakacak.",
       "reddedildi": "Uzman vakayı geri çevirdi. Nedeni aşağıda.",
-      "onaylandi": "Rapor hazır. Rapor sekmesinden açabilirsiniz.",
+      "onaylandi": "Rapor hazır.",
       "iptal": "Bu vaka iptal edildi."
     },
     "usual": "Benzer raporlar genelde {usual} saatte, çoğu {most} saat içinde hazır oldu.",
@@ -3603,7 +3668,99 @@
       "angle": "Açı",
       "vhs": "VHS",
       "cord": "Lezyon / L2",
-      "arrow": "Ok"
+      "arrow": "Ok",
+      "key": "Anahtar görüntü"
     }
+  },
+  "questions": {
+    "titleVet": "Uzmana Sor",
+    "titleExpert": "Veteriner Soruları",
+    "hintVet": "Radyoloğa sorduklarınız ve gelen yanıtlar burada.",
+    "hintExpert": "Veteriner hekimlerin soruları burada; yanıtınızı buradan yazabilirsiniz.",
+    "askExpert": "Uzmana soru sor",
+    "askVet": "Veterinere soru sor",
+    "group": {
+      "forMe": "Yanıtınızı bekleyenler",
+      "waiting": "Yanıt bekleniyor",
+      "answered": "Yanıtlananlar"
+    },
+    "you": "Siz",
+    "openCase": "Vakayı aç",
+    "expertReply": "Uzmanın yanıtı",
+    "vetReply": "Veteriner hekimin yanıtı",
+    "new": "Yeni",
+    "closed": "Yanıtlanmadan kapatıldı.",
+    "yourReply": "Yanıtınız",
+    "sendReply": "Yanıtı gönder",
+    "replySent": "Yanıt gönderildi",
+    "replyFailed": "Yanıt gönderilemedi",
+    "whichPatient": "Hangi hasta hakkında?",
+    "searchPatient": "Hasta adı veya vaka no yazın",
+    "changeCase": "Değiştir",
+    "noCase": "Eşleşen vaka yok.",
+    "casesFailed": "Vakalar yüklenemedi.",
+    "yourQuestion": "Sorunuz",
+    "sentToExpert": "Soru uzmana iletildi",
+    "sentToVet": "Soru veteriner hekime iletildi",
+    "sendFailed": "Soru gönderilemedi",
+    "loadFailed": "Sorular yüklenemedi.",
+    "emptyTitle": "Henüz soru yok",
+    "emptyVet": "Bir vakayla ilgili aklınıza takılanı radyoloğa sorun; yanıtı burada görürsünüz.",
+    "emptyExpert": "Veteriner hekimler soru sorduğunda burada görünür."
+  },
+  "finishedCase": {
+    "title": "Sonuç",
+    "approvedReport": "Onaylı rapor",
+    "noConclusion": "Raporda ayrı bir sonuç bölümü yok. Raporun tamamını açın.",
+    "fullReport": "Raporun tamamı",
+    "history": "Vakanın geçmişi",
+    "approved": "Rapor onaylandı",
+    "sent": "Vaka gönderildi",
+    "tools": "Ölçüm ve diğer araçlar",
+    "ask": "Soru sor",
+    "writeVet": "Veterinere yaz",
+    "version": "Sürüm {n}",
+    "printPdf": "Yazdır / PDF",
+    "intake": "Gönderirken yazılanlar: hasta, klinik bilgi, muayene",
+    "draftedBy": "Taslağı yazan AI modeli: {model}"
+  },
+  "keyImages": {
+    "title": "Anahtar görüntüler ({count})",
+    "mark": "Bu kesiti işaretle",
+    "unmark": "İşareti kaldır",
+    "empty": "Önemli kesitleri işaretleyin; buradan tek tıkla açılır ve rapora eklenir.",
+    "addToReport": "Rapora ekle",
+    "inReport": "Raporda",
+    "remove": "Anahtar görüntüyü kaldır",
+    "addedBody": "Görsel 'Rapor görselleri' bölümünde; onayda PDF'e girer.",
+    "panelsFull": "Rapor panelleri dolu; önce bir görseli kaldırın."
+  },
+  "billing": {
+    "pageTitle": "Faturalama",
+    "pageSubtitle": "Fiyat listesi ve kliniklerin aylık hesap dökümü. Tahsilat yapılmaz; fatura bu dökümden kesilir.",
+    "statementTitle": "Aylık hesap dökümü",
+    "statementHint": "Ay içinde ilk kez onaylanan raporlar; ek rapor yeniden ücretlendirilmez.",
+    "month": "Ay",
+    "clinic": "Klinik",
+    "pickClinic": "Bir klinik seçin",
+    "modality": "Modalite",
+    "priority": "Aciliyet",
+    "reports": "Rapor",
+    "unitPrice": "Birim fiyat",
+    "amount": "Tutar",
+    "total": "Toplam",
+    "empty": "Bu ay onaylanan rapor yok.",
+    "unpriced": "{n} raporun fiyatı tanımlı değil; fiyat listesini tamamlayın.",
+    "downloadCsv": "CSV indir",
+    "loadFailed": "Hesap dökümü yüklenemedi",
+    "downloadFailed": "CSV indirilemedi",
+    "pricesTitle": "Fiyat listesi",
+    "pricesHint": "Modaliteye göre taban fiyat ve aciliyete göre ek ücret. Kaydedilen liste tüm dökümlerde kullanılır.",
+    "currency": "Para birimi",
+    "basePrices": "Taban fiyat (rapor başına)",
+    "surcharges": "Aciliyet ek ücreti",
+    "save": "Fiyatları kaydet",
+    "saved": "Fiyat listesi kaydedildi",
+    "saveFailed": "Fiyat listesi kaydedilemedi"
   }
 }

@@ -1,8 +1,9 @@
 """Short-lived ticket between the password step and the code step (issue #107).
 
 Format ``mfa.<payload>.<sig>``: it is deliberately *not* a JWT, so the bearer check rejects
-it and the ticket alone opens no API. Valid 5 minutes, single use (remembered per process),
-and void when the password changes (token_version).
+it and the ticket alone opens no API. Valid 5 minutes, single use, and void when the password
+changes (token_version). "Used" is remembered in the shared lease table when one is given
+(several API processes), else in this process.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import time
 
 TTL_SECONDS = 5 * 60
 _PREFIX = "mfa"
+_LEASE_PREFIX = "mfa-used:"
 
 
 def _b64(data: bytes) -> str:
@@ -34,13 +36,15 @@ class MfaChallengeError(ValueError):
 
 
 class MfaChallenges:
-    def __init__(self, secret: str, *, ttl_seconds: int = TTL_SECONDS, clock=time.time) -> None:
+    def __init__(self, secret: str, *, ttl_seconds: int = TTL_SECONDS, clock=time.time, leases=None) -> None:
         # Separate key from the JWT key (same secret, different purpose label).
         self._key = hashlib.sha256(f"vetmind-mfa-challenge|{secret}".encode()).digest()
         self._ttl = ttl_seconds
         self._clock = clock
         self._used: dict[str, float] = {}
         self._lock = threading.Lock()
+        # app.storage.leases.LeaseStore shared by every process, or None (this process only).
+        self._leases = leases
 
     @property
     def ttl_seconds(self) -> int:
@@ -71,11 +75,18 @@ class MfaChallenges:
         with self._lock:
             if data.get("jti") in self._used:
                 raise MfaChallengeError("used")
+        if self._leases is not None and self._leases.holder_of(_LEASE_PREFIX + str(data.get("jti"))):
+            raise MfaChallengeError("used")
         return data
 
     def consume(self, ticket: str) -> dict:
         data = self.peek(ticket)
         now = self._clock()
+        if self._leases is not None:
+            # Atomic across processes: only one caller takes the ticket's lease.
+            if not self._leases.try_claim(_LEASE_PREFIX + data["jti"], self._ttl + 60):
+                raise MfaChallengeError("used")
+            self._leases.purge_expired(_LEASE_PREFIX)
         with self._lock:
             if data["jti"] in self._used:
                 raise MfaChallengeError("used")

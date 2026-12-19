@@ -1,13 +1,13 @@
 import { request } from './client'
 
 /** #347: a finished measurement or arrow a reader kept on a slice (radiologists only). */
-export type ViewerMarkKind = 'distance' | 'angle' | 'vhs' | 'cord' | 'arrow'
+export type ViewerMarkKind = 'distance' | 'angle' | 'vhs' | 'cord' | 'arrow' | 'key'
 
 export interface ViewerMarkInput {
   kind: ViewerMarkKind
   sop_instance_uid: string
   frame_index: number
-  /** Native pixels of the slice. */
+  /** Native pixels of the slice; empty for a key image (#411). */
   points: { x: number; y: number }[]
   value: number | null
   unit: 'mm' | 'deg' | 'vhs' | 'ratio' | null

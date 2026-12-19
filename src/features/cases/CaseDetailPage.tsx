@@ -6,6 +6,7 @@ import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import {
   ArrowLeft,
   AlertCircle,
+  ChevronDown,
   FileSearch,
   FileText,
   History,
@@ -37,7 +38,9 @@ import { SourcesView } from './tabs/RagTab'
 import { ReportWorkspace } from './tabs/ReportsTab'
 import { Documents } from './tabs/DocumentsTab'
 import { CaseHistoryPanel } from './tabs/HistoryTab'
+import { CaseMessages } from './CaseMessages'
 import { CaseOutcomeCard } from './CaseOutcomeCard'
+import { CaseResult } from './CaseResult'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
 import { usePageParts } from '../../shared/shell/PageParts'
 export { AssessmentView }
@@ -233,6 +236,18 @@ export default function CaseDetail() {
       .finally(() => setResendingAi(false))
   }
 
+  // A finished case opens with its result; everything before that opens with where it stands.
+  const finished = c.status === 'onaylandi'
+  const priorStudies =
+    c.backendCaseId || c.id.startsWith('case-') ? (
+      <PriorStudiesPanel
+        caseId={c.backendCaseId || c.id}
+        canLink={role === 'vet' || role === 'admin'}
+        onLinked={() => void hydrateBackendCase(c.id)}
+      />
+    ) : null
+  const goTo = (anchor: string) => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   return (
     <>
       <section
@@ -329,8 +344,8 @@ export default function CaseDetail() {
                 : t('cases.detail.workspace')}
             </Button>
           )}
-          {c.status === 'onaylandi' && (
-            <Button variant="success" icon={<FileText className="h-4 w-4" />} onClick={() => nav(`/raporlar/${c.id}`)}>
+          {finished && (
+            <Button className="hidden sm:inline-flex" variant="success" icon={<FileText className="h-4 w-4" />} onClick={() => nav(`/raporlar/${c.id}`)}>
               {t('cases.detail.viewApprovedReport')}
             </Button>
           )}
@@ -375,17 +390,11 @@ export default function CaseDetail() {
         <CaseCareBanners c={c} onChanged={() => void hydrateBackendCase(c.id)} />
       </div>
 
-      <div className="mb-5 empty:hidden">
-        <CaseOutcomeCard c={c} onChanged={() => void hydrateBackendCase(c.id)} />
-      </div>
-
-      <div className="mb-5 empty:hidden">
-        <PeerReviewPanel c={c} onChanged={() => void hydrateBackendCase(c.id)} />
-      </div>
-
-      <div className="mb-5">
-        <CaseStatusCard c={c} />
-      </div>
+      {finished ? null : (
+        <div className="mb-5">
+          <CaseStatusCard c={c} />
+        </div>
+      )}
 
       {c.status === 'revizyon' && c.statusNote && (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
@@ -480,18 +489,40 @@ export default function CaseDetail() {
       >
         {tab === 'genel' && (
           <>
-            <Overview c={c} />
-            {(c.backendCaseId || c.id.startsWith('case-')) && (
-              <PriorStudiesPanel
-                caseId={c.backendCaseId || c.id}
-                canLink={role === 'vet' || role === 'admin'}
-                onLinked={() => void hydrateBackendCase(c.id)}
+            {finished ? (
+              <CaseResult
+                c={c}
+                image={<Imaging c={c} onOpenTools={() => selectTab('goruntu')} />}
+                messages={<div id="case-ask" className="scroll-mt-24"><CaseMessages c={c} /></div>}
+                prior={priorStudies}
               />
-            )}
+            ) : null}
+            <div className="empty:hidden">
+              <CaseOutcomeCard c={c} onChanged={() => void hydrateBackendCase(c.id)} />
+            </div>
+            <div className="empty:hidden">
+              <PeerReviewPanel c={c} onChanged={() => void hydrateBackendCase(c.id)} />
+            </div>
             {(c.backendCaseId || c.id.startsWith('case-')) && c.status === 'onaylandi' && (
               // Issue #113: plain-language note for the owner (vet writes, radiologist reads).
-              <OwnerSummaryCard caseId={c.backendCaseId || c.id} canWrite={role === 'vet' || role === 'admin'} />
+              <div id="owner-summary" className="scroll-mt-24">
+                <OwnerSummaryCard caseId={c.backendCaseId || c.id} canWrite={role === 'vet' || role === 'admin'} />
+              </div>
             )}
+            {finished ? (
+              <details className="group rounded-2xl border border-slate-200/90 bg-white px-5 py-3" data-testid="case-intake">
+                <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-navy-900">
+                  {t('finishedCase.intake')}
+                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="mt-3">
+                  <Overview c={c} withMessages={false} />
+                </div>
+              </details>
+            ) : (
+              <Overview c={c} />
+            )}
+            {finished ? null : priorStudies}
           </>
         )}
         {tab === 'goruntu' && <Imaging c={c} />}
@@ -509,6 +540,19 @@ export default function CaseDetail() {
           </>
         )}
       </div>
+
+      {finished && tab === 'genel' ? (
+        <div className="no-print sticky bottom-0 z-10 -mx-4 -mb-6 mt-5 flex gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:hidden">
+          <Button className="flex-1" onClick={() => (role === 'vet' ? goTo('owner-summary') : nav(`/raporlar/${c.id}`))}>
+            {t(role === 'vet' ? 'ownerSummary.title' : 'finishedCase.fullReport')}
+          </Button>
+          {role === 'admin' ? null : (
+            <Button variant="secondary" onClick={() => goTo('case-ask')}>
+              {t(role === 'expert' ? 'finishedCase.writeVet' : 'finishedCase.ask')}
+            </Button>
+          )}
+        </div>
+      ) : null}
     </>
   )
 }

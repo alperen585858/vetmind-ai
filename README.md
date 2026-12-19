@@ -594,7 +594,9 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 Job alanları (özet): `status`, `outcome`, `cancel_requested`, `idempotency_key`, `timeout_s`, `routed_model_versions`, `analysis_mode`.
 
-**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken önceki süreçten kalan `queued` / `running` / `cancel_requested` işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz sayacı (`data/analyze_gate.count`) da sıfırlanır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır). Thread arka ucuyla aynı veritabanına bağlı birden fazla API süreci çalıştırılmamalıdır.
+**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken önceki süreçten kalan `queued` / `running` / `cancel_requested` işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz sayacı (`data/analyze_gate.count`) da sıfırlanır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır).
+
+**Birden fazla API süreci (aynı SQLite/PostgreSQL):** her süreç her 30 sn'de bir kalp atışı yazar ve başlattığı işi kendi kimliğiyle işaretler (`runner_id`). Açılan bir süreç yalnızca kalp atışı 2 dakikadır gelmeyen sürecin işlerini kapatır; canlı bir kopyanın analizine dokunmaz. Analiz sayacı yalnızca başka canlı süreç yokken sıfırlanır (sayaç aynı makinedeki süreçler için ortaktır; farklı makinelerde her biri kendi sınırını uygular). MFA biletinin tek kullanımlığı ortak `job_leases` tablosunda tutulur. Canlı bildirimler için `VETMIND_LIVE_EVENT_BUS=db` verin: olaylar `live_events` tablosu üzerinden ~1 sn gecikmeyle diğer süreçlere ulaşır, akış biletleri imzalı olur ve bir süreçte alınan bilet diğerinde bir kez açılır, mesajlardaki "çevrimiçi" bilgisi diğer süreçleri de sayar. Varsayılan `local` tek süreç içindir.
 
 ---
 
@@ -989,10 +991,12 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 | `/pacs` | `pacs/PacsInbox.tsx` | vet, clinic_owner | gelen tetkikler, bağlantı durumu |
 | `/ekibim` | `admin/ClinicTeam.tsx` | clinic_owner | klinik ekibi |
 | `/dicom-yukle` | yönlendirme → `/vakalar/yeni` | — | eski bağlantı (#79); test build'inde eski sayfa |
+| `/sorular` | `questions/QuestionsPage.tsx` | vet, expert | bütün vakalardaki sorular ve yanıtlar: menüde "Uzmana Sor" / "Veteriner Soruları" |
 | `/mesajlar`, `/mesajlar/:threadId` | `messaging/Messages.tsx` | vet, expert, clinic_owner, admin | mesajlaşma |
 | `/ai-dersleri` | `rag-admin/AiLessons.tsx` | expert, admin | `/lessons` |
 | `/moduller`, `/bilgi-tabani` | `rag-admin/Modules.tsx`, `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
 | `/kullanicilar`, `/radyologlarim` | `admin/AdminUsers.tsx`, `admin/AdminRadiologists.tsx` | admin | kullanıcı yönetimi |
+| `/faturalama` | `admin/AdminBilling.tsx` | admin | fiyat listesi ve kliniklerin aylık hesap dökümü |
 | `/guvenlik` | `admin/SecurityAudit.tsx` | admin, clinic_owner (kendi kliniği) | `GET /admin/audit`, `/summary`, `/export.csv` |
 | `/ai-mimarisi` | `admin/AiArchitecture.tsx` | admin | çalışan AI hattının şeması |
 | `/sistem`, `/model-performansi` | `admin/SystemStatus.tsx`, `admin/ModelPerformance.tsx` | admin | `GET /health`, değerlendirme sonuçları |
@@ -1026,7 +1030,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
 | GET | `/auth/status` | Auth zorunlu mu? |
 | POST | `/auth/login` | Access + refresh token |
-| POST | `/auth/register` | Veteriner kaydı (doğrulama e-postası + admin onayı) |
+| POST | `/auth/register` | Veteriner kaydı veya yeni klinik kaydı (`role: clinic_owner` + `clinic_name`; klinik numarasını sunucu üretir). İkisi de doğrulama e-postası + admin onayı ister |
 | POST | `/auth/verify-email` | E-postadaki link ile adresi doğrula |
 | POST | `/auth/verify-email/resend` | Yeni doğrulama linki (her adrese aynı cevap) |
 | POST | `/auth/refresh` | Token çiftini yenile (rotation) |
@@ -1036,6 +1040,10 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/auth/mfa/setup` · `/enable` · `/disable` · `/backup-codes` | Kurulum (QR), açma (yedek kodlar bir kez gösterilir), kapatma ve yeni yedek kodlar (şifre + kod) |
 | PUT | `/clinic/name` | Klinik sahibi: kliniğin adı; yeni vakalara ve raporlarına yazılır, eskiler değişmez |
 | GET / PUT | `/me/leave` | Radyolog: kendi izninin son günü; otomatik atama o güne kadar onu atlar |
+| GET | `/admin/clinics` | Admin: hesabı olan her klinik (ad, üye sayısı, onay bekleyen yeni klinik sahibi); klinik numarası yazmak yerine seçmek için |
+| GET / PUT | `/admin/billing/prices` | Admin: fiyat listesi (para birimi, modaliteye göre taban fiyat, aciliyete göre ek ücret) |
+| GET | `/admin/billing/statement?clinic_id=&month=YYYY-MM[&format=csv]` | Admin: bir kliniğin aylık hesap dökümü (ay içinde ilk kez onaylanan raporlar × fiyat listesi; tahsilat yok) |
+| GET | `/clinic/billing/statement?month=YYYY-MM[&format=csv]` | Klinik sahibi: kendi kliniğinin aylık hesap dökümü |
 | GET | `/admin/clinics/activity` | Admin: klinik başına son 30 gün ile önceki 30 günün vaka sayısı, rapor süresi ve durumu; hasta bilgisi içermez |
 | POST | `/admin/users/{email}/mfa-reset` | Admin: kullanıcının 2FA'sını kapatır, oturumlarını sonlandırır |
 | GET / PUT | `/admin/mfa-policy` | 2FA zorunlu roller (kaynak: ekran / sunucu ayarı / yok) |
@@ -1062,7 +1070,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/worklist/counts` | İş listesi sekme sayaçları: `all` / `urgent` / `sla` / `mine` / `model_conflicts` arama, modalite ve `model_conflict` süzgecine uyar; `model_conflicts` yetkisiz rolde `null`; `by_modality`, `by_region` bütün kuyruk (SQL'de sayılır, #368) |
 | GET | `/cases/trend` | Panellerin 7 günlük grafiği: gün başına oluşturulan vakalar ve bugünkü durumları (`created`, `approved`, `in_review`); `days` 1-31, `utc_offset_minutes` izleyicinin takvimi için (#368) |
 | GET | `/cases/team` | Klinik ekibinin iş yükü: radyolog ve gönderen veteriner başına toplam, açık, geciken, 12 saat içinde dolacak ve onaylı vaka sayıları; her kişinin ilk `per_person` (0-20, varsayılan 4) vakası ve atanmamış açık vakalar. İptal edilen taslaklar sayılmaz (#368) |
-| GET | `/cases/overview` | Veteriner paneli: aşamalar (hazırlanıyor, radyologda, rapor hazır, paylaşıldı), tür dağılımı, son `weeks` (1-26, varsayılan 8) haftada gönderilen vakalar (izleyenin takviminde, pazartesiden), en yeni `recent_limit` vaka ve veterineri bekleyen işler (başarısız analiz, okunmamış mesaj, iletilmemiş onaylı rapor, taslak; tür başına sayı, ilk `todo_limit` vaka). Hepsi sunucuda, kliniğin tüm görünen vakaları üzerinden; iptal edilen taslaklar sayılmaz (#368) |
+| GET | `/cases/overview` | Veteriner paneli: aşamalar (hazırlanıyor, radyologda, rapor hazır, paylaşıldı), yoldaki raporlar (`on_the_way`, süresi en az kalan önce), tür dağılımı, son `weeks` (1-26, varsayılan 8) haftada gönderilen vakalar (izleyenin takviminde, pazartesiden), en yeni `recent_limit` vaka ve veterineri bekleyen işler (başarısız analiz, okunmamış mesaj, iletilmemiş onaylı rapor, taslak; tür başına sayı, ilk `todo_limit` vaka). Hepsi sunucuda, kliniğin tüm görünen vakaları üzerinden; iptal edilen taslaklar sayılmaz (#368) |
 | GET | `/cases/export.csv` | Liste filtreleriyle eşleşen bütün vakalar CSV olarak (klinik kapsamlı, formül enjeksiyonuna karşı temizlenmiş, `lang=tr|en`, akışla); audit: `cases.exported` |
 | GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
@@ -1079,9 +1087,11 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/report/versions/{n}` | Belirli sürüm |
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
 | POST | `/cases/{id}/review` | Uzman inceleme |
+| GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |
+| GET | `/questions/count` | Menüdeki sayı: yanıt bekleyen sorular ve görülmemiş yanıtlar |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
-| GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle). Radyologlar için; veteriner 403 (#347) |
-| POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
+| GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle) ve anahtar görüntüler (`key`). Radyologlar için; veteriner 403 (#347) |
+| POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Kesit vakanın kendi görüntüsü olmalı, değilse 422 `mark_unknown_slice`. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
 | DELETE | `/cases/{id}/marks/{mark_id}` | Ölçümü sil; yalnızca çizen okuyucu (`mark_not_yours`), onaydan sonra 409 |
 | PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |

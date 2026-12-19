@@ -28,17 +28,23 @@ export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number
   { id: 'abdomen', labelKey: 'dicom.viewer.presetAbdomen', wc: 40, ww: 350 },
 ]
 
+/** `rail`: icon over its name, for the column of tools in the reading room. */
 export function ToolButton({
   active,
   title,
   onClick,
   children,
+  rail = false,
 }: {
   active?: boolean
   title: string
   onClick: () => void
   children: ReactNode
+  rail?: boolean
 }) {
+  const shape = rail
+    ? 'w-full flex-col justify-center gap-0.5 px-0.5 py-1.5 text-[11px] leading-tight [&>svg]:h-[18px] [&>svg]:w-[18px]'
+    : 'gap-1.5 px-2 py-1 text-[11px]'
   return (
     <button
       type="button"
@@ -46,10 +52,8 @@ export function ToolButton({
       aria-label={title}
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
-        active
-          ? 'bg-[#0D827B] text-white shadow-sm'
-          : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      className={`inline-flex items-center rounded-md font-medium transition ${shape} ${
+        active ? 'bg-[#0D827B] text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white'
       }`}
     >
       {children}
@@ -232,27 +236,4 @@ export type EvidenceBox = {
   bbox: { x_min: number; y_min: number; x_max: number; y_max: number }
   style: 'ai' | 'vet'
   selected?: boolean
-}
-
-/** Paint evidence bboxes (AI red, vet blue; dashed unless selected) with their labels. */
-export function drawEvidenceBoxes(ctx: CanvasRenderingContext2D, boxes: EvidenceBox[]): void {
-  for (const item of boxes) {
-    const color = item.style === 'vet' ? '#1d4ed8' : '#dc2626'
-    const selected = Boolean(item.selected)
-    ctx.save()
-    ctx.strokeStyle = color
-    ctx.lineWidth = selected ? 3 : 2
-    if (!selected || item.style === 'ai') ctx.setLineDash(selected ? [] : [6, 4])
-    else ctx.setLineDash([])
-    const x = item.bbox.x_min
-    const y = item.bbox.y_min
-    const w = Math.max(1, item.bbox.x_max - item.bbox.x_min)
-    const h = Math.max(1, item.bbox.y_max - item.bbox.y_min)
-    ctx.strokeRect(x, y, w, h)
-    ctx.setLineDash([])
-    ctx.fillStyle = color
-    ctx.font = selected ? 'bold 12px sans-serif' : '12px sans-serif'
-    ctx.fillText(item.label, x + 2, Math.max(12, y - 4))
-    ctx.restore()
-  }
 }

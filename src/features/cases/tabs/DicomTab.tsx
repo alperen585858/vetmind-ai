@@ -29,7 +29,7 @@ const frameSeriesKey = (f: DicomFramePreview) =>
   f.seriesInstanceUid || (f.seriesDescription ? `desc:${f.seriesDescription}` : 'default')
 
 /** The case's imaging tab: shows only the case's own study, never local or sample files. */
-export function Imaging({ c }: { c: VetCase }) {
+export function Imaging({ c, onOpenTools }: { c: VetCase; /** Case result: only the image; this opens the tab with the tools. */ onOpenTools?: () => void }) {
   const { t } = useLocale()
   const [source, setSource] = useState<CaseStudySource | null>(null)
   const [frames, setFrames] = useState<DicomFramePreview[]>([])
@@ -166,9 +166,11 @@ export function Imaging({ c }: { c: VetCase }) {
 
   const retry = () => setAttempt((n) => n + 1)
 
+  const simple = Boolean(onOpenTools)
+
   return (
-    <Card>
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
+    <Card className={simple ? 'overflow-hidden' : ''}>
+      <div className={simple && seriesOptions.length < 2 ? 'hidden' : `flex flex-wrap items-center gap-2 border-b border-slate-100 ${simple ? 'p-2' : 'p-4'}`}>
         <span className="mr-1 text-sm font-medium text-navy-800">{t('cases.detail.series')}</span>
         {seriesOptions.length > 0 ? (
           seriesOptions.map((s) => (
@@ -196,8 +198,8 @@ export function Imaging({ c }: { c: VetCase }) {
         )}
       </div>
 
-      <div className="p-4">
-        {seriesList && activeSeriesKey && (() => {
+      <div className={simple ? '' : 'p-4'}>
+        {!simple && seriesList && activeSeriesKey && (() => {
           const total = seriesList.find((s) => s.key === activeSeriesKey)?.positions.length ?? 0
           return <div className="mb-3 flex items-center gap-3 text-sm">
             <span>{t('dicom.loadedFiles', { loaded: loading ? 0 : Math.min(seriesBudget, total), total })}</span>
@@ -227,13 +229,23 @@ export function Imaging({ c }: { c: VetCase }) {
             <p className="mt-1 max-w-md text-sm text-slate-500">{t('cases.detail.dicomNotShownBody')}</p>
           </div>
         ) : (
-          <DicomViewer frames={viewFrames} loading={loading} className="min-h-[480px] xl:min-h-[560px]" />
+          <div className={simple ? 'h-[30vh] min-h-[220px] sm:h-[44vh] lg:h-[min(60vh,680px)]' : ''}>
+            <DicomViewer frames={viewFrames} loading={loading} fill={simple} simple={simple} className={simple ? '' : 'min-h-[480px] xl:min-h-[560px]'} />
+          </div>
         )}
 
-        <p className="mt-4 flex items-start gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-inset ring-sky-200">
+        {simple ? (
+          <div className="flex items-center justify-between gap-3 px-3 py-0.5 text-xs sm:py-2 text-slate-500">
+            <span className="truncate" data-testid="case-study-summary">{sourceLabel}</span>
+            <button type="button" className="min-h-9 shrink-0 text-sm font-medium text-teal-700 hover:underline" onClick={onOpenTools}>
+              {t('finishedCase.tools')}
+            </button>
+          </div>
+        ) : null}
+        {simple ? null : <p className="mt-4 flex items-start gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-inset ring-sky-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           {t('cases.detail.viewerHelp')}
-        </p>
+        </p>}
       </div>
     </Card>
   )

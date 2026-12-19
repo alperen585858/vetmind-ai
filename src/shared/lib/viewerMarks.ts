@@ -1,4 +1,5 @@
 import type { ViewerMark, ViewerMarkInput } from '../api/marks'
+import type { SliceMark } from './sliceMarks'
 import { computeCordLesion, CORD_POINT_COUNT } from './cordLesion'
 import { computeVhs, VHS_POINT_COUNT, type Point, type VhsSpecies } from './vhs'
 
@@ -40,6 +41,24 @@ export function cordMark(slice: MarkSlice, points: Point[], spacing?: [number, n
 
 export function arrowMark(slice: MarkSlice, tip: Point, color: 'yellow' | 'cyan' | 'red'): ViewerMarkInput {
   return { kind: 'arrow', ...at(slice), points: [tip], value: null, unit: null, label: '', color }
+}
+
+/** The slice itself as a key image (#411), named by its series and number. */
+export function keyMark(slice: MarkSlice, series?: string, number?: number): ViewerMarkInput {
+  const label = [series?.trim(), number == null ? '' : `#${number}`].filter(Boolean).join(' · ')
+  return { kind: 'key', ...at(slice), points: [], value: null, unit: null, label: label.slice(0, 120) }
+}
+
+export const isKeyImage = (m: ViewerMark) => m.kind === 'key'
+
+/** The reader's own key image of this slice. */
+export function ownKeyImage(marks: readonly ViewerMark[], slice: MarkSlice | null | undefined, reader?: string | null): ViewerMark | null {
+  return marksOnSlice(marks, slice).find((m) => isKeyImage(m) && (!reader || m.author_subject === reader)) ?? null
+}
+
+/** Notches on the slice bar, so a reader finds the slices that carry kept marks. */
+export function marksAsNotches(marks: readonly ViewerMark[], name: (m: ViewerMark) => string): SliceMark[] {
+  return marks.map((m) => ({ sop: m.sop_instance_uid, label: name(m), tone: 'vet', evidenceId: `mark-${m.mark_id}` }))
 }
 
 /** Marks drawn on this slice. */

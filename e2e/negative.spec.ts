@@ -192,6 +192,7 @@ test.describe('Expert review reason codes', () => {
 
     await loginAsExpert(page)
     await openExpertReviewForCase(page, caseId)
+    await page.getByRole('button', { name: 'Diğer işlemler' }).click()
     await page.getByRole('button', { name: /^Reddet$/i }).click()
     // Modal: the confirm button ("Reddet") stays disabled until a reason code + 10 chars.
     const dialog = page.getByRole('dialog')

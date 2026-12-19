@@ -27,7 +27,7 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
 import type { DistanceCommit } from '../../shared/dicom/viewer/DistanceStatusBar'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
-import { LEVEL_MAP_ID, ReportFiguresCard, withSpecItems } from './workspace/ReportFiguresCard'
+import { LEVEL_MAP_ID, ReportFiguresCard, isInPanels, withKeyImage, withSpecItems } from './workspace/ReportFiguresCard'
 import { saveReportFigureSpecs } from '../../shared/api/reports'
 import type { FigureItem } from '../../shared/types/report'
 import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
@@ -42,7 +42,11 @@ import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWa
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
 import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
+import { KeyImagesList } from '../../shared/dicom/viewer/KeyImagesList'
 import { ViewerMarksList } from '../../shared/dicom/viewer/ViewerMarksList'
+import { isKeyImage, keyMark, ownKeyImage } from '../../shared/lib/viewerMarks'
+import { viewStore as viewStoreFor } from '../../shared/lib/viewerView'
+import type { ViewerMark } from '../../shared/api/marks'
 import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelAgreementLine } from './ModelAgreementLine'
@@ -86,6 +90,8 @@ import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 import { usePageParts } from '../../shared/shell/PageParts'
 
+const figureItemOf = (m: ViewerMark): FigureItem => ({ sop_instance_uid: m.sop_instance_uid, frame_index: m.frame_index })
+
 export default function RadiologistWorkspace() {
   const { ComparisonSection, PriorStudiesPanel } = usePageParts()
   const { id: routeId = '' } = useParams()
@@ -101,6 +107,7 @@ export default function RadiologistWorkspace() {
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const caseMarks = useCaseMarks(c?.backendCaseId)
+  const viewStore = useMemo(() => viewStoreFor(session?.email, c?.backendCaseId), [session?.email, c?.backendCaseId])
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
   const [deleting, setDeleting] = useState(false)
@@ -466,6 +473,23 @@ export default function RadiologistWorkspace() {
     }
   }
 
+  /** #411: a key image becomes a slice of a report panel, drawn from the images at approval. */
+  async function addKeyImage(image: ViewerMark) {
+    const backendId = caseRow.backendCaseId
+    if (!backendId) return
+    const next = withKeyImage(figureSpecs, figureItemOf(image))
+    if (!next) {
+      pushToast({ tone: 'warning', title: t('keyImages.panelsFull') })
+      return
+    }
+    try {
+      updateCase(caseRow.id, { backendDraft: await saveReportFigureSpecs(backendId, next) })
+      pushToast({ tone: 'success', title: t('figures.added'), body: t('keyImages.addedBody') })
+    } catch (e) {
+      pushToast({ tone: 'error', title: t('figures.saveFailed'), body: userErrorMessage(e, t) })
+    }
+  }
+
   const { decide, resendFullPipelineToAI, regenerateWithAI, onAnnotateCommit } = createReviewActions({
     caseRow,
     caseKey,
@@ -534,7 +558,8 @@ export default function RadiologistWorkspace() {
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
   const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
   const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
-  const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
+  // Level maps are for the spine; key images can put a panel into any report (#411).
+  const showFigures = Boolean(c.backendCaseId) && ((spineMr && Boolean(caseRow.backendDraft)) || figureSpecs.length > 0)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
 
@@ -599,6 +624,7 @@ export default function RadiologistWorkspace() {
       onApprove={() => setModal('approve')}
       onRevise={() => setModal('revizyon')}
       onReject={() => setModal('reddedildi')}
+      room={wide}
     />
   )
 
@@ -617,18 +643,6 @@ export default function RadiologistWorkspace() {
         <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
           <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
           {t('wsSections.todoReport')}
-        </button>
-      </li>
-      <li>
-        <button
-          type="button"
-          disabled={approveBlocked}
-          onClick={() => setModal('approve')}
-          className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
-          title="⌘↵"
-        >
-          <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
-          {t('wsSections.todoApprove')}
         </button>
       </li>
     </ol>
@@ -661,8 +675,20 @@ export default function RadiologistWorkspace() {
     </>
   )
 
+  const shownSlice = activeViewerFrame?.sopInstanceUid
+    ? { sopInstanceUid: activeViewerFrame.sopInstanceUid, frameIndex: activeViewerFrame.frameIndex ?? 0 }
+    : null
+  const currentKey = ownKeyImage(caseMarks.marks, shownSlice, session?.email)
+  const toggleKeyImage = () => {
+    if (currentKey) void caseMarks.remove(currentKey.mark_id)
+    else if (shownSlice) void caseMarks.add(keyMark(shownSlice, activeViewerFrame?.seriesDescription, activeViewerFrame?.instanceNumber))
+  }
+  const showMark = (m: ViewerMark) =>
+    showInViewer({ evidenceId: `mark-${m.mark_id}`, sop: m.sop_instance_uid, frameIndex: m.frame_index })
+
   const viewer = (
     <WorkspaceViewer
+      viewStore={viewStore}
       totalFiles={totalFiles}
       loadedFiles={loadedFiles}
       hasMore={hasMore}
@@ -697,21 +723,36 @@ export default function RadiologistWorkspace() {
       onMarkFinish={immutable || !c.backendCaseId ? undefined : (mark) => void caseMarks.add(mark)}
       footer={
         c.backendCaseId ? (
-          <ViewerMarksList
-            marks={caseMarks.marks}
-            mySubject={session?.email}
-            locked={immutable}
-            error={
-              caseMarks.failure
-                ? caseMarks.failure.kind === 'load'
-                  ? t('viewerMarks.loadFailed')
-                  : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
-                : null
-            }
-            onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
-            onShow={(m) => showInViewer({ evidenceId: `mark-${m.mark_id}`, sop: m.sop_instance_uid, frameIndex: m.frame_index })}
-            onDelete={(m) => void caseMarks.remove(m.mark_id)}
-          />
+          <div className={wide ? 'flex max-h-[30%] shrink-0 border-t border-white/10 bg-[#0b1727]' : 'space-y-3'}>
+            <ViewerMarksList
+              marks={caseMarks.marks.filter((m) => !isKeyImage(m))}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              error={
+                caseMarks.failure
+                  ? caseMarks.failure.kind === 'load'
+                    ? t('viewerMarks.loadFailed')
+                    : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
+                  : null
+              }
+              onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+            <KeyImagesList
+              images={caseMarks.marks.filter(isKeyImage)}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              current={currentKey}
+              onToggle={shownSlice ? toggleKeyImage : undefined}
+              inReport={(m) => isInPanels(figureSpecs, figureItemOf(m))}
+              onAddToReport={caseRow.backendDraft ? (m) => void addKeyImage(m) : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+          </div>
         ) : null
       }
     />
@@ -968,7 +1009,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'report',
               label: t('readingRoom.tabReport'),
-              icon: <FileText className="h-4 w-4" aria-hidden />,
               attention: Boolean(checkCounts.conflict),
               content: (
                 <div className="space-y-4">
@@ -994,7 +1034,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'findings',
               label: t('readingRoom.tabFindings'),
-              icon: <Sparkles className="h-4 w-4" aria-hidden />,
               badge: findingsCount || null,
               attention: pendingMarks > 0,
               content: (
@@ -1013,12 +1052,11 @@ export default function RadiologistWorkspace() {
               ),
             },
             ...(modelsBody
-              ? [{ id: 'models', label: t('modelRuns.tab'), icon: <Layers className="h-4 w-4" aria-hidden />, content: modelsBody }]
+              ? [{ id: 'models', label: t('modelRuns.tab'), content: modelsBody }]
               : []),
             {
               id: 'patient',
               label: t('readingRoom.tabPatient'),
-              icon: <Stethoscope className="h-4 w-4" aria-hidden />,
               attention: Boolean(c.radiologistQuestions),
               content: (
                 <div className="space-y-5">
@@ -1030,8 +1068,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'history',
               label: t('readingRoom.tabHistory'),
-              icon: <History className="h-4 w-4" aria-hidden />,
-              badge: versions.length || null,
               content: techTools,
             },
           ]}

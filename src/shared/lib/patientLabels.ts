@@ -35,5 +35,7 @@ export function moduleLabel(module: string | undefined | null, t: TranslateFn): 
 /** "7 y · 32 kg"; an unknown value (0) shows as "—", and both unknown as a single "—". */
 export function ageWeightLabel(age: number | undefined, weight: number | undefined, t: TranslateFn): string {
   if (!age && !weight) return '—'
-  return t('cases.detail.ageWeight', { age: age || '—', weight: weight || '—' })
+  if (!weight) return t('cases.detail.ageOnly', { age: age! })
+  if (!age) return t('cases.detail.weightOnly', { weight })
+  return t('cases.detail.ageWeight', { age, weight })
 }

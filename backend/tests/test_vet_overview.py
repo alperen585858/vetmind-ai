@@ -92,6 +92,18 @@ def test_todos_for_the_signed_in_vet(container, monkeypatch) -> None:
     assert short["todo_total"] == 5
 
 
+def test_reports_on_their_way_least_time_left_first(container, monkeypatch) -> None:
+    _seed(container, monkeypatch)
+    for case_id, hours in (("case-msg", 20), ("case-rev", 3)):
+        case = container.repo.get_case(case_id)
+        case.review_due_at = NOW + timedelta(hours=hours)
+        container.repo.save_case(case)
+    out = container.cases.vet_overview(principal=_vet())
+    # Failed, draft, cancelled and finished cases are not on their way.
+    assert [c.case_id for c in out["on_the_way"]][:2] == ["case-rev", "case-msg"]
+    assert {c.case_id for c in out["on_the_way"]} == {"case-rev", "case-msg", "case-ai"}
+
+
 def test_without_a_subject_there_are_no_message_todos(container, monkeypatch) -> None:
     _seed(container, monkeypatch)
     out = container.cases.vet_overview(principal=None, todo_limit=10)
@@ -110,7 +122,7 @@ def test_endpoint_shape(client, container, monkeypatch) -> None:
     res = client.get("/api/v1/cases/overview", params={"todo_limit": 3, "recent_limit": 2, "weeks": 4})
     assert res.status_code == 200, res.text
     body = res.json()
-    assert set(body) == {"pipeline", "species", "todo_counts", "todo_total", "todos", "weeks", "recent"}
+    assert set(body) == {"pipeline", "species", "todo_counts", "todo_total", "todos", "on_the_way", "weeks", "recent"}
     assert len(body["todos"]) == 3 and len(body["recent"]) == 2 and len(body["weeks"]) == 4
     assert client.get("/api/v1/cases/overview", params={"todo_limit": 21}).status_code == 422
 
