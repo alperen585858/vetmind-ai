@@ -13,7 +13,7 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/calmer-screens`
+## Current batch: `feat/calmer-screens` (PR #436, merged)
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
 - `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
 - Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.
@@ -21,6 +21,12 @@ Goal (owner approved the proposal, 2026-12-18): reading room, finished case with
 - Opening a report no longer sets `report_delivered_at`. A ready report therefore stays in the vet's list until "Sahibiyle paylaşıldı" is pressed. Reports opened before this change stay counted as shared: the data does not say which were really shared.
 - Not tried: real multi-series studies of many hundred slices; the demo study is 128 px and one series.
 - Next proposal, not approved: clinic owner's home, search (Cmd+K), new case, lists on a phone.
+
+## Before it: `chore/visual-design-workflow` (PR #424)
+Goal (owner, 2026-12-18): a light, lasting way to improve screens with Impeccable, UI/UX Pro Max and Playwright MCP, then a redesign proposal.
+- Skill `visual-design`; screenshots with numbers through `e2e/visual/shots.config.ts`, kept in `artifacts/ui/` on this machine. Left out and why: `.claude/skills/visual-design/SOURCES.md`.
+- The first redesign made with it is `feat/calmer-screens` (PR #436, merged).
+- Not tried: the `.mcp.json` server from a fresh Claude Code session (it asks the owner once); Windows.
 
 ## Done 2026-12-19 (on main, owner's go-ahead)
 - Review of PRs #396–#427: fixed a failed analysis being marked "0 model conflicts", the questions page losing the caller's own answered questions, and hidden cases listing their questions.
