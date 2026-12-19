@@ -274,6 +274,8 @@ def test_the_clinic_tells_the_radiologist_how_the_case_ended(tmp_path: Path) -> 
     assert early.status_code == 409 and early.json()["detail"]["code"] == "report_not_approved"
     before = _approve(c, cid, exp)
     assert c.put(url, json=found, headers=_hdr(exp)).status_code == 403  # the radiologist does not grade themselves
+    # The admin runs the platform; only the referring clinic knows how the case ended.
+    assert c.put(url, json=found, headers=_hdr(_token(c, "admin@demo.local"))).status_code == 403
     # Another clinic can neither see nor grade the case.
     assert c.put(url, json=found, headers=_hdr(vet_b)).status_code == 404
     assert c.get(f"/api/v1/cases/{cid}", headers=_hdr(vet)).json().get("outcome") is None

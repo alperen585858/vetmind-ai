@@ -44,6 +44,9 @@ CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
 # Roles at the referring clinic who may confirm a critical result.
 ACK_ROLES = frozenset({"vet", "clinic_owner", "admin", "demo"})
+# Only the referring clinic knows how a case ended (surgery, pathology, course): not the
+# platform admin, not the radiologist who would grade their own report.
+OUTCOME_ROLES = frozenset({"vet", "clinic_owner", "demo"})
 
 _OUTCOME_LINES = {
     "matches": "klinik sonucun raporla uyumlu olduğunu bildirdi.",
@@ -393,7 +396,11 @@ class CareAlertsMixin:
     ) -> CaseRecord:
         """Saved again, it replaces the earlier one: a pathology result may follow the surgery."""
         case = self.get_case(case_id, principal=principal)  # type: ignore[attr-defined]
-        self._require_referring_side(principal)
+        if principal.via != "disabled" and principal.role not in OUTCOME_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("care_not_allowed", "Bu işlemi gönderen klinik yapabilir."),
+            )
         if case.status is not CaseLifecycleStatus.APPROVED:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
