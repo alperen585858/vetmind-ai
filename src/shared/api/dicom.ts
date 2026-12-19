@@ -251,31 +251,6 @@ export async function confirmDicomAndEnqueueAnalyze(input: DicomClinicalInput & 
   return { case: caseRecord, job }
 }
 
-/** Confirm DICOM classification, then run async analyze (poll until done). */
-export async function confirmDicomAndAnalyze(input: DicomClinicalInput & {
-  ingestId: string
-  acceptSuggestion: boolean
-  modality?: BackendModality
-  anatomicalRegion?: BackendAnatomicalRegion
-  patientName?: string
-  clinicalHistory?: string
-  /** Optional pet-owner name (no account, no email). */
-  ownerName?: string
-  patientId?: string | null
-  imagingSourcePermissionVerified?: boolean
-  imagingAnalysisConsentVerified?: boolean
-  signal?: AbortSignal
-  onJobEnqueued?: (jobId: string) => void
-  cancelBackendOnAbort?: boolean
-}): Promise<BackendPipelineResult> {
-  const caseRecord = await confirmDicomClassification(input)
-  return analyzeCaseAsyncAndWait(caseRecord.case_id, {
-    signal: input.signal,
-    onJobEnqueued: input.onJobEnqueued,
-    cancelBackendOnAbort: input.cancelBackendOnAbort,
-  })
-}
-
 export interface CaseDicomFileList {
   case_id: string
   ingest_id?: string | null
@@ -301,32 +276,6 @@ export interface CaseDicomFileList {
 /** Ingest metadata the uploader (incl. pet owner) can read. */
 export async function getDicomIngestion(ingestId: string): Promise<DicomIngestionRecord> {
   return request<DicomIngestionRecord>(`/dicom/ingestions/${ingestId}`)
-}
-
-export interface IngestDicomFileList {
-  ingest_id: string
-  files: { index: number; filename: string; size_bytes: number; content_kind: string }[]
-  note: string
-}
-
-export async function listIngestDicomFiles(ingestId: string): Promise<IngestDicomFileList> {
-  return request<IngestDicomFileList>(`/dicom/ingestions/${ingestId}/files`)
-}
-
-/** Download quarantined DICOM bytes for owner/clinic preview of an ingest. */
-export async function fetchIngestDicomFiles(ingestId: string, maxFiles = MAX_VIEWER_FRAMES): Promise<File[]> {
-  const listing = await listIngestDicomFiles(ingestId)
-  if (!listing.files.length) return []
-  const out: File[] = []
-  const limit = Math.min(listing.files.length, maxFiles)
-  for (let i = 0; i < limit; i++) {
-    const meta = listing.files[i]
-    const res = await fetchWithAuth(`/dicom/ingestions/${ingestId}/files/${meta.index}`)
-    await throwIfNotOk(res, `DICOM download failed (#${meta.index})`)
-    const blob = await res.blob()
-    out.push(new File([blob], meta.filename || `instance_${i + 1}.dcm`, { type: 'application/dicom' }))
-  }
-  return out
 }
 
 /** List quarantined DICOM files for a backend case (user upload, not synthetic fixtures). */
@@ -372,28 +321,4 @@ export async function downloadCaseDicomFiles(
     out.push(file)
   }
   return out
-}
-
-export interface ImagingModelInputPackage {
-  schema_version: string
-  case_id: string
-  study_instance_uid?: string | null
-  species: string
-  modality: string
-  anatomical_region: string
-  total_instances: number
-  metadata_only: boolean
-  pixel_analysis_authorized: boolean
-  prepared_for_models: string[]
-  series: { series_instance_uid: string; frame_count: number; modality?: string | null }[]
-  warnings: string[]
-  note: string
-}
-
-export async function prepareModelInput(caseId: string): Promise<ImagingModelInputPackage> {
-  return request<ImagingModelInputPackage>(`/cases/${caseId}/model-input`, { method: 'POST' })
-}
-
-export async function getModelInput(caseId: string): Promise<ImagingModelInputPackage> {
-  return request<ImagingModelInputPackage>(`/cases/${caseId}/model-input`)
 }
