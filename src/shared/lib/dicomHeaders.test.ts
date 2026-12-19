@@ -14,6 +14,29 @@ describe('readDicomHeader', () => {
     expect(headerSeriesKey(h)).toBe('9.8.7')
   })
 
+  it('reads the patient details a new case can be filled from', async () => {
+    const h = await readDicomHeader(
+      dcm({
+        patientName: 'DEMIR^KARABAS',
+        patientSex: 'M',
+        patientAge: '006Y',
+        patientWeight: '31.5',
+        patientSpecies: 'Canine',
+        patientNeutered: 'UNALTERED',
+        patientBreed: 'KANGAL',
+        responsiblePerson: 'DEMIR^ALI',
+      }),
+    )
+    expect(h).toMatchObject({
+      patientSex: 'M',
+      patientAge: '006Y',
+      patientWeight: '31.5',
+      patientNeutered: 'UNALTERED',
+      patientBreed: 'KANGAL',
+      responsiblePerson: 'DEMIR^ALI',
+    })
+  })
+
   it('reads only the start of a large file', async () => {
     const big = dcm({ rows: 512, cols: 512, samples: new Array(512 * 512).fill(7), patientName: 'X^PAMUK' })
     expect(big.size).toBeGreaterThan(HEADER_PROBE_BYTES)

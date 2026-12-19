@@ -2191,6 +2191,12 @@
     "series": "series {done}/{total}"
   },
   "newCase": {
+    "fillFromDicom": "Fill from files",
+    "fillFromDicomFolder": "Fill from a folder",
+    "fillFromDicomHint": "Choose the images now and empty fields are filled from the patient details inside the files. The files wait for you at the upload step.",
+    "dicomReading": "Reading {count} files…",
+    "dicomFilled": "Filled from the files: {fields}. Please check them.",
+    "dicomNothingToFill": "{count} files chosen; they hold no patient details for the empty fields.",
     "patientName": "Patient name",
     "patientNamePlaceholder": "e.g. Pasha",
     "species": "Species",

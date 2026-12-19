@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Hasta bilgileri DICOM dosyasından:** yeni vakada görüntüler hasta adımında seçilebilir; boş bıraktığınız ad, sahip, tür, ırk, cinsiyet, kısırlık, yaş ve kilo dosyanın içindeki bilgiyle dolar, neyin doldurulduğu yazılır. Yazdığınız ya da seçtiğiniz alan hiçbir zaman değişmez; dosyalar birbirini tutmuyorsa o alan boş kalır. Doldurma bütün dosyalar okunduktan sonra yapılır; sonradan başka bir hayvanın dosyası eklenirse dosyadan gelen değer geri alınır. Seçilen dosyalar yükleme adımında hazır bekler.
 - **Sorular menüde:** veteriner "Uzmana Sor", radyolog "Veteriner Soruları" sayfasından soru sorar, yanıtlar ve gelen yanıtı okur; vakayı tek tek açmak gerekmez. Menüdeki sayı yanıt bekleyen soruları ve yeni yanıtları gösterir. Radyoloğu henüz belli olmayan vakadaki soru, kliniğin bütün radyologlarına görünür.
 - **Görüntüye kalınan yerden dönüş:** radyolog vakayı yeniden açınca görüntü aynı seri, kesit, yakınlaştırma ve pencere ayarıyla gelir; aynı tarayıcıda, çıkış yapılana kadar (#411).
 - **Anahtar görüntüler:** radyolog önemli kesitleri işaretler, listeden tek tıkla açar ve rapora görsel olarak ekler; rapor onaylanınca değişmez (#411).
