@@ -61,7 +61,8 @@ COLUMN_NAMES = (
 
 # Bump when ``summary_projection`` changes shape: older rows are rebuilt from the payload.
 # 2: ``first_approved_by`` (#415).
-SUMMARY_VERSION = 2
+# 3: ``_model_conflicts`` for rows stored before migration 0015.
+SUMMARY_VERSION = 3
 # Fields of CaseSummary that depend on who is asking; computed per request.
 PER_REQUEST_FIELDS = frozenset({"assigned_reviewer_name", "submitted_by_name", "unread_messages", "model_conflicts"})
 PRIORITY_RANK = {"stat": 0, "urgent": 1, "high": 2, "normal": 3}
