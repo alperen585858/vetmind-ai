@@ -147,9 +147,11 @@ export function judgeRead(path, { agent = null, root = ROOT, cwd = root } = {}) 
   const full = real(resolve(cwd, (path || '').replace(/^~(?=\/|$)/, homedir()))).toLowerCase()
   const base = real(root).toLowerCase()
   const inside = full.startsWith(`${base}/`) ? full.slice(base.length + 1) : null
+  // A worktree under .claude/worktrees is a checkout of its own: its private folders are private too.
+  const own = inside?.replace(/^\.claude\/worktrees\/[^/]+\//, '') ?? null
   if (/(^|\/)\.env(?!\.example$)[^/]*$/.test(full) || /\/docker-compose\.protected\.yml$/.test(full) || /\.(dcm|sqlite3?|pem|key)$/.test(full)) return deny('Secrets and real patient data are not part of an investigation.')
   if (inside === null) return full.startsWith('/private/tmp/claude-') ? null : NO_LOOKUP
-  return /^(backend\/data|backend\/eval\/vrm|eval\/vrm|backups|\.git)(\/|$)/.test(inside) ? deny('Secrets and real patient data are not part of an investigation.') : null
+  return /^(backend\/data|backend\/eval\/vrm|eval\/vrm|backups|\.git)(\/|$)/.test(own ?? '') ? deny('Secrets and real patient data are not part of an investigation.') : null
 }
 
 export function judgeCommand(line, { agent = null, branch = currentBranch } = {}) {
