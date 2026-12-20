@@ -1280,6 +1280,7 @@ testleri 3 paralel makineye bölünür (`--shard`, her makinenin kendi backend'i
 korumalı mod birinci makinede çalışır. Hata olursa Playwright raporu ve trace'ler makine başına
 `playwright-report-1`, `-2`, `-3` artifact'i olarak indirilebilir.
 Trace açmak için: `npx playwright show-trace <trace.zip>`.
+Kendi sunucularınla (`E2E_NO_WEBSERVER=1`) `npm run verify` çalıştırırken korumalı testler ayrı, auth açık bir çift ister: `E2E_PROTECTED=1 E2E_BACKEND_PORT=8011 node scripts/e2e-backend.mjs` ve ona yönlenen bir Vite; adresleri `E2E_PROTECTED_BASE_URL` ve `E2E_PROTECTED_API_URL` ile ver. Verilmezse bu adım başarısız olur, auth kapalı sunucuda klinik ayrımını test etmez. Demo ve korumalı backend `e2e/.data` altında ayrı klasör kullanır, aynı anda çalışabilir.
 
 ### Backend test odakları (örnek)
 

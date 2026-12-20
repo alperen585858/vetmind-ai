@@ -2,12 +2,14 @@
 /**
  * Playwright webServer: isolated backend for E2E on any OS (Windows / macOS / Linux / CI).
  *
- * Wipes e2e/.data (fresh sqlite + quarantine each run — stale data was a flaky root cause)
- * and starts uvicorn from backend/.venv with demo or protected settings.
+ * Wipes its own folder under e2e/.data (fresh sqlite + quarantine each run — stale data was a
+ * flaky root cause) and starts uvicorn from backend/.venv with demo or protected settings. Demo
+ * and protected use separate folders, so one of each can run at the same time.
  *
  *   node scripts/e2e-backend.mjs            # demo mode (auth off)
  *   E2E_PROTECTED=1 node scripts/e2e-backend.mjs
  *   E2E_BACKEND_PORT=8010 ...            # beside a running development server
+ *   E2E_PROTECTED=1 E2E_BACKEND_PORT=8011 ...   # auth-on pair for verify (E2E_PROTECTED_API_URL)
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
@@ -16,10 +18,10 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const backend = join(root, 'backend')
-const data = join(root, 'e2e', '.data')
 const isWindows = process.platform === 'win32'
 const python = join(backend, '.venv', isWindows ? 'Scripts' : 'bin', isWindows ? 'python.exe' : 'python')
 const protectedMode = process.env.E2E_PROTECTED === '1'
+const data = join(root, 'e2e', '.data', protectedMode ? 'protected' : 'demo')
 
 if (!existsSync(python)) {
   console.error(`Backend virtualenv not found: ${python}\nCreate it first (README §4.1).`)

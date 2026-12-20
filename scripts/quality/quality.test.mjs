@@ -14,7 +14,7 @@ import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, checkoutOf, classify, fingerprint, readState } from './lib.mjs'
 import { claimed, conflicts, overview } from './parallel.mjs'
 import { keyLines, outline, report, sections } from './where.mjs'
-import { backendTests, keepsReceipt, plan, quickSteps, status } from './verify.mjs'
+import { backendTests, keepsReceipt, plan, protectedE2eEnv, quickSteps, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
 const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
@@ -635,4 +635,12 @@ test('compaction: the hook prints what the summary must keep, also without input
   assert.equal(out.status, 0, out.stderr)
   for (const part of [/approval/, /failed/, /file:line/, /verified/, /next/]) assert.match(out.stdout, part)
   assert.ok(out.stdout.length < 2000)
+})
+test('verify: the auth-on browser run never uses the auth-off servers passed in', () => {
+  assert.deepEqual(protectedE2eEnv({}), { E2E_PROTECTED: '1' }) // Playwright starts its own auth-on pair
+  assert.equal(protectedE2eEnv({ E2E_NO_WEBSERVER: '1', E2E_API_URL: 'http://127.0.0.1:8010/api/v1' }), null)
+  assert.deepEqual(
+    protectedE2eEnv({ E2E_NO_WEBSERVER: '1', E2E_PROTECTED_BASE_URL: 'http://127.0.0.1:5176', E2E_PROTECTED_API_URL: 'http://127.0.0.1:8011/api/v1' }),
+    { E2E_PROTECTED: '1', E2E_BASE_URL: 'http://127.0.0.1:5176', E2E_API_URL: 'http://127.0.0.1:8011/api/v1' },
+  )
 })
