@@ -43,6 +43,7 @@ export function ModelAgreementLine({ caseId, onOpen }: { caseId: string; onOpen:
       .map((k) => t(`modelAgreement.${k}`, { n: sum[k] })),
     ...(found || !sum.models ? [] : [t('modelAgreement.noFindings')]),
     ...(sum.noAnswer ? [t('modelAgreement.noAnswer', { n: sum.noAnswer })] : []),
+    ...(sum.unsupported ? [t('modelAgreement.unsupported', { n: sum.unsupported })] : []),
   ]
   const source = overallSource(latest.runs)
   const Icon = sum.conflicts ? AlertTriangle : Layers

@@ -120,6 +120,8 @@ export type Agreement = {
   models: number
   /** Started but gave no answer. */
   noAnswer: number
+  /** Do not read this kind of study (not a failure). */
+  unsupported: number
   conflicts: number
   differs: number
   agree: number
@@ -131,8 +133,10 @@ export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement 
   if (!entry) return null
   const models = comparableRuns(entry).length
   const noAnswer = entry.runs.filter((r) => r.outcome === 'failed' || r.outcome === 'timed_out').length
-  if (models + noAnswer < 2) return null
-  const out: Agreement = { models, noAnswer, conflicts: 0, differs: 0, agree: 0, single: 0 }
+  // Not a failure: the model does not read this kind of study.
+  const unsupported = entry.runs.filter((r) => r.outcome === 'unsupported').length
+  if (models + noAnswer + unsupported < 2) return null
+  const out: Agreement = { models, noAnswer, unsupported, conflicts: 0, differs: 0, agree: 0, single: 0 }
   for (const row of compareRows(entry)) {
     // A model that contradicts only itself is not a disagreement between models.
     if (Object.values(row.cells).filter((c) => c.length).length < 2) out.single += 1

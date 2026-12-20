@@ -225,3 +225,20 @@ def test_counts_rows_between_models_as_the_models_tab_does(client) -> None:
     assert conflicting_findings([_run(base, "a", left, f("a", 2, "C5-C6", "RIGHT")), _run(base, "b")]) == 0
     assert conflicting_findings([_run(base, "a", left), _run(base, "b", right, outcome=ModelRunOutcome.UNSUPPORTED)]) == 0
     assert conflicting_findings([]) == 0
+
+
+def test_list_rows_stored_before_the_mark_existed_are_rebuilt(tmp_path: Path) -> None:
+    """A row saved by the previous projection has no mark: it is rebuilt, not shown as unknown."""
+    import json
+
+    from tests.test_phase6_e2e_journey import make_payload
+
+    repo = SqliteCaseRepository(tmp_path / "c.sqlite3")
+    client = TestClient(create_app(AppContainer(repo=repo, settings=_mem_settings(tmp_path))))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    with repo._lock:  # as the code before the mark wrote it
+        row = repo._conn.execute("SELECT summary FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+        old = {k: v for k, v in json.loads(row["summary"]).items() if k != "_model_conflicts"}
+        repo._conn.execute("UPDATE cases SET summary = ?, summary_version = 1 WHERE case_id = ?", (json.dumps(old), case_id))
+        repo._conn.commit()
+    assert _list(client)[case_id] == 0  # never analysed: nothing to disagree on
