@@ -272,7 +272,7 @@ OpenAPI: http://127.0.0.1:8000/docs
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
 | GET | `/cases/{id}/report` | Draft rapor |
-| POST | `/cases/{id}/review` | Uzman inceleme |
+| POST | `/cases/{id}/review` | Uzman inceleme; çelişki notu işaretlenmemiş onay 409 alır |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine + sınıflandırma |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |
 | GET | `/dicom/fixtures/{kind}/{index}` | Viewer için `.dcm` indir |
