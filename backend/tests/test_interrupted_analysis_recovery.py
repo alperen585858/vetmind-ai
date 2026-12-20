@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -113,12 +113,15 @@ def test_rq_backend_is_not_touched(tmp_path: Path) -> None:
     assert container.repo.get_job(job_id).status == JobStatus.RUNNING
 
 
-class _Clock:
-    def __init__(self) -> None:
-        self.now = datetime(2026, 12, 20, 20, 38, tzinfo=timezone.utc)
 
-    def __call__(self) -> datetime:
-        return self.now
+def _exited_pid() -> int:
+    """The pid of a process that has finished (what --reload leaves behind)."""
+    import subprocess
+    import sys
+
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+    return child.pid
 
 
 def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
@@ -127,25 +130,35 @@ def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
     container.repo.save_job(job)
 
 
-def test_a_quick_reload_still_closes_the_dead_process_job_once_it_stops_beating(tmp_path: Path) -> None:
-    """--reload restarts within seconds: at startup the killed process still looks alive, so
-    its analysis was skipped and then stayed "running" for good (seen 2026-12-20, stuck at 41%)."""
-    from app.services.instance_registry import STALE_AFTER_S, InstanceRegistry
+def _another(container: AppContainer, n: int) -> str:
+    client = TestClient(create_app(container))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    job = AnalysisJob(job_id=f"job-open-{n}", case_id=case_id, status=JobStatus.RUNNING,
+                      started_at=datetime.now(timezone.utc))
+    container.repo.save_job(job)
+    case = container.repo.get_case(case_id)
+    case.latest_job_id, case.status = job.job_id, CaseLifecycleStatus.ANALYZING
+    container.repo.save_case(case)
+    return job.job_id
+
+
+def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path: Path) -> None:
+    """--reload restarts within seconds: at startup the killed process still looks alive by its
+    beat, so its analysis was skipped and then stayed "running" for good (2026-12-20, 41%)."""
+    from app.services.instance_registry import _HOST, InstanceRegistry
     from app.workers.scheduler import BackgroundScheduler
 
     settings = _settings(tmp_path)
     old = AppContainer(settings=settings)
     case_id, job_id = _leave_analysis_running(old, JobStatus.RUNNING)
-    clock = _Clock()
-    InstanceRegistry(old.app_settings, instance_id="old", clock=clock).beat()
-    _stamp_runner(old, job_id, "old")
+    killed = f"{_HOST}:{_exited_pid()}:deadbeef"
+    InstanceRegistry(old.app_settings, instance_id=killed).beat()  # its last beat is fresh
+    _stamp_runner(old, job_id, killed)
 
     restarted = AppContainer(settings=settings)
-    restarted.analysis.instances = InstanceRegistry(restarted.app_settings, instance_id="new", clock=clock)
-    assert restarted.analysis.recover_interrupted_jobs() == 0  # its last beat is still fresh
+    assert restarted.analysis.recover_interrupted_jobs() == 0  # looks like a live replica
     assert restarted.repo.get_job(job_id).status == JobStatus.RUNNING
 
-    clock.now += timedelta(seconds=STALE_AFTER_S + 1)
     BackgroundScheduler(restarted, tick_s=1).run_once()
 
     job = restarted.repo.get_job(job_id)
@@ -158,31 +171,54 @@ def test_a_quick_reload_still_closes_the_dead_process_job_once_it_stops_beating(
     assert not gate.try_acquire()
 
 
-def test_the_periodic_check_leaves_live_and_own_jobs_running(tmp_path: Path) -> None:
-    from app.services.instance_registry import STALE_AFTER_S, InstanceRegistry
+def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path) -> None:
+    """Live here (a stalled beat is not death), another host, this process, no runner id."""
+    import os
 
-    settings = _settings(tmp_path)
-    container = AppContainer(settings=settings)
-    clock = _Clock()
-    me = InstanceRegistry(container.app_settings, instance_id="me", clock=clock)
-    other = InstanceRegistry(container.app_settings, instance_id="other", clock=clock)
-    container.analysis.instances = me
-    jobs = [_leave_analysis_running(container, JobStatus.RUNNING)[1], _another(container, 1)[1], _another(container, 2)[1]]
-    for job_id, runner in zip(jobs, ("me", "other")):  # the third has no runner id
+    from app.services.instance_registry import _HOST
+
+    container = AppContainer(settings=_settings(tmp_path))
+    jobs = [_leave_analysis_running(container, JobStatus.RUNNING)[1]] + [_another(container, n) for n in (1, 2, 3)]
+    runners = (
+        f"{_HOST}:{os.getppid()}:alive",  # a live process on this host whose beat is stale
+        f"elsewhere.example:{_exited_pid()}:x",  # another host: its pids mean nothing here
+        container.instances.instance_id,
+    )
+    for job_id, runner in zip(jobs, runners):  # the fourth has no runner id
         _stamp_runner(container, job_id, runner)
-    clock.now += timedelta(seconds=STALE_AFTER_S + 1)
-    other.beat()  # still alive; "me" is this process; no runner id: cannot tell, left for startup
     assert container.analysis.recover_stale_jobs() == 0
     assert all(container.repo.get_job(j).status == JobStatus.RUNNING for j in jobs)
 
 
-def _another(container: AppContainer, n: int) -> tuple[str, str]:
-    client = TestClient(create_app(container))
-    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
-    job = AnalysisJob(job_id=f"job-open-{n}", case_id=case_id, status=JobStatus.RUNNING,
-                      started_at=datetime.now(timezone.utc))
-    container.repo.save_job(job)
-    case = container.repo.get_case(case_id)
-    case.latest_job_id, case.status = job.job_id, CaseLifecycleStatus.ANALYZING
-    container.repo.save_case(case)
-    return case_id, job.job_id
+def test_two_processes_close_a_dead_job_once_and_give_its_slot_back_once(tmp_path: Path) -> None:
+    from app.services.instance_registry import _HOST
+
+    settings = _settings(tmp_path)
+    first = AppContainer(settings=settings)
+    _, job_id = _leave_analysis_running(first, JobStatus.RUNNING)
+    _stamp_runner(first, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    second = AppContainer(settings=settings)
+    assert first.leases is not None and second.leases is not None  # shared through the database
+
+    assert first.analysis.recover_stale_jobs() + second.analysis.recover_stale_jobs() == 1
+    gate = first.cases._analyze_gate
+    assert gate.try_acquire()  # one slot given back
+    assert not gate.try_acquire()  # not two
+
+
+def test_the_periodic_check_skips_rq_and_a_failure_does_not_stop_the_sla_sweep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.workers.scheduler import BackgroundScheduler
+
+    container = AppContainer(settings=_settings(tmp_path))
+    container.cases._jobs = object()  # anything but the thread backend
+    assert container.analysis.recover_stale_jobs() == 0
+
+    def broken() -> int:
+        raise RuntimeError("database away")
+
+    monkeypatch.setattr(container.analysis, "recover_stale_jobs", broken)
+    scheduler = BackgroundScheduler(container, tick_s=1)
+    scheduler.run_once()
+    assert scheduler.runs == 1 and scheduler.failures == 0

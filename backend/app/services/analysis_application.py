@@ -43,10 +43,13 @@ from app.services.report_versioning import (
 from app.workers.job_backend import ThreadJobBackend
 
 _log = logging.getLogger(__name__)
+# A closed job's lease only has to outlive the other processes' next ticks.
+_RECOVER_LEASE_S = 24 * 3600.0
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
     from app.services.instance_registry import InstanceRegistry
+    from app.storage.leases import LeaseStore
 else:
     _HostBase = HostBound
 
@@ -56,6 +59,8 @@ class AnalysisApplication(_HostBase):
 
     # Live API processes (services/instance_registry.py); set by the container. None: one process.
     instances: InstanceRegistry | None = None
+    # Shared leases (storage/leases.py); set by the container. None: memory mode, one process.
+    leases: LeaseStore | None = None
 
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
@@ -453,14 +458,16 @@ class AnalysisApplication(_HostBase):
         return recovered
 
     def recover_stale_jobs(self) -> int:
-        """Close analyses whose process stopped beating after this one started. Returns how many.
+        """Close analyses whose process on this machine has exited since. Returns how many.
 
         A quick restart (``--reload``) starts the new process while the killed one's last beat
         is still fresh, so ``recover_interrupted_jobs`` leaves its analysis alone as live work,
         and nothing looked at it again: the case stayed ANALYZING for good. The background
-        scheduler calls this every tick. Jobs of this process, of a process that still beats
-        and without a runner id are left alone; each closed job gives back the gate slot its
-        process held.
+        scheduler calls this every tick. Only a job whose runner ran on this host and whose
+        process no longer exists is closed: a live process whose beat stalls is never judged
+        dead, and another host's jobs wait for its restart as before. One process wins a
+        per-job lease, so only it closes the job and gives back the slot its process held on
+        this host's gate.
         """
         if not isinstance(self._jobs, ThreadJobBackend) or self.instances is None:
             return 0
@@ -480,16 +487,20 @@ class AnalysisApplication(_HostBase):
                 case = self._repo.get_case(open_job.case_id)
                 if case is None or case.latest_job_id != open_job.job_id:
                     continue
-                if (
+                if not startup:
+                    # The operating system, not the beat, says whether a process here is gone.
+                    if instances is None or not instances.exited_here(open_job.runner_id):
+                        continue  # still running, elsewhere, or no runner id: only a restart may close it
+                    if self.leases is not None and not self.leases.try_claim(
+                        f"recover:{open_job.job_id}", _RECOVER_LEASE_S
+                    ):
+                        continue  # another process on this host closed it
+                elif (
                     instances is not None
                     and open_job.runner_id != instances.instance_id  # this process just started: none of its jobs runs
                     and instances.alive(open_job.runner_id)
                 ):
                     continue  # another replica is running it
-                if not startup and (
-                    instances is None or not open_job.runner_id or open_job.runner_id == instances.instance_id
-                ):
-                    continue  # running here, or no runner id to judge by: only a restart may close it
                 job = open_job
                 job.status = JobStatus.FAILED
                 job.outcome = PipelineOutcome.FAILED

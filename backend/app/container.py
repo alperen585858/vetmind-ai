@@ -555,6 +555,7 @@ class AppContainer:
         self.dicom.bind_owner_directory(auth_users=self._auth_users, workflow_store=self.workflow_store)
         self.analysis = self.cases.analysis
         self.analysis.instances = self.instances
+        self.analysis.leases = self.leases
         self.reports = self.cases.reports
         self.collaboration = self.cases.collaboration
         self.messaging_domain = MessagingFacade(self.messaging, self.collaboration)
