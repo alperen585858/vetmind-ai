@@ -386,3 +386,20 @@ def test_prior_studies_are_only_earlier_ones(client: TestClient) -> None:
     assert client.get(f"/api/v1/cases/{first['case_id']}/prior-studies").json()["studies"] == []
     later = client.get(f"/api/v1/cases/{second['case_id']}/prior-studies").json()["studies"]
     assert [s["case_id"] for s in later] == [first["case_id"]] and later[0]["comparable"] is True
+
+
+def test_invalid_dicom_date_uses_creation_day_for_ordering(client: TestClient) -> None:
+    from app.schemas.dicom import DicomStudyMeta
+
+    pat = _patient(client)
+    first = _case(client, patient_id=pat["patient_id"], patient_name="Pamuk", species="feline")
+    second = _case(client, patient_id=pat["patient_id"], patient_name="Pamuk", species="feline")
+    repo = client.app.state.container.repo
+    record = repo.get_case(first["case_id"])
+    record.dicom_study = DicomStudyMeta(study_instance_uid="1.2.3", study_date="99999999")
+    repo.save_case(record)
+    rows = client.get(f"/api/v1/patients/{pat['patient_id']}/studies").json()["studies"]
+    assert [s["case_id"] for s in rows] == [second["case_id"], first["case_id"]]
+    assert rows[1]["study_date"] == "99999999"  # raw tag retained
+    prior = client.get(f"/api/v1/cases/{second['case_id']}/prior-studies").json()["studies"]
+    assert [s["case_id"] for s in prior] == [first["case_id"]]

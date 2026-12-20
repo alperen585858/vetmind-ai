@@ -296,3 +296,35 @@ def test_the_clinic_tells_the_radiologist_how_the_case_ended(tmp_path: Path) -> 
     assert res.json()["outcome"]["source"] == "pathology"
     kinds = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
     assert kinds.count("outcome_recorded") == 2
+
+
+def test_historical_acquisition_uploaded_after_plan_does_not_complete_it(tmp_path: Path) -> None:
+    from app.schemas.dicom import DicomStudyMeta
+
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, follow_up_weeks=4)
+    box = c.app.state.container
+    plan = box.repo.get_case(cid).follow_up
+    assert plan is not None
+
+    historic_id = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    historic = box.repo.get_case(historic_id)
+    historic.dicom_study = DicomStudyMeta(
+        study_instance_uid="1.2.3",
+        study_date=(plan.set_at.date() - timedelta(days=30)).strftime("%Y%m%d"),
+    )
+    box.repo.save_case(historic)
+    assert [i["case_id"] for i in c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]] == [cid]
+    box.cases.backfill_and_emit_sla_warnings()
+    assert box.repo.get_case(cid).follow_up.done_by_case_id is None
+
+    # DA has day precision only; preserve the existing sent-time rule on the same day.
+    recent_id = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    recent = box.repo.get_case(recent_id)
+    recent.dicom_study = DicomStudyMeta(study_instance_uid="1.2.4", study_date=plan.set_at.strftime("%Y%m%d"))
+    box.repo.save_case(recent)
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
+    box.cases.backfill_and_emit_sla_warnings()
+    assert box.repo.get_case(cid).follow_up.done_by_case_id == recent_id
