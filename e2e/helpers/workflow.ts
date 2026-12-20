@@ -42,6 +42,8 @@ export async function confirmAndRunDemoAnalysis(page: Page, patientName: string)
     await expect(page.getByText(/Sınıflandırma|MR\s*\/\s*BRAIN|Metadata hazır/i).first()).toBeVisible({
       timeout: 25_000,
     })
+    // With a suggestion on screen the summary no longer says it is still waiting for one.
+    await expect(page.getByText('Sınıflandırma bekleniyor', { exact: true })).toHaveCount(0)
   }
 
   const accept = page.getByText('Öneriyi kabul et')
