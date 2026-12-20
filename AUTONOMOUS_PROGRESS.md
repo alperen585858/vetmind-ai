@@ -35,6 +35,12 @@ Goal (owner, 2026-12-18): a light, lasting way to improve screens with Impeccabl
 - Several API processes on one database: job `runner_id` + heartbeats (startup recovery leaves live replicas alone), MFA single use in `job_leases`, `VETMIND_LIVE_EVENT_BUS=db` (migration 0018 `live_events`, signed stream tickets, shared presence).
 - Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables. Measured on the seeded world (2026-12-20): they are 0.5% of a ~25 KB case payload (report versions 31%, draft 29%, model input 16%), lists read the `summary` column and unread counts read `case_messages`, so a data migration would buy nothing; the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
 
+## Done 2026-12-20, second round (on main, owner's go-ahead)
+- Dependencies: #431, #432, #434 and #438 were merged by the team; #435 (rq >= 3.1) and #430 (download-artifact v8) are on main from here. rq 2+ removed `Connection`, so `rq_worker` / `rq_gpu_worker` did not start with a current rq; CI does not install rq and could not see it. Checked with rq 3.1 + redis 8.2 on fakeredis.
+- Search from anywhere: Cmd+K / Ctrl+K or "Ara" in the top bar (`shared/shell/CommandPalette.tsx`, menu in `shell/menu.tsx`). Pages of the role's menu; cases and patients through `GET /cases?q=` and `GET /patients?q=` for vet, radiologist and clinic owner. Loaded on first use; first load 157.2 KB.
+- `guard.mjs`: the lookup agent's read rule now covers private folders inside `.claude/worktrees/*`. The `parallel.mjs` note was already fixed.
+- mypy baseline 79 -> 4.
+
 ## Before it: `feat/questions-page` (PR #426, merged)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
 - Page `/sorular`, count in the menu. Questions still live in the case (`info_requests`) and use its ask and reply endpoints; `services/question_inbox.py` only reads them.
@@ -116,9 +122,8 @@ PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour 
 Others:
 1. #44: a scan on 2026-12-19 found no visible Turkish left in `.tsx` (the rest are stored values and developer errors); close after a look at `.ts` helpers.
 2. React 19 is on main (2026-12-20, redone from draft PR #325, which can be closed): first load 157.4 KB gzip, under the 160 KB budget with little room.
-3. Debt with a ratchet: mypy baseline (79 on 2026-12-19), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
-7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.
