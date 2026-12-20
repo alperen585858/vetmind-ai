@@ -13,12 +13,19 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/rag-empty-dense-fallback`
+## Current batch: `feat/analysis-time-left`
+Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.
+- `GET /jobs/{id}/time-left` (`services/analysis_time.py`): a range from this run's pace once a batch is finished; before that from at least 3 recent runs of the same model versions in the same clinic. Otherwise `unknown`; never a fixed guess. Nothing new is stored in the job.
+- The screen asks again only when the job moves on and counts down in between (`useAnalysisTimeLeft`).
+- The range is checked against one measured Gemini run (33 images, 3 batches, 112 s). Studies of a single batch show no time until 3 comparable runs exist.
+
+## Before it: `fix/rag-empty-dense-fallback` (PR #451, merged)
 Goal (owner, 2026-12-20): a brain MR draft (Gemini) had no reference passages; find why and fix it.
 - Found: the knowledge base is intact (1523 chunks in `rag_chunks`). The same query with the hash fallback finds 23 passages (hydrocephalus, normal ventricular system). The draft was written at 19:50 by an earlier server process. The likely cause is the preferred bge-m3 copy: its floors (0.50, 90% of the best) can leave nothing, and an empty answer was returned without falling back.
 - Fix: `PreferredRagRetriever` answers an empty bge-m3 result from the fallback; the gate stays open.
 - Not verified: the cause itself, and calibrating the bge-m3 floors on real brain cases. The workstation server (Tailscale, port 8081) was unreachable on 2026-12-20. Do both when it is up.
 - Since 2026-11-11 many brain drafts have 0 passages, before the preferred server existed (then local Ollama bge-m3, same floors). This fits the same cause but is not proven.
+- Also merged: #452 (local checks run with worktrees and Node 22.15), #453 (sources box above the report editor).
 
 ## Before it: `feat/calmer-screens` (PR #436, merged)
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.

@@ -4,6 +4,7 @@ from typing import Any, Iterator, Optional, Protocol
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
 from app.schemas.documents import DocumentIngestionRecord
+from app.schemas.enums import JobStatus
 from app.schemas.jobs import OPEN_JOB_STATUSES, AnalysisJob
 from app.schemas.model_decisions import ModelDecision
 from app.schemas.model_runs import ModelRun
@@ -68,6 +69,10 @@ class CaseRepository(Protocol):
 
     def list_open_jobs(self) -> list[AnalysisJob]:
         """Jobs still queued, running or cancel-requested (startup recovery, #118/#342)."""
+        ...
+
+    def recent_real_jobs(self, query: CaseQuery, *, limit: int) -> list[AnalysisJob]:
+        """Completed analyses by real models, of cases matching ``query``, newest first."""
         ...
 
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
@@ -215,6 +220,15 @@ class InMemoryCaseRepository:
 
     def list_open_jobs(self) -> list[AnalysisJob]:
         return [j for j in self._jobs.values() if j.status.value in OPEN_JOB_STATUSES]
+
+    def recent_real_jobs(self, query: CaseQuery, *, limit: int) -> list[AnalysisJob]:
+        cases = {c.case_id for c in apply_query(query.unpaged(), self._cases.values())}
+        found = [
+            j
+            for j in self._jobs.values()
+            if j.case_id in cases and j.status == JobStatus.COMPLETED and j.analysis_mode == "real" and j.started_at
+        ]
+        return sorted(found, key=lambda j: str(j.started_at), reverse=True)[:limit]
 
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         return {jid: list(r) for jid, r in self._model_runs.items() if r and r[0].case_id == case_id}
