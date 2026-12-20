@@ -47,8 +47,13 @@ export function useDraftAutosave(opts: {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!pendingRef.current) return
       e.preventDefault()
-      // Older browsers need returnValue set to show the prompt.
-      e.returnValue = ''
+      // Older browsers need returnValue set to show the prompt. Some runtimes (Node 22.15,
+      // which package.json allows) make it read-only; preventDefault already asks there.
+      try {
+        e.returnValue = ''
+      } catch {
+        /* read-only returnValue */
+      }
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)

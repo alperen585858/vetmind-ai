@@ -73,6 +73,7 @@ import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
 import { LiveReportEditor, type ReportHighlight } from './workspace/LiveReportEditor'
+import { ReportSourcesBox } from './workspace/ReportSourcesBox'
 import { locateQuote, proposeFix, warningSection } from '../../shared/lib/warningFix'
 import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
@@ -1115,6 +1116,7 @@ export default function RadiologistWorkspace() {
               content: (
                 <div className="space-y-4">
                   {questionsBox}
+                  <ReportSourcesBox draft={c.backendDraft} />
                   <LiveReportEditor
                     value={text}
                     onChange={setText}
@@ -1261,6 +1263,7 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('report')}
         >
           <div className="space-y-4">
+            <ReportSourcesBox draft={c.backendDraft} />
             {!immutable && text ? (
               <div className="flex justify-end">
                 <TemplateMenu

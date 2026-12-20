@@ -8,7 +8,8 @@ retrieval floors were tuned on). Same weights alone do not guarantee that.
 The persisted index keeps the fallback embeddings, so uploads and restarts never mix two kinds
 of vectors. Retrieval uses an in-memory copy of the same documents embedded with bge-m3, built
 in the background once the server is ready and rebuilt when the documents change (the
-embedding cache makes that cheap). Any embedding failure answers from the fallback.
+embedding cache makes that cheap). Any embedding failure, and an empty bge-m3 answer, is
+answered from the fallback.
 """
 
 from __future__ import annotations
@@ -156,10 +157,14 @@ class PreferredRagRetriever:
         if dense is not None:
             try:
                 result = getattr(dense, name)(*args, **kwargs)
-                self._in_use = True
-                return result
             except OllamaEmbeddingError as exc:
                 self.gate.mark_down(f"embedding: {exc}")
+            else:
+                # bge-m3's stricter floors can leave nothing where the fallback still finds the
+                # passages; an empty answer is not a server failure, so the gate stays open.
+                if result:
+                    self._in_use = True
+                    return result
         self._in_use = False
         return getattr(self.fallback, name)(*args, **kwargs)
 
