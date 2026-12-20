@@ -2596,7 +2596,7 @@
     "syncScroll": "Sync scrolling (slice, zoom)",
     "syncWindow": "Sync window/level too",
     "compareNoImages": "No DICOM images in this study.",
-    "compareSlicesLoaded": "{loaded} of {total} slices loaded",
+    "compareSlicesLoaded": "{loaded} of {total} DICOM files loaded",
     "compareLoadFailed": "Could not load the images.",
     "measureDelta": "Measurement difference (this study − prior): {delta}",
     "ago": {

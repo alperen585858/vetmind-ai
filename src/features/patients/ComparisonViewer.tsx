@@ -144,22 +144,26 @@ function Panel({
     <div className="min-w-0">
       <p className="text-sm font-semibold text-navy-900">{title}</p>
       <p className="mb-2 truncate text-xs text-slate-500">{subtitle}</p>
-      {state.loading ? (
+      {state.error && (
+        <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
+          {t('patients.compareLoadFailed')}{' '}
+          <button type="button" className="font-semibold underline" onClick={state.retry}>
+            {t('common.retry')}
+          </button>
+        </p>
+      )}
+      {state.loading && !state.frames.length ? (
         <div className="flex h-64 items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-500">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('common.loading')}
         </div>
-      ) : state.error ? (
-        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
-          {t('patients.compareLoadFailed')}
-        </p>
-      ) : state.empty ? (
+      ) : state.error && !state.frames.length ? null : state.empty ? (
         <p className="rounded-lg bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">{t('patients.compareNoImages')}</p>
       ) : (
         <>
           <DicomViewer
             frames={state.frames}
             syncView={syncView}
-            syncSliceCount={state.total}
+            syncSliceCount={state.frames.length === state.loadedFiles ? state.total ?? undefined : undefined}
             onViewChange={onViewChange}
             onMeasureMm={onMeasureMm}
             marks={kept.marks}
@@ -176,9 +180,10 @@ function Panel({
             <p className="mt-2 text-xs text-slate-500">{t('patients.compareMarks', { count: kept.marks.length })}</p>
           ) : null}
           {/* Large studies load in parts: say how much is here and offer the rest (#292). */}
-          {state.total > state.frames.length && (
+          {state.moreError && <p role="alert" className="mt-2 text-xs text-rose-700">{t('patients.compareLoadFailed')}</p>}
+          {state.total !== null && state.total > state.loadedFiles && (
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
-              <span>{t('patients.compareSlicesLoaded', { loaded: String(state.frames.length), total: String(state.total) })}</span>
+              <span>{t('patients.compareSlicesLoaded', { loaded: String(state.loadedFiles), total: String(state.total) })}</span>
               <button
                 type="button"
                 disabled={state.loadingMore}
@@ -186,7 +191,7 @@ function Panel({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-50"
               >
                 {state.loadingMore ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                {t('dicom.loadMore')}
+                {t(state.moreError ? 'common.retry' : 'dicom.loadMore')}
               </button>
             </div>
           )}
