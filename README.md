@@ -1015,6 +1015,7 @@ Rotalar her feature'ın `routes.tsx` dosyasında; `src/App.tsx` bunları bağlar
 | `src/shared/lib/caseMapper.ts` | Backend record → UI `VetCase` |
 | `src/shared/auth/session.ts` | Oturum + JWT saklama |
 | `src/shared/shell/AppContext.tsx` | Backend hydrate / refresh |
+| `src/shared/shell/CommandPalette.tsx` + `menu.tsx` | Her yerden arama (**Cmd+K** / **Ctrl+K** ya da üst çubuktaki **Ara**): rolün menü sayfaları; veteriner, radyolog ve klinik sahibi için ayrıca vakalar (`GET /cases?q=`) ve hastalar (`GET /patients?q=`), listelerle aynı klinik kapsamında. İlk kullanımda yüklenir; ilk yükleme bütçesine girmez |
 
 Modül sınırları ve import kuralları: [docs/modularization.md](docs/modularization.md).
 

@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject, type ReactNode } from 'react'
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate'
-import { Check, ChevronDown, Menu, RefreshCcw } from 'lucide-react'
+import { Check, ChevronDown, Menu, RefreshCcw, Search } from 'lucide-react'
 import { useApp } from './AppContext'
 import { useLocale } from './LocaleContext'
 import { DEMO_PASSWORD, demoEmailForRole, setBackendTokens } from '../auth/session'
@@ -8,6 +8,10 @@ import { backendLogin, isMfaChallenge } from '../api'
 import { USERS } from '../demo/users'
 import type { Role } from '../types'
 import { LanguageSwitcher } from './LanguageSwitcher'
+
+// Loaded on first use, so the entry bundle stays within its budget.
+const CommandPalette = lazy(() => import('./CommandPalette'))
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 export const ROLE_BADGE: Record<Role, string> = {
   vet: 'bg-teal-50 text-teal-700 ring-teal-200',
@@ -36,6 +40,19 @@ export function Topbar({
   const listbox = useRef<HTMLDivElement>(null)
   const listboxId = useId()
   const showRoleSwitch = authMode.roleSwitchAllowed
+  const [searching, setSearching] = useState(false)
+
+  useEffect(() => {
+    if (!role) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching((v) => !v)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [role])
 
   useEffect(() => {
     const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
@@ -105,6 +122,23 @@ export function Topbar({
       >
         <Menu className="h-5 w-5" aria-hidden />
       </button>
+      <button
+        type="button"
+        onClick={() => setSearching(true)}
+        aria-haspopup="dialog"
+        aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'}
+        aria-label={t('topbar.search')}
+        className="flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-slate-200 bg-white/70 px-3 text-sm text-slate-500 hover:border-slate-300 hover:text-navy-700 sm:min-w-56"
+      >
+        <Search className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="hidden flex-1 text-left sm:inline">{t('topbar.searchButton')}</span>
+        <kbd className="hidden rounded border border-slate-200 px-1.5 text-[11px] sm:inline" aria-hidden>{IS_MAC ? '⌘K' : 'Ctrl K'}</kbd>
+      </button>
+      {searching && (
+        <Suspense fallback={null}>
+          <CommandPalette onClose={() => setSearching(false)} />
+        </Suspense>
+      )}
       <div className="ml-auto flex items-center gap-2 sm:gap-4">
         <LanguageSwitcher persistRemote size="sm" />
         {notificationSlot}

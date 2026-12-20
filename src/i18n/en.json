@@ -148,7 +148,18 @@
     "roleSelect": "Role selection",
     "demoRoleSelect": "Demo role selection",
     "demoRoleHint": "Only when auth is off in demo mode. Hidden in protected deployments.",
-    "roleChanged": "Role switched: {role}"
+    "roleChanged": "Role switched: {role}",
+    "search": "Search",
+    "searchButton": "Search…",
+    "searchPlaceholder": "Search cases, patients or pages",
+    "searchPagesPlaceholder": "Search pages",
+    "searchPages": "Pages",
+    "searchCases": "Cases",
+    "searchPatients": "Patients",
+    "searchLoading": "Searching…",
+    "searchEmpty": "No results",
+    "searchFailed": "Cases and patients could not be loaded; pages can still be searched.",
+    "searchCount": "{count} results"
   },
   "landing": {
     "homeAria": "VetMind AI home",

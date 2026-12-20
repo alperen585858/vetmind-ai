@@ -148,7 +148,18 @@
     "roleSelect": "Rol seçimi",
     "demoRoleSelect": "Demo rol seçimi",
     "demoRoleHint": "Yalnızca auth kapalı demo modunda. Korumalı deploy’da gizlenir.",
-    "roleChanged": "Rol değiştirildi: {role}"
+    "roleChanged": "Rol değiştirildi: {role}",
+    "search": "Ara",
+    "searchButton": "Ara…",
+    "searchPlaceholder": "Vaka, hasta veya sayfa ara",
+    "searchPagesPlaceholder": "Sayfa ara",
+    "searchPages": "Sayfalar",
+    "searchCases": "Vakalar",
+    "searchPatients": "Hastalar",
+    "searchLoading": "Aranıyor…",
+    "searchEmpty": "Sonuç yok",
+    "searchFailed": "Vakalar ve hastalar yüklenemedi; sayfalar yine aranabilir.",
+    "searchCount": "{count} sonuç"
   },
   "landing": {
     "homeAria": "VetMind AI ana sayfa",
