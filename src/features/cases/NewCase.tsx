@@ -459,7 +459,8 @@ export default function NewCase() {
 
   const submit = async () => {
     // Guard all channels, including calls made after skipping directly to the summary.
-    if (patientLink.conflict || patientLink.saving || !measuresValid(patient)) {
+    if (pendingDicomChecks > 0 || viewer.headersLoading) return
+    if (!patientStepReady) {
       setStep(0)
       return
     }
@@ -798,7 +799,7 @@ export default function NewCase() {
             pipeline={pipeline}
             setPipeline={setPipeline}
             classification={{ acceptSuggestion, setAcceptSuggestion, overrideModality, setOverrideModality, overrideRegion, setOverrideRegion }}
-            submitting={submitting || pendingDicomChecks > 0}
+            submitting={submitting || pendingDicomChecks > 0 || viewer.headersLoading}
             patientStepReady={patientStepReady}
             goToStep={setStep}
             onPreviewMetadata={() => void previewDicomMetadata()}

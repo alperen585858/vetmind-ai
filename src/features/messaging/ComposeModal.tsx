@@ -42,28 +42,30 @@ export function ComposeModal({
     items: BackendMessageRecipient[]
   }
   const [search, setSearch] = useState<SearchResult | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const recipientSelected = recipient !== null
 
   useEffect(() => {
-    if (!open) {
+    if (!open || recipientSelected) {
       setSearch(null)
       return
     }
-    let cancelled = false
+    const controller = new AbortController()
     setSearch({ query: recipientQuery, status: 'loading', items: [] })
     const timer = window.setTimeout(() => {
-      listMessageRecipients(recipientQuery)
+      listMessageRecipients(recipientQuery, { signal: controller.signal })
         .then((items) => {
-          if (!cancelled) setSearch({ query: recipientQuery, status: 'ready', items })
+          if (!controller.signal.aborted) setSearch({ query: recipientQuery, status: 'ready', items })
         })
         .catch(() => {
-          if (!cancelled) setSearch({ query: recipientQuery, status: 'error', items: [] })
+          if (!controller.signal.aborted) setSearch({ query: recipientQuery, status: 'error', items: [] })
         })
     }, 200)
     return () => {
-      cancelled = true
+      controller.abort()
       window.clearTimeout(timer)
     }
-  }, [open, recipientQuery])
+  }, [open, recipientQuery, recipientSelected, attempt])
 
   // Hide stale options immediately, including the render before the next effect.
   const current = open && search?.query === recipientQuery ? search : null
@@ -109,14 +111,17 @@ export function ComposeModal({
                 autoFocus
               />
             </label>
-            <div className="max-h-56 overflow-y-auto rounded-xl ring-1 ring-slate-200" role="listbox" aria-label={t('messages.composeTo')}>
+            <div className="max-h-56 overflow-y-auto rounded-xl ring-1 ring-slate-200" role="listbox" aria-label={t('messages.composeTo')} aria-busy={recipientsLoading}>
               {recipientsLoading ? (
                 <p className="flex items-center gap-2 px-3 py-3 text-sm text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin" /> {t('messages.recipientsLoading')}
                 </p>
               ) : recipientsError ? (
                 <p className="px-3 py-3 text-sm text-rose-700" role="alert">
-                  {t('messages.recipientsFailed')}
+                  {t('messages.recipientsFailed')}{' '}
+                  <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>
+                    {t('common.retry')}
+                  </button>
                 </p>
               ) : recipients.length === 0 ? (
                 <p className="px-3 py-3 text-sm text-slate-500">{t('messages.recipientsEmpty')}</p>

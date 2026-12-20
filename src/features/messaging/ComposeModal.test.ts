@@ -50,3 +50,46 @@ it('ignores the old response and displays an error rather than stale options', a
   expect(tree.root.findAllByProps({ role: 'option' })).toHaveLength(0)
   expect(text()).toContain('messages.recipientsFailed')
 })
+
+
+it('offers a retry without requiring the user to change their query', async () => {
+  api.search.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([recipient('Same')])
+  await act(async () => { tree = create(modal('Same')) })
+  await advance()
+  const retry = tree.root.findAllByType('button').find((button) => button.props.children === 'common.retry')
+  expect(retry).toBeDefined()
+  await act(async () => retry!.props.onClick())
+  expect(tree.root.findByProps({ role: 'listbox' }).props['aria-busy']).toBe(true)
+  await advance()
+  expect(api.search.mock.calls.map((call) => call[0])).toEqual(['Same', 'Same'])
+  expect(tree.root.findAllByProps({ role: 'option' })).toHaveLength(1)
+  expect(text()).not.toContain('messages.recipientsFailed')
+})
+
+it('cancels a request when the modal closes and ignores the result after reopening', async () => {
+  let finish!: (items: BackendMessageRecipient[]) => void
+  api.search.mockReturnValueOnce(new Promise<BackendMessageRecipient[]>((r) => { finish = r }))
+  await act(async () => { tree = create(modal('Repeat')) })
+  await advance()
+  const signal = api.search.mock.calls[0][1].signal
+  await act(async () => tree.update(modal('Repeat', false)))
+  expect(signal.aborted).toBe(true)
+  api.search.mockResolvedValueOnce([recipient('New session')])
+  await act(async () => tree.update(modal('Repeat')))
+  await advance()
+  await act(async () => finish([recipient('Old session')]))
+  expect(text()).toContain('New session')
+  expect(text()).not.toContain('Old session')
+})
+
+it('cancels the debounce if input changes before the request starts', async () => {
+  api.search.mockResolvedValue([recipient('Latest')])
+  await act(async () => { tree = create(modal('F')) })
+  await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+  await act(async () => tree.update(modal('Fi')))
+  await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+  await act(async () => tree.update(modal('Final')))
+  await advance()
+  expect(api.search).toHaveBeenCalledTimes(1)
+  expect(api.search.mock.calls[0][0]).toBe('Final')
+})
