@@ -1951,6 +1951,7 @@
       "markQuestion": "İşaret doğru yerde mi?",
       "markN": "İşaret {n}",
       "inPdf": "PDF'te görsel olarak yer alsın",
+      "noFigure": "Görüntüde yeri yok; PDF'e görsel eklenmez",
       "details": "Ayrıntılar",
       "noMark": "Bu bulgu için görüntü işareti yok",
       "vetMark": "Sizin işaretiniz",
