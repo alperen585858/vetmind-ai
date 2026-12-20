@@ -12,22 +12,50 @@ export function finalLookText(n: FinalLookNote, t: TranslateFn): string {
   return t(`finalLook.${n.kind}`, { said: word(n.said), expected: word(n.expected) })
 }
 
-/** Before approval: where the text contradicts itself or the patient record. It points out, it never blocks. */
-export function FinalLook({ caseId, sections }: { caseId: string; sections: ReportSections }) {
+/** Same note when kind, section and sentence match: an acknowledgement is for this text only. */
+export function noteKey(n: Pick<FinalLookNote, 'kind' | 'section' | 'sentence'>): string {
+  return `${n.kind}|${n.section}|${n.sentence.split(/\s+/).filter(Boolean).join(' ')}`
+}
+
+/** Before approval: where the text contradicts itself or the patient record. With ``onAcknowledge``
+ *  each note gets a box: the server approves only when every note on the approved text is ticked. */
+export function FinalLook({
+  caseId,
+  sections,
+  acknowledged,
+  onAcknowledge,
+  onNotes,
+}: {
+  caseId: string
+  sections: ReportSections
+  acknowledged?: Set<string>
+  onAcknowledge?: (note: FinalLookNote, on: boolean) => void
+  /** ``null`` while the notes for this text are loading. */
+  onNotes?: (notes: FinalLookNote[] | null) => void
+}) {
   const { t } = useLocale()
   const [notes, setNotes] = useState<FinalLookNote[]>([])
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const ctrl = new AbortController()
+    setFailed(false)
+    onNotes?.(null)
     lookBeforeApproval(caseId, sections, ctrl.signal)
       .then((found) => {
-        if (!ctrl.signal.aborted) setNotes(found)
+        if (ctrl.signal.aborted) return
+        setNotes(found)
+        onNotes?.(found)
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) setFailed(true)
+        if (ctrl.signal.aborted) return
+        setFailed(true)
+        // The server checks again at approval, so a failed look does not hold the button.
+        onNotes?.([])
       })
     return () => ctrl.abort()
+    // onNotes is a setter from the parent; the look reruns only when the text changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caseId, sections])
 
   if (failed) return <p className="text-xs text-slate-500">{t('finalLook.failed')}</p>
@@ -38,12 +66,34 @@ export function FinalLook({ caseId, sections }: { caseId: string; sections: Repo
         <Eye className="h-4 w-4 shrink-0 text-amber-600" aria-hidden /> {t('finalLook.title')}
       </p>
       <ul className="mt-1.5 space-y-2">
-        {notes.map((n, i) => (
-          <li key={`${n.kind}-${i}`}>
-            <span className="block">{finalLookText(n, t)}</span>
-            <q className="block text-xs text-amber-900/80">{n.sentence}</q>
-          </li>
-        ))}
+        {notes.map((n, i) => {
+          const body = (
+            <>
+              <span className="block">{finalLookText(n, t)}</span>
+              <q className="block text-xs text-amber-900/80">{n.sentence}</q>
+            </>
+          )
+          return (
+            <li key={`${n.kind}-${i}`}>
+              {onAcknowledge ? (
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-amber-400 accent-teal-600"
+                    checked={Boolean(acknowledged?.has(noteKey(n)))}
+                    onChange={(e) => onAcknowledge(n, e.target.checked)}
+                  />
+                  <span>
+                    {body}
+                    <span className="mt-0.5 block text-xs font-medium">{t('finalLook.acknowledge')}</span>
+                  </span>
+                </label>
+              ) : (
+                body
+              )}
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

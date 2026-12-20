@@ -38,7 +38,7 @@ import { SpineMapCard } from './workspace/SpineMapCard'
 import { useAnnotateLabelOptions } from './workspace/useAnnotateLabelOptions'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
-import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWarnings'
+import { GroundingWarnings, openSeriousWarnings } from '../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
 import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
@@ -59,6 +59,7 @@ import {
   initManualReport,
   saveBackendDraftReport,
   reviewCaseEvidence,
+  type FinalLookNote,
 } from '../../shared/api'
 import { type DicomFramePreview } from '../../shared/lib/dicomPreview'
 import { cleanClinicalHistory, displayClinic, modalityLabel, regionLabel } from '../../shared/lib/displayClean'
@@ -79,7 +80,7 @@ import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
 import { TechToolsPanel } from './workspace/TechToolsPanel'
 import { DecisionModal, DeleteCaseModal, type ReviewModal } from './workspace/ReviewModals'
-import { FinalLook } from './workspace/FinalLook'
+import { FinalLook, noteKey } from './workspace/FinalLook'
 import { recheckInText } from '../../shared/lib/recheckInText'
 import { ApprovedNextModal } from './workspace/ApprovedNextModal'
 import { afterApproval, worklistNeighbours } from './workspace/nextCase'
@@ -129,6 +130,16 @@ export default function RadiologistWorkspace() {
   const [reasonCodes, setReasonCodes] = useState<string[]>([])
   const [rememberLesson, setRememberLesson] = useState(true)
   const [approvalCare, setApprovalCare] = useState<ApprovalCare>(EMPTY_APPROVAL_CARE)
+  // Approve dialog: final-look notes on the text (null while loading) and what the specialist ticked.
+  const [finalNotes, setFinalNotes] = useState<FinalLookNote[] | null>(null)
+  const [ackedNotes, setAckedNotes] = useState<Set<string>>(() => new Set())
+  const [ackedSerious, setAckedSerious] = useState(false)
+  // Every opening of the approve dialog asks again: ticks never carry over to another look.
+  useEffect(() => {
+    if (modal !== 'approve') return
+    setAckedNotes(new Set())
+    setAckedSerious(false)
+  }, [modal])
   const [regenerating, setRegenerating] = useState(false)
   const [resendingAi, setResendingAi] = useState(false)
   const [evidenceFocus, setEvidenceFocus] = useState<EvidenceFocus | null>(null)
@@ -584,6 +595,12 @@ export default function RadiologistWorkspace() {
     rememberLesson,
     approvalCare,
     resetApprovalCare: () => setApprovalCare(EMPTY_APPROVAL_CARE),
+    approvalAcks: {
+      notes: (finalNotes ?? []).filter((n) => ackedNotes.has(noteKey(n))),
+      warnings: ackedSerious
+        ? openSeriousWarnings(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
+        : [],
+    },
     setReason,
     setReasonCodes,
     setModal,
@@ -640,7 +657,7 @@ export default function RadiologistWorkspace() {
   const levelMapSlices = figureSpecs.find((s) => s.figure_id === LEVEL_MAP_ID)?.items.length ?? 0
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
   const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
-  const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
+  const openSerious = openSeriousWarnings(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks).length
   // Level maps are for the spine; key images can put a panel into any report (#411).
   const showFigures = Boolean(c.backendCaseId) && ((spineMr && Boolean(caseRow.backendDraft)) || figureSpecs.length > 0)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
@@ -1059,7 +1076,22 @@ export default function RadiologistWorkspace() {
                 <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-line">{c.radiologistQuestions}</p>
               </div>
             ) : null}
-            {text && caseKey.startsWith('case-') ? <FinalLook caseId={caseKey} sections={text} /> : null}
+            {text && caseKey.startsWith('case-') ? (
+              <FinalLook
+                caseId={caseKey}
+                sections={text}
+                acknowledged={ackedNotes}
+                onNotes={setFinalNotes}
+                onAcknowledge={(note, on) =>
+                  setAckedNotes((prev) => {
+                    const next = new Set(prev)
+                    if (on) next.add(noteKey(note))
+                    else next.delete(noteKey(note))
+                    return next
+                  })
+                }
+              />
+            ) : null}
           </>
         }
         reason={reason}
@@ -1078,6 +1110,13 @@ export default function RadiologistWorkspace() {
         }}
         care={approvalCare}
         setCare={setApprovalCare}
+        notesPending={
+          modal === 'approve' &&
+          caseKey.startsWith('case-') &&
+          Boolean(text) &&
+          (finalNotes === null || finalNotes.some((n) => !ackedNotes.has(noteKey(n))))
+        }
+        seriousAck={{ count: openSerious, checked: ackedSerious, onChange: setAckedSerious }}
         recheck={modal === 'approve' && text ? (recheckInText(text.oneriler ?? '', true) ?? recheckInText(text.degerlendirme ?? '')) : null}
       />
 

@@ -414,6 +414,17 @@ def _record_sex(case: object) -> str | None:
     return "female" if female and not male else "male" if male and not female else None
 
 
+_KB_REF_RE = re.compile(r"\[kb-\d+\]", re.IGNORECASE)
+
+
+def quotes_a_source(sentence: str) -> bool:
+    """The sentence cites a source passage ([S1], [kb-5]) and no finding: it speaks about the
+    literature ("yaşlı kedilerde en sık…"), not about this patient."""
+    ids = [i.strip().upper() for group in MARKER_GROUP_RE.findall(sentence) for i in re.split(r"[,;]", group)]
+    cites_finding = any(i.startswith("F") for i in ids)
+    return not cites_finding and (any(i.startswith("S") for i in ids) or bool(_KB_REF_RE.search(sentence)))
+
+
 def patient_mismatches(report: DraftReport, case: object) -> list[tuple[str, str, str, str]]:
     """(section, sentence, kind, what the record says) — kind "species" or "sex"."""
     species = getattr(getattr(case, "species", None), "value", getattr(case, "species", None))
@@ -424,6 +435,8 @@ def patient_mismatches(report: DraftReport, case: object) -> list[tuple[str, str
         if is_placeholder_text(text):
             continue
         for s in _sentences(text):
+            if quotes_a_source(s):
+                continue
             if species in _SPECIES_WORDS:
                 other = "feline" if species == "canine" else "canine"
                 if (
