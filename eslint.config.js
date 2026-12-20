@@ -12,6 +12,8 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: 2022,
       globals: { ...globals.browser, ...globals.node },
+      // Worktrees under .claude/worktrees carry their own tsconfig; name this checkout's root.
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
     },
     plugins: { 'react-hooks': reactHooks },
     rules: {
