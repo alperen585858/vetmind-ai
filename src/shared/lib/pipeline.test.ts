@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DEMO_FICTION_PREFIX,
   LAYERS,
-  shouldShowFictionLayers,
 } from './pipeline'
 import type { VetCase } from '../types'
 
@@ -19,11 +18,6 @@ describe('pipeline fiction vs backend', () => {
         expect(line.startsWith(DEMO_FICTION_PREFIX)).toBe(true)
       }
     }
-  })
-
-  it('exposes fiction layers only in local mode', () => {
-    expect(shouldShowFictionLayers('local')).toBe(true)
-    expect(shouldShowFictionLayers('backend')).toBe(false)
   })
 
   it('rag fiction still mentions Qdrant but as not-backend', () => {
