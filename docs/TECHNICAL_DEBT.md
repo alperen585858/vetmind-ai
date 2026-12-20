@@ -1,6 +1,6 @@
 # VetMind AI — Technical Debt Register
 
-**Last verified commit:** `50cf064`  
+**Last verified commit:** `771db21` (2026-12-20)  
 **Ranking:** P0 (honesty / safety of claims) → P3 (requires GPU or institution).
 
 ## P0 — Correctness of demo claims
@@ -18,10 +18,10 @@
 
 | ID | Debt | Evidence | Resolution track |
 |----|------|----------|------------------|
-| TD-10 | Training export API lacks ops UI/runbook | `api/training_export.py` exists; FE weak | Phase 2 |
-| TD-11 | `markReportDelivered` API ahead of UX | `src/shared/api/*` | Phase 2 deliver UX |
+| TD-10 | Training export API lacks ops UI/runbook | `api/training_export.py` | **Resolved** — export from admin → Model Performansı (`ModelPerformance.tsx`), runbook `docs/TRAINING_EXPORT_RUNBOOK.md` |
+| TD-11 | `markReportDelivered` API ahead of UX | `src/shared/api/*` | **Resolved** — "Sahibiyle paylaşıldı" on the approved report (`ApprovedReport.tsx`); opening a report no longer marks it delivered (migration 0016) |
 | TD-12 | Anonymize is scrub-not-certified | `dicom/anonymize.py` | Document in Phase 2/4; Goal B for certified de-ID |
-| TD-13 | i18n / hardcode gaps in sidebar/payment/KB | prior audits | Incremental polish; not blocking Goal A software |
+| TD-13 | i18n / hardcode gaps in sidebar/payment/KB | prior audits | **Resolved (#44)** — scan on 2026-12-19 found no visible Turkish left in `.tsx` of the English UI |
 
 ## P2 — ML software readiness (CPU-capable)
 
@@ -37,12 +37,12 @@
 | ID | Debt | Notes |
 |----|------|-------|
 | TD-30 | Real veterinary fine-tune / CT-MRI train | Needs data + GPU |
-| TD-31 | PACS / DICOMweb / 3D MPR | Org imaging stack |
+| TD-31 | PACS / DICOMweb / 3D MPR | PACS inbox over DICOMweb STOW-RS done (`api/pacs.py`, `integrations/pacs.py`, `docs/PACS_BAGLANTISI.md`); 3D MPR still open |
 | TD-32 | KMS encryption at rest | Goal B |
 | TD-33 | Real malware signatures | Goal B |
 | TD-34 | OIDC / SSO | Goal B |
 | TD-35 | App Dockerfile / K8s deploy | Dockerfiles + root `docker compose up` done (#29); K8s / registry publishing still open |
-| TD-36 | Prometheus / OpenTelemetry | Observability backlog |
+| TD-36 | Prometheus / OpenTelemetry | **Mitigated (#236)** — request IDs, JSON logs, Prometheus metrics, optional Sentry (`app/observability.py`); OpenTelemetry tracing and model drift monitoring still open |
 
 ## Explicit non-debt (do not “rebuild”)
 
@@ -71,3 +71,4 @@ Working modules that must not be duplicated:
 | 2026-11-26 | #108: clinic patient records (`patients` table, Alembic 0003), prior studies, side-by-side viewer sync, report comparison section; `scripts/backfill_patients.py` for existing cases |
 | 2026-11-27 | #106: admin security / audit screen (filtered, paged query on memory/JSONL/SQL; Alembic 0004 indexes; suspicious-event rules; CSV export) |
 | 2026-11-27 | #113: plain-language owner summary from the approved report (glossary + safety rules, vet approval, PDF); stored in the case payload, no migration |
+| 2026-12-20 | Status refresh: TD-10, TD-11, TD-13 resolved; TD-31 (PACS STOW-RS) and TD-36 (#236 metrics/logs) partly done |

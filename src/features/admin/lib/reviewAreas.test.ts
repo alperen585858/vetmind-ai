@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
 import type { ModelReviewArea, ModelReviewSummary } from '../../../shared/types'
-import { areaModels, areaRows } from './reviewAreas'
+import { areaModels, areaRows, cellParts } from './reviewAreas'
 
 const area = (by: 'region' | 'finding', name: string, incorrect: number, missed: number | null = null): ModelReviewArea => ({
   by, name, correct: 1, partially_correct: 0, incorrect, missed,
@@ -24,6 +24,12 @@ it('puts the place with most recorded errors first and keeps a model without dec
   expect(rows.map((r) => r.name)).toEqual(['CERVICAL', 'BRAIN'])
   expect(rows[0]!.cells[1]).toBeNull()
   expect(areaRows(models, 'finding').map((r) => r.name)).toEqual(['IVDD'])
+})
+
+it('a place with only missed findings shows no "0 of 0 decisions" line', () => {
+  expect(cellParts({ ...area('region', 'BRAIN', 0, 2), correct: 0 })).toEqual(['missed'])
+  expect(cellParts(area('region', 'BRAIN', 1, 2))).toEqual(['wrong', 'missed'])
+  expect(cellParts({ ...area('region', 'BRAIN', 0), partially_correct: 1 })).toEqual(['wrong', 'partly'])
 })
 
 it('has a name in both languages for every kind the backend can send', () => {

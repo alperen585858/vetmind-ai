@@ -74,6 +74,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Çoklu model, küçük düzeltmeler:** "Modeller nerede yanılıyor?" yalnızca kaçırılan bulgusu olan bir yerde "0 kararda 0 yanlış" yazmaz; vakanın üstündeki özet bu tür çekimi okumayan modeli ayrıca söyler (yanıt vermeyen sayılmaz); iş listesindeki çelişki sayısı, çelişki işaretinden önce kaydedilmiş satırlarda da hesaplanır.
 - **Tetkik karşılaştırması:** tetkik çifti değiştiğinde geçici ölçümler ve eşitleme sıfırlanır, kayıtlı ölçümler yalnızca ait oldukları vakada gösterilir. Ağ hatasında yeniden deneme sunulur, çok kareli DICOM yüklemelerinin ilerlemesi dosya sayısına göre hesaplanır ve tekrar indirme engellenir (#440, #444–446).
 - **Mesaj ve takip listesi:** yalnızca güncel alıcı aramasının sonuçları seçilebilir; takip listesi yüklenemezse hata ve yeniden deneme görünür (#441–442).
 - **Hasta ve tetkik tarihleri:** geçersiz DICOM çekim tarihi otomatik olarak başka bir güne dönüştürülmez; sıralama ve görünümde vaka oluşturma tarihi kullanılır, ham etiket korunur. Gelecek doğum tarihleri kabul edilmez; aynı gün ve sonraki tetkik etiketleri tutarlıdır. Kontrol planından önce çekildiği kesin olarak bilinen tetkikler planı kapatmaz; aynı gün veya tarihi bilinmeyen tetkiklerde mevcut kayıt tarihi kuralı korunur (#443, #448).

@@ -67,9 +67,11 @@ would take tens of seconds. This is the most important commercial blocker.
 ## Initiatives (priority order)
 
 1. **Scalable case data layer** (F1, F5) — queryable columns, SQL-side tenant scoping,
-   paginated APIs, background SLA sweep, connection model. *Started.*
+   paginated APIs, background SLA sweep, connection model. *Done (phases A–E).*
 2. **Typed service core** (F2) — replace mixins' implicit attributes with explicit
    collaborators/protocols; drive the mypy baseline toward zero in the core workflow.
+   *Done (#346):* typed host view `app/services/case_host.py`; mypy baseline 4 on 2026-12-20,
+   all in `api/auth.py` (sign-in, left for a change of its own).
 3. **Persistent imaging workspace** (F3) — server-side presentation state (measurements,
    annotations, key images) per study, reopened by second readers and comparisons.
    *Started (#347):* finished distance, angle, VHS, cord and arrow marks are kept on the case
@@ -79,9 +81,12 @@ would take tens of seconds. This is the most important commercial blocker.
    zoom and window are remembered in the browser only, per reader, until sign-out.
 4. **AI evaluation loop** (F4) — model version stamped on every analysis, specialist
    decisions harvested into a regression set, per-version agreement metrics.
+   *Done (#348):* specialist decisions form a regression set; the accuracy check on real
+   reference cases waits for data (#130, #183).
 5. **Realistic multi-clinic test fixtures + authenticated E2E** — shared seeded dataset
    (3 clinics, staff, patients, longitudinal studies) used by benchmarks, API tests and
-   Playwright with auth + isolation on.
+   Playwright with auth + isolation on. *Done (#349):* `seed_clinic_world` in
+   `app/demo_seed.py`, `tests/test_clinic_isolation.py`, `e2e/clinic-isolation.protected.spec.ts`.
 
 ## Initiative 1 — Scalable case data layer
 
@@ -90,8 +95,8 @@ would take tens of seconds. This is the most important commercial blocker.
 | A | Migration 0007: indexed `clinic_id, owner_subject, pet_owner_subject, status, assigned_reviewer, peer_reviewer_open, patient_id, review_due_at, updated_at, care_open` columns on `cases`, backfilled from payload. `CaseQuery` + `query_cases()/count_cases()` in all repositories. Hot read paths use scoped queries; tenant check kept in Python as second gate. SLA sweep limited to open-review cases and throttled to once a minute per process on request paths. | done (PR 1) |
 | B | Migration 0008: list projection (`summary`, versioned, rebuilt lazily for old rows), worklist columns (`modality, priority, priority_rank, search_text, hidden_for, peer_completed_at`), `case_messages` side table for unread counts. Paged `GET /cases` and `/cases/worklist` (`limit/offset/sort`, `X-Total-Count`), all worklist filters and search in SQL, dashboard counters as `GROUP BY`/`COUNT`, care overview bounded to open items + their patients, peer stats on finished second reads only, insights cached 60 s per owner. Multi-term tenant scopes read per term with index order and merged. Frontend store fills page by page (250) with a 5 000-case cap. | done (PR 2) |
 | C | Migration 0009 `row_version` on cases: a write that started from an older version is refused (`ConcurrentCaseUpdate`, HTTP 409 `case_conflict`), busy paths (messages, notes, reads, info requests, analysis results, RQ failures) re-read and retry via `mutate_case` / `retry_on_conflict`. Migration 0010 `job_leases`: the SLA sweep runs on a background thread (`app/workers/scheduler.py`, `VETMIND_BACKGROUND_JOBS`) and once per interval across all workers (lease), idempotent. Case store uses a per-thread connection pool (`ConnectionPool`; PostgreSQL `VETMIND_DB_POOL_SIZE`, default 4; SQLite stays one connection) instead of one connection behind a process lock; half-finished transactions are rolled back on release. | done (PR 3) |
-| D | Remaining full scans (payouts, retention, training export, feedback, style examples, demo seed) → streamed/batched queries; insights computed from bounded windows instead of the clinic history. | planned |
-| E | Frontend: case list filters, counts and CSV export on the server; worklist screens use pages. | planned |
+| D | Remaining full scans (payouts, retention, training export, feedback, style examples, demo seed) → streamed/batched queries; insights computed from bounded windows instead of the clinic history. | done (#342; see the two phase D results) |
+| E | Frontend: case list filters, counts and CSV export on the server; worklist screens use pages. | done (#343, #368; see phase E result) |
 
 ### Phase A result (same benchmark, same machine)
 
