@@ -89,9 +89,13 @@ export async function openExpertReviewForCase(page: Page, caseId: string) {
 
 /**
  * The approve dialog asks for a tick when the report is the untouched AI draft or no image
- * was shown. Tick it when it is there; returns whether it was.
+ * was shown, one per contradiction note and one for open serious warnings. Ticks each that is
+ * there (after the notes have loaded); returns whether the AI-draft tick was there.
  */
 export async function acknowledgeApprovalWarnings(page: Page): Promise<boolean> {
+  // The notes are looked up when the dialog opens; wait until the look is done.
+  await expect(page.getByText('Metin kontrol ediliyor…')).toHaveCount(0, { timeout: 15_000 })
+  for (const box of await page.getByRole('checkbox', { name: /bu haliyle onaylıyorum/ }).all()) await box.check()
   const ack = page.getByRole('checkbox', { name: /Gördüm, raporu yine de onaylıyorum/ })
   if (!(await ack.isVisible())) return false
   await ack.check()

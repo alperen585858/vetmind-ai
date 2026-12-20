@@ -36,20 +36,24 @@ export function FinalLook({
   const { t } = useLocale()
   const [notes, setNotes] = useState<FinalLookNote[]>([])
   const [failed, setFailed] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const ctrl = new AbortController()
     setFailed(false)
+    setLoading(true)
     onNotes?.(null)
     lookBeforeApproval(caseId, sections, ctrl.signal)
       .then((found) => {
         if (ctrl.signal.aborted) return
         setNotes(found)
+        setLoading(false)
         onNotes?.(found)
       })
       .catch(() => {
         if (ctrl.signal.aborted) return
         setFailed(true)
+        setLoading(false)
         // The server checks again at approval, so a failed look does not hold the button.
         onNotes?.([])
       })
@@ -59,6 +63,8 @@ export function FinalLook({
   }, [caseId, sections])
 
   if (failed) return <p className="text-xs text-slate-500">{t('finalLook.failed')}</p>
+  // Only with boxes does the dialog wait for the look, so only then is the wait shown.
+  if (loading) return onAcknowledge ? <p className="text-xs text-slate-500">{t('finalLook.checking')}</p> : null
   if (!notes.length) return null
   return (
     <section role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">

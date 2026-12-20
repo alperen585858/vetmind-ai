@@ -2969,6 +2969,7 @@
     "failed": "The clinic name could not be saved"
   },
   "finalLook": {
+    "checking": "Checking the text…",
     "question": "The clinic asked this; does the report answer it?",
     "title": "Look once more before approving",
     "failed": "The text could not be checked just now; the server checks it again on approval.",

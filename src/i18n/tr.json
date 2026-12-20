@@ -2969,6 +2969,7 @@
     "failed": "Klinik adı kaydedilemedi"
   },
   "finalLook": {
+    "checking": "Metin kontrol ediliyor…",
     "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",
     "title": "Onaylamadan önce bir daha bakın",
     "failed": "Metin kontrolü şu an yapılamadı; onaylarken sunucu yeniden kontrol eder.",
