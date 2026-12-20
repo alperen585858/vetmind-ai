@@ -162,7 +162,7 @@ Uygulama girişi: `uvicorn app.main:app --port 8000`.
 
 `AIOrchestrator` sırası:
 
-1. `ensure_model_input(case)`
+1. `build_imaging_model_input(case)` (case has no model input yet)
 2. `ScenarioRoutingPolicy.apply(case, ModelRouter.route(case))`
 3. Seçilen model id’leri için adapter `analyze(case)`
 4. `normalize_outputs(...)` → structured findings

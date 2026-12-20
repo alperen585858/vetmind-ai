@@ -25,10 +25,3 @@ def redact_text(value: str | None) -> str:
     return text
 
 
-def safe_error_detail(detail: object, *, expose_detail: bool) -> object:
-    """In protected mode, avoid echoing raw internals to clients."""
-    if expose_detail:
-        return detail
-    if isinstance(detail, dict):
-        return {"message": "Request could not be completed.", "code": "request_failed"}
-    return "Request could not be completed."

@@ -1,13 +1,11 @@
 from fastapi import Depends, HTTPException, Request, status
 
 from app.container import AppContainer
-from app.services.analysis_application import AnalysisApplication
 from app.services.case_collaboration import CaseCollaborationService
 from app.services.case_service import CaseService
 from app.services.dicom_service import DicomService
 from app.services.document_service import DocumentService
 from app.services.messaging_facade import MessagingFacade
-from app.services.report_application import ReportApplication
 
 
 def get_container(request: Request) -> AppContainer:
@@ -16,16 +14,6 @@ def get_container(request: Request) -> AppContainer:
 
 def get_case_service(request: Request) -> CaseService:
     return get_container(request).cases
-
-
-def get_report_service(request: Request) -> ReportApplication:
-    """Report drafts, review, delivery, and activity."""
-    return get_container(request).reports
-
-
-def get_analysis_service(request: Request) -> AnalysisApplication:
-    """Synchronous and queued analysis plus job control."""
-    return get_container(request).analysis
 
 
 def get_collaboration_service(request: Request) -> CaseCollaborationService:

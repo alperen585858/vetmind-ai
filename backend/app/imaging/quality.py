@@ -5,8 +5,6 @@ Checks never mutate quarantine bytes. Failures raise PrepValidationError.
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 
 from app.imaging.interfaces import PrepValidationError
@@ -54,14 +52,3 @@ def spacing_warnings(pixel_spacing_mm: tuple[float, float] | None) -> list[str]:
     return out
 
 
-def summarize_quality_meta(
-    *,
-    warnings: list[str],
-    tensor_shape: tuple[int, ...],
-    contract_id: str,
-) -> dict[str, Any]:
-    return {
-        "quality_warnings": list(warnings),
-        "tensor_shape": "x".join(str(x) for x in tensor_shape),
-        "contract_id": contract_id,
-    }

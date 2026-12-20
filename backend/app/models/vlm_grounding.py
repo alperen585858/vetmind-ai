@@ -427,21 +427,6 @@ def evidence_for_frame(
     )
 
 
-def evidence_locus_summary(ref: EvidenceReference) -> str:
-    parts = []
-    if ref.series_hint:
-        parts.append(ref.series_hint)
-    if ref.instance_number is not None:
-        parts.append(f"kesit/instance #{ref.instance_number}")
-    if ref.frame_index is not None:
-        parts.append(f"frame {ref.frame_index}")
-    if ref.sop_instance_uid:
-        parts.append(f"SOP …{ref.sop_instance_uid[-12:]}")
-    if ref.bbox is not None:
-        parts.append("bbox var")
-    return ", ".join(parts) if parts else (ref.description or "kanıt yok")
-
-
 def harden_finding_fields(
     item: dict[str, Any],
     *,

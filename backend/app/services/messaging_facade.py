@@ -12,12 +12,8 @@ from app.schemas.case import (
     AiChatAsk,
     AiChatResponse,
     AiChatTurn,
-    CaseMessageCreate,
-    CaseMessageView,
 )
 from app.schemas.messaging import (
-    SupportMessageCreate,
-    SupportMessageView,
     SupportThreadCreate,
     SupportThreadDetail,
     SupportThreadSummary,
@@ -57,42 +53,8 @@ class MessagingFacade:
             actor_role=actor_role,
         )
 
-    def post_support_message(
-        self,
-        thread_id: str,
-        payload: SupportMessageCreate,
-        *,
-        principal: AuthPrincipal,
-        actor_subject: str | None = None,
-        actor_role: str | None = None,
-    ) -> SupportMessageView:
-        return self.support.post_message(
-            thread_id,
-            payload,
-            principal=principal,
-            actor_subject=actor_subject,
-            actor_role=actor_role,
-        )
-
     def mark_thread_read(self, thread_id: str, *, principal: AuthPrincipal) -> SupportThreadDetail:
         return self.support.mark_read(thread_id, principal=principal)
-
-    def delete_support_message(
-        self,
-        thread_id: str,
-        message_id: str,
-        *,
-        principal: AuthPrincipal,
-        actor_subject: str | None = None,
-        actor_role: str | None = None,
-    ) -> SupportThreadDetail | None:
-        return self.support.delete_message(
-            thread_id,
-            message_id,
-            principal=principal,
-            actor_subject=actor_subject,
-            actor_role=actor_role,
-        )
 
     def delete_thread(
         self,
@@ -108,25 +70,6 @@ class MessagingFacade:
             actor_subject=actor_subject,
             actor_role=actor_role,
         )
-
-    def list_case_messages(
-        self, case_id: str, *, principal: AuthPrincipal | None = None
-    ) -> list[CaseMessageView]:
-        return self.cases.list_messages(case_id, principal=principal)
-
-    def post_case_message(
-        self,
-        case_id: str,
-        payload: CaseMessageCreate,
-        *,
-        principal: AuthPrincipal | None = None,
-    ) -> CaseMessageView:
-        return self.cases.post_message(case_id, payload, principal=principal)
-
-    def mark_case_messages_read(
-        self, case_id: str, *, principal: AuthPrincipal | None = None
-    ) -> list[CaseMessageView]:
-        return self.cases.mark_messages_read(case_id, principal=principal)
 
     def list_ai_chat(
         self, case_id: str, *, principal: AuthPrincipal | None = None

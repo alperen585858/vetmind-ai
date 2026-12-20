@@ -187,10 +187,6 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
             _log.warning("_attach_comparison: ignored error", exc_info=True)
             draft.comparison = None
 
-    def bind_radiologist_payouts(self, service: PayoutPort | None) -> None:
-        """Optional ledger for admin radiologist fee tracking (fixed per approved case)."""
-        self._radiologist_payouts = service
-
     def bind_owner_delivery(
         self,
         *,
