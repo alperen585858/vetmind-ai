@@ -15,6 +15,7 @@ from app.auth.tenancy import can_access_owned
 from app.clock import utcnow
 from app.review_sla import ATTENTION_WITHIN_HOURS, OPEN_REVIEW_STATUSES
 from app.schemas.case import (
+    CaseRecord,
     CaseSummary,
     ClinicDashboardStats,
 )
@@ -170,7 +171,7 @@ class CaseListingMixin(_MixinBase):
                 last[cid] = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
         return recent, last
 
-    def insight_cases(self, *, principal: AuthPrincipal | None, since: datetime) -> list[CaseSummary]:
+    def insight_cases(self, *, principal: AuthPrincipal | None, since: datetime) -> list[CaseRecord | CaseSummary]:
         """The visible cases clinic insights can be affected by (Initiative 1, D).
 
         Active since ``since`` (created, approved, flagged or follow-up due), under review, or
@@ -185,7 +186,7 @@ class CaseListingMixin(_MixinBase):
             replace(base, statuses=open_review if base.statuses is None else base.statuses & open_review),
             replace(base, care_open=True),
         ]
-        found: dict[str, CaseSummary] = {}
+        found: dict[str, CaseRecord | CaseSummary] = {}
         for query in queries:
             for row in self._summaries(query, principal):
                 found.setdefault(row.case_id, row)
@@ -210,9 +211,13 @@ class CaseListingMixin(_MixinBase):
         unnamed = [c.follow_up.set_at for c in plans if not c.patient_id and c.follow_up is not None]
         if unnamed:
             later.append(replace(base, has_patient_id=False, created_after=min(unnamed).isoformat()))
+        # A summary omits the DICOM acquisition day. Read complete records only for the
+        # bounded follow-up candidate queries, preserving the same tenant access check.
+        isolation = self._tenant_isolation  # type: ignore[attr-defined]
         for query in later:
-            for row in self._summaries(query, principal):
-                found.setdefault(row.case_id, row)
+            for case in self._repo.query_cases(query):  # type: ignore[attr-defined]
+                if principal is None or can_access_owned(principal, case, isolation=isolation):
+                    found[case.case_id] = case
         return list(found.values())
 
     def page_cases(

@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.auth.tenancy import can_access_owned
 from app.clock import utcnow as _now
+from app.dicom.study_date import parse_study_date
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ReportStatus
@@ -179,7 +180,8 @@ class PatientService:
     def _sort_key(self, case: CaseRecord) -> tuple[str, datetime]:
         # DICOM StudyDate (YYYYMMDD) when known, else the case creation day; ties (same day)
         # go by case creation time, so the order is the same on every call.
-        return (self._study_date(case) or case.created_at.strftime("%Y%m%d"), case.created_at)
+        day = parse_study_date(self._study_date(case)) or case.created_at.date()
+        return (day.isoformat(), case.created_at)
 
     def patient_cases(self, patient_id: str, *, principal: AuthPrincipal) -> list[CaseRecord]:
         return [

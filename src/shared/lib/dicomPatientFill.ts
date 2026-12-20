@@ -125,7 +125,7 @@ function isBlank(v: Patient[DicomPatientField]): boolean {
 export function fillPatientFromDicom(
   patient: Patient,
   found: DicomPatient,
-  opts: { touched: ReadonlySet<keyof Patient>; speciesOpen: boolean; previous?: DicomPatient; empty: Patient },
+  opts: { touched: ReadonlySet<keyof Patient>; speciesOpen: boolean; previous?: DicomPatient; empty: Patient; retractOnly?: boolean },
 ): { patient: Patient; filled: DicomPatient; retracted: DicomPatientField[] } {
   const previous = opts.previous ?? {}
   const filled: DicomPatient = {}
@@ -138,9 +138,9 @@ export function fillPatientFromDicom(
     const ours = before !== undefined && patient[field] === before
     if (ours && value !== before) {
       // The files no longer say this: put back what the field held before the fill.
-      const reset = value !== undefined ? value : opts.empty[field]
-      next = { ...next, [field]: reset }
-      if (value !== undefined) filled[field] = value as never
+      const replacement = opts.retractOnly ? undefined : value
+      next = { ...next, [field]: replacement !== undefined ? replacement : opts.empty[field] }
+      if (replacement !== undefined) filled[field] = replacement as never
       else retracted.push(field)
       continue
     }
@@ -148,7 +148,7 @@ export function fillPatientFromDicom(
       filled[field] = before as never
       continue
     }
-    if (value === undefined) continue
+    if (value === undefined || opts.retractOnly) continue
     const open = field === 'species' ? opts.speciesOpen : isBlank(patient[field])
     if (!open || patient[field] === value) continue
     next = { ...next, [field]: value }

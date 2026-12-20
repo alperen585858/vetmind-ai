@@ -72,6 +72,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Tetkik karşılaştırması:** tetkik çifti değiştiğinde geçici ölçümler ve eşitleme sıfırlanır, kayıtlı ölçümler yalnızca ait oldukları vakada gösterilir. Ağ hatasında yeniden deneme sunulur, çok kareli DICOM yüklemelerinin ilerlemesi dosya sayısına göre hesaplanır ve tekrar indirme engellenir (#440, #444–446).
+- **Mesaj ve takip listesi:** yalnızca güncel alıcı aramasının sonuçları seçilebilir; takip listesi yüklenemezse hata ve yeniden deneme görünür (#441–442).
+- **Hasta ve tetkik tarihleri:** geçersiz DICOM çekim tarihi otomatik olarak başka bir güne dönüştürülmez; sıralama ve görünümde vaka oluşturma tarihi kullanılır, ham etiket korunur. Gelecek doğum tarihleri kabul edilmez; aynı gün ve sonraki tetkik etiketleri tutarlıdır. Kontrol planından önce çekildiği kesin olarak bilinen tetkikler planı kapatmaz; aynı gün veya tarihi bilinmeyen tetkiklerde mevcut kayıt tarihi kuralı korunur (#443, #448).
+- **Yeni vaka:** DICOM seçimi değişince artık geçerli olmayan otomatik hasta bilgileri geri alınır; hasta adımına dönüldüğünde yeni dosyalardan doldurma yapılabilir, manuel bilgiler korunur (#447).
 - **Vaka içindeki sorular yüklenemezse söylenir:** bağlantı hatasında kutu artık hiç soru yokmuş gibi görünmez; "Yeniden dene" sunar ve gösterdiği soruları silmez.
 - **Radyolog istatistikleri:** vaka başka bir radyoloğa atanınca geçmiş onay artık ona geçmez. Onay, raporu ilk onaylayanda kalır; açık iş yükü güncel atamayı izler.
 - **Rapor sürümlerini karşılaştırma:** Geçmiş sekmesinde metinler her zaman başlıkta yazan sürümlere aittir. Onaylı rapordaki “Ne değişti?” ekrandaki sürümü bir öncekiyle karşılaştırır; yüklenemezse yeniden denenebilir.

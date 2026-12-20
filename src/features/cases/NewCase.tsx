@@ -162,27 +162,28 @@ export default function NewCase() {
   const hint = localize(neuro, clinical, locale)
 
   const viewer = useDicomViewerState(dicomFiles)
-  // On the patient step, fill what the vet left empty from the files' own patient tags, once
-  // every picked file is read (a partial batch may hold only one of two animals). Later steps
-  // keep the advisory mismatch check instead.
+  // Fill empty fields on the patient step after all headers are ready. Later in the wizard,
+  // retract stale auto-filled fields rather than silently retaining the previous animal's data.
   const [dicomFilled, setDicomFilled] = useState<DicomPatientField[]>([])
   const dicomOwned = useRef<DicomPatient>({})
-  const stepRef = useRef(step)
-  stepRef.current = step
   useEffect(() => {
-    if (viewer.headersLoading || stepRef.current !== 0) return
-    const result = fillPatientFromDicom(patientRef.current, patientFromDicom(viewer.headers), {
+    if (viewer.headersLoading || pendingDicomChecks > 0) return
+    const found = patientFromDicom(viewer.headers)
+    const result = fillPatientFromDicom(patientRef.current, found, {
       touched: touchedFields.current,
       speciesOpen: !touchedFields.current.has('species'),
       previous: dicomOwned.current,
       empty: EMPTY_PATIENT,
+      // Outside patient review, only remove auto-filled values contradicted by the files.
+      // New values can be filled when the vet returns to the patient step.
+      retractOnly: step !== 0,
     })
     dicomOwned.current = result.filled
     // Set state only on a real change: the hook may hand over an equal list on every render.
     const fields = DICOM_PATIENT_FIELDS.filter((f) => f in result.filled)
     setDicomFilled((prev) => (prev.length === fields.length && prev.every((f, i) => f === fields[i]) ? prev : fields))
     if (result.patient !== patientRef.current) setPatient(result.patient)
-  }, [viewer.headers, viewer.headersLoading])
+  }, [viewer.headers, viewer.headersLoading, pendingDicomChecks, step])
   const patientCheck = useMemo(
     // Headers cover every picked file; decoded frames are only the viewer's budget.
     () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.headers),
@@ -458,7 +459,8 @@ export default function NewCase() {
 
   const submit = async () => {
     // Guard all channels, including calls made after skipping directly to the summary.
-    if (patientLink.conflict || patientLink.saving || !measuresValid(patient)) {
+    if (pendingDicomChecks > 0 || viewer.headersLoading) return
+    if (!patientStepReady) {
       setStep(0)
       return
     }
@@ -797,7 +799,7 @@ export default function NewCase() {
             pipeline={pipeline}
             setPipeline={setPipeline}
             classification={{ acceptSuggestion, setAcceptSuggestion, overrideModality, setOverrideModality, overrideRegion, setOverrideRegion }}
-            submitting={submitting || pendingDicomChecks > 0}
+            submitting={submitting || pendingDicomChecks > 0 || viewer.headersLoading}
             patientStepReady={patientStepReady}
             goToStep={setStep}
             onPreviewMetadata={() => void previewDicomMetadata()}
@@ -815,7 +817,7 @@ export default function NewCase() {
             <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
             <div className="flex items-center gap-3">
               {!canNext && <span className="text-xs text-slate-500">{t('cases.fillRequired')}</span>}
-              <Button disabled={!canNext || pendingDicomChecks > 0} onClick={() => setStep((s) => s + 1)}>
+              <Button disabled={!canNext || pendingDicomChecks > 0 || (step === 0 && viewer.headersLoading)} onClick={() => setStep((s) => s + 1)}>
                 {t('common.next')} <ArrowRight className="h-4 w-4" />
               </Button>
             </div>

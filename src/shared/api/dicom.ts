@@ -279,9 +279,9 @@ export async function getDicomIngestion(ingestId: string): Promise<DicomIngestio
 }
 
 /** List quarantined DICOM files for a backend case (user upload, not synthetic fixtures). */
-export async function listCaseDicomFiles(caseId: string): Promise<CaseDicomFileList> {
+export async function listCaseDicomFiles(caseId: string, opts?: { signal?: AbortSignal }): Promise<CaseDicomFileList> {
   const id = canonicalizeCaseId(caseId)
-  return request<CaseDicomFileList>(`/cases/${id}/dicom/files`)
+  return request<CaseDicomFileList>(`/cases/${id}/dicom/files`, opts)
 }
 
 /**
@@ -296,7 +296,7 @@ export async function fetchCaseDicomFiles(
   opts?: { signal?: AbortSignal },
 ): Promise<File[]> {
   const id = canonicalizeCaseId(caseId)
-  const listing = await listCaseDicomFiles(id)
+  const listing = await listCaseDicomFiles(id, opts)
   if (!listing.files.length) return []
   const positions = (pick ? pick(listing.files) : listing.files.map((_, i) => i)).slice(0, maxFiles)
   return downloadCaseDicomFiles(id, positions.map((p) => listing.files[p]).filter((m) => m !== undefined), opts)

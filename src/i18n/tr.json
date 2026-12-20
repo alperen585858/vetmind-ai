@@ -2579,6 +2579,7 @@
     "noPrior": "Bu hastanın başka tetkiki yok.",
     "comparable": "Karşılaştırmaya uygun",
     "later": "sonraki tetkik",
+    "sameDay": "aynı gün",
     "reportApproved": "Onaylı rapor",
     "reportPending": "Rapor onay bekliyor",
     "readReport": "Raporu oku",
@@ -2595,7 +2596,7 @@
     "syncScroll": "Senkron kaydır (dilim, zoom)",
     "syncWindow": "Pencere/seviye de senkron",
     "compareNoImages": "Bu tetkikte görüntülenecek DICOM yok.",
-    "compareSlicesLoaded": "{loaded} / {total} kesit yüklendi",
+    "compareSlicesLoaded": "{loaded} / {total} DICOM dosyası yüklendi",
     "compareLoadFailed": "Görüntüler yüklenemedi.",
     "measureDelta": "Ölçüm farkı (bu tetkik − önceki): {delta}",
     "ago": {
@@ -3597,6 +3598,7 @@
       "closedNote": "Kontrol önerisi kapatıldı · {when}"
     },
     "board": {
+      "loadFailed": "Takip listesi yüklenemedi.",
       "title": "Takip listesi",
       "critical": "Okunmamış kritik bulgular",
       "followUps": "Kontrol zamanı gelenler",

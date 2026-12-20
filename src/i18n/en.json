@@ -2579,6 +2579,7 @@
     "noPrior": "This patient has no other studies.",
     "comparable": "Comparable",
     "later": "later study",
+    "sameDay": "same day",
     "reportApproved": "Approved report",
     "reportPending": "Report awaiting approval",
     "readReport": "Read the report",
@@ -2595,7 +2596,7 @@
     "syncScroll": "Sync scrolling (slice, zoom)",
     "syncWindow": "Sync window/level too",
     "compareNoImages": "No DICOM images in this study.",
-    "compareSlicesLoaded": "{loaded} of {total} slices loaded",
+    "compareSlicesLoaded": "{loaded} of {total} DICOM files loaded",
     "compareLoadFailed": "Could not load the images.",
     "measureDelta": "Measurement difference (this study − prior): {delta}",
     "ago": {
@@ -3597,6 +3598,7 @@
       "closedNote": "Follow-up recommendation closed · {when}"
     },
     "board": {
+      "loadFailed": "Could not load the follow-up list.",
       "title": "Follow-up list",
       "critical": "Unread critical findings",
       "followUps": "Follow-ups due",
