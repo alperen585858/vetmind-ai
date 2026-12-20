@@ -20,6 +20,17 @@ def _approve(c, cid: str, exp: str, **extra) -> dict:
     return res.json()
 
 
+def _control_study(c, vet: str, previous: str) -> str:
+    """Synthetic fixtures have a fixed 2020 acquisition day; model a real new control."""
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    repo = c.app.state.container.repo
+    plan = repo.get_case(previous).follow_up
+    case = repo.get_case(cid)
+    case.dicom_study.study_date = plan.set_at.strftime("%Y%m%d")
+    repo.save_case(case)
+    return cid
+
+
 def test_critical_finding_reaches_the_vet_and_needs_confirmation(tmp_path: Path) -> None:
     c = _auth_client(tmp_path)
     vet, exp, vet_b = (_token(c, e) for e in ("vet@demo.local", "expert@demo.local", "vet-b@demo.local"))
@@ -112,7 +123,7 @@ def test_new_study_for_the_same_animal_completes_the_follow_up(tmp_path: Path) -
     _approve(c, cid, exp, follow_up_weeks=6)
     assert len(c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]) == 1
 
-    _demo_upload_confirm_analyze(c, headers=_hdr(vet))  # the control study arrives
+    _control_study(c, vet, cid)  # the control study arrives
     assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
 
 
@@ -155,7 +166,7 @@ def test_clinic_insights_report_care_quality(tmp_path: Path) -> None:
     owner = _token(c, "clinic-owner@demo.local")
     acked = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
     _approve(c, acked, exp, critical_note="Acil", follow_up_weeks=1)
-    open_one = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    open_one = _control_study(c, vet, acked)
     _approve(c, open_one, exp, critical_note="Acil 2")
     assert c.post(f"/api/v1/care/cases/{acked}/critical/ack", headers=_hdr(vet)).status_code == 200
 
@@ -233,7 +244,7 @@ def test_sweep_records_the_fulfilling_study_so_the_case_is_no_longer_care_open(t
     _approve(c, cid, exp, follow_up_weeks=6)
     assert cid in {x.case_id for x in box.repo.query_cases(CaseQuery(care_open=True))}
 
-    control = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    control = _control_study(c, vet, cid)
     box.cases.backfill_and_emit_sla_warnings()
 
     plan = box.repo.get_case(cid).follow_up
@@ -252,7 +263,7 @@ def test_follow_up_reopens_when_its_control_study_is_deleted(tmp_path: Path) -> 
     box = c.app.state.container
     cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
     _approve(c, cid, exp, follow_up_weeks=6)
-    control = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    control = _control_study(c, vet, cid)
     box.cases.backfill_and_emit_sla_warnings()
     assert box.repo.get_case(cid).follow_up.done_by_case_id == control
 
@@ -317,14 +328,17 @@ def test_historical_acquisition_uploaded_after_plan_does_not_complete_it(tmp_pat
     )
     box.repo.save_case(historic)
     assert [i["case_id"] for i in c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"]] == [cid]
+    from app.auth.principal import AuthPrincipal
+    from app.services.care_alerts import build_care_quality
+
+    principal = AuthPrincipal(subject="vet@demo.local", role="vet", via="jwt", clinic_id=historic.clinic_id)
+    visible = box.cases.insight_cases(principal=principal, since=plan.set_at - timedelta(days=90))
+    assert build_care_quality(visible, now=plan.set_at).follow_ups_open == 1
     box.cases.backfill_and_emit_sla_warnings()
     assert box.repo.get_case(cid).follow_up.done_by_case_id is None
 
     # DA has day precision only; preserve the existing sent-time rule on the same day.
-    recent_id = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
-    recent = box.repo.get_case(recent_id)
-    recent.dicom_study = DicomStudyMeta(study_instance_uid="1.2.4", study_date=plan.set_at.strftime("%Y%m%d"))
-    box.repo.save_case(recent)
+    recent_id = _control_study(c, vet, cid)
     assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["follow_ups"] == []
     box.cases.backfill_and_emit_sla_warnings()
     assert box.repo.get_case(cid).follow_up.done_by_case_id == recent_id
