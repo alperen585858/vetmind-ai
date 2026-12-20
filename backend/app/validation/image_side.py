@@ -8,6 +8,8 @@ metadata only, so it adds no measurable time to an analysis.
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.imaging.evidence_renderer import native_bbox_from_evidence
 from app.imaging.laterality import side_of_box
 from app.llm.consistency import finding_sides
@@ -24,7 +26,7 @@ def stated_side(f: Finding) -> str | None:
     return next(iter(sides)).upper() if len(sides) == 1 else None
 
 
-def _frames(case: object) -> dict[str, object]:
+def _frames(case: object) -> dict[str, Any]:
     model_input = getattr(case, "model_input", None)
     if model_input is None:
         return {}
@@ -38,7 +40,7 @@ def image_side_mismatches(findings: StructuredFindings | None, case: object | No
     frames = _frames(case)
     if not frames:
         return []
-    out = []
+    out: list[tuple[Finding, str, str]] = []
     for f in findings.findings:
         said = stated_side(f)
         if said is None:

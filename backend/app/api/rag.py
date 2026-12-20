@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -142,7 +142,7 @@ def search_rag(
     rag = container.rag
     # Embedding retrievers rank free text on their own (#187); lexical RAG has no such method.
     hits = rag.search(q, top_k=top_k) if hasattr(rag, "search") else rag.retrieve(q, top_k=top_k)
-    method = getattr(container, "rag_method", None) or getattr(rag, "method", "unknown")
+    method = cast("str", getattr(container, "rag_method", None) or getattr(rag, "method", "unknown"))
     note = _search_note(method, english=bool(english_terms(q)))
     return RagSearchResponse(query=q, hits=hits, method=method, note=note)
 

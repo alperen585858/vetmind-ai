@@ -24,6 +24,8 @@ def _load_slice_for_sop(case: CaseRecord, sop: str | None, frame_index: int | No
 
 def _pixel_spacing(ds) -> tuple[float, float] | None:  # noqa: ANN001 — pydicom Dataset
     raw = getattr(ds, "PixelSpacing", None) or getattr(ds, "ImagerPixelSpacing", None)
+    if raw is None:
+        return None
     try:
         row, col = float(raw[0]), float(raw[1])
     except (TypeError, ValueError, IndexError):

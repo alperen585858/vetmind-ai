@@ -68,7 +68,11 @@ def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
     region = ("region", run.output.anatomical_region.value if run.output else "UNKNOWN")
     n = len(run.output.findings) if run.output else 0
     for i in range(n):
-        verdicts = {d.verdict for d in decisions if d.kind == "finding" and d.thread_id == f"{run.run_id}#{i}"}
+        # current_decisions() drops withdrawn records, the only finding decisions without a verdict.
+        verdicts = {
+            d.verdict for d in decisions
+            if d.kind == "finding" and d.verdict is not None and d.thread_id == f"{run.run_id}#{i}"
+        }
         if not verdicts:
             counts["undecided"] += 1
         elif len(verdicts) > 1:

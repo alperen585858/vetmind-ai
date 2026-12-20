@@ -26,7 +26,7 @@ from pathlib import Path
 from app.rag.embedding_retriever import EmbeddingRagRetriever
 from app.rag.embeddings import HashEmbeddingBackend
 from app.rag.relevance import RagFilter, build_retrieval_query
-from app.rag.vector_store import JsonVectorStore
+from app.rag.vector_store import JsonVectorStore, VectorStore
 
 
 @dataclass(frozen=True)
@@ -213,6 +213,7 @@ def build_retriever(
 ) -> EmbeddingRagRetriever:
     """``store_kind`` "memory" (JSON store, no file), "chroma" (in-memory Chroma collection) or
     "pgvector" (a throwaway PostgreSQL database named by VETMIND_RAG_EVAL_DATABASE_URL)."""
+    store: VectorStore
     if store_kind == "chroma":
         from app.rag.chroma_store import ChromaVectorStore
 
@@ -226,9 +227,10 @@ def build_retriever(
         if not url:
             # Never the app database: every config wipes the table.
             raise RuntimeError("--store pgvector needs VETMIND_RAG_EVAL_DATABASE_URL (a throwaway database).")
-        store = PgVectorStore(url, _backend_for(config))
-        store._conn.execute("DELETE FROM rag_chunks")  # noqa: SLF001 — fresh table per config
-        store._conn.commit()  # noqa: SLF001
+        pg_store = PgVectorStore(url, _backend_for(config))
+        pg_store._conn.execute("DELETE FROM rag_chunks")  # noqa: SLF001 — fresh table per config
+        pg_store._conn.commit()  # noqa: SLF001
+        store = pg_store
     else:
         store = JsonVectorStore(path=None, backend=_backend_for(config))
     store.reindex_seed(persist=store_kind in {"chroma", "pgvector"})

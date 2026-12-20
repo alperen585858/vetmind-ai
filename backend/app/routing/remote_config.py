@@ -6,6 +6,8 @@ regions must be declared explicitly via settings/env.
 
 from __future__ import annotations
 
+from enum import Enum
+
 from app.routing.capabilities import ModelCapability
 from app.schemas.enums import AnatomicalRegion, Modality, SourceKind, Species
 from app.settings import Settings
@@ -17,7 +19,7 @@ class VisionConfigError(ValueError):
 
 def _parse_enum_csv(
     values: tuple[str, ...],
-    enum_cls: type,
+    enum_cls: type[Enum],
     *,
     field_name: str,
 ) -> frozenset:

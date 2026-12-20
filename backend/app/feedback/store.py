@@ -231,6 +231,7 @@ class FeedbackStore:
         clinic_id: str | None = None,
         limit: int = 500,
     ) -> list[FeedbackEvent | ClassificationCorrectionEvent]:
+        items: list[FeedbackEvent | ClassificationCorrectionEvent]
         with self._lock:
             if self._conn is not None:
                 rows = self._conn.execute(
@@ -238,7 +239,7 @@ class FeedbackStore:
                 ).fetchall()
                 items = [self._parse_line(json.loads(r["payload"])) for r in rows]
             elif self._path is not None and self._path.exists():
-                items: list[FeedbackEvent | ClassificationCorrectionEvent] = []
+                items = []
                 for raw in self._path.read_text(encoding="utf-8").splitlines():
                     if not raw.strip():
                         continue

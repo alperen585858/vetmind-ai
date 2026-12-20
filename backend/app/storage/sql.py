@@ -102,13 +102,13 @@ class SqlConnection:
         from psycopg.types.string import TextLoader
 
         try:
-            conn = psycopg.connect(self.url, row_factory=dict_row, autocommit=False, connect_timeout=10)
+            pg_conn = psycopg.connect(self.url, row_factory=dict_row, autocommit=False, connect_timeout=10)
         except psycopg.OperationalError as exc:
             raise DatabaseUnavailableError(self.url, exc) from exc
         # Payload columns are JSONB; the stores parse JSON themselves.
-        conn.adapters.register_loader("jsonb", TextLoader)
-        conn.adapters.register_loader("json", TextLoader)
-        self._conn = conn
+        pg_conn.adapters.register_loader("jsonb", TextLoader)
+        pg_conn.adapters.register_loader("json", TextLoader)
+        self._conn = pg_conn
 
     def _sql(self, sql: str) -> str:
         return sql.replace("?", "%s") if self.dialect == "postgres" else sql

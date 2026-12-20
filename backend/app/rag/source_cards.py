@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Iterable, Protocol
+from typing import TYPE_CHECKING, Any, Iterable, Protocol, cast
 
 from app.llm.privacy import redact_personal_data
 
@@ -301,4 +301,4 @@ def build_source_card_tagger(settings: Settings) -> SourceCardTagger:
     provider = build_llm_provider(tuned)
     if not hasattr(provider, "complete_json"):
         return SourceCardTagger()
-    return SourceCardTagger(provider, model_label=f"{provider.provider_id}:{provider.model_id}")
+    return SourceCardTagger(cast("JsonCompleter", provider), model_label=f"{provider.provider_id}:{provider.model_id}")

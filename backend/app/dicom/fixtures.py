@@ -6,6 +6,7 @@ from io import BytesIO
 
 from pydicom.dataset import FileDataset, FileMetaDataset
 from pydicom.uid import (
+    UID,
     CTImageStorage,
     ExplicitVRLittleEndian,
     MRImageStorage,
@@ -16,7 +17,7 @@ from pydicom.uid import (
 
 def _base_file_meta(sop_class_uid: str) -> FileMetaDataset:
     meta = FileMetaDataset()
-    meta.MediaStorageSOPClassUID = sop_class_uid
+    meta.MediaStorageSOPClassUID = UID(sop_class_uid)
     meta.MediaStorageSOPInstanceUID = generate_uid()
     meta.TransferSyntaxUID = ExplicitVRLittleEndian
     meta.ImplementationClassUID = generate_uid()
@@ -49,7 +50,7 @@ def build_synthetic_instance(
     sop_uid = sop_uid or generate_uid()
 
     meta = _base_file_meta(sop_class_uid)
-    meta.MediaStorageSOPInstanceUID = sop_uid
+    meta.MediaStorageSOPInstanceUID = UID(sop_uid)
 
     ds = FileDataset(
         "synthetic.dcm",

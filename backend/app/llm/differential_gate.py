@@ -12,7 +12,7 @@ unknown sequence") and supporting/against phrases that only restate a limitation
 from __future__ import annotations
 
 import re
-from typing import Iterable, Protocol, Sequence
+from typing import Iterable, Literal, Protocol, Sequence
 
 from app.models.ontology import is_technique_code
 from app.schemas.enums import FindingStatus
@@ -60,6 +60,7 @@ def is_limitation_text(text: str) -> bool:
 
 class _DiffLike(Protocol):
     name: str
+    likelihood: Literal["high", "moderate", "low"]
     supporting: list[str]
     against: list[str]
     citations: list[str]
