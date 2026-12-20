@@ -12,12 +12,15 @@ export interface ReportSourceItem {
 /**
  * Knowledge-base passages behind an AI draft, for the box above the report editor.
  * cited: the passages the draft uses; retrieved: an older draft that did not record which
- * ones it used, so every retrieved passage is listed; none: the search found nothing.
+ * ones it used, so every retrieved passage is listed; none: the search found nothing;
+ * unrecorded: the draft holds no record of a search.
  */
 export function reportSources(
   draft: BackendDraftReport | null | undefined,
-): { state: 'cited' | 'retrieved' | 'none'; items: ReportSourceItem[] } | null {
+): { state: 'cited' | 'retrieved' | 'none' | 'unrecorded'; items: ReportSourceItem[] } | null {
   if (!draft) return null
+  // No field at all: the draft never recorded a search, which is not "no sources used".
+  if (draft.rag_citations == null) return { state: 'unrecorded', items: [] }
   const { cited, legacyAllRetrieved } = selectCitedPassages(draft.rag_citations, draft.used_passage_ids)
   if (!cited.length) return { state: 'none', items: [] }
   const aliasOf = new Map<string, string>()

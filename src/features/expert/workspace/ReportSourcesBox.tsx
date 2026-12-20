@@ -19,8 +19,8 @@ export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null |
         {t('readingRoom.sources.title')}
         {sources.items.length ? <span className="font-normal text-teal-700">· {sources.items.length}</span> : null}
       </p>
-      {sources.state === 'none' ? (
-        <p className="mt-1 text-slate-600">{t('readingRoom.sources.none')}</p>
+      {sources.state === 'none' || sources.state === 'unrecorded' ? (
+        <p className="mt-1 text-slate-600">{sources.state === 'none' ? t('readingRoom.sources.none') : t('readingRoom.sources.unrecorded')}</p>
       ) : (
         <>
           <ul className="mt-2 space-y-1">

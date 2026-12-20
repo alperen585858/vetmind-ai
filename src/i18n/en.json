@@ -3366,7 +3366,8 @@
       "aiNote": "Knowledge-base passages the AI draft rests on; not clinical evidence.",
       "none": "This draft used no knowledge-base sources.",
       "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
-      "showPassage": "Show text"
+      "showPassage": "Show text",
+      "unrecorded": "This draft holds no record of a source search."
     }
   },
   "historyTab": {

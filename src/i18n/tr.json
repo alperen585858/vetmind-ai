@@ -3366,7 +3366,8 @@
       "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
       "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
       "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
-      "showPassage": "Metni göster"
+      "showPassage": "Metni göster",
+      "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
     }
   },
   "historyTab": {

@@ -20,7 +20,10 @@ test('lists the passages the draft cites, by their [S#] label in order', () => {
 
 test('a draft that searched but found nothing says so', () => {
   expect(reportSources(draft({ rag_citations: [] }))).toEqual({ state: 'none', items: [] })
-  expect(reportSources(draft({}))?.state).toBe('none')
+})
+
+test('a draft without any record of a search does not claim that none was used', () => {
+  expect(reportSources(draft({}))).toEqual({ state: 'unrecorded', items: [] })
 })
 
 test('older drafts without used_passage_ids list every retrieved passage and are marked', () => {
