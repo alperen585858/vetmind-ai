@@ -1415,13 +1415,6 @@
     "statusApproved": "Onaylandı",
     "statusRejected": "Reddedildi",
     "statusRevision": "Revizyon istendi",
-    "provenance": {
-      "aiDraft": "AI TASLAK — KLİNİK KULLANIMA UYGUN DEĞİLDİR",
-      "manual": "MANUEL RADYOLOG TASLAĞI — AI çıktısı değildir; klinik sertifikasyon iddiası yoktur",
-      "real": "GERÇEK MODEL TASLAĞI — Uzman incelemesi zorunludur; klinik sertifikasyon iddiası yoktur",
-      "mixed": "KARMA KAYNAK — Kaynaklar karışıktır; klinik doğrulama değildir",
-      "approvedBy": "Onaylandı · {name}"
-    },
     "doc": {
       "name": "Ad",
       "speciesBreed": "Tür / Irk",

@@ -6,18 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_outputs import ModelTaskOutputs
-
-
-def validate_imaging_model_input(payload: dict[str, Any] | ImagingModelInput) -> ImagingModelInput:
-    """Fail closed on malformed AI packages."""
-    if isinstance(payload, ImagingModelInput):
-        return payload
-    try:
-        return ImagingModelInput.model_validate(payload)
-    except ValidationError as exc:
-        raise ValueError(f"ImagingModelInput schema invalid: {exc.error_count()} error(s)") from exc
 
 
 def validate_model_task_outputs(payload: dict[str, Any] | ModelTaskOutputs) -> ModelTaskOutputs:

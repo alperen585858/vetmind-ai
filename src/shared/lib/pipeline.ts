@@ -95,13 +95,3 @@ export const LAYERS: Layer[] = [
 
 export const PIPELINE_MS = LAYERS[LAYERS.length - 1].end
 export const AI_PHASE_START = LAYERS[1].start
-
-/** Fiction layer logs are only for local demo timelines. */
-export function shouldShowFictionLayers(mode: 'local' | 'backend'): boolean {
-  return mode === 'local'
-}
-
-export function fictionLayerLogs(c: VetCase, mode: 'local' | 'backend'): string[] {
-  if (!shouldShowFictionLayers(mode)) return []
-  return LAYERS.flatMap((layer) => layer.logs(c))
-}

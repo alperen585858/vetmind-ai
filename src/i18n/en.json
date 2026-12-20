@@ -1415,13 +1415,6 @@
     "statusApproved": "Approved",
     "statusRejected": "Rejected",
     "statusRevision": "Revision requested",
-    "provenance": {
-      "aiDraft": "AI DRAFT — NOT FOR CLINICAL USE",
-      "manual": "MANUAL RADIOLOGIST DRAFT — Not AI output; no clinical certification claim",
-      "real": "REAL MODEL DRAFT — Specialist review required; no clinical certification claim",
-      "mixed": "MIXED SOURCE — Sources are mixed; not clinical validation",
-      "approvedBy": "Approved · {name}"
-    },
     "doc": {
       "name": "Name",
       "speciesBreed": "Species / breed",

@@ -27,9 +27,8 @@ from app.models.model_kind import (
 )
 from app.routing.capabilities import ModelCapability
 from app.schemas.case import CaseRecord
-from app.schemas.enums import ModelExecutionStatus, SourceKind
+from app.schemas.enums import SourceKind
 from app.schemas.findings import StructuredFindings
-from app.schemas.model_outputs import ModelTaskOutputs
 from app.storage.quarantine import QuarantineStore
 
 
@@ -200,18 +199,6 @@ class LocalTorchVisionAdapter:
             ),
             **extra,
         }
-
-    def empty_task_outputs(self, case: CaseRecord) -> ModelTaskOutputs:
-        return ModelTaskOutputs(
-            model_id=self.model_id,
-            model_version=self.version,
-            case_id=case.case_id,
-            execution_status=ModelExecutionStatus.UNSUPPORTED,
-            source_kind=SourceKind.REAL,
-            warnings=["Local torch adapter not loaded; empty task outputs for contract probe."],
-            processing_metadata={"adapter": "local_torch", "availability": self.availability},
-        )
-
 
 def build_optional_local_torch(
     *,

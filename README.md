@@ -653,7 +653,7 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine map eder.
 
 `AIOrchestrator.run(case, job)` sırası:
 
-1. `ensure_model_input` / `build_imaging_model_input`  
+1. `build_imaging_model_input`  
 2. `ModelRouter.route` → `ScenarioRoutingPolicy` → `ModelExecutionPolicy`  
 3. Seçilen adapter’lar için `analyze(case)`  
 4. `normalize_outputs` (fusion + conflict hints)  

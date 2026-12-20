@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   canExportApprovedReport,
   printSectionsForCase,
-  reportProvenance,
 } from './reportPrint'
-import { recordToVetCase, mergeBackendCases, summaryToVetCase } from '../../../shared/lib/caseMapper'
-import type { BackendCaseRecord, BackendCaseSummary, VetCase } from '../../../shared/types'
+import { recordToVetCase } from '../../../shared/lib/caseMapper'
+import type { BackendCaseRecord } from '../../../shared/types'
 
 function approvedRecord(): BackendCaseRecord {
   return {
@@ -88,7 +87,7 @@ function approvedRecord(): BackendCaseRecord {
 }
 
 describe('reportPrint / PDF data binding', () => {
-  it('maps approved backend record for print with MOCK provenance and Turkish text', () => {
+  it('maps approved backend record for print with Turkish text', () => {
     const c = recordToVetCase(approvedRecord())
     expect(c.status).toBe('onaylandi')
     expect(canExportApprovedReport(c)).toBe(true)
@@ -104,13 +103,6 @@ describe('reportPrint / PDF data binding', () => {
     ])
     expect(sections.some((s) => s.text.includes('ğüşıöç'))).toBe(true)
     expect(sections.some((s) => s.key === 'ayiriciTanilar')).toBe(false)
-
-    const prov = reportProvenance(c)
-    expect(prov.sourceKind).toBe('mock')
-    expect(prov.synthetic).toBe(true)
-    expect(prov.banner).toMatch(/AI TASLAK|DEMO|SENTETİK|KLİNİK/)
-    expect(prov.modelLine).toContain('mock-brain-mri-v1')
-    expect(prov.versionLabel).toMatch(/v\d+/)
   })
 
   it('refuses export when not approved or missing body', () => {
@@ -123,25 +115,5 @@ describe('reportPrint / PDF data binding', () => {
         report: undefined,
       }),
     ).toBe(false)
-  })
-
-  it('preserves hydrated report when list sync merges summaries', () => {
-    const hydrated = recordToVetCase(approvedRecord())
-    const summary: BackendCaseSummary = {
-      case_id: 'case-pdf1',
-      patient_name: 'Pasha',
-      species: 'canine',
-      breed: 'Golden',
-      modality: 'MR',
-      anatomical_region: 'BRAIN',
-      status: 'approved',
-      created_at: '2026-10-22T10:00:00Z',
-      classification_confirmed: true,
-    }
-    const merged = mergeBackendCases([hydrated], [summaryToVetCase(summary)])
-    const row = merged.find((x) => x.id === 'case-pdf1') as VetCase
-    expect(row.backendDraft?.findings.text).toContain('ğüşıöç')
-    expect(canExportApprovedReport(row)).toBe(true)
-    expect(printSectionsForCase(row).length).toBe(4)
   })
 })

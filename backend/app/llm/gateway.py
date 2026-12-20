@@ -299,9 +299,6 @@ class LLMGateway:
     def set_provider(self, provider: LLMProvider) -> None:
         self._provider = provider
 
-    def set_rag(self, rag: RagRetriever | None) -> None:
-        self._rag = rag
-
     def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> list:
         assert self._rag is not None
         return self._rag.retrieve(
