@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertOctagon, CalendarClock, ChevronRight, ClipboardList } from 'lucide-react'
+import { AlertOctagon, CalendarClock, ChevronRight, ClipboardList, Loader2 } from 'lucide-react'
 import { getCareOverview, type CareOverview } from '../../shared/api'
 import { studyLabel } from '../../shared/lib/displayClean'
 import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
@@ -20,17 +20,37 @@ export function CareBoard() {
   const { t, locale } = useLocale()
   const [data, setData] = useState<CareOverview | null>(null)
   const [all, setAll] = useState(false)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
+    setStatus('loading')
     getCareOverview({ signal: controller.signal })
-      .then(setData)
+      .then((overview) => {
+        if (controller.signal.aborted) return
+        setData(overview)
+        setStatus('ready')
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setData(null)
+        if (!controller.signal.aborted) setStatus('error')
       })
     return () => controller.abort()
-  }, [])
+  }, [attempt])
 
+  if (status === 'loading') return (
+    <p className="flex items-center gap-2 text-sm text-slate-500" role="status">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('care.board.title')} · {t('common.loading')}
+    </p>
+  )
+  if (status === 'error') return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">
+      {t('care.board.loadFailed')}
+      <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>
+        {t('common.retry')}
+      </button>
+    </div>
+  )
   if (!data) return null
   const { due, later } = splitFollowUps(data.follow_ups)
   if (!data.critical.length && !due.length && !later.length) return null

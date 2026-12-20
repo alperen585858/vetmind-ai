@@ -3597,6 +3597,7 @@
       "closedNote": "Follow-up recommendation closed · {when}"
     },
     "board": {
+      "loadFailed": "Could not load the follow-up list.",
       "title": "Follow-up list",
       "critical": "Unread critical findings",
       "followUps": "Follow-ups due",

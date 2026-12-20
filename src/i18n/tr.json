@@ -3597,6 +3597,7 @@
       "closedNote": "Kontrol önerisi kapatıldı · {when}"
     },
     "board": {
+      "loadFailed": "Takip listesi yüklenemedi.",
       "title": "Takip listesi",
       "critical": "Okunmamış kritik bulgular",
       "followUps": "Kontrol zamanı gelenler",
