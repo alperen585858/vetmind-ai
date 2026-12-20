@@ -65,3 +65,19 @@ def test_the_draft_records_the_search_mode() -> None:
     full_rag = EmbeddingRagRetriever(store=_store(with_book=False))
     assert LLMGateway(MockLLMProvider(), rag=full_rag).generate_draft(case, findings).generation.rag_search_limited is False
     assert LLMGateway(MockLLMProvider()).generate_draft(case, findings).generation.rag_search_limited is None
+
+
+def test_a_server_that_fails_during_the_call_makes_the_search_limited() -> None:
+    """The gate still says ready and the copy is built, but the server dies before this query:
+    the hash fallback answers without the book, so the draft must say the search was limited."""
+    clock, ok, down = Clock(), [True], [False]
+    rag = _preferred_rag(ok, clock, _embedding_server(down=down))
+    rag.store.add_document(
+        source_id="atlas-ctmri-3.1-fig1", title="CT/MRI Atlas · Thorax", section="3.1",
+        passage="Thoracic radiograph, lung nodules.", regions=["THORAX"], persist=False,
+    )
+    assert rag.retrieve_with_mode("toraks akciğer", top_k=3)[1] is False  # copy built and answering
+    down[0] = True
+    hits, limited = rag.retrieve_with_mode("toraks akciğer nodül", top_k=3)
+    assert isinstance(hits, list) and limited is True
+    assert rag.gate.ready() is False

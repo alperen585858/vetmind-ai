@@ -152,8 +152,9 @@ class PreferredRagRetriever:
         with self._lock:
             return self._dense if self._dense_key == key else None
 
-    def _answer(self, name: str, *args: Any, **kwargs: Any) -> tuple[EmbeddingRagRetriever, Any]:
-        """The retriever that answered (the bge-m3 copy or the fallback) and its answer."""
+    def _answer(self, name: str, *args: Any, **kwargs: Any) -> tuple[Any, bool]:
+        """The answer and whether the bge-m3 copy answered (an empty answer counts: the book
+        was searched). False when the copy was not ready or failed during this call."""
         dense = self._current()
         if dense is not None:
             try:
@@ -165,25 +166,25 @@ class PreferredRagRetriever:
                 # passages; an empty answer is not a server failure, so the gate stays open.
                 if result:
                     self._in_use = True
-                    return dense, result
+                    return result, True
+                self._in_use = False
+                return getattr(self.fallback, name)(*args, **kwargs), True
         self._in_use = False
-        return self.fallback, getattr(self.fallback, name)(*args, **kwargs)
+        return getattr(self.fallback, name)(*args, **kwargs), False
 
     def _run(self, name: str, *args: Any, **kwargs: Any) -> Any:
-        return self._answer(name, *args, **kwargs)[1]
+        return self._answer(name, *args, **kwargs)[0]
 
     def retrieve(self, *args: Any, **kwargs: Any) -> Any:
         return self._run("retrieve", *args, **kwargs)
 
     def retrieve_with_mode(self, *args: Any, **kwargs: Any) -> tuple[Any, bool]:
-        """``retrieve`` plus whether the search was limited. Read per call, never from shared
-        state, so two analyses at once each get their own answer. An empty bge-m3 answer that
-        fell back to the hash search with the copy up still read the book: not limited."""
-        dense = self._current()
-        answered_by, result = self._answer("retrieve", *args, **kwargs)
-        if answered_by is self.fallback and dense is not None:
-            return result, False
-        return result, answered_by.misses_book()
+        """``retrieve`` plus whether the search was limited, decided by this call alone (never
+        shared state), so two analyses at once each get their own answer. Limited: the hash
+        fallback answered without the copy (server down, or failing during this call) while
+        the store holds the reference book."""
+        result, dense_answered = self._answer("retrieve", *args, **kwargs)
+        return result, (not dense_answered) and self.fallback.misses_book()
 
     def search(self, *args: Any, **kwargs: Any) -> Any:
         return self._run("search", *args, **kwargs)
