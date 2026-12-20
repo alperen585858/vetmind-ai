@@ -185,6 +185,9 @@ def _embedding_server(
             return [-x for x in v] if flip else v
         t = text.lower()
         base = [0.0] * 1024
+        if "uzakvektör" in t:  # a query no document resembles: every dense score is 0
+            base[3] = 1.0
+            return base
         base[0] = 2.0 if ("toraks" in t or "thorax" in t or "akciğer" in t) else 0.1
         base[1] = 2.0 if ("disk" in t or "spinal" in t or "servikal" in t) else 0.1
         base[2] = 0.1
@@ -249,6 +252,23 @@ def test_rag_falls_back_when_the_embedding_server_goes_away() -> None:
     down[0] = True
     hits = rag.retrieve("lomber disk hernisi", top_k=3, filters=RagFilter(region="THORACOLUMBAR"))
     assert rag.method == "hash_embedding_cosine" and isinstance(hits, list)
+
+
+def test_rag_answers_from_the_fallback_when_the_bge_m3_copy_finds_nothing() -> None:
+    # A case draft once got no passages: bge-m3's floors left nothing, and an empty answer
+    # was returned as is although the fallback finds the matching passages.
+    clock, ok = Clock(), [True]
+    rag = _preferred_rag(ok, clock, _embedding_server())
+    query, flt = "toraks akciğer metastaz nodül uzakvektör", RagFilter(region="THORAX")
+    expected = rag.fallback.retrieve(query, top_k=3, filters=flt)
+    assert expected, "the fallback must find the thorax passage for this test to mean anything"
+    hits = rag.retrieve(query, top_k=3, filters=flt)
+    assert [h.source_id for h in hits] == [h.source_id for h in expected]
+    assert rag.method == "hash_embedding_cosine"
+    # The server stays in use for the next query: an empty answer is not a failure.
+    assert rag.gate.ready() is True
+    rag.retrieve("toraks akciğer", top_k=3, filters=flt)
+    assert rag.method == "openai_embedding_cosine"
 
 
 def test_rag_copy_follows_new_documents() -> None:
