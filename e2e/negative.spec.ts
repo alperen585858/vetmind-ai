@@ -11,6 +11,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 
+const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
+
 const root = path.dirname(fileURLToPath(import.meta.url))
 
 test.describe('Negative browser scenarios', () => {
@@ -45,7 +47,7 @@ test.describe('Negative browser scenarios', () => {
 
   test('refresh persistence keeps approved report', async ({ page, request }) => {
     const patient = `Persist-${Date.now().toString(36)}`
-    const created = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+    const created = await request.post(`${API}/cases`, {
       data: {
         patient_name: patient,
         species: 'canine',
@@ -58,7 +60,7 @@ test.describe('Negative browser scenarios', () => {
     })
     expect(created.ok()).toBeTruthy()
     const caseId = (await created.json()).case_id as string
-    const analyzed = await request.post(`http://127.0.0.1:8000/api/v1/cases/${caseId}/analyze`)
+    const analyzed = await request.post(`${API}/cases/${caseId}/analyze`)
     expect(analyzed.ok()).toBeTruthy()
 
     await loginAsExpert(page)
@@ -132,10 +134,10 @@ test.describe('Negative browser scenarios', () => {
   test('cancelled job via API is visible as terminal failure on refresh', async ({ page, request }) => {
     await loginAsVet(page)
     // Create case through API + enqueue with delay, then cancel
-    const health = await request.get('http://127.0.0.1:8000/api/v1/health')
+    const health = await request.get(`${API}/health`)
     expect(health.ok()).toBeTruthy()
 
-    const create = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+    const create = await request.post(`${API}/cases`, {
       data: {
         patient_name: `Cancel-${Date.now().toString(36)}`,
         species: 'canine',
@@ -150,15 +152,15 @@ test.describe('Negative browser scenarios', () => {
     const caseId = (await create.json()).case_id as string
 
     // Slow async so cancel can win
-    const jobRes = await request.post(`http://127.0.0.1:8000/api/v1/cases/${caseId}/analyze/async`)
+    const jobRes = await request.post(`${API}/cases/${caseId}/analyze/async`)
     expect(jobRes.status()).toBe(202)
     const jobId = (await jobRes.json()).job_id as string
-    const cancel = await request.post(`http://127.0.0.1:8000/api/v1/jobs/${jobId}/cancel`)
+    const cancel = await request.post(`${API}/jobs/${jobId}/cancel`)
     expect(cancel.ok()).toBeTruthy()
     const cancelled = await cancel.json()
     expect(['cancelled', 'cancel_requested', 'failed', 'completed']).toContain(cancelled.status)
 
-    const polled = await request.get(`http://127.0.0.1:8000/api/v1/jobs/${jobId}`)
+    const polled = await request.get(`${API}/jobs/${jobId}`)
     expect(polled.ok()).toBeTruthy()
     const job = await polled.json()
     // Terminal (cancel won) or completed if race lost — both are valid outcomes to surface in UI.
@@ -174,7 +176,7 @@ test.describe('Negative browser scenarios', () => {
 test.describe('Expert review reason codes', () => {
   test('reject requires reason code and text on workspace', async ({ page, request }) => {
     const patient = `Reject-${Date.now().toString(36)}`
-    const created = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+    const created = await request.post(`${API}/cases`, {
       data: {
         patient_name: patient,
         species: 'canine',
@@ -187,7 +189,7 @@ test.describe('Expert review reason codes', () => {
     })
     expect(created.ok()).toBeTruthy()
     const caseId = (await created.json()).case_id as string
-    const analyzed = await request.post(`http://127.0.0.1:8000/api/v1/cases/${caseId}/analyze`)
+    const analyzed = await request.post(`${API}/cases/${caseId}/analyze`)
     expect(analyzed.ok()).toBeTruthy()
 
     await loginAsExpert(page)
