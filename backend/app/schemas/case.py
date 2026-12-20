@@ -172,6 +172,26 @@ class CaseCreate(BaseModel):
     patient_id: Optional[str] = Field(default=None, max_length=40)
 
 
+class CasePatientInfoUpdate(BaseModel):
+    """Correct the patient and history of a case before the specialist decides.
+
+    Only the fields sent change; ``null`` clears an optional one. Name and species cannot be cleared.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    patient_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    species: Optional[Species] = None
+    breed: Optional[str] = Field(default=None, max_length=120)
+    patient_age_years: Optional[float] = Field(default=None, ge=0, le=80)
+    sex: Optional[str] = Field(default=None, max_length=40)
+    weight_kg: Optional[float] = Field(default=None, ge=0, le=200)
+    neutered: Optional[bool] = None
+    complaint: Optional[str] = Field(default=None, max_length=4000)
+    clinical_history: Optional[str] = Field(default=None, max_length=8000)
+    medications: Optional[str] = Field(default=None, max_length=4000)
+
+
 class CaseOwnerUpdate(BaseModel):
     """Set or clear the optional owner name on an existing case (including legacy rows)."""
 

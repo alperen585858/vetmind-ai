@@ -1062,6 +1062,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/patients/{id}/merge` | Çift kaydı birleştir (klinik sahibi / admin) |
 | GET | `/cases/{id}/prior-studies` | Vakanın önceki tetkikleri veya hasta önerileri |
 | PUT | `/cases/{id}/patient` | Vakayı hastaya bağla / bağlantıyı kaldır |
+| PATCH | `/cases/{id}/patient-info` | Klinik (vet, klinik sahibi, admin) vakanın hasta bilgisini ve öyküsünü uzman karar verene kadar düzeltir; yalnız gönderilen alanlar değişir. Karardan sonra 409 `case_locked`, analiz başladıktan sonra tür 409 `species_locked`. Vaka geçmişine ve audit'e yalnız alan adları yazılır |
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |
 | POST | `/cases/{id}/report-view-links` | Onaylı raporun güncel sürümü için paylaşım bağlantısı (201: `token` bir kez, `expires_at`, `report_version`; onaylı rapor yoksa 409 `report_not_approved`). Veteriner iletir, sistem göndermez; yeni bağlantı eskisini iptal eder; `report_link.issue` audit'e yazılır. İptal: `/report-view-links/revoke` |
@@ -1278,6 +1279,7 @@ testleri 3 paralel makineye bölünür (`--shard`, her makinenin kendi backend'i
 korumalı mod birinci makinede çalışır. Hata olursa Playwright raporu ve trace'ler makine başına
 `playwright-report-1`, `-2`, `-3` artifact'i olarak indirilebilir.
 Trace açmak için: `npx playwright show-trace <trace.zip>`.
+Kendi sunucularınla (`E2E_NO_WEBSERVER=1`) `npm run verify` çalıştırırken korumalı testler ayrı, auth açık bir çift ister: `E2E_PROTECTED=1 E2E_BACKEND_PORT=8011 node scripts/e2e-backend.mjs` ve ona yönlenen bir Vite; adresleri `E2E_PROTECTED_BASE_URL` ve `E2E_PROTECTED_API_URL` ile ver. Verilmezse bu adım başarısız olur, auth kapalı sunucuda klinik ayrımını test etmez. Demo ve korumalı backend `e2e/.data` altında ayrı klasör kullanır, aynı anda çalışabilir.
 
 ### Backend test odakları (örnek)
 

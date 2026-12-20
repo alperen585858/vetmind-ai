@@ -20,6 +20,8 @@ import { Button } from '../../../shared/ui/Button'
 import { localize } from '../../../shared/lib/neuroLocalization'
 import { toastErrorBody } from '../../../shared/lib/apiErrors'
 import { OwnerNameField } from '../../../shared/ui/OwnerNameField'
+import { PatientCorrectionCard } from '../PatientCorrectionCard'
+import { canCorrect } from '../lib/patientCorrection'
 import { cleanClinicalHistory, displayClinic, studyLabel } from '../../../shared/lib/displayClean'
 import { reviewerDisplay } from '../../../shared/lib/reviewer'
 import {
@@ -129,6 +131,9 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
               />
             ) : null}
           </dl>
+          {canEditOwner && canCorrect(c.status, Boolean(c.backendDraft?.immutable)) ? (
+            <PatientCorrectionCard key={caseKey} c={c} caseKey={caseKey} />
+          ) : null}
           {canEditOwner && !ownerOpen ? (
             <div className="px-5 pb-4">
               <button
