@@ -109,6 +109,25 @@ export async function updateCaseOwner(
   })
 }
 
+/** Fields of ``PATCH /cases/{id}/patient-info``: only those sent change; ``null`` clears one. */
+export type CasePatientInfoPatch = Partial<{
+  patient_name: string
+  species: 'canine' | 'feline' | 'other'
+  breed: string | null
+  patient_age_years: number | null
+  sex: string | null
+  weight_kg: number | null
+  neutered: boolean | null
+  complaint: string | null
+  clinical_history: string | null
+  medications: string | null
+}>
+
+/** Correct the patient details and history before the specialist decides (clinic side). */
+export async function updateCasePatientInfo(caseId: string, patch: CasePatientInfoPatch): Promise<BackendCaseRecord> {
+  return request(`/cases/${encodeURIComponent(caseId)}/patient-info`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+
 export type CaseReportViewLink = { token: string; expires_at: number; report_version: number }
 
 /** Share link for the current approved report. The raw token is returned once. */

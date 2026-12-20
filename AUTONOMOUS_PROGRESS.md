@@ -134,8 +134,8 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
 
 Others:
-1. #44: a scan on 2026-12-19 found no visible Turkish left in `.tsx` (the rest are stored values and developer errors); close after a look at `.ts` helpers.
-2. React 19 is on main (2026-12-20, redone from draft PR #325, which can be closed): first load 157.4 KB gzip, under the 160 KB budget with little room.
+1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
+2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20): first load 157.4 KB gzip, under the 160 KB budget with little room.
 3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 

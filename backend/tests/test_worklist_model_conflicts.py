@@ -148,31 +148,33 @@ def test_waiting_cases_analysed_before_this_existed_are_filled_in_once(world) ->
 def test_marks_counted_with_an_older_rule_are_counted_again_once(world, monkeypatch) -> None:
     """#401: after the conflict rule changes, waiting cases are counted again at startup;
     approved ones keep the mark they were approved with."""
+    from app.orchestration.model_runs import CONFLICT_RULE
     from app.schemas.enums import CaseLifecycleStatus
     from app.schemas.model_runs import ModelConflictMark
 
+    rule = CONFLICT_RULE
     client, container = world
     waiting, _ = _analyze(client)
     done, _ = _analyze(client)
     for cid, status in ((waiting, None), (done, CaseLifecycleStatus.APPROVED)):
         case = container.repo.get_case(cid)
-        assert case.model_conflicts.rule == 1
+        assert case.model_conflicts.rule == rule
         # A count the old rule got wrong: the models of these analyses disagree on one finding.
-        case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=0, rule=1)
+        case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=0, rule=rule)
         if status is not None:
             case.status = status
         container.repo.save_case(case)
     stamps = {cid: container.repo.get_case(cid).updated_at for cid in (waiting, done)}
     assert container.analysis.fill_model_conflicts() == 0  # same rule: nothing to do
 
-    monkeypatch.setattr("app.services.analysis_application.CONFLICT_RULE", 2)
+    monkeypatch.setattr("app.services.analysis_application.CONFLICT_RULE", rule + 1)
     assert container.analysis.fill_model_conflicts() == 1
     # Not an edit of either case (checked before the worklist call below, which runs SLA work).
     assert {cid: container.repo.get_case(cid).updated_at for cid in (waiting, done)} == stamps
     mark = container.repo.get_case(waiting).model_conflicts
-    assert (mark.findings, mark.rule) == (1, 2)
+    assert (mark.findings, mark.rule) == (1, rule + 1)
     kept = container.repo.get_case(done).model_conflicts
-    assert (kept.findings, kept.rule) == (0, 1)  # approved: not counted again
+    assert (kept.findings, kept.rule) == (0, rule)  # approved: not counted again
     assert _list(client, model_conflict=True) == {waiting: 1}
     assert container.analysis.fill_model_conflicts() == 0  # a second start finds nothing
 
@@ -223,3 +225,20 @@ def test_counts_rows_between_models_as_the_models_tab_does(client) -> None:
     assert conflicting_findings([_run(base, "a", left, f("a", 2, "C5-C6", "RIGHT")), _run(base, "b")]) == 0
     assert conflicting_findings([_run(base, "a", left), _run(base, "b", right, outcome=ModelRunOutcome.UNSUPPORTED)]) == 0
     assert conflicting_findings([]) == 0
+
+
+def test_list_rows_stored_before_the_mark_existed_are_rebuilt(tmp_path: Path) -> None:
+    """A row saved by the previous projection has no mark: it is rebuilt, not shown as unknown."""
+    import json
+
+    from tests.test_phase6_e2e_journey import make_payload
+
+    repo = SqliteCaseRepository(tmp_path / "c.sqlite3")
+    client = TestClient(create_app(AppContainer(repo=repo, settings=_mem_settings(tmp_path))))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    with repo._lock:  # as the code before the mark wrote it
+        row = repo._conn.execute("SELECT summary FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+        old = {k: v for k, v in json.loads(row["summary"]).items() if k != "_model_conflicts"}
+        repo._conn.execute("UPDATE cases SET summary = ?, summary_version = 1 WHERE case_id = ?", (json.dumps(old), case_id))
+        repo._conn.commit()
+    assert _list(client)[case_id] == 0  # never analysed: nothing to disagree on

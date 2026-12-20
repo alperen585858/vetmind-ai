@@ -9,6 +9,7 @@ from itertools import combinations
 from typing import Any, Literal
 from uuid import uuid4
 
+from app.llm.consistency import names_one_side, place_without_sides
 from app.llm.finding_match import Reading, reading_of, same_reading
 from app.models.normalizer import detect_potential_conflicts, location_key
 from app.routing.capabilities import ModelCapability
@@ -129,17 +130,46 @@ def _sides_by_model(group: list[_Read]) -> list[frozenset[str]]:
     return [s for s in sides.values() if s]
 
 
+def _same_place(runs: list[ModelRun]) -> list[list[_Read]]:
+    """Findings with the same code at the same place once sides are taken out of the location text.
+
+    "Sol frontal lob" and "Sağ frontal lob" meet here. A finding whose location names no side stays
+    only where another finding has its very location text: it never joins left and right.
+    """
+    groups: dict[tuple[str, str], list[tuple[_Read, str]]] = {}
+    for run in runs:
+        if run.output is None or run.outcome == ModelRunOutcome.FAILED:
+            continue
+        for finding in run.output.findings:
+            key = (finding.finding_code.strip().lower(), place_without_sides(finding.anatomical_location))
+            ref = ModelRunFindingRef(model_id=run.model_id, finding_id=finding.finding_id)
+            groups.setdefault(key, []).append(((ref, reading_of(finding)), location_key(finding.anatomical_location)))
+    out: list[list[_Read]] = []
+    for group in groups.values():
+        texts = {text for _, text in group}
+        if len(texts) > 1:  # several location texts: keep those that name a side, and their twins
+            named = {text for _, text in group if names_one_side(text)}
+            group = [(read, text) for read, text in group if text in named]
+        if len({read[0].model_id for read, _ in group}) > 1:
+            out.append([read for read, _ in group])
+    return out
+
+
 def _side_conflicts(runs: list[ModelRun], known: list[ModelRunConflict]) -> list[ModelRunConflict]:
-    """Opposite sides that only the descriptions name: fusion looks at the laterality field alone."""
+    """Opposite sides the fused fields do not show: named in the descriptions, or in location texts
+    that differ only by the side ("Sol frontal lob" / "Sağ frontal lob")."""
     code = ConflictReasonCode.OPPOSING_LATERALITY.value
     seen = [{(m.model_id, m.finding_id) for m in c.members} for c in known if code in c.reason_codes]
     out: list[ModelRunConflict] = []
-    for group in _same_text(runs):
+    # Same location text first, as before sides in places counted; then texts that differ only by side.
+    for group in _same_text(runs) + _same_place(runs):
         sides = _sides_by_model(group)
         if not any(not a & b for a, b in combinations(sides, 2)):
             continue
-        if any({(ref.model_id, ref.finding_id) for ref, _ in group} <= s for s in seen):
+        members = {(ref.model_id, ref.finding_id) for ref, _ in group}
+        if any(members <= s for s in seen):
             continue
+        seen.append(members)
         out.append(ModelRunConflict(
             conflict_id=f"side-{len(out) + 1}",
             members=[ref for ref, _ in group],
@@ -196,7 +226,8 @@ _ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, Mo
 
 # Bump when ``conflicting_findings`` (or the conflicts it counts) changes what is a conflict:
 # at startup, waiting cases counted with an older rule are counted again (#401).
-CONFLICT_RULE = 1
+# 2: opposite sides named only in the location text ("Sol frontal lob" / "Sağ frontal lob").
+CONFLICT_RULE = 2
 
 
 def conflicting_findings(runs: list[ModelRun]) -> int:
