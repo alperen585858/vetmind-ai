@@ -5,12 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from app.imaging.contracts import PreprocessingContract, TransformProvenance, metadata_only_contract
+from app.imaging.contracts import PreprocessingContract, metadata_only_contract
 from app.imaging.decoder import AuthorizedDicomDecoder
 from app.imaging.interfaces import PrepValidationError
-from app.imaging.profiles import profile_for_modality
 from app.schemas.case import CaseRecord
-from app.schemas.enums import Modality
 from app.schemas.model_input import ImagingModelInput
 
 if TYPE_CHECKING:
@@ -148,48 +146,3 @@ class MetadataOnlyPreparationPipeline:
             codes = ", ".join(decision.reason_codes) or "unauthorized"
             raise PrepValidationError(f"Pixel access denied: {codes}")
 
-    def provenance_for_metadata(self, case: CaseRecord) -> TransformProvenance:
-        prepared = [
-            c.model_id
-            for c in self._capabilities
-            if c.enabled
-            and case.modality in c.modalities
-            and case.anatomical_region in c.regions
-            and (c.species is None or case.species in c.species)
-        ]
-        from app.models.pixel_authorization import summarize_pixel_authorization
-
-        summary = summarize_pixel_authorization(
-            case,
-            model_ids=prepared,
-            capabilities=self._capabilities,
-            pixel_analysis_opt_in=self._pixel_analysis_opt_in,
-        )
-        sops: list[str] = []
-        if case.dicom_study:
-            for series in case.dicom_study.series:
-                for inst in series.instances:
-                    sops.append(inst.sop_instance_uid)
-        return TransformProvenance(
-            contract_id="meta-only",
-            steps=(),
-            source_sop_uids=tuple(sops),
-            pixels_loaded=False,
-            authorization_reason_codes=tuple(summary.reason_codes),
-            note="Metadata-only prep; pixels not loaded.",
-        )
-
-    def pixel_contract_for_case(self, case: CaseRecord, *, model_id: str) -> PreprocessingContract:
-        """Resolve preprocessing profile for explicit pixel prep (opt-in builds only)."""
-        cap = next((c for c in self._capabilities if c.model_id == model_id), None)
-        regions = frozenset({case.anatomical_region})
-        species = frozenset({case.species})
-        if case.modality not in {Modality.MR, Modality.CT, Modality.XR}:
-            raise PrepValidationError(f"No pixel profile for modality {case.modality.value}.")
-        return profile_for_modality(
-            case.modality,
-            model_id,
-            regions=regions,
-            species=species,
-            version=cap.model_version if cap else "1.0.0",
-        )

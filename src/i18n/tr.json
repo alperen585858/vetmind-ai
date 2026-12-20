@@ -945,6 +945,12 @@
       "visionScope": "Görsel kapsam",
       "stoppingCard": "Analiz durduruluyor…",
       "inFlightCard": "AI analizi devam ediyor. İsterseniz analizi durdurabilirsiniz.",
+      "timeLeftRange": "Yaklaşık {low}–{high} dakika kaldı",
+      "timeLeftAbout": "Yaklaşık {high} dakika kaldı",
+      "timeLeftUnder": "Yaklaşık {high} dakikadan az kaldı",
+      "timeLeftFinishing": "Neredeyse bitti, taslak hazırlanıyor",
+      "timeLeftLonger": "Beklenenden uzun sürüyor, analiz devam ediyor",
+      "timeLeftUnknown": "Kalan süre henüz belli değil",
       "stopAnalysis": "Analizi durdur",
       "refreshJob": "Durumu yenile",
       "caseDetail": "Vaka detayı",
@@ -1410,13 +1416,6 @@
     "statusApproved": "Onaylandı",
     "statusRejected": "Reddedildi",
     "statusRevision": "Revizyon istendi",
-    "provenance": {
-      "aiDraft": "AI TASLAK — KLİNİK KULLANIMA UYGUN DEĞİLDİR",
-      "manual": "MANUEL RADYOLOG TASLAĞI — AI çıktısı değildir; klinik sertifikasyon iddiası yoktur",
-      "real": "GERÇEK MODEL TASLAĞI — Uzman incelemesi zorunludur; klinik sertifikasyon iddiası yoktur",
-      "mixed": "KARMA KAYNAK — Kaynaklar karışıktır; klinik doğrulama değildir",
-      "approvedBy": "Onaylandı · {name}"
-    },
     "doc": {
       "name": "Ad",
       "speciesBreed": "Tür / Irk",

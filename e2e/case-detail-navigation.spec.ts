@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { loginAsVet } from './helpers/auth'
 
+const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
+
 test('legacy messages link opens the clinical summary and imaging remains accessible', async ({ page, request }) => {
-  const response = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+  const response = await request.post(`${API}/cases`, {
     data: {
       patient_name: 'Navigation demo',
       species: 'canine',

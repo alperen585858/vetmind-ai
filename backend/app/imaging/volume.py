@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 
 from app.imaging.contracts import PreprocessingContract
@@ -73,14 +71,3 @@ class SliceOrderedVolumeAssembler:
         }
 
 
-def describe_volume(volume_desc: dict[str, Any]) -> dict[str, str]:
-    """Safe, non-PHI summary for processing_metadata."""
-    shape = volume_desc.get("shape_dhw")
-    spacing = volume_desc.get("pixel_spacing_mm")
-    return {
-        "volume_shape": "x".join(str(x) for x in shape) if shape else "unknown",
-        "pixel_spacing": (
-            f"{spacing[0]}\\{spacing[1]}" if isinstance(spacing, tuple) else "absent"
-        ),
-        "slice_count": str(len(volume_desc.get("order_indices") or [])),
-    }

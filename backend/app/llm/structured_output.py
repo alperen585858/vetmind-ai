@@ -225,10 +225,6 @@ class ReportWire(BaseModel):
             raise ValueError("all report sections are empty")
         return self
 
-    def empty_sections(self) -> list[str]:
-        return [k for k in SECTION_KEYS if not getattr(self, k)]
-
-
 # Second-step answer: only the differentials (same item schema as the report). A comment,
 # not a docstring: Pydantic would copy a docstring into the schema as "description".
 class DifferentialsWire(BaseModel):

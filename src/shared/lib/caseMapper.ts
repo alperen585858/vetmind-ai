@@ -16,15 +16,11 @@ import type {
   VetCase,
 } from '../types'
 import { DOC_TYPE_CODE } from '../types'
-import type { TranslateFn } from '../../i18n'
-import { translate } from '../../i18n'
 import { aiOriginalSections, draftToSections, pipelineToAssessment } from '../api'
 import { USERS } from '../demo/users'
 import { demoAccountName } from '../auth/session'
 import { UNEVALUATED_NEURO } from './neuroExam'
 import { cleanClinicalHistory, displayClinic } from './displayClean'
-
-const defaultT: TranslateFn = (key) => translate('tr', key)
 
 /** No exam on file: every item is "not evaluated" — never shown as a normal exam (#72). */
 const UNKNOWN_NEURO: NeuroExam = UNEVALUATED_NEURO
@@ -190,26 +186,6 @@ function ownerLabelFromBackend(
   ownerContactName?: string | null,
 ): string {
   return (ownerContactName || petOwnerSubject || ownerSubject || '').trim()
-}
-
-/**
- * Whether a case belongs to the logged-in pet owner.
- * Prefer pet_owner_subject (email); fall back to patient.ownerName for local/legacy rows.
- * Orphan approved cases (null ownership) must NOT match every owner.
- */
-export function caseBelongsToOwner(
-  c: Pick<VetCase, 'petOwnerSubject' | 'patient'>,
-  opts: { email?: string | null; name?: string | null },
-): boolean {
-  const email = (opts.email || '').trim().toLowerCase()
-  const name = (opts.name || '').trim()
-  const subject = (c.petOwnerSubject || '').trim().toLowerCase()
-  if (subject) return Boolean(email) && subject === email
-  const label = (c.patient.ownerName || '').trim()
-  if (!label) return false
-  if (email && label.toLowerCase() === email) return true
-  if (name && label === name) return true
-  return false
 }
 
 /** Lightweight row for list views (from CaseSummary). */
@@ -486,97 +462,4 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     cancelledBy: r.cancelled_by ?? undefined,
     cancelledAt: r.cancelled_at ?? undefined,
   }
-}
-
-/** Expert-review facing label derived from case status (no invented review records). */
-export function expertReviewLabel(status: CaseStatus, t: TranslateFn = defaultT): string {
-  switch (status) {
-    case 'uzman_incelemesinde':
-      return t('analysis.pending')
-    case 'onaylandi':
-      return t('review.approved')
-    case 'reddedildi':
-      return t('review.rejected')
-    case 'revizyon':
-      return t('status.revizyon')
-    case 'manuel_inceleme':
-      return t('analysis.manual')
-    case 'analiz_basarisiz':
-      return t('analysis.noAnalysis')
-    case 'ai_analizi':
-    case 'isleniyor':
-      return t('analysis.running')
-    default:
-      return t('common.dash')
-  }
-}
-
-export function analysisStatusLabel(status: CaseStatus, t: TranslateFn = defaultT): string {
-  switch (status) {
-    case 'taslak':
-      return t('analysis.pending')
-    case 'isleniyor':
-    case 'ai_analizi':
-      return t('analysis.analyzing')
-    case 'uzman_incelemesinde':
-    case 'onaylandi':
-    case 'reddedildi':
-    case 'revizyon':
-      return t('analysis.done')
-    case 'analiz_basarisiz':
-      return t('analysis.failed')
-    case 'manuel_inceleme':
-      return t('analysis.manual')
-    default:
-      return status
-  }
-}
-
-/**
- * Merge list sync with in-memory cases.
- * Preserves hydrated report/findings when list API returns summary-only rows
- * (critical for print-PDF after a list refresh).
- */
-export function mergeBackendCases(local: VetCase[], backend: VetCase[]): VetCase[] {
-  const hydrated = new Map(
-    local
-      // A loaded detail record also survives a list refresh (#116: drafts kept their history).
-      .filter((c) => c.fromBackend && (c.backendDraft || c.backendFindings || c.report || c.detailLoadedStatus))
-      .map((c) => [c.id, c]),
-  )
-  const mergedBackend = backend.map((row) => {
-    const prev = hydrated.get(row.id)
-    if (!prev) return row
-    // Crossing into approved: keep AI/findings but drop draft/report so print/detail re-hydrate
-    // instead of showing "approved" with a stale draft body.
-    if (row.status === 'onaylandi' && prev.status !== 'onaylandi') {
-      return {
-        ...row,
-        ai: prev.ai,
-        backendFindings: prev.backendFindings,
-        fromBackend: true,
-      }
-    }
-    return {
-      ...prev,
-      status: row.status,
-      backendJobId: row.backendJobId ?? prev.backendJobId,
-      modality: row.modality ?? prev.modality,
-      anatomicalRegion: row.anatomicalRegion ?? prev.anatomicalRegion,
-      studyInstanceUid: row.studyInstanceUid ?? prev.studyInstanceUid,
-      seriesCount: row.seriesCount ?? prev.seriesCount,
-      instanceCount: row.instanceCount ?? prev.instanceCount,
-      classificationConfirmed: row.classificationConfirmed ?? prev.classificationConfirmed,
-      assignedReviewerId: row.assignedReviewerId,
-      assignedReviewerName: row.assignedReviewerName,
-      vetName: row.vetName || prev.vetName,
-      currentReportVersion: row.currentReportVersion ?? prev.currentReportVersion,
-      reportVersionCount: row.reportVersionCount ?? prev.reportVersionCount,
-      fromBackend: true,
-    }
-  })
-  const backendIds = new Set(mergedBackend.map((c) => c.id))
-  const keptLocal = local.filter((c) => !c.fromBackend && !backendIds.has(c.id) && c.id !== c.backendCaseId)
-  const cleaned = keptLocal.filter((c) => !c.backendCaseId || !backendIds.has(c.backendCaseId))
-  return [...mergedBackend, ...cleaned]
 }

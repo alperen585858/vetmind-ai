@@ -52,6 +52,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
+from app.services.analysis_time import AnalysisTimeLeft
 from app.services.care_alerts import CareAlertsMixin
 from app.services.case_correction import CORRECTING_ROLES, apply_patient_info
 from app.services.case_evidence import CaseEvidenceMixin
@@ -189,10 +190,6 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         except Exception:  # noqa: BLE001 — comparison is optional context, never fatal
             _log.warning("_attach_comparison: ignored error", exc_info=True)
             draft.comparison = None
-
-    def bind_radiologist_payouts(self, service: PayoutPort | None) -> None:
-        """Optional ledger for admin radiologist fee tracking (fixed per approved case)."""
-        self._radiologist_payouts = service
 
     def bind_owner_delivery(
         self,
@@ -616,6 +613,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
 
     def get_job(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisJob:
         return self.analysis.get_job(job_id, principal=principal)
+
+    def get_job_time_left(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisTimeLeft:
+        return self.analysis.get_job_time_left(job_id, principal=principal)
 
     def list_model_runs(
         self, case_id: str, *, principal: AuthPrincipal | None = None

@@ -373,6 +373,32 @@ class SqlCaseRepository:
             ).fetchall()
         return [AnalysisJob.model_validate_json(r["payload"]) for r in rows]
 
+    def recent_real_jobs(self, query: CaseQuery, *, limit: int) -> list[AnalysisJob]:
+        def field(name: str) -> str:  # fixed names below, never input
+            if self._lock.dialect == "postgres":
+                return f"jobs.payload->>'{name}'"
+            return f"json_extract(jobs.payload, '$.{name}')"
+
+        where, args = sql_where(query.unpaged(), prefix="cases.")
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT jobs.payload AS payload FROM jobs JOIN cases ON cases.case_id = jobs.case_id "
+                f"WHERE {where} AND SUBSTR(jobs.job_id, 1, ?) <> ? AND SUBSTR(jobs.job_id, 1, ?) <> ? "
+                f"AND {field('status')} = ? AND {field('analysis_mode')} = ? AND {field('started_at')} IS NOT NULL "
+                f"ORDER BY {field('started_at')} DESC LIMIT ?",
+                (
+                    *args,
+                    len(_RUNS_ROW_PREFIX),
+                    _RUNS_ROW_PREFIX,
+                    len(_DECISION_ROW_PREFIX),
+                    _DECISION_ROW_PREFIX,
+                    "completed",
+                    "real",
+                    limit,
+                ),
+            ).fetchall()
+        return [AnalysisJob.model_validate_json(r["payload"]) for r in rows]
+
     def list_model_runs(self, case_id: str) -> dict[str, list[ModelRun]]:
         with self._lock:
             rows = self._conn.execute(

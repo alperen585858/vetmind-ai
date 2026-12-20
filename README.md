@@ -653,7 +653,7 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine map eder.
 
 `AIOrchestrator.run(case, job)` sırası:
 
-1. `ensure_model_input` / `build_imaging_model_input`  
+1. `build_imaging_model_input`  
 2. `ModelRouter.route` → `ScenarioRoutingPolicy` → `ModelExecutionPolicy`  
 3. Seçilen adapter’lar için `analyze(case)`  
 4. `normalize_outputs` (fusion + conflict hints)  
@@ -1084,6 +1084,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/analyze` | Sync pipeline |
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
+| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`) |
 | POST | `/jobs/{id}/cancel` | Cooperative iptal |
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
