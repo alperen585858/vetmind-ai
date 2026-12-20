@@ -74,6 +74,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.
 - **Çoklu model, küçük düzeltmeler:** "Modeller nerede yanılıyor?" yalnızca kaçırılan bulgusu olan bir yerde "0 kararda 0 yanlış" yazmaz; vakanın üstündeki özet bu tür çekimi okumayan modeli ayrıca söyler (yanıt vermeyen sayılmaz); iş listesindeki çelişki sayısı, çelişki işaretinden önce kaydedilmiş satırlarda da hesaplanır.
 - **Tetkik karşılaştırması:** tetkik çifti değiştiğinde geçici ölçümler ve eşitleme sıfırlanır, kayıtlı ölçümler yalnızca ait oldukları vakada gösterilir. Ağ hatasında yeniden deneme sunulur, çok kareli DICOM yüklemelerinin ilerlemesi dosya sayısına göre hesaplanır ve tekrar indirme engellenir (#440, #444–446).
 - **Mesaj ve takip listesi:** yalnızca güncel alıcı aramasının sonuçları seçilebilir; takip listesi yüklenemezse hata ve yeniden deneme görünür (#441–442).

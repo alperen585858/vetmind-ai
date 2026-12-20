@@ -192,6 +192,23 @@ _BILATERAL_RE = re.compile(
 )
 
 
+_PLACE_PUNCT_RE = re.compile(r"[,;:()]")
+
+
+def place_without_sides(location: str) -> str:
+    """A location text with "sol" / "sağ" / "left" / "right" taken out: "Sol frontal lob" -> "frontal lob".
+
+    "Bilateral" stays: it says something else than one side.
+    """
+    text = _RIGHT_RE.sub(" ", _LEFT_RE.sub(" ", location))
+    return " ".join(_PLACE_PUNCT_RE.sub(" ", text).lower().split())
+
+
+def names_one_side(location: str) -> bool:
+    """The text says "sol" / "sağ" / "left" / "right" itself."""
+    return bool(_LEFT_RE.search(location) or _RIGHT_RE.search(location))
+
+
 def _sides(text: str) -> set[str]:
     if _BILATERAL_RE.search(text):
         return {"left", "right"}
