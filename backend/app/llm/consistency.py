@@ -204,7 +204,6 @@ def place_without_sides(location: str) -> str:
     return " ".join(_PLACE_PUNCT_RE.sub(" ", text).lower().split())
 
 
-
 def names_one_side(location: str) -> bool:
     """The text says "sol" / "sağ" / "left" / "right" itself."""
     return bool(_LEFT_RE.search(location) or _RIGHT_RE.search(location))

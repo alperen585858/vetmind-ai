@@ -254,3 +254,17 @@ def test_punctuation_alone_does_not_make_a_place_name_a_side(base) -> None:
         _run("c", _f("MENINGIOMA", "Frontal lob,", "Solda kitle.", model="c"), base=base),
     ]
     assert [{m.model_id for m in c.members} for c in conflicts_between_runs(runs)] == [{"a", "b"}]
+
+
+def test_a_side_conflict_under_one_location_text_is_kept_next_to_a_sided_text(base) -> None:
+    """Two models write the same unsided place and opposite sides in the text; a third names a side
+    in the place. The first two still conflict, as they did before sides in places counted."""
+    for order in permutations("abc"):
+        findings = {
+            "a": _f("MENINGIOMA", "Frontal lob", "Solda kitle.", model="a"),
+            "b": _f("MENINGIOMA", "Sağ frontal lob", model="b"),
+            "c": _f("MENINGIOMA", "Frontal lob", "Sağda kitle.", model="c"),
+        }
+        runs = [_run(m, findings[m], base=base) for m in order]
+        conflicts = conflicts_between_runs(runs)
+        assert [{m.model_id for m in c.members} for c in conflicts] == [{"a", "c"}]

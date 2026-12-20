@@ -161,12 +161,15 @@ def _side_conflicts(runs: list[ModelRun], known: list[ModelRunConflict]) -> list
     code = ConflictReasonCode.OPPOSING_LATERALITY.value
     seen = [{(m.model_id, m.finding_id) for m in c.members} for c in known if code in c.reason_codes]
     out: list[ModelRunConflict] = []
-    for group in _same_place(runs):
+    # Same location text first, as before sides in places counted; then texts that differ only by side.
+    for group in _same_text(runs) + _same_place(runs):
         sides = _sides_by_model(group)
         if not any(not a & b for a, b in combinations(sides, 2)):
             continue
-        if any({(ref.model_id, ref.finding_id) for ref, _ in group} <= s for s in seen):
+        members = {(ref.model_id, ref.finding_id) for ref, _ in group}
+        if any(members <= s for s in seen):
             continue
+        seen.append(members)
         out.append(ModelRunConflict(
             conflict_id=f"side-{len(out) + 1}",
             members=[ref for ref, _ in group],
