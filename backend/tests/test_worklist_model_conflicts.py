@@ -148,8 +148,8 @@ def test_waiting_cases_analysed_before_this_existed_are_filled_in_once(world) ->
 def test_marks_counted_with_an_older_rule_are_counted_again_once(world, monkeypatch) -> None:
     """#401: after the conflict rule changes, waiting cases are counted again at startup;
     approved ones keep the mark they were approved with."""
-    from app.schemas.enums import CaseLifecycleStatus
     from app.orchestration.model_runs import CONFLICT_RULE
+    from app.schemas.enums import CaseLifecycleStatus
     from app.schemas.model_runs import ModelConflictMark
 
     rule = CONFLICT_RULE
