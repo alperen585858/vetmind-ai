@@ -108,7 +108,7 @@ def _scaled_slice(sl: SliceInput, *, height: int | None = None, box: int | None 
     w, h = img.size
     scale = (height / h) if height else (box / max(w, h))  # type: ignore[operator]
     size = (max(1, round(w * scale)), max(1, round(h * scale)))
-    return img.resize(size, Image.LANCZOS), scale, (x0, y0, x1, y1)
+    return img.resize(size, Image.Resampling.LANCZOS), scale, (x0, y0, x1, y1)
 
 
 def _scale_bar(draw, img_w: int, img_h: int, spacing_mm, scale: float, unit: int) -> None:  # noqa: ANN001

@@ -600,13 +600,13 @@ export default function Processing() {
                       <dd className="col-span-3 text-xs">
                         {job.vision_detail || (
                           <>
-                            parti {(job.vision_batch_index ?? 0) + 1}/{job.vision_batch_total ?? '—'}
+                            {t('processingScope.batch', { index: (job.vision_batch_index ?? 0) + 1, total: job.vision_batch_total ?? '—' })}
                             {' · '}
-                            tespit {job.vision_frames_detected ?? '—'}
-                            {' · '}decode {job.vision_frames_decoded ?? '—'}
-                            {' · '}görsel {job.vision_frames_analyzed ?? 0}
+                            {t('processingScope.detected', { count: job.vision_frames_detected ?? '—' })}
+                            {' · '}{t('processingScope.decoded', { count: job.vision_frames_decoded ?? '—' })}
+                            {' · '}{t('processingScope.images', { count: job.vision_frames_analyzed ?? 0 })}
                             {job.vision_series_total != null
-                              ? ` · seri ${job.vision_series_done ?? 0}/${job.vision_series_total}`
+                              ? ` · ${t('processingScope.series', { done: job.vision_series_done ?? 0, total: job.vision_series_total })}`
                               : ''}
                             {job.vision_analysis_scope ? ` · ${job.vision_analysis_scope}` : ''}
                           </>

@@ -30,6 +30,7 @@ from app.schemas.workflow import (
     ManagedUserUpdate,
 )
 from app.security.audit import AuditOutcome
+from app.services.billing import BillingStatement, PriceList
 from app.services.case_columns import CaseQuery
 from app.services.clinic_activity import PERIOD_DAYS, ClinicActivity, build_clinic_activity
 from app.services.clinic_insights import ClinicInsights, build_clinic_insights
@@ -273,6 +274,105 @@ def clinic_monthly_report(
     return report
 
 
+# --- billing statement (counts × admin price list; no money moves) -------------------------
+
+
+def _billing_month(month: str) -> date:
+    try:
+        first = parse_month(month)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=api_error("invalid_month", "Use YYYY-MM.")) from None
+    if first > datetime.now(timezone.utc).date():
+        raise HTTPException(status_code=422, detail=api_error("future_month", "That month has not started yet."))
+    return first
+
+
+def _statement_response(
+    clinic: str, month: str, format: str, principal: AuthPrincipal, container: AppContainer, resource: str
+):
+    from app.services.billing import PriceListStore, build_statement, statement_csv
+
+    first = _billing_month(month)
+    statement = build_statement(
+        container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}))),
+        clinic_id=clinic,
+        month=first,
+        prices=PriceListStore(container.app_settings).get(),
+        now=datetime.now(timezone.utc),
+        clinic_name=container.clinic_names.get(clinic),
+    )
+    if format != "csv":
+        return statement
+    container.audit.record(
+        event_type="billing.statement_export",
+        actor=principal.subject,
+        resource=resource,
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"month={statement.month}",
+        clinic_id=clinic,
+    )
+    return Response(
+        content=statement_csv(statement),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="vetmind-hesap-{clinic}-{statement.month}.csv"'},
+    )
+
+
+@router.get("/clinic/billing/statement", response_model=BillingStatement)
+def clinic_billing_statement(
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CLINIC_MANAGE)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+):
+    """The owner's own clinic: what one month of approved reports comes to."""
+    clinic = service.owner_clinic(principal)
+    return _statement_response(clinic, month, format, principal, container, "/api/v1/clinic/billing/statement")
+
+
+@router.get("/admin/billing/statement", response_model=BillingStatement)
+def admin_billing_statement(
+    clinic_id: str = Query(min_length=1, max_length=120),
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    container: AppContainer = Depends(get_container),
+):
+    """Admin: one clinic's statement for one month."""
+    return _statement_response(clinic_id, month, format, principal, container, "/api/v1/admin/billing/statement")
+
+
+@router.get("/admin/billing/prices", response_model=PriceList)
+def get_billing_prices(
+    _principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    container: AppContainer = Depends(get_container),
+) -> PriceList:
+    from app.services.billing import PriceListStore
+
+    return PriceListStore(container.app_settings).get()
+
+
+@router.put("/admin/billing/prices", response_model=PriceList)
+def set_billing_prices(
+    payload: PriceList,
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    container: AppContainer = Depends(get_container),
+) -> PriceList:
+    """Prices apply to every statement made from now on, also for past months."""
+    from app.services.billing import PriceListStore
+
+    saved = PriceListStore(container.app_settings).set(payload, updated_by=principal.subject)
+    container.audit.record(
+        event_type="billing.prices_update",
+        actor=principal.subject,
+        resource="/api/v1/admin/billing/prices",
+        outcome=AuditOutcome.SUCCESS,
+        detail=f"currency={saved.currency}",
+    )
+    return saved
+
+
 @router.delete("/clinic/staff/{email}", response_model=ManagedUserPublic)
 def remove_clinic_staff(
     email: str,
@@ -314,6 +414,39 @@ def clinics_activity(
     )
     rows = build_clinic_activity(recent, owners, last_case=last, now=now)
     return [r.model_copy(update={"name": container.clinic_names.get(r.clinic_id)}) for r in rows]
+
+
+class ClinicSummary(BaseModel):
+    """One clinic for the admin: name, members, whether its owner still waits for activation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    clinic_id: str
+    name: Optional[str] = None
+    members: int = 0
+    active_members: int = 0
+    pending_owner: Optional[str] = None  # email of a self-registered owner awaiting activation
+
+
+@router.get("/admin/clinics", response_model=list[ClinicSummary])
+def list_clinics(
+    principal: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+    service=Depends(_workflow),
+    container: AppContainer = Depends(get_container),
+) -> list[ClinicSummary]:
+    """Every clinic that has accounts, for picking one instead of typing its id. Pending clinic
+    sign-ups first."""
+    rows: dict[str, ClinicSummary] = {}
+    for user in service.list_users(principal=principal):
+        if not user.clinic_id:
+            continue
+        row = rows.setdefault(user.clinic_id, ClinicSummary(clinic_id=user.clinic_id))
+        row.members += 1
+        row.active_members += int(user.active)
+        if user.role == "clinic_owner" and not user.active:
+            row.pending_owner = user.email
+    out = [r.model_copy(update={"name": container.clinic_names.get(r.clinic_id)}) for r in rows.values()]
+    return sorted(out, key=lambda r: (r.pending_owner is None, (r.name or r.clinic_id).lower()))
 
 
 @router.get("/admin/users", response_model=list[ManagedUserPublic])

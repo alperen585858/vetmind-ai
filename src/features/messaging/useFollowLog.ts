@@ -9,7 +9,7 @@ const NEAR_BOTTOM_PX = 80
  * so the page can offer a "new messages" button (#307). Opening another thread starts at the end.
  */
 export function useFollowLog(
-  ref: RefObject<HTMLElement>,
+  ref: RefObject<HTMLElement | null>,
   { threadId, size, lastIsMine }: { threadId: string | undefined; size: number; lastIsMine: boolean },
 ) {
   const atBottom = useRef(true)

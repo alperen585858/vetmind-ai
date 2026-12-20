@@ -59,6 +59,11 @@ export function visibleActivity(activity: ActivityEvent[], role: string | null |
   return activity.filter((e) => !e.kind.startsWith('peer_review'))
 }
 
+function milestoneLabel(m: TimelineEvent, t: TranslateFn): string {
+  const label = m.label.startsWith('caseLog.') ? t(m.label, m.params) : m.label
+  return m.detail ? `${label} — ${m.detail}` : label
+}
+
 /**
  * #69/#73: the case's single timeline, shown on the History tab. Status milestones from the
  * record and the real activity events, oldest first; ties keep their original order.
@@ -68,7 +73,7 @@ export function buildCaseTimeline(milestones: TimelineEvent[], activity: Activit
     ...milestones.map((m, i) => ({
       key: `m-${i}`,
       at: m.date,
-      label: m.label,
+      label: milestoneLabel(m, t),
       by: actorName(m.by, t),
       tone: 'status' as const,
       kind: 'status',

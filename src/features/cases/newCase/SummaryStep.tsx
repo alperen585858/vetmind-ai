@@ -108,7 +108,7 @@ export function SummaryStep({
         <Summary title={t('cases.stepClinical')} editLabel={t('common.edit')} onEdit={() => goToStep(1)} rows={[
           [t('newCase.complaint'), clinical.complaint || '—'],
           [t('newCase.radiologistQuestions'), radiologistQuestions.trim() || '—'],
-          [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).join(' · ') || none],
+          [t('newCase.sumOnsetCourse'), [clinical.onset, clinical.course].filter(Boolean).map(nv).join(' · ') || none],
           [t('newCase.history'), clinical.history || '—'],
           [t('newCase.medications'), clinical.medications || '—'],
         ]} />
@@ -171,7 +171,7 @@ export function SummaryStep({
                 }}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${pipeline === opt.id ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-navy-700 ring-slate-300 hover:bg-slate-50'}`}
               >
-                {opt.label}
+                {locale === 'en' ? opt.labelEn ?? opt.label : opt.label}
               </button>
             ))}
           </div>

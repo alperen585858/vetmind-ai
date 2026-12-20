@@ -111,13 +111,16 @@ class OllamaEmbeddingBackend:
             raise OllamaEmbeddingError(f"Ollama embedding unavailable: {type(exc).__name__}") from exc
         if res.status_code != 200:
             raise OllamaEmbeddingError(f"Ollama embedding failed (HTTP {res.status_code}): {res.text[:200]}")
-        vectors = self._vectors(res.json())
-        if len(vectors) != len(texts):
-            raise OllamaEmbeddingError("Ollama returned a different number of embeddings than inputs.")
-        out = []
-        for vec in vectors:
-            norm = math.sqrt(sum(v * v for v in vec)) or 1.0
-            out.append([v / norm for v in vec])
+        try:
+            vectors = self._vectors(res.json())
+            if len(vectors) != len(texts):
+                raise OllamaEmbeddingError("Ollama returned a different number of embeddings than inputs.")
+            out = []
+            for vec in vectors:
+                norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+                out.append([float(v) / norm for v in vec])
+        except (ValueError, TypeError, AttributeError) as exc:  # not JSON, or not embeddings (a proxy page)
+            raise OllamaEmbeddingError(f"embedding reply is unreadable: {type(exc).__name__}") from exc
         self.dim = len(out[0])
         return out
 

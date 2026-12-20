@@ -113,8 +113,7 @@ class ReportApplication(_HostBase):
         # Never mutates approved report content — only delivery metadata on the case.
         if case.report_available_at is None:
             case.report_available_at = _now()
-        if case.report_delivered_at is None:
-            case.report_delivered_at = _now()
+        # Opening a report is not sharing it: only mark_report_delivered says it was passed on.
         if case.report_viewed_at is None:
             case.report_viewed_at = _now()
         case.updated_at = _now()
@@ -863,6 +862,61 @@ class ReportApplication(_HostBase):
             )
         return saved
 
+    def issue_report_view_link(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> tuple[str, float, int]:
+        """Create a public link for the CURRENT approved report version (vet-triggered, nothing is sent).
+
+        Issuing replaces earlier links of the case. Returns (raw token, expires_at, version).
+        """
+        # Sharing with the pet owner is the clinic's step; the specialist does not hand out links.
+        if principal is not None and principal.role not in {
+            "vet",
+            "clinic_owner",
+            "admin",
+            "demo",
+            "service",
+        } and principal.via != "disabled":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("forbidden", "Only the clinic can share a report with the pet owner."),
+            )
+        tokens = self._report_view_tokens
+        if tokens is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=api_error("report_link_unavailable", "Report links are not available."),
+            )
+
+        def _record(case: CaseRecord) -> int:
+            draft = case.draft_report
+            if (
+                case.status != CaseLifecycleStatus.APPROVED
+                or draft is None
+                or draft.status != ReportStatus.APPROVED
+                or not draft.immutable
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=api_error("report_not_approved", "A link can only be made for an approved report."),
+                )
+            append_activity(
+                case,
+                kind="report_view_link_issued",
+                actor_subject=principal.subject if principal else "system",
+                detail=f"v{draft.version}",
+            )
+            case.updated_at = _now()
+            return int(draft.version)
+
+        # Clinic scope is checked on every read inside mutate_case. The token is issued only after
+        # the case is saved, so a failed save never leaves the older link revoked without a new one.
+        _, version = self.mutate_case(case_id, _record, principal=principal)
+        raw = tokens.issue(case_id=case_id, report_version=version)  # type: ignore[attr-defined]
+        expires_at = float(tokens.peek(raw).expires_at)  # type: ignore[attr-defined]
+        self._emit_audit("report_link.issue", principal=principal, resource=case_id, detail=f"v{version}")
+        return raw, expires_at, version
+
     def revoke_report_view_links(
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> CaseRecord:
@@ -871,11 +925,13 @@ class ReportApplication(_HostBase):
             "vet",
             "clinic_owner",
             "admin",
-            "expert",
             "demo",
             "service",
         } and principal.via != "disabled":
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("forbidden", "Not allowed to revoke report links."),
+            )
         n = 0
         if self._report_view_tokens is not None:
             n = int(self._report_view_tokens.revoke_case(case_id))  # type: ignore[attr-defined]
@@ -886,7 +942,10 @@ class ReportApplication(_HostBase):
             detail=str(n),
         )
         case.updated_at = _now()
-        return self._repo.save_case(case)
+        saved = self._repo.save_case(case)
+        # Issuing is audited; taking links back is too.
+        self._emit_audit("report_link.revoke", principal=principal, resource=case_id, detail=str(n))
+        return saved
 
     def list_activity(
         self, case_id: str, *, principal: AuthPrincipal | None = None

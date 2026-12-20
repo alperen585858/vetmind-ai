@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
@@ -153,6 +153,11 @@ def _record(container: AppContainer, principal: AuthPrincipal, event: str, detai
     )
 
 
+def _event_out(e: dict[str, Any], *, suspicious: bool) -> AuditEventOut:
+    fields: dict[str, Any] = {k: e.get(k) for k in AuditEventOut.model_fields if k != "suspicious"}
+    return AuditEventOut(**fields, suspicious=suspicious)
+
+
 @router.get("", response_model=AuditPage)
 def list_audit(
     event_type: Optional[str] = Query(default=None, max_length=80),
@@ -177,8 +182,7 @@ def list_audit(
         # One record per opened screen / new filter, not per "load more".
         _record(container, principal, "admin.audit_view")
     return AuditPage(
-        items=[AuditEventOut(**{k: e.get(k) for k in AuditEventOut.model_fields if k != "suspicious"},
-                             suspicious=is_flagged(e, brute)) for e in items],
+        items=[_event_out(e, suspicious=is_flagged(e, brute)) for e in items],
         next_cursor=next_cursor,
         scoped_to_clinic=scope,
     )
@@ -192,7 +196,8 @@ def audit_summary(
     scope = _scope(principal)
     now = datetime.now(timezone.utc)
     events = _recent(container, scope, now)
-    return AuditSummary(**summarize(events, now=now), suspicious=find_suspicious(events), scoped_to_clinic=scope)
+    # find_suspicious returns plain dicts; pydantic validates them into SuspiciousItem.
+    return AuditSummary(**summarize(events, now=now), suspicious=cast("list[SuspiciousItem]", find_suspicious(events)), scoped_to_clinic=scope)
 
 
 @router.get("/export.csv")

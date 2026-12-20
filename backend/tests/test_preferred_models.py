@@ -20,7 +20,7 @@ from app.llm.interfaces import (
 )
 from app.llm.preferred import PreferredLLMProvider, check_chat_server
 from app.rag.embedding_retriever import EmbeddingRagRetriever
-from app.rag.ollama_embeddings import OllamaEmbeddingBackend
+from app.rag.ollama_embeddings import OllamaEmbeddingBackend, OllamaEmbeddingError
 from app.rag.preferred import PreferredRagRetriever, check_embedding_server, load_reference
 from app.rag.relevance import RagFilter
 from app.rag.vector_store import JsonVectorStore
@@ -173,7 +173,9 @@ def test_chat_check_refuses_an_untrusted_private_address_without_sending(monkeyp
 # --- RAG embeddings ----------------------------------------------------------------------------
 
 
-def _embedding_server(*, flip: bool = False, down: list[bool] | None = None) -> httpx.MockTransport:
+def _embedding_server(
+    *, flip: bool = False, down: list[bool] | None = None, garbled: list[bool] | None = None
+) -> httpx.MockTransport:
     """Returns the reference vectors for reference texts, toy vectors otherwise."""
     ref = {item["text"]: item["vector"] for item in load_reference()["items"]}
 
@@ -183,6 +185,9 @@ def _embedding_server(*, flip: bool = False, down: list[bool] | None = None) -> 
             return [-x for x in v] if flip else v
         t = text.lower()
         base = [0.0] * 1024
+        if "uzakvektör" in t:  # a query no document resembles: every dense score is 0
+            base[3] = 1.0
+            return base
         base[0] = 2.0 if ("toraks" in t or "thorax" in t or "akciğer" in t) else 0.1
         base[1] = 2.0 if ("disk" in t or "spinal" in t or "servikal" in t) else 0.1
         base[2] = 0.1
@@ -193,6 +198,8 @@ def _embedding_server(*, flip: bool = False, down: list[bool] | None = None) -> 
             raise httpx.ConnectError("server gone")
         if request.url.path == "/health":
             return httpx.Response(200, json={"status": "ok"})
+        if garbled and garbled[0]:  # e.g. a proxy answering 200 with its own page
+            return httpx.Response(200, text="<html>Proxy login</html>")
         body = json.loads(request.content)
         rows = [{"index": i, "embedding": vec(t)} for i, t in enumerate(body["input"])]
         return httpx.Response(200, json={"data": rows})
@@ -247,6 +254,23 @@ def test_rag_falls_back_when_the_embedding_server_goes_away() -> None:
     assert rag.method == "hash_embedding_cosine" and isinstance(hits, list)
 
 
+def test_rag_answers_from_the_fallback_when_the_bge_m3_copy_finds_nothing() -> None:
+    # A case draft once got no passages: bge-m3's floors left nothing, and an empty answer
+    # was returned as is although the fallback finds the matching passages.
+    clock, ok = Clock(), [True]
+    rag = _preferred_rag(ok, clock, _embedding_server())
+    query, flt = "toraks akciğer metastaz nodül uzakvektör", RagFilter(region="THORAX")
+    expected = rag.fallback.retrieve(query, top_k=3, filters=flt)
+    assert expected, "the fallback must find the thorax passage for this test to mean anything"
+    hits = rag.retrieve(query, top_k=3, filters=flt)
+    assert [h.source_id for h in hits] == [h.source_id for h in expected]
+    assert rag.method == "hash_embedding_cosine"
+    # The server stays in use for the next query: an empty answer is not a failure.
+    assert rag.gate.ready() is True
+    rag.retrieve("toraks akciğer", top_k=3, filters=flt)
+    assert rag.method == "openai_embedding_cosine"
+
+
 def test_rag_copy_follows_new_documents() -> None:
     clock, ok = Clock(), [True]
     rag = _preferred_rag(ok, clock, _embedding_server())
@@ -270,3 +294,42 @@ def test_rag_copy_that_cannot_be_built_marks_the_server_down() -> None:
     hits = rag.retrieve("toraks", top_k=3)
     assert isinstance(hits, list) and rag.method == "hash_embedding_cosine"
     assert rag.gate.ready() is False and "embedding copy" in str(rag.gate.status()["reason"])
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        httpx.Response(200, text="<html>Proxy login</html>"),
+        httpx.Response(200, json={"data": [{"index": 0, "embedding": None}]}),
+        httpx.Response(200, json=["not", "an", "object"]),
+    ],
+    ids=["html", "null-vector", "wrong-shape"],
+)
+def test_an_unreadable_embedding_reply_is_an_embedding_error(reply: httpx.Response) -> None:
+    backend = OllamaEmbeddingBackend(
+        "bge-m3", base_url="http://gpu.example:8081/v1", api="openai", transport=httpx.MockTransport(lambda r: reply)
+    )
+    with pytest.raises(OllamaEmbeddingError):
+        backend.embed_many(["toraks"])
+
+
+def test_rag_falls_back_when_the_server_answers_something_that_is_not_embeddings() -> None:
+    clock, ok, garbled = Clock(), [True], [False]
+    rag = _preferred_rag(ok, clock, _embedding_server(garbled=garbled))
+    rag.retrieve("servikal disk", top_k=3)
+    assert rag.method == "openai_embedding_cosine"
+    garbled[0] = True
+    hits = rag.retrieve("lomber disk hernisi", top_k=3)
+    assert rag.method == "hash_embedding_cosine" and isinstance(hits, list)
+    assert rag.gate.ready() is False
+
+
+def test_rag_search_names_the_embedding_that_answered(client, container) -> None:  # noqa: ANN001
+    clock, ok = Clock(), [True]
+    container.rag = _preferred_rag(ok, clock, _embedding_server())
+    body = client.get("/api/v1/rag/search", params={"q": "toraks akciğer", "top_k": 3}).json()
+    assert body["method"] == "openai_embedding_cosine"
+    ok[0] = False
+    container.rag.gate.mark_down("server gone")
+    body = client.get("/api/v1/rag/search", params={"q": "toraks akciğer", "top_k": 3}).json()
+    assert body["method"] == "hash_embedding_cosine"

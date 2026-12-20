@@ -1,0 +1,39 @@
+import type { BackendDraftReport } from '../../../shared/types'
+import { selectCitedPassages } from '../../../shared/ui/RagCitations'
+
+export interface ReportSourceItem {
+  /** The [S#] label the draft text uses; null for older drafts that did not record it. */
+  alias: string | null
+  title: string
+  section: string
+  passage: string
+}
+
+/**
+ * Knowledge-base passages behind an AI draft, for the box above the report editor.
+ * cited: the passages the draft uses; retrieved: an older draft that did not record which
+ * ones it used, so every retrieved passage is listed; none: the search found nothing;
+ * unrecorded: the draft holds no record of a search.
+ */
+export function reportSources(
+  draft: BackendDraftReport | null | undefined,
+): { state: 'cited' | 'retrieved' | 'none' | 'unrecorded'; items: ReportSourceItem[] } | null {
+  if (!draft) return null
+  // No field at all: the draft never recorded a search, which is not "no sources used".
+  if (draft.rag_citations == null) return { state: 'unrecorded', items: [] }
+  const { cited, legacyAllRetrieved } = selectCitedPassages(draft.rag_citations, draft.used_passage_ids)
+  if (!cited.length) return { state: 'none', items: [] }
+  const aliasOf = new Map<string, string>()
+  for (const [alias, ref] of Object.entries(draft.citation_map ?? {})) {
+    if (alias.startsWith('S') && !aliasOf.has(ref)) aliasOf.set(ref, alias)
+  }
+  const items = cited.map((c) => ({
+    alias: aliasOf.get(c.source_id) ?? null,
+    title: c.title,
+    section: c.section,
+    passage: c.passage,
+  }))
+  const rank = (a: string | null) => (a ? Number(a.slice(1)) || 0 : Number.MAX_SAFE_INTEGER)
+  items.sort((a, b) => rank(a.alias) - rank(b.alias))
+  return { state: legacyAllRetrieved ? 'retrieved' : 'cited', items }
+}

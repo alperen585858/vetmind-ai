@@ -100,7 +100,8 @@ VETMIND_TRUSTED_MODEL_ORIGINS=http://<ip>:8080,http://<ip>:8081
 - **Embedding check** (`backend/app/rag/preferred.py`): trusted origin, `/health` ok, and the server's vectors for
   four reference texts match Ollama's bge-m3 (cosine >= 0.999, `backend/app/rag/data/bge_m3_reference.json`).
   The persisted index keeps the fallback embeddings; retrieval uses an in-memory bge-m3 copy built in the
-  background, and any embedding error answers from the fallback.
+  background. Any embedding error answers from the fallback, and so does a bge-m3 search that finds nothing
+  (its floors are stricter); an empty answer does not mark the server down.
 - `/health` shows `preferred_models` (in use or not).
 
 Not Ollama, so the privacy check (`backend/app/security/model_endpoint.py`) sends case text only to an origin

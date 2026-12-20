@@ -25,16 +25,6 @@ export type DicomWorkspacePhase =
   | 'COMPLETED'
   | 'FAILED'
 
-/** Phases that exist only in the UI / ingest session (not CaseLifecycleStatus). */
-export const INGEST_UI_PHASES: ReadonlySet<DicomWorkspacePhase> = new Set([
-  'EMPTY',
-  'SELECTING',
-  'VALIDATING',
-  'UPLOADING',
-  'UPLOADED',
-  'READY_FOR_CONFIRMATION',
-])
-
 export type BackendLifecycleStatus =
   | 'created'
   | 'awaiting_classification_confirmation'
@@ -123,26 +113,23 @@ export type PatientFormInput = {
   consent: boolean
 }
 
+/** Names of the texts under ``dicomUpload.error``. */
 export type PatientFormErrors = {
-  patientName?: string
-  species?: string
-  consent?: string
+  patientName?: 'nameRequired' | 'nameTooLong'
+  species?: 'speciesRequired'
+  consent?: 'consentRequired'
 }
 
 export function validatePatientForm(input: PatientFormInput): PatientFormErrors {
   const errors: PatientFormErrors = {}
   const name = input.patientName.trim()
-  if (!name) errors.patientName = 'Hasta adı gerekli'
-  else if (name.length > 120) errors.patientName = 'Hasta adı en fazla 120 karakter olabilir'
-  if (!input.species) errors.species = 'Tür gerekli'
+  if (!name) errors.patientName = 'nameRequired'
+  else if (name.length > 120) errors.patientName = 'nameTooLong'
+  if (!input.species) errors.species = 'speciesRequired'
   if (!input.consent) {
-    errors.consent = 'Klinik kullanım onayını işaretleyin'
+    errors.consent = 'consentRequired'
   }
   return errors
-}
-
-export function isPatientFormValid(input: PatientFormInput): boolean {
-  return Object.keys(validatePatientForm(input)).length === 0
 }
 
 /** Gate for starting demo/mock analysis (no payment prerequisites). */
@@ -162,32 +149,17 @@ export function canStartDemoAnalysis(input: {
 }
 
 /**
- * Human-readable classification confirmation state for UI.
+ * Classification confirmation state for UI: the name of a text under ``dicomUpload.classificationState``.
  * Ingest confirmation is separate from case lifecycle enums.
  */
-export function classificationConfirmationLabel(input: {
+export function classificationState(input: {
   ingestAccepted?: boolean
   classificationConfirmed?: boolean
   needsConfirmation?: boolean
   blocked?: boolean
-}): string {
-  if (input.blocked) return 'Engellendi'
-  if (input.classificationConfirmed || input.ingestAccepted) return 'Sınıflandırma onaylandı'
-  if (input.needsConfirmation) return 'Sınıflandırma onayı bekleniyor'
-  return 'Sınıflandırma bekleniyor'
-}
-
-export const PHASE_LABELS: Record<DicomWorkspacePhase, string> = {
-  EMPTY: 'Boş',
-  SELECTING: 'Seçiliyor',
-  VALIDATING: 'Doğrulanıyor',
-  UPLOADING: 'Yükleniyor',
-  UPLOADED: 'Yüklendi',
-  READY_FOR_CONFIRMATION: 'Sınıflandırma onayı',
-  CONFIRMED: 'Vaka oluşturuldu',
-  QUEUED: 'Kuyrukta',
-  PROCESSING: 'İşleniyor',
-  AWAITING_REVIEW: 'Uzman incelemesi',
-  COMPLETED: 'Tamamlandı',
-  FAILED: 'Başarısız',
+}): 'blocked' | 'confirmed' | 'needsConfirmation' | 'pending' {
+  if (input.blocked) return 'blocked'
+  if (input.classificationConfirmed || input.ingestAccepted) return 'confirmed'
+  if (input.needsConfirmation) return 'needsConfirmation'
+  return 'pending'
 }

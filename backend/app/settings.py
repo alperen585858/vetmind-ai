@@ -170,6 +170,9 @@ class Settings:
     # RQ queue the API enqueues analyze jobs on; workers listen on the same env var.
     # "vetmind-gpu" sends every analyze job to app.workers.rq_gpu_worker.
     rq_queue: str = "vetmind"
+    # Live (SSE) events between API processes: "local" (one process) or "db" (several API
+    # processes on one database share events through the live_events table).
+    live_event_bus: str = "local"
     # Phase 5 — security / privacy / performance
     deployment_mode: str = "demo"  # demo | protected
     tenant_isolation: bool = False
@@ -595,6 +598,9 @@ def load_settings() -> Settings:
         job_backend = "thread"
     redis_url = os.getenv("VETMIND_REDIS_URL") or None
     rq_queue = (os.getenv("VETMIND_RQ_QUEUE") or "").strip() or "vetmind"
+    live_event_bus = (os.getenv("VETMIND_LIVE_EVENT_BUS") or "local").strip().lower()
+    if live_event_bus not in {"local", "db"}:
+        live_event_bus = "local"
     # Isolation defaults on when auth is enabled unless explicitly overridden.
     if os.getenv("VETMIND_TENANT_ISOLATION") is None:
         tenant_isolation = auth_enabled or deployment_mode == "protected"
@@ -785,6 +791,7 @@ def load_settings() -> Settings:
         job_backend=job_backend,
         redis_url=redis_url,
         rq_queue=rq_queue,
+        live_event_bus=live_event_bus,
         deployment_mode=deployment_mode,
         tenant_isolation=tenant_isolation,
         db_pool_size=_env_min_one("VETMIND_DB_POOL_SIZE", 4),

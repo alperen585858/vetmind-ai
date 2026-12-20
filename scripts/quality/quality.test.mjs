@@ -113,7 +113,7 @@ test('guard: the lookup agent reads tracked code and nothing else', () => {
     // macOS keeps temporary folders behind a symlink, which once hid a path that Linux let through.
     const root = realpathSync(r.dir)
     const read = (path, options) => judgeRead(path, { agent, root, ...options })?.decision ?? 'allow'
-    for (const path of ['backend/.env', 'backend/.env.local', 'backend/data/a.json', 'backend/data', 'backend/./data/a.json', 'backend//data/a.json', 'src/../backend/data/a.json', 'backend/eval/VRM/a', 'backups/a', 'src/link/a.json', '.git/config', 'docker-compose.protected.yml', 'a.dcm', '/etc/hosts', '../x', '~/.ssh/id_rsa']) {
+    for (const path of ['backend/.env', 'backend/.env.local', 'backend/data/a.json', 'backend/data', 'backend/./data/a.json', 'backend//data/a.json', 'src/../backend/data/a.json', 'backend/eval/VRM/a', 'backups/a', 'src/link/a.json', '.git/config', 'docker-compose.protected.yml', 'a.dcm', '/etc/hosts', '../x', '~/.ssh/id_rsa', '.claude/worktrees/w/backend/data/a.json', '.claude/worktrees/w/backups/a', '.claude/worktrees/w/.git']) {
       assert.equal(read(path), 'deny', path)
       assert.equal(judgeRead(path), null, 'unchanged for the main agent')
     }

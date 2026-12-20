@@ -410,6 +410,11 @@ export async function listClinicActivity() {
   return request<import('../types').ClinicActivity[]>('/admin/clinics/activity')
 }
 
+/** Every clinic that has accounts (admin): pick one instead of typing its id. */
+export async function listClinics() {
+  return request<import('../types').BackendClinicSummary[]>('/admin/clinics')
+}
+
 export async function listManagedUsers() {
   return request<import('../types').BackendManagedUser[]>('/admin/users')
 }

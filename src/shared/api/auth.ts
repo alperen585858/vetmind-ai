@@ -87,8 +87,10 @@ export type BackendRegisterResponse = {
 export async function backendRegister(payload: {
   email: string
   password: string
-  role: 'vet'
+  /** A clinic owner signs up a NEW clinic (named by ``clinic_name``); the server makes its id. */
+  role: 'vet' | 'clinic_owner'
   display_name?: string
+  clinic_name?: string
 }): Promise<BackendRegisterResponse> {
   return request('/auth/register', { method: 'POST', body: JSON.stringify(payload) })
 }

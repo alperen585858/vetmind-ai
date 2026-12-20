@@ -27,7 +27,7 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
 import type { DistanceCommit } from '../../shared/dicom/viewer/DistanceStatusBar'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
-import { LEVEL_MAP_ID, ReportFiguresCard, withSpecItems } from './workspace/ReportFiguresCard'
+import { LEVEL_MAP_ID, ReportFiguresCard, isInPanels, withKeyImage, withSpecItems } from './workspace/ReportFiguresCard'
 import { saveReportFigureSpecs } from '../../shared/api/reports'
 import type { FigureItem } from '../../shared/types/report'
 import { levelLabel, levelSpan, MYELOMALACIA_RATIO } from '../../shared/lib/cordLesion'
@@ -41,13 +41,18 @@ import { Card } from '../../shared/ui/Card'
 import { GroundingWarnings, openSeriousCount } from '../../shared/ui/GroundingWarnings'
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
+import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
+import { KeyImagesList } from '../../shared/dicom/viewer/KeyImagesList'
+import { ViewerMarksList } from '../../shared/dicom/viewer/ViewerMarksList'
+import { isKeyImage, keyMark, ownKeyImage } from '../../shared/lib/viewerMarks'
+import { viewStore as viewStoreFor } from '../../shared/lib/viewerView'
+import type { ViewerMark } from '../../shared/api/marks'
+import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelAgreementLine } from './ModelAgreementLine'
 import { ModelRunsPanel } from './ModelRunsPanel'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
-import { PriorStudiesPanel } from '../patients/PriorStudiesPanel'
-import { ComparisonSection } from '../patients/ComparisonSection'
 import {
   hideBackendCase,
   draftToSections,
@@ -61,13 +66,14 @@ import {
   collectOverlayInputsFromFindings,
   eligibleOverlaysForFrame,
 } from '../../shared/lib/overlayEligibility'
-import type { BackendCaseSummary, ReportSections } from '../../shared/types'
+import type { BackendCaseSummary, ReportSections, VetCase } from '../../shared/types'
 import { WorkspaceTopBar } from './workspace/WorkspaceTopBar'
 import { WorkspaceSection, useWorkspaceSections, type SectionId } from './workspace/WorkspaceSection'
 import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
 import { LiveReportEditor, type ReportHighlight } from './workspace/LiveReportEditor'
+import { ReportSourcesBox } from './workspace/ReportSourcesBox'
 import { locateQuote, proposeFix, warningSection } from '../../shared/lib/warningFix'
 import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
@@ -83,20 +89,39 @@ import { TemplateMenu } from './workspace/ReportTemplates'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPhrases'
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
+import { approvalChecks, canAutosave, sameReportText } from './workspace/approvalChecks'
+import { useDraftAutosave } from './workspace/useDraftAutosave'
+import { usePageParts } from '../../shared/shell/PageParts'
+
+const figureItemOf = (m: ViewerMark): FigureItem => ({ sop_instance_uid: m.sop_instance_uid, frame_index: m.frame_index })
 
 export default function RadiologistWorkspace() {
+  const { ComparisonSection, PriorStudiesPanel } = usePageParts()
   const { id: routeId = '' } = useParams()
   const id = canonicalizeCaseId(routeId)
   const nav = useLocalizedNavigate()
-  const { getCase, hydrateBackendCase, pushToast, updateCase, removeCase, role } = useApp()
+  const { getCase, hydrateBackendCase, pushToast, updateCase, removeCase, role, session } = useApp()
   const { t, locale } = useLocale()
   const c = getCase(id) ?? (routeId ? getCase(routeId) : undefined)
   const [hydrating, setHydrating] = useState(() => Boolean(isBackendCaseId(id) && !c))
   const [text, setText] = useState<ReportSections | undefined>(c?.report ?? c?.aiDraft)
+  // Which case the editor text belongs to and what the server last stored: autosave and the
+  // unsaved-text guard compare against it, and never write one case's text into another.
+  const [textOwner, setTextOwner] = useState<DraftOwner | null>(() => draftOwnerOf(c))
+  const [savedText, setSavedText] = useState<ReportSections | undefined>(c?.report)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const [autosaveFailed, setAutosaveFailed] = useState(false)
+  const [imagesShown, setImagesShown] = useState(0)
+  const shownFramesRef = useRef(new Set<string>())
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve())
+  // The case and text sent with a reject: that text is never autosaved afterwards.
+  const rejectedRef = useRef<{ rowId: string; sections: ReportSections } | null>(null)
   const [saving, setSaving] = useState(false)
   const [modal, setModal] = useState<ReviewModal>(null)
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
+  const caseMarks = useCaseMarks(c?.backendCaseId)
+  const viewStore = useMemo(() => viewStoreFor(session?.email, c?.backendCaseId), [session?.email, c?.backendCaseId])
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
   const [deleting, setDeleting] = useState(false)
@@ -157,6 +182,11 @@ export default function RadiologistWorkspace() {
   useEffect(() => {
     // Drop previous case's editor text immediately so Approve can't hit a case with no draft.
     setText(undefined)
+    setTextOwner(null)
+    setSavedAt(null)
+    setAutosaveFailed(false)
+    shownFramesRef.current = new Set()
+    setImagesShown(0)
     if (!isBackendCaseId(id)) {
       setHydrating(false)
       return
@@ -166,6 +196,8 @@ export default function RadiologistWorkspace() {
     void hydrateBackendCase(id).then((mapped) => {
       if (cancelled) return
       setText(mapped?.report ?? mapped?.aiDraft)
+      setTextOwner(draftOwnerOf(mapped))
+      setSavedText(mapped?.report)
       setHydrating(false)
     })
     return () => {
@@ -228,6 +260,77 @@ export default function RadiologistWorkspace() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Judged on the case the text belongs to, so a case switch still flushes the previous text.
+  const ownerCase = textOwner ? getCase(textOwner.rowId) : undefined
+  // Approved, rejected or cancelled cases take no more draft writes (a reject must not be followed by a save).
+  const draftDirty =
+    Boolean(textOwner) &&
+    canAutosave({
+      caseKey: textOwner?.key ?? '',
+      status: ownerCase?.status,
+      immutable: Boolean(ownerCase?.backendDraft?.immutable),
+      sections: text,
+    }) &&
+    !sameReportText(text, savedText)
+
+  /**
+   * Stores `sections` as the draft of `target`. Saves run one after another, so a manual
+   * save never races an automatic one. Never touches the frozen AI text (`aiDraft`).
+   */
+  function persistDraft(target: DraftOwner, sections: ReportSections, opts: { silent?: boolean; auto?: boolean } = {}) {
+    const run = async () => {
+      if (opts.auto) {
+        const rejected = rejectedRef.current?.rowId === target.rowId ? rejectedRef.current.sections : null
+        const live = getCaseRef.current(target.rowId)
+        const allowed = canAutosave({
+          caseKey: target.key,
+          status: live?.status,
+          immutable: Boolean(live?.backendDraft?.immutable),
+          sections,
+          rejectedWith: rejected,
+        })
+        if (!allowed) return false
+      }
+      setSaving(true)
+      try {
+        const draft = await saveBackendDraftReport(target.key, sections)
+        updateCase(target.rowId, { report: sections, backendDraft: draft })
+        setSavedText((prev) => (textOwnerRef.current?.rowId === target.rowId ? sections : prev))
+        setSavedAt(new Date())
+        setAutosaveFailed(false)
+        if (!opts.silent) pushToast({ tone: 'success', title: t('review.workspace.toastDraftSaved') })
+        return true
+      } catch (err) {
+        // A failed automatic save shows beside the save button instead of a toast on every pause.
+        if (opts.auto) setAutosaveFailed(true)
+        else
+          pushToast({
+            tone: 'error',
+            title: t('review.workspace.toastDraftSaveFailed'),
+            body: toastErrorBody(err, t),
+          })
+        return false
+      } finally {
+        setSaving(false)
+      }
+    }
+    const next = saveQueueRef.current.then(run, run)
+    saveQueueRef.current = next
+    return next
+  }
+  const textOwnerRef = useRef(textOwner)
+  textOwnerRef.current = textOwner
+  // The store as of the latest render: an automatic save re-checks the case right before it runs.
+  const getCaseRef = useRef(getCase)
+  getCaseRef.current = getCase
+
+  useDraftAutosave({
+    identity: textOwner?.rowId ?? '',
+    dirty: draftDirty,
+    editKey: text,
+    save: () => (textOwner && text ? persistDraft(textOwner, text, { silent: true, auto: true }) : Promise.resolve(false)),
+  })
+
   if (hydrating) {
     return (
       <Card>
@@ -280,6 +383,8 @@ export default function RadiologistWorkspace() {
                     .then(async (draft) => {
                       const sections = draftToSections(draft)
                       setText(sections)
+                      setTextOwner({ key: caseKey, rowId: c.id })
+                      setSavedText(sections)
                       updateCase(c.id, {
                         report: sections,
                         aiDraft: sections,
@@ -358,22 +463,7 @@ export default function RadiologistWorkspace() {
 
   async function onSaveDraft(opts?: { silent?: boolean }) {
     if (!text || immutable) return false
-    setSaving(true)
-    try {
-      const draft = await saveBackendDraftReport(caseKey, text)
-      updateCase(caseRow.id, { report: text, aiDraft: text, backendDraft: draft })
-      if (!opts?.silent) pushToast({ tone: 'success', title: t('review.workspace.toastDraftSaved') })
-      return true
-    } catch (err) {
-      pushToast({
-        tone: 'error',
-        title: t('review.workspace.toastDraftSaveFailed'),
-        body: toastErrorBody(err, t),
-      })
-      return false
-    } finally {
-      setSaving(false)
-    }
+    return persistDraft({ key: caseKey, rowId: caseRow.id }, text, opts)
   }
 
   onSaveDraftRef.current = onSaveDraft
@@ -462,12 +552,33 @@ export default function RadiologistWorkspace() {
     }
   }
 
+  /** #411: a key image becomes a slice of a report panel, drawn from the images at approval. */
+  async function addKeyImage(image: ViewerMark) {
+    const backendId = caseRow.backendCaseId
+    if (!backendId) return
+    const next = withKeyImage(figureSpecs, figureItemOf(image))
+    if (!next) {
+      pushToast({ tone: 'warning', title: t('keyImages.panelsFull') })
+      return
+    }
+    try {
+      updateCase(caseRow.id, { backendDraft: await saveReportFigureSpecs(backendId, next) })
+      pushToast({ tone: 'success', title: t('figures.added'), body: t('keyImages.addedBody') })
+    } catch (e) {
+      pushToast({ tone: 'error', title: t('figures.saveFailed'), body: userErrorMessage(e, t) })
+    }
+  }
+
   const { decide, resendFullPipelineToAI, regenerateWithAI, onAnnotateCommit } = createReviewActions({
     caseRow,
     caseKey,
     immutable,
     text,
-    setText,
+    // Text from the server (after approve, revision or a new AI draft) is saved by definition.
+    setText: (next) => {
+      setText(next)
+      if (typeof next !== 'function') setSavedText(next)
+    },
     reason,
     reasonCodes,
     rememberLesson,
@@ -530,7 +641,8 @@ export default function RadiologistWorkspace() {
   const impressionLine = (text.degerlendirme || '').replace(/\s+/g, ' ').trim()
   const checkCounts = checkSummary(text, c.backendDraft?.verification?.verdicts)
   const openSerious = openSeriousCount(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
-  const showFigures = spineMr && Boolean(c.backendCaseId) && Boolean(caseRow.backendDraft || figureSpecs.length)
+  // Level maps are for the spine; key images can put a panel into any report (#411).
+  const showFigures = Boolean(c.backendCaseId) && ((spineMr && Boolean(caseRow.backendDraft)) || figureSpecs.length > 0)
   const isBackend = Boolean(c.backendCaseId || isBackendCaseId(c.id))
   const toggle = (sid: SectionId) => (v: boolean) => setSectionOpen(sid, v)
 
@@ -588,6 +700,8 @@ export default function RadiologistWorkspace() {
       onPrev={() => void goAssigned(worklistNav.prev)}
       onNext={() => void goAssigned(worklistNav.next)}
       saving={saving}
+      saveStatus={autosaveFailed && draftDirty ? 'failed' : draftDirty ? 'unsaved' : savedAt ? 'saved' : null}
+      savedAt={savedAt}
       immutable={immutable}
       approveBlocked={approveBlocked}
       validationFailed={validationFailed}
@@ -595,6 +709,7 @@ export default function RadiologistWorkspace() {
       onApprove={() => setModal('approve')}
       onRevise={() => setModal('revizyon')}
       onReject={() => setModal('reddedildi')}
+      room={wide}
     />
   )
 
@@ -613,18 +728,6 @@ export default function RadiologistWorkspace() {
         <button type="button" onClick={() => openSection('report')} className={TODO_STEP}>
           <span className={TODO_NUM}>{pendingMarks ? 2 : 1}</span>
           {t('wsSections.todoReport')}
-        </button>
-      </li>
-      <li>
-        <button
-          type="button"
-          disabled={approveBlocked}
-          onClick={() => setModal('approve')}
-          className={`${TODO_STEP} disabled:cursor-not-allowed disabled:opacity-50`}
-          title="⌘↵"
-        >
-          <span className={TODO_NUM}>{pendingMarks ? 3 : 2}</span>
-          {t('wsSections.todoApprove')}
         </button>
       </li>
     </ol>
@@ -657,8 +760,20 @@ export default function RadiologistWorkspace() {
     </>
   )
 
+  const shownSlice = activeViewerFrame?.sopInstanceUid
+    ? { sopInstanceUid: activeViewerFrame.sopInstanceUid, frameIndex: activeViewerFrame.frameIndex ?? 0 }
+    : null
+  const currentKey = ownKeyImage(caseMarks.marks, shownSlice, session?.email)
+  const toggleKeyImage = () => {
+    if (currentKey) void caseMarks.remove(currentKey.mark_id)
+    else if (shownSlice) void caseMarks.add(keyMark(shownSlice, activeViewerFrame?.seriesDescription, activeViewerFrame?.instanceNumber))
+  }
+  const showMark = (m: ViewerMark) =>
+    showInViewer({ evidenceId: `mark-${m.mark_id}`, sop: m.sop_instance_uid, frameIndex: m.frame_index })
+
   const viewer = (
     <WorkspaceViewer
+      viewStore={viewStore}
       totalFiles={totalFiles}
       loadedFiles={loadedFiles}
       hasMore={hasMore}
@@ -675,7 +790,15 @@ export default function RadiologistWorkspace() {
       focusSopUid={evidenceFocus?.sop}
       focusFrameIndex={evidenceFocus?.frameIndex}
       focusRequestId={focusRequestId}
-      onActiveFrameChange={(fr) => setActiveViewerFrame(fr)}
+      onActiveFrameChange={(fr) => {
+        setActiveViewerFrame(fr)
+        // Counted for the approve dialog: was any image of this case actually shown?
+        const key = `${fr.sopInstanceUid || fr.fileName || ''}#${fr.frameIndex ?? 0}`
+        if (!shownFramesRef.current.has(key)) {
+          shownFramesRef.current.add(key)
+          setImagesShown(shownFramesRef.current.size)
+        }
+      }}
       vhsEnabled={c.modality === 'XR'}
       vhsSpecies={vhsSpeciesFrom(c.patient.species)}
       onVhsCommit={immutable ? undefined : appendVhsToReport}
@@ -688,6 +811,43 @@ export default function RadiologistWorkspace() {
       annotateLabelOptions={annotateLabelOptions}
       selectedEvidenceId={evidenceFocus?.evidenceId ?? null}
       onAnnotateCommit={onAnnotateCommit}
+      marks={caseMarks.marks}
+      markAuthor={session?.email}
+      onMarkFinish={immutable || !c.backendCaseId ? undefined : (mark) => void caseMarks.add(mark)}
+      footer={
+        c.backendCaseId ? (
+          <div className={wide ? 'flex max-h-[30%] shrink-0 border-t border-white/10 bg-[#0b1727]' : 'space-y-3'}>
+            <ViewerMarksList
+              marks={caseMarks.marks.filter((m) => !isKeyImage(m))}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              error={
+                caseMarks.failure
+                  ? caseMarks.failure.kind === 'load'
+                    ? t('viewerMarks.loadFailed')
+                    : `${t('viewerMarks.saveFailed')} ${userErrorMessage(caseMarks.failure.error, t)}`
+                  : null
+              }
+              onRetry={caseMarks.failure?.kind === 'load' ? caseMarks.reload : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+            <KeyImagesList
+              images={caseMarks.marks.filter(isKeyImage)}
+              mySubject={session?.email}
+              locked={immutable}
+              flush={wide}
+              current={currentKey}
+              onToggle={shownSlice ? toggleKeyImage : undefined}
+              inReport={(m) => isInPanels(figureSpecs, figureItemOf(m))}
+              onAddToReport={caseRow.backendDraft ? (m) => void addKeyImage(m) : undefined}
+              onShow={showMark}
+              onDelete={(m) => void caseMarks.remove(m.mark_id)}
+            />
+          </div>
+        ) : null
+      }
     />
   )
 
@@ -873,6 +1033,12 @@ export default function RadiologistWorkspace() {
         immutable={immutable}
         isBackendCase={caseKey.startsWith('case-')}
         reportableEvidenceCount={reportableEvidenceCount}
+        approvalChecks={approvalChecks({
+          text,
+          draft: c.backendDraft,
+          imagesAvailable: totalFiles > 0 || frames.length > 0,
+          imagesShown,
+        })}
         checkWarning={
           checkCounts.conflict || checkCounts.check || openSerious
             ? [
@@ -905,7 +1071,11 @@ export default function RadiologistWorkspace() {
         regenerating={regenerating}
         onClose={() => setModal(null)}
         onRegenerate={() => void regenerateWithAI()}
-        onDecide={(action) => void decide(action)}
+        onDecide={(action) => {
+          // A reject submits the text with the decision and leaves the case: no autosave after it.
+          if (action === 'reject' && text) rejectedRef.current = { rowId: caseRow.id, sections: text }
+          void decide(action)
+        }}
         care={approvalCare}
         setCare={setApprovalCare}
         recheck={modal === 'approve' && text ? (recheckInText(text.oneriler ?? '', true) ?? recheckInText(text.degerlendirme ?? '')) : null}
@@ -942,11 +1112,11 @@ export default function RadiologistWorkspace() {
             {
               id: 'report',
               label: t('readingRoom.tabReport'),
-              icon: <FileText className="h-4 w-4" aria-hidden />,
               attention: Boolean(checkCounts.conflict),
               content: (
                 <div className="space-y-4">
                   {questionsBox}
+                  <ReportSourcesBox draft={c.backendDraft} />
                   <LiveReportEditor
                     value={text}
                     onChange={setText}
@@ -968,7 +1138,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'findings',
               label: t('readingRoom.tabFindings'),
-              icon: <Sparkles className="h-4 w-4" aria-hidden />,
               badge: findingsCount || null,
               attention: pendingMarks > 0,
               content: (
@@ -987,12 +1156,11 @@ export default function RadiologistWorkspace() {
               ),
             },
             ...(modelsBody
-              ? [{ id: 'models', label: t('modelRuns.tab'), icon: <Layers className="h-4 w-4" aria-hidden />, content: modelsBody }]
+              ? [{ id: 'models', label: t('modelRuns.tab'), content: modelsBody }]
               : []),
             {
               id: 'patient',
               label: t('readingRoom.tabPatient'),
-              icon: <Stethoscope className="h-4 w-4" aria-hidden />,
               attention: Boolean(c.radiologistQuestions),
               content: (
                 <div className="space-y-5">
@@ -1004,8 +1172,6 @@ export default function RadiologistWorkspace() {
             {
               id: 'history',
               label: t('readingRoom.tabHistory'),
-              icon: <History className="h-4 w-4" aria-hidden />,
-              badge: versions.length || null,
               content: techTools,
             },
           ]}
@@ -1097,6 +1263,7 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('report')}
         >
           <div className="space-y-4">
+            <ReportSourcesBox draft={c.backendDraft} />
             {!immutable && text ? (
               <div className="flex justify-end">
                 <TemplateMenu
@@ -1155,3 +1322,10 @@ export default function RadiologistWorkspace() {
 const TODO_STEP =
   'inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-teal-50 hover:text-teal-800 hover:ring-teal-200'
 const TODO_NUM = 'flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white'
+
+/** The case an editor text belongs to: backend key for saving, store row id for updates. */
+type DraftOwner = { key: string; rowId: string }
+
+function draftOwnerOf(c: VetCase | undefined | null): DraftOwner | null {
+  return c ? { key: canonicalizeCaseId(c.backendCaseId || c.id), rowId: c.id } : null
+}

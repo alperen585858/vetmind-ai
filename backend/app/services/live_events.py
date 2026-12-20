@@ -8,13 +8,18 @@
   and then opens ``/api/v1/live/stream?ticket=…``. The JWT never appears in a URL.
 
 Events carry ids and display data only — message bodies go to participants, nothing is
-logged. This is a single-process broker; running several API workers would need a shared
-bus (e.g. Redis pub/sub) behind the same interface.
+logged. One process delivers to its own streams; with several API processes a shared bus
+(``services/live_event_bus.py``, VETMIND_LIVE_EVENT_BUS=db) carries each event to the others,
+and stream tickets are signed and claimed in the shared lease table, so a ticket from one
+process opens a stream on another.
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
+import hmac
 import json
 import secrets
 import threading
@@ -42,6 +47,10 @@ class LiveEventBroker:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._subs: dict[str, list[_Subscriber]] = {}
+        # Shared bus to the other API processes (live_event_bus.DbLiveEventBus), or None.
+        self.bus: Any = None
+        # Subjects online on other processes (instance_registry.online_elsewhere), or None.
+        self.online_elsewhere: Callable[[], set[str]] | None = None
 
     def subscribe(self, subject: str) -> _Subscriber:
         sub = _Subscriber(subject=subject, loop=asyncio.get_running_loop(), queue=asyncio.Queue(QUEUE_MAX))
@@ -74,10 +83,25 @@ class LiveEventBroker:
 
     def is_online(self, subject: str) -> bool:
         with self._lock:
-            return bool(self._subs.get(subject))
+            if self._subs.get(subject):
+                return True
+        return self.online_elsewhere is not None and subject in self.online_elsewhere()
+
+    def online_subjects(self) -> set[str]:
+        """Subjects with a stream open on this process."""
+        with self._lock:
+            return {s for s, subs in self._subs.items() if subs}
 
     def publish(self, subjects: set[str] | list[str], event: dict[str, Any]) -> int:
-        """Send ``event`` to every open stream of ``subjects``. Returns streams reached."""
+        """Send ``event`` to every open stream of ``subjects``. Returns streams reached here;
+        with a shared bus the other processes deliver to theirs."""
+        wanted = {s for s in subjects if s}
+        if self.bus is not None and wanted:
+            self.bus.publish(wanted, event)
+        return self.deliver_local(wanted, event)
+
+    def deliver_local(self, subjects: set[str] | list[str], event: dict[str, Any]) -> int:
+        """Send ``event`` to this process's open streams of ``subjects``."""
         with self._lock:
             targets = [s for subj in set(subjects) if subj for s in self._subs.get(subj, [])]
         for sub in targets:
@@ -103,14 +127,45 @@ class StreamIdentity:
     clinic_id: str | None
 
 
+_TICKET_PREFIX = "st"
+_TICKET_LEASE = "sse-ticket:"
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
 @dataclass
 class StreamTicketService:
+    """Single-use stream tickets. Without ``leases`` they live in this process; with a shared
+    lease store (several API processes) they are signed with ``secret`` and claimed once in it."""
+
     ttl_seconds: int = 60
     clock: Callable[[], float] = time.monotonic
+    secret: str | None = None
+    leases: Any = None
     _tickets: dict[str, tuple[StreamIdentity, float]] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
+    @property
+    def shared(self) -> bool:
+        return bool(self.secret) and self.leases is not None
+
+    def _sign(self, payload: str) -> str:
+        key = hashlib.sha256(f"vetmind-stream-ticket|{self.secret}".encode()).digest()
+        return _b64(hmac.new(key, f"{_TICKET_PREFIX}.{payload}".encode(), hashlib.sha256).digest())
+
     def issue(self, identity: StreamIdentity) -> str:
+        if self.shared:
+            body = {
+                "sub": identity.subject,
+                "role": identity.role,
+                "cid": identity.clinic_id,
+                "exp": time.time() + self.ttl_seconds,
+                "n": secrets.token_hex(12),
+            }
+            payload = _b64(json.dumps(body, separators=(",", ":")).encode())
+            return f"{_TICKET_PREFIX}.{payload}.{self._sign(payload)}"
         raw = secrets.token_urlsafe(24)
         now = self.clock()
         with self._lock:
@@ -121,12 +176,32 @@ class StreamTicketService:
         return raw
 
     def consume(self, raw: str) -> StreamIdentity | None:
+        if self.shared:
+            return self._consume_signed(raw)
         with self._lock:
             entry = self._tickets.pop(raw, None)
         if entry is None:
             return None
         identity, expires = entry
         return identity if expires > self.clock() else None
+
+    def _consume_signed(self, raw: str) -> StreamIdentity | None:
+        try:
+            prefix, payload, sig = raw.split(".")
+        except ValueError:
+            return None
+        if prefix != _TICKET_PREFIX or not hmac.compare_digest(self._sign(payload), sig):
+            return None
+        try:
+            body = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        except ValueError:
+            return None
+        if float(body.get("exp", 0)) <= time.time():
+            return None
+        if not self.leases.try_claim(_TICKET_LEASE + str(body.get("n")), self.ttl_seconds + 60):
+            return None  # already used, here or on another process
+        self.leases.purge_expired(_TICKET_LEASE)
+        return StreamIdentity(subject=str(body["sub"]), role=str(body["role"]), clinic_id=body.get("cid"))
 
 
 def format_sse(event: dict[str, Any]) -> str:

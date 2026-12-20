@@ -11,7 +11,8 @@ import { Button } from '../../shared/ui/Button'
 
 const SOURCES: OutcomeSource[] = ['surgery', 'pathology', 'laboratory', 'course', 'necropsy']
 const MATCHES: OutcomeMatch[] = ['matches', 'partly', 'differs', 'unclear']
-const CLINIC = new Set(['vet', 'clinic_owner', 'admin'])
+// Only the referring clinic records how the case ended (the server refuses everyone else).
+const CLINIC = new Set(['vet', 'clinic_owner'])
 
 /** After an approved report: the clinic tells how the case ended, and the radiologist learns it. */
 export function CaseOutcomeCard({ c, onChanged }: { c: VetCase; onChanged: () => void }) {

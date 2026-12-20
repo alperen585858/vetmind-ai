@@ -11,6 +11,7 @@ import {
 } from './session'
 import { AUTH_EXPIRED_EVENT, backendAuthStatus, backendLogout, getUserSettings } from '../api'
 import { clearDicomCaseCache } from '../lib/dicomCaseCache'
+import { clearSavedViews } from '../lib/viewerView'
 import { applyLocaleFromSettings } from '../shell/LocaleContext'
 import { localizePath } from '../../i18n/paths'
 import { isLocale, LOCALE_STORAGE_KEY, type Locale } from '../../i18n/types'
@@ -160,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetSignedOut = useCallback(() => {
     clearAuthSession()
     void clearDicomCaseCache()
+    clearSavedViews()
     emitSessionReset()
     setSession(null)
     setRoleState(null)
@@ -190,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void backendLogout()
       clearAuthSession()
       void clearDicomCaseCache()
+      clearSavedViews()
       emitSessionReset()
       setSession(null)
       setRoleState(null)

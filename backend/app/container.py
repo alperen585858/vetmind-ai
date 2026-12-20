@@ -62,6 +62,8 @@ from app.services.case_service import CaseService
 from app.services.clinic_names import ClinicNames
 from app.services.dicom_service import DicomService
 from app.services.document_service import DocumentService
+from app.services.instance_registry import INSTANCE_ID, InstanceRegistry
+from app.services.live_event_bus import DbLiveEventBus
 from app.services.live_events import LiveEventBroker, StreamTicketService
 from app.services.messaging_facade import MessagingFacade
 from app.services.messaging_service import MessagingService
@@ -73,6 +75,7 @@ from app.services.patient_service import PatientService
 from app.services.patient_store import build_patient_store
 from app.services.peer_review import PeerReviewService
 from app.services.ports import OwnerDelivery
+from app.services.question_inbox import QuestionInbox
 from app.services.radiologist_assignment import RadiologistAssigner
 from app.services.radiologist_payout_service import RadiologistPayoutService
 from app.services.radiologist_payout_store import build_radiologist_payout_store
@@ -181,7 +184,7 @@ class AppContainer:
         self.rag_card_tagger = build_source_card_tagger(self.settings)
         if self.settings.rag_backend == "lexical":
             self.rag: Any = LexicalRagRetriever()
-            self.rag_method = "lexical_token_overlap"
+            self._rag_method = "lexical_token_overlap"
             self.vector_store = None
             self.rag_embedding = None
         else:
@@ -195,7 +198,7 @@ class AppContainer:
             self.rag = build_preferred_rag(self.settings, dense_or_hash) or dense_or_hash
             api = str(getattr(self.vector_store.backend, "signature", "")).split("-", 1)[0]
             # bge-m3 through Ollama or an OpenAI-compatible server (llama-server); else hash.
-            self.rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
+            self._rag_method = f"{api}_embedding_cosine" if api in ("ollama", "openai") else "hash_embedding_cosine"
 
         capabilities = list(default_capabilities())
         self.models = default_model_registry()
@@ -397,6 +400,12 @@ class AppContainer:
                 public_base_url=self.settings.public_base_url,
             ),
         )
+        self.questions = QuestionInbox(
+            self.repo,
+            self.notification_store,
+            tenant_isolation=self.settings.tenant_isolation,
+            display_name=self.cases.collaboration._note_author_name,
+        )
         self.cases.sla_sweep_interval_s = self.settings.sla_sweep_interval_s
         # One SLA sweep per interval across every worker sharing the database (memory mode is
         # one process: the per-process throttle is enough).
@@ -454,9 +463,21 @@ class AppContainer:
         self.radiologist_payouts.bind_workflow(self.workflow)
         self.workflow.sync_auth_directory()
         self.messaging_store = build_messaging_store(self.settings)
-        # Live updates (SSE): one in-process broker + single-use stream tickets.
+        # Live updates (SSE): an in-process broker + single-use stream tickets. With several
+        # API processes (VETMIND_LIVE_EVENT_BUS=db) events go through the database and tickets
+        # are signed and claimed in the shared lease table.
         self.live_events = LiveEventBroker()
-        self.stream_tickets = StreamTicketService()
+        self.live_event_bus: DbLiveEventBus | None = None
+        if self.settings.live_event_bus == "db" and in_db:
+            self.live_event_bus = DbLiveEventBus(
+                connect_from_settings(self.settings),
+                origin=INSTANCE_ID,
+                deliver=self.live_events.deliver_local,
+            )
+            self.live_events.bus = self.live_event_bus
+            self.stream_tickets = StreamTicketService(secret=self.settings.jwt_secret, leases=self.leases)
+        else:
+            self.stream_tickets = StreamTicketService()
         if hasattr(self.notifications, "bind_live"):
             self.notifications.bind_live(self.live_events)
         self.messaging = MessagingService(
@@ -485,6 +506,12 @@ class AppContainer:
         # Admin-set switches (2FA roles, minor warning checks): one store for all of them.
         self.app_settings = build_app_settings_store(self.settings)
         self.clinic_names = ClinicNames(self.app_settings)
+        # Live API processes (heartbeats), so startup recovery never closes another replica's job.
+        self.instances = InstanceRegistry(self.app_settings)
+        if self.live_event_bus is not None:
+            # "Online" in messages also counts streams open on the other API processes.
+            self.live_events.online_elsewhere = self.instances.online_elsewhere
+            self.instances.online_here = self.live_events.online_subjects
         for creates_cases in (self.cases, self.dicom, self.documents):
             creates_cases.clinic_name = self.clinic_names.get
         # PACS / modality connection keys (app/integrations/pacs.py), one per clinic.
@@ -516,7 +543,7 @@ class AppContainer:
             required_roles=self.settings.mfa_required_roles,
             settings_store=self.app_settings,
         )
-        self.mfa_challenges = MfaChallenges(self.settings.jwt_secret)
+        self.mfa_challenges = MfaChallenges(self.settings.jwt_secret, leases=self.leases)
         self.password_resets = PasswordResetService(
             build_password_reset_store(self.settings),
             ttl_seconds=self.settings.password_reset_ttl_seconds,
@@ -527,6 +554,7 @@ class AppContainer:
         )
         self.dicom.bind_owner_directory(auth_users=self._auth_users, workflow_store=self.workflow_store)
         self.analysis = self.cases.analysis
+        self.analysis.instances = self.instances
         self.reports = self.cases.reports
         self.collaboration = self.cases.collaboration
         self.messaging_domain = MessagingFacade(self.messaging, self.collaboration)
@@ -536,6 +564,13 @@ class AppContainer:
             enabled=self.settings.auth_rate_limit_enabled,
             redis_url=self.settings.redis_url,
         )
+
+    @property
+    def rag_method(self) -> str:
+        """The retrieval that answers now: with a preferred embedding server this changes at run time."""
+        if hasattr(self.rag, "gate"):
+            return str(self.rag.method)
+        return self._rag_method
 
     def preferred_gates(self) -> dict[str, HealthGate]:
         """Health gates of the preferred private servers that are configured (llm, embedding)."""

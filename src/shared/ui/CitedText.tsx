@@ -1,4 +1,6 @@
+import type { TranslateFn } from '../../i18n'
 import { splitCitations } from '../lib/grounding'
+import { useLocale } from '../shell/LocaleContext'
 import type { BackendFinding, BackendRagCitation } from '../types'
 
 export function ragAnchorId(sourceId: string) {
@@ -13,13 +15,13 @@ function focusSource(sourceId: string) {
   window.setTimeout(() => el.classList.remove('ring-2', 'ring-teal-400', 'bg-teal-50/60'), 1600)
 }
 
-function findingTooltip(findingId: string, findings: BackendFinding[] | undefined): string {
+function findingTooltip(findingId: string, findings: BackendFinding[] | undefined, t: TranslateFn): string {
   const f = findings?.find((x) => x.finding_id === findingId)
-  if (!f) return `Görüntüleme bulgusu: ${findingId}`
+  if (!f) return t('reportEditor.citedFinding', { id: findingId })
   const loc = f.anatomical_location ? `${f.anatomical_location}: ` : ''
   const status = f.finding_status ? ` (${f.finding_status})` : ''
   const desc = (f.description || '').trim()
-  return desc ? `${loc}${desc}${status}` : `Görüntüleme bulgusu: ${findingId}`
+  return desc ? `${loc}${desc}${status}` : t('reportEditor.citedFinding', { id: findingId })
 }
 
 /** Report text with [F1] / [S2] markers rendered as chips; source chips jump to the passage. */
@@ -37,6 +39,7 @@ export function CitedText({
   findings?: BackendFinding[]
   className?: string
 }) {
+  const { t } = useLocale()
   if (!citationMap || Object.keys(citationMap).length === 0) {
     return <p className={`whitespace-pre-line ${className}`}>{text}</p>
   }
@@ -64,7 +67,7 @@ export function CitedText({
                   ...sep,
                   <span
                     key={alias}
-                    title="Geçersiz atıf — modele verilen listede yok"
+                    title={t('reportEditor.invalidCitation')}
                     className="rounded bg-rose-100 px-1 text-[11px] font-semibold text-rose-700 line-through"
                   >
                     {alias}
@@ -88,7 +91,7 @@ export function CitedText({
               }
               return [
                 ...sep,
-                <span key={alias} title={findingTooltip(ref, findings)} className="rounded bg-violet-100 px-1 text-[11px] font-semibold text-violet-800">
+                <span key={alias} title={findingTooltip(ref, findings, t)} className="rounded bg-violet-100 px-1 text-[11px] font-semibold text-violet-800">
                   {alias}
                 </span>,
               ]

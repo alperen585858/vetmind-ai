@@ -5,6 +5,10 @@ import { searchPatients, toBackendSpecies } from '../../shared/api'
 import type { BackendPatient, Species } from '../../shared/types'
 import { fromBackendSpecies, namesakes } from '../../shared/lib/patientLib'
 
+type SearchState =
+  | { status: 'loading' | 'failed' }
+  | { status: 'ready'; rows: BackendPatient[] }
+
 const SEARCH_DELAY_MS = 250
 
 /**
@@ -25,47 +29,55 @@ export function PatientPicker({
 }) {
   const { t } = useLocale()
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<BackendPatient[]>([])
+  const [result, setResult] = useState<SearchState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const term = query.trim()
   const [recent, setRecent] = useState<BackendPatient[]>([])
-  const [available, setAvailable] = useState(true)
+  const linked = selected !== null
 
   // Recent patients double as the source for name suggestions.
   useEffect(() => {
+    if (linked) return
     const ctrl = new AbortController()
     searchPatients('', { signal: ctrl.signal })
-      .then(setRecent)
+      .then(rows => {
+        if (!ctrl.signal.aborted) setRecent(rows)
+      })
       .catch(() => {
-        if (!ctrl.signal.aborted) setAvailable(false)
+        // Suggestions are optional. An outage must not disable manual lookup.
+        if (!ctrl.signal.aborted) setRecent([])
       })
     return () => ctrl.abort()
-  }, [])
+  }, [linked])
 
   useEffect(() => {
-    const q = query.trim()
-    if (!q) {
-      setResults([])
+    if (linked) {
+      setQuery('')
+      setRecent([])
+      setResult({ status: 'loading' })
       return
     }
+    if (!term) return
     const ctrl = new AbortController()
     const id = window.setTimeout(() => {
-      searchPatients(q, { signal: ctrl.signal })
-        .then(setResults)
+      searchPatients(term, { signal: ctrl.signal })
+        .then((rows) => {
+          if (!ctrl.signal.aborted) setResult({ status: 'ready', rows })
+        })
         .catch(() => {
-          /* offline: keep previous results */
+          if (!ctrl.signal.aborted) setResult({ status: 'failed' })
         })
     }, SEARCH_DELAY_MS)
     return () => {
       window.clearTimeout(id)
       ctrl.abort()
     }
-  }, [query])
+  }, [term, attempt, linked])
 
   const suggestions = useMemo(
     () => (selected ? [] : namesakes(recent, typedName, toBackendSpecies(typedSpecies))),
     [recent, typedName, typedSpecies, selected],
   )
-
-  if (!available) return null
 
   if (selected) {
     return (
@@ -98,7 +110,10 @@ export function PatientPicker({
     )
   }
 
-  const list = query.trim() ? results : []
+  const retry = () => {
+    setResult({ status: 'loading' })
+    setAttempt(n => n + 1)
+  }
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
       <label className="block">
@@ -108,7 +123,11 @@ export function PatientPicker({
           <input
             className="input pl-9"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value
+              if (value.trim() !== term) setResult({ status: 'loading' })
+              setQuery(value)
+            }}
             placeholder={t('patients.searchPlaceholder')}
             maxLength={120}
           />
@@ -116,15 +135,27 @@ export function PatientPicker({
       </label>
       <p className="mt-2 text-xs text-slate-500">{t('patients.searchHint')}</p>
 
-      {suggestions.length > 0 && (
+      {!term && suggestions.length > 0 && (
         <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
           <p className="font-medium">{t('patients.namesakeTitle')}</p>
           <PatientRows patients={suggestions} onPick={onSelect} />
         </div>
       )}
 
-      {query.trim() && list.length === 0 && <p className="mt-3 text-sm text-slate-500">{t('patients.noResults')}</p>}
-      {list.length > 0 && <PatientRows patients={list} onPick={onSelect} />}
+      {term && result.status === 'loading' && (
+        <p role="status" className="mt-3 text-sm text-slate-500">{t('common.loading')}</p>
+      )}
+      {term && result.status === 'failed' && (
+        <div role="alert" className="mt-3 text-sm text-rose-700">
+          {t('patients.page.loadFailed')}
+          <button type="button" className="ml-2 underline" onClick={retry}>{t('common.retry')}</button>
+        </div>
+      )}
+      {term && result.status === 'ready' && (
+        result.rows.length
+          ? <PatientRows patients={result.rows} onPick={onSelect} />
+          : <p role="status" className="mt-3 text-sm text-slate-500">{t('patients.noResults')}</p>
+      )}
     </div>
   )
 }

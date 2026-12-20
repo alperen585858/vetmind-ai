@@ -3,7 +3,8 @@
     python scripts/mypy_gate.py            # check (CI)
     python scripts/mypy_gate.py --update   # rewrite the baseline after fixing errors
 
-Errors are compared without line numbers, so moving code does not break the gate.
+Errors are compared without line numbers, so moving code does not break the gate. They are the
+errors for Linux, where the app runs, with "/" in paths, so every computer gives the same answer.
 When errors are fixed the script says so: run --update to lock the improvement in.
 """
 
@@ -22,7 +23,7 @@ _LINE = re.compile(r"^(?P<path>[^:]+):\d+(?::\d+)?: error: (?P<msg>.*)$")
 
 def current_errors() -> list[str]:
     proc = subprocess.run(
-        [sys.executable, "-m", "mypy", "--config-file", "mypy.ini", "--no-error-summary", "--cache-dir", ".mypy_cache"],
+        [sys.executable, "-m", "mypy", "--config-file", "mypy.ini", "--no-error-summary", "--platform", "linux", "--cache-dir", ".mypy_cache"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -34,7 +35,7 @@ def current_errors() -> list[str]:
     for line in proc.stdout.splitlines():
         m = _LINE.match(line)
         if m:
-            errors.append(f"{m['path']}: {m['msg']}")
+            errors.append(f"{m['path'].replace(chr(92), '/')}: {m['msg']}")
     return sorted(errors)
 
 

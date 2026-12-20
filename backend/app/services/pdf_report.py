@@ -6,6 +6,7 @@ import hashlib
 import logging
 import re
 import struct
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TypeVar
@@ -361,11 +362,11 @@ def _patient_descriptor(case: CaseRecord) -> str:
     if case.patient_age_years:
         bits.append(f"{_fmt_number(round(case.patient_age_years, 1))} yaş")
     if st is not None and (st.sex or "").strip():
-        bits.append(st.sex.strip())
+        bits.append((st.sex or "").strip())
     if st is not None and st.neutered is not None:
         bits.append("kısırlaştırılmış" if st.neutered else "kısırlaştırılmamış")
     if (case.breed or "").strip():
-        bits.append(f"{case.breed.strip()} ırkı")
+        bits.append(f"{(case.breed or '').strip()} ırkı")
     if st is not None and st.weight_kg:
         bits.append(f"{_fmt_number(st.weight_kg)} kg")
     return _tr_upper(" ".join(b for b in bits if b))
@@ -700,6 +701,7 @@ def build_approved_report_pdf(
     bullet = ParagraphStyle("BL", parent=para, leftIndent=12, bulletIndent=2)
     salutation = ParagraphStyle("Sal", parent=para, spaceBefore=4)
 
+    approved_at: datetime | None
     if isinstance(report, ReportVersionSnapshot):
         content = report.content
         reviewed_by = report.reviewed_by or content.reviewed_by

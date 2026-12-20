@@ -20,6 +20,7 @@ src/
     reports/        # Report list/print; editor widgets live in shared/ui
     expert/         # Worklist and radiologist workspace
     care/           # Critical findings, follow-up reminders (embedded in case pages)
+    questions/      # Questions between vet and radiologist over all cases
     pacs/           # Received studies page, connection card
     patients/       # Patient records, prior studies, comparison
     peerReview/     # Second reading panel (embedded in case and expert pages)
@@ -51,7 +52,8 @@ Flat folders are removed: `src/components/`, `src/lib/`, `src/data/`, `src/conte
    - third-party packages / `react-router-dom`
 3. `shared/**` **must not** import from `features/**`.
 4. `src/app/**` and `src/App.tsx` may import both `features/**` and `shared/**`. Pass feature UI into the shell as slots (`notificationSlot`, `sourcePanel`) instead of importing it from `shared/shell`.
-5. New code targets `features/`, `shared/`, or `src/app/` when it is composition. Do not add `src/pages/` facades.
+5. A page that shows another feature's card or panel reads it with `usePageParts()` (`shared/shell/PageParts.tsx`); `src/app/pageParts.tsx` fills that registry, each part loaded lazily with its page so the entry bundle stays small. Add a part there (props typed with `shared/` types only) instead of importing the other feature. The cross-feature baseline is empty since #351.
+6. New code targets `features/`, `shared/`, or `src/app/` when it is composition. Do not add `src/pages/` facades.
 
 ## Domain map (FE ↔ BE)
 
@@ -64,6 +66,7 @@ Flat folders are removed: `src/components/`, `src/lib/`, `src/data/`, `src/conte
 | reports | `shared/api/reports.ts` | `api/reports.py`, `services/report_application.py` |
 | expert | cases + reports APIs | worklist / review |
 | care | `shared/api/care.ts` | `api/care.py`, `services/care_alerts.py` |
+| questions | `shared/api/questions.ts` (ask, answer: `workflow.ts`) | `api/questions.py`, `services/question_inbox.py` |
 | patients | `shared/api/patients.ts` | `api/patients.py` |
 | pacs | `shared/api/pacs.ts` | `api/pacs.py`, `integrations/pacs.py` |
 | peerReview | `shared/api/peerReview.ts` | `api/peer_review.py` |
@@ -80,7 +83,7 @@ Provider nesting and `useMergedAppState()` live in `src/app/`. `useApp()` in `sh
 | `USERS`, `ROLE_LABELS` | `shared/demo/users.ts` |
 | `CLINIC`, `EMPTY_NEURO`, `SAMPLE_FORM`, `SECTION_LABELS`, `getSectionLabels` | `shared/demo/clinic.ts` |
 | `KB_SOURCES`, `getKbSources`, `kbSourceText`, `kbTypeLabel`, `kbLicenseLabel` | `features/rag-admin/demoKb.ts` |
-| `SERVICES`, `GPU_SERIES`, `DEPLOYMENTS` | `features/admin/demoInfra.ts` |
+| `SERVICES` | `features/admin/demoInfra.ts` |
 | `MODULES` | `features/rag-admin/demoModules.ts` |
 | Case AI templates | `shared/demo/caseTemplates.ts`, `caseTemplatesEn.ts` |
 

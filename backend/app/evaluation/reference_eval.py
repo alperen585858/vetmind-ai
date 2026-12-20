@@ -501,9 +501,11 @@ def run_reference_eval(
                 candidate = rc.candidate_report
             else:
                 case, findings = to_pipeline_inputs(rc)
+                assert gateway is not None  # mode == "generate" needs a writer (checked above)
                 report = gateway.generate_draft(case, findings)
                 prompt_version = report.generation.prompt_version or prompt_version
                 candidate = ReportText(findings=report.findings.text, impression=report.impression.text)
+            assert candidate is not None  # scorable_cases() keeps only cases with a candidate in "given" mode
             judgement, matched, errors, judge_runs = _judge_repeated(judge, rc, candidate, judge_repeats)
             res = RefCaseResult(
                 case_id=rc.id,
@@ -640,11 +642,10 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
         ("Eşleşen bulgu / vaka", lambda s: _f(s["matched_per_case"])),
         ("Ciddi hatalı vaka oranı", lambda s: _f(s["cases_with_significant_error"], "{:.0%}")),
     ]
-    rows += [
-        (f"{CATEGORY_LABELS_TR[c]} / vaka (ciddi · küçük)",
-         lambda s, c=c: f"{_f(s['significant_per_case'][c])} · {_f(s['minor_per_case'][c])}")
-        for c in CATEGORIES
-    ]
+    def _per_category(c: str) -> Callable[[dict], str]:
+        return lambda s: f"{_f(s['significant_per_case'][c])} · {_f(s['minor_per_case'][c])}"
+
+    rows += [(f"{CATEGORY_LABELS_TR[c]} / vaka (ciddi · küçük)", _per_category(c)) for c in CATEGORIES]
     for name, fn in rows:
         if name == "Hakem modeli":
             lines.append(f"| {name} | " + " | ".join(f"`{r.judge_model}`" for r in runs) + " |")

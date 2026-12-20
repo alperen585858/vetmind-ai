@@ -47,7 +47,7 @@ export function ResendVerification({ email: knownEmail }: { email?: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="mt-5">
       {!knownEmail && (
-        <label className="block text-xs font-medium text-navy-300">
+        <label className="block text-xs font-medium text-navy-700">
           {t('auth.email')}
           <input
             className={`${authInputClass} mt-1.5`}
@@ -60,13 +60,16 @@ export function ResendVerification({ email: knownEmail }: { email?: string }) {
         </label>
       )}
       {sent && (
-        <p role="status" className="mt-3 flex items-start gap-2 text-sm text-teal-200">
+        <p role="status" className="mt-3 flex items-start gap-2 text-sm text-sky-700">
           <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
           {t('auth.verifyResent')}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-rose-500/15 px-3 py-2 text-sm text-rose-200 ring-1 ring-inset ring-rose-400/30">
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"
+        >
           {error}
         </p>
       )}

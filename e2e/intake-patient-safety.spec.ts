@@ -151,3 +151,63 @@ test('a study beyond the viewer budget is fully checked and every series can be 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('images picked on the patient step fill the empty fields and stay chosen; typed fields are kept', async ({ page }) => {
+  const series = `1.2.826.0.411.${Date.now()}`
+  const dcm = syntheticDicom({
+    rows: 2,
+    cols: 2,
+    samples: [0, 1, 2, 3],
+    studyInstanceUid: `${series}.0`,
+    seriesInstanceUid: `${series}.2`,
+    sopInstanceUid: `${series}.2.1`,
+    patientName: 'DEMIR^PAMUK',
+    patientSpecies: 'Feline',
+    patientSex: 'F',
+    patientAge: '004Y',
+    patientBreed: 'TEKIR',
+  })
+  await loginAsVet(page)
+  await page.goto('/vakalar/yeni')
+  await page.getByPlaceholder('ör. Paşa').waitFor()
+  await page.getByTestId('dicom-fill-input').setInputFiles({ name: 'IM0001.dcm', mimeType: 'application/dicom', buffer: Buffer.from(dcm) })
+  const note = page.getByRole('status').filter({ hasText: 'Dosyadan dolduruldu' })
+  await expect(note).toBeVisible()
+  await expect(page.getByPlaceholder('ör. Paşa')).toHaveValue('Pamuk')
+  await expect(page.getByRole('button', { name: 'Kedi', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Dişi', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // The same files wait at the upload step.
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'İleri', exact: true }).click()
+  await expect(page.getByText('IM0001.dcm').first()).toBeVisible()
+})
+
+test('a name typed before picking the images is kept', async ({ page }) => {
+  const dcm = syntheticDicom({ rows: 2, cols: 2, samples: [0, 1, 2, 3], patientName: 'DEMIR^PAMUK', patientSpecies: 'Feline' })
+  await loginAsVet(page)
+  await page.goto('/vakalar/yeni')
+  await page.getByPlaceholder('ör. Paşa').fill('Boncuk')
+  // The first species pill carries the field label in its accessible name: find it by its text.
+  const dog = page.locator('button', { hasText: /^Köpek$/ })
+  await dog.click()
+  await page.getByTestId('dicom-fill-input').setInputFiles({ name: 'IM0002.dcm', mimeType: 'application/dicom', buffer: Buffer.from(dcm) })
+  await expect(page.getByRole('status').filter({ hasText: /Dosyadan dolduruldu|hasta bilgisi yok/ })).toBeVisible()
+  await expect(page.getByPlaceholder('ör. Paşa')).toHaveValue('Boncuk')
+  await expect(dog).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('files of a second animal added on the patient step take the filled name back', async ({ page }) => {
+  const file = (name: string, patientName: string, sop: string) => ({
+    name,
+    mimeType: 'application/dicom',
+    buffer: Buffer.from(syntheticDicom({ rows: 2, cols: 2, samples: [0, 1, 2, 3], patientName, patientSpecies: 'Feline', sopInstanceUid: sop })),
+  })
+  await loginAsVet(page)
+  await page.goto('/vakalar/yeni')
+  const input = page.getByTestId('dicom-fill-input')
+  await input.setInputFiles(file('IM0003.dcm', 'DEMIR^PAMUK', '1.2.826.0.411.3'))
+  await expect(page.getByPlaceholder('ör. Paşa')).toHaveValue('Pamuk')
+  await input.setInputFiles(file('IM0004.dcm', 'KAYA^BONCUK', '1.2.826.0.411.4'))
+  await expect(page.getByPlaceholder('ör. Paşa')).toHaveValue('')
+  // Both files say cat: that stays.
+  await expect(page.getByRole('button', { name: 'Kedi', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})

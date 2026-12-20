@@ -5,6 +5,8 @@ import { KbSourcesProvider } from '../features/rag-admin/KbSourcesContext'
 import { ToastProvider } from '../shared/ui/ToastContext'
 import { AppStateProvider } from '../shared/shell/AppContext'
 import { useMergedAppState } from './useApp'
+import { PagePartsProvider } from '../shared/shell/PageParts'
+import { PAGE_PARTS } from './pageParts'
 
 function MergedAppState({ children }: { children: ReactNode }) {
   const value = useMergedAppState()
@@ -18,7 +20,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <CaseProvider>
         <KbSourcesProvider>
           <ToastProvider>
-            <MergedAppState>{children}</MergedAppState>
+            <MergedAppState>
+              <PagePartsProvider parts={PAGE_PARTS}>{children}</PagePartsProvider>
+            </MergedAppState>
           </ToastProvider>
         </KbSourcesProvider>
       </CaseProvider>

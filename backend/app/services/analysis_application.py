@@ -9,6 +9,7 @@ from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.orchestration.model_runs import (
+    CONFLICT_RULE,
     conflicting_findings,
     conflicts_between_runs,
     doubts_between_runs,
@@ -45,12 +46,16 @@ _log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
+    from app.services.instance_registry import InstanceRegistry
 else:
     _HostBase = HostBound
 
 
 class AnalysisApplication(_HostBase):
     """Synchronous and queued analysis, job control, and findings reads."""
+
+    # Live API processes (services/instance_registry.py); set by the container. None: one process.
+    instances: InstanceRegistry | None = None
 
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
@@ -231,8 +236,14 @@ class AnalysisApplication(_HostBase):
             prior_draft = latest.draft_report
             latest.structured_findings = working.structured_findings or latest.structured_findings
             latest.latest_job_id = working.latest_job_id
-            latest.model_conflicts = ModelConflictMark(
-                job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs)
+            # A failed or cancelled analysis says nothing about agreement: unknown, never a
+            # reassuring 0 (and the old mark belongs to an older analysis, so it goes too).
+            latest.model_conflicts = (
+                None
+                if terminal_fail
+                else ModelConflictMark(
+                    job_id=result.job.job_id, findings=conflicting_findings(result.job.model_runs), rule=CONFLICT_RULE
+                )
             )
             latest.updated_at = working.updated_at
             latest.model_input = working.model_input or latest.model_input
@@ -427,11 +438,13 @@ class AnalysisApplication(_HostBase):
         startup, before any request: every such job is failed, its case goes back to the
         prior draft (or FAILED), and the analyze gate's leaked slots are released.
 
-        Not for RQ (jobs survive in Redis and the gate is shared with workers) or for
-        several API processes sharing one database with the thread backend.
+        Not for RQ (jobs survive in Redis and the gate is shared with workers). With several
+        API processes on one database, a job whose runner process still beats
+        (services/instance_registry.py) is another replica's live work and is left alone.
         """
         if not isinstance(self._jobs, ThreadJobBackend):
             return 0
+        instances = self.instances
         recovered = 0
         with self._lock:
             # Read the open jobs, not the cases: a case can leave ANALYZING while its job
@@ -441,6 +454,12 @@ class AnalysisApplication(_HostBase):
                 case = self._repo.get_case(open_job.case_id)
                 if case is None or case.latest_job_id != open_job.job_id:
                     continue
+                if (
+                    instances is not None
+                    and open_job.runner_id != instances.instance_id  # this process just started: none of its jobs runs
+                    and instances.alive(open_job.runner_id)
+                ):
+                    continue  # another replica is running it
                 job = open_job
                 job.status = JobStatus.FAILED
                 job.outcome = PipelineOutcome.FAILED
@@ -464,20 +483,32 @@ class AnalysisApplication(_HostBase):
                     outcome=AuditOutcome.ERROR,
                     detail=job.job_id,
                 )
-        self._analyze_gate.reset()
+        if instances is None or not instances.others_alive():
+            # The gate's counter is shared on this host: reset it only when no other process
+            # could hold a slot.
+            self._analyze_gate.reset()
         return recovered
 
     def fill_model_conflicts(self) -> int:
-        """Work out the worklist's "models disagree" mark for waiting cases that lack it.
+        """Work out the worklist's "models disagree" mark for waiting cases that lack it or
+        were counted with an older conflict rule (#401).
 
-        Cases analysed before the mark existed (migration 0015), or whose last analysis was
-        cancelled. Call once at startup; a second call finds nothing to do. Returns how many.
+        Cases analysed before the mark existed (migration 0015), whose last analysis was
+        cancelled, or whose mark predates ``CONFLICT_RULE``. Approved and closed cases keep
+        their mark. Call once at startup; a second call finds nothing to do. Returns how many.
         """
-        waiting = CaseQuery(
-            statuses=frozenset(s.value for s in OPEN_REVIEW_STATUSES), model_conflict_unknown=True
-        )
+        open_review = frozenset(s.value for s in OPEN_REVIEW_STATUSES)
+        unknown = CaseQuery(statuses=open_review, model_conflict_unknown=True)
+        todo = [row["case_id"] for row in self._repo.query_summaries(unknown)]
+        # List rows only (no case documents): the stored rule says which marks are stale.
+        todo += [
+            row["case_id"]
+            for row in self._repo.query_summaries(CaseQuery(statuses=open_review))
+            if row.get("_model_conflicts") is not None
+            and (row.get("_model_conflict_rule") or 1) < CONFLICT_RULE
+        ]
         done = 0
-        for case_id in [row["case_id"] for row in self._repo.query_summaries(waiting)]:
+        for case_id in dict.fromkeys(todo):
             try:
                 done += retry_on_conflict(lambda cid=case_id: self._fill_model_conflict(cid), what=f"model mark {case_id}")  # type: ignore[misc]
             except Exception as exc:  # noqa: BLE001 - one unreadable case must not stop the start
@@ -489,8 +520,16 @@ class AnalysisApplication(_HostBase):
             case = self._repo.get_case(case_id)
             if case is None or not case.latest_job_id:
                 return False
+            mark = case.model_conflicts
+            if mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE:
+                return False  # counted meanwhile, with the current rule
+            job = self._repo.get_job(case.latest_job_id)
+            if job is not None and job.status in {JobStatus.CANCELLED, JobStatus.FAILED, JobStatus.TIMED_OUT}:
+                return False  # the last analysis did not finish: stays unknown
             runs = self._repo.list_model_runs(case_id).get(case.latest_job_id, [])
-            case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=conflicting_findings(runs))
+            case.model_conflicts = ModelConflictMark(
+                job_id=case.latest_job_id, findings=conflicting_findings(runs), rule=CONFLICT_RULE
+            )
             self._repo.save_case(case)
             return True
 

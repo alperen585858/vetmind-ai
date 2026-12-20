@@ -21,7 +21,7 @@ VetMind AI, **multimodal / multi-model AI destekli veteriner teleradyoloji** pla
 
 | Katman | Teknoloji |
 |--------|-----------|
-| Frontend | React 18, TypeScript, Vite, Tailwind, React Router |
+| Frontend | React 19, TypeScript, Vite, Tailwind, React Router |
 | Backend | Python 3.11+, FastAPI, Pydantic, pydicom |
 | Kalıcılık | PostgreSQL (varsayılan, Alembic) / SQLite (yerel geliştirme) / memory (testler) |
 | Jobs | Thread worker (varsayılan) veya RQ + Redis |
@@ -295,7 +295,7 @@ OpenAPI: http://127.0.0.1:8000/docs
 - **Çift katmanlı auth:**
   1. UI oturumu: `src/shared/auth/session.ts` → localStorage (`vetmind.demo.session`)
   2. API JWT: login/register/rol değişiminde `backendLogin` → `vetmind.backend.jwt`; `src/shared/api/*` `Authorization: Bearer` ekler
-- Durum: `AppContext` — seed vakalar + backend senkron (`refreshBackendCases`, `hydrateBackendCase`, `caseMapper.ts`).
+- Durum: `AppContext` — yalnızca bu oturumda açılan, eklenen ya da değişen vakalar (`hydrateBackendCase`, `caseMapper.ts`); listeler, sayılar ve paneller sunucudan sayfalanır (#368).
 
 ### 6.2 Rotalar ve roller
 

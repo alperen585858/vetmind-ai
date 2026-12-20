@@ -132,6 +132,9 @@ export function groupFramesBySeries(frames: DicomFramePreview[]): {
   })
 }
 
+/** One ImageData per 2d context, reused while the frame size stays the same (window drags repaint often). */
+const imageCache = new WeakMap<object, ImageData>()
+
 export function renderFrameToCanvas(
   canvas: HTMLCanvasElement,
   frame: DicomFramePreview,
@@ -139,28 +142,34 @@ export function renderFrameToCanvas(
 ): void {
   if (!frame.ok || !frame.pixels || !frame.rows || !frame.cols) return
   const { rows, cols, pixels, photometric } = frame
-  canvas.width = cols
-  canvas.height = rows
+  // Assigning width/height clears and reallocates the canvas; skip it when nothing changed.
+  if (canvas.width !== cols) canvas.width = cols
+  if (canvas.height !== rows) canvas.height = rows
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
   const ww = Math.max(1, opts.windowWidth)
   const wc = opts.windowCenter
   const lo = wc - ww / 2
-  const hi = wc + ww / 2
+  const range = wc + ww / 2 - lo
   // MONOCHROME1 is inverted by default; the user toggle flips whatever the default is.
   const invert = Boolean(opts.invert) !== (photometric === 'MONOCHROME1')
-  const image = ctx.createImageData(cols, rows)
+  let image = imageCache.get(ctx)
+  if (!image || image.width !== cols || image.height !== rows) {
+    image = ctx.createImageData(cols, rows)
+    for (let o = 3; o < image.data.length; o += 4) image.data[o] = 255
+    imageCache.set(ctx, image)
+  }
+  const data = image.data
 
-  for (let i = 0; i < pixels.length; i++) {
-    let g = ((pixels[i] - lo) / (hi - lo)) * 255
-    g = Math.max(0, Math.min(255, g))
+  for (let i = 0, o = 0; i < pixels.length; i++, o += 4) {
+    let g = ((pixels[i]! - lo) / range) * 255
+    g = g < 0 ? 0 : g > 255 ? 255 : g
     if (invert) g = 255 - g
-    const o = i * 4
-    image.data[o] = g
-    image.data[o + 1] = g
-    image.data[o + 2] = g
-    image.data[o + 3] = 255
+    // The clamped array rounds once; the other channels copy the rounded value.
+    data[o] = g
+    data[o + 1] = data[o]!
+    data[o + 2] = data[o]!
   }
   ctx.putImageData(image, 0, 0)
 }
@@ -572,26 +581,33 @@ async function decodeDicomFramePreviews(
   }
 }
 
-/** First frame of a file (single-image callers). */
-export async function buildDicomPreview(file: File): Promise<DicomFramePreview> {
-  return (await buildDicomFramePreviews(file))[0]!
-}
-
 /** Decode files with spatial sort. Yields periodically for large studies (lazy-friendly). */
 export async function buildDicomPreviews(
   files: File[],
   opts?: {
     onProgress?: (done: number, total: number) => void
+    /** Called after each file with all frames decoded so far (spatially sorted, new array each time). */
+    onFrames?: (frames: DicomFramePreview[]) => void
+    /** Minimum time between `onFrames` calls (sorting every file is wasted work for large studies). */
+    framesIntervalMs?: number
     signal?: AbortSignal
     /** Effective SOP UID per file index (server-repaired duplicates), keyed like `files`. */
     sopOverrides?: (string | undefined)[]
   },
 ): Promise<DicomFramePreview[]> {
   const out: DicomFramePreview[] = []
+  let lastEmit = 0
   for (let i = 0; i < files.length; i++) {
     if (opts?.signal?.aborted) break
     out.push(...(await buildDicomFramePreviews(files[i]!, { sopOverride: opts?.sopOverrides?.[i] })))
     opts?.onProgress?.(i + 1, files.length)
+    if (opts?.onFrames && !opts.signal?.aborted && i < files.length - 1) {
+      const now = Date.now()
+      if (now - lastEmit >= (opts.framesIntervalMs ?? 0)) {
+        lastEmit = now
+        opts.onFrames(sortFramesSpatially(out))
+      }
+    }
     // Yield to UI every few frames for large studies
     if (i > 0 && i % 4 === 0) {
       await new Promise((r) => setTimeout(r, 0))
@@ -603,20 +619,4 @@ export async function buildDicomPreviews(
 /** Stable identity of a viewer frame: SOP UID plus frame number for multi-frame files. */
 export function frameKey(f: Pick<DicomFramePreview, 'sopInstanceUid' | 'frameIndex' | 'fileName'>): string {
   return `${f.sopInstanceUid || f.fileName}#${f.frameIndex ?? 0}`
-}
-
-/** Client-side AI package summary (mirrors backend ImagingModelInput fields). */
-export function buildClientImagingHints(frames: DicomFramePreview[]) {
-  const ok = frames.filter((f) => f.ok)
-  const series = new Map<string, number>()
-  for (const f of ok) {
-    const key = f.seriesInstanceUid || f.seriesDescription || 'unknown'
-    series.set(key, (series.get(key) ?? 0) + 1)
-  }
-  return {
-    frame_count: ok.length,
-    series_count: series.size,
-    modality: ok[0]?.modality ?? null,
-    note: 'Display decode only. Backend ImagingModelInput is the AI contract.',
-  }
 }

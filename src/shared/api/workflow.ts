@@ -170,3 +170,58 @@ export async function clinicStaffResetLink(email: string) {
     { method: 'POST' },
   )
 }
+
+export type BillingPriority = 'normal' | 'high' | 'urgent' | 'stat'
+
+export interface BillingPriceList {
+  currency: string
+  base: Partial<Record<string, number>>
+  surcharge: Partial<Record<BillingPriority, number>>
+}
+
+export interface BillingStatementLine {
+  modality: string
+  priority: BillingPriority
+  reports: number
+  unit_price: number
+  amount: number
+}
+
+export interface BillingStatement {
+  month: string
+  clinic_id: string
+  clinic_name?: string | null
+  currency: string
+  generated_at: string
+  lines: BillingStatementLine[]
+  reports: number
+  total: number
+  /** Reports whose line has no price in the price list yet. */
+  unpriced_reports: number
+}
+
+function billingPath(month: string, clinicId?: string, csv = false): string {
+  const q = new URLSearchParams({ month })
+  if (csv) q.set('format', 'csv')
+  if (clinicId) q.set('clinic_id', clinicId)
+  return `${clinicId ? '/admin' : '/clinic'}/billing/statement?${q}`
+}
+
+/** One month's statement: the owner's own clinic, or (admin) the clinic given. */
+export async function getBillingStatement(month: string, clinicId?: string) {
+  return request<BillingStatement>(billingPath(month, clinicId))
+}
+
+export async function downloadBillingStatementCsv(month: string, clinicId?: string): Promise<Blob> {
+  const res = await fetchWithAuth(billingPath(month, clinicId, true))
+  await throwIfNotOk(res, 'Billing statement failed')
+  return res.blob()
+}
+
+export async function getBillingPrices() {
+  return request<BillingPriceList>('/admin/billing/prices')
+}
+
+export async function saveBillingPrices(prices: BillingPriceList) {
+  return request<BillingPriceList>('/admin/billing/prices', { method: 'PUT', body: JSON.stringify(prices) })
+}

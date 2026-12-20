@@ -26,6 +26,9 @@ class AnalysisJob(BaseModel):
     route_rule_id: Optional[str] = None
     matched_capabilities: list[str] = Field(default_factory=list)
     started_at: Optional[datetime] = None
+    # The API process that runs this job (services/instance_registry.py): a process starting
+    # again closes only jobs whose runner stopped beating. None on jobs from before this field.
+    runner_id: Optional[str] = None
     completed_at: Optional[datetime] = None
     # Phase 3 job control — cancel is cooperative; FE poll abort ≠ cancel.
     cancel_requested: bool = False

@@ -82,7 +82,7 @@ class SyntheticBridgeEntrypoint:
         return self._ready
 
     def infer(self, request: InferenceRequest) -> ModelTaskOutputs:
-        shape = ()
+        shape: tuple[int, ...] = ()
         layout = "none"
         if request.prepared is not None:
             shape = request.prepared.tensor_shape
@@ -254,7 +254,7 @@ def run_synthetic_bridge_e2e(
     if modality == Modality.MR:
         files = brain_mri_study_files(3)
         region = AnatomicalRegion.BRAIN
-        window = (None, None)
+        window: tuple[float | None, float | None] = (None, None)
     elif modality == Modality.CT:
         files = brain_ct_study_files(3)
         region = AnatomicalRegion.BRAIN

@@ -12,6 +12,7 @@ Lesson text is PII-redacted before it is stored.
 
 from __future__ import annotations
 
+import builtins
 import json
 import threading
 from datetime import datetime
@@ -23,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.clock import utcnow as _now
 from app.llm.privacy import redact_personal_data
+from app.storage.sql import SqlConnection
 
 MAX_LESSON_CHARS = 500
 DEFAULT_MAX_LESSONS = 3
@@ -90,7 +92,7 @@ class LessonStore:
     """Lessons in the ``revision_lessons`` table when ``conn`` is given (#102), else a JSON file
     at ``path``, else memory only (tests). All lessons are also kept in memory for matching."""
 
-    def __init__(self, path: Path | None = None, *, conn: object = None) -> None:
+    def __init__(self, path: Path | None = None, *, conn: SqlConnection | None = None) -> None:
         self._conn = conn
         self.path = None if conn is not None else path
         self._lock = threading.Lock()
@@ -205,7 +207,7 @@ class LessonStore:
             return True
 
     # ---- matching ------------------------------------------------------
-    def match(self, ctx: LessonContext, *, limit: int = DEFAULT_MAX_LESSONS) -> list[RevisionLesson]:
+    def match(self, ctx: LessonContext, *, limit: int = DEFAULT_MAX_LESSONS) -> builtins.list[RevisionLesson]:
         with self._lock:
             scored = [(s, lesson) for lesson in self._lessons.values() if (s := _score(lesson, ctx)) is not None]
         scored.sort(key=lambda x: (x[0], x[1].created_at), reverse=True)

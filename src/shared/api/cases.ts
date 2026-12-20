@@ -109,6 +109,13 @@ export async function updateCaseOwner(
   })
 }
 
+export type CaseReportViewLink = { token: string; expires_at: number; report_version: number }
+
+/** Share link for the current approved report. The raw token is returned once. */
+export async function createCaseReportViewLink(caseId: string): Promise<CaseReportViewLink> {
+  return request(`/cases/${encodeURIComponent(caseId)}/report-view-links`, { method: 'POST' })
+}
+
 export async function revokeCaseReportViewLinks(caseId: string): Promise<BackendCaseRecord> {
   return request(`/cases/${encodeURIComponent(caseId)}/report-view-links/revoke`, { method: 'POST' })
 }
@@ -197,17 +204,6 @@ export async function listBackendWorklist(filters?: {
   })
 }
 
-/** One worklist page (STAT > urgent > normal, oldest first unless ``sort`` says otherwise). */
-export async function pageBackendWorklist(
-  page: { limit: number; offset?: number; sort?: CaseSort; signal?: AbortSignal },
-  filters?: { status?: string; modality?: string; priority?: string; assigned_to?: string; q?: string },
-): Promise<CasePage> {
-  const params = new URLSearchParams()
-  for (const [k, v] of Object.entries(filters ?? {})) if (v) params.set(k, v)
-  pageParams(params, page)
-  return requestPage(`/cases/worklist?${params}`, page.signal)
-}
-
 /** Lifecycle statuses of a case still waiting for its report (all but approved, rejected, cancelled). */
 export const AWAITING_REPORT_STATUSES = [
   'created',
@@ -231,16 +227,6 @@ export async function fetchReportsRunningLate(limit: number, signal?: AbortSigna
   params.set('sort', 'due')
   params.set('limit', String(limit))
   return requestPage(`/cases/worklist?${params}`, signal)
-}
-
-export async function updateCaseAssignment(
-  caseId: string,
-  payload: { assigned_reviewer_id?: string | null; priority?: 'normal' | 'high' | 'urgent' | 'stat' },
-): Promise<BackendCaseRecord> {
-  return request(`/cases/${caseId}/assignment`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  })
 }
 
 export type WorklistCounts = {
@@ -299,6 +285,26 @@ export type TeamWorkload = {
 
 export async function fetchTeamWorkload(perPerson = 4, signal?: AbortSignal): Promise<TeamWorkload> {
   return request<TeamWorkload>(`/cases/team?per_person=${perPerson}`, { signal })
+}
+
+/** What the vet dashboard shows, counted on the server over every visible case (#368). */
+export type VetTodoKind = 'failed' | 'messages' | 'report' | 'draft'
+export type VetOverview = {
+  pipeline: { preparing: number; review: number; ready: number; shared: number }
+  species: { dog: number; cat: number; other: number }
+  todo_counts: Partial<Record<VetTodoKind, number>>
+  todo_total: number
+  todos: { kind: VetTodoKind; case: BackendCaseSummary }[]
+  /** With the AI or a radiologist, least time left first. */
+  on_the_way: BackendCaseSummary[]
+  /** Oldest first; ``start`` is the week's Monday (YYYY-MM-DD) in the viewer's calendar. */
+  weeks: { start: string; count: number }[]
+  recent: BackendCaseSummary[]
+}
+
+export async function fetchVetOverview(signal?: AbortSignal): Promise<VetOverview> {
+  const params = new URLSearchParams({ utc_offset_minutes: String(-new Date().getTimezoneOffset()) })
+  return request<VetOverview>(`/cases/overview?${params}`, { signal })
 }
 
 /** One day of the dashboards' chart, in the viewer's calendar (#368). */

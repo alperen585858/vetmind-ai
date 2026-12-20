@@ -33,6 +33,15 @@ export interface BackendClinicalNoteEntry {
   kind: 'clinical' | 'internal'
 }
 
+export interface BackendClinicSummary {
+  clinic_id: string
+  name?: string | null
+  members: number
+  active_members: number
+  /** Email of a self-registered owner whose new clinic waits for activation. */
+  pending_owner?: string | null
+}
+
 export interface BackendManagedUser {
   email: string
   role: string

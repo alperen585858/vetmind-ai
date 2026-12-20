@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
-import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../../shared/lib/dicomPreview'
+import { MAX_VIEWER_FRAMES } from '../lib/dicomFolder'
+import { buildDicomFramePreviews, sortFramesSpatially, type DicomFramePreview } from '../lib/dicomPreview'
 import {
   decodedBytesEstimate,
   headerPlaceholderFrame,
   headerSeriesKey,
   readDicomHeader,
   type DicomHeader,
-} from '../../shared/lib/dicomHeaders'
-import { dicomSourceFileOf } from '../../shared/lib/dicomSourceFile'
+} from '../lib/dicomHeaders'
+import { dicomSourceFileOf } from '../lib/dicomSourceFile'
 
 type SeriesInstanceRef = { sopInstanceUid?: string; file?: File; seriesKey: string }
 

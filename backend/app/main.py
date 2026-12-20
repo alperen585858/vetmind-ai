@@ -26,6 +26,7 @@ from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
 from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
+from app.api.marks import router as marks_router
 from app.api.messaging import live_router
 from app.api.messaging import router as messaging_router
 from app.api.model_decisions import router as model_decisions_router
@@ -36,6 +37,7 @@ from app.api.pacs import router as pacs_router
 from app.api.pacs import stow_router as dicomweb_router
 from app.api.patients import router as patients_router
 from app.api.peer_review import router as peer_review_router
+from app.api.questions import router as questions_router
 from app.api.radiologist_assignment import case_router as case_reassign_router
 from app.api.radiologist_assignment import router as radiologist_assignment_router
 from app.api.radiologist_payouts import router as radiologist_payouts_router
@@ -148,7 +150,11 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         traces_sample_rate=settings.sentry_traces_sample_rate,
     )
     if fresh_process:
-        # Fresh process: analyses the previous one was running are gone (#118).
+        # Fresh process: analyses the previous one was running are gone (#118). Beat first, so
+        # other replicas see this process alive; jobs of live replicas are left alone.
+        app.state.container.instances.start()
+        if app.state.container.live_event_bus is not None:
+            app.state.container.live_event_bus.start()
         app.state.container.analysis.recover_interrupted_jobs()
         app.state.container.analysis.fill_model_conflicts()
 
@@ -271,6 +277,8 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(admin_audit_router)
     app.include_router(owner_summary_router)
     app.include_router(care_router)
+    app.include_router(questions_router)
+    app.include_router(marks_router)
     app.include_router(peer_review_router)
 
     if metrics_allowed(
@@ -341,6 +349,8 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         else:
             pipeline_mode = "mock"
         rate_backend = getattr(c.rate_limiter, "backend", "memory")
+        rag_embedding = getattr(c, "rag_embedding", None)
+        vector_store = getattr(c, "vector_store", None)
         return {
             "local_torch": _local_torch_health(c),
             "status": "ok",
@@ -349,10 +359,10 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "storage": c.storage_backend,
             "sqlite_path": sqlite_path,
             "quarantine_root": quarantine_root,
-            "rag": getattr(c.rag, "method", None) if hasattr(c.rag, "gate") else c.rag_method,
+            "rag": c.rag_method,
             # #101: which embedding runs (bge-m3 or hash) and why, if it fell back.
-            "rag_embedding": c.rag_embedding.as_dict() if getattr(c, "rag_embedding", None) else None,
-            "rag_store": c.vector_store.kind if getattr(c, "vector_store", None) is not None else None,
+            "rag_embedding": rag_embedding.as_dict() if rag_embedding else None,
+            "rag_store": vector_store.kind if vector_store is not None else None,
             "job_backend": c.job_backend.name,
             "auth_enabled": c.auth.enabled,
             "deployment_mode": c.auth.deployment_mode,

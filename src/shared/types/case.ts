@@ -103,7 +103,11 @@ export interface CaseDocument {
 
 export interface TimelineEvent {
   date: string
+  /** A `caseLog.*` text key, shown in the reader's language; any other text is shown as it is. */
   label: string
+  params?: Record<string, string | number>
+  /** Free text after the label, e.g. the reviewer's comment. */
+  detail?: string
   by?: string
 }
 

@@ -1,6 +1,5 @@
 import { AWAITING_REPORT_FILTER } from '../../../shared/lib/caseStatusMap'
 import { speciesLabel } from '../../../shared/lib/patientLabels'
-import { CareBoard } from '../../care/CareBoard'
 import { CareQualityCard } from './CareQualityCard'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
@@ -20,6 +19,7 @@ import { ChevronRight, ClipboardCheck, FolderOpen, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useLocale } from '../../../shared/shell/LocaleContext'
+import { modalityLabel } from '../../../shared/lib/displayClean'
 import type { TranslateFn } from '../../../i18n'
 import { Card } from '../../../shared/ui/Card'
 import { ClinicGridAccent, ClinicWaveAccent } from '../../../shared/ui/ExpertBrandMark'
@@ -37,7 +37,9 @@ import { ClinicRadiologistsCard } from './ClinicRadiologistsCard'
 import { OverdueStrip } from './OverdueStrip'
 import { WeeklySummaryCard } from './WeeklySummaryCard'
 import { MonthlyReportCard } from './MonthlyReportCard'
+import { BillingStatementCard } from '../billing/BillingStatementCard'
 import { FirstStepsCard } from './FirstStepsCard'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 function clinicGreeting(name: string, t: TranslateFn) {
   const h = new Date().getHours()
@@ -84,6 +86,7 @@ function ClinicMetric({
 }
 
 export function ClinicOwnerDashboard() {
+  const { CareBoard } = usePageParts()
   const { user } = useApp()
   const { t, locale } = useLocale()
   const nav = useLocalizedNavigate()
@@ -186,6 +189,7 @@ export function ClinicOwnerDashboard() {
       <WeeklySummaryCard insights={insights} />
       <CareQualityCard quality={insights?.care} />
       <MonthlyReportCard />
+      <BillingStatementCard />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ClinicMetric
           label={t('dashboard.clinicStatTotal')}
@@ -347,7 +351,7 @@ export function ClinicOwnerDashboard() {
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {speciesLabel(c.patient.species, t)}
-                        {c.modality ? ` · ${c.modality}` : ''}
+                        {c.modality ? ` · ${modalityLabel(t, c.modality)}` : ''}
                         {' · '}
                         {c.no} · {fmtDate(c.createdAt, locale)}
                       </p>

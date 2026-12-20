@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createTranslator } from '../../i18n'
+import { createTranslator, loadLocale, loadTranslations } from '../../i18n'
 import { actorName, buildCaseTimeline, visibleActivity } from './caseTimeline'
 
 const t = createTranslator('tr')
@@ -42,4 +42,15 @@ it('hides second-read steps from the referring vet', () => {
   expect(visibleActivity(events, 'vet').map((e) => e.event_id)).toEqual(['a'])
   expect(visibleActivity(events, 'clinic_owner')).toHaveLength(2)
   expect(visibleActivity(events, 'expert')).toHaveLength(2)
+})
+
+it('translates a stored step and keeps the reviewer comment and older plain texts (#44)', async () => {
+  await Promise.all([loadTranslations(), loadLocale('en')])
+  const steps = [
+    { date: '2026-12-01T09:00:00Z', label: 'caseLog.revisionRequested', detail: 'L3-L4 tekrar bakılsın' },
+    { date: '2026-12-01T10:00:00Z', label: 'Eski kayıt' },
+  ]
+  const labels = (locale: 'tr' | 'en') => buildCaseTimeline(steps, [], createTranslator(locale)).map((r) => r.label)
+  expect(labels('tr')).toEqual(['Revizyon istendi — L3-L4 tekrar bakılsın', 'Eski kayıt'])
+  expect(labels('en')).toEqual(['Revision requested — L3-L4 tekrar bakılsın', 'Eski kayıt'])
 })

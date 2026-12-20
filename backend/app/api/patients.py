@@ -130,14 +130,21 @@ def case_prior_studies(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> CasePriorStudies:
     case = container.cases.get_case(case_id, principal=principal)
-    when = {
-        "case_created_at": case.created_at,
-        "case_study_date": case.dicom_study.study_date if case.dicom_study else None,
-    }
+    created_at = case.created_at
+    study_date = case.dicom_study.study_date if case.dicom_study else None
     if not case.patient_id:
-        return CasePriorStudies(suggestions=container.patients.suggest_for_case(case, principal=principal), **when)
+        return CasePriorStudies(
+            suggestions=container.patients.suggest_for_case(case, principal=principal),
+            case_created_at=created_at,
+            case_study_date=study_date,
+        )
     result = container.patients.studies(case.patient_id, principal=principal, relative_to=case)
-    return CasePriorStudies(patient=result.patient, studies=result.studies, **when)
+    return CasePriorStudies(
+        patient=result.patient,
+        studies=result.studies,
+        case_created_at=created_at,
+        case_study_date=study_date,
+    )
 
 
 @router.put("/cases/{case_id}/patient", response_model=CaseRecord)
