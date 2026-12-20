@@ -111,3 +111,114 @@ def test_rq_backend_is_not_touched(tmp_path: Path) -> None:
     case_id, job_id = _leave_analysis_running(container, JobStatus.RUNNING)
     assert container.analysis.recover_interrupted_jobs() == 0
     assert container.repo.get_job(job_id).status == JobStatus.RUNNING
+
+
+
+def _exited_pid() -> int:
+    """The pid of a process that has finished (what --reload leaves behind)."""
+    import subprocess
+    import sys
+
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+    return child.pid
+
+
+def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
+    job = container.repo.get_job(job_id)
+    job.runner_id = runner
+    container.repo.save_job(job)
+
+
+def _another(container: AppContainer, n: int) -> str:
+    client = TestClient(create_app(container))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    job = AnalysisJob(job_id=f"job-open-{n}", case_id=case_id, status=JobStatus.RUNNING,
+                      started_at=datetime.now(timezone.utc))
+    container.repo.save_job(job)
+    case = container.repo.get_case(case_id)
+    case.latest_job_id, case.status = job.job_id, CaseLifecycleStatus.ANALYZING
+    container.repo.save_case(case)
+    return job.job_id
+
+
+def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path: Path) -> None:
+    """--reload restarts within seconds: at startup the killed process still looks alive by its
+    beat, so its analysis was skipped and then stayed "running" for good (2026-12-20, 41%)."""
+    from app.services.instance_registry import _HOST, InstanceRegistry
+    from app.workers.scheduler import BackgroundScheduler
+
+    settings = _settings(tmp_path)
+    old = AppContainer(settings=settings)
+    case_id, job_id = _leave_analysis_running(old, JobStatus.RUNNING)
+    killed = f"{_HOST}:{_exited_pid()}:deadbeef"
+    InstanceRegistry(old.app_settings, instance_id=killed).beat()  # its last beat is fresh
+    _stamp_runner(old, job_id, killed)
+
+    restarted = AppContainer(settings=settings)
+    assert restarted.analysis.recover_interrupted_jobs() == 0  # looks like a live replica
+    assert restarted.repo.get_job(job_id).status == JobStatus.RUNNING
+
+    BackgroundScheduler(restarted, tick_s=1).run_once()
+
+    job = restarted.repo.get_job(job_id)
+    assert job.status == JobStatus.FAILED and "restarted" in (job.error_message or "")
+    assert restarted.repo.get_case(case_id).status == CaseLifecycleStatus.FAILED
+    # The closed job's slot comes back (one per job), so a new analysis is not refused with 429;
+    # the helper's second leaked slot belongs to no job and stays taken.
+    gate = restarted.cases._analyze_gate
+    assert gate.try_acquire()
+    assert not gate.try_acquire()
+
+
+def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path) -> None:
+    """Live here (a stalled beat is not death), another host, this process, no runner id."""
+    import os
+
+    from app.services.instance_registry import _HOST
+
+    container = AppContainer(settings=_settings(tmp_path))
+    jobs = [_leave_analysis_running(container, JobStatus.RUNNING)[1]] + [_another(container, n) for n in (1, 2, 3)]
+    runners = (
+        f"{_HOST}:{os.getppid()}:alive",  # a live process on this host whose beat is stale
+        f"elsewhere.example:{_exited_pid()}:x",  # another host: its pids mean nothing here
+        container.instances.instance_id,
+    )
+    for job_id, runner in zip(jobs, runners):  # the fourth has no runner id
+        _stamp_runner(container, job_id, runner)
+    assert container.analysis.recover_stale_jobs() == 0
+    assert all(container.repo.get_job(j).status == JobStatus.RUNNING for j in jobs)
+
+
+def test_two_processes_close_a_dead_job_once_and_give_its_slot_back_once(tmp_path: Path) -> None:
+    from app.services.instance_registry import _HOST
+
+    settings = _settings(tmp_path)
+    first = AppContainer(settings=settings)
+    _, job_id = _leave_analysis_running(first, JobStatus.RUNNING)
+    _stamp_runner(first, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    second = AppContainer(settings=settings)
+    assert first.leases is not None and second.leases is not None  # shared through the database
+
+    assert first.analysis.recover_stale_jobs() + second.analysis.recover_stale_jobs() == 1
+    gate = first.cases._analyze_gate
+    assert gate.try_acquire()  # one slot given back
+    assert not gate.try_acquire()  # not two
+
+
+def test_the_periodic_check_skips_rq_and_a_failure_does_not_stop_the_sla_sweep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.workers.scheduler import BackgroundScheduler
+
+    container = AppContainer(settings=_settings(tmp_path))
+    container.cases._jobs = object()  # anything but the thread backend
+    assert container.analysis.recover_stale_jobs() == 0
+
+    def broken() -> int:
+        raise RuntimeError("database away")
+
+    monkeypatch.setattr(container.analysis, "recover_stale_jobs", broken)
+    scheduler = BackgroundScheduler(container, tick_s=1)
+    scheduler.run_once()
+    assert scheduler.runs == 1 and scheduler.failures == 0
