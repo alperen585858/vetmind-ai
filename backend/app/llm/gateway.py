@@ -344,12 +344,14 @@ class LLMGateway:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
                 self._lessons.mark_applied(lesson_ids)
-        if generation.anatomy_dictionary is not None:
+        # The input carries a dictionary version only when this gateway has the dictionary.
+        dictionary = self._anatomy_dictionary
+        if generation.anatomy_dictionary is not None and dictionary is not None:
             report.generation.anatomy_terminology = ReportAnatomyTerminology(
                 dictionary=generation.anatomy_dictionary,
                 unresolved={
                     f.finding_id: (
-                        self._anatomy_dictionary.unresolved_reason(
+                        dictionary.unresolved_reason(
                             f.anatomical_location, species=generation.species,
                         ) or "ineligible_finding"
                     )

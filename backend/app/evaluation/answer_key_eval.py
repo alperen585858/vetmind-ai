@@ -148,7 +148,7 @@ def score_report(sections: dict[str, str], key: dict[str, Any]) -> AnswerKeyScor
             text = sections.get(item["section"], "") if item.get("section") else full
             candidates = _sentences(text)
         negation_aware = item.get("negation_aware", True)
-        matched: list[str] = []
+        matched = []
         for sentence in candidates:
             if negation_aware and _NEGATION_RE.search(sentence):
                 continue

@@ -349,6 +349,8 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         else:
             pipeline_mode = "mock"
         rate_backend = getattr(c.rate_limiter, "backend", "memory")
+        rag_embedding = getattr(c, "rag_embedding", None)
+        vector_store = getattr(c, "vector_store", None)
         return {
             "local_torch": _local_torch_health(c),
             "status": "ok",
@@ -359,8 +361,8 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "quarantine_root": quarantine_root,
             "rag": c.rag_method,
             # #101: which embedding runs (bge-m3 or hash) and why, if it fell back.
-            "rag_embedding": c.rag_embedding.as_dict() if getattr(c, "rag_embedding", None) else None,
-            "rag_store": c.vector_store.kind if getattr(c, "vector_store", None) is not None else None,
+            "rag_embedding": rag_embedding.as_dict() if rag_embedding else None,
+            "rag_store": vector_store.kind if vector_store is not None else None,
             "job_backend": c.job_backend.name,
             "auth_enabled": c.auth.enabled,
             "deployment_mode": c.auth.deployment_mode,

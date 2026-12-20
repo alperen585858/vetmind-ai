@@ -48,6 +48,12 @@ class PatientRecord(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+def _validate_birth_date(value: date | None) -> date | None:
+    if value is not None and value > utcnow().date():
+        raise ValueError("Birth date cannot be in the future")
+    return value
+
+
 class PatientCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -58,6 +64,11 @@ class PatientCreate(BaseModel):
     birth_date: Optional[date] = None
     microchip: Optional[str] = Field(default=None, max_length=40)
     clinic_patient_no: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("birth_date")
+    @classmethod
+    def _birth_date_not_future(cls, value: date | None) -> date | None:
+        return _validate_birth_date(value)
 
     @field_validator("name", "breed", "sex", "microchip", "clinic_patient_no", mode="before")
     @classmethod
@@ -75,6 +86,11 @@ class PatientUpdate(BaseModel):
     birth_date: Optional[date] = None
     microchip: Optional[str] = Field(default=None, max_length=40)
     clinic_patient_no: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("birth_date")
+    @classmethod
+    def _birth_date_not_future(cls, value: date | None) -> date | None:
+        return _validate_birth_date(value)
 
     @field_validator("name", "breed", "sex", "microchip", "clinic_patient_no", mode="before")
     @classmethod

@@ -4,16 +4,17 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import NewCase from './NewCase'
 import { StepIndicator } from '../../shared/ui/StepIndicator'
 
-const state = vi.hoisted(() => ({ patientStep: null as any, intake: null as any, upload: vi.fn(), pushToast: vi.fn() }))
+const state = vi.hoisted(() => ({ patientStep: null as any, intake: null as any, summary: null as any, headersLoading: false, upload: vi.fn(), pushToast: vi.fn(), headers: [] as { patientName?: string; patientSpecies?: string; patientBreed?: string }[] }))
 vi.mock('../../shared/hooks/useLocalizedNavigate', () => ({ useLocalizedNavigate: () => vi.fn() }))
 vi.mock('../../shared/shell/AppContext', () => ({ useApp: () => ({ addCase: vi.fn(), pushToast: state.pushToast, updateCase: vi.fn(), user: { name: 'Test Vet' } }) }))
 vi.mock('../../shared/shell/LocaleContext', () => ({ useLocale: () => ({ t: (key: string) => key, locale: 'tr' }) }))
 vi.mock('../../shared/ui/AiQuotaNotice', () => ({ AiQuotaNotice: () => null }))
 vi.mock('../../shared/ui/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('./newCase/PatientStep', () => ({ PatientStep: (props: unknown) => { state.patientStep = props; return null } }))
+vi.mock('./newCase/SummaryStep', () => ({ SummaryStep: (props: unknown) => { state.summary = props; return null } }))
 vi.mock('./newCase/UploadStep', () => ({ UploadStep: (props: { dicom: unknown }) => props.dicom, DemoQuickFill: () => null }))
 vi.mock('./newCase/DicomIntake', () => ({ DicomIntake: (props: unknown) => { state.intake = props; return null } }))
-vi.mock('../../shared/hooks/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, headers: [], headerFrames: [], resetSelection: vi.fn() }) }))
+vi.mock('../../shared/hooks/useDicomViewerState', () => ({ useDicomViewerState: () => ({ frames: [], framesLoading: false, headers: state.headers, headersLoading: state.headersLoading, headerFrames: [], resetSelection: vi.fn() }) }))
 vi.mock('../../shared/api', () => ({ uploadDicomFiles: state.upload, toBackendSpecies: () => 'canine' }))
 
 function part10(name: string): File {
@@ -38,7 +39,7 @@ async function openDicomStep() {
   return tree
 }
 
-beforeEach(() => { state.upload.mockReset(); state.pushToast.mockReset() })
+beforeEach(() => { state.upload.mockReset(); state.pushToast.mockReset(); state.headers = []; state.headersLoading = false })
 
 it('discards a metadata preview that returns after files were added', async () => {
   const tree = await openDicomStep()
@@ -161,5 +162,55 @@ it('merges concurrent selections without losing a slice or counting a duplicate 
   expect(state.intake.dicomFiles.map((f: File) => f.name).sort()).toEqual(['common.dcm', 'first.dcm', 'second.dcm'])
   expect(state.intake.selectionSummary).toMatchObject({ added: 1, skipped: 1 })
   expect(state.intake.submitting).toBe(false)
+  await act(async () => tree.unmount())
+})
+
+
+it('retracts stale automatic fields on the upload step and fills from the new headers on return', async () => {
+  state.headers = [{ patientName: 'PAMUK', patientSpecies: 'Feline', patientBreed: 'Van' }]
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(NewCase)) })
+  expect(state.patientStep.patient).toMatchObject({ name: 'Pamuk', species: 'Kedi', breed: 'Van' })
+  await act(async () => state.patientStep.setField('breed', 'Manual breed'))
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(3))
+  state.headers = []
+  await act(async () => state.intake.onClearAll())
+  expect(state.intake.patientName).toBe('')
+  state.headers = [{ patientName: 'FINDIK', patientSpecies: 'Canine', patientBreed: 'Other' }]
+  await act(async () => state.intake.onAddFiles([part10('new.dcm')]))
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(0))
+  expect(state.patientStep.patient).toMatchObject({ name: 'Findik', species: 'Köpek', breed: 'Manual breed' })
+  await act(async () => tree.unmount())
+})
+
+
+it('blocks submission after automatic patient identity has been retracted', async () => {
+  state.headers = [{ patientName: 'PAMUK', patientSpecies: 'Feline' }]
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(NewCase)) })
+  expect(state.patientStep.patient.name).toBe('Pamuk')
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(3))
+  state.headers = []
+  await act(async () => state.intake.onClearAll())
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(4))
+  expect(state.summary.patientStepReady).toBe(false)
+  await act(async () => state.summary.onSubmit())
+  expect(tree.root.findByType(StepIndicator).props.current).toBe(0)
+  expect(state.upload).not.toHaveBeenCalled()
+  await act(async () => tree.unmount())
+})
+
+it('does not submit while replacement DICOM headers are still being read', async () => {
+  const tree = await openDicomStep()
+  state.headersLoading = true
+  await act(async () => state.intake.onAddFiles([part10('replacement.dcm')]))
+  await act(async () => tree.root.findByType(StepIndicator).props.onSelect(4))
+  expect(state.summary.submitting).toBe(true)
+  await act(async () => state.summary.onSubmit())
+  expect(state.upload).not.toHaveBeenCalled()
+  expect(tree.root.findByType(StepIndicator).props.current).toBe(4)
+  state.headersLoading = false
+  await act(async () => tree.update(createElement(NewCase)))
+  expect(state.summary.submitting).toBe(false)
   await act(async () => tree.unmount())
 })

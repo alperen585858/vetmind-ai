@@ -148,7 +148,18 @@
     "roleSelect": "Rol seçimi",
     "demoRoleSelect": "Demo rol seçimi",
     "demoRoleHint": "Yalnızca auth kapalı demo modunda. Korumalı deploy’da gizlenir.",
-    "roleChanged": "Rol değiştirildi: {role}"
+    "roleChanged": "Rol değiştirildi: {role}",
+    "search": "Ara",
+    "searchButton": "Ara…",
+    "searchPlaceholder": "Vaka, hasta veya sayfa ara",
+    "searchPagesPlaceholder": "Sayfa ara",
+    "searchPages": "Sayfalar",
+    "searchCases": "Vakalar",
+    "searchPatients": "Hastalar",
+    "searchLoading": "Aranıyor…",
+    "searchEmpty": "Sonuç yok",
+    "searchFailed": "Vakalar ve hastalar yüklenemedi; sayfalar yine aranabilir.",
+    "searchCount": "{count} sonuç"
   },
   "landing": {
     "homeAria": "VetMind AI ana sayfa",
@@ -196,7 +207,18 @@
     "attachSave": "Kaydet",
     "attached": "Sahip adı kaydedildi",
     "revokeLinks": "Eski rapor bağlantılarını iptal et",
-    "revoked": "Rapor bağlantıları iptal edildi"
+    "revoked": "Rapor bağlantıları iptal edildi",
+    "shareCreate": "Sahibiyle paylaşılacak link oluştur",
+    "shareTitle": "Rapor bağlantısı",
+    "shareHint": "Bağlantıyı siz iletirsiniz; VetMind AI hiçbir şey göndermez. Yeni bağlantı eskisini geçersiz kılar.",
+    "shareCopy": "Kopyala",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareExpires": "Geçerlilik sonu: {time}",
+    "shareWhatsapp": "WhatsApp ile gönder",
+    "shareMail": "E-posta ile gönder",
+    "shareMsg": "Merhaba, evcil hayvanınızın radyoloji raporuna bu bağlantıdan ulaşabilirsiniz:",
+    "shareSubject": "Radyoloji raporu",
+    "shareFailed": "Bağlantı oluşturulamadı"
   },
   "reportLink": {
     "loadingTitle": "Rapor açılıyor",
@@ -259,6 +281,8 @@
     "report_link_revoked": "Rapor bağlantısı iptal edilmiş.",
     "report_link_invalid": "Rapor bağlantısı geçersiz.",
     "report_not_available": "Onaylı rapor bulunamadı.",
+    "report_not_approved": "Onaylı rapor yoksa bağlantı oluşturulamaz.",
+    "report_link_unavailable": "Rapor bağlantıları şu an kullanılamıyor.",
     "forbidden": "Bu işlem için yetkiniz yok.",
     "not_found": "Kayıt bulunamadı.",
     "conflict": "Bu işlem kaydın şu anki durumunda yapılamaz.",
@@ -1189,6 +1213,12 @@
       "manualDraftStart": "Manuel taslak başlat",
       "caseDetailLink": "Vaka detayı",
       "toastDraftSaved": "Taslak kaydedildi",
+      "approveAiUnchanged": "Rapor, AI taslağıyla kelimesi kelimesine aynı. AI metni bir öneridir; onayınız onu sizin raporunuz yapar.",
+      "approveNoImageViewed": "Bu vakanın görüntülerinden hiçbiri bu oturumda ekranda açılmadı.",
+      "approveAcknowledge": "Gördüm, raporu yine de onaylıyorum.",
+      "unsavedChanges": "Kaydedilmemiş değişiklik var",
+      "savedAt": "Kaydedildi {time}",
+      "autosaveFailed": "Otomatik kayıt yapılamadı — Kaydet ile tekrar deneyin",
       "toastDraftSaveFailed": "Taslak kaydedilemedi",
       "toastApproved": "Rapor onaylandı",
       "toastRejected": "Rapor reddedildi",
@@ -1303,6 +1333,10 @@
       "presetBone": "Kemik",
       "presetLung": "Akciğer",
       "presetAbdomen": "Batın",
+      "presetFile": "Dosya penceresi",
+      "presetLowContrast": "Düşük kontrast",
+      "presetFullRange": "Tam aralık",
+      "presetHighContrast": "Yüksek kontrast",
       "annotateNewBox": "Yeni işaret",
       "annotateEditBox": "İşareti düzenle",
       "annotateWhich": "Bu işaret hangi bulgu?",
@@ -2214,6 +2248,12 @@
     "series": "seri {done}/{total}"
   },
   "newCase": {
+    "fillFromDicom": "Dosyadan doldur",
+    "fillFromDicomFolder": "Klasörden doldur",
+    "fillFromDicomHint": "Görüntüleri şimdi seçerseniz boş alanlar dosyadaki hasta bilgileriyle doldurulur. Dosyalar yükleme adımında hazır bekler.",
+    "dicomReading": "{count} dosya okunuyor…",
+    "dicomFilled": "Dosyadan dolduruldu: {fields}. Lütfen kontrol edin.",
+    "dicomNothingToFill": "{count} dosya seçildi; dosyalarda boş alanları dolduracak hasta bilgisi yok.",
     "patientName": "Hasta adı",
     "patientNamePlaceholder": "ör. Paşa",
     "species": "Tür",
@@ -2542,6 +2582,7 @@
     "noPrior": "Bu hastanın başka tetkiki yok.",
     "comparable": "Karşılaştırmaya uygun",
     "later": "sonraki tetkik",
+    "sameDay": "aynı gün",
     "reportApproved": "Onaylı rapor",
     "reportPending": "Rapor onay bekliyor",
     "readReport": "Raporu oku",
@@ -2558,7 +2599,7 @@
     "syncScroll": "Senkron kaydır (dilim, zoom)",
     "syncWindow": "Pencere/seviye de senkron",
     "compareNoImages": "Bu tetkikte görüntülenecek DICOM yok.",
-    "compareSlicesLoaded": "{loaded} / {total} kesit yüklendi",
+    "compareSlicesLoaded": "{loaded} / {total} DICOM dosyası yüklendi",
     "compareLoadFailed": "Görüntüler yüklenemedi.",
     "measureDelta": "Ölçüm farkı (bu tetkik − önceki): {delta}",
     "ago": {
@@ -3322,6 +3363,14 @@
       "empty": "Henüz şablonunuz yok. Sık yazdığınız bir raporu (örn. normal bulgular) şablon olarak kaydedin; sonra tek tıkla tüm bölümleri doldurun.",
       "saveCurrent": "Bu raporu şablon olarak kaydet",
       "full": "En fazla {max} şablon kaydedilebilir."
+    },
+    "sources": {
+      "title": "Kullanılan kaynaklar",
+      "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
+      "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
+      "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
+      "showPassage": "Metni göster",
+      "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
     }
   },
   "historyTab": {
@@ -3560,6 +3609,7 @@
       "closedNote": "Kontrol önerisi kapatıldı · {when}"
     },
     "board": {
+      "loadFailed": "Takip listesi yüklenemedi.",
       "title": "Takip listesi",
       "critical": "Okunmamış kritik bulgular",
       "followUps": "Kontrol zamanı gelenler",

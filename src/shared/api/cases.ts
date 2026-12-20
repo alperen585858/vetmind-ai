@@ -128,6 +128,13 @@ export async function updateCasePatientInfo(caseId: string, patch: CasePatientIn
   return request(`/cases/${encodeURIComponent(caseId)}/patient-info`, { method: 'PATCH', body: JSON.stringify(patch) })
 }
 
+export type CaseReportViewLink = { token: string; expires_at: number; report_version: number }
+
+/** Share link for the current approved report. The raw token is returned once. */
+export async function createCaseReportViewLink(caseId: string): Promise<CaseReportViewLink> {
+  return request(`/cases/${encodeURIComponent(caseId)}/report-view-links`, { method: 'POST' })
+}
+
 export async function revokeCaseReportViewLinks(caseId: string): Promise<BackendCaseRecord> {
   return request(`/cases/${encodeURIComponent(caseId)}/report-view-links/revoke`, { method: 'POST' })
 }
@@ -216,17 +223,6 @@ export async function listBackendWorklist(filters?: {
   })
 }
 
-/** One worklist page (STAT > urgent > normal, oldest first unless ``sort`` says otherwise). */
-export async function pageBackendWorklist(
-  page: { limit: number; offset?: number; sort?: CaseSort; signal?: AbortSignal },
-  filters?: { status?: string; modality?: string; priority?: string; assigned_to?: string; q?: string },
-): Promise<CasePage> {
-  const params = new URLSearchParams()
-  for (const [k, v] of Object.entries(filters ?? {})) if (v) params.set(k, v)
-  pageParams(params, page)
-  return requestPage(`/cases/worklist?${params}`, page.signal)
-}
-
 /** Lifecycle statuses of a case still waiting for its report (all but approved, rejected, cancelled). */
 export const AWAITING_REPORT_STATUSES = [
   'created',
@@ -250,16 +246,6 @@ export async function fetchReportsRunningLate(limit: number, signal?: AbortSigna
   params.set('sort', 'due')
   params.set('limit', String(limit))
   return requestPage(`/cases/worklist?${params}`, signal)
-}
-
-export async function updateCaseAssignment(
-  caseId: string,
-  payload: { assigned_reviewer_id?: string | null; priority?: 'normal' | 'high' | 'urgent' | 'stat' },
-): Promise<BackendCaseRecord> {
-  return request(`/cases/${caseId}/assignment`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  })
 }
 
 export type WorklistCounts = {

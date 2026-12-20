@@ -13,6 +13,7 @@ Free search (the knowledge-base page, no case filter) is ``search`` (#187).
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from app.rag.query_terms import english_terms, fold_tokens
 from app.rag.relevance import RagFilter
@@ -184,7 +185,7 @@ class EmbeddingRagRetriever:
 
     def _select(
         self,
-        candidates: list[tuple[float, object]],
+        candidates: Sequence[tuple[float, object]],
         *,
         floor: float,
         relative: bool,

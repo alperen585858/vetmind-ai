@@ -1015,6 +1015,7 @@ Rotalar her feature'ın `routes.tsx` dosyasında; `src/App.tsx` bunları bağlar
 | `src/shared/lib/caseMapper.ts` | Backend record → UI `VetCase` |
 | `src/shared/auth/session.ts` | Oturum + JWT saklama |
 | `src/shared/shell/AppContext.tsx` | Backend hydrate / refresh |
+| `src/shared/shell/CommandPalette.tsx` + `menu.tsx` | Her yerden arama (**Cmd+K** / **Ctrl+K** ya da üst çubuktaki **Ara**): rolün menü sayfaları; veteriner, radyolog ve klinik sahibi için ayrıca vakalar (`GET /cases?q=`) ve hastalar (`GET /patients?q=`), listelerle aynı klinik kapsamında. İlk kullanımda yüklenir; ilk yükleme bütçesine girmez |
 
 Modül sınırları ve import kuralları: [docs/modularization.md](docs/modularization.md).
 
@@ -1064,6 +1065,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | PATCH | `/cases/{id}/patient-info` | Klinik (vet, klinik sahibi, admin) vakanın hasta bilgisini ve öyküsünü uzman karar verene kadar düzeltir; yalnız gönderilen alanlar değişir. Karardan sonra 409 `case_locked`, analiz başladıktan sonra tür 409 `species_locked`. Vaka geçmişine ve audit'e yalnız alan adları yazılır |
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |
+| POST | `/cases/{id}/report-view-links` | Onaylı raporun güncel sürümü için paylaşım bağlantısı (201: `token` bir kez, `expires_at`, `report_version`; onaylı rapor yoksa 409 `report_not_approved`). Veteriner iletir, sistem göndermez; yeni bağlantı eskisini iptal eder; `report_link.issue` audit'e yazılır. İptal: `/report-view-links/revoke` |
 | GET | `/cases/{id}/owner-summary.pdf` | Onaylı özetin PDF'i |
 | GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
 | GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |

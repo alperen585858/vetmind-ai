@@ -11,7 +11,7 @@ Best-effort: the caller decides what to do when the verifier fails; it never edi
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
@@ -19,7 +19,7 @@ from app.llm.grounding import CITED_SECTIONS, cited_claims
 from app.llm.interfaces import LLMGenerationInput, LLMMalformedResponseError
 from app.llm.prompts import LANGUAGE_NAMES, MAX_PASSAGE_CHARS, CitationAliases
 from app.llm.structured_output import _load_json_object
-from app.schemas.report import DraftReport, ReportVerification, SentenceVerdict
+from app.schemas.report import DraftReport, ReportVerification, SentenceVerdict, VerdictError, VerdictLabel
 
 LABELS = ("supported", "partially_supported", "unsupported", "contradicted")
 ERROR_TYPES = (
@@ -162,12 +162,12 @@ def parse_verdicts(
     by_id: dict[int, _VerdictWire] = {}
     for item in raw:
         try:
-            v = _VerdictWire.model_validate(item)
+            wire = _VerdictWire.model_validate(item)
         except ValidationError:
             continue
-        num = v.id.strip().upper().lstrip("V")
+        num = wire.id.strip().upper().lstrip("V")
         if num.isdigit() and 1 <= int(num) <= len(claims):
-            by_id.setdefault(int(num), v)
+            by_id.setdefault(int(num), wire)
     verdicts = []
     for i, (section, sentence, markers) in enumerate(claims, 1):
         v = by_id.get(i)
@@ -179,8 +179,8 @@ def parse_verdicts(
                 section=section,
                 sentence=sentence,
                 citations=markers,
-                label=v.label,
-                error_type=error,
+                label=cast(VerdictLabel, v.label),  # checked by _VerdictWire's validator
+                error_type=cast(VerdictError, error),
                 note=v.note.strip()[:300] if v.label != "supported" else "",
             )
         )

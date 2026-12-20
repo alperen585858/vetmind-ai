@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { ReassignReviewer, canReassign } from '../ReassignReviewer'
+import { OwnerShareLinkCard } from '../OwnerShareLinkCard'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
@@ -144,6 +145,7 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
               </button>
             </div>
           ) : null}
+          {canEditOwner && c.status === 'onaylandi' ? <OwnerShareLinkCard key={caseKey} caseKey={caseKey} /> : null}
             {canEditOwner && ownerOpen && (
               <div className="space-y-3 border-t border-slate-100 px-5 py-4">
                 <OwnerNameField value={ownerDraft} onChange={setOwnerDraft} disabled={ownerBusy} />

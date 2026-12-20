@@ -148,7 +148,18 @@
     "roleSelect": "Role selection",
     "demoRoleSelect": "Demo role selection",
     "demoRoleHint": "Only when auth is off in demo mode. Hidden in protected deployments.",
-    "roleChanged": "Role switched: {role}"
+    "roleChanged": "Role switched: {role}",
+    "search": "Search",
+    "searchButton": "Search…",
+    "searchPlaceholder": "Search cases, patients or pages",
+    "searchPagesPlaceholder": "Search pages",
+    "searchPages": "Pages",
+    "searchCases": "Cases",
+    "searchPatients": "Patients",
+    "searchLoading": "Searching…",
+    "searchEmpty": "No results",
+    "searchFailed": "Cases and patients could not be loaded; pages can still be searched.",
+    "searchCount": "{count} results"
   },
   "landing": {
     "homeAria": "VetMind AI home",
@@ -196,7 +207,18 @@
     "attachSave": "Save",
     "attached": "Owner name saved",
     "revokeLinks": "Revoke old report links",
-    "revoked": "Report links revoked"
+    "revoked": "Report links revoked",
+    "shareCreate": "Create a link to share with the owner",
+    "shareTitle": "Report link",
+    "shareHint": "You pass the link on; VetMind AI sends nothing. A new link replaces the old one.",
+    "shareCopy": "Copy",
+    "shareCopied": "Link copied",
+    "shareExpires": "Valid until: {time}",
+    "shareWhatsapp": "Send via WhatsApp",
+    "shareMail": "Send by email",
+    "shareMsg": "Hello, you can read your pet's radiology report at this link:",
+    "shareSubject": "Radiology report",
+    "shareFailed": "Could not create the link"
   },
   "reportLink": {
     "loadingTitle": "Opening report",
@@ -259,6 +281,8 @@
     "report_link_revoked": "This report link was revoked.",
     "report_link_invalid": "This report link is invalid.",
     "report_not_available": "Approved report not found.",
+    "report_not_approved": "A link can only be created for an approved report.",
+    "report_link_unavailable": "Report links are not available right now.",
     "forbidden": "You do not have permission for this action.",
     "not_found": "Record not found.",
     "conflict": "This action is not possible in the record's current state.",
@@ -1189,6 +1213,12 @@
       "manualDraftStart": "Start manual draft",
       "caseDetailLink": "Case details",
       "toastDraftSaved": "Draft saved",
+      "approveAiUnchanged": "The report is word for word the AI draft. AI text is a suggestion; your approval makes it your report.",
+      "approveNoImageViewed": "None of this case’s images was shown on screen in this session.",
+      "approveAcknowledge": "I have seen this and approve the report anyway.",
+      "unsavedChanges": "Unsaved changes",
+      "savedAt": "Saved {time}",
+      "autosaveFailed": "Autosave failed — try Save again",
       "toastDraftSaveFailed": "Could not save draft",
       "toastApproved": "Report approved",
       "toastRejected": "Report rejected",
@@ -1303,6 +1333,10 @@
       "presetBone": "Bone",
       "presetLung": "Lung",
       "presetAbdomen": "Abdomen",
+      "presetFile": "File window",
+      "presetLowContrast": "Low contrast",
+      "presetFullRange": "Full range",
+      "presetHighContrast": "High contrast",
       "annotateNewBox": "New mark",
       "annotateEditBox": "Edit mark",
       "annotateWhich": "Which finding is this?",
@@ -2214,6 +2248,12 @@
     "series": "series {done}/{total}"
   },
   "newCase": {
+    "fillFromDicom": "Fill from files",
+    "fillFromDicomFolder": "Fill from a folder",
+    "fillFromDicomHint": "Choose the images now and empty fields are filled from the patient details inside the files. The files wait for you at the upload step.",
+    "dicomReading": "Reading {count} files…",
+    "dicomFilled": "Filled from the files: {fields}. Please check them.",
+    "dicomNothingToFill": "{count} files chosen; they hold no patient details for the empty fields.",
     "patientName": "Patient name",
     "patientNamePlaceholder": "e.g. Pasha",
     "species": "Species",
@@ -2542,6 +2582,7 @@
     "noPrior": "This patient has no other studies.",
     "comparable": "Comparable",
     "later": "later study",
+    "sameDay": "same day",
     "reportApproved": "Approved report",
     "reportPending": "Report awaiting approval",
     "readReport": "Read the report",
@@ -2558,7 +2599,7 @@
     "syncScroll": "Sync scrolling (slice, zoom)",
     "syncWindow": "Sync window/level too",
     "compareNoImages": "No DICOM images in this study.",
-    "compareSlicesLoaded": "{loaded} of {total} slices loaded",
+    "compareSlicesLoaded": "{loaded} of {total} DICOM files loaded",
     "compareLoadFailed": "Could not load the images.",
     "measureDelta": "Measurement difference (this study − prior): {delta}",
     "ago": {
@@ -3322,6 +3363,14 @@
       "empty": "No templates yet. Save a report you write often (e.g. normal findings) as a template, then fill every section in one click.",
       "saveCurrent": "Save this report as a template",
       "full": "Up to {max} templates can be saved."
+    },
+    "sources": {
+      "title": "Sources used",
+      "aiNote": "Knowledge-base passages the AI draft rests on; not clinical evidence.",
+      "none": "This draft used no knowledge-base sources.",
+      "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
+      "showPassage": "Show text",
+      "unrecorded": "This draft holds no record of a source search."
     }
   },
   "historyTab": {
@@ -3560,6 +3609,7 @@
       "closedNote": "Follow-up recommendation closed · {when}"
     },
     "board": {
+      "loadFailed": "Could not load the follow-up list.",
       "title": "Follow-up list",
       "critical": "Unread critical findings",
       "followUps": "Follow-ups due",

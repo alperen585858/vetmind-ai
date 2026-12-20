@@ -143,8 +143,8 @@ class VectorStore:
         # Docs added at runtime (custom-*) are not in the corpus and stay untouched.
         existing = {doc.source_id: doc for doc in self._docs}
         stale_seed_docs = []
-        for doc in load_default_rag_corpus():
-            current = existing.get(doc.source_id)
+        for seed in load_default_rag_corpus():
+            current = existing.get(seed.source_id)
             if current is None or (
                 current.title,
                 current.section,
@@ -153,16 +153,16 @@ class VectorStore:
                 current.regions,
                 current.species,
             ) != (
-                doc.title,
-                doc.section,
-                doc.passage,
-                list(doc.keywords),
-                list(doc.regions),
-                list(doc.species),
+                seed.title,
+                seed.section,
+                seed.passage,
+                list(seed.keywords),
+                list(seed.regions),
+                list(seed.species),
             ):
-                stale_seed_docs.append(doc)
-        for doc in stale_seed_docs:
-            self.add_corpus_doc(doc, persist=False)
+                stale_seed_docs.append(seed)
+        for seed in stale_seed_docs:
+            self.add_corpus_doc(seed, persist=False)
         if stale_seed_docs or reembedded:
             self.save()
 

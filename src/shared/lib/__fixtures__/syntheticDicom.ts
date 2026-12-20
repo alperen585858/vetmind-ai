@@ -10,7 +10,7 @@ export const TS = {
   rle: '1.2.840.10008.1.2.5',
 } as const
 
-type Vr = 'US' | 'CS' | 'IS' | 'DS' | 'UI' | 'OB' | 'OW' | 'UL' | 'PN' | 'LO'
+type Vr = 'US' | 'CS' | 'AS' | 'IS' | 'DS' | 'UI' | 'OB' | 'OW' | 'UL' | 'PN' | 'LO'
 
 class Writer {
   bytes: number[] = []
@@ -49,6 +49,9 @@ class Writer {
   }
 }
 
+/** MR Image Storage: the files are written with modality MR. */
+const MR_IMAGE_STORAGE = '1.2.840.10008.5.1.4.1.1.4'
+
 export interface SyntheticDicomOptions {
   transferSyntax?: string
   rows: number
@@ -68,6 +71,13 @@ export interface SyntheticDicomOptions {
   patientName?: string
   /** Patient Species Description (0010,2201), ASCII only. */
   patientSpecies?: string
+  /** Further patient tags, ASCII only, each written only when given. */
+  patientSex?: string
+  patientAge?: string
+  patientWeight?: string
+  patientNeutered?: string
+  patientBreed?: string
+  responsiblePerson?: string
   /** Uncompressed sample values (all frames, row-major); written in the syntax's byte order. */
   samples?: number[]
   /** Raw PixelData bytes, used as-is (e.g. truncated payloads). */
@@ -81,7 +91,12 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   const bitsAllocated = o.bitsAllocated ?? 16
   const le = ts !== TS.explicitBe
 
+  const sopInstanceUid = o.sopInstanceUid ?? '1.2.3.4.5'
+  // A complete file meta header, as a real modality writes it: the server's
+  // de-identification refuses a file without its SOP class and instance (0002,0002/0003).
   const meta = new Writer(true)
+  meta.text(0x0002, 0x0002, 'UI', MR_IMAGE_STORAGE)
+  meta.text(0x0002, 0x0003, 'UI', sopInstanceUid)
   meta.text(0x0002, 0x0010, 'UI', ts)
   const head = new Writer(true)
   head.raw(new Array(128).fill(0))
@@ -92,10 +107,17 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   head.raw(meta.bytes)
 
   const ds = new Writer(le)
-  ds.text(0x0008, 0x0018, 'UI', o.sopInstanceUid ?? '1.2.3.4.5')
+  ds.text(0x0008, 0x0016, 'UI', MR_IMAGE_STORAGE)
+  ds.text(0x0008, 0x0018, 'UI', sopInstanceUid)
   ds.text(0x0008, 0x0060, 'CS', 'MR')
   if (o.patientName !== undefined) ds.text(0x0010, 0x0010, 'PN', o.patientName)
+  if (o.patientSex !== undefined) ds.text(0x0010, 0x0040, 'CS', o.patientSex)
+  if (o.patientAge !== undefined) ds.text(0x0010, 0x1010, 'AS', o.patientAge)
+  if (o.patientWeight !== undefined) ds.text(0x0010, 0x1030, 'DS', o.patientWeight)
   if (o.patientSpecies !== undefined) ds.text(0x0010, 0x2201, 'LO', o.patientSpecies)
+  if (o.patientNeutered !== undefined) ds.text(0x0010, 0x2203, 'CS', o.patientNeutered)
+  if (o.patientBreed !== undefined) ds.text(0x0010, 0x2292, 'LO', o.patientBreed)
+  if (o.responsiblePerson !== undefined) ds.text(0x0010, 0x2297, 'PN', o.responsiblePerson)
   if (o.studyInstanceUid !== undefined) ds.text(0x0020, 0x000d, 'UI', o.studyInstanceUid)
   ds.text(0x0020, 0x000e, 'UI', o.seriesInstanceUid ?? '1.2.3.4')
   ds.us(0x0028, 0x0002, o.samplesPerPixel ?? 1)

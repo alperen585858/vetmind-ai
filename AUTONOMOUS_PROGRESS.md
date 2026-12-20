@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/calmer-screens` (PR #436, merged)
+## Current batch: `fix/rag-empty-dense-fallback`
+Goal (owner, 2026-12-20): a brain MR draft (Gemini) had no reference passages; find why and fix it.
+- Found: the knowledge base is intact (1523 chunks in `rag_chunks`). The same query with the hash fallback finds 23 passages (hydrocephalus, normal ventricular system). The draft was written at 19:50 by an earlier server process. The likely cause is the preferred bge-m3 copy: its floors (0.50, 90% of the best) can leave nothing, and an empty answer was returned without falling back.
+- Fix: `PreferredRagRetriever` answers an empty bge-m3 result from the fallback; the gate stays open.
+- Not verified: the cause itself, and calibrating the bge-m3 floors on real brain cases. The workstation server (Tailscale, port 8081) was unreachable on 2026-12-20. Do both when it is up.
+- Since 2026-11-11 many brain drafts have 0 passages, before the preferred server existed (then local Ollama bge-m3, same floors). This fits the same cause but is not proven.
+
+## Before it: `feat/calmer-screens` (PR #436, merged)
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
 - `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
 - Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.
@@ -34,6 +41,12 @@ Goal (owner, 2026-12-18): a light, lasting way to improve screens with Impeccabl
 - Billing: admin price list, monthly statement per clinic (screen + CSV), page `/faturalama`, owner dashboard card. No payment is taken. E2E: `e2e/billing.spec.ts`.
 - Several API processes on one database: job `runner_id` + heartbeats (startup recovery leaves live replicas alone), MFA single use in `job_leases`, `VETMIND_LIVE_EVENT_BUS=db` (migration 0018 `live_events`, signed stream tickets, shared presence).
 - Left on purpose: moving case `messages` / `ai_chat` out of the payload into child tables. Measured on the seeded world (2026-12-20): they are 0.5% of a ~25 KB case payload (report versions 31%, draft 29%, model input 16%), lists read the `summary` column and unread counts read `case_messages`, so a data migration would buy nothing; the questions menu count reads only cases with an open question (indexed), not changed. The analyze gate counts per host.
+
+## Done 2026-12-20, second round (on main, owner's go-ahead)
+- Dependencies: #431, #432, #434 and #438 were merged by the team; #435 (rq >= 3.1) and #430 (download-artifact v8) are on main from here. rq 2+ removed `Connection`, so `rq_worker` / `rq_gpu_worker` did not start with a current rq; CI does not install rq and could not see it. Checked with rq 3.1 + redis 8.2 on fakeredis.
+- Search from anywhere: Cmd+K / Ctrl+K or "Ara" in the top bar (`shared/shell/CommandPalette.tsx`, menu in `shell/menu.tsx`). Pages of the role's menu; cases and patients through `GET /cases?q=` and `GET /patients?q=` for vet, radiologist and clinic owner. Loaded on first use; first load 157.2 KB.
+- `guard.mjs`: the lookup agent's read rule now covers private folders inside `.claude/worktrees/*`. The `parallel.mjs` note was already fixed.
+- mypy baseline 79 -> 4.
 
 ## Before it: `feat/questions-page` (PR #426, merged)
 Goal (owner, 2026-12-18): asking the specialist and receiving the answer must be findable in the menu, for vet and radiologist.
@@ -116,9 +129,8 @@ PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour 
 Others:
 1. #44: a scan on 2026-12-19 found no visible Turkish left in `.tsx` (the rest are stored values and developer errors); close after a look at `.ts` helpers.
 2. React 19 is on main (2026-12-20, redone from draft PR #325, which can be closed): first load 157.4 KB gzip, under the 160 KB budget with little room.
-3. Debt with a ratchet: mypy baseline (79 on 2026-12-19), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
-7. Tooling, reported by the Starter Kit session, not reproduced here; fix when these files change anyway: `conflicts()` in `parallel.mjs` reads an unknown commit as "merges cleanly"; `judgeRead` in `guard.mjs` does not recognise private folders inside a worktree.
 
 ## Needs a person
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.

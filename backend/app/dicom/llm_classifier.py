@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from app.dicom.classifier import REGION_TR, SPECIES_TR
 from app.llm.interfaces import LLMConfigError
@@ -323,4 +323,4 @@ def build_metadata_classifier(settings: Settings) -> MetadataLLMClassifier | Non
             "VETMIND_CLASSIFIER_LLM=1 needs a real chat LLM (VETMIND_LLM_PROVIDER=ollama, openrouter, "
             f"openai or anthropic); current provider is {settings.llm_provider!r}."
         )
-    return MetadataLLMClassifier(provider, model_label=f"{provider.provider_id}:{provider.model_id}")
+    return MetadataLLMClassifier(cast("JsonCompleter", provider), model_label=f"{provider.provider_id}:{provider.model_id}")

@@ -29,7 +29,7 @@
       "roles": ["expert"],
       "expect": "Draft -> edit -> specialist approval is the only way to an approved report; a failed save keeps the text; AI output is marked as AI output; the worklist pages, counts and searches on the server and an outage offers a retry.",
       "paths": ["src/features/expert/", "src/features/peerReview/", "backend/app/api/workflow.py", "backend/app/api/peer_review.py", "backend/app/api/evidence.py"],
-      "specs": ["e2e/specialist-flow.spec.ts", "e2e/full-workflow.spec.ts", "e2e/workspace-save-before-leave.spec.ts", "e2e/model-runs.spec.ts", "e2e/worklist-server.spec.ts", "e2e/calmer-screens.spec.ts"]
+      "specs": ["e2e/specialist-flow.spec.ts", "e2e/full-workflow.spec.ts", "e2e/workspace-save-before-leave.spec.ts", "e2e/model-runs.spec.ts", "e2e/worklist-server.spec.ts", "e2e/calmer-screens.spec.ts", "e2e/report-sources-box.spec.ts"]
     },
     "reports": {
       "routes": ["raporlar", "raporlar/:id", "/rapor-baglanti"],
@@ -76,9 +76,9 @@
     "shell": {
       "routes": [],
       "roles": ["all"],
-      "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch.",
+      "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch; Cmd+K finds pages, cases and patients.",
       "paths": ["src/shared/shell/", "src/shared/ui/", "src/app/", "src/App.tsx", "src/index.css", "src/i18n/"],
-      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts"],
+      "specs": ["e2e/command-palette.spec.ts", "e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts"],
       "mobile": true
     }
   }

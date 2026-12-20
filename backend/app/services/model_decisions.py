@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import NoReturn
+from typing import Any, NoReturn
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -50,8 +50,8 @@ def record_decision(
             _fail(status.HTTP_404_NOT_FOUND, "No such finding in this analysis.")
         finding = findings[body.finding_index]
         thread_id = f"{run.run_id}#{body.finding_index}"
-        decided = (_decided(run),)
-        fields = {
+        decided: tuple[DecidedRun, ...] = (_decided(run),)
+        fields: dict[str, Any] = {
             "finding_index": body.finding_index,
             "finding_id": finding.finding_id,
             "finding_code": finding.finding_code,

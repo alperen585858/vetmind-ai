@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Literal
+from collections.abc import Iterable
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -172,7 +173,7 @@ class DifferentialWire(BaseModel):
     def _phrases(cls, value: object) -> list[str]:
         if isinstance(value, str):
             value = [value]
-        return [str(v).strip() for v in (value or []) if str(v).strip()]
+        return [str(v).strip() for v in cast("Iterable[object]", value or []) if str(v).strip()]
 
     @field_validator("citations", mode="before")
     @classmethod

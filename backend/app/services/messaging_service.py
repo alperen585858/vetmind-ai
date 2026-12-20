@@ -270,7 +270,7 @@ class MessagingService:
 
     def _view(self, m: SupportMessage, *, viewer: str) -> SupportMessageView:
         deleted = m.deleted_at is not None
-        restorable_until = (m.deleted_at + self.UNDO_WINDOW) if deleted and m.body else None
+        restorable_until = (m.deleted_at + self.UNDO_WINDOW) if m.deleted_at is not None and m.body else None
         return SupportMessageView(
             message_id=m.message_id,
             author_subject=m.author_subject,

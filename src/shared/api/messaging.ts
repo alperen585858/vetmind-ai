@@ -78,9 +78,9 @@ export async function listSupportThreads() {
   return request<import('../types').BackendSupportThreadSummary[]>('/messages/threads')
 }
 
-export async function listMessageRecipients(q?: string) {
+export async function listMessageRecipients(q?: string, opts?: { signal?: AbortSignal }) {
   const qs = q?.trim() ? `?${new URLSearchParams({ q: q.trim() })}` : ''
-  return request<import('../types').BackendMessageRecipient[]>(`/messages/recipients${qs}`)
+  return request<import('../types').BackendMessageRecipient[]>(`/messages/recipients${qs}`, opts)
 }
 
 export async function createSupportThread(payload: {
