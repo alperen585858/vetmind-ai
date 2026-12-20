@@ -3360,6 +3360,13 @@
       "empty": "Henüz şablonunuz yok. Sık yazdığınız bir raporu (örn. normal bulgular) şablon olarak kaydedin; sonra tek tıkla tüm bölümleri doldurun.",
       "saveCurrent": "Bu raporu şablon olarak kaydet",
       "full": "En fazla {max} şablon kaydedilebilir."
+    },
+    "sources": {
+      "title": "Kullanılan kaynaklar",
+      "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
+      "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
+      "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
+      "showPassage": "Metni göster"
     }
   },
   "historyTab": {
