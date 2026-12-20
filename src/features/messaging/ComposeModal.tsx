@@ -36,28 +36,27 @@ export function ComposeModal({
   onSend: () => void
 }) {
   const { t } = useLocale()
-  const [recipients, setRecipients] = useState<BackendMessageRecipient[]>([])
-  const [recipientsLoading, setRecipientsLoading] = useState(false)
-  const [recipientsError, setRecipientsError] = useState(false)
+  type SearchResult = {
+    query: string
+    status: 'loading' | 'ready' | 'error'
+    items: BackendMessageRecipient[]
+  }
+  const [search, setSearch] = useState<SearchResult | null>(null)
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      setSearch(null)
+      return
+    }
     let cancelled = false
+    setSearch({ query: recipientQuery, status: 'loading', items: [] })
     const timer = window.setTimeout(() => {
-      setRecipientsLoading(true)
-      setRecipientsError(false)
       listMessageRecipients(recipientQuery)
         .then((items) => {
-          if (!cancelled) setRecipients(items)
+          if (!cancelled) setSearch({ query: recipientQuery, status: 'ready', items })
         })
         .catch(() => {
-          if (!cancelled) {
-            setRecipients([])
-            setRecipientsError(true)
-          }
-        })
-        .finally(() => {
-          if (!cancelled) setRecipientsLoading(false)
+          if (!cancelled) setSearch({ query: recipientQuery, status: 'error', items: [] })
         })
     }, 200)
     return () => {
@@ -65,6 +64,12 @@ export function ComposeModal({
       window.clearTimeout(timer)
     }
   }, [open, recipientQuery])
+
+  // Hide stale options immediately, including the render before the next effect.
+  const current = open && search?.query === recipientQuery ? search : null
+  const recipientsLoading = !current || current.status === 'loading'
+  const recipientsError = current?.status === 'error'
+  const recipients = current?.status === 'ready' ? current.items : []
 
   return (
   <Modal open={open} onClose={onClose} title={t('messages.newThread')}>
