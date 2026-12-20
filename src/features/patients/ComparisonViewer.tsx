@@ -19,18 +19,20 @@ const other = (side: Side): Side => (side === 'current' ? 'prior' : 'current')
  * (right). Slice position, zoom and pan follow each other while "sync" is on; window/level
  * only when its own toggle is on, since two studies may not share an intensity scale.
  */
-export function ComparisonViewer({
-  currentCaseId,
-  currentDate,
-  prior,
-  onClose,
-}: {
+type ComparisonProps = {
   currentCaseId: string
   /** Date of the case being read (DICOM study date or creation date). */
   currentDate: Date
   prior: BackendPriorStudy
   onClose: () => void
-}) {
+}
+
+export function ComparisonViewer(props: ComparisonProps) {
+  // A comparison belongs to the pair, not to the surrounding history panel.
+  return <ComparisonPair key={JSON.stringify([props.currentCaseId, props.prior.case_id])} {...props} />
+}
+
+function ComparisonPair({ currentCaseId, currentDate, prior, onClose }: ComparisonProps) {
   const { t, locale } = useLocale()
   const current = useCaseFrames(currentCaseId)
   const previous = useCaseFrames(prior.case_id)
