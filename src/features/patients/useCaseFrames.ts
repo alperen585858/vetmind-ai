@@ -3,7 +3,7 @@ import { downloadCaseDicomFiles, listCaseDicomFiles, type CaseDicomFileList } fr
 import { ApiError } from '../../shared/api/client'
 import { MAX_VIEWER_FRAMES } from '../../shared/lib/dicomFolder'
 import { cacheCaseDicomFiles, loadCachedCaseDicomFiles } from '../../shared/lib/dicomCaseCache'
-import { buildDicomPreviews, type DicomFramePreview } from '../../shared/lib/dicomPreview'
+import { buildDicomPreviews, sortFramesSpatially, type DicomFramePreview } from '../../shared/lib/dicomPreview'
 
 export type CaseFramesState = {
   frames: DicomFramePreview[]
@@ -36,12 +36,12 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
   const [attempt, setAttempt] = useState(0)
   const listing = useRef<Listed | null>(null)
   const loaded = useRef(0)
-  const active = useRef<AbortController | null>(null)
+  const active = useRef<{ caseId: string | null; controller: AbortController } | null>(null)
   const busy = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    active.current = controller
+    active.current = { caseId, controller }
     listing.current = null
     loaded.current = 0
     busy.current = false
@@ -53,7 +53,7 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
 
     void (async () => {
       try {
-        const reply = await listCaseDicomFiles(caseId)
+        const reply = await listCaseDicomFiles(caseId, { signal: controller.signal })
         if (!current()) return
         // An index is the server's download identity. Never request it twice in one series of batches.
         const files = [...new Map(reply.files.map((f) => [f.index, f])).values()]
@@ -66,8 +66,9 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
         const downloaded = await downloadCaseDicomFiles(caseId, batch, { signal: controller.signal })
         if (!current()) return
         if (downloaded.length !== batch.length) throw new Error('Incomplete DICOM download')
-        const previews = await buildDicomPreviews(downloaded)
+        const previews = await buildDicomPreviews(downloaded, { signal: controller.signal })
         if (!current()) return
+        if (!previews.length) throw new Error('DICOM files could not be decoded')
         loaded.current = batch.length
         setState({ ...initial(caseId), frames: previews, loading: false, empty: false, total: files.length, loadedFiles: batch.length })
         // Best-effort fallback. Storage failure must not fail an online comparison.
@@ -83,7 +84,7 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
         try {
           const cached = await loadCachedCaseDicomFiles(caseId)
           const first = cached?.slice(0, MAX_VIEWER_FRAMES) ?? []
-          const previews = first.length ? await buildDicomPreviews(first) : []
+          const previews = first.length ? await buildDicomPreviews(first, { signal: controller.signal }) : []
           if (!current()) return
           setState((prev) => ({
             ...initial(caseId),
@@ -102,8 +103,9 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
 
   const loadMore = useCallback(() => {
     const listed = listing.current
-    const controller = active.current
-    if (!caseId || !listed || !controller || controller.signal.aborted || busy.current || loaded.current >= listed.length) return
+    const request = active.current
+    if (!caseId || !listed || request?.caseId !== caseId || request.controller.signal.aborted || busy.current || loaded.current >= listed.length) return
+    const { controller } = request
     // The ref is set synchronously, before React can render the disabled button.
     busy.current = true
     const next = listed.slice(loaded.current, loaded.current + MAX_VIEWER_FRAMES)
@@ -113,13 +115,24 @@ export function useCaseFrames(caseId: string | null): CaseFramesState {
         const files = await downloadCaseDicomFiles(caseId, next, { signal: controller.signal })
         if (controller.signal.aborted) return
         if (files.length !== next.length) throw new Error('Incomplete DICOM download')
-        const previews = await buildDicomPreviews(files)
+        const previews = await buildDicomPreviews(files, { signal: controller.signal })
         if (controller.signal.aborted) return
+        if (!previews.length) throw new Error('DICOM files could not be decoded')
         loaded.current += next.length
         const count = loaded.current
-        setState((prev) => ({ ...prev, frames: [...prev.frames, ...previews], loadedFiles: count }))
-      } catch {
-        if (!controller.signal.aborted) setState((prev) => ({ ...prev, moreError: true }))
+        // Each batch is sorted independently by the decoder. Merge in spatial order as
+        // the server's download indices do not necessarily follow the anatomical order.
+        setState((prev) => ({ ...prev, frames: sortFramesSpatially([...prev.frames, ...previews]), loadedFiles: count }))
+      } catch (err) {
+        if (controller.signal.aborted) return
+        if (accessDenied(err)) {
+          // Access can be revoked between pages. Do not leave the previous images visible.
+          listing.current = null
+          loaded.current = 0
+          setState({ ...initial(caseId), loading: false, error: message(err) })
+        } else {
+          setState((prev) => ({ ...prev, moreError: true }))
+        }
       } finally {
         if (!controller.signal.aborted) {
           busy.current = false

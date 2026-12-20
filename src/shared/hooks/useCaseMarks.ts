@@ -12,6 +12,7 @@ export function useCaseMarks(caseId: string | null | undefined) {
   const [tick, setTick] = useState(0)
   const epoch = useRef(0)
   const mutation = useRef(0)
+  const queues = useRef(new Map<string, Promise<void>>())
 
   // Invalidate outstanding reads/writes when the case changes, including A -> B -> A.
   useLayoutEffect(() => {
@@ -26,27 +27,43 @@ export function useCaseMarks(caseId: string | null | undefined) {
     const revision = epoch.current
     const version = mutation.current
     const current = () => !c.signal.aborted && epoch.current === revision && mutation.current === version
-    listViewerMarks(id, { signal: c.signal })
-      .then((rows) => {
+    void (async () => {
+      try {
+        // A refresh requested during a write must read the server after that write, not
+        // overwrite a successful mutation with an older snapshot. The same applies when
+        // returning to case A while its previous save is still in flight.
+        const pending = queues.current.get(id)
+        if (pending) await pending
+        if (!current()) return
+        const rows = await listViewerMarks(id, { signal: c.signal })
         if (current()) setState({ caseId: id, marks: rows, failure: null })
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (current()) setState((prev) => ({ ...(prev.caseId === id ? prev : empty(id)), failure: { kind: 'load', error } }))
-      })
+      }
+    })()
     return () => c.abort()
   }, [id, tick])
 
   const mutate = useCallback(async (action: () => Promise<ViewerMark[]>) => {
     if (!id) return
     const revision = epoch.current
-    const version = ++mutation.current
-    const current = () => epoch.current === revision && mutation.current === version
-    try {
-      const rows = await action()
-      if (current()) setState({ caseId: id, marks: rows, failure: null })
-    } catch (error) {
-      if (current()) setState((prev) => ({ ...(prev.caseId === id ? prev : empty(id)), failure: { kind: 'save', error } }))
-    }
+    mutation.current += 1
+    const current = () => epoch.current === revision
+    // Serialize writes to the same record: their responses contain whole lists, and
+    // applying them out of order can resurrect a deleted mark. Different cases do not
+    // block each other. Keep queued user actions bound to the case they targeted.
+    const before = queues.current.get(id) ?? Promise.resolve()
+    const work = before.then(async () => {
+      try {
+        const rows = await action()
+        if (current()) setState({ caseId: id, marks: rows, failure: null })
+      } catch (error) {
+        if (current()) setState((prev) => ({ ...(prev.caseId === id ? prev : empty(id)), failure: { kind: 'save', error } }))
+      }
+    })
+    queues.current.set(id, work)
+    await work
+    if (queues.current.get(id) === work) queues.current.delete(id)
   }, [id])
 
   const add = useCallback(

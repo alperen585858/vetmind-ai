@@ -48,3 +48,44 @@ it('ignores old reads and writes even if the original case is revisited', async 
   await act(async () => { resolveRead([mark('A-old-read')]); resolveWrite([mark('A-old-write')]) })
   expect(state.marks).toEqual([mark('A-new')])
 })
+
+it('serializes saves of the same record so their full snapshots cannot arrive out of order', async () => {
+  const both = [mark('A'), mark('B')]
+  api.list.mockResolvedValueOnce(both)
+  let finish!: (rows: ViewerMark[]) => void
+  api.remove.mockReturnValueOnce(new Promise<ViewerMark[]>((r) => { finish = r })).mockResolvedValueOnce([])
+  await open()
+  await act(async () => { void state.remove('A'); void state.remove('B') })
+  expect(api.remove.mock.calls).toEqual([['A', 'A']])
+  await act(async () => finish([mark('B')]))
+  expect(api.remove.mock.calls).toEqual([['A', 'A'], ['A', 'B']])
+  expect(state.marks).toEqual([])
+  expect(state.failure).toBeNull()
+})
+
+it('reads after the pending mutation if refresh was requested during a save', async () => {
+  let finish!: (rows: ViewerMark[]) => void
+  api.remove.mockReturnValueOnce(new Promise<ViewerMark[]>((r) => { finish = r }))
+  await open()
+  await act(async () => { void state.remove('A') })
+  await act(async () => state.reload())
+  expect(api.list).toHaveBeenCalledTimes(1)
+  api.list.mockResolvedValueOnce([])
+  await act(async () => finish([]))
+  expect(api.list).toHaveBeenCalledTimes(2)
+  expect(state.marks).toEqual([])
+  expect(state.failure).toBeNull()
+})
+
+it('keeps a successful first mutation visible when the next queued mutation fails', async () => {
+  api.list.mockResolvedValueOnce([mark('A'), mark('B')])
+  api.remove.mockResolvedValueOnce([mark('B')]).mockRejectedValueOnce(new Error('save failed'))
+  await open()
+  await act(async () => { void state.remove('A'); void state.remove('B') })
+  expect(state.marks).toEqual([mark('B')])
+  expect(state.failure?.kind).toBe('save')
+  api.list.mockResolvedValueOnce([mark('B')])
+  await act(async () => state.reload())
+  expect(state.marks).toEqual([mark('B')])
+  expect(state.failure).toBeNull()
+})
