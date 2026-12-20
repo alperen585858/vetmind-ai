@@ -445,6 +445,32 @@ class AnalysisApplication(_HostBase):
         if not isinstance(self._jobs, ThreadJobBackend):
             return 0
         instances = self.instances
+        recovered = self._close_dead_runner_jobs(startup=True)
+        if instances is None or not instances.others_alive():
+            # The gate's counter is shared on this host: reset it only when no other process
+            # could hold a slot.
+            self._analyze_gate.reset()
+        return recovered
+
+    def recover_stale_jobs(self) -> int:
+        """Close analyses whose process stopped beating after this one started. Returns how many.
+
+        A quick restart (``--reload``) starts the new process while the killed one's last beat
+        is still fresh, so ``recover_interrupted_jobs`` leaves its analysis alone as live work,
+        and nothing looked at it again: the case stayed ANALYZING for good. The background
+        scheduler calls this every tick. Jobs of this process, of a process that still beats
+        and without a runner id are left alone; each closed job gives back the gate slot its
+        process held.
+        """
+        if not isinstance(self._jobs, ThreadJobBackend) or self.instances is None:
+            return 0
+        recovered = self._close_dead_runner_jobs(startup=False)
+        for _ in range(recovered):
+            self._analyze_gate.release()
+        return recovered
+
+    def _close_dead_runner_jobs(self, *, startup: bool) -> int:
+        instances = self.instances
         recovered = 0
         with self._lock:
             # Read the open jobs, not the cases: a case can leave ANALYZING while its job
@@ -460,6 +486,10 @@ class AnalysisApplication(_HostBase):
                     and instances.alive(open_job.runner_id)
                 ):
                     continue  # another replica is running it
+                if not startup and (
+                    instances is None or not open_job.runner_id or open_job.runner_id == instances.instance_id
+                ):
+                    continue  # running here, or no runner id to judge by: only a restart may close it
                 job = open_job
                 job.status = JobStatus.FAILED
                 job.outcome = PipelineOutcome.FAILED
@@ -483,10 +513,6 @@ class AnalysisApplication(_HostBase):
                     outcome=AuditOutcome.ERROR,
                     detail=job.job_id,
                 )
-        if instances is None or not instances.others_alive():
-            # The gate's counter is shared on this host: reset it only when no other process
-            # could hold a slot.
-            self._analyze_gate.reset()
         return recovered
 
     def fill_model_conflicts(self) -> int:
