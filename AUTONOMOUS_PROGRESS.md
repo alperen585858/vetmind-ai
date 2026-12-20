@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/rag-empty-dense-fallback`
+## Current batch: `fix/demo-rehearsal-ui`
+Goal (owner, 2026-12-21): fix what the demo rehearsal of 2026-12-17 found and the notes still listed.
+- A mark with no place on the image (the demo brain model's hint) no longer offers "PDF'te görsel"; it says no figure follows. One rule, `canBeReportFigure` (`shared/lib/evidenceFigure.ts`), also in the approved report's figure picker.
+- Processing page: the stepper moves to the specialist step when the job is done.
+- Upload summary (test-build DICOM page): after the preview it says the suggestion waits for confirmation, not "Sınıflandırma bekleniyor".
+- Sample studies: the viewer shows the 2 slices `POST /dicom/demo/{kind}` stores, not 12.
+- Backend image: `fonts-dejavu-core`, so server PDFs have ş, ğ, ı, İ (the image had no fonts at all).
+- Verified locally: unit tests of the touched code, `tests/test_docker_pdf_font.py`, `tests/test_dicom.py`. Not run locally: typecheck and E2E (node_modules here was still React 18 until `npm ci`); CI runs them.
+
+## Before it: `fix/rag-empty-dense-fallback` (PR #451, merged)
 Goal (owner, 2026-12-20): a brain MR draft (Gemini) had no reference passages; find why and fix it.
 - Found: the knowledge base is intact (1523 chunks in `rag_chunks`). The same query with the hash fallback finds 23 passages (hydrocephalus, normal ventricular system). The draft was written at 19:50 by an earlier server process. The likely cause is the preferred bge-m3 copy: its floors (0.50, 90% of the best) can leave nothing, and an empty answer was returned without falling back.
 - Fix: `PreferredRagRetriever` answers an empty bge-m3 result from the fallback; the gate stays open.
@@ -106,14 +115,14 @@ Goal: the report PDF says whose mark a figure shows, in Turkish, and names the a
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 
-## Also open: `chore/remote-gpu-training` (PR #385)
+## Before it: `chore/remote-gpu-training` (PR #385, merged)
 Goal: train on the Windows GPU workstation (Quadro P5000 16 GB) from the Mac over SSH.
 - `ml/remote/gpu.sh` (Mac) + `vmtrain.ps1` (workstation); usage in `ml/remote/README.md`. Everything under `C:\vetmind-train`, outside the auto-synced repo; envs pin torch to the installed 2.5.1+cu124.
 - Tested on the workstation with synthetic spine volumes only: CUDA training, run survives SSH exit, GPU samples, stop + `--resume`, fetch with matching sha256; `ml/tests` 13/13 in the remote env.
 - Found and fixed: spine checkpoints were written in place, so a stop during save emptied `last.pt` and resume failed.
 - Next: download SPIDER into `C:\vetmind-train\data` and run full spine training. X-ray classifier has no real image loader yet; clinical exports need the owner's authorization.
 
-## Also open: `feat/case-outcome` (PR #378; from `feat/clinic-growth`)
+## Before it: `feat/case-outcome` (PR #378, merged)
 Goal (owner, 2026-12-16): keep developing the product without stopping between batches; find ideas nobody asked for.
 - The approval dialog quotes slips in the text itself: a side, level or size in the conclusion that the findings contradict, a species or sex that is not the patient's. It never blocks. Wording only; the words live in `app/llm/consistency.py`.
 - It also shows the question the clinic asked.
@@ -124,13 +133,14 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - Last package (`feat/case-outcome`): own dialogs, specialist leave, forgotten recheck reminder, outcome of the case. Day report: `docs/ENGINEERING_STATUS.md`. Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
 
 ## Open work
-PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
+PACS P3 done (2026-12-20, d2481f0c): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
 
 Others:
 1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
-2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20): first load 157.4 KB gzip, under the 160 KB budget with little room.
+2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20; its branch `chore/react-19` deleted 2026-12-21): first load 157.4 KB gzip, under the 160 KB budget with little room.
 3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
+5. Spine model on the GPU workstation: download SPIDER into `C:\vetmind-train\data` and run the full training (`ml/remote/README.md`). Needs the workstation online.
 
 ## Needs a person
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.
