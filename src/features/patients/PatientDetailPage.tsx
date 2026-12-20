@@ -17,7 +17,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import type { BackendPatient, BackendPatientStudies } from '../../shared/types'
-import { fromBackendSpecies, stripCitations, studyDate } from '../../shared/lib/patientLib'
+import { fromBackendSpecies, parseDicomStudyDate, stripCitations, studyDate } from '../../shared/lib/patientLib'
 
 type Form = { name: string; breed: string; sex: string; birth_date: string; microchip: string; clinic_patient_no: string }
 
@@ -34,7 +34,7 @@ function formFrom(p: BackendPatient): Form {
 
 /** Whole years since ``birth`` (YYYY-MM-DD), or null. */
 export function ageYears(birth: string | null | undefined, now = new Date()): number | null {
-  if (!birth || !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return null
+  if (!birth || !/^\d{4}-\d{2}-\d{2}$/.test(birth) || !parseDicomStudyDate(birth.replace(/-/g, ''))) return null
   const [y, m, d] = birth.split('-').map(Number)
   let age = now.getFullYear() - y
   if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1
@@ -195,6 +195,7 @@ export default function PatientDetailPage() {
                       type={type}
                       value={form[key]}
                       maxLength={max}
+                      max={key === 'birth_date' ? new Date().toISOString().slice(0, 10) : undefined}
                       required={key === 'name'}
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                       className={field}

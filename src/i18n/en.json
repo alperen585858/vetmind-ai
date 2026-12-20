@@ -2579,6 +2579,7 @@
     "noPrior": "This patient has no other studies.",
     "comparable": "Comparable",
     "later": "later study",
+    "sameDay": "same day",
     "reportApproved": "Approved report",
     "reportPending": "Report awaiting approval",
     "readReport": "Read the report",

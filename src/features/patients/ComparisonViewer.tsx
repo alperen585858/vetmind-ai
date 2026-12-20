@@ -8,7 +8,7 @@ import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
 import { marksAsNotches } from '../../shared/lib/viewerMarks'
 import { modalityLabel, regionLabel } from '../../shared/lib/displayClean'
 import type { BackendPriorStudy } from '../../shared/types'
-import { relativeAge, studyDate } from '../../shared/lib/patientLib'
+import { relativeAge, studyDate, studyDayRelation } from '../../shared/lib/patientLib'
 import { useCaseFrames, type CaseFramesState } from './useCaseFrames'
 
 type Side = 'current' | 'prior'
@@ -63,6 +63,8 @@ function ComparisonPair({ currentCaseId, currentDate, prior, onClose }: Comparis
 
   const priorDate = studyDate(prior)
   const age = relativeAge(priorDate, currentDate)
+  const relation = studyDayRelation(priorDate, currentDate)
+  const timeLabel = relation === 'earlier' ? t(`patients.ago.${age.unit}`, { n: age.value }) : t(relation === 'same' ? 'patients.sameDay' : 'patients.later')
   const dateFmt = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeZone: 'UTC' })
   const delta = measureDelta(mm.current, mm.prior)
 
@@ -107,7 +109,7 @@ function ComparisonPair({ currentCaseId, currentDate, prior, onClose }: Comparis
         />
         <Panel
           title={t('patients.comparePrior')}
-          subtitle={`${dateFmt.format(priorDate)} · ${t(`patients.ago.${age.unit}`, { n: age.value })} · ${modalityLabel(t, prior.modality)} · ${regionLabel(t, prior.anatomical_region)}`}
+          subtitle={`${dateFmt.format(priorDate)} · ${timeLabel} · ${modalityLabel(t, prior.modality)} · ${regionLabel(t, prior.anatomical_region)}`}
           state={previous}
           kept={priorMarks}
           syncView={target.prior}

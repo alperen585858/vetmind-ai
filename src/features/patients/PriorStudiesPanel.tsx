@@ -10,7 +10,7 @@ import { getCasePriorStudies, linkCasePatient } from '../../shared/api'
 import type { BackendCasePriorStudies, BackendPatient, BackendPriorStudy } from '../../shared/types'
 import { PatientPicker } from './PatientPicker'
 import { PriorReport } from './PriorReport'
-import { fromBackendSpecies, relativeAge, studyDate } from '../../shared/lib/patientLib'
+import { fromBackendSpecies, relativeAge, studyDate, studyDayRelation } from '../../shared/lib/patientLib'
 
 // The comparison viewer pulls in the DICOM viewer; load it only when opened.
 const ComparisonViewer = lazy(() => import('./ComparisonViewer').then((m) => ({ default: m.ComparisonViewer })))
@@ -186,14 +186,14 @@ function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
                 {data.studies.map((s) => {
                   const when = studyDate(s)
                   const age = relativeAge(when, caseDate)
-                  const earlier = when.getTime() <= caseDate.getTime()
+                  const relation = studyDayRelation(when, caseDate)
                   return (
                     <li key={s.case_id} className="flex flex-wrap items-start gap-3 px-3 py-3">
                       <div className="min-w-[min(16rem,100%)] flex-1">
                         <p className="text-sm font-medium text-navy-900">
                           {dateFmt.format(when)}
                           <span className="ml-2 text-xs font-normal text-slate-500">
-                            {earlier ? t(`patients.ago.${age.unit}`, { n: age.value }) : t('patients.later')}
+                            {relation === 'earlier' ? t(`patients.ago.${age.unit}`, { n: age.value }) : t(relation === 'same' ? 'patients.sameDay' : 'patients.later')}
                           </span>
                           {s.comparable && (
                             <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">

@@ -37,13 +37,29 @@ export function namesakes(records: BackendPatient[], name: string, species?: Bac
   return records.filter((p) => foldName(p.name) === key && (!species || p.species === species))
 }
 
-/** DICOM StudyDate (YYYYMMDD) or ISO timestamp → Date. */
+/** Parse a complete DICOM DA tag. Date.UTC silently normalizes invalid calendar days. */
+export function parseDicomStudyDate(raw: string | null | undefined): Date | null {
+  if (!raw || !/^\d{8}$/.test(raw)) return null
+  const year = Number(raw.slice(0, 4))
+  const month = Number(raw.slice(4, 6))
+  const day = Number(raw.slice(6, 8))
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return null
+  // setUTCFullYear also handles years 0001–0099 without Date.UTC's 1900 offset.
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null
+}
+
+/** Valid DICOM StudyDate, otherwise the case's creation date (same fallback as backend sorting). */
 export function studyDate(study: Pick<BackendPriorStudy, 'study_date' | 'created_at'>): Date {
-  const raw = study.study_date
-  if (raw && /^\d{8}$/.test(raw)) {
-    return new Date(Date.UTC(Number(raw.slice(0, 4)), Number(raw.slice(4, 6)) - 1, Number(raw.slice(6, 8))))
-  }
-  return new Date(study.created_at)
+  return parseDicomStudyDate(study.study_date) ?? new Date(study.created_at)
+}
+
+/** Study dates describe calendar days; hours in the fallback creation timestamp are not a new day. */
+export function studyDayRelation(study: Date, reference: Date): 'earlier' | 'same' | 'later' {
+  const day = (date: Date) => Math.floor(date.getTime() / 86_400_000)
+  const difference = day(study) - day(reference)
+  return difference < 0 ? 'earlier' : difference > 0 ? 'later' : 'same'
 }
 
 /** Whole months between two dates (never negative), for "3 months earlier" labels. */
