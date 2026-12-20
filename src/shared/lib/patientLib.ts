@@ -71,7 +71,7 @@ export function monthsBetween(earlier: Date, later: Date): number {
 
 /** Relative age of a prior study: { unit, value } for i18n ("2 hafta önce", "3 ay önce"). */
 export function relativeAge(earlier: Date, later: Date): { unit: 'day' | 'week' | 'month' | 'year'; value: number } {
-  const days = Math.max(0, Math.round((later.getTime() - earlier.getTime()) / 86_400_000))
+  const days = Math.max(0, Math.floor(later.getTime() / 86_400_000) - Math.floor(earlier.getTime() / 86_400_000))
   if (days < 14) return { unit: 'day', value: days }
   const months = monthsBetween(earlier, later)
   if (months < 1) return { unit: 'week', value: Math.floor(days / 7) }
