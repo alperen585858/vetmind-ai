@@ -7,6 +7,7 @@
  *
  *   node scripts/e2e-backend.mjs            # demo mode (auth off)
  *   E2E_PROTECTED=1 node scripts/e2e-backend.mjs
+ *   E2E_BACKEND_PORT=8010 ...            # beside a running development server
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
@@ -66,7 +67,7 @@ const env = {
   VETMIND_VLM_ENABLED: '0',
 }
 
-const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3'], {
+const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', process.env.E2E_BACKEND_PORT || '8000', '--timeout-graceful-shutdown', '3'], {
   cwd: backend,
   env,
   stdio: 'inherit',

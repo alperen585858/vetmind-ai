@@ -1,17 +1,17 @@
 import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES, readDroppedFiles } from '../../../shared/lib/dicomFolder'
-import { useId, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes } from 'react'
 import { AlertTriangle, CheckCircle2, FolderOpen, UploadCloud } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { confidenceLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { vhsSpeciesFrom } from '../../../shared/lib/vhs'
 import { Button } from '../../../shared/ui/Button'
 import { DicomViewer } from '../../../shared/dicom/DicomViewer'
-import { SeriesExplorer } from '../../dicom/SeriesExplorer'
 import type { DicomDemoKind, DicomUploadResponse, Patient } from '../../../shared/types'
 import { countSeries, type SelectionSummary } from '../../../shared/lib/dicomIntakeSummary'
 import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
 import { DEMO_FIXTURES_ENABLED, formatFileSize } from './constants'
-import type { DicomViewerState } from '../../dicom/useDicomViewerState'
+import type { DicomViewerState } from '../../../shared/hooks/useDicomViewerState'
+import { usePageParts } from '../../../shared/shell/PageParts'
 
 const DEMO_PREVIEWS: { kind: DicomDemoKind; label: string }[] = [
   { kind: 'brain_mri', label: 'Brain MRI' },
@@ -56,10 +56,15 @@ export function DicomIntake({
   patientName: string
   onEditPatient: () => void
 }) {
+  const { SeriesExplorer } = usePageParts()
   const { t } = useLocale()
   const [drag, setDrag] = useState(false)
   const dicomInputRef = useRef<HTMLInputElement>(null)
   const dicomFolderRef = useRef<HTMLInputElement>(null)
+  const handlePick = (event: ChangeEvent<HTMLInputElement>) => {
+    onAddFiles(event.target.files)
+    event.target.value = ''
+  }
   const { frames, framesLoading } = viewer
   const isRadiograph =
     dicomPreview?.classification?.suggested_modality === 'XR' ||
@@ -83,7 +88,16 @@ export function DicomIntake({
           onAddFiles(readDroppedFiles(e.dataTransfer))
         }}
         onClick={() => dicomInputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
+        role="button"
+        tabIndex={0}
+        aria-label={t('dicom.dropHint')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            dicomInputRef.current?.click()
+          }
+        }}
+        className={`flex cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500 flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
           drag ? 'border-teal-500 bg-teal-50' : 'border-slate-300 bg-slate-50/50 hover:border-teal-400 hover:bg-teal-50/40'
         }`}
       >
@@ -92,11 +106,12 @@ export function DicomIntake({
         <p className="mt-1 text-xs text-slate-500">{t('newCase.dicomLimits', { count: MAX_DICOM_FILES, fileMiB: MAX_DICOM_FILE_BYTES / 1048576, totalMiB: MAX_DICOM_TOTAL_BYTES / 1048576 })}</p>
         <input
           ref={dicomInputRef}
+          onClick={(e) => e.stopPropagation()}
           type="file"
           multiple
           accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
           className="hidden"
-          onChange={(e) => onAddFiles(e.target.files)}
+          onChange={handlePick}
         />
       </div>
       <input
@@ -104,7 +119,7 @@ export function DicomIntake({
         type="file"
         multiple
         className="hidden"
-        onChange={(e) => onAddFiles(e.target.files)}
+        onChange={handlePick}
         {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
       />
       {selectionSummary && (
@@ -186,16 +201,16 @@ function DicomPreviewCard({ preview }: { preview: DicomUploadResponse }) {
   const { t } = useLocale()
   return (
     <div className={`mt-5 rounded-xl border p-4 text-sm ${preview.blocked ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-teal-200 bg-teal-50/60 text-navy-900'}`}>
-      <p className="font-semibold">{preview.blocked ? 'Ingest engellendi' : 'Metadata önizlemesi hazır'}</p>
+      <p className="font-semibold">{preview.blocked ? t('newCase.previewBlocked') : t('newCase.previewReady')}</p>
       <p className="mt-1 text-xs opacity-80">ingest_id: {preview.ingest_id}</p>
       {preview.classification && (
         <p className="mt-2">
-          Öneri:{' '}
+          {t('newCase.previewSuggestion')}{' '}
           <strong>
             {studyLabel(t, preview.classification.suggested_modality, preview.classification.suggested_anatomical_region)}
           </strong>{' '}
           · {confidenceLabel(t, preview.classification.confidence)}
-          {preview.classification.needs_confirmation ? ' · onay gerekli' : ''}
+          {preview.classification.needs_confirmation ? ` · ${t('newCase.previewNeedsConfirmation')}` : ''}
         </p>
       )}
       {preview.issues.length > 0 && (

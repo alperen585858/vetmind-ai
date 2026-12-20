@@ -279,7 +279,7 @@ def _positive_clauses(sentence: str) -> list[str]:
 
 def _cited_findings(report: DraftReport, findings: StructuredFindings, sentence: str) -> list[tuple[str, object]]:
     by_id = {f.finding_id: f for f in findings.findings}
-    out = []
+    out: list[tuple[str, object]] = []
     for alias in extract_markers(sentence):
         f = by_id.get(report.citation_map.get(alias, ""))
         if f is not None:

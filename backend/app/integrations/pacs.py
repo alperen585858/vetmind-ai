@@ -345,17 +345,31 @@ def _pending_pacs_ingestion(
 def _link_to_earlier_case(
     repo: Any, ingest_id: str, *, principal: AuthPrincipal, study_uid: str, now: datetime
 ) -> None:
-    """A new entry for a study a vet already confirmed: say which case holds the rest."""
-    earlier = _same_study(
-        repo,
-        clinic_id=principal.clinic_id,
-        owner=pacs_owner(principal),
-        study_uid=study_uid,
-        states=frozenset({ACCEPTED}),
-        now=now,
-    )
-    if earlier is None or not earlier.case_id:
+    """A new entry for a study a vet already confirmed: say which case holds the rest.
+
+    Not limited to the merge window or to PACS: the same study uploaded by hand, or confirmed
+    days ago, is still the same study, and a second case of it is what this warns against.
+    Only within the key's clinic (or, without one, the same owner), like every inbox read.
+    """
+    if not study_uid:
         return
+    clinic, owner = principal.clinic_id, pacs_owner(principal)
+
+    def ours(record: DicomIngestionRecord) -> bool:
+        if clinic is not None and record.clinic_id == clinic:
+            return True
+        if owner is not None and record.owner_subject == owner:
+            return True
+        return clinic is None and owner is None and record.clinic_id is None and record.owner_subject is None
+
+    confirmed = [
+        r
+        for r in repo.query_ingestions(IngestionQuery(states=frozenset({ACCEPTED}), study_uid=study_uid))
+        if r.case_id and r.ingest_id != ingest_id and ours(r)
+    ]
+    if not confirmed:
+        return
+    earlier = max(confirmed, key=lambda r: r.last_received_at or r.created_at)
     record = repo.get_ingestion(ingest_id)
     if record is not None and record.related_case_id != earlier.case_id:
         record.related_case_id = earlier.case_id

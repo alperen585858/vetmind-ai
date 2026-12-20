@@ -54,6 +54,7 @@ from app.services.care_alerts import CareAlertsMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
+from app.services.case_marks import CaseMarksMixin
 from app.services.host_bound import HostBound
 from app.services.notification_service import NotificationService
 from app.services.owner_contact import clean_owner_name
@@ -72,7 +73,7 @@ if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this
 _log = logging.getLogger(__name__)
 
 
-class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin):
+class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin, CaseMarksMixin):
     """Case records, assignment, and lifecycle.
 
     Analysis, reporting, and collaboration live on dedicated services.
@@ -611,6 +612,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
 
     def _approve_ai_draft(self, case: CaseRecord, feedback: ReviewFeedback) -> CaseRecord:
         return self.reports._approve_ai_draft(case, feedback)
+
+    def issue_report_view_link(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> tuple[str, float, int]:
+        return self.reports.issue_report_view_link(case_id, principal=principal)
 
     def revoke_report_view_links(
         self, case_id: str, *, principal: AuthPrincipal | None = None

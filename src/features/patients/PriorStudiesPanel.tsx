@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, ChevronDown, FileText, History, Link2, Loader2, Unlink } from 'lucide-react'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { LocalizedLink } from '../../shared/shell/LocalizedLink'
@@ -10,7 +10,7 @@ import { getCasePriorStudies, linkCasePatient } from '../../shared/api'
 import type { BackendCasePriorStudies, BackendPatient, BackendPriorStudy } from '../../shared/types'
 import { PatientPicker } from './PatientPicker'
 import { PriorReport } from './PriorReport'
-import { fromBackendSpecies, relativeAge, studyDate } from '../../shared/lib/patientLib'
+import { fromBackendSpecies, relativeAge, studyDate, studyDayRelation } from '../../shared/lib/patientLib'
 
 // The comparison viewer pulls in the DICOM viewer; load it only when opened.
 const ComparisonViewer = lazy(() => import('./ComparisonViewer').then((m) => ({ default: m.ComparisonViewer })))
@@ -19,16 +19,19 @@ const ComparisonViewer = lazy(() => import('./ComparisonViewer').then((m) => ({ 
  * Issue #108: the same animal's other studies, shown on the case page and the radiologist
  * workspace. Comparable studies (same modality and region) come first.
  */
-export function PriorStudiesPanel({
-  caseId,
-  canLink,
-  onLinked,
-}: {
+export function PriorStudiesPanel(props: PanelProps) {
+  // A search, open report or comparison belongs to exactly one case.
+  return <CaseHistory key={props.caseId} {...props} />
+}
+
+type PanelProps = {
   caseId: string
   canLink: boolean
   /** Called after the case was linked to (or unlinked from) a patient record. */
   onLinked?: () => void
-}) {
+}
+
+function CaseHistory({ caseId, canLink, onLinked }: PanelProps) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
   const [data, setData] = useState<BackendCasePriorStudies | null>(null)
@@ -38,25 +41,40 @@ export function PriorStudiesPanel({
   const [searching, setSearching] = useState(false)
   const [reading, setReading] = useState<string | null>(null)
 
-  const load = useCallback(() => {
+  const [revision, setRevision] = useState(0)
+  const load = () => {
+    setData(null)
     setFailed(false)
-    getCasePriorStudies(caseId)
-      .then(setData)
-      .catch(() => setFailed(true))
-  }, [caseId])
+    setRevision(n => n + 1)
+  }
 
   useEffect(() => {
-    setComparing(null)
-    setReading(null)
-    setData(null)
-    load()
-  }, [load])
+    const controller = new AbortController()
+    const { signal } = controller
+    getCasePriorStudies(caseId, { signal })
+      .then(history => {
+        if (!signal.aborted) setData(history)
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true)
+      })
+    return () => controller.abort()
+  }, [caseId, revision])
+
+  // A second click can arrive before React commits the disabled state.
+  const writing = useRef(false)
+  useEffect(() => () => { writing.current = false }, [])
 
   const link = async (patient: BackendPatient | null) => {
+    if (!canLink || writing.current) return
+    writing.current = true
     setBusy(true)
     try {
       await linkCasePatient(caseId, patient?.patient_id ?? null)
+      if (!writing.current) return
       setSearching(false)
+      setComparing(null)
+      setReading(null)
       pushToast({
         tone: 'success',
         title: patient ? t('patients.linkedToast', { name: patient.name }) : t('patients.unlinkedToast'),
@@ -64,13 +82,26 @@ export function PriorStudiesPanel({
       load()
       onLinked?.()
     } catch (err) {
+      if (!writing.current) return
       pushToast({ tone: 'error', title: t('patients.linkFailed'), body: toastErrorBody(err, t) })
     } finally {
-      setBusy(false)
+      if (writing.current) {
+        writing.current = false
+        setBusy(false)
+      }
     }
   }
 
-  if (failed) return null
+  if (failed) {
+    return (
+      <Card className="p-5">
+        <div role="alert" className="text-sm text-rose-700">
+          {t('patients.priorLoadFailed')}
+          <button type="button" className="ml-2 underline" onClick={load}>{t('common.retry')}</button>
+        </div>
+      </Card>
+    )
+  }
   if (!data) {
     return (
       <Card className="p-5">
@@ -119,7 +150,7 @@ export function PriorStudiesPanel({
                 ))}
               </ul>
             )}
-            {canLink &&
+            {canLink && !busy &&
               (searching ? (
                 <PatientPicker selected={null} onSelect={(p) => p && void link(p)} typedName="" typedSpecies="Diğer" />
               ) : (
@@ -155,14 +186,14 @@ export function PriorStudiesPanel({
                 {data.studies.map((s) => {
                   const when = studyDate(s)
                   const age = relativeAge(when, caseDate)
-                  const earlier = when.getTime() <= caseDate.getTime()
+                  const relation = studyDayRelation(when, caseDate)
                   return (
                     <li key={s.case_id} className="flex flex-wrap items-start gap-3 px-3 py-3">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-[min(16rem,100%)] flex-1">
                         <p className="text-sm font-medium text-navy-900">
                           {dateFmt.format(when)}
                           <span className="ml-2 text-xs font-normal text-slate-500">
-                            {earlier ? t(`patients.ago.${age.unit}`, { n: age.value }) : t('patients.later')}
+                            {relation === 'earlier' ? t(`patients.ago.${age.unit}`, { n: age.value }) : t(relation === 'same' ? 'patients.sameDay' : 'patients.later')}
                           </span>
                           {s.comparable && (
                             <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">

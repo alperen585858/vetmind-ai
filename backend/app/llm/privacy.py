@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 _UPPER = "A-ZÇĞİÖŞÜ"
@@ -100,6 +100,10 @@ def case_known_values(
     ]
 
 
+def _keep_label(placeholder: str) -> Callable[[re.Match[str]], str]:
+    return lambda m: f"{m.group(1)}{placeholder}"
+
+
 @dataclass(frozen=True)
 class RedactionResult:
     text: str
@@ -130,7 +134,7 @@ def redact_personal_data(
         out = re.sub(r"\s{2,}", " ", out).strip()
     for label, placeholder, pattern in _PATTERNS:
         if pattern.groups:  # keeps its label prefix ("Sahibi: ", "Adres: ")
-            out, n = pattern.subn(lambda m, ph=placeholder: f"{m.group(1)}{ph}", out)
+            out, n = pattern.subn(_keep_label(placeholder), out)
         else:
             out, n = pattern.subn(placeholder, out)
         if n:

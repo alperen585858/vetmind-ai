@@ -63,6 +63,9 @@ def case_for_principal(case: CaseRecord, principal: AuthPrincipal | None) -> Cas
     if principal is not None and not principal.can(CAP_REVIEW) and case.model_conflicts is not None:
         # Same readers as /cases/{id}/model-runs, also when auth is off and a demo role is set.
         case = case.model_copy(update={"model_conflicts": None})
+    if principal is not None and not principal.can(CAP_REVIEW) and case.viewer_marks:
+        # #347: the radiologists' working marks, like their draft.
+        case = case.model_copy(update={"viewer_marks": []})
     if can_see_radiologist_fields(principal):
         return case
     approved = latest_approved_report(case)

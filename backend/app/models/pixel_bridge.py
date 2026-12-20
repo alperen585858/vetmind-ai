@@ -232,7 +232,7 @@ def _collect_frame_refs(case: CaseRecord) -> list[dict[str, Any]]:
 
         series_refs = []
         for series in case.dicom_study.series:
-            frames = [
+            inst_frames = [
                 ModelInputFrameRef(
                     sop_instance_uid=inst.sop_instance_uid,
                     series_instance_uid=series.series_instance_uid,
@@ -251,8 +251,8 @@ def _collect_frame_refs(case: CaseRecord) -> list[dict[str, Any]]:
                     series_instance_uid=series.series_instance_uid,
                     modality=series.modality,
                     series_description=series.series_description,
-                    frame_count=len(frames),
-                    frames=frames,
+                    frame_count=len(inst_frames),
+                    frames=inst_frames,
                 )
             )
         selection = select_series_for_modality(series_refs, case.modality)
@@ -278,7 +278,7 @@ def attach_in_memory_dicom_bytes(case: CaseRecord, files: list[bytes]) -> CaseRe
     if case.model_input is None:
         raise ModelUnavailableError("model_input required before attaching in-memory DICOM.")
     # Store on case as ephemeral attribute for bridge (not persisted).
-    case._bridge_in_memory_dicom = list(files)
+    case._bridge_in_memory_dicom = list(files)  # type: ignore[attr-defined]  # ephemeral, not a model field
     return case
 
 

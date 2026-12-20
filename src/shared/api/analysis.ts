@@ -199,11 +199,6 @@ export async function requestCancelAnalysisJob(jobId: string): Promise<BackendAn
   return request<BackendAnalysisJob>(`/jobs/${jobId}/cancel`, { method: 'POST' })
 }
 
-/** Fetch a completed synchronous analyze run (no background queue). */
-export async function getJob(jobId: string) {
-  return request<{ job_id: string; status: string; outcome: string | null; error_message: string | null }>(`/jobs/${jobId}`)
-}
-
 /**
  * Full imaging+LLM re-analyze for an existing case (including ones that already have a draft/report).
  * Approved / immutable reports cannot be analyzed in place — opens a revision fork first when requested.

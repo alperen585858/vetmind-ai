@@ -19,15 +19,13 @@ import {
   uploadDicomDemo,
   uploadDicomFiles,
 } from '../../shared/api'
-import { useDicomViewerState } from './useDicomViewerState'
+import { useDicomViewerState } from '../../shared/hooks/useDicomViewerState'
 import {
   collectFilesFromDataTransfer,
   collectFilesFromFileList,
-  rejectReasonLabel,
   validateDicomSelectionAsync,
 } from '../../shared/lib/dicomFolder'
 import {
-  PHASE_LABELS,
   deriveSelectionPhase,
   validatePatientForm,
 } from './lib/dicomWorkflow'
@@ -152,13 +150,13 @@ export default function DicomUpload() {
     if (!incoming.length) {
       pushToast({
         tone: 'warning',
-        title: 'DICOM bulunamadı',
-        body: `${sourceLabel}: uygun .dcm / DICOM dosyası yok.`,
+        title: t('dicomUpload.notFoundTitle'),
+        body: t('dicomUpload.notFoundBody', { source: sourceLabel }),
       })
       return
     }
     setValidating(true)
-    setUploadProgress('Dosyalar doğrulanıyor…')
+    setUploadProgress(t('dicomUpload.validatingFiles'))
     const controller = new AbortController()
     abortRef.current = controller
     try {
@@ -173,12 +171,12 @@ export default function DicomUpload() {
       if (rejectedCount > 0) {
         const sample = result.rejected
           .slice(0, 3)
-          .map((r) => `${r.name}: ${rejectReasonLabel(r.reason)}`)
+          .map((r) => `${r.name}: ${t(`dicomUpload.reject.${r.reason}`)}`)
           .join('; ')
-        setLastRejectSummary(`${rejectedCount} dosya reddedildi — ${sample}`)
+        setLastRejectSummary(`${t('dicomUpload.rejectedTitle', { count: rejectedCount })} — ${sample}`)
         pushToast({
           tone: 'warning',
-          title: `${rejectedCount} dosya reddedildi`,
+          title: t('dicomUpload.rejectedTitle', { count: rejectedCount }),
           body: sample,
         })
       } else {
@@ -188,21 +186,21 @@ export default function DicomUpload() {
       if (added > 0) {
         pushToast({
           tone: 'success',
-          title: `${added} DICOM eklendi`,
-          body: `${sourceLabel} · toplam ${result.accepted.length} dosya`,
+          title: t('dicomUpload.addedTitle', { count: added }),
+          body: t('dicomUpload.addedBody', { source: sourceLabel, count: result.accepted.length }),
         })
       } else if (!rejectedCount) {
         pushToast({
           tone: 'warning',
-          title: 'Yeni dosya yok',
-          body: 'Seçim zaten oturumda veya filtreye uymadı.',
+          title: t('dicomUpload.noNewFiles'),
+          body: t('dicomUpload.noNewFilesBody'),
         })
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
       pushToast({
         tone: 'error',
-        title: 'Doğrulama başarısız',
+        title: t('dicomUpload.validationFailed'),
         body: toastErrorBody(err, t),
       })
     } finally {
@@ -218,14 +216,14 @@ export default function DicomUpload() {
 
   const addFromDrop = async (dt: DataTransfer) => {
     setBusy(true)
-    setUploadProgress('Dosyalar okunuyor…')
+    setUploadProgress(t('dicomUpload.readingFiles'))
     try {
       const collected = await collectFilesFromDataTransfer(dt)
-      await mergeIncoming(collected, 'Klasör / sürükle-bırak')
+      await mergeIncoming(collected, t('dicomUpload.sourceDrop'))
     } catch (err) {
       pushToast({
         tone: 'error',
-        title: 'Klasör okunamadı',
+        title: t('dicomUpload.folderUnreadable'),
         body: toastErrorBody(err, t),
       })
     } finally {
@@ -236,7 +234,7 @@ export default function DicomUpload() {
 
   const loadDemoForViewing = async (kind: DicomDemoKind) => {
     setBusy(true)
-      setUploadProgress('Örnek veri seti yükleniyor…')
+    setUploadProgress(t('dicomUpload.loadingSample'))
     try {
       const demoFiles = await fetchDemoDicomFiles(kind)
       setPendingDemo(kind)
@@ -245,7 +243,7 @@ export default function DicomUpload() {
       pushToast({
         tone: 'info',
         title: t('dicom.sampleLoaded'),
-        body: 'Görüntüleyici açıldı. İsterseniz metadata önizleyebilir veya analize devam edebilirsiniz.',
+        body: t('dicomUpload.sampleLoadedBody'),
       })
     } catch (err) {
       pushToast({ tone: 'error', title: t('dicom.sampleFailed'), body: toastErrorBody(err, t) })
@@ -275,7 +273,7 @@ export default function DicomUpload() {
     if (!kind && files.length === 0) {
       pushToast({
         tone: 'warning',
-        title: 'Dosya yok',
+        title: t('dicomUpload.noFile'),
         body: t('dicom.needDcmFirst'),
       })
       return
@@ -285,7 +283,7 @@ export default function DicomUpload() {
     abortRef.current = controller
     setBusy(true)
     setUploading(true)
-    setUploadProgress('Metadata yükleniyor / doğrulanıyor…')
+    setUploadProgress(t('dicomUpload.uploadingMetadata'))
     try {
       const upload = kind
         ? await uploadDicomDemo({
@@ -312,8 +310,8 @@ export default function DicomUpload() {
       } else {
         pushToast({
           tone: 'success',
-          title: 'Metadata hazır',
-          body: 'Sınıflandırmayı kontrol edip analize devam edebilirsiniz.',
+          title: t('dicomUpload.metadataReady'),
+          body: t('dicomUpload.metadataReadyBody'),
         })
       }
     } catch (err) {
@@ -352,15 +350,15 @@ export default function DicomUpload() {
       pushToast({
         tone: 'warning',
         title: formErrors.patientName ? t('dicom.patientNameRequired') : t('dicom.confirmRequired'),
-        body: formErrors.consent ?? formErrors.patientName,
+        body: t(`dicomUpload.error.${formErrors.consent ?? formErrors.patientName}`),
       })
       return
     }
     if (!preview?.ingest_id && files.length === 0 && !pendingDemo) {
       pushToast({
         tone: 'warning',
-        title: 'DICOM gerekli',
-        body: 'DICOM dosyalarını sürükleyin veya klasör seçin.',
+        title: t('dicomUpload.dicomRequired'),
+        body: t('dicomUpload.dicomRequiredBody'),
       })
       return
     }
@@ -414,7 +412,7 @@ export default function DicomUpload() {
       clinic: CLINIC,
       vetName: user?.name ?? '',
       corrections: [],
-      timeline: [{ date: stamp, label: 'Analiz hazırlanıyor', by: user?.name ?? 'vet' }],
+      timeline: [{ date: stamp, label: 'caseLog.preparing', by: user?.name ?? 'vet' }],
       processingStartedAt: Date.now(),
       processingMs: estimateAnalysisDurationMs(instanceCount),
       dicomDemoKind: pendingDemo ?? undefined,
@@ -497,7 +495,7 @@ export default function DicomUpload() {
           <div className="flex items-center gap-2">
             {workspacePhase !== 'EMPTY' && (
               <span className="hidden rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 sm:inline">
-                {PHASE_LABELS[workspacePhase]}
+                {t(`dicomUpload.phase.${workspacePhase}`)}
               </span>
             )}
             {hasStudy ? (
@@ -508,7 +506,7 @@ export default function DicomUpload() {
                 icon={clinicalOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
                 onClick={() => setClinicalOpen((v) => !v)}
               >
-                {clinicalOpen ? 'Paneli gizle' : 'Klinik panel'}
+                {clinicalOpen ? t('dicomUpload.hidePanel') : t('dicomUpload.clinicalPanel')}
               </Button>
             ) : null}
           </div>
@@ -527,8 +525,8 @@ export default function DicomUpload() {
           </div>
           <Card className="overflow-hidden lg:sticky lg:top-4">
             <div className="border-b border-slate-100 bg-gradient-to-r from-teal-50/80 to-white px-5 py-4 sm:px-6">
-              <h2 className="font-display text-base font-bold text-navy-900">Hasta ve sipariş</h2>
-              <p className="mt-0.5 text-sm text-slate-500">Analiz öncesi klinik bilgiler</p>
+              <h2 className="font-display text-base font-bold text-navy-900">{t('dicomUpload.orderTitle')}</h2>
+              <p className="mt-0.5 text-sm text-slate-500">{t('dicomUpload.orderSubBefore')}</p>
             </div>
             <div className="p-5 sm:p-6">{clinicalPanel}</div>
           </Card>
@@ -559,8 +557,7 @@ export default function DicomUpload() {
             {!framesLoading && frames.length === 0 && (
               <Card className="p-5">
                 <p className="text-sm text-slate-600">
-                  Dosyalar seçildi; önizleme hazırlanıyor veya piksel verisi yok / desteklenmeyen transfer
-                  syntax. Metadata önizleme ile devam edebilirsiniz — tanısal piksel çıkarımı yapılmaz.
+                  {t('dicomUpload.noPixels')}
                 </p>
                 {preview?.study && (
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
@@ -596,7 +593,7 @@ export default function DicomUpload() {
             />
             <details className="rounded-xl border border-[#E3EAF0] bg-white">
               <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-slate-600 hover:text-[#172B45]">
-                Daha fazla DICOM ekle
+                {t('dicomUpload.addMore')}
               </summary>
               <div className="space-y-3 border-t border-[#E3EAF0] px-4 py-3">
                 {uploadZone}
@@ -612,8 +609,8 @@ export default function DicomUpload() {
           >
             <Card className="overflow-hidden">
               <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-5 py-4">
-                <h2 className="text-base font-semibold text-navy-900">Hasta ve sipariş</h2>
-                <p className="mt-0.5 text-sm text-slate-500">Klinik bilgiler ve analiz özeti</p>
+                <h2 className="text-base font-semibold text-navy-900">{t('dicomUpload.orderTitle')}</h2>
+                <p className="mt-0.5 text-sm text-slate-500">{t('dicomUpload.orderSubAfter')}</p>
               </div>
               <div className="p-5">{clinicalPanel}</div>
             </Card>

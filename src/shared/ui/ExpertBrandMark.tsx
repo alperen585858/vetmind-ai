@@ -40,47 +40,6 @@ export function ExpertNodeAccent({ className = '' }: { className?: string }) {
   )
 }
 
-/** Soft sky/navy accents for the pet-owner shell. */
-export function OwnerWaveAccent({ className = '' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 400 120" fill="none" aria-hidden>
-      <path
-        d="M0 70C56 46 88 94 140 70C192 46 224 94 276 70C328 46 352 88 400 66V120H0V70Z"
-        fill="url(#ownerWave)"
-        opacity="0.55"
-      />
-      <path
-        d="M0 90C64 66 96 108 152 84C208 60 240 104 296 80C352 56 372 96 400 78V120H0V90Z"
-        fill="url(#ownerWave2)"
-        opacity="0.35"
-      />
-      <defs>
-        <linearGradient id="ownerWave" x1="0" y1="40" x2="400" y2="100" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#38BDF8" stopOpacity="0.4" />
-          <stop offset="1" stopColor="#0EA5E9" stopOpacity="0.06" />
-        </linearGradient>
-        <linearGradient id="ownerWave2" x1="0" y1="60" x2="400" y2="110" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#102A43" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#38BDF8" stopOpacity="0.06" />
-        </linearGradient>
-      </defs>
-    </svg>
-  )
-}
-
-export function OwnerPawAccent({ className = '' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden>
-      <ellipse cx="38" cy="34" rx="10" ry="13" fill="#38BDF8" fillOpacity="0.28" />
-      <ellipse cx="62" cy="26" rx="10" ry="13" fill="#7DD3FC" fillOpacity="0.32" />
-      <ellipse cx="86" cy="34" rx="10" ry="13" fill="#38BDF8" fillOpacity="0.28" />
-      <ellipse cx="48" cy="52" rx="8" ry="10" fill="#0EA5E9" fillOpacity="0.22" />
-      <ellipse cx="76" cy="52" rx="8" ry="10" fill="#0EA5E9" fillOpacity="0.22" />
-      <ellipse cx="62" cy="78" rx="22" ry="18" fill="#102A43" fillOpacity="0.18" />
-    </svg>
-  )
-}
-
 /** Indigo/navy accents for the clinic-owner operations shell. */
 export function ClinicWaveAccent({ className = '' }: { className?: string }) {
   return (

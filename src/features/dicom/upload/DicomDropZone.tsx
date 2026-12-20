@@ -1,6 +1,7 @@
 import { useRef, useState, type InputHTMLAttributes } from 'react'
 import { CheckCircle2, FileText, FolderOpen, UploadCloud, XCircle } from 'lucide-react'
 import { Button } from '../../../shared/ui/Button'
+import { useLocale } from '../../../shared/shell/LocaleContext'
 import { MAX_DICOM_FILES, MAX_DICOM_FILE_BYTES, MAX_DICOM_TOTAL_BYTES, MAX_VIEWER_FRAMES } from '../../../shared/lib/dicomFolder'
 
 /** Drag-and-drop / file / folder picker for DICOM, with progress and the last rejection summary. */
@@ -23,6 +24,7 @@ export function DicomDropZone({
   onFiles: (list: FileList | null, sourceLabel: string) => void
   onCancel: () => void
 }) {
+  const { t } = useLocale()
   const [drag, setDrag] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
@@ -52,12 +54,14 @@ export function DicomDropZone({
       <UploadCloud className="h-8 w-8" strokeWidth={1.75} />
     </div>
     <p className="mt-5 text-lg font-semibold tracking-tight text-navy-900">
-      {drag ? 'Dosyaları bırakın' : 'DICOM dosya veya klasör sürükleyin'}
+      {drag ? t('dicomUpload.dropRelease') : t('dicomUpload.dropPrompt')}
     </p>
     <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
-      .dcm / DICOM Part-10 · en fazla {MAX_DICOM_FILES} dosya · dosya başına{' '}
-      {Math.round(MAX_DICOM_FILE_BYTES / (1024 * 1024))}{'\u202f'}MiB · toplam{' '}
-      {Math.round(MAX_DICOM_TOTAL_BYTES / (1024 * 1024))}{'\u202f'}MiB
+      {t('dicomUpload.limits', {
+        files: MAX_DICOM_FILES,
+        fileMb: Math.round(MAX_DICOM_FILE_BYTES / (1024 * 1024)),
+        totalMb: Math.round(MAX_DICOM_TOTAL_BYTES / (1024 * 1024)),
+      })}
     </p>
     <div className="mt-6 flex flex-wrap justify-center gap-3">
       <Button
@@ -68,7 +72,7 @@ export function DicomDropZone({
           fileInputRef.current?.click()
         }}
       >
-        Dosya seç
+        {t('dicomUpload.chooseFiles')}
       </Button>
       <Button
         type="button"
@@ -79,7 +83,7 @@ export function DicomDropZone({
           folderInputRef.current?.click()
         }}
       >
-        Klasör seç
+        {t('dicomUpload.chooseFolder')}
       </Button>
     </div>
     <input
@@ -89,7 +93,7 @@ export function DicomDropZone({
       accept=".dcm,.dicom,.ima,.img,application/dicom,*/*"
       className="hidden"
       onChange={(e) => {
-        onFiles(e.target.files, 'Dosya seçimi')
+        onFiles(e.target.files, t('dicomUpload.sourceFiles'))
         e.target.value = ''
       }}
     />
@@ -99,7 +103,7 @@ export function DicomDropZone({
       className="hidden"
       multiple
       onChange={(e) => {
-        onFiles(e.target.files, 'Klasör seçimi')
+        onFiles(e.target.files, t('dicomUpload.sourceFolder'))
         e.target.value = ''
       }}
       {...({ webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>)}
@@ -108,7 +112,7 @@ export function DicomDropZone({
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <p className="flex items-center gap-2 text-xs font-medium text-teal-700">
           <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-teal-600" />
-          {uploadProgress ?? 'İşleniyor…'}
+          {uploadProgress ?? t('dicom.processing')}
         </p>
         <button
           type="button"
@@ -116,15 +120,15 @@ export function DicomDropZone({
           className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-rose-200 hover:text-rose-700"
         >
           <XCircle className="h-3.5 w-3.5" />
-          Analizi durdur
+          {t('dicomUpload.stopAnalysis')}
         </button>
       </div>
     )}
     {fileCount > 0 && (
       <p className="mt-4 flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">
         <CheckCircle2 className="h-3.5 w-3.5" />
-        {fileCount} dosya seçili
-        {fileCount > MAX_VIEWER_FRAMES ? ` · görüntüleyici önce ${MAX_VIEWER_FRAMES} dosyayı açar` : ''}
+        {t('dicomUpload.filesSelected', { count: fileCount })}
+        {fileCount > MAX_VIEWER_FRAMES ? ` · ${t('dicomUpload.viewerOpensFirst', { count: MAX_VIEWER_FRAMES })}` : ''}
       </p>
     )}
     {lastRejectSummary && <p className="mt-3 max-w-lg text-[11px] text-amber-800">{lastRejectSummary}</p>}

@@ -74,7 +74,7 @@ VetMind AI, **multimodal / multi-model AI destekli veteriner teleradyoloji** pla
 
 | Katman | Teknoloji | Konum |
 |--------|-----------|--------|
-| Frontend | React 18, TS, Vite, Tailwind, React Router | `src/` |
+| Frontend | React 19, TS, Vite, Tailwind, React Router | `src/` |
 | API | FastAPI, Pydantic | `backend/app/api/` |
 | Composition root | `AppContainer` | `backend/app/container.py` |
 | Kalıcılık | memory \| sqlite (default) \| postgres JSON(B) | `backend/app/services/repository.py` |

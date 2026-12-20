@@ -101,9 +101,11 @@ class RegisterRequest(BaseModel):
     email: str = Field(min_length=3, max_length=120)
     # Length/strength is checked by the password policy so the error message is specific.
     password: str = Field(min_length=1, max_length=200)
-    # B2B only: pet owners are not platform users. Vets wait for admin activation.
-    role: Literal["vet"] = "vet"
+    # B2B only: pet owners are not platform users. Vets wait for admin activation; a clinic owner
+    # signs up a new clinic (clinic_name) and waits for activation too.
+    role: Literal["vet", "clinic_owner"] = "vet"
     display_name: str | None = Field(default=None, max_length=80)
+    clinic_name: str | None = Field(default=None, max_length=120)
 
 
 class RegisterResponse(BaseModel):
@@ -412,13 +414,19 @@ def register(
         )
     try:
         email = container.workflow.validate_registration(
-            email=email, password=payload.password, role=payload.role
+            email=email, password=payload.password, role=payload.role, clinic_name=payload.clinic_name
         )
     except HTTPException as exc:
         _audit_register(container, email, AuditOutcome.DENIED, f"rejected_{exc.status_code}")
         raise
     background.add_task(
-        _complete_registration, container, email, payload.password, payload.role, payload.display_name
+        _complete_registration,
+        container,
+        email,
+        payload.password,
+        payload.role,
+        payload.display_name,
+        payload.clinic_name,
     )
     return RegisterResponse(email=email, detail=_REGISTER_ACCEPTED)
 
@@ -437,7 +445,12 @@ def _audit_register(
 
 
 def _complete_registration(
-    container: AppContainer, email: str, password: str, role: str, display_name: str | None
+    container: AppContainer,
+    email: str,
+    password: str,
+    role: str,
+    display_name: str | None,
+    clinic_name: str | None = None,
 ) -> None:
     try:
         user = container.workflow.register_user(
@@ -446,6 +459,7 @@ def _complete_registration(
             role=role,  # type: ignore[arg-type]
             display_name=display_name,
             owner_clinic_id=container.settings.self_registration_owner_clinic_id,
+            clinic_name=clinic_name,
         )
     except HTTPException as exc:
         if exc.status_code != status.HTTP_409_CONFLICT:
@@ -455,6 +469,10 @@ def _complete_registration(
         _send_account_exists(container, email)
         _audit_register(container, email, AuditOutcome.DENIED, "duplicate_email")
         return
+    if user.role == "clinic_owner" and user.clinic_id:
+        # The new clinic carries its name from the start (reports, admin list); the owner can change it.
+        container.clinic_names.set(user.clinic_id, clinic_name or "", updated_by=email)
+        _audit_register(container, email, AuditOutcome.SUCCESS, "clinic_created", clinic_id=user.clinic_id)
     sent = _send_verification_link(container, user.email)
     _audit_register(container, email, AuditOutcome.SUCCESS, "verification_sent" if sent else "smtp_required")
 

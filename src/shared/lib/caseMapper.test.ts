@@ -313,3 +313,36 @@ describe('status note', () => {
     expect(summaryToVetCase({ ...base, series_count: 1, instance_count: 1 } as unknown as BackendCaseSummary).statusNote).toBeUndefined()
   })
 })
+
+describe('AI draft after the specialist has saved edits', () => {
+  const base = {
+    case_id: 'case-ai-original',
+    status: 'awaiting_review',
+    patient_name: 'Pamuk',
+    species: 'cat',
+    created_at: '2026-12-03T10:00:00Z',
+    updated_at: '2026-12-03T10:00:00Z',
+    classification_confirmed: true,
+  }
+  const saved = {
+    technique: { text: 'T' },
+    findings: { text: 'Uzmanın düzelttiği bulgu.' },
+    impression: { text: 'I' },
+    recommendations: { text: 'R' },
+    differentials: [],
+  }
+
+  it('keeps the frozen model text as the AI draft and the saved text as the report', () => {
+    const vc = recordToVetCase({
+      ...base,
+      draft_report: { ...saved, ai_sections: { technique: 'T', findings: 'Modelin bulgusu.', impression: 'I', recommendations: 'R' } },
+    } as unknown as BackendCaseRecord)
+    expect(vc.report?.bulgular).toBe('Uzmanın düzelttiği bulgu.')
+    expect(vc.aiDraft?.bulgular).toBe('Modelin bulgusu.')
+  })
+
+  it('falls back to the draft when no frozen model text exists (manual report)', () => {
+    const vc = recordToVetCase({ ...base, draft_report: { ...saved, ai_sections: {} } } as unknown as BackendCaseRecord)
+    expect(vc.aiDraft?.bulgular).toBe('Uzmanın düzelttiği bulgu.')
+  })
+})

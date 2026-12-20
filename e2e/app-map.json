@@ -14,7 +14,7 @@
       "roles": ["vet", "expert", "clinic_owner"],
       "expect": "Vet opens a case, uploads, sees progress; the list is filtered, counted and exported on the server and searches every case; an outage offers a retry instead of 'not found'; vets cannot open review pages.",
       "paths": ["src/features/cases/", "src/features/analysis/", "src/features/care/", "backend/app/api/cases.py", "backend/app/api/care.py", "backend/app/api/analysis.py", "backend/app/api/documents.py", "backend/app/services/case_", "backend/app/services/care_"],
-      "specs": ["e2e/case-detail-navigation.spec.ts", "e2e/case-list-server.spec.ts", "e2e/case-qa-documents.spec.ts", "e2e/case-sources-tab.spec.ts", "e2e/clinical-notes.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts", "e2e/negative.spec.ts", "e2e/vet-ask-expert.spec.ts"],
+      "specs": ["e2e/case-detail-navigation.spec.ts", "e2e/case-list-server.spec.ts", "e2e/case-qa-documents.spec.ts", "e2e/case-sources-tab.spec.ts", "e2e/clinical-notes.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts", "e2e/negative.spec.ts", "e2e/vet-ask-expert.spec.ts", "e2e/vet-dashboard-server.spec.ts", "e2e/calmer-screens.spec.ts"],
       "protected": ["e2e/clinic-isolation.protected.spec.ts"]
     },
     "dicom": {
@@ -22,14 +22,14 @@
       "roles": ["vet"],
       "expect": "Synthetic studies upload, invalid files are refused with a reason, every slice is reachable, overlays and VHS tool draw and save.",
       "paths": ["src/features/dicom/", "src/shared/dicom/", "backend/app/dicom/", "backend/app/ingest/", "backend/app/api/dicom.py", "backend/app/services/dicom_"],
-      "specs": ["e2e/dicom-upload-large-study.spec.ts", "e2e/annotation-overlays.spec.ts", "e2e/vhs-tool.spec.ts", "e2e/negative.spec.ts"]
+      "specs": ["e2e/dicom-upload-large-study.spec.ts", "e2e/annotation-overlays.spec.ts", "e2e/vhs-tool.spec.ts", "e2e/negative.spec.ts", "e2e/viewer-marks.spec.ts"]
     },
     "expert": {
       "routes": ["vakalar/:id/inceleme", "vakalar/:id/calisma", "kuyruk", "ai-tekrar"],
       "roles": ["expert"],
       "expect": "Draft -> edit -> specialist approval is the only way to an approved report; a failed save keeps the text; AI output is marked as AI output; the worklist pages, counts and searches on the server and an outage offers a retry.",
       "paths": ["src/features/expert/", "src/features/peerReview/", "backend/app/api/workflow.py", "backend/app/api/peer_review.py", "backend/app/api/evidence.py"],
-      "specs": ["e2e/specialist-flow.spec.ts", "e2e/full-workflow.spec.ts", "e2e/workspace-save-before-leave.spec.ts", "e2e/model-runs.spec.ts", "e2e/worklist-server.spec.ts"]
+      "specs": ["e2e/specialist-flow.spec.ts", "e2e/full-workflow.spec.ts", "e2e/workspace-save-before-leave.spec.ts", "e2e/model-runs.spec.ts", "e2e/worklist-server.spec.ts", "e2e/calmer-screens.spec.ts", "e2e/report-sources-box.spec.ts"]
     },
     "reports": {
       "routes": ["raporlar", "raporlar/:id", "/rapor-baglanti"],
@@ -52,6 +52,13 @@
       "paths": ["src/features/messaging/", "backend/app/api/messaging.py", "backend/app/api/notifications.py", "backend/app/services/messaging_"],
       "specs": ["e2e/messaging.spec.ts", "e2e/vet-ask-expert.spec.ts"]
     },
+    "questions": {
+      "routes": ["sorular"],
+      "roles": ["vet", "expert"],
+      "expect": "Both roles find their questions from the menu; only questions that concern the person are shown; the count falls once an answer is seen; an outage offers a retry.",
+      "paths": ["src/features/questions/", "src/shared/hooks/useQuestionCount.ts", "backend/app/api/questions.py", "backend/app/services/question_inbox.py"],
+      "specs": ["e2e/questions.spec.ts"]
+    },
     "pacs": {
       "routes": ["pacs"],
       "roles": ["vet", "clinic_owner"],
@@ -60,18 +67,18 @@
       "specs": ["e2e/pacs-inbox.spec.ts"]
     },
     "admin": {
-      "routes": ["kullanicilar", "radyologlarim", "sistem", "ekibim", "guvenlik", "ai-mimarisi", "model-performansi", "ai-dersleri", "moduller", "bilgi-tabani"],
+      "routes": ["kullanicilar", "radyologlarim", "faturalama", "sistem", "ekibim", "guvenlik", "ai-mimarisi", "model-performansi", "ai-dersleri", "moduller", "bilgi-tabani"],
       "roles": ["admin", "clinic_owner (ekibim, guvenlik)", "expert (ai-dersleri)"],
       "expect": "Other roles are refused; a clinic owner sees only their own clinic; model numbers say what they do not prove.",
       "paths": ["src/features/admin/", "src/features/rag-admin/", "backend/app/api/admin_", "backend/app/api/rag.py", "backend/app/api/lessons.py"],
-      "specs": ["e2e/security-audit.spec.ts", "e2e/clinic-growth.spec.ts", "e2e/model-review.spec.ts", "e2e/admin-dashboard-server.spec.ts"]
+      "specs": ["e2e/security-audit.spec.ts", "e2e/billing.spec.ts", "e2e/clinic-growth.spec.ts", "e2e/model-review.spec.ts", "e2e/admin-dashboard-server.spec.ts"]
     },
     "shell": {
       "routes": [],
       "roles": ["all"],
-      "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch.",
+      "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch; Cmd+K finds pages, cases and patients.",
       "paths": ["src/shared/shell/", "src/shared/ui/", "src/app/", "src/App.tsx", "src/index.css", "src/i18n/"],
-      "specs": ["e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts"],
+      "specs": ["e2e/command-palette.spec.ts", "e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts"],
       "mobile": true
     }
   }

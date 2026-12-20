@@ -62,7 +62,7 @@ export default function VerifyEmail() {
   if (state.kind === 'loading') {
     return (
       <AuthCard icon={<Loader2 className="h-5 w-5 animate-spin" />} title={t('auth.verifyTitle')}>
-        <p className="text-sm text-navy-200" role="status">
+        <p className="text-sm text-navy-700" role="status">
           {t('auth.verifyChecking')}
         </p>
       </AuthCard>
@@ -72,11 +72,11 @@ export default function VerifyEmail() {
   if (state.kind === 'done') {
     return (
       <AuthCard icon={<CheckCircle2 className="h-5 w-5" />} title={t('auth.verifyDoneTitle')}>
-        <p className="text-sm text-navy-200" role="status">
+        <p className="text-sm text-navy-700" role="status">
           {state.result.pending_approval ? t('auth.verifyDonePending') : t('auth.verifyDoneActive')}
         </p>
-        <p className="mt-3 font-mono text-xs text-navy-400">{state.result.email}</p>
-        <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-teal-300 hover:underline">
+        <p className="mt-3 font-mono text-xs text-navy-500">{state.result.email}</p>
+        <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-sky-600 hover:underline">
           {t('auth.backToLogin')}
         </LocalizedLink>
       </AuthCard>
@@ -85,7 +85,7 @@ export default function VerifyEmail() {
 
   return (
     <AuthCard icon={<MailWarning className="h-5 w-5" />} title={t('auth.verifyTitle')}>
-      <p className="text-sm text-navy-200" role="alert">
+      <p className="text-sm text-navy-700" role="alert">
         {state.kind === 'missing'
           ? t('auth.verifyMissingToken')
           : state.offline
@@ -93,7 +93,7 @@ export default function VerifyEmail() {
             : t('auth.verifyLinkInvalid')}
       </p>
       <ResendVerification />
-      <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-teal-300 hover:underline">
+      <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-sky-600 hover:underline">
         {t('auth.backToLogin')}
       </LocalizedLink>
     </AuthCard>

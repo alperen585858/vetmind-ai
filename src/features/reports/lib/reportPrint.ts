@@ -6,7 +6,7 @@ import { approverDisplay } from '../../../shared/lib/reviewer'
 import { SECTION_LABELS } from '../../../shared/demo/clinic'
 import { translate } from '../../../i18n'
 import { isLocale } from '../../../i18n/types'
-import type { BackendDraftReport, BackendFindings, ReportSections, SectionKey, VetCase } from '../../../shared/types'
+import type { BackendDraftReport, BackendFindings, SectionKey, VetCase } from '../../../shared/types'
 
 export type PrintSection = {
   key: string
@@ -99,7 +99,7 @@ export function reportProvenance(c: VetCase): ProvenanceLabel {
   const version = draft?.version ?? c.currentReportVersion
   const versionLabel =
     version != null
-      ? `v${version}${draft?.immutable ? translate(locale, 'reports.provenance.immutableSuffix') : ''}`
+      ? `v${version}`
       : translate(locale, 'common.dash')
 
   return {
@@ -138,12 +138,4 @@ export function caseWithDraftVersion(
     approvedBy: approverDisplay(c, draft.reviewed_by || c.approvedBy) || undefined,
     status: draft.status === 'approved' ? 'onaylandi' : c.status,
   }
-}
-
-export function sectionsFromLocalReport(report: ReportSections): PrintSection[] {
-  return SECTION_KEYS.map((k) => ({
-    key: k,
-    label: sectionLabel(k),
-    text: report[k] ?? '',
-  }))
 }

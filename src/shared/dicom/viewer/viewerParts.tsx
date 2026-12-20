@@ -19,7 +19,9 @@ export type AnnotateCommitPayload = {
   label?: AnnotateLabelChoice
 }
 
-export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number }[] = [
+export type WindowPreset = { id: string; labelKey: string; wc: number; ww: number }
+
+export const PRESET_DEFS: WindowPreset[] = [
   { id: 'auto', labelKey: 'dicom.viewer.presetAuto', wc: 0, ww: 0 },
   { id: 'soft', labelKey: 'dicom.viewer.presetSoft', wc: 40, ww: 400 },
   { id: 'brain', labelKey: 'dicom.viewer.presetBrain', wc: 40, ww: 80 },
@@ -28,17 +30,56 @@ export const PRESET_DEFS: { id: string; labelKey: string; wc: number; ww: number
   { id: 'abdomen', labelKey: 'dicom.viewer.presetAbdomen', wc: 40, ww: 350 },
 ]
 
+type PresetFrame = {
+  modality?: string
+  defaultWindowCenter?: number
+  defaultWindowWidth?: number
+  pixelMin?: number
+  pixelMax?: number
+}
+
+/**
+ * Window presets that make sense for the image. Hounsfield presets are only meaningful for CT;
+ * radiographs and the rest get the file's own window and contrast steps relative to the pixel range.
+ * `auto` always comes first (wc/ww 0 = "compute from the frame").
+ */
+export function presetsFor(frame?: PresetFrame | null): WindowPreset[] {
+  if (frame?.modality?.trim().toUpperCase() === 'CT') return PRESET_DEFS
+  const out: WindowPreset[] = [PRESET_DEFS[0]!]
+  if (!frame) return out
+  if (frame.defaultWindowCenter != null && frame.defaultWindowWidth != null && frame.defaultWindowWidth > 0) {
+    out.push({ id: 'file', labelKey: 'dicom.viewer.presetFile', wc: frame.defaultWindowCenter, ww: frame.defaultWindowWidth })
+  }
+  const { pixelMin: min, pixelMax: max } = frame
+  if (min != null && max != null && Number.isFinite(min) && Number.isFinite(max) && max > min) {
+    const range = max - min
+    const mid = min + range / 2
+    out.push(
+      { id: 'lowContrast', labelKey: 'dicom.viewer.presetLowContrast', wc: mid, ww: range * 1.5 },
+      { id: 'fullRange', labelKey: 'dicom.viewer.presetFullRange', wc: mid, ww: range },
+      { id: 'highContrast', labelKey: 'dicom.viewer.presetHighContrast', wc: mid, ww: range * 0.5 },
+    )
+  }
+  return out
+}
+
+/** `rail`: icon over its name, for the column of tools in the reading room. */
 export function ToolButton({
   active,
   title,
   onClick,
   children,
+  rail = false,
 }: {
   active?: boolean
   title: string
   onClick: () => void
   children: ReactNode
+  rail?: boolean
 }) {
+  const shape = rail
+    ? 'w-full flex-col justify-center gap-0.5 px-0.5 py-1.5 text-[11px] leading-tight [&>svg]:h-[18px] [&>svg]:w-[18px]'
+    : 'gap-1.5 px-2 py-1 text-[11px]'
   return (
     <button
       type="button"
@@ -46,10 +87,8 @@ export function ToolButton({
       aria-label={title}
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
-        active
-          ? 'bg-[#0D827B] text-white shadow-sm'
-          : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      className={`inline-flex items-center rounded-md font-medium transition ${shape} ${
+        active ? 'bg-[#0D827B] text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white'
       }`}
     >
       {children}
@@ -61,6 +100,7 @@ export function formatDistance(
   dx: number,
   dy: number,
   spacing?: [number, number],
+  uncalibrated = ' (kalibre değil)',
 ): { text: string; calibrated: boolean; mm: number | null } {
   const pxDist = Math.hypot(dx, dy)
   if (spacing) {
@@ -68,7 +108,7 @@ export function formatDistance(
     const mm = Math.hypot(dx * colMm, dy * rowMm)
     return { text: `${mm.toFixed(1)} mm`, calibrated: true, mm }
   }
-  return { text: `${pxDist.toFixed(1)} px (kalibre değil)`, calibrated: false, mm: null }
+  return { text: `${pxDist.toFixed(1)} px${uncalibrated}`, calibrated: false, mm: null }
 }
 
 export const VHS_LABELS = ['1', '2', '3', '4', 'T4', 'T8']
@@ -231,27 +271,4 @@ export type EvidenceBox = {
   bbox: { x_min: number; y_min: number; x_max: number; y_max: number }
   style: 'ai' | 'vet'
   selected?: boolean
-}
-
-/** Paint evidence bboxes (AI red, vet blue; dashed unless selected) with their labels. */
-export function drawEvidenceBoxes(ctx: CanvasRenderingContext2D, boxes: EvidenceBox[]): void {
-  for (const item of boxes) {
-    const color = item.style === 'vet' ? '#1d4ed8' : '#dc2626'
-    const selected = Boolean(item.selected)
-    ctx.save()
-    ctx.strokeStyle = color
-    ctx.lineWidth = selected ? 3 : 2
-    if (!selected || item.style === 'ai') ctx.setLineDash(selected ? [] : [6, 4])
-    else ctx.setLineDash([])
-    const x = item.bbox.x_min
-    const y = item.bbox.y_min
-    const w = Math.max(1, item.bbox.x_max - item.bbox.x_min)
-    const h = Math.max(1, item.bbox.y_max - item.bbox.y_min)
-    ctx.strokeRect(x, y, w, h)
-    ctx.setLineDash([])
-    ctx.fillStyle = color
-    ctx.font = selected ? 'bold 12px sans-serif' : '12px sans-serif'
-    ctx.fillText(item.label, x + 2, Math.max(12, y - 4))
-    ctx.restore()
-  }
 }

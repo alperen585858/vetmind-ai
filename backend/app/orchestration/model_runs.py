@@ -221,6 +221,12 @@ def conflicts_between_runs(runs: list[ModelRun]) -> list[ModelRunConflict]:
 _ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, ModelRunOutcome.INCONCLUSIVE})
 
 
+# Bump when ``conflicting_findings`` (or the conflicts it counts) changes what is a conflict:
+# at startup, waiting cases counted with an older rule are counted again (#401).
+# 2: opposite sides named only in the location text ("Sol frontal lob" / "Sağ frontal lob").
+CONFLICT_RULE = 2
+
+
 def conflicting_findings(runs: list[ModelRun]) -> int:
     """Conflict rows between two or more models, counted as the Models tab shows them.
 

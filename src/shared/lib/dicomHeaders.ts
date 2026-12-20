@@ -22,6 +22,18 @@ export type DicomHeader = {
   instanceNumber?: number
   patientName?: string
   patientSpecies?: string
+  /** Patient's Sex (0010,0040): M, F or O. */
+  patientSex?: string
+  /** Patient's Age (0010,1010), e.g. 007Y or 018M. */
+  patientAge?: string
+  /** Patient's Weight (0010,1030), kg. */
+  patientWeight?: string
+  /** Patient's Sex Neutered (0010,2203): ALTERED or UNALTERED. */
+  patientNeutered?: string
+  /** Patient Breed Description (0010,2292). */
+  patientBreed?: string
+  /** Responsible Person (0010,2297): the owner. */
+  responsiblePerson?: string
   numberOfFrames?: number
   rows?: number
   cols?: number
@@ -65,6 +77,12 @@ function toHeader(file: File, ds: DataSet): DicomHeader {
     instanceNumber: ds.intString('x00200013'),
     patientName: str(ds, 'x00100010'),
     patientSpecies: str(ds, 'x00102201'),
+    patientSex: str(ds, 'x00100040'),
+    patientAge: str(ds, 'x00101010'),
+    patientWeight: str(ds, 'x00101030'),
+    patientNeutered: str(ds, 'x00102203'),
+    patientBreed: str(ds, 'x00102292'),
+    responsiblePerson: str(ds, 'x00102297'),
     numberOfFrames: Number.isFinite(frames) && frames > 0 ? frames : 1,
     rows: ds.uint16('x00280010'),
     cols: ds.uint16('x00280011'),

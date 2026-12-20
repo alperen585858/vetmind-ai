@@ -16,6 +16,7 @@ const MESSAGE_TO_CODE: Record<string, string> = {
   'An account with this email already exists.': 'email_exists',
   'Enter a valid email address.': 'invalid_email',
   'This role cannot be self-registered.': 'role_not_self_registerable',
+  'Enter the name of the clinic you are signing up.': 'clinic_name_required',
   'Owner submissions require veterinary verification before analysis.': 'needs_vet_verification',
   'Cannot analyze until DICOM metadata classification is confirmed.': 'classification_unconfirmed',
   'Cannot analyze: classification_confirmed is false.': 'classification_unconfirmed',

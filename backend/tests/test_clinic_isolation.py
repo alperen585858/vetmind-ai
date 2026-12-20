@@ -184,12 +184,16 @@ CASE_DATA = {
     "/api/v1/cases/worklist/counts",
     "/api/v1/cases/trend",
     "/api/v1/cases/team",
+    "/api/v1/cases/overview",
     "/api/v1/cases/counts",
     "/api/v1/cases/export.csv",
     "/api/v1/care/overview",
+    "/api/v1/questions",
+    "/api/v1/questions/count",
     "/api/v1/cases/usual-report-time",
     "/api/v1/clinic/insights",
     "/api/v1/clinic/monthly-report",
+    "/api/v1/clinic/billing/statement",
     "/api/v1/clinic/stats",
     "/api/v1/notifications",
     "/api/v1/messages/threads",
@@ -209,6 +213,8 @@ CASE_DATA = {
     "/api/v1/rag/search",
     "/api/v1/admin/audit",
     "/api/v1/admin/clinics/activity",
+    "/api/v1/admin/clinics",
+    "/api/v1/admin/billing/statement",
     "/api/v1/admin/audit/export.csv",
     "/api/v1/admin/audit/summary",
     "/api/v1/admin/radiologist-payouts",
@@ -227,6 +233,7 @@ NOT_CASE_DATA = {
     "/api/v1/me/leave": "the caller's own leave date",
     "/api/v1/admin/architecture": "static architecture description",
     "/api/v1/admin/llm-usage": "token counts per model, no case ids",
+    "/api/v1/admin/billing/prices": "the admin's price list, no case data",
     "/api/v1/admin/mfa-policy": "policy flags",
     "/api/v1/admin/radiologist-payouts/settings": "rates",
     "/api/v1/analysis/quota": "the caller's own quota",
@@ -334,6 +341,13 @@ def test_counts_are_own_clinic_only(world) -> None:
             + [c["case_id"] for r in team["senders"] for c in r["recent"]]
         )
         assert listed and set(listed) <= set(clinic.case_ids), team
+        overview = client.get(
+            "/api/v1/cases/overview", params={"todo_limit": 20, "recent_limit": 20}, headers=_hdr(clinic.token)
+        ).json()
+        assert sum(overview["pipeline"].values()) <= 4, overview
+        assert sum(overview["species"].values()) == 4, overview
+        shown = [c["case_id"] for c in overview["recent"]] + [t["case"]["case_id"] for t in overview["todos"]]
+        assert shown and set(shown) <= set(clinic.case_ids), overview
     stats = client.get("/api/v1/clinic/stats", headers=_hdr(clinics["a"].owner_token)).json()
     assert (stats["case_count"], stats["approved"], stats["awaiting_review"]) == (4, 2, 2), stats
 
@@ -432,3 +446,24 @@ def test_each_stream_carries_only_own_clinic_events(seeded) -> None:
                 mine = container.notification_store.list_for(email)
                 assert any(n.kind == event["kind"] for n in mine), (email, event)
                 assert all(case_clinic.get(n.case_id, clinic_of[email]) == clinic_of[email] for n in mine)
+
+
+def test_a_radiologist_of_another_clinic_cannot_touch_kept_marks(seeded) -> None:
+    """#411: the capability alone is not enough; every marks endpoint checks the clinic."""
+    client, clinics, world = seeded
+    owner, stranger = clinics["b"], clinics["c"]
+    case = world.container.repo.get_case(owner.case_id)
+    sop = case.dicom_study.series[0].instances[0].sop_instance_uid
+    url = f"/api/v1/cases/{owner.case_id}/marks"
+    key = {"kind": "key", "sop_instance_uid": sop}
+    other = _hdr(stranger.rad_token)
+    assert client.get(url, headers=other).status_code in (403, 404)
+    assert client.post(url, json=key, headers=other).status_code in (403, 404)
+    before = client.get(url, headers=_hdr(owner.rad_token))
+    assert before.status_code == 200, before.text
+    added = client.post(url, json=key, headers=_hdr(owner.rad_token))
+    assert added.status_code == 200, added.text
+    mine = [m for m in added.json() if m not in before.json()]
+    assert len(mine) == 1
+    assert client.delete(f"{url}/{mine[0]['mark_id']}", headers=other).status_code in (403, 404)
+    assert client.delete(f"{url}/{mine[0]['mark_id']}", headers=_hdr(owner.rad_token)).json() == before.json()

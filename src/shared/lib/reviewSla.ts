@@ -118,18 +118,6 @@ export function formatSlaRemaining(
   return `${label} ${suffix}`.trim()
 }
 
-export function slaRowClass(tone: SlaTone): string {
-  switch (tone) {
-    case 'overdue':
-    case 'critical':
-      return 'bg-rose-50/90'
-    case 'warn':
-      return 'bg-amber-50/70'
-    default:
-      return ''
-  }
-}
-
 export function slaBadgeClass(tone: SlaTone): string {
   switch (tone) {
     case 'overdue':

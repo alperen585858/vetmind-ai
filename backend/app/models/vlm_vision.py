@@ -113,7 +113,7 @@ def _quota_exhausted(response: httpx.Response) -> bool:
     if _quota_is_zero(text) or "PerDay" in text:
         return True
     m = _RETRY_DELAY.search(text)
-    return bool(m) and float(m.group(1)) > _QUOTA_WAIT_LIMIT_S
+    return m is not None and float(m.group(1)) > _QUOTA_WAIT_LIMIT_S
 
 
 def _quota_wait_s(response: httpx.Response) -> float | None:

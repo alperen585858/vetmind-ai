@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.clock import utcnow as _now
 from app.schemas.case import CaseRecord
-from app.schemas.enums import ExpertReviewStatus, ReportStatus, SourceKind
+from app.schemas.enums import ExpertReviewStatus, ReportStatus, ReviewAction, SourceKind
 from app.schemas.report import DraftReport, ReportVersionSnapshot, ReportVersionSummary
 
 
@@ -65,6 +65,24 @@ def upsert_version_snapshot(case: CaseRecord, snap: ReportVersionSnapshot) -> No
         return
     case.report_versions.append(snap)
     case.report_versions.sort(key=lambda v: v.version)
+
+
+def first_approver(case: CaseRecord) -> str | None:
+    """Who gave the case's first approval (lowercased), the one ``report_available_at`` dates.
+
+    None when no approver was recorded (very old cases). Later approvals, rejected drafts and
+    the current assignment do not matter (#415).
+    """
+    approved = [v for v in case.report_versions if v.status == ReportStatus.APPROVED]
+    if approved:
+        first = min(approved, key=lambda v: v.version)
+        who = first.reviewed_by or first.content.reviewed_by
+        if who and who.strip():
+            return who.strip().lower()
+    for feedback in case.review_history:
+        if feedback.action == ReviewAction.APPROVE and feedback.reviewer_id.strip():
+            return feedback.reviewer_id.strip().lower()
+    return None
 
 
 def get_version(case: CaseRecord, version: int) -> ReportVersionSnapshot | None:

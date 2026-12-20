@@ -10,8 +10,12 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from app.schemas.case import CaseRecord
+
+if TYPE_CHECKING:
+    from app.services.app_settings_store import AppSettingsStore
 
 # (check id, pattern on the warning text) — first match wins. Texts: app/llm/grounding.py,
 # app/llm/consistency.py, app/validation/image_side.py.
@@ -42,13 +46,13 @@ CHECK_KINDS = tuple(k for k, _ in _KINDS)
 MINOR_CHECKS_KEY = "warning_checks"
 
 
-def minor_checks(store: object | None) -> list[str]:
+def minor_checks(store: AppSettingsStore | None) -> list[str]:
     """Checks an admin demoted to minor warnings (unknown ids from older versions dropped)."""
     row = store.get(MINOR_CHECKS_KEY) if store is not None else None
     return sorted(k for k in (row or {}).get("minor", []) if k in CHECK_KINDS)
 
 
-def set_minor_check(store: object, check: str, minor: bool, *, updated_by: str | None = None) -> list[str]:
+def set_minor_check(store: AppSettingsStore, check: str, minor: bool, *, updated_by: str | None = None) -> list[str]:
     """Demote (``minor=True``) or restore one check; returns the new list."""
     if check not in CHECK_KINDS:
         raise KeyError(check)
@@ -83,7 +87,7 @@ def summarize_verdicts(cases: Iterable[CaseRecord], minor: list[str] | None = No
             kind = warning_kind(v.warning)
             if kind:
                 (wrong if v.verdict == "wrong" else useful)[kind] += 1
-    checks = []
+    checks: list[dict[str, Any]] = []
     for kind in CHECK_KINDS:
         # A demoted check stays listed even with no warnings yet, so the admin can restore it.
         if not (shown[kind] or wrong[kind] or useful[kind] or kind in (minor or ())):

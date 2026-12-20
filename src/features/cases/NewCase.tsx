@@ -15,10 +15,11 @@ import { localize } from '../../shared/lib/neuroLocalization'
 import { nowStamp } from '../../shared/lib/format'
 import { AI_PHASE_START, PIPELINE_MS } from '../../shared/lib/pipeline'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
-import { validateDicomSelectionAsync, validateDicomSelectionSync } from '../../shared/lib/dicomFolder'
+import { validateDicomSelectionAsync } from '../../shared/lib/dicomFolder'
 import { setAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { summarizeSelection, type SelectionSummary } from '../../shared/lib/dicomIntakeSummary'
 import { checkPatientMatch } from '../../shared/lib/dicomPatientCheck'
+import { DICOM_PATIENT_FIELDS, fillPatientFromDicom, patientFromDicom, type DicomPatient, type DicomPatientField } from '../../shared/lib/dicomPatientFill'
 import { matchingPatientId } from '../../shared/lib/patientIdentity'
 import { usePatientLink } from './newCase/usePatientLink'
 import { PatientLinkNotice } from './newCase/PatientLinkNotice'
@@ -40,8 +41,6 @@ import { DocumentClassificationFields } from './DocumentClassificationFields'
 import { caseStatusFromBackendOutcome } from '../../shared/lib/caseStatusMap'
 import { autoAnalysisChannel, type IntakeMode } from './lib/analysisChannel'
 import {
-  BRAIN_BACKEND_FORM,
-  CERVICAL_BACKEND_FORM,
   DEMO_FIXTURES_ENABLED,
   EMPTY_CLINICAL,
   EMPTY_NEURO,
@@ -61,8 +60,9 @@ import { DocumentIntake } from './newCase/DocumentIntake'
 import { DemoQuickFill, UploadStep } from './newCase/UploadStep'
 import { DicomIntake } from './newCase/DicomIntake'
 import { SummaryStep } from './newCase/SummaryStep'
-import { useDicomViewerState } from '../dicom/useDicomViewerState'
+import { useDicomViewerState } from '../../shared/hooks/useDicomViewerState'
 import { missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './newCase/studyChoice'
+import { sampleForm } from './newCase/sampleForms'
 import { buildPendingDicomCase, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './newCase/submittedCase'
 import { pacsIngestionToPreview, pacsSpecies } from '../../shared/lib/pacsStudy'
 import type {
@@ -90,6 +90,8 @@ export default function NewCase() {
   // null = follow the neuro exam suggestion (neuroPriority).
   const [priorityChoice, setPriorityChoice] = useState<NeuroPriority | null>(null)
   const [patient, setPatient] = useState<Patient>(EMPTY_PATIENT)
+  const patientRef = useRef(patient)
+  patientRef.current = patient
   // Questions the referring vet wants the radiologist to answer (issue #89).
   const [radiologistQuestions, setRadiologistQuestions] = useState('')
   const [clinical, setClinical] = useState<ClinicalInfo>(EMPTY_CLINICAL)
@@ -122,14 +124,21 @@ export default function NewCase() {
 
   // The profile link is a default. Any explicit choice in this wizard takes precedence.
   const patientEdited = useRef(false)
+  /** Fields the vet typed or chose (or a record / sample set): the DICOM files never replace them. */
+  const touchedFields = useRef(new Set<keyof Patient>())
+  const touchAllFields = () => {
+    for (const k of Object.keys(EMPTY_PATIENT) as (keyof Patient)[]) touchedFields.current.add(k)
+  }
   const P = <K extends keyof Patient>(k: K, v: Patient[K]) => {
     patientEdited.current = true
+    touchedFields.current.add(k)
     setPatient((p) => ({ ...p, [k]: v }))
   }
   const patientLink = usePatientLink(patient, setPatient)
   const { linkedPatient, setLinkedPatient, pickPatient } = patientLink
   const selectPatient = (record: Parameters<typeof pickPatient>[0]) => {
     patientEdited.current = true
+    if (record) touchAllFields()
     pickPatient(record)
   }
   /** Chosen patient, or a new record for this animal. Never blocks the case if it fails. */
@@ -153,16 +162,44 @@ export default function NewCase() {
   const hint = localize(neuro, clinical, locale)
 
   const viewer = useDicomViewerState(dicomFiles)
+  // Fill empty fields on the patient step after all headers are ready. Later in the wizard,
+  // retract stale auto-filled fields rather than silently retaining the previous animal's data.
+  const [dicomFilled, setDicomFilled] = useState<DicomPatientField[]>([])
+  const dicomOwned = useRef<DicomPatient>({})
+  useEffect(() => {
+    if (viewer.headersLoading || pendingDicomChecks > 0) return
+    const found = patientFromDicom(viewer.headers)
+    const result = fillPatientFromDicom(patientRef.current, found, {
+      touched: touchedFields.current,
+      speciesOpen: !touchedFields.current.has('species'),
+      previous: dicomOwned.current,
+      empty: EMPTY_PATIENT,
+      // Outside patient review, only remove auto-filled values contradicted by the files.
+      // New values can be filled when the vet returns to the patient step.
+      retractOnly: step !== 0,
+    })
+    dicomOwned.current = result.filled
+    // Set state only on a real change: the hook may hand over an equal list on every render.
+    const fields = DICOM_PATIENT_FIELDS.filter((f) => f in result.filled)
+    setDicomFilled((prev) => (prev.length === fields.length && prev.every((f, i) => f === fields[i]) ? prev : fields))
+    if (result.patient !== patientRef.current) setPatient(result.patient)
+  }, [viewer.headers, viewer.headersLoading, pendingDicomChecks, step])
   const patientCheck = useMemo(
     // Headers cover every picked file; decoded frames are only the viewer's budget.
     () => checkPatientMatch({ name: patient.name, species: patient.species }, viewer.headers),
     [patient.name, patient.species, viewer.headers],
   )
 
+  const resetSelectionChecks = () => {
+    dicomSelectionVersion.current += 1
+    setPendingDicomChecks(0)
+    setSelectionSummary(null)
+    setPendingDemoKind(null)
+  }
+
   const clearDicomFiles = () => {
     setDicomPreview(null)
-    setSelectionSummary(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     viewer.resetSelection()
   }
@@ -178,8 +215,9 @@ export default function NewCase() {
     setPipeline(mode)
     setIntakeMode('documents')
     setDicomPreview(null)
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
+    touchAllFields()
     setPatient(form.patient)
     setClinical(form.clinical)
     setNeuro(form.neuro)
@@ -188,14 +226,14 @@ export default function NewCase() {
   }
 
   const fillSample = () =>
-    applyDemoForm(SAMPLE_FORM, 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
+    applyDemoForm(sampleForm('document', locale), 'document_context', SAMPLE_FORM.files.map((f, i) => ({ ...f, id: `s${i}` })), {
       title: t('newCase.toastSampleFilled'),
-      body: 'Fındık — Beagle, akut pelvik parezi (doküman kanalı)',
+      body: t('newCase.toastSampleBody'),
     })
 
   const fillBrainBackend = () =>
     applyDemoForm(
-      BRAIN_BACKEND_FORM,
+      sampleForm('brain', locale),
       'brain_mri_suspected',
       [{ id: 'brain-placeholder', name: 'synthetic_brain_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
       { title: 'Brain MRI', body: t('newCase.toastSampleFilled') },
@@ -203,7 +241,7 @@ export default function NewCase() {
 
   const fillCervicalBackend = () =>
     applyDemoForm(
-      CERVICAL_BACKEND_FORM,
+      sampleForm('cervical', locale),
       'cervical_mri_suspected',
       [{ id: 'cerv-placeholder', name: 'synthetic_cervical_mri_metadata.json', type: 'MR Raporu', size: '1 KB' }],
       { title: 'Cervical MRI', body: t('newCase.toastSampleFilled') },
@@ -213,32 +251,18 @@ export default function NewCase() {
     selectPatient(null)
     setPipeline('dicom_metadata')
     setIntakeMode('dicom')
-    dicomSelectionVersion.current += 1
+    resetSelectionChecks()
     setDicomFiles([])
     setDicomPreview(null)
     setPendingDemoKind(kind)
-    if (kind === 'cervical_mri') {
-      setPatient(CERVICAL_BACKEND_FORM.patient)
-      setClinical(CERVICAL_BACKEND_FORM.clinical)
-      setNeuro(CERVICAL_BACKEND_FORM.neuro)
-    } else {
-      setPatient(BRAIN_BACKEND_FORM.patient)
-      setClinical(BRAIN_BACKEND_FORM.clinical)
-      setNeuro(BRAIN_BACKEND_FORM.neuro)
-      if (kind === 'thorax_xr') {
-        setClinical({
-          ...BRAIN_BACKEND_FORM.clinical,
-          complaint: 'Toraks radyografi şüphesi.',
-          history: 'Toraks radyografi değerlendirmesi için örnek kayıt.',
-        })
-      } else if (kind === 'brain_ct') {
-        setClinical({
-          ...BRAIN_BACKEND_FORM.clinical,
-          complaint: 'Beyin BT şüphesi.',
-          history: 'Beyin BT değerlendirmesi için örnek kayıt.',
-        })
-      }
-    }
+    const sample = sampleForm(
+      kind === 'cervical_mri' ? 'cervical' : kind === 'thorax_xr' ? 'thorax' : kind === 'brain_ct' ? 'brainCt' : 'brain',
+      locale,
+    )
+    touchAllFields()
+    setPatient(sample.patient)
+    setClinical(sample.clinical)
+    setNeuro(sample.neuro)
     setFiles([])
     const titles: Record<DicomDemoKind, string> = {
       brain_mri: 'DICOM · Brain MRI',
@@ -278,21 +302,28 @@ export default function NewCase() {
       try {
         incoming = list instanceof Promise ? await list : Array.from(list)
       } catch (err) {
+        if (version !== dicomSelectionVersion.current) return
         pushToast({ tone: 'error', title: t('newCase.folderReadFailed'), body: toastErrorBody(err, t) })
         return
       }
-      const result = await validateDicomSelectionAsync(incoming)
-      // Clearing/resetting the form must not resurrect a pending selection.
-      if (version !== dicomSelectionVersion.current) return
-      setDicomPreview(null)
-      // Recheck aggregate limits against the latest state after asynchronous sniffing.
-      const before = dicomFilesRef.current.length
-      const merged = validateDicomSelectionSync(result.accepted, dicomFilesRef.current)
-      setDicomFiles(merged.accepted)
-      // Details (which files, why) live in the summary card under the drop zone.
-      setSelectionSummary(summarizeSelection(merged.accepted.length - before, [...result.rejected, ...merged.rejected]))
+      // A concurrent addition can change which files fit. Recheck the original
+      // candidates against the new budget, including any previously skipped ones.
+      while (version === dicomSelectionVersion.current) {
+        const existing = dicomFilesRef.current
+        const result = await validateDicomSelectionAsync(incoming, existing)
+        if (version !== dicomSelectionVersion.current) return
+        if (existing !== dicomFilesRef.current) continue
+        const added = result.accepted.length - existing.length
+        if (added > 0) {
+          setDicomPreview(null)
+          setPendingDemoKind(null)
+          setDicomFiles(result.accepted)
+        }
+        setSelectionSummary(summarizeSelection(added, result.rejected))
+        return
+      }
     } finally {
-      setPendingDicomChecks((n) => n - 1)
+      if (version === dicomSelectionVersion.current) setPendingDicomChecks((n) => n - 1)
     }
   }
 
@@ -314,7 +345,10 @@ export default function NewCase() {
     let cancelled = false
     getPatient(hastaId)
       .then((record) => {
-        if (!cancelled && !patientEdited.current) pickPatient(record)
+        if (!cancelled && !patientEdited.current) {
+          touchAllFields()
+          pickPatient(record)
+        }
       })
       .catch(() => {
         /* Unknown or not visible: the vet simply fills in the form. */
@@ -337,6 +371,7 @@ export default function NewCase() {
         if (cancelled) return
         setIntakeMode('dicom')
         setPipeline('dicom_metadata')
+        touchedFields.current.add('species')
         setPatient((p) => ({
           ...p,
           name: p.name || record.patient_name,
@@ -424,7 +459,8 @@ export default function NewCase() {
 
   const submit = async () => {
     // Guard all channels, including calls made after skipping directly to the summary.
-    if (patientLink.conflict || patientLink.saving || !measuresValid(patient)) {
+    if (pendingDicomChecks > 0 || viewer.headersLoading) return
+    if (!patientStepReady) {
       setStep(0)
       return
     }
@@ -448,7 +484,7 @@ export default function NewCase() {
     setSubmitting(true)
     try {
       const questions = radiologistQuestions.trim()
-      const history = [clinical.complaint, clinical.history, questions ? `Radyoloğa sorular:\n${questions}` : '']
+      const history = [clinical.complaint, clinical.history, questions ? `${t('newCase.radiologistQuestions')}:\n${questions}` : '']
         .filter((part) => part.trim())
         .join('\n')
         .trim()
@@ -489,7 +525,7 @@ export default function NewCase() {
           clinical: { ...clinical },
           neuro: { ...neuro },
           priority,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
           pendingId,
           files: dicomFiles.slice(),
           pendingDemo: pendingDemoKind,
@@ -544,7 +580,7 @@ export default function NewCase() {
           patientId,
           patientAgeYears: patient.age || undefined,
           priority: triage,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
         })
       } else {
         // "Belge" without a file: the typed history stays the case's history and no document is
@@ -561,7 +597,7 @@ export default function NewCase() {
           patientAgeYears: patient.age || undefined,
           ownerName,
           priority: triage,
-          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions),
+          clinicalHistoryStructured: buildStructuredHistory(patient, clinical, neuro, questions, t),
           signal: controller.signal,
           cancelBackendOnAbort: true,
         })
@@ -579,7 +615,7 @@ export default function NewCase() {
           draft: sections,
         }
       } else if (result.outcome === 'failed') {
-        built = failedAssessment(built, result.job.error_message, stamp)
+        built = failedAssessment(built, result.job.error_message, stamp, t)
       }
     } catch (err) {
       setSubmitting(false)
@@ -620,15 +656,15 @@ export default function NewCase() {
     setTimeout(() => {
       const done = nowStamp()
       const nextStatus = caseStatusFromBackendOutcome(backendOutcome)
-      const { statusNote, timelineLabel, tone, title } = completionMessages(backendOutcome)
+      const { statusNote, milestone, tone, title } = completionMessages(backendOutcome, t)
       updateCase(id, (c) => ({
         status: nextStatus,
         processingMs: PIPELINE_MS,
         statusNote: statusNote ?? c.statusNote,
         timeline: [
           ...c.timeline,
-          { date: done, label: 'Analiz tamamlandı', by: 'Sistem' },
-          { date: done, label: timelineLabel, by: 'Sistem' },
+          { date: done, label: 'caseLog.analysisDone', by: 'Sistem' },
+          { date: done, ...milestone, by: 'Sistem' },
         ],
       }))
       pushToast({ tone, title, body: t('newCase.toastCaseUpdated', { name: patient.name }) })
@@ -669,7 +705,26 @@ export default function NewCase() {
         )}
         {step === 0 && (
           <fieldset disabled={patientLink.saving}>
-            <PatientStep patient={patient} setField={P} linkedPatient={linkedPatient} onPickPatient={selectPatient} />
+            <PatientStep
+              patient={patient}
+              setField={P}
+              linkedPatient={linkedPatient}
+              onPickPatient={selectPatient}
+              dicomFill={
+                pacsIngestId
+                  ? undefined
+                  : {
+                      fileCount: dicomFiles.length,
+                      reading: viewer.headersLoading || pendingDicomChecks > 0,
+                      filled: dicomFilled,
+                      onAddFiles: (list) => {
+                        setIntakeMode('dicom')
+                        setPipeline(autoAnalysisChannel('dicom'))
+                        void addDicomFiles(list)
+                      },
+                    }
+              }
+            />
           </fieldset>
         )}
 
@@ -719,7 +774,7 @@ export default function NewCase() {
                 onEditPatient={() => setStep(0)}
                 onRemoveFile={(file) => {
                   setDicomPreview(null)
-                  dicomSelectionVersion.current += 1
+                  resetSelectionChecks()
                   setDicomFiles((fs) => fs.filter((x) => x !== file))
                 }}
                 onClearAll={clearDicomFiles}
@@ -744,7 +799,7 @@ export default function NewCase() {
             pipeline={pipeline}
             setPipeline={setPipeline}
             classification={{ acceptSuggestion, setAcceptSuggestion, overrideModality, setOverrideModality, overrideRegion, setOverrideRegion }}
-            submitting={submitting || pendingDicomChecks > 0}
+            submitting={submitting || pendingDicomChecks > 0 || viewer.headersLoading}
             patientStepReady={patientStepReady}
             goToStep={setStep}
             onPreviewMetadata={() => void previewDicomMetadata()}
@@ -762,7 +817,7 @@ export default function NewCase() {
             <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)} icon={<ArrowLeft className="h-4 w-4" />}>{t('common.back')}</Button>
             <div className="flex items-center gap-3">
               {!canNext && <span className="text-xs text-slate-500">{t('cases.fillRequired')}</span>}
-              <Button disabled={!canNext || pendingDicomChecks > 0} onClick={() => setStep((s) => s + 1)}>
+              <Button disabled={!canNext || pendingDicomChecks > 0 || (step === 0 && viewer.headersLoading)} onClick={() => setStep((s) => s + 1)}>
                 {t('common.next')} <ArrowRight className="h-4 w-4" />
               </Button>
             </div>

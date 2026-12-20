@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BackendPatient, Patient } from '../types'
-import { foldName, fromBackendSpecies, monthsBetween, namesakes, patientFormFromRecord, relativeAge, studyDate } from './patientLib'
+import { foldName, fromBackendSpecies, monthsBetween, namesakes, patientFormFromRecord, relativeAge, studyDate, parseDicomStudyDate, studyDayRelation } from './patientLib'
 
 const rec = (over: Partial<BackendPatient>): BackendPatient => ({
   patient_id: 'pat-1',
@@ -52,4 +52,18 @@ describe('patientLib', () => {
     expect(relativeAge(d('2026-01-01'), d('2026-04-02'))).toEqual({ unit: 'month', value: 3 })
     expect(relativeAge(d('2023-01-01'), d('2026-02-01'))).toEqual({ unit: 'year', value: 3 })
   })
+})
+
+it.each(['20260230', '20261301', '20260001', '20260100', '20250229', '00000101', '2026011', '2026-01-01'])('rejects invalid DICOM date %s without rolling forward', (value) => {
+  expect(parseDicomStudyDate(value)).toBeNull()
+  expect(studyDate({ study_date: value, created_at: '2026-05-01T10:00:00Z' }).toISOString()).toBe('2026-05-01T10:00:00.000Z')
+})
+
+it('accepts leap days and treats midnight boundaries as calendar days', () => {
+  expect(parseDicomStudyDate('20240229')?.toISOString()).toBe('2024-02-29T00:00:00.000Z')
+  expect(parseDicomStudyDate('00990101')?.getUTCFullYear()).toBe(99)
+  const a = new Date('2026-01-01T23:59:00Z')
+  const b = new Date('2026-01-02T00:01:00Z')
+  expect(studyDayRelation(a, b)).toBe('earlier')
+  expect(relativeAge(a, b)).toEqual({ unit: 'day', value: 1 })
 })

@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal, Optional
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from app.clock import utcnow
 
@@ -343,6 +343,50 @@ class CaseClassificationUpdate(BaseModel):
     anatomical_region: AnatomicalRegion
 
 
+# "key" marks the whole slice as a key image (#411): it has no points.
+ViewerMarkKind = Literal["distance", "angle", "vhs", "cord", "arrow", "key"]
+ViewerMarkUnit = Literal["mm", "deg", "vhs", "ratio"]
+ViewerArrowColor = Literal["yellow", "cyan", "red"]
+VIEWER_MARKS_PER_CASE = 300
+
+
+class ViewerMarkPoint(BaseModel):
+    """A point in the slice's native pixels."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: float = Field(ge=-1, le=100_000, allow_inf_nan=False)
+    y: float = Field(ge=-1, le=100_000, allow_inf_nan=False)
+
+
+class ViewerMarkCreate(BaseModel):
+    """A finished measurement or arrow on one slice (#347). The reader's working layer: it is not
+    part of the report, and the value is what the viewer showed when it was drawn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ViewerMarkKind
+    sop_instance_uid: str = Field(min_length=1, max_length=128)
+    frame_index: int = Field(default=0, ge=0, le=10_000)
+    points: list[ViewerMarkPoint] = Field(default_factory=list, max_length=12)
+    value: Optional[float] = Field(default=None, allow_inf_nan=False)
+    unit: Optional[ViewerMarkUnit] = None
+    label: str = Field(default="", max_length=120)
+    color: Optional[ViewerArrowColor] = None
+
+    @model_validator(mode="after")
+    def _points_fit_the_kind(self) -> "ViewerMarkCreate":
+        if (self.kind == "key") == bool(self.points):
+            raise ValueError("a key image has no points; every other mark needs at least one")
+        return self
+
+
+class ViewerMark(ViewerMarkCreate):
+    mark_id: str = Field(default_factory=lambda: uuid4().hex)
+    author_subject: str
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class CaseRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -447,6 +491,9 @@ class CaseRecord(BaseModel):
     peer_review: Optional[PeerReview] = None
     # Written when an analysis ends; None = not worked out yet. Radiologists and admins only.
     model_conflicts: Optional[ModelConflictMark] = None
+    # #347: finished measurements and arrows readers kept on slices. Radiologists only; frozen
+    # once a report is approved.
+    viewer_marks: list[ViewerMark] = Field(default_factory=list)
 
 
 class CaseSummary(BaseModel):
@@ -485,6 +532,8 @@ class CaseSummary(BaseModel):
     # Findings on which the models of the latest analysis disagree; None = unknown or not for this role.
     model_conflicts: Optional[int] = None
     report_available_at: Optional[datetime] = None
+    # Who gave the first approval (#415): for the clinic figures only, never sent to a client.
+    first_approved_by: Optional[str] = Field(default=None, exclude=True)
     report_delivered_at: Optional[datetime] = None
     report_viewed_at: Optional[datetime] = None
     pet_id: Optional[str] = None
@@ -544,3 +593,52 @@ class TeamWorkload(BaseModel):
     unassigned_open: int = 0
     unassigned_cases: list[CaseSummary] = Field(default_factory=list)  # least time left first
     overdue: int = 0  # every open late case, assigned or not
+
+
+class VetPipeline(BaseModel):
+    """Where the vet's cases are: draft or AI analysis, radiologist, report ready, report shared."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preparing: int = 0
+    review: int = 0
+    ready: int = 0  # approved, report not delivered yet
+    shared: int = 0  # approved and delivered
+
+
+class VetSpeciesMix(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dog: int = 0
+    cat: int = 0
+    other: int = 0
+
+
+class VetTodo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["failed", "messages", "report", "draft"]
+    case: CaseSummary
+
+
+class VetWeek(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start: str  # YYYY-MM-DD, the week's Monday in the viewer's calendar
+    count: int = 0
+
+
+class VetOverview(BaseModel):
+    """The vet dashboard, counted on the server over every visible case (#368). Cancelled
+    drafts are left out of the pipeline, species, weeks and recent cases."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pipeline: VetPipeline
+    species: VetSpeciesMix
+    todo_counts: dict[str, int] = Field(default_factory=dict)  # per kind; a case counts once
+    todo_total: int = 0
+    todos: list[VetTodo] = Field(default_factory=list)  # most pressing first, then newest
+    on_the_way: list[CaseSummary] = Field(default_factory=list)  # with AI or radiologist, least time left first
+    weeks: list[VetWeek] = Field(default_factory=list)  # oldest first
+    recent: list[CaseSummary] = Field(default_factory=list)  # newest first

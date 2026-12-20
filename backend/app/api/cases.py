@@ -37,6 +37,7 @@ from app.schemas.case import (
     CaseTrendDay,
     ClinicDashboardStats,
     TeamWorkload,
+    VetOverview,
     WorklistCounts,
 )
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
@@ -54,6 +55,7 @@ from app.services.case_export import iter_csv
 from app.services.case_listing import CaseListFilter
 from app.services.case_service import CaseService
 from app.services.clinic_insights import UsualReportTime, usual_report_time
+from app.storage.quarantine import QuarantineFileRef
 
 router = APIRouter(
     prefix="/api/v1/cases",
@@ -143,9 +145,9 @@ def _series_fields(info: tuple | None) -> dict:
     }
 
 
-def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, object]]:
+def _flatten_case_dicom_files(container, case) -> list[tuple[str, int, QuarantineFileRef]]:
     """Return list of (ingest_id, local_index, quarantine_ref) for every linked DICOM ingest."""
-    flat: list[tuple[str, int, object]] = []
+    flat: list[tuple[str, int, QuarantineFileRef]] = []
     for ingest_id in _case_dicom_ingest_ids(case):
         refs = container.quarantine.list_files(ingest_id)
         for local_i, ref in enumerate(refs):
@@ -337,6 +339,27 @@ def team_workload(
     return TeamWorkload.model_validate(service.team_workload(principal=principal, per_person=per_person))
 
 
+@router.get("/overview", response_model=VetOverview)
+def vet_overview(
+    todo_limit: int = Query(default=4, ge=0, le=20, description="Cases listed under what needs the vet."),
+    recent_limit: int = Query(default=5, ge=0, le=20),
+    weeks: int = Query(default=8, ge=1, le=26),
+    utc_offset_minutes: int = Query(default=0, ge=-14 * 60, le=14 * 60, description="Viewer's offset for weeks."),
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> VetOverview:
+    """Vet dashboard: pipeline, to-dos, weekly cases, species and newest cases (tenant-scoped, #368)."""
+    return VetOverview.model_validate(
+        service.vet_overview(
+            principal=principal,
+            todo_limit=todo_limit,
+            recent_limit=recent_limit,
+            weeks=weeks,
+            utc_offset_minutes=utc_offset_minutes,
+        )
+    )
+
+
 @router.get("/dashboard", response_model=ClinicDashboardStats)
 def clinic_dashboard(
     status: str | None = Query(default=None),
@@ -508,15 +531,47 @@ def update_case_owner(
     return case_for_principal(service.update_owner_contact(case_id, payload, principal=principal), principal)
 
 
+class ReportViewLinkCreated(BaseModel):
+    """The raw token is returned once; only its hash is stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str
+    expires_at: float  # unix seconds
+    report_version: int
+
+
+@router.post("/{case_id}/report-view-links", response_model=ReportViewLinkCreated, status_code=status.HTTP_201_CREATED)
+def create_report_view_link(
+    case_id: str,
+    response: Response,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_auth),
+) -> ReportViewLinkCreated:
+    """Make a share link for the current approved report. The vet passes it on; nothing is sent."""
+    # The clinic side: vets write cases, clinic owners manage the clinic. Specialists do not share.
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_CLINIC_MANAGE)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("forbidden", "Only the clinic can share a report with the pet owner."),
+        )
+    response.headers["Cache-Control"] = "no-store"
+    token, expires_at, version = service.issue_report_view_link(case_id, principal=principal)
+    return ReportViewLinkCreated(token=token, expires_at=expires_at, report_version=version)
+
+
 @router.post("/{case_id}/report-view-links/revoke", response_model=CaseRecord)
 def revoke_report_view_links(
     case_id: str,
     service: CaseService = Depends(get_case_service),
     principal: AuthPrincipal = Depends(require_auth),
 ) -> CaseRecord:
-    """Invalidate outstanding emailed report-view links for this case."""
-    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_REVIEW)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
+    """Invalidate outstanding report-view links for this case. The clinic side, like issuing."""
+    if not (principal.can(CAP_CASE_WRITE) or principal.can(CAP_CLINIC_MANAGE)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error("forbidden", "Only the clinic can revoke report links."),
+        )
     return case_for_principal(service.revoke_report_view_links(case_id, principal=principal), principal)
 
 

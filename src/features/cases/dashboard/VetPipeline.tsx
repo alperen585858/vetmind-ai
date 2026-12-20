@@ -2,9 +2,8 @@ import { CheckCheck, FileCheck2, Loader, Stethoscope } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useLocale } from '../../../shared/shell/LocaleContext'
-import type { VetCase } from '../../../shared/types'
 import { AWAITING_REPORT_FILTER } from '../../../shared/lib/caseStatusMap'
-import { overviewCounts, type OverviewStep } from './vetDashboardStats'
+import type { OverviewStep } from './vetDashboardStats'
 
 const STEPS: { id: OverviewStep; label: string; hint: string; icon: ReactNode; tone: string; to: string }[] = [
   {
@@ -41,10 +40,10 @@ const STEPS: { id: OverviewStep; label: string; hint: string; icon: ReactNode; t
   },
 ]
 
-/** Vet dashboard: one calm overview of where the cases are, from sending to a shared report. */
-export function VetPipeline({ cases }: { cases: VetCase[] }) {
+/** Vet dashboard: one calm overview of where the cases are, from sending to a shared report.
+ * ``counts`` null: not loaded (a dash, never a false zero). */
+export function VetPipeline({ counts }: { counts: Record<OverviewStep, number> | null }) {
   const { t } = useLocale()
-  const counts = overviewCounts(cases)
 
   return (
     <section
@@ -56,7 +55,7 @@ export function VetPipeline({ cases }: { cases: VetCase[] }) {
       </h2>
       <ol className="grid grid-cols-2 gap-1 lg:grid-cols-4">
         {STEPS.map((s) => {
-          const highlight = s.id === 'ready' && counts.ready > 0
+          const highlight = s.id === 'ready' && (counts?.ready ?? 0) > 0
           return (
             <li key={s.id} className="min-w-0">
               <LocalizedLink
@@ -68,7 +67,7 @@ export function VetPipeline({ cases }: { cases: VetCase[] }) {
                 <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${s.tone}`}>{s.icon}</span>
                 <span className="min-w-0">
                   <span className="block font-display text-2xl font-semibold leading-none tabular-nums text-navy-900">
-                    {counts[s.id]}
+                    {counts ? counts[s.id] : '—'}
                   </span>
                   <span className="mt-1 block text-sm font-medium leading-tight text-slate-700">{t(s.label)}</span>
                   <span className="hidden text-[11px] leading-tight text-slate-400 sm:block">{t(s.hint)}</span>

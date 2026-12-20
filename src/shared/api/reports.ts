@@ -155,15 +155,6 @@ export async function getReportVersion(
   return request(`/cases/${caseId}/report/versions/${version}`, { signal })
 }
 
-export async function getBackendReport(
-  caseId: string,
-  version?: number,
-  signal?: AbortSignal,
-): Promise<import('../types').BackendDraftReport> {
-  const q = version != null ? `?version=${version}` : ''
-  return request(`/cases/${caseId}/report${q}`, { signal })
-}
-
 /** Expert revision request → LLM rewrites the draft as a new version (can take ~10-60 s). */
 export async function regenerateBackendReport(caseId: string, note: string) {
   return request<BackendCaseRecord>(`/cases/${caseId}/report/regenerate`, {
@@ -207,6 +198,22 @@ export function draftToSections(report: BackendDraftReport): ReportSections {
           .join('\n')
       : 'Sentetik taslak: LLM ayırıcı tanı listesi üretmedi. İzlenebilirlik için rapor bölümleri structured finding_id değerlerine atıf yapar.',
     oneriler: report.recommendations.text,
+  }
+}
+
+/**
+ * The model's own text, as it was before any expert edit. The backend freezes it in
+ * `ai_sections` when the pipeline draft is made; a manually started report has none (null).
+ */
+export function aiOriginalSections(report: BackendDraftReport | undefined | null): ReportSections | null {
+  const ai = report?.ai_sections
+  if (!report || !ai || ![ai.technique, ai.findings, ai.impression, ai.recommendations].some((v) => v?.trim())) return null
+  return {
+    ...draftToSections(report),
+    klinikOzet: ai.technique ?? '',
+    bulgular: ai.findings ?? '',
+    degerlendirme: ai.impression ?? '',
+    oneriler: ai.recommendations ?? '',
   }
 }
 

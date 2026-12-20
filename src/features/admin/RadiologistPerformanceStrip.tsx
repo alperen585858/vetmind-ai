@@ -2,7 +2,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import type { RadiologistPerformance } from '../../shared/api'
 import { formatHours } from '../../shared/lib/formatHours'
 import { peerAgreement } from '../../shared/lib/peerReviewLib'
-import { PeerDifferences } from '../peerReview/PeerReviewWidgets'
+import { usePageParts } from '../../shared/shell/PageParts'
 
 /** 14 small bars: reports approved per day (oldest → today). */
 function Sparkline({ values }: { values: number[] }) {
@@ -45,6 +45,7 @@ function rateClass(rate: number | null) {
 
 /** Radiologist card on My team: report speed and punctuality over the last 30 days. */
 export function RadiologistPerformanceStrip({ perf }: { perf: RadiologistPerformance | undefined }) {
+  const { PeerDifferences } = usePageParts()
   const { t } = useLocale()
   const dash = t('common.dash')
   return (

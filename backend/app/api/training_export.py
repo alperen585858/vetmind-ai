@@ -87,17 +87,17 @@ def post_training_export(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     # PHI scrub assert — never ship patient_name keys
-    for row in rows:
-        blob = json.dumps(asdict(row))
+    for out in rows:
+        blob = json.dumps(asdict(out))
         if "patient_name" in blob.lower():
             raise HTTPException(status_code=500, detail="PHI scrub failed: patient_name leaked")
-        if row.patient_id and not (
-            row.patient_id.startswith("anon-")
-            or row.patient_id.startswith("synth")
-            or "-" in row.patient_id  # synthetic ids from anonymize
+        if out.patient_id and not (
+            out.patient_id.startswith("anon-")
+            or out.patient_id.startswith("synth")
+            or "-" in out.patient_id  # synthetic ids from anonymize
         ):
             # Still allow synthetic clinic ids; block obvious free-text names with spaces
-            if " " in row.patient_id:
+            if " " in out.patient_id:
                 raise HTTPException(status_code=500, detail="PHI scrub failed: name-like patient_id")
 
     split_counts: dict[str, int] = {}

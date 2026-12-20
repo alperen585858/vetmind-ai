@@ -6,12 +6,15 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type WheelEvent,
 } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
   ImageOff,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react'
 import {
   autoWindow,
@@ -21,6 +24,7 @@ import {
   roiStats,
   type DicomFramePreview,
 } from '../lib/dicomPreview'
+import { previewErrorText } from '../lib/previewErrorText'
 import { useLocale } from '../shell/LocaleContext'
 import { VhsGuideModal } from './VhsGuideModal'
 import { indexFor, positionOf, sameView, type ViewSyncState } from './viewerSync'
@@ -39,12 +43,13 @@ import {
 } from './viewerCoords'
 import { AnnotatePanel } from './viewer/AnnotatePanel'
 import {
-  PRESET_DEFS,
-  drawEvidenceBoxes,
+  ToolButton,
+  presetsFor,
   formatDistance,
   type AnnotateCommitPayload,
   type AnnotateLabelChoice,
   type AnnotateLabelOption,
+  type EvidenceBox,
   type Tool,
 } from './viewer/viewerParts'
 import { SeriesStrip } from './viewer/SeriesStrip'
@@ -56,6 +61,8 @@ import { LevelStatusBar } from './viewer/LevelStatusBar'
 import { ArrowStatusBar } from './viewer/ArrowStatusBar'
 import { levelItems as buildLevelItems, levelMarks, type LevelDirection } from '../lib/levelMap'
 import type { FigureArrow, FigureArrowColor, FigureCrop, FigureItem } from '../types/report'
+import { EvidenceLayer } from './viewer/EvidenceLayer'
+import { fitImage } from './viewer/fitImage'
 import { DistanceStatusBar, type DistanceCommit } from './viewer/DistanceStatusBar'
 import { MeasurementLayer, type DraftAnnotate, type LineSegment } from './viewer/MeasurementLayer'
 import { ANGLE_IDLE, angleClick, angleDegrees, angleMove, type AngleState } from './viewer/angleTool'
@@ -63,10 +70,16 @@ import { ViewerFooter } from './viewer/ViewerFooter'
 import { ComparePanel, FrameInfoOverlay } from './viewer/ViewerOverlays'
 import { SliceScrubber, type ScrubberMark } from './viewer/SliceScrubber'
 import { nextMarkedIndex, type SliceMark } from '../lib/sliceMarks'
+import { angleMark, arrowMark, cordMark, distanceMark, marksOnSlice, vhsMark } from '../lib/viewerMarks'
+import type { ViewerMark, ViewerMarkInput } from '../api/marks'
+import { SavedMarksLayer } from './viewer/SavedMarksLayer'
+import type { SavedView, ViewStore } from '../lib/viewerView'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
 
 const MAX_FIGURE_ARROWS = 8
+
+const markSlice = (f: DicomFramePreview) => ({ sopInstanceUid: f.sopInstanceUid ?? '', frameIndex: f.frameIndex ?? 0 })
 
 export function DicomViewer({
   frames,
@@ -98,6 +111,12 @@ export function DicomViewer({
   onDistanceCommit,
   fill = false,
   sliceMarks,
+  marks,
+  markAuthor,
+  onMarkFinish,
+  footerStart,
+  simple = false,
+  viewStore,
 }: {
   frames: DicomFramePreview[]
   loading?: boolean
@@ -152,9 +171,25 @@ export function DicomViewer({
   fill?: boolean
   /** Slices with a finding mark: shown as notches on the slice bar; N / Shift+N jump between them. */
   sliceMarks?: SliceMark[]
+  /** #347: kept measurements and arrows; those of the shown slice are drawn. */
+  marks?: ViewerMark[]
+  /** Who is reading: other readers' marks are drawn fainter. */
+  markAuthor?: string | null
+  /** A distance, angle, VHS, cord or arrow is finished: the caller keeps it. */
+  onMarkFinish?: (mark: ViewerMarkInput) => void
+  /** Reading room: shown at the start of the line under the image. */
+  footerStart?: ReactNode
+  /** Case result: image, slice bar and full screen only; the tools are on the imaging tab. */
+  simple?: boolean
+  /** #411: opens where this reader left the case, and remembers where they go. Keep it stable per case. */
+  viewStore?: ViewStore
 }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** A slice without a SOP UID (a damaged file) cannot be found again: its marks are not kept. */
+  const keepMark = (mark: ViewerMarkInput | null) => {
+    if (mark?.sop_instance_uid) onMarkFinish?.(mark)
+  }
   const viewportRef = useRef<HTMLDivElement>(null)
   /** The zoom/pan-transformed box around the image; its untransformed center is the image center. */
   const contentRef = useRef<HTMLDivElement>(null)
@@ -221,6 +256,26 @@ export function DicomViewer({
     if (shouldShowVhsGuide()) setVhsGuideOpen(true)
   }
   const dragRef = useRef<{ x: number; y: number; wc: number; ww: number; panX: number; panY: number; zoom: number } | null>(null)
+  const wlPendingRef = useRef<{ wc: number; ww: number } | null>(null)
+  const wlRafRef = useRef<number | null>(null)
+  const flushWindowDrag = useCallback(() => {
+    if (wlRafRef.current != null) {
+      cancelAnimationFrame(wlRafRef.current)
+      wlRafRef.current = null
+    }
+    const next = wlPendingRef.current
+    wlPendingRef.current = null
+    if (next) {
+      setWc(next.wc)
+      setWw(next.ww)
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      if (wlRafRef.current != null) cancelAnimationFrame(wlRafRef.current)
+    },
+    [],
+  )
   const measureStartRef = useRef<{ x: number; y: number } | null>(null)
   const roiStartRef = useRef<{ x: number; y: number } | null>(null)
   const [draftAnnotate, setDraftAnnotate] = useState<DraftAnnotate | null>(null)
@@ -255,19 +310,38 @@ export function DicomViewer({
     return out
   }, [sliceMarks, viewable])
 
-  // Reading room: the image grows with the stage, so the canvas cap follows the stage height.
-  const [stageHeight, setStageHeight] = useState<number | null>(null)
+  // The image fills the stage, so its size on screen follows the stage.
+  const [stage, setStage] = useState<{ width: number; height: number } | null>(null)
   const hasImage = viewable.length > 0
   useEffect(() => {
     const el = stageRef.current
-    if (!fill || !el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([entry]) => setStageHeight(Math.round(entry!.contentRect.height)))
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect
+      setStage({ width: Math.round(width), height: Math.round(height) })
+    })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [fill, hasImage])
+  }, [hasImage, loading])
 
   // Slice a focus request wants after it switches series (the series reset below would zero it).
   const pendingIndexRef = useRef<number | null>(null)
+  // #411: the view to open at; given up once the reader moves or a slice is asked for.
+  const restoreRef = useRef<SavedView | null>(null)
+  const restoredZoomRef = useRef<SavedView | null>(null)
+  const restoredWindowRef = useRef<SavedView | null>(null)
+  /** Only what the reader does is remembered, not the first slice shown while images load. */
+  const movedRef = useRef(false)
+  const onReaderInput = () => {
+    movedRef.current = true
+    restoreRef.current = null
+    restoredWindowRef.current = null
+  }
+  useEffect(() => {
+    movedRef.current = false
+    restoredWindowRef.current = null
+    restoreRef.current = viewStore?.load() ?? null
+  }, [viewStore])
   /** Slice on screen at the last commit; lets a growing series keep the reader's place. */
   const shownRef = useRef<{ series: string; key: string } | null>(null)
   useEffect(() => {
@@ -283,8 +357,10 @@ export function DicomViewer({
     }
     setIndex(pendingIndexRef.current ?? 0)
     pendingIndexRef.current = null
-    setZoom(1)
-    setPan({ x: 0, y: 0 })
+    const restored = restoredZoomRef.current
+    restoredZoomRef.current = null
+    setZoom(restored?.zoom ?? 1)
+    setPan({ x: restored?.panX ?? 0, y: restored?.panY ?? 0 })
     setInvert(false)
     setRotation(0)
     setFlipH(false)
@@ -318,11 +394,37 @@ export function DicomViewer({
         if (viewIdx >= 0) setIndex(viewIdx)
         setCine(false)
         appliedFocusRef.current = focusRequestId
+        onReaderInput()
         break
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per focus request, not on series changes
   }, [focusSopUid, focusFrameIndex, focusRequestId, seriesGroups])
+
+  useEffect(() => {
+    const want = restoreRef.current
+    if (!want) return
+    for (const g of seriesGroups) {
+      const shown = g.frames.filter((f) => f.ok && f.pixels && f.rows && f.cols)
+      const at = shown.findIndex((f) => f.sopInstanceUid === want.sop && (f.frameIndex ?? 0) === want.frame)
+      if (at < 0) continue
+      restoreRef.current = null
+      restoredWindowRef.current = want
+      if (g.key !== seriesKey) {
+        // The series reset runs once more after this change: it takes the slice and zoom from here.
+        pendingIndexRef.current = at
+        restoredZoomRef.current = want
+        setSeriesKey(g.key)
+      }
+      setIndex(at)
+      setZoom(want.zoom)
+      setPan({ x: want.panX, y: want.panY })
+      setWc(want.wc)
+      setWw(want.ww)
+      return
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per case, when its images arrive
+  }, [viewStore, seriesGroups])
 
   // Declared after the reset/focus effects so they still see the previous commit's slice.
   useEffect(() => {
@@ -338,7 +440,10 @@ export function DicomViewer({
     if (!frame) return
     const synced = syncWindowRef.current
     syncWindowRef.current = null
-    const aw = synced ? { center: synced.wc, width: synced.ww } : autoWindow(frame)
+    const restored = restoredWindowRef.current?.sop === frame.sopInstanceUid ? restoredWindowRef.current : null
+    if (restored) restoredWindowRef.current = null
+    const kept = synced ?? restored
+    const aw = kept ? { center: kept.wc, width: kept.ww } : autoWindow(frame)
     setWc(aw.center)
     setWw(aw.width)
   }, [frame?.fileName, frame?.sopInstanceUid])
@@ -381,34 +486,27 @@ export function DicomViewer({
   }, [safeIndex, viewable.length, zoom, pan.x, pan.y, wc, ww])
 
   useEffect(() => {
+    if (!viewStore || !movedRef.current || !frame?.sopInstanceUid) return
+    viewStore.save({ sop: frame.sopInstanceUid, frame: frame.frameIndex ?? 0, zoom, panX: pan.x, panY: pan.y, wc, ww })
+  }, [viewStore, frame, zoom, pan.x, pan.y, wc, ww])
+
+  useEffect(() => {
     if (!frame) return
     onActiveFrameChange?.(frame, safeIndex)
   }, [frame, safeIndex, onActiveFrameChange])
+
+  const evidenceBoxes = useMemo<EvidenceBox[]>(() => {
+    if (overlays?.length) return overlays
+    if (!aiOverlayBbox) return []
+    const label = aiOverlayLabel?.trim() || (aiOverlayStyle === 'vet' ? 'Vet' : 'AI')
+    return [{ evidenceId: 'legacy', label, bbox: aiOverlayBbox, style: aiOverlayStyle, selected: true }]
+  }, [overlays, aiOverlayBbox, aiOverlayStyle, aiOverlayLabel])
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas || !frame) return
     renderFrameToCanvas(canvas, frame, { windowCenter: wc, windowWidth: ww, invert })
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const drawList =
-      overlays && overlays.length > 0
-        ? overlays
-        : aiOverlayBbox
-          ? [
-              {
-                evidenceId: 'legacy',
-                label: aiOverlayLabel?.trim() || (aiOverlayStyle === 'vet' ? 'Vet' : 'AI'),
-                bbox: aiOverlayBbox,
-                style: aiOverlayStyle,
-                selected: true,
-              },
-            ]
-          : []
-
-    drawEvidenceBoxes(ctx, drawList)
-  }, [frame, wc, ww, invert, aiOverlayBbox, aiOverlayStyle, aiOverlayLabel, overlays])
+  }, [frame, wc, ww, invert])
 
   useEffect(() => {
     paint()
@@ -456,6 +554,7 @@ export function DicomViewer({
   )
 
   const onWheel = (e: WheelEvent) => {
+    if (simple && !fullscreen) return // the page scrolls
     e.preventDefault()
     if (!viewable.length) return
     if (e.ctrlKey || e.metaKey) {
@@ -551,7 +650,10 @@ export function DicomViewer({
     if (tool === 'vhs') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setVhsPts((prev) => (prev.length >= VHS_POINT_COUNT ? [pt] : [...prev, pt]))
+      const next = vhsPts.length >= VHS_POINT_COUNT ? [pt] : [...vhsPts, pt]
+      setVhsPts(next)
+      const kept = frame && onMarkFinish ? vhsMark(markSlice(frame), next, vhsSpecies, frame.pixelSpacingMm) : null
+      keepMark(kept)
       return
     }
     if (tool === 'levels') {
@@ -564,17 +666,18 @@ export function DicomViewer({
       const pt = canvasLocalPoint(e)
       const sop = frame?.sopInstanceUid
       if (!sop || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setArrows((prev) =>
-        prev.filter((a) => a.sop === sop).length >= MAX_FIGURE_ARROWS
-          ? prev
-          : [...prev, { sop, x: pt.x, y: pt.y, color: arrowColor }],
-      )
+      if (arrows.filter((a) => a.sop === sop).length >= MAX_FIGURE_ARROWS) return
+      setArrows((prev) => [...prev, { sop, x: pt.x, y: pt.y, color: arrowColor }])
+      if (frame) keepMark(arrowMark(markSlice(frame), pt, arrowColor))
       return
     }
     if (tool === 'cord') {
       const pt = canvasLocalPoint(e)
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
-      setCordPts((prev) => (prev.length >= CORD_POINT_COUNT ? [pt] : [...prev, pt]))
+      const next = cordPts.length >= CORD_POINT_COUNT ? [pt] : [...cordPts, pt]
+      setCordPts(next)
+      const kept = frame && onMarkFinish ? cordMark(markSlice(frame), next, frame.pixelSpacingMm) : null
+      keepMark(kept)
       return
     }
     if (tool === 'measure') {
@@ -601,6 +704,11 @@ export function DicomViewer({
       setAngle(next)
       const deg = angleDegrees(next)
       setAngleLabel(deg == null ? null : `${deg.toFixed(1)}°`)
+      const p = next.points
+      if (frame && p?.c && next.placed === 3) {
+        const kept = angleMark(markSlice(frame), p.a, p.b, p.c, deg)
+        keepMark(kept)
+      }
       return
     }
     dragRef.current = { x: e.clientX, y: e.clientY, wc, ww, panX: pan.x, panY: pan.y, zoom }
@@ -654,8 +762,9 @@ export function DicomViewer({
     const dx = e.clientX - d.x
     const dy = e.clientY - d.y
     if (tool === 'wwwl') {
-      setWw(Math.max(1, d.ww + dx * 2))
-      setWc(d.wc - dy * 2)
+      // At most one repaint per frame: keep the latest values and apply them on the next animation frame.
+      wlPendingRef.current = { wc: d.wc - dy * 2, ww: Math.max(1, d.ww + dx * 2) }
+      if (wlRafRef.current == null) wlRafRef.current = requestAnimationFrame(flushWindowDrag)
     } else if (tool === 'pan') {
       setPan({ x: d.panX + dx, y: d.panY + dy })
     } else if (tool === 'zoom') {
@@ -664,6 +773,7 @@ export function DicomViewer({
   }
 
   const onPointerUp = () => {
+    flushWindowDrag()
     if (tool === 'annotate') {
       annotateDragRef.current = null
       return
@@ -671,10 +781,18 @@ export function DicomViewer({
     if (tool === 'measure' && measureStartRef.current && measurePts && frame) {
       const dx = measurePts.x1 - measurePts.x0
       const dy = measurePts.y1 - measurePts.y0
-      const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm)
+      const { text, mm } = formatDistance(dx, dy, frame.pixelSpacingMm, t('dicomViewer.uncalibrated'))
       setMeasureLabel(text)
       setMeasured(mm ? { mm, series: frame.seriesDescription, slice: frame.instanceNumber } : null)
       onMeasureMm?.(mm)
+      const kept = distanceMark(
+        markSlice(frame),
+        { x: measurePts.x0, y: measurePts.y0 },
+        { x: measurePts.x1, y: measurePts.y1 },
+        mm,
+        text,
+      )
+      keepMark(kept)
     }
     if (tool === 'roi' && roiPts && frame) {
       const stats = roiStats(frame, roiPts.x0, roiPts.y0, roiPts.x1, roiPts.y1)
@@ -794,7 +912,7 @@ export function DicomViewer({
       setWw(aw.width)
       return
     }
-    const p = PRESET_DEFS.find((x) => x.id === id)
+    const p = presetsFor(frame).find((x) => x.id === id)
     if (p) {
       setWc(p.wc)
       setWw(p.ww)
@@ -806,12 +924,13 @@ export function DicomViewer({
     transformOrigin: 'center center' as const,
   }
 
-  if (loading) {
+  // Frames that already decoded are shown while the rest still load.
+  if (loading && !frames.length) {
     return (
       <div
         className={`flex min-h-[420px] items-center justify-center rounded-xl border border-[#12233a] bg-[#071B30] text-sm text-slate-300 ${className}`}
       >
-        Seri yükleniyor…
+        {t('viewer.loadingSeries')}
       </div>
     )
   }
@@ -825,10 +944,10 @@ export function DicomViewer({
         <div className="flex items-start gap-2">
           <ImageOff className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <p className="font-semibold">Piksel önizlemesi yok</p>
+            <p className="font-semibold">{t('viewer.noPixelsTitle')}</p>
             <p className="mt-1 text-xs">
-              Metadata okundu; görüntü verisi yok veya transfer syntax desteklenmiyor.
-              {err ? ` (${err})` : ''}
+              {t('viewer.noPixelsBody')}
+              {err ? ` (${previewErrorText(err, locale)})` : ''}
             </p>
           </div>
         </div>
@@ -836,6 +955,19 @@ export function DicomViewer({
     )
   }
 
+  const stageArea = stage
+    ? {
+        width: (compare ? stage.width / 2 : stage.width) - 8,
+        height: fill || fullscreen ? stage.height - 8 : Math.min(window.innerHeight * 0.58, 600),
+      }
+    : null
+  const imageSize =
+    stageArea && frame?.cols && frame.rows ? fitImage({ cols: frame.cols, rows: frame.rows }, stageArea, rotation) : null
+  // The series picker and the slider of the second image need a little of the height.
+  const compareSize =
+    stageArea && compareFrame?.cols && compareFrame.rows
+      ? fitImage({ cols: compareFrame.cols, rows: compareFrame.rows }, { ...stageArea, height: stageArea.height - 72 })
+      : null
   const statusBits = [measureLabel, angleLabel, roiLabel].filter(Boolean).join(' · ')
   const vhsResult = vhsEnabled ? computeVhs(vhsPts, vhsSpecies, frame?.pixelSpacingMm) : null
   const cordResult = cordEnabled ? computeCordLesion(cordPts, frame?.pixelSpacingMm) : null
@@ -871,13 +1003,54 @@ export function DicomViewer({
       : null
   if (cropGetterRef) cropGetterRef.current = currentItem
 
+  const toolStatus = [statusBits, !frame.pixelSpacingMm && (tool === 'measure' || tool === 'angle') ? t('viewer.noSpacing') : ''].filter(Boolean).join(' · ')
+  const toolbar = (
+    <ViewerToolbar
+      tool={tool}
+      onTool={setTool}
+      annotateEnabled={annotateEnabled}
+      vhsEnabled={vhsEnabled}
+      onSelectVhs={selectVhsTool}
+      cordEnabled={cordEnabled}
+      invert={invert}
+      onToggleInvert={() => setInvert((v) => !v)}
+      onRotate={() => setRotation((r) => (r + 90) % 360)}
+      flipH={flipH}
+      onToggleFlipH={() => setFlipH((v) => !v)}
+      flipV={flipV}
+      onToggleFlipV={() => setFlipV((v) => !v)}
+      onReset={resetView}
+      cine={cine}
+      onToggleCine={() => setCine((v) => !v)}
+      cineFps={cineFps}
+      onCineFps={setCineFps}
+      compare={compare}
+      onToggleCompare={() => {
+        setCompare((v) => !v)
+        if (!compare && seriesGroups.length > 1) {
+          const other = seriesGroups.find((s) => s.key !== activeSeries?.key)
+          setCompareSeriesKey(other?.key || null)
+        }
+      }}
+      fullscreen={fullscreen}
+      onToggleFullscreen={() => void toggleFullscreen()}
+      presets={presetsFor(frame)}
+      onPreset={applyPreset}
+      status={toolStatus}
+      rail={fill}
+    />
+  )
+
   return (
     <>
     <div
-      className={`flex flex-col overflow-hidden rounded-xl border border-[#12233a] bg-[#071B30] shadow-soft ${fullscreen || fill ? 'h-full' : ''} ${className}`}
+      className={`flex flex-col ${fill ? '' : 'rounded-xl border'} overflow-hidden border-[#12233a] bg-[#071B30] shadow-soft ${fullscreen || fill ? 'h-full' : ''} ${className}`}
       tabIndex={0}
       ref={viewportRef}
       onKeyDown={onKeyDown}
+      onKeyDownCapture={onReaderInput}
+      onPointerDownCapture={onReaderInput}
+      onWheelCapture={onReaderInput}
       role="application"
       aria-label={t('dicomViewer.ariaLabel')}
     >
@@ -885,38 +1058,7 @@ export function DicomViewer({
         <SeriesStrip groups={seriesGroups} activeKey={activeSeries?.key} onSelect={setSeriesKey} />
       )}
 
-      <ViewerToolbar
-        tool={tool}
-        onTool={setTool}
-        annotateEnabled={annotateEnabled}
-        vhsEnabled={vhsEnabled}
-        onSelectVhs={selectVhsTool}
-        cordEnabled={cordEnabled}
-        invert={invert}
-        onToggleInvert={() => setInvert((v) => !v)}
-        onRotate={() => setRotation((r) => (r + 90) % 360)}
-        flipH={flipH}
-        onToggleFlipH={() => setFlipH((v) => !v)}
-        flipV={flipV}
-        onToggleFlipV={() => setFlipV((v) => !v)}
-        onReset={resetView}
-        cine={cine}
-        onToggleCine={() => setCine((v) => !v)}
-        cineFps={cineFps}
-        onCineFps={setCineFps}
-        compare={compare}
-        onToggleCompare={() => {
-          setCompare((v) => !v)
-          if (!compare && seriesGroups.length > 1) {
-            const other = seriesGroups.find((s) => s.key !== activeSeries?.key)
-            setCompareSeriesKey(other?.key || null)
-          }
-        }}
-        fullscreen={fullscreen}
-        onToggleFullscreen={() => void toggleFullscreen()}
-        onPreset={applyPreset}
-        status={[statusBits, !frame.pixelSpacingMm && (tool === 'measure' || tool === 'angle') ? t('viewer.noSpacing') : ''].filter(Boolean).join(' · ')}
-      />
+      {fill || simple ? null : toolbar}
 
       {vhsEnabled && (tool === 'vhs' || vhsPts.length > 0) && (
         <VhsStatusBar
@@ -1003,8 +1145,10 @@ export function DicomViewer({
       )}
 
       <div className="flex min-h-0 flex-1">
+      {fill && !simple ? toolbar : null}
       <div
         ref={stageRef}
+        data-testid="viewer-stage"
         className={`relative flex ${fill ? 'min-h-0' : 'min-h-[min(62vh,640px)]'} min-w-0 flex-1 cursor-crosshair items-center justify-center overflow-hidden bg-black select-none ${compare ? 'gap-1' : ''}`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
@@ -1017,12 +1161,16 @@ export function DicomViewer({
           {/* Wrapper hugs the canvas so the SVG layer (measure/angle/ROI/bbox draft/VHS) is drawn in
               exactly the canvas box. Spanning the wider container stretched it horizontally and
               drew marks away from where the user clicked on narrow/portrait images. */}
-          <div className="relative inline-block max-w-full leading-[0]">
+          <div className="relative inline-block max-w-full shrink-0 leading-[0]">
           <canvas
             ref={canvasRef}
-            className={`block max-w-full ${fill ? '' : 'max-h-[min(58vh,600px)]'}`}
-            style={fill ? { maxHeight: stageHeight ? Math.max(160, stageHeight - 16) : '60vh' } : undefined}
+            className={imageSize ? 'block' : 'block max-h-[min(58vh,600px)] max-w-full'}
+            style={imageSize ?? undefined}
           />
+          {frame?.cols && frame.rows ? <EvidenceLayer cols={frame.cols} rows={frame.rows} boxes={evidenceBoxes} /> : null}
+          {frame?.cols && frame.rows && marks?.length ? (
+            <SavedMarksLayer cols={frame.cols} rows={frame.rows} marks={marksOnSlice(marks, markSlice(frame))} mySubject={markAuthor} />
+          ) : null}
           {frame?.cols && frame.rows && (
             <MeasurementLayer
               cols={frame.cols}
@@ -1053,6 +1201,7 @@ export function DicomViewer({
             poolSize={comparePool.length}
             compareIndex={compareIndex}
             onCompareIndex={setCompareIndex}
+            size={compareSize}
           />
         )}
 
@@ -1108,20 +1257,32 @@ export function DicomViewer({
       ) : null}
       </div>
 
-      <ViewerFooter
-        viewable={viewable}
-        index={safeIndex}
-        frame={frame}
-        wc={wc}
-        ww={ww}
-        onStep={goSlice}
-        onSelect={(i) => {
-          setCine(false)
-          setIndex(i)
-        }}
-        onWc={setWc}
-        onWw={setWw}
-      />
+      {simple ? (
+        <div className="flex items-center justify-between gap-3 bg-[#0b1727] px-3 py-1.5">
+          <span className="text-xs tabular-nums text-slate-300">{t('viewer.sliceOf', { n: safeIndex + 1, total: viewable.length })}</span>
+          <ToolButton title={t('viewer.fullscreen')} onClick={() => void toggleFullscreen()}>
+            {fullscreen ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />} {t('viewer.fullscreen')}
+          </ToolButton>
+        </div>
+      ) : (
+        <ViewerFooter
+          viewable={viewable}
+          index={safeIndex}
+          frame={frame}
+          wc={wc}
+          ww={ww}
+          onStep={goSlice}
+          onSelect={(i) => {
+            setCine(false)
+            setIndex(i)
+          }}
+          onWc={setWc}
+          onWw={setWw}
+          compact={fill}
+          start={footerStart}
+          status={toolStatus}
+        />
+      )}
     </div>
     {vhsEnabled ? <VhsGuideModal open={vhsGuideOpen} onClose={() => setVhsGuideOpen(false)} /> : null}
     </>
