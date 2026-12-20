@@ -350,7 +350,7 @@ export default function Processing() {
         actions={<StatusBadge status={c.status} />}
       />
       <div className="mb-4">
-        <CaseWorkflowStepper currentStep={2} status={failed || cancelled ? 'error' : undefined} />
+        <CaseWorkflowStepper currentStep={completedOk ? 3 : 2} status={failed || cancelled ? 'error' : undefined} />
       </div>
       <AiQuotaNotice className="mb-4" />
 
