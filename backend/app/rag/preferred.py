@@ -152,7 +152,8 @@ class PreferredRagRetriever:
         with self._lock:
             return self._dense if self._dense_key == key else None
 
-    def _run(self, name: str, *args: Any, **kwargs: Any) -> Any:
+    def _answer(self, name: str, *args: Any, **kwargs: Any) -> tuple[EmbeddingRagRetriever, Any]:
+        """The retriever that answered (the bge-m3 copy or the fallback) and its answer."""
         dense = self._current()
         if dense is not None:
             try:
@@ -164,12 +165,25 @@ class PreferredRagRetriever:
                 # passages; an empty answer is not a server failure, so the gate stays open.
                 if result:
                     self._in_use = True
-                    return result
+                    return dense, result
         self._in_use = False
-        return getattr(self.fallback, name)(*args, **kwargs)
+        return self.fallback, getattr(self.fallback, name)(*args, **kwargs)
+
+    def _run(self, name: str, *args: Any, **kwargs: Any) -> Any:
+        return self._answer(name, *args, **kwargs)[1]
 
     def retrieve(self, *args: Any, **kwargs: Any) -> Any:
         return self._run("retrieve", *args, **kwargs)
+
+    def retrieve_with_mode(self, *args: Any, **kwargs: Any) -> tuple[Any, bool]:
+        """``retrieve`` plus whether the search was limited. Read per call, never from shared
+        state, so two analyses at once each get their own answer. An empty bge-m3 answer that
+        fell back to the hash search with the copy up still read the book: not limited."""
+        dense = self._current()
+        answered_by, result = self._answer("retrieve", *args, **kwargs)
+        if answered_by is self.fallback and dense is not None:
+            return result, False
+        return result, answered_by.misses_book()
 
     def search(self, *args: Any, **kwargs: Any) -> Any:
         return self._run("search", *args, **kwargs)

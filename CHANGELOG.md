@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Sınırlı kaynak araması kutuda yazılır:** model sunucusu kapalıyken bilgi bankası araması başvuru kitabını (CT/MRI atlası) okuyamaz; "Kullanılan kaynaklar" kutusu artık bunu ayrıca söyler, "kaynak kullanılmadı" tek başına kalmaz. Taslak, aramanın sınırlı olup olmadığını kaydeder (`generation.rag_search_limited`); eski taslaklarda satır görünmez.
 - **Kullanılan kaynaklar rapor ekranında:** radyoloğun rapor ekranında, taslağın hemen üstündeki kısa kutu yapay zekâ taslağının dayandığı bilgi bankası kaynaklarını [S1], [S2] etiketleriyle listeler; bir kaynağa tıklayınca metni açılır. Kaynak kullanılmadıysa bunu yazar. PDF değişmez.
 - **Görüntü büyüdü, okuma ekranı sadeleşti:** radyolog bir vakayı açınca menü çekilir, görüntü kendisine ayrılan yeri doldurur; araçlar solda tek sütunda, rapor sağda durur. "Reddet" ve "Revizyon" artık "Diğer işlemler" altındadır. Ölçümler ve işaretler yerinde kalır.
 - **Biten vaka sonucuyla açılır:** görüntü ile radyoloğun yazdığı sonuç yan yana, kısa geçmiş ve uzmana yazma alanı altında; telefonda aynı sıra ve altta sabit düğmeler. Onaylı rapor sayfasında soru kutusu raporun altındadır.

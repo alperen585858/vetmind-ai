@@ -19,11 +19,11 @@ test('lists the passages the draft cites, by their [S#] label in order', () => {
 })
 
 test('a draft that searched but found nothing says so', () => {
-  expect(reportSources(draft({ rag_citations: [] }))).toEqual({ state: 'none', items: [] })
+  expect(reportSources(draft({ rag_citations: [] }))).toEqual({ state: 'none', items: [], limited: false })
 })
 
 test('a draft without any record of a search does not claim that none was used', () => {
-  expect(reportSources(draft({}))).toEqual({ state: 'unrecorded', items: [] })
+  expect(reportSources(draft({}))).toEqual({ state: 'unrecorded', items: [], limited: false })
 })
 
 test('older drafts without used_passage_ids list every retrieved passage and are marked', () => {
@@ -35,4 +35,12 @@ test('older drafts without used_passage_ids list every retrieved passage and are
 test('no AI draft: nothing to show', () => {
   expect(reportSources(null)).toBeNull()
   expect(reportSources(undefined)).toBeNull()
+})
+
+test('a search that could not read the reference book is marked limited', () => {
+  const generation = (rag_search_limited: boolean | null) =>
+    ({ provider_id: 'p', model_id: 'm', model_version: 'v', generated_at: '', rag_search_limited }) as BackendDraftReport['generation']
+  expect(reportSources(draft({ rag_citations: [], generation: generation(true) }))).toEqual({ state: 'none', items: [], limited: true })
+  expect(reportSources(draft({ rag_citations: [], generation: generation(false) }))?.limited).toBe(false)
+  expect(reportSources(draft({ rag_citations: [], generation: generation(null) }))?.limited).toBe(false) // older draft
 })
