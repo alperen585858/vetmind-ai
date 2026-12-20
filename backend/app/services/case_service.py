@@ -50,6 +50,7 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
+from app.services.analysis_time import AnalysisTimeLeft
 from app.services.care_alerts import CareAlertsMixin
 from app.services.case_evidence import CaseEvidenceMixin
 from app.services.case_lifecycle import CaseLifecycleMixin
@@ -565,6 +566,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
 
     def get_job(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisJob:
         return self.analysis.get_job(job_id, principal=principal)
+
+    def get_job_time_left(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisTimeLeft:
+        return self.analysis.get_job_time_left(job_id, principal=principal)
 
     def list_model_runs(
         self, case_id: str, *, principal: AuthPrincipal | None = None

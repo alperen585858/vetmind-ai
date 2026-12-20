@@ -1083,6 +1083,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/analyze` | Sync pipeline |
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
+| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`) |
 | POST | `/jobs/{id}/cancel` | Cooperative iptal |
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |

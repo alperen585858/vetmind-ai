@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/calmer-screens` (PR #436, merged)
+## Current batch: `feat/analysis-time-left`
+Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.
+- `GET /jobs/{id}/time-left` (`services/analysis_time.py`): a range from this run's pace once a batch is finished; before that from at least 3 recent runs of the same model versions in the same clinic. Otherwise `unknown`; never a fixed guess. Nothing new is stored in the job.
+- The screen asks again only when the job moves on and counts down in between (`useAnalysisTimeLeft`).
+- The range is checked against one measured Gemini run (33 images, 3 batches, 112 s). Studies of a single batch show no time until 3 comparable runs exist.
+
+## Before it: `feat/calmer-screens` (PR #436, merged)
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.
 - `DicomViewer` sizes the image with `fitImage` from the measured stage; points stay native pixels, so saved marks and mm do not change. Finding boxes are an SVG layer (`EvidenceLayer`), no longer painted into the canvas.
 - Reading room (1280 px and wider): `html[data-room]` hides the app menu and top bar while it is open. Reject and revision are behind `MoreActions`; approval rules are unchanged.

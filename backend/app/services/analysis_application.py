@@ -34,7 +34,8 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns, ModelConflictMark
 from app.security.audit import AuditOutcome
-from app.services.case_columns import CaseQuery
+from app.services.analysis_time import AnalysisTimeLeft, time_left
+from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
@@ -574,6 +575,19 @@ class AnalysisApplication(_HostBase):
         # Enforce case-level access for job status (prevents cross-tenant job polling).
         self.get_case(job.case_id, principal=principal)
         return job
+
+    def get_job_time_left(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisTimeLeft:
+        job = self.get_job(job_id, principal=principal)
+        clinic = self.get_case(job.case_id, principal=principal).clinic_id
+        # Only runs of the case's own clinic that the caller may see.
+        query = CaseQuery(
+            scope=scope_for_principal(principal, isolation=self._tenant_isolation),
+            clinic_ids=frozenset({clinic}) if clinic else None,
+        )
+        past: list[AnalysisJob] = []
+        if clinic or not self._tenant_isolation:
+            past = self._repo.recent_real_jobs(query, limit=20)
+        return time_left(job, past, now=_now())
 
     def list_model_runs(
         self, case_id: str, *, principal: AuthPrincipal | None = None

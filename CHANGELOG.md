@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Analizde tahmini kalan süre:** analiz ekranı yaklaşık kaç dakika kaldığını aralık olarak yazar. Tahmin, o analizin kendi hızından ya da kliniğin aynı modelle yaptığı son analizlerden gelir; yeterli ölçüm yoksa sürenin henüz belli olmadığını, beklenen aşılırsa uzun sürdüğünü söyler.
 - **Görüntü büyüdü, okuma ekranı sadeleşti:** radyolog bir vakayı açınca menü çekilir, görüntü kendisine ayrılan yeri doldurur; araçlar solda tek sütunda, rapor sağda durur. "Reddet" ve "Revizyon" artık "Diğer işlemler" altındadır. Ölçümler ve işaretler yerinde kalır.
 - **Biten vaka sonucuyla açılır:** görüntü ile radyoloğun yazdığı sonuç yan yana, kısa geçmiş ve uzmana yazma alanı altında; telefonda aynı sıra ve altta sabit düğmeler. Onaylı rapor sayfasında soru kutusu raporun altındadır.
 - **Veterinerin ana sayfası:** her işin yanında tek düğme, sağda yoldaki raporlar ve kalan süreleri. Grafikler kalktı. Rapor artık yalnızca "Sahibiyle paylaşıldı" seçilince paylaşılmış sayılır; açmak yetmez.
