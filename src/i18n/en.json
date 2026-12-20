@@ -3360,6 +3360,14 @@
       "empty": "No templates yet. Save a report you write often (e.g. normal findings) as a template, then fill every section in one click.",
       "saveCurrent": "Save this report as a template",
       "full": "Up to {max} templates can be saved."
+    },
+    "sources": {
+      "title": "Sources used",
+      "aiNote": "Knowledge-base passages the AI draft rests on; not clinical evidence.",
+      "none": "This draft used no knowledge-base sources.",
+      "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
+      "showPassage": "Show text",
+      "unrecorded": "This draft holds no record of a source search."
     }
   },
   "historyTab": {
