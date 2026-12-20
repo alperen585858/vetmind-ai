@@ -15,13 +15,14 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Iterable, Literal, Optional
+from typing import Any, Iterable, Literal, Optional, Sequence
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
+from app.dicom.study_date import parse_study_date
 from app.http_errors import api_error
 from app.schemas.case import (
     CaseOutcome,
@@ -119,6 +120,7 @@ class _Later:
     case_id: str
     created_at: datetime
     region: str
+    study_day: date | None = None
 
 
 def _summaries(repo: Any, query: CaseQuery) -> list[CaseSummary]:
@@ -127,19 +129,27 @@ def _summaries(repo: Any, query: CaseQuery) -> list[CaseSummary]:
     return [summary_from_projection(p) for p in repo.query_summaries(query)]
 
 
-def _later_candidates(repo: Any, scope: Any, open_items: list[CaseSummary]) -> list[CaseSummary]:
-    """Cases that could fulfil the follow-ups of ``open_items`` (same patient, same scope)."""
+def _later_candidates(
+    repo: Any, scope: Any, open_items: Sequence[CaseRecord | CaseSummary]
+) -> list[CaseRecord]:
+    """Read only possible newer cases of patients with open plans.
+
+    The summary projection does not contain the raw DICOM StudyDate. Use complete records
+    for these bounded, indexed queries, so older existing studies need no projection backfill.
+    """
     plans = [c for c in open_items if c.follow_up is not None]
     if not plans:
         return []
-    out: list[CaseSummary] = []
-    ids = frozenset(c.patient_id for c in plans if c.patient_id)
-    if ids:
-        out += _summaries(repo, CaseQuery(scope=scope, patient_ids=ids))
+    out: list[CaseRecord] = []
+    linked = [c for c in plans if c.patient_id]
+    if linked:
+        ids = frozenset(c.patient_id for c in linked if c.patient_id)
+        since = min(c.follow_up.set_at for c in linked if c.follow_up is not None)
+        out += repo.query_cases(CaseQuery(scope=scope, patient_ids=ids, created_after=since.isoformat()))
     by_name = [c for c in plans if not c.patient_id]
     if by_name:
         since = min(c.follow_up.set_at for c in by_name if c.follow_up is not None)
-        out += _summaries(repo, CaseQuery(scope=scope, has_patient_id=False, created_after=since.isoformat()))
+        out += repo.query_cases(CaseQuery(scope=scope, has_patient_id=False, created_after=since.isoformat()))
     return out
 
 
@@ -162,7 +172,10 @@ def later_study_index(cases: Iterable[CaseRecord | CaseSummary]) -> dict[tuple[s
     for c in cases:
         if _value(c.status) in _NOT_A_STUDY or getattr(c, "cancelled_at", None) is not None:
             continue
-        index.setdefault(_patient_key(c), []).append(_Later(c.case_id, c.created_at, _value(c.anatomical_region)))
+        raw = c.dicom_study.study_date if isinstance(c, CaseRecord) and c.dicom_study else None
+        index.setdefault(_patient_key(c), []).append(
+            _Later(c.case_id, c.created_at, _value(c.anatomical_region), parse_study_date(raw))
+        )
     return index
 
 
@@ -176,8 +189,13 @@ def follow_up_done_by(case: CaseRecord | CaseSummary, index: dict[tuple[str, ...
         return plan.done_by_case_id
     region = _value(case.anatomical_region)
     for later in index.get(_patient_key(case), []):
-        if later.case_id != case.case_id and later.created_at > plan.set_at and later.region == region:
-            return later.case_id
+        if later.case_id == case.case_id or later.created_at <= plan.set_at or later.region != region:
+            continue
+        # A valid acquisition day before the recommendation cannot be its control study.
+        # DA has no time: same-day and unknown/invalid dates retain the sent-time rule.
+        if later.study_day is not None and later.study_day < plan.set_at.date():
+            continue
+        return later.case_id
     return None
 
 
@@ -287,7 +305,7 @@ class CareAlertsMixin:
             for s in _summaries(self._repo, CaseQuery(scope=scope, care_open=True))  # type: ignore[attr-defined]
             if principal is None or can_access_owned(principal, s, isolation=isolation)
         ]
-        index = later_study_index([*visible, *_later_candidates(self._repo, scope, visible)])  # type: ignore[attr-defined]
+        index = later_study_index(_later_candidates(self._repo, scope, visible))  # type: ignore[attr-defined]
         out = CareOverview()
         for c in visible:
             if c.status != CaseLifecycleStatus.APPROVED:
@@ -488,7 +506,7 @@ class CareAlertsMixin:
                 continue
             if index is None:
                 # Only the cases of the patients with an open plan, never the whole database.
-                index = later_study_index([*cases, *_later_candidates(repo, None, cases)])
+                index = later_study_index(_later_candidates(repo, None, cases))
             done = follow_up_done_by(c, index)
             if done:
                 self._record_follow_up_done(c.case_id, done, now)
