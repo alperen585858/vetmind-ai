@@ -100,8 +100,3 @@ export const AI_PHASE_START = LAYERS[1].start
 export function shouldShowFictionLayers(mode: 'local' | 'backend'): boolean {
   return mode === 'local'
 }
-
-export function fictionLayerLogs(c: VetCase, mode: 'local' | 'backend'): string[] {
-  if (!shouldShowFictionLayers(mode)) return []
-  return LAYERS.flatMap((layer) => layer.logs(c))
-}

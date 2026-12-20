@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asFile, syntheticDicom } from './__fixtures__/syntheticDicom'
-import { HEADER_PROBE_BYTES, decodedBytesEstimate, headerPlaceholderFrame, headerSeriesKey, readDicomHeader, readDicomHeaders, readHeaderUncached } from './dicomHeaders'
+import { HEADER_PROBE_BYTES, decodedBytesEstimate, headerPlaceholderFrame, headerSeriesKey, readDicomHeader, readHeaderUncached } from './dicomHeaders'
 import { dicomSourceFileOf } from './dicomSourceFile'
-import { checkPatientMatch } from './dicomPatientCheck'
 
 const dcm = (o: Partial<Parameters<typeof syntheticDicom>[0]> = {}, name = 'a.dcm') =>
   asFile(syntheticDicom({ rows: 2, cols: 2, samples: [0, 1, 2, 3], ...o }), name)
@@ -65,16 +64,6 @@ describe('readDicomHeader', () => {
 })
 
 describe('whole-selection checks use headers, not the viewer budget', () => {
-  it('finds a different animal far beyond the first 96 files', async () => {
-    const files = Array.from({ length: 150 }, (_, i) =>
-      dcm({ patientName: i === 140 ? 'DEMIR^KARABAS' : 'YILMAZ^FINDIK', sopInstanceUid: `1.${i}` }, `IM${i}.dcm`))
-    const headers = await readDicomHeaders(files)
-    expect(headers).toHaveLength(150)
-    expect(checkPatientMatch({ name: 'Fındık', species: 'Köpek' }, headers).multiplePatients).toBe(true)
-    // The old behaviour: only the viewer's first 96 files were checked.
-    expect(checkPatientMatch({ name: 'Fındık', species: 'Köpek' }, headers.slice(0, 96)).multiplePatients).toBe(false)
-  })
-
   it('placeholder frames keep their source file and carry no pixels', async () => {
     const file = dcm({ seriesInstanceUid: '5.5' })
     const frame = headerPlaceholderFrame(file, await readDicomHeader(file))

@@ -6,7 +6,7 @@ import { approverDisplay } from '../../../shared/lib/reviewer'
 import { SECTION_LABELS } from '../../../shared/demo/clinic'
 import { translate } from '../../../i18n'
 import { isLocale } from '../../../i18n/types'
-import type { BackendDraftReport, BackendFindings, SectionKey, VetCase } from '../../../shared/types'
+import type { BackendDraftReport, SectionKey, VetCase } from '../../../shared/types'
 
 export type PrintSection = {
   key: string
@@ -46,70 +46,6 @@ export function printSectionsForCase(c: VetCase): PrintSection[] {
   return SECTION_KEYS.map((k) => ({ key: k, label: sectionLabel(k), text: report[k] ?? '' })).filter(
     (s) => s.text.trim().length > 0,
   )
-}
-
-export type ProvenanceLabel = {
-  banner: string
-  sourceKind: 'mock' | 'real' | 'mixed' | 'manual' | 'unknown'
-  synthetic: boolean
-  modelLine: string
-  reviewStatus: string
-  versionLabel: string
-}
-
-/** Honest MOCK/REAL/MIXED labeling from persisted findings/draft — never invents confidence. */
-export function reportProvenance(c: VetCase): ProvenanceLabel {
-  const locale = documentLocale()
-  const findings: BackendFindings | undefined = c.backendFindings
-  const draft: BackendDraftReport | undefined = c.backendDraft
-  const sourceKindRaw = (findings?.source_kind || draft?.generation?.source_kind || '').toLowerCase()
-  const sourceKind =
-    sourceKindRaw === 'real' ||
-    sourceKindRaw === 'mixed' ||
-    sourceKindRaw === 'mock' ||
-    sourceKindRaw === 'manual'
-      ? sourceKindRaw
-      : 'unknown'
-
-  const synthetic = draft?.synthetic ?? findings?.findings?.some((f) => f.synthetic) ?? true
-  const modelId = findings?.source_model_id || draft?.generation?.model_id || c.ai?.model || '—'
-  const modelVersion = draft?.generation?.model_version
-  const modelLine = modelVersion ? `${modelId} · v${modelVersion}` : String(modelId)
-
-  let banner = translate(locale, 'reports.provenance.aiDraft')
-  if (sourceKind === 'manual') {
-    banner = translate(locale, 'reports.provenance.manual')
-  } else if (sourceKind === 'real') {
-    banner = translate(locale, 'reports.provenance.real')
-  } else if (sourceKind === 'mixed') {
-    banner = translate(locale, 'reports.provenance.mixed')
-  }
-
-  const reviewStatus =
-    c.status === 'onaylandi'
-      ? c.approvedBy
-        ? translate(locale, 'reports.provenance.approvedBy', { name: c.approvedBy })
-        : translate(locale, 'status.onaylandi')
-      : c.status === 'reddedildi'
-        ? translate(locale, 'status.reddedildi')
-        : c.status === 'revizyon'
-          ? translate(locale, 'status.revizyon')
-          : draft?.status || c.status
-
-  const version = draft?.version ?? c.currentReportVersion
-  const versionLabel =
-    version != null
-      ? `v${version}`
-      : translate(locale, 'common.dash')
-
-  return {
-    banner,
-    sourceKind,
-    synthetic: Boolean(synthetic),
-    modelLine,
-    reviewStatus,
-    versionLabel,
-  }
 }
 
 /** True when print/export can proceed with persisted or local approved report body. */
