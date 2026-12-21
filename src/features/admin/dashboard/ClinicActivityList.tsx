@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Building2 } from 'lucide-react'
-import { listClinicActivity } from '../../../shared/api'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { fmtDate } from '../../../shared/lib/format'
 import type { ClinicActivity } from '../../../shared/types'
@@ -16,21 +15,9 @@ const STATE_TEXT: Record<ClinicActivity['state'], string> = {
 }
 
 /** Admin: every clinic against its own previous 30 days; the server puts the ones to call first. */
-export function ClinicActivityList() {
+export function ClinicActivityList({ rows, failed }: { rows: ClinicActivity[] | null; failed: boolean }) {
   const { t, locale, intlLocale } = useLocale()
-  const [rows, setRows] = useState<ClinicActivity[] | null>(null)
-  const [failed, setFailed] = useState(false)
   const [all, setAll] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    void listClinicActivity()
-      .then((r) => live && setRows(r))
-      .catch(() => live && setFailed(true))
-    return () => {
-      live = false
-    }
-  }, [])
 
   if (!failed && !rows?.length) return null
   const attention = rows?.filter((r) => r.state === 'quiet' || r.state === 'slowing').length ?? 0

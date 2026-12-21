@@ -633,9 +633,9 @@
     "adminSystemTrouble": "Sistemde bir sorun var.",
     "adminSystemUnknown": "Sistemin durumu öğrenilemedi.",
     "adminAiTrial": "Yapay zekâ deneme modunda.",
-    "adminLoadFailed": "Bazı bilgiler yüklenemedi. Bu sayfa eksik olabilir.",
+    "adminLoadFailed": "Bazı bilgiler yüklenemedi. Bu sayfa eksik ya da eski olabilir.",
     "adminCasesTitle": "Vakaların durumu",
-    "adminWeek": "Son 7 günde {created} yeni vaka, {approved} onaylı rapor",
+    "adminWeek": "Son 7 günde {created} yeni vaka geldi, {approved} tanesi onaylandı",
     "adminRecentCases": "Son gelen vakalar",
     "adminNoCases": "Henüz vaka yok.",
     "adminStep": {

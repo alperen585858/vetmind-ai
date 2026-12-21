@@ -633,9 +633,9 @@
     "adminSystemTrouble": "The system has a problem.",
     "adminSystemUnknown": "The state of the system could not be read.",
     "adminAiTrial": "The AI is in trial mode.",
-    "adminLoadFailed": "Some information could not be loaded. This page may be incomplete.",
+    "adminLoadFailed": "Some information could not be loaded. This page may be incomplete or out of date.",
     "adminCasesTitle": "Where the cases are",
-    "adminWeek": "Last 7 days: {created} new cases, {approved} approved reports",
+    "adminWeek": "Last 7 days: {created} new cases, {approved} of them approved",
     "adminRecentCases": "Latest cases",
     "adminNoCases": "No cases yet.",
     "adminStep": {

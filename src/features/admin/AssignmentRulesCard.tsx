@@ -35,6 +35,7 @@ export function AssignmentRulesCard({ pageReady }: { pageReady: boolean }) {
   const [dirty, setDirty] = useState(false)
   const [params] = useSearchParams()
   const ref = useRef<HTMLDivElement>(null)
+  const jumped = useRef(false)
 
   useEffect(() => {
     void getRadiologistAssignment()
@@ -47,8 +48,10 @@ export function AssignmentRulesCard({ pageReady }: { pageReady: boolean }) {
 
   const ready = pageReady && policy !== null
   useEffect(() => {
-    // The admin home links here for late reports.
-    if (ready && params.get('bolum') === 'atama') ref.current?.scrollIntoView({ block: 'start' })
+    // The admin home links here for late reports. Once: the page loads again after every payment.
+    if (!ready || jumped.current || params.get('bolum') !== 'atama') return
+    jumped.current = true
+    ref.current?.scrollIntoView({ block: 'start' })
   }, [ready, params])
 
   const clinics = useMemo(

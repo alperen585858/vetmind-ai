@@ -18,10 +18,10 @@ import { useLocale } from '../../../shared/shell/LocaleContext'
 import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useCaseListCounts } from '../../../shared/hooks/useCaseListCounts'
 import { useRecentCases } from '../../../shared/hooks/useRecentCases'
-import { fetchBackendHealth, fetchRadiologistPayoutLedger, type BackendHealth } from '../../../shared/api'
+import { fetchBackendHealth, fetchRadiologistPayoutLedger, listClinicActivity, type BackendHealth } from '../../../shared/api'
 import { fetchCaseTrend } from '../../../shared/api/cases'
 import { fmtDate } from '../../../shared/lib/format'
-import type { BackendRadiologistPayoutLedger } from '../../../shared/types'
+import type { BackendRadiologistPayoutLedger, ClinicActivity } from '../../../shared/types'
 import { Card } from '../../../shared/ui/Card'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { adminSteps, adminTodos, dayPart, weekTotals, type AdminStep, type AdminTodo } from './adminHome'
@@ -46,6 +46,16 @@ type Live = {
   health: BackendHealth | null
   payouts: BackendRadiologistPayoutLedger | null
   week: { created: number; approved: number } | null
+  clinics: ClinicActivity[] | null
+  clinicsFailed: boolean
+  failed: boolean
+}
+
+/** The last value that loaded, so a failed refresh does not take away what was shown. */
+function useLastLoaded<T>(value: T | null): T | null {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  return value ?? last
 }
 
 /**
@@ -56,17 +66,31 @@ type Live = {
 export function AdminDashboard() {
   const { user } = useApp()
   const { t, locale, intlLocale } = useLocale()
-  const { counts, error: countsError, reload: reloadCounts } = useCaseListCounts()
-  const { rows: recent, error: recentError, reload: reloadRecent } = useRecentCases(5)
+  const { counts: freshCounts, error: countsError, reload: reloadCounts } = useCaseListCounts()
+  const { rows: freshRecent, error: recentError, reload: reloadRecent } = useRecentCases(5)
+  const counts = useLastLoaded(freshCounts)
+  const recent = useLastLoaded(freshRecent)
   const [live, setLive] = useState<Live | null>(null)
+  const [busy, setBusy] = useState(true)
 
   const loadLive = useCallback(async () => {
-    const [health, payouts, days] = await Promise.all([
+    setBusy(true)
+    const [health, payouts, days, clinics] = await Promise.all([
       fetchBackendHealth().catch(() => null),
       fetchRadiologistPayoutLedger().catch(() => null),
       fetchCaseTrend(7).catch(() => null),
+      listClinicActivity().catch(() => null),
     ])
-    setLive({ health, payouts, week: days && weekTotals(days) })
+    // The state of the system is only worth showing fresh; the rest keeps its last value.
+    setLive((before) => ({
+      health,
+      payouts: payouts ?? before?.payouts ?? null,
+      week: days ? weekTotals(days) : (before?.week ?? null),
+      clinics: clinics ?? before?.clinics ?? null,
+      clinicsFailed: !clinics,
+      failed: !health || !payouts || !days || !clinics,
+    }))
+    setBusy(false)
   }, [])
   useEffect(() => {
     void loadLive()
@@ -79,10 +103,11 @@ export function AdminDashboard() {
   }
 
   const loading = !live || (!counts && !countsError)
-  const incomplete = !loading && Boolean(countsError || recentError || !live.health || !live.payouts || !live.week)
+  const incomplete = !loading && Boolean(countsError || recentError || live.failed)
   const steps = counts ? adminSteps(counts) : null
   const todos = loading ? [] : adminTodos(counts, live.payouts, live.health)
-  const systemOk = live?.health?.status === 'ok'
+  // The health answer does not look at the database; the counts do.
+  const systemOk = live?.health?.status === 'ok' && !countsError
   const n = (value: number) => value.toLocaleString(intlLocale)
 
   const running = systemOk ? 'dashboard.adminSystemOk' : live?.health ? 'dashboard.adminSystemTrouble' : 'dashboard.adminSystemUnknown'
@@ -117,9 +142,10 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={reload}
+            disabled={busy}
             className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-white px-4 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden />
+            <RefreshCw className={`h-4 w-4 ${busy ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
             {t('common.refresh')}
           </button>
         </div>
@@ -197,7 +223,7 @@ export function AdminDashboard() {
       </Card>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <ClinicActivityList />
+        {live ? <ClinicActivityList rows={live.clinics} failed={live.clinicsFailed} /> : null}
         <Card className="overflow-hidden">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="font-display text-lg font-bold text-navy-900">{t('dashboard.adminRecentCases')}</h2>

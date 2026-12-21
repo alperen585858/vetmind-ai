@@ -42,7 +42,7 @@ export function adminTodos(
   return out
 }
 
-/** New cases and approved reports of the days the server counted. */
+/** Cases that came in on the days the server counted, and how many of those are approved by now. */
 export function weekTotals(days: Pick<CaseTrendDay, 'created' | 'approved'>[]): { created: number; approved: number } {
   return days.reduce((sum, d) => ({ created: sum.created + d.created, approved: sum.approved + d.approved }), { created: 0, approved: 0 })
 }
