@@ -518,8 +518,8 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine (`uzman_incele
 
 - Varsayılan auth kapalıdır; demo için uygundur, internete açık deploy için **uygun değildir**.
 - JWT secret ve demo şifreler sabit / bilinen değerlerdir.
-- Frontend hesapları localStorage’da **düz metin** şifre ile tutulur (yalnızca demo).
-- Quarantine yerel diskte; silme politikası / AV / şifreleme yok.
+- Hesaplar ve şifre özetleri sunucudadır; tarayıcıda şifre saklanmaz, demo hesapların bilinen şifreleri vardır.
+- Quarantine yerel diskte; virüs taraması, şifreleme ve DICOM saklama süresi var ama demo varsayılanında kapalıdır.
 - AI çıktıları tanı değildir; UI disclaimer’ları bilinçli olarak bırakılmıştır.
 
 ---
