@@ -46,6 +46,7 @@ from app.llm.chat_providers import GEMINI_DEFAULT_BASE_URL, OPENAI_DEFAULT_BASE_
 from app.llm.usage import budget_refusal, record_call, tokens_from_body
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.model_input_builder import require_model_input
+from app.models.reading_trace import ReadingTraceBuilder, SliceLink
 from app.models.study_inventory import build_study_inventory
 from app.models.vlm_batch_planner import plan_visual_analysis
 from app.models.vlm_findings_mapper import VlmFindingsMapperMixin
@@ -60,6 +61,7 @@ from app.models.vlm_parsing import (  # noqa: F401  (re-exported)
     _STATUS_UNCERTAINTY_RANK,
     _VALID_FINDING_STATUS,
     _VLM_MAX_EDGE,
+    VlmUnreadableAnswerError,
     _dedupe_findings,
     _dicom_frame_count,
     _extract_json_object,
@@ -82,6 +84,7 @@ from app.schemas.analysis_coverage import SeriesCoverage
 from app.schemas.case import CaseRecord
 from app.schemas.enums import ModelExecutionStatus, SourceKind
 from app.schemas.findings import Finding, StructuredFindings, StudyInfo
+from app.schemas.reading_trace import BatchError, ReadingTrace
 from app.security.model_endpoint import ModelEndpointBlocked, ModelRoute, check_model_endpoint, client_options
 from app.storage.quarantine import QuarantineStore
 
@@ -130,6 +133,14 @@ def _retry_after_s(response: httpx.Response) -> float | None:
     return min(value, 60.0) if value > 0 else None
 
 
+def _error_class(exc: ImagingAdapterError) -> BatchError:
+    if isinstance(exc, VlmQuotaExhaustedError):
+        return "quota"
+    if isinstance(exc, VlmUnreadableAnswerError):
+        return "unreadable_answer"
+    return "timeout" if "timed out" in str(exc) else "other"
+
+
 class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperMixin):
     """Vision adapter that POSTs study images to an OpenAI-compatible multimodal chat API."""
 
@@ -141,6 +152,12 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
     @progress_callback.setter
     def progress_callback(self, value: Callable[[dict[str, Any]], None] | None) -> None:
         self._tls.progress_callback = value
+
+    @property
+    def reading_trace(self) -> ReadingTrace | None:
+        """What the last analysis on this thread sent and got back; also after one that failed."""
+        builder = getattr(self._tls, "trace", None)
+        return builder.build() if builder is not None else None
 
     @property
     def _last_inventory(self) -> dict[str, str]:
@@ -235,6 +252,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
         """Stage A inventory → Stage B batched visual analysis → Stage C merge."""
         require_model_input(case)
         self._tls.text_held = {}
+        self._tls.held_frames = set()
+        self._tls.trace = None
         self._tls.version = None
         self._tls.routes = {}
         self._tls.reported = {}
@@ -302,6 +321,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 "VLM Vision: inventory found frames but visual plan is empty."
             )
 
+        trace = self._tls.trace = ReadingTraceBuilder(plan.batches)
         coverage = plan.coverage
         all_findings: list[Finding] = []
         all_warnings: list[str] = list(route_warnings)
@@ -430,6 +450,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 if quota_out:
                     break
                 sent = self._decode_inventory_batch(batch_frames)
+                trace.decoded(batch_i, sent, self._held_frames())
                 if round_i == 0:
                     decode_attempted += len(batch_frames)
                     decode_ok += len(sent)
@@ -446,6 +467,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 frame_keys = [
                     f"{s.sop_instance_uid or s.quarantine_rel}#f{s.frame_index}" for s in sent
                 ]
+                links: list[SliceLink] = []
                 cache_key = key_for(frame_keys)
                 cached = self._batch_cache.get(cache_key)
                 try:
@@ -460,18 +482,21 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         parsed = call(sent, insist=False, batch_i=batch_i)
                         cache_key = key_for(frame_keys)  # the model that answered
                         self._batch_cache.put(cache_key, parsed)
-                    mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                    links = []
+                    mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i, links=links)
                     # Retry only a reply that answered nothing: an empty findings[] with a filled
                     # systematic_review is a valid "no abnormality in these slices" answer.
                     if not mapped.findings and not parsed.get("systematic_review"):
                         parsed = call(sent, insist=True, batch_i=batch_i)
                         cache_key = key_for(frame_keys)
                         self._batch_cache.put(cache_key, parsed)
-                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                        links = []
+                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i, links=links)
                     last_parsed = parsed
                     last_mapped = mapped
                     batch_ok += 1
                 except VlmQuotaExhaustedError as exc:
+                    trace.failed(batch_i, "quota")
                     quota_out = True
                     left = len(pending) - pos + (len(deferred) if round_i == 0 else 0)
                     batch_fail += left
@@ -481,6 +506,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
                     break
                 except ImagingAdapterError as exc:
+                    trace.failed(batch_i, _error_class(exc))
                     all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)} failed: {exc}")
                     # One retry for transient failures
                     try:
@@ -488,12 +514,14 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         parsed = call(sent, insist=False, batch_i=batch_i)
                         cache_key = key_for(frame_keys)
                         self._batch_cache.put(cache_key, parsed)
-                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i)
+                        links = []
+                        mapped = self._map_response(case, parsed, sent=sent, batch_index=batch_i, links=links)
                         last_parsed = parsed
                         last_mapped = mapped
                         batch_ok += 1
                         all_warnings.append(f"Batch {batch_i + 1} succeeded on retry.")
                     except ImagingAdapterError as exc2:
+                        trace.failed(batch_i, _error_class(exc2))
                         all_warnings.append(f"Batch {batch_i + 1} retry failed: {exc2}")
                         if isinstance(exc2, VlmQuotaExhaustedError):
                             quota_out = True
@@ -512,12 +540,18 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         continue
 
                 review_items = parse_systematic_review(parsed, sent=sent, locus_for=_review_locus)
+                review_links: list[SliceLink] = []
+                suspected = findings_from_suspected_review(
+                    case, review_items, mapped.findings, sent=sent, batch_index=batch_i,
+                    model_id=self.model_id, version=self.version, links=review_links,
+                )
                 all_findings.extend(mapped.findings)
-                all_findings.extend(
-                    findings_from_suspected_review(
-                        case, review_items, mapped.findings, sent=sent, batch_index=batch_i,
-                        model_id=self.model_id, version=self.version,
-                    )
+                all_findings.extend(suspected)
+                trace.read(
+                    batch_i,
+                    models[model_i],
+                    [(f, link, False) for f, link in zip(mapped.findings, links, strict=True)]
+                    + [(f, link, True) for f, link in zip(suspected, review_links, strict=True)],
                 )
                 all_warnings.extend(mapped.warnings)
                 all_sent.extend(sent)
@@ -666,6 +700,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 else:
                     cleaned.append(f)
             merged_findings = cleaned
+        trace.merged(merged_findings)
 
         meta = {
             "adapter": "openai_compatible_vlm",
@@ -804,6 +839,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
             last_http_error: Exception | None = None
             attempts = len(_BUSY_BACKOFF_S) + 1
             for attempt in range(attempts):
+                if (trace := getattr(self._tls, "trace", None)) is not None:
+                    trace.asked(batch_index, model)  # here, so a refused request never counts as sent
                 try:
                     with httpx.Client(timeout=policy.timeout_s, **client_options(route.stays_inside)) as client:
                         response = client.post(url, json=payload, headers=headers)

@@ -7,6 +7,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { ProvenanceBanner } from '../../shared/ui/ProvenanceBanner'
 import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, ModelRunOutcome } from '../../shared/types'
 import { FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
+import { ReadingTraceDetails } from './ReadingTraceDetails'
 import { findingThread } from './lib/modelDecisions'
 import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
@@ -267,6 +268,9 @@ function RunCard({ run }: { run: BackendModelRun }) {
             ))}
           </ul>
         </details>
+      ) : null}
+      {run.reading_trace?.batches.length ? (
+        <ReadingTraceDetails trace={run.reading_trace} output={run.output?.findings ?? []} />
       ) : null}
     </li>
   )
