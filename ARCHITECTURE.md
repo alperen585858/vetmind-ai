@@ -204,7 +204,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 ### 4.6 Quarantine
 
-- Yerel disk; AV taraması / S3 yoktur.
+- Yerel disk (S3 yok); ClamAV taraması ve AES-256-GCM şifreleme isteğe bağlıdır.
 - Varsayılan kök: `backend/data/quarantine/{ingest_id}/`
 - Manifest + dosya hash referansları ingestion ve case üzerinde tutulur.
 

@@ -594,7 +594,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 ### Quarantine
 
-- Yerel disk (S3 yok). ClamAV taraması, AES-256-GCM şifreleme ve saklama süreleri var; demo varsayılanında kapalıdır.  
+- Yerel disk (S3 yok). ClamAV taraması ve AES-256-GCM şifreleme var; demo varsayılanında kapalıdır.  
 - Kök: `backend/data/quarantine/{ingest_id}/`  
 - Manifest + dosya hash’leri ingestion ve case üzerinde tutulur.  
 - `ingest_id` doğrulama + path resolve (traversal engeli).
@@ -1397,7 +1397,7 @@ Davranış çelişkisi varsa kaynak kod esas alınır (`container.py`, `orchestr
 1. Gerçek şirket Vision / GPU serving (HTTP adapter üzerinde)  
 2. ~~Anlamsal embedding + vektör veritabanı~~ → bge-m3 + pgvector (#101, #117; ChromaDB isteğe bağlı, #103)  
 3. OAuth / SSO IdP  
-4. Object storage quarantine + malware scan  
+4. Object storage quarantine  
 5. K8s / managed queue  
 6. Daha zengin ilişkisel klinik şema (JSONB’den çıkış)  
 7. Klinik validasyon ve regülasyon süreci (bu deponun dışında)  
