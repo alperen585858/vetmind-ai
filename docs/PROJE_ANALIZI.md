@@ -37,7 +37,7 @@ Veteriner klinikleri ile uzman radyologlar arasında teleradyoloji köprüsü. Y
 | Sunucu | FastAPI, tek uygulama içinde modüller (`backend/app/container.py`) | 344 dosya, yaklaşık 70 bin satır, 219 uç nokta |
 | Veri | PostgreSQL + pgvector; yerelde SQLite | 18 migration |
 | Yapay zekâ | Gemini, Ollama, OpenAI uyumlu ya da Anthropic; varsayılan sahte (mock) model | bge-m3 ile kaynak araması |
-| Test | pytest, Vitest, Playwright | yaklaşık 2000 sunucu test fonksiyonu, 176 arayüz test dosyası, 46 tarayıcı senaryosu |
+| Test | pytest, Vitest, Playwright | yaklaşık 2000 sunucu test fonksiyonu, 176 arayüz test dosyası, 46 tarayıcı test dosyası |
 
 Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.md), [modularization.md](modularization.md).
 

@@ -204,7 +204,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 ### 4.6 Quarantine
 
-- Yerel disk; AV taraması / S3 yoktur.
+- Yerel disk (S3 yok); ClamAV taraması ve AES-256-GCM şifreleme isteğe bağlıdır.
 - Varsayılan kök: `backend/data/quarantine/{ingest_id}/`
 - Manifest + dosya hash referansları ingestion ve case üzerinde tutulur.
 
@@ -518,8 +518,8 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine (`uzman_incele
 
 - Varsayılan auth kapalıdır; demo için uygundur, internete açık deploy için **uygun değildir**.
 - JWT secret ve demo şifreler sabit / bilinen değerlerdir.
-- Frontend hesapları localStorage’da **düz metin** şifre ile tutulur (yalnızca demo).
-- Quarantine yerel diskte; silme politikası / AV / şifreleme yok.
+- Hesaplar ve şifre özetleri sunucudadır; tarayıcıda şifre saklanmaz, demo hesapların bilinen şifreleri vardır.
+- Quarantine yerel diskte; virüs taraması, şifreleme ve DICOM saklama süresi var ama demo varsayılanında kapalıdır.
 - AI çıktıları tanı değildir; UI disclaimer’ları bilinçli olarak bırakılmıştır.
 
 ---

@@ -21,7 +21,7 @@
 |----|------------|------:|--------|
 | 1 | Clinical Workflow | 7 | Strong demo E2E; not clinical production |
 | 2 | Frontend and Product UX | 7 | Multi-role wired; mock admin surfaces remain |
-| 3 | DICOM and Medical Imaging | 7.5 | Quarantine + 2D viewer mature; no PACS/3D |
+| 3 | DICOM and Medical Imaging | 7.5 | Quarantine + 2D viewer mature; receives from PACS (STOW-RS), no query/retrieve, no 3D |
 | 4 | AI Orchestration | 6.5 | Clean pipeline; mock defaults without remote config |
 | 5 | Data Engineering | 6.5 | Verified export + patient split; no lake/ETL |
 | 6 | Annotation Infrastructure | 7.5 | Verify → export E2E tested |
@@ -42,7 +42,7 @@
 |-------|---------|
 | **Existing** | Case lifecycle, async analyze, report draft/approve/reject/revision, PDF, submissions/demo payment, messaging (`backend/app/services/case_service.py`, `api/cases.py`, `api/workflow.py`, `api/reports.py`) |
 | **Verified** | `e2e/full-workflow.spec.ts`, `test_phase6_e2e_journey.py`, `test_phase18_workflows.py` |
-| **Gaps** | Auth-off demo bypass; no PACS; payment simulated; deliver UX incomplete |
+| **Gaps** | Auth-off demo bypass; no PACS query/retrieve; payment simulated; deliver UX incomplete |
 | **Dependencies** | Auth mode, DICOM ingest, orchestrator |
 | **Plan** | Phase 2 deliver UX; Phase 4 protected-demo runbook |
 | **Acceptance** | Existing E2E green; deliver action wired; no silent auth bypass in protected mode |
@@ -72,7 +72,7 @@
 |-------|---------|
 | **Existing** | Parse/validate/anonymize, quarantine, display PNG, 2D viewer (`backend/app/dicom/`, `imaging/`, `src/shared/dicom/DicomViewer.tsx`) |
 | **Verified** | `test_dicom*.py`, `test_quarantine.py`, `test_phase19_dicom_viewer.py`, e2e slice nav |
-| **Gaps** | No DICOMweb/PACS/3D; malware scan off by default; large-study FE limits |
+| **Gaps** | No PACS query/retrieve, no 3D; malware scan off by default; large-study FE limits |
 | **Dependencies** | Storage quarantine; pixel opt-in for LocalTorch |
 | **Plan** | Document scrub defaults (Phase 2/4); defer PACS to hardware/org |
 | **Acceptance** | Integrity + anonymize tests green; scrub policy documented |
@@ -177,7 +177,7 @@
 |-------|---------|
 | **Existing** | JWT, API key, RBAC, tenant isolation, audit JSONL, protected mode validators |
 | **Verified** | `test_phase5_security.py`, `test_hardening_p0.py`, `e2e/protected.spec.ts` |
-| **Gaps** | Auth default off; no OIDC/KMS/real AV |
+| **Gaps** | Auth default off; no OIDC/KMS; ClamAV only when configured |
 | **Dependencies** | Deployment mode settings |
 | **Plan** | Phase 4 protected-demo runbook; Goal B deferrals listed |
 | **Acceptance** | Protected mode fail-closed; demo default documented |
@@ -227,7 +227,7 @@
 | **2** | Verify→export ops + deliver UX + scrub docs | No | Done |
 | **3** | CPU-safe train contract + experiment manifest + eval gate | Optional | Done |
 | **4** | Protected-demo security posture | No | Done |
-| **5+** | Real vet fine-tune, PACS/3D, MLflow, KMS/OIDC/AV, clinical validation | Yes / org | Deferred |
+| **5+** | Real vet fine-tune, PACS query/retrieve, 3D, MLflow, KMS/OIDC, clinical validation | Yes / org | Deferred |
 
 ## Quality gate (per workstream completion)
 
