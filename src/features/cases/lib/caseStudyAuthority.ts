@@ -22,15 +22,25 @@ export async function loadAuthoritativeCaseStudy(input: AuthorityInput, deps: Ca
   const demo = async (warning?: string): Promise<CaseStudySource> => {
     // The existing resolver may read the cache first. Do not let that override
     // an authoritative server response, or perform a second backend request.
-    const resolved = await loadCaseStudy({ ...input, onBackend: false }, { ...deps, loadCached: async () => null })
+    check()
+    const resolved = await loadCaseStudy({ ...input, onBackend: false }, {
+      ...deps,
+      loadCached: async () => null,
+      fetchDemo: async (...args) => {
+        check()
+        const files = await deps.fetchDemo(...args)
+        check()
+        return files
+      },
+    })
     check()
     return warning && resolved.kind === 'demoCase' ? { ...resolved, warning } : resolved
   }
   check()
   if (!input.onBackend) {
-    const local = await loadCaseStudy(input, deps)
+    const local = await deps.loadCached(input.caseKey)
     check()
-    return local
+    return local?.length ? { kind: 'cached', files: local } : demo()
   }
   try {
     const files = await deps.fetchBackend(input.caseKey)

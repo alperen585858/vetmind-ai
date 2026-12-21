@@ -102,4 +102,12 @@ describe('loadAuthoritativeCaseStudy', () => {
     expect(online.loadCached).not.toHaveBeenCalled()
   })
 
+  it('does not start a demo download if the browser-only cache read was cancelled', async () => {
+    const controller = new AbortController()
+    const d = deps({ loadCached: vi.fn(async () => { controller.abort(); return null }) })
+    await expect(loadAuthoritativeCaseStudy({ caseKey: 'local', onBackend: false, demoKind: 'brain_mri', signal: controller.signal }, d)).rejects.toThrow()
+    expect(d.fetchDemo).not.toHaveBeenCalled()
+    expect(d.fetchBackend).not.toHaveBeenCalled()
+  })
+
 })
