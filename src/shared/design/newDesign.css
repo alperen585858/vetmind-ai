@@ -65,8 +65,38 @@ html[data-design='new'] main :is(.text-slate-400, .text-slate-500) {
   color: var(--muted);
 }
 /* The same words on the dark frame around the study. */
-html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]'], [class*='bg-[#071B30]'], [class*='bg-[#050f1c]'], [class*='bg-[#020b16]'], [class*='bg-slate-950'], [class*='bg-navy-950'], .bg-black, .from-slate-900) :is(.text-slate-400, .text-slate-500) {
+html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]'], [class*='bg-[#071B30]'], [class*='bg-[#050f1c]'], section[class*='--vm-midnight'], [class*='bg-[#020b16]'], [class*='bg-slate-950'], [class*='bg-navy-950'], .bg-black, .from-slate-900) :is(.text-slate-400, .text-slate-500) {
   color: #b9c7d6;
+}
+/* Small text on a colour, and coloured small text: dark enough to read (4.5:1). */
+html[data-design='new'] .vm-topbar-glass .bg-amber-500 {
+  background: var(--yellow);
+  color: var(--ink);
+}
+html[data-design='new'] .h-16.w-16.bg-gradient-to-br {
+  background: var(--sky);
+}
+html[data-design='new'] :is(.bg-emerald-600, button.bg-success, a.bg-success) {
+  background-color: #047857;
+}
+html[data-design='new'] .text-emerald-600 {
+  color: #047857;
+}
+html[data-design='new'] main .text-rose-600 {
+  color: #be123c;
+}
+html[data-design='new'] main [class~='text-amber-800/80'] {
+  color: #92400e;
+}
+html[data-design='new'] .recharts-legend-item-text {
+  color: var(--ink) !important;
+}
+html[data-design='new'] button.bg-danger,
+html[data-design='new'] button[class~='bg-[color:var(--vm-danger)]'] {
+  background-color: #c4303a;
+}
+html[data-design='new'] :is(.vm-sidebar .text-teal-300, .bg-white .text-teal-400, .vm-card-surface .text-teal-400) {
+  color: var(--sky);
 }
 html[data-design='new'] .text-display {
   font-size: 1.875rem;
