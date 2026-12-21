@@ -15,6 +15,7 @@ from app.http_errors import api_error
 from app.schemas.case import CaseRecord, ImagingClassificationCorrection
 from app.schemas.enums import CaseLifecycleStatus
 from app.services.imaging_routing import assert_routable
+from app.services.review_start import review_started
 
 #: Sent and waiting (or the analysis failed): the only states the clinic may correct.
 CORRECTABLE_STATUSES = frozenset(
@@ -37,7 +38,7 @@ def classification_correctable(case: CaseRecord) -> bool:
     return (
         is_imaging_case(case)
         and case.status in CORRECTABLE_STATUSES
-        and case.review_started_at is None
+        and not review_started(case)
         and not (draft is not None and draft.immutable)
         and not any(v.immutable for v in (case.report_versions or []))
     )

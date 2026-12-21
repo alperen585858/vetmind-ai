@@ -144,6 +144,23 @@ def test_no_correction_once_a_specialist_started_or_for_another_clinic(tmp_path:
     assert container.repo.get_case(case_id).anatomical_region == AnatomicalRegion.BRAIN
 
 
+def test_an_older_case_a_specialist_edited_without_the_start_marker_is_locked(tmp_path: Path) -> None:
+    """Cases from before review_started_at existed: an edited draft also counts as started."""
+    from datetime import timedelta
+
+    client = _client(tmp_path)
+    vet = _hdr(client, "vet@demo.local")
+    case_id = _sent_imaging_case(client, vet)
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    assert case.draft_report is not None and case.review_started_at is None
+    case.draft_report.updated_at = case.draft_report.created_at + timedelta(minutes=5)
+    container.repo.save_case(case)
+    res = client.post(f"/api/v1/cases/{case_id}/classification/correct", json=_fix(), headers=vet)
+    assert res.status_code == 409
+    assert res.json()["detail"]["code"] == "classification_locked"
+
+
 def test_a_case_without_images_is_corrected_on_the_document_path_not_here(tmp_path: Path) -> None:
     client = _client(tmp_path)
     vet = _hdr(client, "vet@demo.local")
