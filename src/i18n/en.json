@@ -102,6 +102,8 @@
     "Düşük": "Low"
   },
   "nav": {
+    "signOut": "Sign out",
+    "accountHint": "Preferences are tied to your account and stored on the server. Signing out ends the session; settings are kept.",
     "patients": "Patients",
     "menuAria": "Main menu",
     "dashboard": "Dashboard",
@@ -444,14 +446,12 @@
     "language": "Language",
     "lastUpdated": "Last updated: {date}",
     "account": "Account",
-    "accountHint": "Preferences are tied to your account and stored on the server. Signing out ends the session; settings are kept.",
     "saved": "Settings saved",
     "savedBody": "Preferences were written to the server.",
     "saveFailed": "Could not save",
     "loadFailed": "Could not load settings",
     "backendDown": "The server is unreachable — settings cannot be saved.",
     "saveChanges": "Save changes",
-    "signOut": "Sign out",
     "changePassword": "Change password",
     "changePasswordHint": "Other devices are signed out; you stay signed in here.",
     "currentPassword": "Current password",
@@ -986,7 +986,6 @@
       "studyMetadata": "Study metadata",
       "models": "Models",
       "loadingTitle": "AI analyzing",
-      "sentToAi": "Sent to AI",
       "progressOf100": "{pct}%",
       "preparingUpload": "Uploading images…",
       "preparingQueue": "Queuing analysis…",
@@ -2505,6 +2504,7 @@
     "skipped": "No email sent (no recipient)"
   },
   "analysisTasks": {
+    "sentToAi": "Sent to AI",
     "title": "AI analyses",
     "uploading": "Uploading images",
     "queuing": "Queuing for AI",

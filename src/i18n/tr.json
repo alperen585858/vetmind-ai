@@ -102,6 +102,8 @@
     "Düşük": "Düşük"
   },
   "nav": {
+    "signOut": "Çıkış yap",
+    "accountHint": "Tercihler hesabınıza bağlıdır ve sunucuda saklanır. Çıkış yapmak oturumu kapatır; ayarlar silinmez.",
     "patients": "Hastalar",
     "menuAria": "Ana menü",
     "dashboard": "Kontrol Paneli",
@@ -444,14 +446,12 @@
     "language": "Dil",
     "lastUpdated": "Son güncelleme: {date}",
     "account": "Hesap",
-    "accountHint": "Tercihler hesabınıza bağlıdır ve sunucuda saklanır. Çıkış yapmak oturumu kapatır; ayarlar silinmez.",
     "saved": "Ayarlar kaydedildi",
     "savedBody": "Tercihler sunucuya yazıldı.",
     "saveFailed": "Kaydedilemedi",
     "loadFailed": "Ayarlar yüklenemedi",
     "backendDown": "Sunucuya ulaşılamıyor — ayarlar kaydedilemez.",
     "saveChanges": "Değişiklikleri kaydet",
-    "signOut": "Çıkış yap",
     "changePassword": "Şifre değiştir",
     "changePasswordHint": "Kaydedince diğer cihazlardaki oturumlar kapanır, bu cihazda oturumunuz devam eder.",
     "currentPassword": "Mevcut şifre",
@@ -986,7 +986,6 @@
       "studyMetadata": "Çalışma metadatası",
       "models": "Modeller",
       "loadingTitle": "AI analiz ediyor",
-      "sentToAi": "AI'ya gönderildi",
       "progressOf100": "%{pct}",
       "preparingUpload": "Görüntüler yükleniyor…",
       "preparingQueue": "Analiz kuyruğa alınıyor…",
@@ -2505,6 +2504,7 @@
     "skipped": "E-posta gönderilmedi (alıcı yok)"
   },
   "analysisTasks": {
+    "sentToAi": "AI'ya gönderildi",
     "title": "AI analizleri",
     "uploading": "Görüntüler yükleniyor",
     "queuing": "AI kuyruğuna alınıyor",
