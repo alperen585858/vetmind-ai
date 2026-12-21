@@ -147,3 +147,41 @@ test('the worklist marks a case whose models disagree and can list only those', 
   await page.getByRole('button', { name: 'Filtreleri temizle' }).first().click()
   await expect(calmRow).toBeVisible()
 })
+
+test('radiologist sees which slices a model was shown and where it read each finding', async ({ page, request }) => {
+  const id = await conflictingCase(request)
+  // Demo models read no images, so the record of an image-reading model is put into the answer.
+  await page.route(`**/cases/${id}/model-runs`, async (route) => {
+    const response = await route.fetch()
+    const entries = await response.json()
+    const frame = (image: number | null, n: number, outcome: string) => ({
+      outcome, image, series_instance_uid: '1', series_label: 'T2 TSE sagital', sop_instance_uid: `1.${n}`, instance_number: n, frame_index: 0,
+    })
+    entries[0].runs[0].reading_trace = {
+      batches: [
+        {
+          number: 1, outcome: 'read', error: null, chat_model: 'okuyan-model', asked: 1,
+          frames: [frame(1, 12, 'sent'), frame(2, 13, 'sent'), frame(null, 14, 'held_text')],
+          findings: [
+            { finding_code: 'X', image: 2, slice_link: 'named', from_checklist: false, output_index: 0, description: null },
+            { finding_code: 'Y', image: null, slice_link: 'unnamed', from_checklist: false, output_index: null, description: 'Yeri belirsiz bulgu' },
+          ],
+        },
+        { number: 2, outcome: 'failed', error: 'timeout', chat_model: 'okuyan-model', asked: 2, frames: [frame(1, 20, 'sent')], findings: [] },
+      ],
+    }
+    await route.fulfill({ response, json: entries })
+  })
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, id)
+  await page.getByRole('tab', { name: /^Modeller/ }).click()
+
+  const trace = page.locator('[data-reading-trace]')
+  await expect(trace).toHaveCount(1) // the other model keeps no such record
+  await trace.getByText('Modele giden kesitler: 3 / 4').click()
+  await expect(trace.getByText(/Gönderildi: T2 TSE sagital 12, 13/)).toBeVisible()
+  await expect(trace.getByText(/Üzerinde yazı olabileceği için tutuldu: T2 TSE sagital 14/)).toBeVisible()
+  await expect(trace.getByText('(T2 TSE sagital, kesit 13)')).toBeVisible()
+  await expect(trace.getByText(/Yeri belirsiz bulgu \(model kesit belirtmedi\)/)).toBeVisible()
+  await expect(trace.locator('[data-batch-outcome="failed"]')).toContainText('süre doldu')
+})
