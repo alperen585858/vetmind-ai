@@ -21,6 +21,7 @@ Goal (owner, 2026-12-21): the side, level and size rules know more wording, test
 - `_sentences` no longer strips a number that opens a sentence unless it is a list number.
 - `CONFLICT_RULE` 3: the same words decide opposite sides between models, so waiting cases are counted again at startup.
 - Old and new rules were compared on 6665 sentences of the repository's texts: 9 differences, all correct new matches.
+- A range is checked at both ends: "10-12 mm" against findings of 12 mm is a size note now.
 - Not covered: numbers in words ("on iki mm"), "sağ lateral pozisyonda" (position of the patient or of the lesion), ribs, wall thickness.
 
 ## Before it: `feat/approval-warning-ack` (PR #464, merged)

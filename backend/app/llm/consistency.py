@@ -301,7 +301,7 @@ _PLAIN_RE = re.compile(
 )
 _ORDINAL_RE = re.compile(
     r"(?<![\w.,])(\d{1,2})(?:\.|st|nd|rd|th)\s*"
-    r"(?:(servikal|cervical)|(tora[ks]\w*|thoracic)|(lomber|lumbar)|(sakral|sacral))\s+(?:vertebra|omur)\w*",
+    r"(?:(servikal|cervical)|(tora[ks]\w*|thoracic)|(lomber|lumbar)|(sakral|sacral))\s+(?:vertebra|omur(?!ga|il))\w*",
     re.I,
 )
 
@@ -424,9 +424,9 @@ def level_mismatches(report: DraftReport, findings: StructuredFindings) -> list[
 
 _NUM = r"\d+(?:[.,]\d+)?"
 # "12 mm", "1,2 cm", "12 x 8 mm", "12-14 mm", "12 milimetrelik" (every number of a chain takes the unit at
-# its end). Not "12 mm²" or "3 santimetreküp".
+# its end; bounded, or a repeated "1-1-1-…" is scanned again from every number). Not "12 mm²" or "3 santimetreküp".
 _SIZE_RE = re.compile(
-    rf"(?:(?<=Ø)|(?<![\w.,]))({_NUM}(?:(?:\s*[x×*]\s*|[-–—]|\s+(?:by|to|ila)\s+){_NUM})*)\s*"
+    rf"(?:(?<=Ø)|(?<![\w.,]))({_NUM}(?:(?:\s*[x×*]\s*|[-–—]|\s+(?:by|to|ila)\s+){_NUM}){{0,4}})\s*"
     r"(mm|cm|mili(?:metre|m)|santi(?:metre|m)|millimet(?:er|re)s?|centimet(?:er|re)s?)(?:l[iı]k\w*)?\b",
     re.I,
 )

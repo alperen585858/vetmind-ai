@@ -84,7 +84,7 @@ def test_the_place_without_its_side_knows_the_same_endings() -> None:
         ("T2, L3 düzeyinde hiperintens", [(23, 23)]),
         # numbers no dog or cat has
         ("L9 vertebra", []), ("T15-T16", []), ("9. lomber vertebra", []),
-        ("Cd1-Cd2", []), ("4. ventrikül", []),
+        ("Cd1-Cd2", []), ("4. ventrikül", []), ("1. lomber omurga olağan", []),
     ],
 )
 def test_levels(text: str, spans: list[tuple[int, int]]) -> None:
@@ -124,12 +124,19 @@ def test_a_number_that_opens_a_sentence_is_kept_and_a_list_number_is_not() -> No
     assert _sentences("1. Sağda kitle.\n2) solda kist.\n- 3 mm nodül.\n• Kist.") == [
         "Sağda kitle.", "solda kist.", "3 mm nodül.", "Kist.",
     ]
+    assert _sentences("1. solda kist [F1].") == ["solda kist [F1]."]
+    assert _sentences("1.1. Sağda kitle.") == ["Sağda kitle."]
+    assert _sentences("3. ventrikül geniş.") == ["3. ventrikül geniş."]
 
 
-def test_a_very_long_list_of_levels_is_read_quickly() -> None:
+@pytest.mark.parametrize("piece", ["L4, ", "L4-", "1-", "1 ila ", "1x", "1 x ", "12 ", "1. ", "-*. ", "sola 3 ", "sağ ve ", "1.1."])
+def test_repeated_text_from_a_model_is_read_quickly(piece: str) -> None:
+    """An unbounded chain took 17 s ("L4, ") and 2 s per 4000 characters ("1-"), growing with the square."""
+    text = piece * (20_000 // len(piece))
     start = time.perf_counter()
-    _levels("L4, " * 3000)
-    assert time.perf_counter() - start < 5  # an unbounded list took 17 s here
+    for read in (_levels, _sides, _sizes_mm, _sentences):
+        read(text)
+    assert time.perf_counter() - start < 3
 
 
 def _notes(findings: str, impression: str) -> list[tuple]:
