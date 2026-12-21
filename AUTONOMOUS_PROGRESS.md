@@ -13,7 +13,17 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/approval-warning-ack`
+## Current batch: `feat/rule-check-vocabulary`
+Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.
+- All example phrases are in `backend/tests/test_rule_vocabulary.py`; a phrase a rule misses or misreads is added there first. The patterns stay in `app/llm/consistency.py`.
+- A projection ("sağ lateral grafide") is no side. A shift ("orta hat sola kaymış") is compared only with a shift (`side_slip`); it still counts as the side of a finding that names no other.
+- T1 / T2 stay strict (a spine word must follow) because they are sequence names; other levels also count as "L4'te" or "L4 korpusunda".
+- `_sentences` no longer strips a number that opens a sentence unless it is a list number.
+- `CONFLICT_RULE` 3: the same words decide opposite sides between models, so waiting cases are counted again at startup.
+- Old and new rules were compared on 6665 sentences of the repository's texts: 9 differences, all correct new matches.
+- Not covered: numbers in words ("on iki mm"), "sağ lateral pozisyonda" (position of the patient or of the lesion), ribs, wall thickness.
+
+## Before it: `feat/approval-warning-ack` (PR #464, merged)
 Goal (owner, 2026-12-21): warnings cannot be skipped at approval; an unresolved side contradiction is asked about separately.
 - Server: `_approve_ai_draft` runs `final_look` on the text being approved; every note must be in `ReviewFeedback.acknowledged_notes` (kind, section, sentence; whitespace aside) or the approval is 409 `final_look_unacknowledged` and nothing changes. Open serious check warnings are sent as `acknowledged_warnings` and recorded only: their classification lives in the frontend (`GroundingWarnings.tsx`), so the server does not enforce them.
 - Recorded in `review_history`; the `review.approve` audit event gets kinds only (`notes=side; open_warnings=1`), never report text.

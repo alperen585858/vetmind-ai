@@ -184,11 +184,35 @@ def clinical_predictions(report: DraftReport) -> list[tuple[str, str]]:
 
 # --- side (sağ / sol) and vertebral level -------------------------------------------------
 
-# "sol", "solda", "soldaki" … but not "solunum" (breathing); "sağ", "sağda" … but not "sağlam".
-_LEFT_RE = re.compile(r"\bsol(?:da|dan|daki|a|un|unda|undaki|dadır)?(?!\w)|\bleft\b|\bsinist\w*", re.I)
-_RIGHT_RE = re.compile(r"\bsağ(?:da|dan|daki|a|ın|ında|ındaki|dadır)?(?!\w)|\bright\b|\bdext(?:er|ra|ral)\b", re.I)
+# Every phrase these patterns must read, and must leave alone, is written in tests/test_rule_vocabulary.py.
+# "sol", "solda", "solundan", "soldakinin" … but not "solunum" (breathing); "sağ", "sağında" … but not "sağlam".
+_CASE = r"(?:d[ae](?:n|ki\w*|d[ıi]r)?)"
+_LEFT_RE = re.compile(rf"\bsol(?:['’]?(?:{_CASE}|a|u(?:n(?:a|{_CASE})?)?))?(?!\w)|\bleft\b|\bsinist\w*", re.I)
+_RIGHT_RE = re.compile(
+    rf"\bsağ(?:['’]?(?:{_CASE}|a|ı(?:n(?:a|{_CASE})?)?))?(?!\w)|\bright\b|\bdext(?:er|r[aiu]|ral|rum)\b|\bdekst(?:er|ra)\b",
+    re.I,
+)
 _BILATERAL_RE = re.compile(
-    r"\bbilateral\w*|\biki ?taraf\w*|\bçift taraf\w*|\bher iki\b|\bboth\b|\bsimetri\w*|\bsymmetr\w*", re.I
+    r"\bbilat(?:eral\w*|\b)|\biki ?taraf\w*|\bçift taraf\w*|\b(?:iki|çift) ?yan(?:lı|da|dan|daki)\b|\bsağlı\s+sollu\b"
+    r"|\bher iki\b|\bboth\b|\bsimetri\w*\b(?!\s+değil)|(?<!not )\bsymmetr\w*",
+    re.I,
+)
+# How the patient lay or the beam went ("sağ lateral grafide", "left lateral recumbency"), not where the
+# lesion is. "sağ lateral ventrikül" stays a side.
+_PROJECTION_RE = re.compile(
+    r"\b(?:(?:sağ|sol|left|right)\s*(?:ve|and|/|&|,)\s*)?(?:sağ|sol|left|right)\s+"
+    r"(?:yan\s+yat\w*|lateral\s+(?:(?:ve|and|/|&)\s+(?:VD|DV|ventrodorsal|dorsoventral)\s+)?"
+    r"(?:grafi|radyogra|projeksiyon|dek[üu]bit|yatış|rek[uü]mb|çekim|radiogra|recumben|decubit|projection|view)\w*)",
+    re.I,
+)
+# Where something is pushed ("orta hat sola kaymış", "shift to the left"), not where the lesion is.
+_SHIFT_RE = re.compile(
+    r"\b(?:sol|sağ)(?:dan\s+(?:sol|sağ))?(?:a|una|ına|\s+tarafa)\s+"
+    r"(?:(?:doğru|hafif|belirgin|minimal|yaklaşık|\d[\d.,]*|mm\S*|cm\S*)\s+){0,4}"
+    r"(?:kay(?:ma|mış|an|dığ)\w*|it(?:il|mekte|miş|en)\w*|devi\w*|yer\s+değiş\w*|şift\w*|shift\w*|deplas\w*|sapma\w*|sapmış\w*)"
+    r"|\b(?:shift|deviat|displac|push)\w*\s+(?:[\w.]+\s+){0,3}?(?:to|towards?)\s+the\s+(?:left|right)\b"
+    r"|\b(?:left|right)ward\w*",
+    re.I,
 )
 
 
@@ -209,7 +233,15 @@ def names_one_side(location: str) -> bool:
     return bool(_LEFT_RE.search(location) or _RIGHT_RE.search(location))
 
 
-def _sides(text: str) -> set[str]:
+def _shift_sides(text: str) -> set[str]:
+    """Sides something is pushed towards: the last side of each phrase ("soldan sağa" is right)."""
+    found = (re.findall(r"sol|sağ|left|right", m.group(0).lower())[-1] for m in _SHIFT_RE.finditer(text))
+    return {"left" if side in ("sol", "left") else "right" for side in found}
+
+
+def _place_sides(text: str) -> set[str]:
+    """Sides that say where something is; projections and the direction of a shift do not."""
+    text = _SHIFT_RE.sub(" ", _PROJECTION_RE.sub(" ", text))
     if _BILATERAL_RE.search(text):
         return {"left", "right"}
     out = set()
@@ -220,23 +252,75 @@ def _sides(text: str) -> set[str]:
     return out
 
 
+def _sides(text: str) -> set[str]:
+    """Where the text puts something; the direction of a shift only when it names no place."""
+    return _place_sides(text) or _shift_sides(text)
+
+
+def side_slip(said: list[str], known: list[str]) -> tuple[str, str] | None:
+    """(side said, side known) when ``said`` names one side and ``known`` only the other.
+
+    A place is compared with a place and a shift with a shift: a mass on the right pushes the
+    midline to the left, and saying so is no contradiction."""
+    for read in (_place_sides, _shift_sides):
+        ours = set().union(*map(read, said))
+        theirs = set().union(*map(read, known))
+        if len(ours) == 1 and len(theirs) == 1 and ours != theirs:
+            return next(iter(ours)), next(iter(theirs))
+    return None
+
+
 # Dog / cat vertebral column in order: C1–C7, T1–T13, L1–L7, S1–S3.
 _SEGMENTS = {"C": (0, 7), "T": (7, 13), "L": (20, 7), "S": (27, 3)}
-_LEVEL = r"([CTLS])\s?(\d{1,2})"
-# "T13-L1", "L4–L5", "T12-13"; not "T2/STIR" (a slash is a sequence, not a span).
-_SPAN_RE = re.compile(rf"\b{_LEVEL}\s*[-–—]\s*([CTLS])?\s?(\d{{1,2}})\b")
+_LETTER = r"(?:T[Hh]|[CTLS])"
+_LEVEL = rf"{_LETTER}\s?\d{{1,2}}"
+# "T1-T2 ağırlıklı", "T1 ve T2 sekansları": MR weightings, not vertebrae. "T13 - 12 mm" is a size.
+_NOT_VERTEBRAE = r"(?!\s*(?:ağırlıklı|weighted|sekans|sequence|sinyal|signal|seri|görüntü|image|mm\b|cm\b))"
+# "T13-L1", "L4–L5", "T12-13", "Th13-L1", "C2-C3-C4"; not "T2/STIR" (a slash is a sequence, not a span).
+# In words: "T13 ile L1 arası", "T13'ten L1'e", "T13 to L1".
+_SPAN_RE = re.compile(
+    rf"\b{_LEVEL}(?:\s*[-–—]\s*{_LETTER}?\s?\d{{1,2}}\b)+{_NOT_VERTEBRAE}"
+    rf"|\b{_LEVEL}\s+(?:ile|ila)\s+{_LEVEL}\b(?=\s+ara)"
+    rf"|\b{_LEVEL}(?:['’]?[td][ea]n|\s+(?:to|through))\s+{_LEVEL}\b{_NOT_VERTEBRAE}"
+)
+_PART_RE = re.compile(rf"({_LETTER})?\s?(\d{{1,2}})")
 # A single level counts only next to a spine word: "T2" alone is usually an MR sequence.
-_SINGLE_RE = re.compile(
-    rf"\b{_LEVEL}\b(?=\s*(?:vertebra|omur|disk|disc|seviye|düzey|level|intervertebral|spinöz|spinous))"
+_SPINE_WORD = r"(?:vertebra|omur|disk|disc|seviye|düzey|level|intervertebral|spinöz|spinous)"
+_LIST_RE = re.compile(
+    rf"\b(?:{_LEVEL}\s*(?:,|/|&|\b(?:ve|ile|veya|and|or)\b)\s*){{0,12}}{_LEVEL}\b(?=\s*{_SPINE_WORD})"
     rf"|\b(?:vertebra|seviye|düzey|level)\s+{_LEVEL}\b",
+    re.I,
+)
+# T1 and T2 are the usual sequence names; every other level also counts with a case ending ("L4'te") or
+# next to a part of a vertebra ("L4 korpusunda").
+_PLAIN_RE = re.compile(
+    rf"\b(?!T[Hh]?\s?[12]\b){_LEVEL}\b"
+    r"(?=\s+(?:korpus|cismi|spinal|segment|lamina|pedik|faset|facet|foramen|transvers|nerve root|sinir kök|body|end ?plate|son plak)"
+    r"|(?<!S\d)['’][td][ea](?:n|ki\w*)?\b)",
+    re.I,
+)
+_ORDINAL_RE = re.compile(
+    r"(?<![\w.,])(\d{1,2})(?:\.|st|nd|rd|th)\s*"
+    r"(?:(servikal|cervical)|(tora[ks]\w*|thoracic)|(lomber|lumbar)|(sakral|sacral))\s+(?:vertebra|omur)\w*",
     re.I,
 )
 
 
 def _ordinal(letter: str, number: str) -> int | None:
-    start, count = _SEGMENTS[letter.upper()]
+    start, count = _SEGMENTS[letter[0].upper()]
     n = int(number)
     return start + n if 1 <= n <= count else None
+
+
+def _listed(text: str) -> list[tuple[str, int]]:
+    """The levels of a list like "T12, T13 ve L1 vertebra". T1 / T2 count only beside a neighbour or
+    right before the spine word: in "T2, L3 düzeyinde" the T2 is a sequence."""
+    found = [(f"{a.upper()}{n}", o) for a, n in re.findall(rf"({_LETTER})\s?(\d{{1,2}})", text, re.I) if (o := _ordinal(a, n))]
+    kept: list[tuple[str, int]] = []
+    for name, o in reversed(found):
+        if not kept or o not in (8, 9) or abs(kept[-1][1] - o) == 1:
+            kept.append((name, o))
+    return kept[::-1]
 
 
 def _levels(text: str) -> list[tuple[str, int, int]]:
@@ -244,16 +328,24 @@ def _levels(text: str) -> list[tuple[str, int, int]]:
     text = MARKER_GROUP_RE.sub(" ", text)
     out: list[tuple[str, int, int]] = []
     for m in _SPAN_RE.finditer(text):
-        a = _ordinal(m.group(1), m.group(2))
-        b = _ordinal(m.group(3) or m.group(1), m.group(4))
-        if a is not None and b is not None:
-            out.append((m.group(0), min(a, b), max(a, b)))
+        letter, reached = "", []
+        for part, number in _PART_RE.findall(m.group(0)):
+            letter = part or letter
+            reached.append(_ordinal(letter, number))
+        known = [o for o in reached if o is not None]
+        if len(known) == len(reached):
+            out.append((m.group(0), min(known), max(known)))
     rest = _SPAN_RE.sub(" ", text)
-    for m in _SINGLE_RE.finditer(rest):
-        letter, number = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-        o = _ordinal(letter, number)
-        if o is not None:
-            out.append((f"{letter.upper()}{number}", o, o))
+    for m in _LIST_RE.finditer(rest):
+        out.extend((name, o, o) for name, o in _listed(m.group(0)))
+    rest = _LIST_RE.sub(" ", rest)
+    for m in _PLAIN_RE.finditer(rest):
+        out.extend((name, o, o) for name, o in _listed(m.group(0)))
+    for m in _ORDINAL_RE.finditer(rest):
+        letter = next(seg for seg, word in zip("CTLS", m.groups()[1:]) if word)
+        ordinal = _ordinal(letter, m.group(1))
+        if ordinal is not None:
+            out.append((m.group(0), ordinal, ordinal))
     return out
 
 
@@ -294,16 +386,12 @@ def side_mismatches(report: DraftReport, findings: StructuredFindings) -> list[t
     for name, text in _section_texts(report):
         for s in _sentences(text):
             cited = _cited_findings(report, findings, s)
-            finding_sides = [_sides(_finding_text(f)) for _, f in cited]
-            if not cited or not all(finding_sides):
+            known = [_finding_text(f) for _, f in cited]
+            if not known or not all(_sides(text) for text in known):
                 continue
-            allowed = set().union(*finding_sides)
-            for clause in _positive_clauses(s):
-                said = _sides(clause)
-                if len(said) == 1 and not said & allowed:
-                    # ``allowed`` has one side here: two sides would contain ``said``.
-                    out.append((name, s, next(iter(said)), next(iter(allowed))))
-                    break
+            slip = next(filter(None, (side_slip([clause], known) for clause in _positive_clauses(s))), None)
+            if slip:
+                out.append((name, s, *slip))
     return out
 
 
@@ -335,13 +423,19 @@ def level_mismatches(report: DraftReport, findings: StructuredFindings) -> list[
 # --- sizes (mm / cm) ----------------------------------------------------------------------
 
 _NUM = r"\d+(?:[.,]\d+)?"
-# "12 mm", "1,2 cm", "12 x 8 mm", "2.5×1.8 cm" (every number of a chain takes the unit at its end).
+# "12 mm", "1,2 cm", "12 x 8 mm", "12-14 mm", "12 milimetrelik" (every number of a chain takes the unit at
+# its end). Not "12 mm²" or "3 santimetreküp".
 _SIZE_RE = re.compile(
-    rf"(?<![\w.,])({_NUM}(?:\s*[x×*]\s*{_NUM})*)\s*(mm|cm|milimetre|santimetre|millimet(?:er|re)s?|centimet(?:er|re)s?)\b",
+    rf"(?:(?<=Ø)|(?<![\w.,]))({_NUM}(?:(?:\s*[x×*]\s*|[-–—]|\s+(?:by|to|ila)\s+){_NUM})*)\s*"
+    r"(mm|cm|mili(?:metre|m)|santi(?:metre|m)|millimet(?:er|re)s?|centimet(?:er|re)s?)(?:l[iı]k\w*)?\b",
     re.I,
 )
 # Technique numbers are not lesion sizes.
-_NOT_A_SIZE_RE = re.compile(r"kesit|kalınlı|slice|thickness|aralı[kğ]|gap|FOV|matris|matrix", re.I)
+_NOT_A_SIZE_RE = re.compile(
+    r"kesit|kalınlı|slice|thickness|aralı[kğ]|gap|spacing|FOV|field of view|matris|matrix|vo(?:ks|x)el|\bslab\b"
+    r"|kolimasyon|collimat|rekonstr|reconstr",
+    re.I,
+)
 _SIZE_TOLERANCE = 0.15  # 12 mm ~ 1,2 cm; 12 mm vs 14 mm is a different number
 
 
