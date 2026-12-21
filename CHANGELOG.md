@@ -10,6 +10,11 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+
+- Veteriner, gönderdiği vakanın uzmanda sırada mı beklediğini yoksa uzmanın başladığını mı vaka sayfasında görür.
+- Söz verilen süre geçince vaka sayfası uzmana soru sormaya tek tıkla götürür.
+- Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
+- "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
 - **Hatanın kaynağı:** Model Performansı, uzman raporuyla karşılaştırmada her hatanın görüntü okumadan mı yoksa rapor yazımından mı geldiğini hata türü ve vaka bazında gösterir. Kaynağı bilinemeyen hata "belirsiz" yazılır.
 
 - Uzman "AI taslağına dön"e yanlışlıkla bastıysa 20 saniye içinde kendi metnine geri dönebilir.
