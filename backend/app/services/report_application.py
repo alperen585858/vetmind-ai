@@ -593,7 +593,9 @@ class ReportApplication(_HostBase):
         """Apply expert review under lock (atomic version numbering vs concurrent analyzes)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            start_review(case)
+            # Only refuse here: a refused approval must leave the case untouched. Approval closes
+            # the case; a reject or revision leaves review_history, which counts as started.
+            refuse_cancelled(case)
             if principal is not None:
                 bound = bind_reviewer_id(principal, feedback.reviewer_id)
                 feedback = feedback.model_copy(update={"reviewer_id": bound})
