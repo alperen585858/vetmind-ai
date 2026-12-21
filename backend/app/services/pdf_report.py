@@ -6,7 +6,7 @@ import hashlib
 import logging
 import re
 import struct
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TypeVar
@@ -29,6 +29,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.clock import clinic_time
 from app.dicom.classifier import REGION_TR, SPECIES_TR
 from app.imaging.display_png import dicom_bytes_to_png, evenly_sample, is_localizer_label
 from app.imaging.report_figures import format_dicom_date
@@ -343,22 +344,13 @@ def _study_name(case: CaseRecord) -> str:
     return " ".join(p for p in parts if p)
 
 
-# Turkey keeps UTC+3 all year. Records are stored in UTC; the document shows clinic time.
-_REPORT_TZ = timezone(timedelta(hours=3))
-
-
-def _local(value: datetime) -> datetime:
-    aware = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
-    return aware.astimezone(_REPORT_TZ)
-
-
 def _study_date(case: CaseRecord) -> str:
     raw = case.dicom_study.study_date if case.dicom_study is not None else None
     date = format_dicom_date(raw)
     if date:
         return date
     created = getattr(case, "created_at", None)
-    return _local(created).strftime("%d.%m.%Y") if created else ""
+    return clinic_time(created).strftime("%d.%m.%Y") if created else ""
 
 
 def _fmt_number(value: float) -> str:
@@ -597,7 +589,7 @@ def _fmt_dt(value: Any) -> str:
     if value is None:
         return "—"
     try:
-        return _local(value).strftime("%d.%m.%Y %H:%M")
+        return clinic_time(value).strftime("%d.%m.%Y %H:%M")
     except Exception:
         _log.warning("_fmt_dt: ignored error", exc_info=True)
         return str(value)

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.clock import clinic_time
 from app.schemas.enums import CaseLifecycleStatus
 from app.services.case_columns import summary_from_projection, summary_projection
 from app.services.clinic_insights import build_clinic_insights
@@ -35,7 +36,7 @@ def _credit(case) -> dict[str, tuple[int, int]]:
         per_source.append({r.subject: (r.approved_30d, r.open_cases) for r in insights.radiologists})
         assert sum(sum(r.daily_approved) for r in insights.radiologists) == insights.weekly.this_week.reports_approved == 1
     assert per_source[0] == per_source[1]
-    month = parse_month(now.strftime("%Y-%m"))
+    month = parse_month(clinic_time(now).strftime("%Y-%m"))
     monthly = build_monthly_report([case], clinic_id="clinic-demo-a", month=month, display_name=str, now=now)
     assert {r.subject: r.approved for r in monthly.radiologists} == {
         who: done for who, (done, _open) in per_source[0].items() if done
@@ -98,7 +99,7 @@ def test_owner_screens_keep_the_approver_after_reassignment(tmp_path: Path) -> N
     case.assigned_reviewer_id = B
     repo.save_case(case)
 
-    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    month = clinic_time().strftime("%Y-%m")
     url = f"/api/v1/clinic/monthly-report?month={month}"
     assert [r["subject"] for r in c.get(url, headers=_hdr(owner)).json()["radiologists"]] == [A]
     insights = c.get("/api/v1/clinic/insights", headers=_hdr(owner)).json()["radiologists"]

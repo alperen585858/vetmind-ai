@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
@@ -42,6 +43,24 @@ def test_statement_prices_each_first_approval_of_the_month_once() -> None:
         ("XR", "normal"): (1, 400.0, 400.0),
     }
     assert st.reports == 5 and st.total == 6850.0 and st.currency == "TRY" and st.unpriced_reports == 0
+
+
+def test_a_report_approved_after_midnight_belongs_to_the_new_month() -> None:
+    # 1 November 00:30 in Turkey is still 31 October in UTC.
+    night = [_case("n", approved=(2026, 10, 31, 21, 30)), _case("eve", approved=(2026, 10, 31, 20, 30))]
+    counts = {m: build_statement(night, clinic_id="clinic-a", month=date(2026, m, 1), prices=PRICES, now=NOW).reports for m in (10, 11)}
+    assert counts == {10: 1, 11: 1}
+
+
+def test_the_new_month_opens_at_midnight_of_the_clinic(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import clock
+    from app.api.workflow import _billing_month
+
+    monkeypatch.setattr(clock, "_wall", lambda: datetime(2026, 12, 31, 21, 30, tzinfo=timezone.utc))
+    assert _billing_month("2027-01") == date(2027, 1, 1)
+    monkeypatch.setattr(clock, "_wall", lambda: datetime(2026, 12, 31, 20, 30, tzinfo=timezone.utc))
+    with pytest.raises(HTTPException):
+        _billing_month("2027-01")
 
 
 def test_lines_without_a_price_are_counted_as_unpriced() -> None:
