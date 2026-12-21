@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- Gönderilmiş görüntülü vakada yanlış seçilen bölge veya modalite, uzman başlamadan düzeltilebilir; eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir.
+
 - Veteriner, gönderdiği vakayı uzman taslağa başlamadan önce sebebiyle geri çekebilir; vaka uzmanın listesinden çıkar ve uzmana haber verilir.
 - Yanlışlıkla basılan "Sahibiyle paylaşıldı" bir gün içinde geri alınabilir.
 - **Analizde tahmini kalan süre:** analiz ekranı yaklaşık kaç dakika kaldığını aralık olarak yazar. Tahmin, o analizin kendi hızından ya da kliniğin aynı modelle yaptığı son analizlerden gelir; yeterli ölçüm yoksa sürenin henüz belli olmadığını, beklenen aşılırsa uzun sürdüğünü söyler.
