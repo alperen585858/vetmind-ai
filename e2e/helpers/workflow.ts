@@ -42,6 +42,8 @@ export async function confirmAndRunDemoAnalysis(page: Page, patientName: string)
     await expect(page.getByText(/Sınıflandırma|MR\s*\/\s*BRAIN|Metadata hazır/i).first()).toBeVisible({
       timeout: 25_000,
     })
+    // With a suggestion on screen the summary no longer says it is still waiting for one.
+    await expect(page.getByText('Sınıflandırma bekleniyor', { exact: true })).toHaveCount(0)
   }
 
   const accept = page.getByText('Öneriyi kabul et')
@@ -73,6 +75,8 @@ export async function confirmAndRunDemoAnalysis(page: Page, patientName: string)
  * on purpose in f887f85; demo provenance is checked on the case page instead.) */
 export async function expectMockProcessing(page: Page) {
   await expect(page.getByText(/Analiz tamamlandı|Analysis complete/i).first()).toBeVisible({ timeout: 20_000 })
+  // A finished analysis moves the stepper on to the specialist; it no longer says "AI İşliyor".
+  await expect(page.locator('[aria-current="step"]').first()).toContainText(/Uzman Onayı Bekleniyor/)
 }
 
 /** Canonical expert path: RadiologistWorkspace (/calisma). /inceleme redirects here. */
