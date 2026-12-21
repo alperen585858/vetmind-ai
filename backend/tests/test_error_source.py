@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.evaluation.error_source import CandidateFinding, parse_sources, source_of
+from app.evaluation.error_source import CandidateFinding, find_sources, quoted_finding, source_of
 from app.evaluation.pipeline_cases import PipelineRun, with_candidates
 from app.evaluation.reference_eval import JudgeError, render_markdown, results_payload, run_reference_eval
 from app.llm.interfaces import LLMTimeoutError
@@ -16,49 +16,35 @@ from tests.test_reference_eval import FakeJudge, _err
 
 SEEN = [
     CandidateFinding(finding_id="x-1", description="Kitle.", location="frontal lob", laterality="LEFT", status="suspected"),
-    CandidateFinding(finding_id="x-2", description="Ödem.", laterality="UNKNOWN"),
+    CandidateFinding(finding_id="x-2", description="Ödem.", laterality="UNKNOWN", status="suspected"),
 ]
 
 
 @pytest.mark.parametrize(
-    ("category", "listed", "same", "source"),
+    ("category", "listed", "source"),
     [
-        ("false_finding", True, False, "reading"),  # the reader invented it
-        ("false_finding", False, False, "writing"),  # the draft invented it
-        ("missed_finding", True, False, "writing"),  # read, then dropped
-        ("missed_finding", False, False, "reading"),  # never read
-        ("wrong_location", True, True, "reading"),
-        ("wrong_location", True, False, "writing"),  # read right, written wrong
-        ("wrong_severity", False, False, "writing"),
-        ("wrong_severity", False, True, "writing"),  # nothing listed cannot carry the mistake
+        ("false_finding", True, "reading"),  # the reader invented it
+        ("false_finding", False, "writing"),  # the draft invented it
+        ("missed_finding", True, "writing"),  # read, then dropped
+        ("missed_finding", False, "reading"),  # never read
+        ("wrong_location", False, "unclear"),
+        # Read wrong or written wrong: the judge cannot tell reliably, so nobody is blamed.
+        ("wrong_location", True, "unclear"),
+        ("wrong_severity", True, "unclear"),
     ],
 )
-def test_the_rule(category: str, listed: bool, same: bool, source: str) -> None:
-    assert source_of(category, listed=listed, same_mistake=same) == source
+def test_the_rule(category: str, listed: bool, source: str) -> None:
+    assert source_of(category, listed=listed) == source
 
 
-def test_an_answer_that_cannot_be_used_leaves_the_error_unclear() -> None:
-    errors = [JudgeError("false_finding", True, "x") for _ in range(6)]
-    answers = [
-        {"error": 1, "finding": 2, "same_mistake": False},
-        {"error": 2, "finding": 3, "same_mistake": False},  # there is no third finding
-        {"error": 3, "finding": 1, "same_mistake": False}, {"error": 3, "finding": 0, "same_mistake": False},
-        {"error": 4, "finding": True, "same_mistake": False}, "junk",
-        {"error": 6, "finding": -1, "same_mistake": False},
-    ]
-    assert parse_sources({"errors": answers}, SEEN, errors) == [("reading", "x-2")] + [("unclear", None)] * 5
-    assert parse_sources({"nope": 1}, SEEN, errors) == [("unclear", None)] * 6
-
-
-@pytest.mark.parametrize("category", ["wrong_location", "wrong_severity"])
-@pytest.mark.parametrize("extra", [{}, {"same_mistake": None}, {"same_mistake": "yes"}])
-def test_a_missing_same_mistake_answer_is_unclear_where_it_decides(category: str, extra: dict[str, Any]) -> None:
-    def ask(cat: str, finding: int) -> str:
-        return parse_sources({"errors": [{"error": 1, "finding": finding, **extra}]}, SEEN, [JudgeError(cat, True, "x")])[0][0]
-
-    assert ask(category, 1) == "unclear"
-    # Where the answer does not depend on it, its absence costs nothing.
-    assert ask(category, 0) == "writing" and ask("false_finding", 1) == "reading"
+def test_the_words_decide_not_the_line_number() -> None:
+    seen = [*SEEN, CandidateFinding(finding_id="checklist-1", description="Diskler: şüpheli — C5–C6 dar. | C3–C4 taşma var.")]
+    assert quoted_finding({"quote": "C3-C4  Taşma var", "finding": 1}, seen).finding_id == "checklist-1"
+    assert quoted_finding({"quote": "", "finding": 0}, seen) is None
+    for bad in ({"quote": "böbrekte taş", "finding": 1}, {"quote": "", "finding": 2}, {"quote": "C3", "finding": 3},
+                {"finding": 1}, {"quote": None}, "junk"):
+        with pytest.raises(ValueError):
+            quoted_finding(bad, seen)
 
 
 def _scored(findings: list[CandidateFinding] | None, *answers: Any):
@@ -71,11 +57,8 @@ def _scored(findings: list[CandidateFinding] | None, *answers: Any):
 
 def test_every_error_gets_its_source_and_the_score_stays() -> None:
     first = {"matched_findings": ["a"], "errors": [_err("false_finding"), _err("missed_finding"), _err("missed_finding", False)]}
-    second = {"errors": [
-        {"error": 1, "finding": 1, "same_mistake": False}, {"error": 2, "finding": 2, "same_mistake": False},
-        {"error": 3, "finding": 0, "same_mistake": False},
-    ]}
-    run, judge, ref = _scored(SEEN, first, second)
+    answers = [{"quote": "Kitle. (frontal lob", "finding": 1}, {"quote": "ödem. (suspected", "finding": 1}, {"quote": "", "finding": 0}]
+    run, judge, ref = _scored(SEEN, first, *answers)
     (case,) = run.cases
     assert case.green == round(1 / 3, 3)
     assert [(e["source"], e["finding_id"]) for e in case.errors] == [("reading", "x-1"), ("writing", "x-2"), ("reading", None)]
@@ -100,10 +83,17 @@ def test_nothing_read_needs_no_question_and_unknown_is_not_counted() -> None:
     assert run.summary()["error_sources"] is None and "Hatalar nereden" not in render_markdown([run], ref)
 
 
-def test_a_failed_second_question_keeps_the_score() -> None:
-    run, _, _ = _scored(SEEN, {"matched_findings": ["a"], "errors": [_err("false_finding")]}, LLMTimeoutError())
+def test_a_failed_question_keeps_the_score_and_the_other_sources() -> None:
+    errors = [_err("false_finding"), _err("wrong_location"), _err("false_finding")]
+    run, judge, _ = _scored(SEEN, {"matched_findings": ["a"], "errors": errors}, LLMTimeoutError(), {"quote": "", "finding": 0})
     (case,) = run.cases
-    assert case.ok and case.green == 0.5 and [e["source"] for e in case.errors] == ["unclear"]
+    assert case.ok and case.green == 0.25
+    assert [e["source"] for e in case.errors] == ["unclear", "unclear", "writing"]
+    assert len(judge.users) == 3  # the wrong location is not asked
+
+
+def test_old_style_errors_need_no_judge_when_nothing_was_read() -> None:
+    assert find_sources(None, [], [JudgeError("missed_finding", True, "x")]) == [("reading", None)]
 
 
 def test_the_runner_keeps_the_findings_the_draft_was_written_from(tmp_path) -> None:
@@ -112,7 +102,11 @@ def test_the_runner_keeps_the_findings_the_draft_was_written_from(tmp_path) -> N
     files = _study(tmp_path)
     with _client(_api([])) as client:
         run = run_case(client, _set().cases[0], files, poll_s=0)
-    assert [f.finding_id for f in run.findings] == ["x-1"]
+    # The checklist too, in the words the writer got: what it says was not invented by the draft.
+    assert [(f.finding_id, f.description.split(":")[0]) for f in run.findings] == [
+        ("x-1", "Kitle."), ("checklist-1", "Diskler"),
+    ]
+    assert "C3–C4 taşma" in run.findings[1].description
     assert with_candidates(_set(), [run], label="m").cases[0].candidate_findings == run.findings
     assert json.loads(json.dumps(run.to_log()))["findings"][0]["description"] == "Kitle."
     assert "draft" not in run.to_log()

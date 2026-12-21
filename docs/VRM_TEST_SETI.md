@@ -145,16 +145,24 @@ python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given
 ```
 
 **Hata okumada mı, taslakta mı?** `run_reference_cases.py`, taslağın yazıldığı bulguları da sete koyar
-(`candidate_findings`). `reference_eval.py --mode given` puanlamadan sonra hakeme ayrı bir soru sorar: her hata,
-okumanın hangi bulgusuyla aynı şey hakkında? Kaynağı bu yanıttan sabit kurallar belirler:
+(`candidate_findings`: bulgular ve okumanın bölge bölge kontrol listesi; taslak ikisini de görür). `reference_eval.py --mode given` puanlamadan sonra hakeme ayrı bir soru sorar: her uydurma
+ya da atlanan bulgu için, okumanın listesinde aynı anormalliği hangi sözler bildiriyor? Hakem sözleri alıntılar,
+alıntının listede geçtiğini kod doğrular. Kaynağı bu yanıttan sabit kurallar belirler:
 
 | Hata | Okumanın listesinde var | Listede yok |
 |---|---|---|
 | Uydurma bulgu | okuma | yazım |
 | Atlanan bulgu | yazım | okuma |
-| Yanlış konum / ciddiyet | listedeki de yanlışsa okuma, doğruysa yazım | yazım |
+| Yanlış konum / ciddiyet | belirsiz | belirsiz |
 
-Yanıt eksik ya da çelişkiliyse hata "belirsiz" sayılır. İlk soru değişmediği için GREEN eski ölçümlerle
+Yanıt eksikse ya da alıntı listede yoksa hata "belirsiz" sayılır. Konum ve ciddiyet hataları
+hep belirsizdir: küçük yerel hakem, listedeki değerin mi yoksa taslağın mı yanlış olduğunu ayıramadı. Bunlara elle bakılır.
+
+Kaynak tahmini hakem kadar iyidir. Yanıtı elle belirlenmiş 26 soruluk denemede `qwen3.5:9b` 21 doğru, 3 belirsiz,
+2 yanlış; `qwen2.5:7b` 15 doğru, 3 belirsiz, 8 yanlış verdi. Kaynak için küçük hakem kullanmayın, payları birkaç hatadan
+yorumlamayın.
+
+ İlk soru değişmediği için GREEN eski ölçümlerle
 karşılaştırılabilir. "Yazım" bulgulardan sonraki her şeydir: yazar model, düzeltme turu, bilgi bankası, öykü.
 Sonuç raporda ve Model Performansı sayfasında hata türü ve vaka bazında görünür. Bulguları bilinmeyen vaka
 tabloya girmez; `generate` modunda görüntü okunmadığı için tablo çıkmaz.

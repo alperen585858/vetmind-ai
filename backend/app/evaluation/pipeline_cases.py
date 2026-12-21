@@ -20,6 +20,8 @@ import httpx
 
 from app.evaluation.error_source import CandidateFinding
 from app.evaluation.reference_eval import ReferenceCase, ReferenceSet, ReportText
+from app.llm.gateway import checklist_lines
+from app.schemas.findings import SystematicReviewItem
 
 DEMO_ROLE_HEADER = {"X-VetMind-Demo-Role": "vet"}
 # Model records are for specialists; the vet role gets 403.
@@ -135,14 +137,22 @@ def run_case(
 
 
 def _findings(client: httpx.Client, app_case_id: str) -> Optional[list[CandidateFinding]]:
-    """What the draft was written from: the findings of all models after fusion."""
+    """What the draft was written from: the findings of all models after fusion and the checklist.
+    The checklist counts: a sentence taken from it was not invented by the writer."""
     try:
         r = client.get(f"/api/v1/cases/{app_case_id}/findings", headers=_SPECIALIST_HEADER)
     except httpx.HTTPError:
         return None
-    rows = r.json().get("findings") if r.status_code < 400 else None
+    body = r.json() if r.status_code < 400 else {}
+    rows = body.get("findings")
     if not isinstance(rows, list):
         return None
+    try:
+        checklist = checklist_lines(
+            [SystematicReviewItem.model_validate(i) for i in body.get("systematic_review") or []]
+        )
+    except ValueError:
+        return None  # without the checklist its content would be blamed on the writer
     return [
         CandidateFinding(
             finding_id=str(f.get("finding_id") or ""),
@@ -152,6 +162,9 @@ def _findings(client: httpx.Client, app_case_id: str) -> Optional[list[Candidate
             status=str(f.get("finding_status") or ""),
         )
         for f in rows
+    ] + [
+        CandidateFinding(finding_id=f"checklist-{n}", description=line, status="checklist")
+        for n, line in enumerate(checklist, 1)
     ]
 
 
