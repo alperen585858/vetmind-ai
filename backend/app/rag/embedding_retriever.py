@@ -103,6 +103,21 @@ class EmbeddingRagRetriever:
     def store(self) -> VectorStore:
         return self._store
 
+    @property
+    def searches_book(self) -> bool:
+        """Whether case retrieval reads the reference book (only a dense backend sets its floor)."""
+        return self._supp_top_k > 0 and self._supp_min_cosine < 1.0
+
+    def misses_book(self) -> bool:
+        """The store holds reference-book passages that this retriever cannot read."""
+        return not self.searches_book and any(self._is_supplementary(d) for d in self._store.documents)
+
+    def retrieve_with_mode(
+        self, query: str, *, top_k: int = 4, filters: RagFilter | None = None
+    ) -> tuple[list[RagPassage], bool]:
+        """``retrieve`` plus whether the search was limited (``misses_book``)."""
+        return self.retrieve(query, top_k=top_k, filters=filters), self.misses_book()
+
     def retrieve(
         self,
         query: str,

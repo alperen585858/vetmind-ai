@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Sınırlı kaynak araması kutuda yazılır:** model sunucusu kapalıyken bilgi bankası araması başvuru kitabını (CT/MRI atlası) okuyamaz; "Kullanılan kaynaklar" kutusu artık bunu ayrıca söyler, "kaynak kullanılmadı" tek başına kalmaz. Taslak, aramanın sınırlı olup olmadığını kaydeder (`generation.rag_search_limited`); eski taslaklarda satır görünmez.
 - **Analizde tahmini kalan süre:** analiz ekranı yaklaşık kaç dakika kaldığını aralık olarak yazar. Tahmin, o analizin kendi hızından ya da kliniğin aynı modelle yaptığı son analizlerden gelir; yeterli ölçüm yoksa sürenin henüz belli olmadığını, beklenen aşılırsa uzun sürdüğünü söyler.
 - **Kullanılan kaynaklar rapor ekranında:** radyoloğun rapor ekranında, taslağın hemen üstündeki kısa kutu yapay zekâ taslağının dayandığı bilgi bankası kaynaklarını [S1], [S2] etiketleriyle listeler; bir kaynağa tıklayınca metni açılır. Kaynak kullanılmadıysa bunu yazar. PDF değişmez.
 - **Görüntü büyüdü, okuma ekranı sadeleşti:** radyolog bir vakayı açınca menü çekilir, görüntü kendisine ayrılan yeri doldurur; araçlar solda tek sütunda, rapor sağda durur. "Reddet" ve "Revizyon" artık "Diğer işlemler" altındadır. Ölçümler ve işaretler yerinde kalır.
