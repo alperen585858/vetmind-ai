@@ -71,7 +71,7 @@
       "roles": ["admin", "clinic_owner (ekibim, guvenlik)", "expert (ai-dersleri)"],
       "expect": "Other roles are refused; a clinic owner sees only their own clinic; model numbers say what they do not prove.",
       "paths": ["src/features/admin/", "src/features/rag-admin/", "backend/app/api/admin_", "backend/app/api/rag.py", "backend/app/api/lessons.py"],
-      "specs": ["e2e/security-audit.spec.ts", "e2e/billing.spec.ts", "e2e/clinic-growth.spec.ts", "e2e/model-review.spec.ts", "e2e/error-sources.spec.ts", "e2e/admin-dashboard-server.spec.ts", "e2e/care-quality-link.spec.ts"]
+      "specs": ["e2e/admin-home.spec.ts", "e2e/security-audit.spec.ts", "e2e/billing.spec.ts", "e2e/clinic-growth.spec.ts", "e2e/model-review.spec.ts", "e2e/error-sources.spec.ts", "e2e/admin-dashboard-server.spec.ts", "e2e/care-quality-link.spec.ts"]
     },
     "shell": {
       "routes": [],

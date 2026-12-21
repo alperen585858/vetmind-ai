@@ -8,7 +8,7 @@ import { loginAs } from './helpers/auth'
  */
 const TOTAL = 12_345
 
-test('admin dashboard: totals, status chart and latest cases come from the server', async ({ page }) => {
+test('admin dashboard: where the cases are and the latest cases come from the server', async ({ page }) => {
   const recentAsked: URL[] = []
   await page.route(/\/api\/v1\/cases\/counts(\?|$)/, (route) =>
     route.fulfill({
@@ -29,7 +29,7 @@ test('admin dashboard: totals, status chart and latest cases come from the serve
   await page.route(/\/api\/v1\/cases\?/, (route) => {
     const url = new URL(route.request().url())
     const headers = { 'content-type': 'application/json', 'access-control-expose-headers': 'X-Total-Count' }
-    if (url.searchParams.get('limit') === '6') {
+    if (url.searchParams.get('limit') === '5') {
       recentAsked.push(url)
       const row = {
         case_id: 'CASE-SERVER-1',
@@ -49,12 +49,11 @@ test('admin dashboard: totals, status chart and latest cases come from the serve
   await loginAs(page, 'admin@demo.local')
   await page.goto('/')
 
-  await expect(page.getByLabel(`Vakalar: ${TOTAL}`)).toBeVisible()
   await expect(page.getByText('Sunucudan-Gelen')).toBeVisible()
   expect(recentAsked.at(-1)?.searchParams.get('sort')).toBe('created_desc')
-  // Status chart legend from the server's per-status counts; revision requests count as in review.
-  await expect(page.locator('li', { hasText: 'Onaylı' }).filter({ hasText: '12000' })).toBeVisible()
-  await expect(page.locator('li', { hasText: 'İncelemede' }).filter({ hasText: '345' })).toBeVisible()
+  // From the server's per-status counts; revision requests count as with the radiologist.
+  await expect(page.locator('li', { hasText: 'Onaylandı' }).filter({ hasText: '12.000' })).toBeVisible()
+  await expect(page.locator('li', { hasText: 'Radyologda' }).filter({ hasText: '345' })).toBeVisible()
 })
 
 test("team member's recent cases are asked from the server for that person", async ({ page }) => {

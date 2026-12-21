@@ -13,10 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Current batch: `feat/admin-home`
+Goal (owner, 2026-12-22): the admin's home must never look machine-made and must be easier to understand.
+- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`; the greeting is shared with the vet's home (`src/shared/ui/WelcomeHero.tsx`).
+- Left out on purpose: storage, model and job details (System Status page has them), quick links (the menu has them), knowledge base numbers, the 7-day chart (now one sentence). Cases are not links: the admin role may not open `/vakalar`.
+- Applies to every admin, in both designs. Merge waits for the owner's yes.
+
+## Before it: `feat/v-logo`
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
-- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+- Merged (#490). Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
 
 ## Before it: `claude/visual-direction-1c34de`
 Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).

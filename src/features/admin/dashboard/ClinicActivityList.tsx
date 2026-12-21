@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Building2 } from 'lucide-react'
 import { listClinicActivity } from '../../../shared/api'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { fmtDate } from '../../../shared/lib/format'
 import type { ClinicActivity } from '../../../shared/types'
-import { Card } from '../../../shared/ui/Card'
 
 const FIRST_ROWS = 6
 
@@ -16,7 +14,7 @@ const BADGE: Record<ClinicActivity['state'], string> = {
 }
 
 /** Admin: every clinic against its own previous 30 days; the server puts the ones to call first. */
-export function ClinicActivityCard() {
+export function ClinicActivityList() {
   const { t, locale, intlLocale } = useLocale()
   const [rows, setRows] = useState<ClinicActivity[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -37,33 +35,26 @@ export function ClinicActivityCard() {
   const shown = all ? (rows ?? []) : (rows ?? []).slice(0, FIRST_ROWS)
 
   return (
-    <Card className="vm-fade-up overflow-hidden border-slate-200/70 shadow-soft">
-      <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-          <Building2 className="h-5 w-5" aria-hidden />
-        </span>
-        <div>
-          <h2 className="font-display text-base font-semibold text-[color:var(--vm-text,#172b4d)]">{t('clinicActivity.title')}</h2>
-          <p className="text-xs text-slate-500">
-            {failed
-              ? t('clinicActivity.failed')
-              : attention
-                ? t('clinicActivity.attention', { count: attention })
-                : t('clinicActivity.allFine')}
-          </p>
-        </div>
-      </div>
-      <ul className="divide-y divide-slate-100">
+    <section aria-labelledby="admin-clinics-title">
+      <h2 id="admin-clinics-title" className="font-display text-lg font-semibold text-navy-900">
+        {t('clinicActivity.title')}
+      </h2>
+      {failed || attention ? (
+        <p className="mt-0.5 text-sm text-slate-600">
+          {failed ? t('clinicActivity.failed') : t('clinicActivity.attention', { count: attention })}
+        </p>
+      ) : null}
+      <ul className="divide-y divide-slate-200">
         {shown.map((r) => (
-          <li key={r.clinic_id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <li key={r.clinic_id} className="space-y-1 py-3">
             <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-navy-900">
                 <span className="truncate">{r.name || r.clinic_id}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${BADGE[r.state]}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${BADGE[r.state]}`}>
                   {t(`clinicActivity.state.${r.state}`)}
                 </span>
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-sm text-slate-600">
                 {[
                   r.owner_name,
                   r.last_case_at ? t('clinicActivity.lastCase', { date: fmtDate(r.last_case_at, locale) }) : null,
@@ -72,9 +63,9 @@ export function ClinicActivityCard() {
                   .join(' · ')}
               </p>
             </div>
-            <div className="shrink-0 text-xs text-slate-500 sm:text-right">
+            <div className="text-sm text-slate-600">
               {r.state === 'not_started' ? null : (
-                <p className="text-sm font-semibold tabular-nums text-[color:var(--vm-text,#172b4d)]">
+                <p className="tabular-nums text-navy-900">
                   {t('clinicActivity.cases', { now: r.cases_30d, before: r.cases_prev_30d })}
                 </p>
               )}
@@ -94,11 +85,11 @@ export function ClinicActivityCard() {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="w-full border-t border-slate-100 px-4 py-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50/50"
+          className="min-h-[44px] text-sm font-medium text-teal-700 hover:underline"
         >
           {all ? t('clinicActivity.showLess') : t('clinicActivity.showAll', { count: rows.length })}
         </button>
       ) : null}
-    </Card>
+    </section>
   )
 }
