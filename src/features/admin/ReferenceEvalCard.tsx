@@ -2,6 +2,7 @@ import { AlertTriangle, Scale } from 'lucide-react'
 import { Card, CardHeader } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { ErrorSourcesTable } from './ErrorSourcesTable'
 import { REFERENCE_ERROR_CATEGORIES, type ReferenceEvalResult } from '../../shared/api'
 
 function num(v: number | null | undefined, digits = 2) {
@@ -115,6 +116,7 @@ export function ReferenceEvalCard({ result }: { result: ReferenceEvalResult | nu
         </table>
       </div>
 
+      {runs.map((r, i) => <ErrorSourcesTable key={`src-${i}`} run={r} />)}
       {splits.length > 0 && (
         <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-600">
           {splits.map((s) => (

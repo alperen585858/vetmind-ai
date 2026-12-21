@@ -144,11 +144,25 @@ python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given
     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
 ```
 
-**Hata okumada mı, taslakta mı?** `.app-runs.json` içinde her çalıştırma için üç bilgi durur:
-`citation_map` taslaktaki `[F1]` gibi etiketleri bulgu kimliğine, `readings[].findings` bu kimliği modelin
-bulgusuna, `readings[].reading_trace` ise bulguyu (`output_index`: listedeki sırası) kesitine bağlar. İki model
-çalıştıysa kimliğin sonuna `--model` eklenmiş olabilir. Bulgu listede yoksa hata okumadadır; listede doğru, taslakta
-yanlışsa yazımdadır. Kesit hiçbir grupta yoksa model onu görmemiştir. Günlük bulgu metni içerir, repoya konmaz.
+**Hata okumada mı, taslakta mı?** `run_reference_cases.py`, taslağın yazıldığı bulguları da sete koyar
+(`candidate_findings`). `reference_eval.py --mode given` puanlamadan sonra hakeme ayrı bir soru sorar: her hata,
+okumanın hangi bulgusuyla aynı şey hakkında? Kaynağı bu yanıttan sabit kurallar belirler:
+
+| Hata | Okumanın listesinde var | Listede yok |
+|---|---|---|
+| Uydurma bulgu | okuma | yazım |
+| Atlanan bulgu | yazım | okuma |
+| Yanlış konum / ciddiyet | listedeki de yanlışsa okuma, doğruysa yazım | yazım |
+
+Yanıt eksik ya da çelişkiliyse hata "belirsiz" sayılır. İlk soru değişmediği için GREEN eski ölçümlerle
+karşılaştırılabilir. "Yazım" bulgulardan sonraki her şeydir: yazar model, düzeltme turu, bilgi bankası, öykü.
+Sonuç raporda ve Model Performansı sayfasında hata türü ve vaka bazında görünür. Bulguları bilinmeyen vaka
+tabloya girmez; `generate` modunda görüntü okunmadığı için tablo çıkmaz.
+
+Tek bir hatayı kesitine kadar izlemek için `.app-runs.json` kullanılır: `citation_map` taslaktaki `[F1]` gibi
+etiketleri `findings` listesindeki bulguya, `readings[].reading_trace` ise bulguyu (`output_index`:
+`readings[].findings` içindeki sırası) kesitine bağlar. Birden çok model çalıştıysa kimliğin sonuna `--model`
+eklenmiş olabilir. Kesit hiçbir grupta yoksa model onu görmemiştir. Günlük bulgu metni içerir, repoya konmaz.
 
 **Tekrarlı çalıştırma.** Küçük modellerde aynı vaka bir çalıştırmada 0,6, bir sonrakinde 0,3 alabilir; tek
 çalıştırmanın skoru tek başına yorumlanmaz. `--repeat N` her vakayı N kez çalıştırır ve rapora
@@ -202,7 +216,7 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
   ve Cohen kappa eklenir. Bu ölçü **tutarlılığı** gösterir, doğruluğu değil: iki hakem aynı yanlışta birleşebilir;
   doğruluk için `expert_judgement` gerekir. Aynı ailenin iki modeli (ör. iki Qwen) birbirine benzer hatalar
   yapabilir; mümkünse farklı aileden bir model seçin. İkinci hakem aynı sağlayıcıda çalışır, gerçek vakada yalnızca
-  yerel model kuralı onun için de geçerlidir.
+  yerel model kuralı onun için de geçerlidir. Hatanın okumadan mı yazımdan mı geldiği yalnızca birinci hakeme sorulur.
 
   > ⚠️ **Hakemler şu an uyuşmuyor; tek bir GREEN puanını başarı ölçüsü olarak kullanmayın.** İlk küçük ölçümde
   > `qwen3.5:9b` ile `qwen2.5:7b` aynı uzun taslaklara yaklaşık 0,3–0,4 farklı GREEN verdi. Farkın yönü de değişti:

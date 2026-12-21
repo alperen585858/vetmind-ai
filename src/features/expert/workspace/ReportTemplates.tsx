@@ -39,6 +39,17 @@ export function templatesForStudy(all: ReportTemplate[], study: StudyKind): Repo
     .map((x) => x.tpl)
 }
 
+/**
+ * The one template made for exactly this study (its modality and region both match), offered as a
+ * one-click chip. None when no study-specific template fits, or when several do and the
+ * specialist has to choose in the menu.
+ */
+export function suggestedTemplate(all: ReportTemplate[], study: StudyKind): ReportTemplate | null {
+  if (!study.modality || !study.region) return null
+  const exact = all.filter((tpl) => tpl.modality === study.modality && tpl.region === study.region)
+  return exact.length === 1 ? exact[0] : null
+}
+
 /** Sections worth saving from the current report (all empty → nothing to save). */
 export function templateSectionsFrom(value: ReportSections): ReportTemplate['sections'] | null {
   const out: ReportTemplate['sections'] = {}
@@ -130,10 +141,13 @@ export function TemplateMenu({
   }, [undo])
 
   const list = templatesForStudy(api.templates, study)
+  const suggestion = suggestedTemplate(api.templates, study)
+  const [suggestionUsed, setSuggestionUsed] = useState(false)
   const sections = templateSectionsFrom(value)
   const studyName = study.modality || study.region ? studyLabel(t, study.modality ?? null, study.region ?? null) : ''
 
   const use = (tpl: ReportTemplate) => {
+    setSuggestionUsed(true)
     setUndo({ before: value, name: tpl.name })
     onChange(applyTemplate(value, tpl))
     setOpen(false)
@@ -173,6 +187,16 @@ export function TemplateMenu({
         >
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
           {t('readingRoom.templates.undo', { name: undo.name })}
+        </button>
+      ) : null}
+      {suggestion && !undo && !suggestionUsed ? (
+        <button
+          type="button"
+          onClick={() => use(suggestion)}
+          title={t('readingRoom.templates.suggestHint')}
+          className="inline-flex max-w-[14rem] items-center gap-1 truncate rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200 transition hover:bg-teal-100"
+        >
+          {t('readingRoom.templates.suggest', { name: suggestion.name })}
         </button>
       ) : null}
       <button

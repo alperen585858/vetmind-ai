@@ -13,6 +13,10 @@ Each error is clinically significant or minor. Per case:
 
     GREEN = matched / (matched + significant errors)      (1.0 when both are 0: nothing to find, nothing invented)
 
+When the case tells which findings the writer was given (``candidate_findings``, written by
+``run_reference_cases.py``), every error also gets its source: the image reading or the writing
+(``error_source``).
+
 When a case also carries an expert judgement of the same candidate report, the judge's counts are
 compared with the expert's (judge accuracy, README §19 item 3). Scores here are only as good as the
 reference set; synthetic sets exercise the pipeline and are never clinical results.
@@ -33,6 +37,15 @@ from typing import Any, Callable, Literal, Optional, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.evaluation.error_source import (
+    SOURCE_LABELS_TR,
+    SOURCES,
+    CandidateFinding,
+    count_sources,
+    find_sources,
+    summarize_sources,
+    totals,
+)
 from app.evaluation.llm_eval import EvalCase, to_pipeline_inputs
 from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProvider, LLMProviderError
@@ -108,6 +121,8 @@ class ReferenceCase(EvalCase):
     """An ``EvalCase`` (fixed findings for the writer) plus the expert reference report.
 
     ``candidate_report``: judge this text instead of generating one (``mode="given"``).
+    ``candidate_findings``: what the image reading found for that candidate; null when unknown (an
+    empty list means it found nothing).
     ``expert_judgement``: the expert's error counts for ``candidate_report`` (judge accuracy).
     ``study_dir``: folder of the case's de-identified DICOM files, absolute or relative to the
     ``--data-root`` of ``scripts/run_reference_cases.py``, which runs it through the app and
@@ -120,6 +135,7 @@ class ReferenceCase(EvalCase):
 
     reference_report: Optional[ReportText] = None
     candidate_report: Optional[ReportText] = None
+    candidate_findings: Optional[list[CandidateFinding]] = None
     expert_judgement: Optional[Judgement] = None
     study_dir: Optional[str] = None
     used_for_tuning: bool = False
@@ -322,6 +338,9 @@ class RefCaseResult:
     judge_runs: list[dict[str, Any]] = field(default_factory=list)
     # The second judge's grade of the same candidate, or {"error": …} (see add_second_judge).
     second: Optional[dict[str, Any]] = None
+    # Errors by category and source (``error_source.count_sources``); None when it is not known what
+    # the reading step had found. Counts only, so the page may show them.
+    sources: Optional[dict[str, dict[str, dict[str, int]]]] = None
 
 
 def _std(values: list[float]) -> Optional[float]:
@@ -487,6 +506,7 @@ class RefRunResult:
             "judge_agreement": judge_agreement(self.cases),
             "judge_noise": judge_noise(self.cases),
             "second_judge_agreement": second_judge_agreement(self.cases),
+            "error_sources": summarize_sources([c.sources for c in ok]),
         }
 
     def to_json(self) -> dict[str, Any]:
@@ -501,6 +521,23 @@ class RefRunResult:
             "summary": self.summary(),
             "cases": [asdict(c) for c in self.cases],
         }
+
+
+def _with_sources(
+    judge: JsonJudge, case: ReferenceCase, errors: list[JudgeError]
+) -> tuple[list[dict[str, Any]], Optional[dict[str, dict[str, dict[str, int]]]]]:
+    """The errors with their source. A failed question costs the source, never the score."""
+    if case.candidate_findings is None:
+        return [asdict(e) for e in errors], None
+    try:
+        found = find_sources(judge, _reference_of(case).as_text(), case.candidate_findings, errors)
+    except (LLMProviderError, ValueError):
+        found = [("unclear", None)] * len(errors)
+    rows = [
+        {**asdict(e), "source": source, "finding_id": finding_id}
+        for e, (source, finding_id) in zip(errors, found, strict=True)
+    ]
+    return rows, count_sources(rows)
 
 
 def run_reference_eval(
@@ -543,6 +580,8 @@ def run_reference_eval(
             assert candidate is not None  # scorable_cases() keeps only cases with a candidate in "given" mode
             candidates[rc.id] = candidate
             judgement, matched, errors, judge_runs = _judge_repeated(judge, rc, candidate, judge_repeats)
+            # In "generate" mode the findings are the set's own: no image was read.
+            rows, sources = _with_sources(judge, rc, errors) if mode == "given" else ([asdict(e) for e in errors], None)
             res = RefCaseResult(
                 case_id=rc.id,
                 ok=True,
@@ -553,7 +592,8 @@ def run_reference_eval(
                 significant=judgement.significant,
                 minor=judgement.minor,
                 matched_findings=matched,
-                errors=[asdict(e) for e in errors],
+                errors=rows,
+                sources=sources,
                 judge_runs=judge_runs,
                 expert=(
                     rc.expert_judgement.model_dump() if mode == "given" and rc.expert_judgement else None
@@ -675,6 +715,37 @@ def _f(value: Optional[float], pattern: str = "{:.2f}") -> str:
     return "—" if value is None else pattern.format(value)
 
 
+def _render_sources(run: RefRunResult, summary: Optional[dict[str, Any]]) -> list[str]:
+    if not summary:
+        return []
+    head = " | ".join(SOURCE_LABELS_TR[s] for s in SOURCES)
+    split = "|---|" + "---|" * len(SOURCES)
+
+    def cells(significant: dict[str, int], minor: dict[str, int]) -> str:
+        return " | ".join(f"{significant.get(s, 0)} · {minor.get(s, 0)}" for s in SOURCES)
+
+    lines = [
+        "",
+        f"## Hatalar nereden geliyor — `{run.label}` ({summary['n_cases']} vaka)",
+        "",
+        "Hata, görüntü okumanın bulgu listesinde zaten varsa **okuma**, ilk kez taslakta çıktıysa **yazım** "
+        "hatasıdır. Kaynağı hakem modelin yanıtı belirler; yanıt kullanılamıyorsa **belirsiz** yazılır. "
+        "Sayılar: ciddi · küçük.",
+    ]
+    if summary["n_unknown"]:
+        lines += ["", f"{summary['n_unknown']} vakada okumanın bulguları kayıtlı değil; tabloya girmedi."]
+    lines += ["", f"| Hata türü | {head} |", split]
+    by = summary["categories"]
+    for cat in CATEGORIES:
+        lines.append(f"| {CATEGORY_LABELS_TR[cat]} | {cells(by['significant'].get(cat, {}), by['minor'].get(cat, {}))} |")
+    lines.append(f"| **Toplam** | {cells(summary['significant'], summary['minor'])} |")
+    lines += ["", f"| Vaka | {head} |", split]
+    for c in run.cases:
+        if c.sources is not None:
+            lines.append(f"| {c.case_id} | {cells(totals(c.sources['significant']), totals(c.sources['minor']))} |")
+    return lines
+
+
 def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
     lines = ["# Referanslı klinik değerlendirme (GREEN tarzı)", ""]
     lines.append(f"Set: **{ref_set.name}** (v{ref_set.version}, {len(ref_set.cases)} vaka)")
@@ -735,6 +806,9 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             lines.append(
                 f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['agreement'], '{:.0%}')} | {_f(v['kappa'])} | {_f(v['count_mae'])} |"
             )
+
+    for r, s in zip(runs, sums):
+        lines += _render_sources(r, s["error_sources"])
 
     for r, s in zip(runs, sums):
         pair = s["second_judge_agreement"]

@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.deps import get_container
 from app.container import AppContainer
 from app.http_errors import api_error
+from app.llm.owner_summary import DISCLAIMER as OWNER_NOTE_DISCLAIMER
+from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus, ReportStatus
 from app.security.audit import AuditOutcome
 from app.services.report_view_tokens import ReportViewRecord, ReportViewTokenError
@@ -32,6 +34,10 @@ class PublicReportView(BaseModel):
     findings: str | None = None
     impression: str | None = None
     recommendations: str | None = None
+    # The plain-language note the vet approved for the owner, only when it was written from this
+    # very report version; with its "this is not a diagnosis" line in the note's language.
+    owner_note: str | None = None
+    owner_note_disclaimer: str | None = None
     note: str = Field(
         default=(
             "Bu bağlantı süresi dolana veya veteriner iptal edene kadar geçerlidir. "
@@ -134,4 +140,12 @@ def view_report_by_token(
         findings=content.findings.text if content.findings else None,
         impression=content.impression.text if content.impression else None,
         recommendations=content.recommendations.text if content.recommendations else None,
+        **_owner_note(case, version),
     )
+
+
+def _owner_note(case: CaseRecord, version: int) -> dict[str, str]:
+    summary = case.owner_summary
+    if summary is None or summary.status != "approved" or summary.report_version != version:
+        return {}
+    return {"owner_note": summary.text, "owner_note_disclaimer": OWNER_NOTE_DISCLAIMER[summary.language]}

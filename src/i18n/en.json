@@ -221,6 +221,8 @@
     "shareFailed": "Could not create the link"
   },
   "reportLink": {
+    "ownerNoteTitle": "A note from your vet",
+    "specialistReportTitle": "Specialist's report",
     "loadingTitle": "Opening report",
     "loadingBody": "Validating the link…",
     "errorTitle": "Could not open report",
@@ -1841,6 +1843,17 @@
       "wrong_location": "Wrong location / case (significant · minor)",
       "wrong_severity": "Wrong severity / case (significant · minor)"
     },
+    "refEvalSource": {
+      "title": "Where the errors come from — {label} ({n} case(s))",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "type": "Error type",
+      "case": "Case",
+      "total": "Total",
+      "reading": "Reading",
+      "writing": "Writing",
+      "unclear": "Unclear",
+      "unknown": "The reading's findings are not on record for {n} case(s); they are not in the table."
+    },
     "refEvalAgreement": "Judge ↔ expert agreement — {judge} ({n} cases)",
     "refEvalAgreementLine": "GREEN absolute difference: {mae} · Pearson r: {r}",
     "refEvalJudgeNoise": "Judge consistency (same report, {k} gradings)",
@@ -3410,6 +3423,8 @@
     "approveWarnCheck": "{n} sentences need a look.",
     "approveWarnTail": "You can check the underlined sentences in the Report tab before approving.",
     "templates": {
+      "suggest": "Use template: {name}",
+      "suggestHint": "The template you saved for this study. You can undo it after applying.",
       "button": "Template",
       "title": "Report templates",
       "undo": "Undo \"{name}\"",

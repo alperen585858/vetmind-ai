@@ -221,6 +221,8 @@
     "shareFailed": "Bağlantı oluşturulamadı"
   },
   "reportLink": {
+    "ownerNoteTitle": "Veterinerinizden açıklama",
+    "specialistReportTitle": "Uzman raporu",
     "loadingTitle": "Rapor açılıyor",
     "loadingBody": "Bağlantı doğrulanıyor…",
     "errorTitle": "Rapor açılamadı",
@@ -1841,6 +1843,17 @@
       "wrong_location": "Yanlış konum / vaka (ciddi · küçük)",
       "wrong_severity": "Yanlış ciddiyet / vaka (ciddi · küçük)"
     },
+    "refEvalSource": {
+      "title": "Hatalar nereden geliyor — {label} ({n} vaka)",
+      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
+      "type": "Hata türü",
+      "case": "Vaka",
+      "total": "Toplam",
+      "reading": "Okuma",
+      "writing": "Yazım",
+      "unclear": "Belirsiz",
+      "unknown": "{n} vakada okumanın bulguları kayıtlı değil; tabloya girmedi."
+    },
     "refEvalAgreement": "Hakem ↔ uzman uyumu — {judge} ({n} vaka)",
     "refEvalAgreementLine": "GREEN mutlak fark: {mae} · Pearson r: {r}",
     "refEvalJudgeNoise": "Hakem tutarlılığı (aynı rapor, {k} değerlendirme)",
@@ -3410,6 +3423,8 @@
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
     "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın.",
     "templates": {
+      "suggest": "Şablonu kullan: {name}",
+      "suggestHint": "Bu çekim için kaydettiğiniz şablon. Uygulayınca geri alabilirsiniz.",
       "button": "Şablon",
       "title": "Rapor şablonları",
       "undo": "\"{name}\" geri al",
