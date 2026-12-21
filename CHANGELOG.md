@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- Gönderilmiş görüntülü vakada yanlış seçilen bölge veya modalite, uzman başlamadan düzeltilebilir; eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir.
+
 - Veteriner, gönderdiği vakayı uzman taslağa başlamadan önce sebebiyle geri çekebilir; vaka uzmanın listesinden çıkar ve uzmana haber verilir.
 - Yanlışlıkla basılan "Sahibiyle paylaşıldı" bir gün içinde geri alınabilir.
 - **Modele giden kesitler görünür:** Modeller sekmesi, görüntü okuyan her modelin altında hangi kesitlerin gönderildiğini, hangilerinin gönderilemediğini ve nedenini, her bulgunun da hangi kesitte okunduğunu gösterir. Yalnızca radyolog görür; eski analizlerde bu kayıt yoktur.
