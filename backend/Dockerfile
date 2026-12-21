@@ -8,6 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Report PDFs need a font with Turkish letters (ş, ğ, ı, İ); the slim image has none, so
+# reportlab fell back to Helvetica. pdf_report.py and report_figures.py look for DejaVu here.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt requirements-chroma.txt ./
 RUN pip install -r requirements.txt
 # Optional ChromaDB client (#103); the default RAG store is pgvector in PostgreSQL (#117).

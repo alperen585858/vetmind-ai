@@ -1,3 +1,4 @@
+import { DEMO_STUDY_SLICES } from '../../../shared/api/dicom'
 import type { DicomDemoKind } from '../../../shared/types'
 
 /** Where the case viewer's images came from. Every source belongs to the case itself. */
@@ -45,7 +46,7 @@ export async function loadCaseStudy(input: CaseStudyInput, deps: CaseStudyDeps):
   }
 
   if (input.demoKind) {
-    const files = await deps.fetchDemo(input.demoKind, input.demoKind === 'thorax_xr' ? 1 : 12)
+    const files = await deps.fetchDemo(input.demoKind, input.demoKind === 'thorax_xr' ? 1 : DEMO_STUDY_SLICES)
     return { kind: 'demoCase', files, demoKind: input.demoKind }
   }
 

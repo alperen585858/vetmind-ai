@@ -74,8 +74,14 @@ const DEMO_FILE_PREFIX: Record<DicomDemoKind, string> = {
   thorax_xr: 'thorax_xr',
 }
 
+/**
+ * Slices of a sample study: as many as `POST /dicom/demo/{kind}` stores (backend `_demo_files`),
+ * so the viewer never shows slices the case will not keep.
+ */
+export const DEMO_STUDY_SLICES = 2
+
 /** Fetch synthetic .dcm bytes for the in-browser viewer (display only). */
-export async function fetchDemoDicomFiles(kind: DicomDemoKind, count = 12): Promise<File[]> {
+export async function fetchDemoDicomFiles(kind: DicomDemoKind, count = DEMO_STUDY_SLICES): Promise<File[]> {
   const out: File[] = []
   const n = kind === 'thorax_xr' ? Math.min(count, 1) : Math.min(count, 24)
   let available = n
