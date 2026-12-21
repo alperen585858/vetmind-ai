@@ -299,13 +299,14 @@ class LLMGateway:
     def set_provider(self, provider: LLMProvider) -> None:
         self._provider = provider
 
-    def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> list:
+    def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> tuple[list, bool | None]:
+        """Passages and whether the search was limited (None: this retriever cannot tell)."""
         assert self._rag is not None
-        return self._rag.retrieve(
-            build_rag_query(case, findings),
-            top_k=self._rag_top_k,
-            filters=build_rag_filter(case),
-        )
+        query, filters = build_rag_query(case, findings), build_rag_filter(case)
+        if hasattr(self._rag, "retrieve_with_mode"):
+            passages, limited = self._rag.retrieve_with_mode(query, top_k=self._rag_top_k, filters=filters)
+            return list(passages), bool(limited)
+        return self._rag.retrieve(query, top_k=self._rag_top_k, filters=filters), None
 
     def _with_lessons(self, case: CaseRecord, findings: StructuredFindings, generation):  # noqa: ANN001
         """Attach matching expert lessons; returns (generation, lesson_ids)."""
@@ -365,14 +366,23 @@ class LLMGateway:
 
     def _draft_input(
         self, case: CaseRecord, findings: StructuredFindings, language: str,
-    ) -> LLMGenerationInput:
-        return build_generation_input(
+    ) -> tuple[LLMGenerationInput, bool | None]:
+        """The provider's input and whether the knowledge-base search was limited. The flag
+        stays here: the input is sent to outside providers as it is."""
+        passages, limited = self._retrieve(case, findings) if self._rag is not None else (None, None)
+        generation = build_generation_input(
             case,
             findings,
-            rag_passages=self._retrieve(case, findings) if self._rag is not None else None,
+            rag_passages=passages,
             language=language,
             anatomy_dictionary=self._anatomy_dictionary,
         )
+        return generation, limited
+
+    @staticmethod
+    def _with_search_mode(report: DraftReport, limited: bool | None) -> DraftReport:
+        report.generation.rag_search_limited = limited
+        return report
 
     def generate_draft(
         self,
@@ -381,7 +391,7 @@ class LLMGateway:
         *,
         language: str = "tr",
     ) -> DraftReport:
-        generation = self._draft_input(case, findings, language)
+        generation, limited = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
         generation = self._with_style(case, generation)
         try:
@@ -392,7 +402,7 @@ class LLMGateway:
             # Do not fall back to a mock draft after a real provider failure.
             raise
         report = self._record_generation_metadata(response.report, lesson_ids, generation)
-        return self._self_revise(case, findings, report, generation)
+        return self._with_search_mode(self._self_revise(case, findings, report, generation), limited)
 
     @staticmethod
     def _previous_sections(case: CaseRecord, report: DraftReport) -> dict[str, str]:
@@ -471,7 +481,7 @@ class LLMGateway:
         language: str = "tr",
     ) -> DraftReport:
         """Regenerate the draft with the expert's revision request; same findings, fresh retrieval."""
-        generation = self._draft_input(case, findings, language)
+        generation, limited = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
         generation = self._with_style(case, generation)
         known = case_known_values(case)
@@ -481,4 +491,4 @@ class LLMGateway:
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
         report = self._record_generation_metadata(response.report, lesson_ids, generation)
-        return self._self_revise(case, findings, report, generation)
+        return self._with_search_mode(self._self_revise(case, findings, report, generation), limited)
