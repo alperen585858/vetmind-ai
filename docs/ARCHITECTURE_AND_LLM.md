@@ -1,6 +1,6 @@
 # VetMind AI — Sistem Mimarisı, LLM/AI Pipeline ve Eksikler
 
-> **Sürüm:** Backend `0.2.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
+> **Sürüm:** Backend `0.3.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
 > **Tarih:** 2026-10-22  
 > **Uyarı:** Bu sistem klinik üretim değildir. Varsayılan Vision/LLM çıktıları `MOCK` / `SYNTHETIC` etiketlidir; otonom tanı koymaz. Uzman veteriner radyolog onayı zorunludur.
 

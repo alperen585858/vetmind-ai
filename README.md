@@ -1404,4 +1404,4 @@ Davranış çelişkisi varsa kaynak kod esas alınır (`container.py`, `orchestr
 
 ---
 
-*Son güncelleme: 2026-11-28 · Backend `0.2.0` · tek PostgreSQL veritabanı (#102) + pgvector (#117) · hasta kaydı ve önceki tetkikler (#108) · iki adımlı giriş (#107) · güvenlik / audit ekranı (#106) · sahip için sade özet (#113) · ClamAV tarama ve güvenlik başlıkları · yeniden başlatmada yarım analizlerin kapanması (#118) · veteriner paneli "Sizi bekleyenler" · react-router 7 / Vite 8 / Vitest 5*
+*Son güncelleme: 2026-12-22 · Backend `0.3.0` · tek PostgreSQL veritabanı (#102) + pgvector (#117) · hasta kaydı ve önceki tetkikler (#108) · iki adımlı giriş (#107) · güvenlik / audit ekranı (#106) · sahip için sade özet (#113) · ClamAV tarama ve güvenlik başlıkları · yeniden başlatmada yarım analizlerin kapanması (#118) · veteriner paneli "Sizi bekleyenler" · react-router 7 / Vite 8 / Vitest 5*
