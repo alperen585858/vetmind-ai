@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, ExpertReviewStatus, Modality, ReportStatus, Species
@@ -12,6 +12,7 @@ from app.schemas.report import DraftReport, GenerationMetadata, ReportEvidenceFi
 from app.services.pdf_report import (
     _approver_display,
     _citation_legend_lines,
+    _fmt_dt,
     _patient_line,
     _species_label,
     build_approved_report_pdf,
@@ -78,6 +79,38 @@ def test_citation_legend_lists_used_aliases() -> None:
     lines = _citation_legend_lines(_draft())
     assert any(line.startswith("F1") for line in lines)
     assert any("Demo Kaynak" in line for line in lines)
+
+
+def test_times_are_shown_in_clinic_time() -> None:
+    assert _fmt_dt(datetime(2026, 12, 21, 11, 8, tzinfo=timezone.utc)) == "21.12.2026 14:08"
+    assert _fmt_dt(datetime(2026, 12, 21, 22, 30, tzinfo=timezone.utc)) == "22.12.2026 01:30"
+    # A stored value without a zone is UTC; one with another zone is converted.
+    assert _fmt_dt(datetime(2026, 12, 21, 11, 8)) == "21.12.2026 14:08"
+    assert _fmt_dt(datetime(2026, 12, 21, 14, 8, tzinfo=timezone(timedelta(hours=3)))) == "21.12.2026 14:08"
+    assert _fmt_dt(None) == "—"
+
+
+def test_pdf_without_figures_has_no_empty_figure_block(monkeypatch) -> None:
+    seen: list[str] = []
+    real_paragraph = __import__("reportlab.platypus", fromlist=["Paragraph"]).Paragraph
+
+    def _capture(text, style, *args, **kwargs):
+        seen.append(str(text))
+        return real_paragraph(text, style, *args, **kwargs)
+
+    monkeypatch.setattr("app.services.pdf_report.Paragraph", _capture)
+    monkeypatch.setattr("app.services.pdf_report._resolve_font", lambda: "Helvetica")
+    case = CaseRecord(
+        case_id="case-pdf-1",
+        patient_name="Pamuk",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+    )
+    assert build_approved_report_pdf(case, _draft()).startswith(b"%PDF")
+    blob = "\n".join(seen)
+    assert "Rapor görselleri" not in blob
+    assert "workspace" not in blob
 
 
 def test_pdf_matches_approved_report_page(monkeypatch) -> None:
