@@ -13,7 +13,10 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/release-0.3.0` (PR #487)
+## Current batch: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
+Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change ran is a 401 now, not a server error.
+
+## Before it: `chore/release-0.3.0` (PR #487)
 Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
 - The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
 - Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
@@ -219,7 +222,7 @@ PACS P3 done (2026-12-20, d2481f0c): "already in a case" now also links after th
 Others:
 1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
 2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20; its branch `chore/react-19` deleted 2026-12-21): first load 157.4 KB gzip, under the 160 KB budget with little room.
-3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (empty since 2026-12-22), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 5. Spine model on the GPU workstation: download SPIDER into `C:\vetmind-train\data` and run the full training (`ml/remote/README.md`). Needs the workstation online.
 
