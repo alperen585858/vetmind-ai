@@ -256,7 +256,12 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
         </Card>
       </div>
 
-      {withMessages ? <CaseMessages c={c} /> : null}
+      {withMessages ? (
+        // The status card's "ask the specialist" and the result's ask button scroll here.
+        <div id="case-ask" className="scroll-mt-24">
+          <CaseMessages c={c} />
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader title={t('summaryTab.imaging')} icon={<ImageIcon className="h-5 w-5" />} />
