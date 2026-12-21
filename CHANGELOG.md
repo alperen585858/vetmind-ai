@@ -96,6 +96,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- Otomatik atamada, vaka kendisine bildirilen uzmanda kalır ve yanıt süresi analiz biter bitmez işler. Önceden atama, bir sonraki taramaya kadar (en çok bir dakika) kaydedilmiyor ve vaka başka bir uzmana geçebiliyordu.
+- Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır.
 - **Taraf, seviye ve boyut kontrolleri daha çok yazımı tanır:** "solundan", "sağlı sollu", "Th13-L1", "L4'te", "4. lomber vertebra", "12 milimetrelik", "12-14 mm" artık okunur; aralığın iki ucu da bulgularla karşılaştırılır; cümle başındaki ölçü liste numarası sanılıp silinmez. Çekim yönü ("sağ lateral grafide"), orta hattın kaydığı yön ("sola kaymış") ve "T1-T2 ağırlıklı" çelişki sayılmaz. Bekleyen vakaların model çelişkileri açılışta yeni kuralla yeniden sayılır.
 - **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.
 - **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.

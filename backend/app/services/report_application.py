@@ -14,6 +14,7 @@ from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.llm.interfaces import LLMProviderError
 from app.review_sla import (
+    answer_review,
     apply_review_sla,
     clear_review_sla,
 )
@@ -658,7 +659,7 @@ class ReportApplication(_HostBase):
                     actor_subject=feedback.reviewer_id,
                     detail=feedback.comment,
                 )
-            clear_review_sla(case)
+            answer_review(case)
 
             case.review_history.append(feedback)
             case.updated_at = _now()

@@ -22,6 +22,7 @@ from app.review_sla import (
     apply_review_sla,
     auto_assign_batch,
     clear_review_sla,
+    later_wait_key,
     remaining_seconds,
     sla_hours_for,
     warn_within_hours,
@@ -197,7 +198,7 @@ class CaseLifecycleMixin(_MixinBase):
                     f"{case.patient_name}: {hours} saatlik rapor süresi ~{overdue_h} sa aşıldı (radyolog: {reviewer})."
                 ),
                 link_path=f"/vakalar/{case.case_id}",
-                dedupe_key=f"sla_overdue_owner:{case.case_id}:{owner}",
+                dedupe_key=f"sla_overdue_owner:{case.case_id}:{owner}{later_wait_key(case)}",
                 case_id=case.case_id,
                 clinic_id=case.clinic_id,
             )
@@ -289,7 +290,7 @@ class CaseLifecycleMixin(_MixinBase):
                         f"(~{overdue_h} sa gecikme). Acil yanıt bekleniyor."
                     ),
                     link_path=link,
-                    dedupe_key=f"sla_overdue:{case.case_id}",
+                    dedupe_key=f"sla_overdue:{case.case_id}{later_wait_key(case)}",
                     case_id=case.case_id,
                     clinic_id=case.clinic_id,
                 )

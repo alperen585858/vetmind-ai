@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Current batch: `fix/assignment-kept-after-analysis`
+Goal: a finished analysis stores the assignment and the review clock with the result, and a case that comes back after a reject or revision gets a new wait.
+- The pipeline worked on a copy: it picked and notified a radiologist, but the stored case stayed unassigned until the next sweep (60 s), which could pick somebody else.
+- `apply_review_sla(restart=…)` existed and nobody passed it. Now `answer_review` marks the case and the next wait starts afresh; `first_report_since` keeps the report time of the first approval for the statistics.
+- Analysing again without an answer of the specialist does not win time.
+
+## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
 - Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
