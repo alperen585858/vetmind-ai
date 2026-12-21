@@ -192,6 +192,7 @@ class ReportApplication(_HostBase):
             revision_notes="manual-init",
         )
         case.draft_report = report
+        case.review_started_at = case.review_started_at or now  # a specialist started writing
         case.status = CaseLifecycleStatus.AWAITING_REVIEW
         apply_review_sla(case)
         upsert_version_snapshot(
@@ -246,6 +247,8 @@ class ReportApplication(_HostBase):
                     "Approved reports are immutable and cannot be edited in place.",
                 ),
             )
+        # From now on the case is in the specialist's hands: the clinic can no longer withdraw it.
+        case.review_started_at = case.review_started_at or _now()
         if payload.technique is not None:
             report.technique.text = payload.technique
         if payload.findings is not None:

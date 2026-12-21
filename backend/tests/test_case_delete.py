@@ -72,18 +72,62 @@ def test_vet_cancels_draft_with_reason_and_record_is_kept(tmp_path: Path) -> Non
         assert case_id not in {r["case_id"] for r in worklist.json()}
 
 
-def test_case_sent_to_radiologist_cannot_be_cancelled_or_deleted(tmp_path: Path) -> None:
+def test_case_a_specialist_started_cannot_be_cancelled_or_deleted(tmp_path: Path) -> None:
     client = _client(tmp_path)
     vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
     case_id = _new_case(client, vet, "Incelemede")
     assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
     container = client.app.state.container  # type: ignore[attr-defined]
-    assert container.repo.get_case(case_id).status != CaseLifecycleStatus.CREATED
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.AWAITING_REVIEW
+    saved = client.put(f"/api/v1/cases/{case_id}/report/draft", json={"findings": "Uzman metni", "editor_id": "expert@demo.local"}, headers=_hdr(expert))
+    assert saved.status_code == 200, saved.text
+    assert container.repo.get_case(case_id).review_started_at is not None
 
     res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet))
     assert res.status_code == 409
     assert client.delete(f"/api/v1/cases/{case_id}?reason=deneme", headers=_hdr(vet)).status_code == 403
     assert container.repo.get_case(case_id) is not None
+
+
+def test_vet_withdraws_a_sent_case_no_specialist_started_and_the_specialist_is_told(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _new_case(client, vet, "Cift")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    assert case.status == CaseLifecycleStatus.AWAITING_REVIEW and case.review_started_at is None
+    case.assigned_reviewer_id = "expert@demo.local"
+    container.repo.save_case(case)
+
+    # The specialist and another clinic cannot withdraw it.
+    assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "x yok"}, headers=_hdr(expert)).status_code == 403
+    res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Çift gönderilmiş vaka"}, headers=_hdr(vet))
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "cancelled"
+    worklist = client.get("/api/v1/cases/worklist", headers=_hdr(expert))
+    if worklist.status_code == 200:
+        assert case_id not in {r["case_id"] for r in worklist.json()}
+    told = client.get("/api/v1/notifications", headers=_hdr(expert)).json()
+    items = told["items"] if isinstance(told, dict) else told
+    assert any(n["kind"] == "case_withdrawn" and n.get("case_id") == case_id for n in items)
+
+
+def test_another_clinic_cannot_withdraw_a_sent_case(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    case_id = _new_case(client, vet, "Yabanci")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    case.clinic_id = "another-clinic"
+    case.owner_subject = "another-vet"
+    container.repo.save_case(case)
+    res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Başka klinik"}, headers=_hdr(vet))
+    assert res.status_code == 404
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.AWAITING_REVIEW
 
 
 def test_only_admin_deletes_permanently_with_reason(tmp_path: Path) -> None:

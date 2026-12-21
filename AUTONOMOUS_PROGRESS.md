@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/analysis-time-left`
+## Current batch: `feat/withdraw-and-undo-shared`
+Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
+- Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
+- Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
+- Tests: `test_case_delete.py` 6/6 passed; `test_report_delivery_undo.py` and `deliveryUndo.test.ts` not run yet.
+- Next: run those, quick verify, two commits, full verify, audit, PR. Then region/modality correction (cf6d0573) as its own batch.
+
+## Before it: `feat/analysis-time-left` (PR #450, merged)
 Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.
 - `GET /jobs/{id}/time-left` (`services/analysis_time.py`): a range from this run's pace once a batch is finished; before that from at least 3 recent runs of the same model versions in the same clinic. Otherwise `unknown`; never a fixed guess. Nothing new is stored in the job.
 - The screen asks again only when the job moves on and counts down in between (`useAnalysisTimeLeft`).

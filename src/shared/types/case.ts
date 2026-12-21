@@ -298,6 +298,8 @@ export interface BackendCaseRecord {
   cancel_reason?: string | null
   cancelled_by?: string | null
   cancelled_at?: string | null
+  /** First time a specialist saved or started the draft; until then the clinic may withdraw it. */
+  review_started_at?: string | null
   submission_id?: string | null
   vet_verified?: boolean
   structured_findings?: BackendFindings | null
@@ -442,4 +444,6 @@ export interface VetCase {
   cancelReason?: string
   cancelledBy?: string
   cancelledAt?: string
+  /** A specialist has started the draft: the clinic can no longer withdraw the case. */
+  reviewStartedAt?: string
 }
