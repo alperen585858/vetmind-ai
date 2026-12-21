@@ -16,6 +16,15 @@ export const EMPTY_APPROVAL_CARE: ApprovalCare = { critical: false, criticalNote
 
 export const FOLLOW_UP_CHOICES = [1, 2, 4, 6, 8, 12, 26] as const
 
+/**
+ * The one-click "add the re-check the report mentions": takes the interval, and the report's own
+ * sentence as the reason unless the specialist already wrote one. They can still edit it.
+ */
+export function withRecheck(care: ApprovalCare, recheck: { weeks: number; sentence: string }): ApprovalCare {
+  const reason = care.followUpReason.trim() ? care.followUpReason : recheck.sentence.trim().slice(0, 300)
+  return { ...care, followUpWeeks: recheck.weeks, followUpReason: reason }
+}
+
 /** Approval can go ahead unless "critical" is ticked without saying what is critical. */
 export function approvalCareReady(care: ApprovalCare): boolean {
   return !care.critical || care.criticalNote.trim().length > 0
@@ -115,7 +124,7 @@ export function ApprovalCareFields({
             <button
               type="button"
               className="mt-1.5 rounded-full bg-white px-3 py-1 font-semibold text-teal-800 ring-1 ring-inset ring-teal-300 hover:bg-teal-50"
-              onClick={() => onChange({ ...care, followUpWeeks: recheck.weeks })}
+              onClick={() => onChange(withRecheck(care, recheck))}
             >
               {t('care.approve.recheckAdd', { when: inWeeks(recheck.weeks) })}
             </button>
