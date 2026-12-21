@@ -3390,6 +3390,8 @@
     "approveWarnCheck": "{n} sentences need a look.",
     "approveWarnTail": "You can check the underlined sentences in the Report tab before approving.",
     "templates": {
+      "suggest": "Use template: {name}",
+      "suggestHint": "The template you saved for this study. You can undo it after applying.",
       "button": "Template",
       "title": "Report templates",
       "undo": "Undo \"{name}\"",

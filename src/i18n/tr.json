@@ -3390,6 +3390,8 @@
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
     "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın.",
     "templates": {
+      "suggest": "Şablonu kullan: {name}",
+      "suggestHint": "Bu çekim için kaydettiğiniz şablon. Uygulayınca geri alabilirsiniz.",
       "button": "Şablon",
       "title": "Rapor şablonları",
       "undo": "\"{name}\" geri al",

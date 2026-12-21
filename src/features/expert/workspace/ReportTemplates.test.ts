@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReportTemplate } from '../../../shared/api'
 import type { ReportSections } from '../../../shared/types'
-import { applyTemplate, templateSectionsFrom, templatesForStudy } from './ReportTemplates'
+import { applyTemplate, suggestedTemplate, templateSectionsFrom, templatesForStudy } from './ReportTemplates'
 
 const report = (over: Partial<ReportSections> = {}): ReportSections =>
   ({ klinikOzet: 'Öykü', bulgular: 'AI bulguları', degerlendirme: '', ayiriciTanilar: '', oneriler: 'Kontrol', ...over }) as ReportSections
@@ -35,6 +35,14 @@ describe('report templates', () => {
       'any',
     ])
     expect(templatesForStudy(all, {}).map((x) => x.template_id)).toEqual(['mr-brain', 'xray', 'mr', 'any'])
+  })
+
+  it('suggests the one template made for exactly this study, and nothing when it is not clear', () => {
+    const all = [tpl('any', null, null), tpl('mr-brain', 'MR', 'BRAIN'), tpl('mr', 'MR', null)]
+    expect(suggestedTemplate(all, { modality: 'MR', region: 'BRAIN' })?.template_id).toBe('mr-brain')
+    expect(suggestedTemplate(all, { modality: 'MR' })).toBeNull()
+    expect(suggestedTemplate(all, { modality: 'CT', region: 'BRAIN' })).toBeNull()
+    expect(suggestedTemplate([...all, tpl('mr-brain-2', 'MR', 'BRAIN')], { modality: 'MR', region: 'BRAIN' })).toBeNull()
   })
 
   it('saves only filled sections, nothing from an empty report', () => {
