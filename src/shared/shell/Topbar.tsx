@@ -110,7 +110,7 @@ export function Topbar({
   }
 
   return (
-    <header className="vm-topbar-glass no-print sticky top-0 z-20 flex h-[4.25rem] items-center gap-3 px-4 sm:px-6">
+    <header className="vm-topbar-glass no-print sticky top-0 z-20 flex h-[4.25rem] items-center gap-2 px-3 sm:gap-3 sm:px-6">
       <button
         type="button"
         ref={menuButton}
@@ -204,7 +204,7 @@ export function Topbar({
           </div>
         ) : null}
 
-        <div className="flex items-center gap-3 border-l border-slate-200 pl-3 sm:pl-4">
+        <div className="flex items-center gap-3 border-l border-slate-200 pl-2 sm:pl-4">
           <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ring-1 ring-inset ${ROLE_BADGE[role]}`} aria-hidden>
             {user.initials}
           </span>

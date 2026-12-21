@@ -21,11 +21,13 @@ const DOC_KEYS: SectionKey[] = [
 ]
 
 function AutoTextarea({
+  label,
   value,
   disabled,
   onChange,
   placeholder,
 }: {
+  label: string
   value: string
   disabled?: boolean
   onChange: (v: string) => void
@@ -43,6 +45,7 @@ function AutoTextarea({
   return (
     <textarea
       ref={ref}
+      aria-label={label}
       rows={3}
       disabled={disabled}
       value={value}
@@ -263,6 +266,7 @@ export function ReportDocumentEditor({
                   }`}
                 >
                   <AutoTextarea
+                    label={sectionLabels[key]}
                     value={value[key] ?? ''}
                     disabled={disabled}
                     placeholder={

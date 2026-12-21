@@ -184,7 +184,7 @@ export default function AdminRadiologists() {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
         <Card className="xl:col-span-3">
           <CardHeader
             title={t('admin.radiologistsList')}

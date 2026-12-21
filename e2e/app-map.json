@@ -78,7 +78,7 @@
       "roles": ["all"],
       "expect": "Navigation, language switch and the mobile drawer work by keyboard; forms survive a language switch; Cmd+K finds pages, cases and patients.",
       "paths": ["src/shared/shell/", "src/shared/ui/", "src/shared/design/", "src/app/", "src/App.tsx", "src/index.css", "src/i18n/"],
-      "specs": ["e2e/command-palette.spec.ts", "e2e/shell-accessibility.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts", "e2e/design-preview.spec.ts"],
+      "specs": ["e2e/command-palette.spec.ts", "e2e/shell-accessibility.spec.ts", "e2e/phone-width.spec.ts", "e2e/language-switch.spec.ts", "e2e/demo-journey.spec.ts", "e2e/i18n-no-keys.spec.ts", "e2e/design-preview.spec.ts"],
       "mobile": true
     }
   }

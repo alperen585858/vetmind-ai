@@ -75,7 +75,7 @@ export function BillingPricesCard({ onSaved }: { onSaved?: () => void }) {
           <label className="block text-xs text-slate-600">
             {t('billing.currency')}
             <input
-              className="input mt-1 w-28 uppercase"
+              className="input mt-1 block w-28 uppercase"
               maxLength={3}
               value={prices.currency}
               onChange={(e) => setPrices({ ...prices, currency: e.target.value.toUpperCase() })}

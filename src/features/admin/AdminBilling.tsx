@@ -44,7 +44,7 @@ export default function AdminBilling() {
   return (
     <>
       <PageHeader title={t('billing.pageTitle')} subtitle={t('billing.pageSubtitle')} />
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div id="billing-prices" className="scroll-mt-24 xl:col-span-1">
           <BillingPricesCard onSaved={() => setVersion((v) => v + 1)} />
         </div>

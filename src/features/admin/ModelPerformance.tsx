@@ -381,7 +381,7 @@ export default function ModelPerformance() {
         />
       </div>
 
-      <div className="mb-8 grid gap-6 xl:grid-cols-2">
+      <div className="mb-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader title={t('admin.sectionEditRate')} subtitle={t('admin.sectionEditRateSub')} />
           {feedback?.reviews ? (
@@ -482,7 +482,7 @@ export default function ModelPerformance() {
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.offlineEval')}</h2>
       {runs.length ? (
-        <div className="grid gap-6 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
           <Card className="min-w-0 xl:col-span-3">
             <CardHeader
               title={t('admin.modelCompare')}
