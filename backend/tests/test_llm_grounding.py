@@ -221,3 +221,25 @@ def test_lessons_or_style_examples_quoted_in_the_report_are_flagged(leak: str) -
     """Lessons and style examples guide the writing; they are never cited or copied into a report."""
     r = _report(f"- Sol frontal lobda şüpheli kitle lezyonu izlenmektedir [F1].\n{leak}", "Kitle olasıdır [F1].")
     assert any("prompt guidance" in w for w in check_grounding(r)), check_grounding(r)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Sol akciğer lobunda olağan dışı kitle izlenir.",
+        "Olağan dışı opasite mevcuttur.",
+        "Olağanın dışında bir genişleme izlenir.",
+    ],
+)
+def test_an_abnormal_statement_is_never_exempt_from_a_source(sentence: str) -> None:
+    """'olağan dışı' means abnormal: such a sentence needs its [F#] like any finding."""
+    from app.llm.grounding import needs_no_citation
+
+    assert needs_no_citation(sentence) is False
+
+
+@pytest.mark.parametrize("sentence", ["Kalp silüeti olağandır.", "Kortikal yapı korunmuştur.", "Plevral efüzyon izlenmedi."])
+def test_normal_checklist_statements_stay_exempt(sentence: str) -> None:
+    from app.llm.grounding import needs_no_citation
+
+    assert needs_no_citation(sentence) is True
