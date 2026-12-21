@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from typing import Protocol
 
 from app.schemas.patient import PatientRecord
 from app.storage.sql import SqlConnection, connect_from_settings
 
 
+PatientMutation = Callable[[PatientRecord], PatientRecord]
+
+
 class PatientStore(Protocol):
     def save(self, patient: PatientRecord) -> PatientRecord: ...
 
     def get(self, patient_id: str) -> PatientRecord | None: ...
+
+    def mutate(self, patient_id: str, change: PatientMutation) -> PatientRecord | None: ...
 
     def list(self) -> list[PatientRecord]: ...
 
@@ -32,6 +38,15 @@ class InMemoryPatientStore:
     def get(self, patient_id: str) -> PatientRecord | None:
         with self._lock:
             return self._rows.get(patient_id)
+
+    def mutate(self, patient_id: str, change: PatientMutation) -> PatientRecord | None:
+        with self._lock:
+            current = self._rows.get(patient_id)
+            if current is None:
+                return None
+            updated = change(current)
+            self._rows[patient_id] = updated
+            return updated
 
     def list(self) -> list[PatientRecord]:
         with self._lock:
@@ -69,6 +84,35 @@ class SqlPatientStore:
         with self._lock:
             row = self._conn.execute("SELECT payload FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
         return PatientRecord.model_validate_json(row["payload"]) if row else None
+
+    def mutate(self, patient_id: str, change: PatientMutation) -> PatientRecord | None:
+        """Read and replace one patient under a database write lock.
+
+        The process lock alone cannot protect against another API worker using
+        a different connection. SQLite reserves the write transaction before
+        reading; PostgreSQL locks the selected row until commit.
+        """
+        with self._lock:
+            try:
+                sqlite = self._conn.dialect == "sqlite"
+                self._conn.execute("BEGIN IMMEDIATE" if sqlite else "BEGIN")
+                query = "SELECT payload FROM patients WHERE patient_id=?"
+                row = self._conn.execute(query if sqlite else query + " FOR UPDATE", (patient_id,)).fetchone()
+                if row is None:
+                    self._conn.commit()
+                    return None
+                current = PatientRecord.model_validate_json(row["payload"])
+                updated = change(current)
+                if updated is not current:
+                    self._conn.execute(
+                        "UPDATE patients SET clinic_id=?, payload=? WHERE patient_id=?",
+                        (updated.clinic_id, updated.model_dump_json(), patient_id),
+                    )
+                self._conn.commit()
+                return updated
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def list(self) -> list[PatientRecord]:
         with self._lock:
