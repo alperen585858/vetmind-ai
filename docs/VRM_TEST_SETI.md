@@ -155,6 +155,9 @@ python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode g
     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
 # Hakemin kendi oynaklığı: her aday rapor 3 kez notlanır (vaka skoru = ortanca notlama)
 python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode given --judge-repeats 3 …
+# İkinci hakem: aynı raporları başka bir model de notlar, iki hakemin uyumu raporlanır
+python scripts/reference_eval.py --set 'eval/vrm/vrm_dev_v1.app.*.json' --mode given \
+    --provider ollama --judge-model qwen3.5:9b --second-judge-model qwen2.5:7b --out eval/vrm/runs
 # Yazar modelin oynaklığı (generate modu): model başına 3 çalıştırma
 python scripts/reference_eval.py --set eval/vrm/vrm_neuro_v1.json --repeat 3 --provider ollama --models qwen3.5:9b
 ```
@@ -188,6 +191,12 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
   ikiye ayrılır: vaka içi SD² = hakem SD² + yazıcı SD² (bağımsız kaynaklar varsayımı). Hakem SD'sinden
   küçük GREEN farkları (ör. iki yazar model ya da iki istem sürümü arasında) hakem gürültüsünden ayırt
   edilemez; daha büyük bir hakem modelin gerekip gerekmediğine bu sayıyla karar verilir.
+- **İki hakemin uyumu** (`--second-judge-model`): ikinci model aynı raporları ayrı bir turda notlar. Skorlar birinci
+  hakemindir; rapora GREEN farkı (ve yönü), Pearson r (≥3 vaka), "ciddi hata var/yok" uyumu, hata türü başına uyum
+  ve Cohen kappa eklenir. Bu ölçü **tutarlılığı** gösterir, doğruluğu değil: iki hakem aynı yanlışta birleşebilir;
+  doğruluk için `expert_judgement` gerekir. Aynı ailenin iki modeli (ör. iki Qwen) birbirine benzer hatalar
+  yapabilir; mümkünse farklı aileden bir model seçin. İkinci hakem aynı sağlayıcıda çalışır, gerçek vakada yalnızca
+  yerel model kuralı onun için de geçerlidir.
 - Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
 - **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
   "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.
