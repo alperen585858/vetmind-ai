@@ -29,6 +29,7 @@ from app.schemas.case import (
     CaseOwnerUpdate,
     CasePatientInfoUpdate,
     CaseRecord,
+    ImagingClassificationCorrection,
     ReportDraftUpdate,
     ReviewFeedback,
 )
@@ -60,6 +61,7 @@ from app.services.case_lifecycle import NO_CHANGE, CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
 from app.services.case_marks import CaseMarksMixin
 from app.services.host_bound import HostBound
+from app.services.imaging_correction import apply_classification_correction
 from app.services.notification_service import NotificationService
 from app.services.owner_contact import clean_owner_name
 from app.services.ports import OwnerDelivery, OwnerDeliveryPort, PayoutPort
@@ -449,6 +451,50 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
             )
         return saved
 
+    def correct_imaging_classification(
+        self,
+        case_id: str,
+        payload: ImagingClassificationCorrection,
+        *,
+        principal: AuthPrincipal,
+    ) -> CaseRecord:
+        """Correct a sent imaging case's modality/region and clear the old AI result (clinic side).
+
+        The caller starts the new analysis (``enqueue_analyze``) right after this returns.
+        """
+        if principal.via != "disabled" and principal.role not in CORRECTING_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("forbidden", "Only the clinic corrects the region and modality."),
+            )
+        reason = " ".join(payload.reason.split())
+
+        def _apply(case: CaseRecord) -> Any:
+            change = apply_classification_correction(case, payload)
+            case.model_input = build_imaging_model_input(
+                case, capabilities=self._orchestrator._router.list_capabilities()  # noqa: SLF001
+            )
+            case.updated_at = _now()
+            append_activity(case, kind="classification_corrected", actor_subject=principal.subject,
+                            detail=f"{change} · {reason}")
+            return change
+
+        saved, change = self.mutate_case(case_id, _apply, principal=principal)
+        self._emit_audit("case.classification_correct", principal=principal, resource=saved.case_id, detail=change)
+        reviewer = saved.assigned_reviewer_id
+        if reviewer and reviewer != principal.subject:
+            self._notify(
+                recipient_subject=reviewer,
+                kind="classification_corrected",
+                title="Bölge / modalite düzeltildi",
+                body=f"{change}. AI analizi yeniden yapılıyor.",
+                link_path=f"/vakalar/{saved.case_id}",
+                dedupe_key=f"classification_corrected:{saved.case_id}:{saved.updated_at.isoformat()}:{reviewer}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
+        return saved
+
     def update_document_classification(
         self, case_id: str, payload: CaseClassificationUpdate, *, principal: AuthPrincipal
     ) -> CaseRecord:
@@ -534,6 +580,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> CaseRecord:
         return self.reports.mark_report_delivered(case_id, principal=principal)
+
+    def undo_report_delivered(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> CaseRecord:
+        return self.reports.undo_report_delivered(case_id, principal=principal)
 
     def mark_report_viewed(
         self, case_id: str, *, principal: AuthPrincipal | None = None

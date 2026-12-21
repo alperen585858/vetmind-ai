@@ -15,7 +15,9 @@ import {
   FileText,
   Loader2,
   Send,
+  Undo2,
 } from 'lucide-react'
+import { canUndoDelivery } from './lib/deliveryUndo'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Card } from '../../shared/ui/Card'
@@ -34,6 +36,7 @@ import {
   getReportVersion,
   listReportVersions,
   markReportDelivered,
+  undoReportDelivered,
   markReportViewed,
   replyCaseInfoRequest,
   submitBackendReview,
@@ -343,6 +346,27 @@ export default function ApprovedReport() {
     !c.reportDeliveredAt &&
     (role === 'expert' || role === 'vet' || role === 'clinic_owner' || role === 'admin')
 
+  const canUndoDelivered =
+    c.fromBackend &&
+    id.startsWith('case-') &&
+    canUndoDelivery(c.reportDeliveredAt) &&
+    (role === 'expert' || role === 'vet' || role === 'clinic_owner' || role === 'admin')
+
+  const onUndoDelivered = () => {
+    if (!canUndoDelivered || deliverBusy) return
+    setDeliverBusy(true)
+    void undoReportDelivered(id)
+      .then(async () => {
+        const mapped = await hydrateBackendCase(id)
+        if (mapped) updateCase(mapped.id, mapped)
+        pushToast({ tone: 'info', title: t('reports.deliveredUndone') })
+      })
+      .catch((err) => {
+        pushToast({ tone: 'error', title: t('reports.deliverFailed'), body: toastErrorBody(err, t) })
+      })
+      .finally(() => setDeliverBusy(false))
+  }
+
   const onMarkDelivered = () => {
     if (!canMarkDelivered || deliverBusy) return
     setDeliverBusy(true)
@@ -452,6 +476,10 @@ export default function ApprovedReport() {
                   disabled={deliverBusy}
                 >
                   {deliverBusy ? t('common.loading') : t('reports.markDelivered')}
+                </Button>
+              ) : canUndoDelivered ? (
+                <Button variant="ghost" icon={<Undo2 className="h-4 w-4" />} onClick={onUndoDelivered} disabled={deliverBusy}>
+                  {deliverBusy ? t('common.loading') : t('reports.undoDelivered')}
                 </Button>
               ) : null}
               {import.meta.env.MODE !== 'share' && (

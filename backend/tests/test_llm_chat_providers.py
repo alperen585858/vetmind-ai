@@ -244,6 +244,28 @@ def test_http_errors_are_typed(status: int, error: type) -> None:
     assert "secret-key" not in str(exc.value)
 
 
+@pytest.mark.parametrize(("answers", "ok"), [([500, 200], True), ([500, 500, 200], False)])
+def test_a_server_error_is_tried_once_more(monkeypatch, answers: list[int], ok: bool) -> None:
+    from types import SimpleNamespace
+
+    import app.llm.chat_providers as module
+
+    left = list(answers)
+    real_client = httpx.Client
+    transport = httpx.MockTransport(lambda req: httpx.Response(left.pop(0), json={"done": True}))
+    monkeypatch.setattr(module, "check_model_endpoint", lambda *a, **kw: SimpleNamespace(stays_inside=True))
+    monkeypatch.setattr(module, "client_options", lambda inside: {})
+    monkeypatch.setattr(module.httpx, "Client", lambda **kw: real_client(transport=transport))
+    monkeypatch.setattr(OpenAICompatibleProvider, "_retry_sleep", lambda self, seconds: None)
+    provider = OpenAICompatibleProvider(model_id="m", api_key="k")
+    if ok:
+        assert provider._post_raw("http://model.test/v1", {"model": "m"}, {}) == {"done": True}
+    else:
+        with pytest.raises(LLMUnavailableError, match="HTTP 500"):
+            provider._post_raw("http://model.test/v1", {"model": "m"}, {})
+    assert len(answers) - len(left) == 2
+
+
 def test_timeout_is_typed() -> None:
     request, _, _ = _request()
 

@@ -1,3 +1,4 @@
+import { imagingClassificationCorrectable } from './imagingCorrection'
 import type {
   BackendAnatomicalRegion,
   BackendCaseRecord,
@@ -442,6 +443,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     documentClassificationEditable: Boolean(r.document_context && !r.dicom_ingest_id && !r.dicom_study && !r.study.dicom_available &&
       !r.attachment_refs?.some(a => a.kind === 'dicom') && r.status === 'created' && !r.latest_job_id &&
       !r.structured_findings && !r.draft_report && !r.report_versions?.length),
+    imagingClassificationCorrectable: imagingClassificationCorrectable(r),
     studyInstanceUid: r.study?.study_instance_uid ?? r.dicom_study?.study_instance_uid ?? undefined,
     dicomStudy: r.dicom_study ?? undefined,
     seriesCount: r.study?.series_count ?? r.dicom_study?.series?.length ?? undefined,
@@ -461,5 +463,6 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     cancelReason: r.cancel_reason ?? undefined,
     cancelledBy: r.cancelled_by ?? undefined,
     cancelledAt: r.cancelled_at ?? undefined,
+    reviewStartedAt: r.review_started_at ?? undefined,
   }
 }
