@@ -461,5 +461,6 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     cancelReason: r.cancel_reason ?? undefined,
     cancelledBy: r.cancelled_by ?? undefined,
     cancelledAt: r.cancelled_at ?? undefined,
+    reviewStartedAt: r.review_started_at ?? undefined,
   }
 }

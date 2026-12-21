@@ -40,6 +40,16 @@ def mark_report_delivered(
     return case_for_principal(service.mark_report_delivered(case_id, principal=principal), principal)
 
 
+@router.delete("/cases/{case_id}/report/deliver", response_model=CaseRecord)
+def undo_report_delivered(
+    case_id: str,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> CaseRecord:
+    """Take back a "shared with the owner" mark pressed by mistake, within a day."""
+    return case_for_principal(service.undo_report_delivered(case_id, principal=principal), principal)
+
+
 @router.post("/cases/{case_id}/report/viewed", response_model=CaseRecord)
 def mark_report_viewed(
     case_id: str,
