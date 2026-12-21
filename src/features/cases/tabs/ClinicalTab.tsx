@@ -145,7 +145,7 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
               </button>
             </div>
           ) : null}
-          {canEditOwner && c.status === 'onaylandi' ? <OwnerShareLinkCard key={caseKey} caseKey={caseKey} /> : null}
+          {canEditOwner && c.status === 'onaylandi' ? <OwnerShareLinkCard key={caseKey} caseKey={caseKey} ownerEmail={c.ownerContactEmail} /> : null}
             {canEditOwner && ownerOpen && (
               <div className="space-y-3 border-t border-slate-100 px-5 py-4">
                 <OwnerNameField value={ownerDraft} onChange={setOwnerDraft} disabled={ownerBusy} />
