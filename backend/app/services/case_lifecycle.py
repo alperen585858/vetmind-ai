@@ -394,12 +394,24 @@ class CaseLifecycleMixin(_MixinBase):
     # wrong patient) while no specialist has saved or started the draft.
     WITHDRAWABLE_STATUSES = frozenset({CaseLifecycleStatus.AWAITING_REVIEW, CaseLifecycleStatus.MANUAL_REVIEW})
 
+    @staticmethod
+    def review_started(case: CaseRecord) -> bool:
+        """A specialist saved or started the draft. Cases from before ``review_started_at``
+        existed show it in the draft: the AI draft is created with equal times
+        (attach_pipeline_draft), any later edit moves ``updated_at``, a manual start is marked."""
+        if case.review_started_at is not None:
+            return True
+        draft = case.draft_report
+        if draft is None:
+            return False
+        return draft.updated_at > draft.created_at or draft.revision_notes == "manual-init"
+
     @classmethod
     def is_withdrawable(cls, case: CaseRecord) -> bool:
         draft = case.draft_report
         return (
             case.status in cls.WITHDRAWABLE_STATUSES
-            and case.review_started_at is None
+            and not cls.review_started(case)
             and not (draft is not None and draft.immutable)
         )
 

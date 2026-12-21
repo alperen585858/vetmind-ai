@@ -162,6 +162,24 @@ def test_a_draft_save_that_read_the_case_before_the_withdrawal_does_not_undo_it(
     assert container.repo.get_case(case_id).status == CaseLifecycleStatus.CANCELLED
 
 
+def test_a_case_a_specialist_edited_before_the_marker_existed_cannot_be_withdrawn(tmp_path: Path) -> None:
+    """Old stored case: review_started_at is empty, but the draft was edited after the AI made it."""
+    from datetime import timedelta
+
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    case_id = _new_case(client, vet, "Eski")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    assert case.review_started_at is None and case.draft_report.updated_at == case.draft_report.created_at
+    case.draft_report.updated_at = case.draft_report.created_at + timedelta(minutes=5)
+    container.repo.save_case(case)
+    res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet))
+    assert res.status_code == 409
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.AWAITING_REVIEW
+
+
 def test_another_clinic_cannot_withdraw_a_sent_case(tmp_path: Path) -> None:
     client = _client(tmp_path)
     vet = _token(client, "vet@demo.local")
