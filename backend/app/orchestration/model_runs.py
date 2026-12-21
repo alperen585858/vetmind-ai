@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -29,6 +30,19 @@ from app.schemas.model_runs import (
     outcome_of,
     output_digest,
 )
+from app.schemas.reading_trace import ReadingTrace
+
+_log = logging.getLogger(__name__)
+
+
+def reading_trace_of(adapter: object) -> ReadingTrace | None:
+    """The adapter's record of its last analysis on this thread. Never fails an analysis."""
+    try:
+        trace = getattr(adapter, "reading_trace", None)
+    except Exception:  # noqa: BLE001 — a record is lost, the reading is not
+        _log.warning("reading trace could not be built", exc_info=True)
+        return None
+    return trace if isinstance(trace, ReadingTrace) else None
 
 
 class ModelRunRecorder:
@@ -74,7 +88,9 @@ class ModelRunRecorder:
             "duration_ms": max(0, round((time.perf_counter() - self._t0) * 1000)),
         }
 
-    def returned(self, model_id: str, output: StructuredFindings) -> None:
+    def returned(
+        self, model_id: str, output: StructuredFindings, *, reading_trace: ReadingTrace | None = None
+    ) -> None:
         """Store a deep copy: fusion, evidence rendering and review change the original."""
         kept = output.model_copy(deep=True)
         outcome = outcome_of(kept)
@@ -87,11 +103,19 @@ class ModelRunRecorder:
             error=ModelRunError(code="reported_failed") if outcome == ModelRunOutcome.FAILED else None,
             output=kept,
             output_sha256=output_digest(kept),
+            reading_trace=reading_trace,
             **self._timing(),
         )
 
     def raised(
-        self, model_id: str, exc: Exception, *, code: str, timed_out: bool, version: str | None
+        self,
+        model_id: str,
+        exc: Exception,
+        *,
+        code: str,
+        timed_out: bool,
+        version: str | None,
+        reading_trace: ReadingTrace | None = None,
     ) -> None:
         declared, _ = self._declared(model_id)
         self._add(
@@ -99,6 +123,7 @@ class ModelRunRecorder:
             model_version=version or declared,
             outcome=ModelRunOutcome.TIMED_OUT if timed_out else ModelRunOutcome.FAILED,
             error=ModelRunError(code="timeout" if timed_out else code, error_type=type(exc).__name__),
+            reading_trace=reading_trace,
             **self._timing(),
         )
 

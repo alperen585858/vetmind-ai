@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/rule-check-vocabulary`
+## Current batch: `feat/reading-trace`
+Goal (owner, 2026-12-21): for every analysis it can be followed which slices went to the model and which slice a finding came from (#459, first item).
+- The record is `ModelRun.reading_trace` (`app/schemas/reading_trace.py`), not part of `StructuredFindings`: the draft writer, the report and the vet never get it, and `output_sha256` does not change. Failed and timed-out readings keep it.
+- It holds slice identifiers, outcome classes and the model's words. No pixels, file paths or raw error text.
+- Only slices the plan chose are listed. A slice in no group was not shown to the model; the coverage counts say how many.
+- Fixed on the way, because the record would have been wrong: a cited image that was not sent was silently replaced by a neighbour; a cut-off answer ended the whole analysis instead of being asked again; two batches could both name a finding "F1".
+- Going back to code from before this batch: `ModelRun` forbids unknown fields, so remove `reading_trace` from the stored runs in `jobs` first.
+- Not covered: scoring reading and writing apart in `reference_eval`.
+
+## Before it: `feat/rule-check-vocabulary`
 Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.
 - All example phrases are in `backend/tests/test_rule_vocabulary.py`; a phrase a rule misses or misreads is added there first. The patterns stay in `app/llm/consistency.py`.
 - A projection ("sağ lateral grafide") is no side. A shift ("orta hat sola kaymış") is compared only with a shift (`side_slip`); it still counts as the side of a finding that names no other.

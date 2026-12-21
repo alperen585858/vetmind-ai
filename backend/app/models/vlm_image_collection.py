@@ -56,6 +56,13 @@ class VlmImageCollectionMixin:
             self._tls.text_held = counts
         return counts
 
+    def _held_frames(self) -> set[tuple[str, int]]:
+        """Which frames the gate held back in this analysis (file, frame index)."""
+        frames = getattr(self._tls, "held_frames", None)
+        if frames is None:
+            frames = self._tls.held_frames = set()
+        return frames
+
     def _hold_back_text_frames(
         self, sent: list[SentFrame], raw_by_rel: dict[str, bytes] | None = None
     ) -> list[SentFrame]:
@@ -90,6 +97,7 @@ class VlmImageCollectionMixin:
             verdict = assess_frame(fr.png, dicom_dataset=ds)
             if verdict.risky:
                 held[verdict.reason or "unknown"] = held.get(verdict.reason or "unknown", 0) + 1
+                self._held_frames().add((fr.quarantine_rel or "", fr.frame_index))
                 continue
             kept.append(fr)
         return [dataclasses.replace(fr, index=i + 1) for i, fr in enumerate(kept)]
