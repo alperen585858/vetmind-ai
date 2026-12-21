@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/second-judge`
+## Current batch: `fix/459-source-sees-all-reading`
+Goal: the reading / writing split of #477 is right on a real run. It blamed the writer for errors that were already in the reading's checklist.
+- `candidate_findings` now also holds the checklist lines, in the words the writer gets (`checklist_lines` in `app/llm/gateway.py`).
+- The judge is asked per invented or missed finding and must quote the list; the code looks the quote up, because the line number was often wrong. All errors in one question changed its answers with every change of wording.
+- Wrong location and severity are always unclear: two wordings of that comparison failed.
+- Trial with 26 known answers: `qwen3.5:9b` 21 right, 3 unclear, 2 wrong; `qwen2.5:7b` 15, 3 and 8. A trial of the judge question, not a measure of accuracy.
+
+## Before it: `feat/second-judge`
 Goal (owner, 2026-12-21): a second judge model in the evaluation, and how far two judges agree on the drafts we have.
 - `add_second_judge()` in `backend/app/evaluation/reference_eval.py`: a separate pass over the same candidates; the scores stay the first judge's. Same provider only, so the rule "real cases only to a local model" covers it.
 - First small measurement: the two local judges disagree on long drafts (docs/VRM_TEST_SETI.md §4). Every report without expert grades now says so at the top.

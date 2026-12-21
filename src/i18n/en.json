@@ -1845,7 +1845,7 @@
     },
     "refEvalSource": {
       "title": "Where the errors come from — {label} ({n} case(s))",
-      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. A wrong location or severity counts as unclear. The source rests on the judge model's answer. Numbers: significant · minor.",
       "type": "Error type",
       "case": "Case",
       "total": "Total",

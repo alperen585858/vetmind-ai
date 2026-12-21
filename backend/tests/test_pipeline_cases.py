@@ -58,8 +58,9 @@ def _api(seen: list[tuple[str, str]], *, job_status: str = "completed", model_ru
                                               "reading_trace": {"batches": [{"number": 1}]}}]},
             ])
         if path == "/api/v1/cases/case-9/findings":
+            review = [{"region": "Diskler", "status": "abnormality_suspected", "note": "C3–C4 taşma"}]
             seen_finding = {"finding_id": "x-1", "description": "Kitle.", "anatomical_location": "frontal lob"}
-            return httpx.Response(200, json={"findings": [seen_finding]}) if model_runs else httpx.Response(404)
+            return httpx.Response(200, json={"findings": [seen_finding], "systematic_review": review}) if model_runs else httpx.Response(404)
         if path == "/api/v1/dicom/upload":
             assert b'name="clinical_history"' in req.content and b"Chihuahua" in req.content
             return httpx.Response(201, json={"ingest_id": "ing-1", "blocked": False})

@@ -529,10 +529,7 @@ def _with_sources(
     """The errors with their source. A failed question costs the source, never the score."""
     if case.candidate_findings is None:
         return [asdict(e) for e in errors], None
-    try:
-        found = find_sources(judge, _reference_of(case).as_text(), case.candidate_findings, errors)
-    except (LLMProviderError, ValueError):
-        found = [("unclear", None)] * len(errors)
+    found = find_sources(judge, case.candidate_findings, errors)
     rows = [
         {**asdict(e), "source": source, "finding_id": finding_id}
         for e, (source, finding_id) in zip(errors, found, strict=True)
@@ -729,7 +726,8 @@ def _render_sources(run: RefRunResult, summary: Optional[dict[str, Any]]) -> lis
         f"## Hatalar nereden geliyor — `{run.label}` ({summary['n_cases']} vaka)",
         "",
         "Hata, görüntü okumanın bulgu listesinde zaten varsa **okuma**, ilk kez taslakta çıktıysa **yazım** "
-        "hatasıdır. Kaynağı hakem modelin yanıtı belirler; yanıt kullanılamıyorsa **belirsiz** yazılır. "
+        "hatasıdır. Kaynağı hakem modelin yanıtı belirler; yanıt kullanılamıyorsa **belirsiz** yazılır; "
+        "yanlış konum ve yanlış ciddiyet hep belirsizdir. "
         "Sayılar: ciddi · küçük.",
     ]
     if summary["n_unknown"]:
