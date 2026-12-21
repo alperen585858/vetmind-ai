@@ -10,7 +10,7 @@ from app.llm.interfaces import LLMProviderError
 from app.models.errors import InferenceTimeoutError
 from app.models.interfaces import ImagingAdapterError, ImagingModel
 from app.models.normalizer import normalize_outputs
-from app.orchestration.model_runs import ModelRunRecorder
+from app.orchestration.model_runs import ModelRunRecorder, reading_trace_of
 from app.orchestration.progress import apply_pipeline_progress
 from app.review_sla import apply_review_sla
 from app.routing.execution_policy import ModelExecutionPolicy
@@ -326,7 +326,7 @@ class AIOrchestrator:
                 recorder.start()
                 try:
                     output = adapter.analyze(case)
-                    recorder.returned(model_id, output)
+                    recorder.returned(model_id, output, reading_trace=reading_trace_of(adapter))
                     outputs.append(output)
                     if output.execution_status == ModelExecutionStatus.FAILED:
                         failures.append(f"Model {model_id} reported execution_status=failed.")
@@ -340,13 +340,13 @@ class AIOrchestrator:
                     # Read after the call: a VLM's version names the model it actually tried.
                     recorder.raised(
                         model_id, exc, code="adapter_error", timed_out=timed_out,
-                        version=getattr(adapter, "version", None),
+                        version=getattr(adapter, "version", None), reading_trace=reading_trace_of(adapter),
                     )
                 except Exception as exc:  # noqa: BLE001 — convert unexpected adapter crashes
                     failures.append(f"Adapter {model_id} raised {type(exc).__name__}.")
                     recorder.raised(
                         model_id, exc, code="unexpected_error", timed_out=False,
-                        version=getattr(adapter, "version", None),
+                        version=getattr(adapter, "version", None), reading_trace=reading_trace_of(adapter),
                     )
                 finally:
                     if hasattr(adapter, "progress_callback"):

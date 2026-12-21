@@ -323,27 +323,26 @@ def bbox_is_near_full_frame(
         return False
 
 
+def _named_image(item: dict[str, Any]) -> Any:
+    return item.get("source_image_index", item.get("image_index", item.get("img_index")))
+
+
+def source_image_named(item: dict[str, Any]) -> bool:
+    """The model named some image, whether or not it was one of those sent."""
+    return _named_image(item) is not None
+
+
 def resolve_source_frame(item: dict[str, Any], frames: Sequence[SentFrame]) -> SentFrame | None:
-    if not frames:
-        return None
-    raw = item.get("source_image_index", item.get("image_index", item.get("img_index")))
+    """The sent image labelled IMG-n; None when the model named none or one that was not sent."""
+    raw = _named_image(item)
     if raw is None:
         return None
     try:
         idx = int(raw)
     except (TypeError, ValueError):
         return None
-    # Accept 1-based IMG-n (preferred) or 0-based.
-    if idx <= 0:
-        return None
-    if idx <= len(frames) and frames[idx - 1].index == idx:
-        return frames[idx - 1]
-    for fr in frames:
-        if fr.index == idx:
-            return fr
-    if 0 <= idx < len(frames):
-        return frames[idx]
-    return None
+    # By label only: labels have gaps when a file could not be read, so a position is another slice.
+    return next((fr for fr in frames if fr.index == idx), None)
 
 
 def evidence_for_frame(

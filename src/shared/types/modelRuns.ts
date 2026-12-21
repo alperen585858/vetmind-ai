@@ -9,6 +9,41 @@ export type ModelRunOutcome =
   | 'timed_out'
   | 'not_run'
 
+export interface BackendTraceFrame {
+  outcome: 'sent' | 'held_text' | 'unreadable' | 'not_sent'
+  image?: number | null
+  series_instance_uid?: string | null
+  series_label?: string | null
+  sop_instance_uid?: string | null
+  instance_number?: number | null
+  frame_index: number
+}
+
+export interface BackendTraceFinding {
+  finding_code: string
+  image?: number | null
+  slice_link: 'named' | 'unnamed' | 'unknown_image'
+  from_checklist: boolean
+  /** Place in the run's `output.findings`; null when it became a technique note. */
+  output_index?: number | null
+  description?: string | null
+}
+
+export interface BackendTraceBatch {
+  number: number
+  outcome: 'read' | 'failed' | 'no_images' | 'not_sent'
+  error?: 'timeout' | 'quota' | 'unreadable_answer' | 'other' | null
+  chat_model?: string | null
+  asked: number
+  frames: BackendTraceFrame[]
+  findings: BackendTraceFinding[]
+}
+
+/** Which slices went to the model and what each group of slices answered. */
+export interface BackendReadingTrace {
+  batches: BackendTraceBatch[]
+}
+
 /** What one model returned in one analysis. Never changed by fusion or expert review. */
 export interface BackendModelRun {
   run_id: string
@@ -24,6 +59,8 @@ export interface BackendModelRun {
   completed_at?: string | null
   duration_ms?: number | null
   output?: BackendFindings | null
+  /** Null for models that keep no such record and for older analyses. */
+  reading_trace?: BackendReadingTrace | null
 }
 
 export interface BackendModelRunConflict {

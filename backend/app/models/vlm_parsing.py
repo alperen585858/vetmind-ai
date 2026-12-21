@@ -35,6 +35,10 @@ _STATUS_UNCERTAINTY_RANK = {
 }
 
 
+class VlmUnreadableAnswerError(ImagingAdapterError):
+    """The model answered, but with nothing that can be read (empty, cut off, not JSON)."""
+
+
 def _normalize_vlm_code(raw: str) -> tuple[str, bool]:
     """Return (canonical_code, was_unknown). Unknown free-form → VLM-UNSPECIFIED."""
     code = canonicalize_finding_code(raw)
@@ -52,6 +56,12 @@ def _normalize_vlm_code(raw: str) -> tuple[str, bool]:
     return "VLM-UNSPECIFIED", True
 
 
+def dedupe_key(f: Finding) -> tuple[str, str, str]:
+    """Findings of different batches with the same key are one finding (see ``_dedupe_findings``)."""
+    loc = "" if is_technique_code(f.finding_code) else (f.anatomical_location or "").strip().lower()
+    return f.finding_code.strip().upper(), loc, f.laterality if loc else ""
+
+
 def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     """Merge duplicate code+location+side across batches; keep evidence refs.
 
@@ -61,9 +71,7 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     by_key: dict[tuple[str, str, str], Finding] = {}
     order: list[tuple[str, str, str]] = []
     for f in findings:
-        code_key = f.finding_code.strip().upper()
-        loc_key = "" if is_technique_code(f.finding_code) else (f.anatomical_location or "").strip().lower()
-        key = (code_key, loc_key, f.laterality if loc_key else "")
+        key = dedupe_key(f)
         if key not in by_key:
             by_key[key] = f
             order.append(key)
@@ -113,25 +121,30 @@ class _ImageCandidate:
 def _extract_json_object(text: str) -> dict[str, Any]:
     raw = (text or "").strip()
     if not raw:
-        raise ImagingAdapterError("VLM returned empty content.")
+        raise VlmUnreadableAnswerError("VLM returned empty content.")
     try:
         data = json.loads(raw)
         if isinstance(data, dict):
             return data
     except json.JSONDecodeError:
         pass
+    # A cut-off answer has no whole object: report it like any other failed answer, so it is asked again.
+    pieces = []
     fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, flags=re.DOTALL | re.IGNORECASE)
     if fence:
-        data = json.loads(fence.group(1))
-        if isinstance(data, dict):
-            return data
+        pieces.append(fence.group(1))
     start = raw.find("{")
     end = raw.rfind("}")
     if start >= 0 and end > start:
-        data = json.loads(raw[start : end + 1])
+        pieces.append(raw[start : end + 1])
+    for piece in pieces:
+        try:
+            data = json.loads(piece)
+        except json.JSONDecodeError:
+            continue
         if isinstance(data, dict):
             return data
-    raise ImagingAdapterError("VLM response was not valid JSON.")
+    raise VlmUnreadableAnswerError("VLM response was not valid JSON.")
 
 
 def _mime_for(data: bytes) -> str:

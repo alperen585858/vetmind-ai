@@ -287,11 +287,12 @@
     "not_found": "Record not found.",
     "conflict": "This action is not possible in the record's current state.",
     "validation_error": "The entered data is invalid: check {count} field(s).",
-    "case_not_cancellable": "Only drafts not yet sent to a radiologist can be cancelled.",
+    "case_not_cancellable": "This case can no longer be cancelled: a specialist has started on it.",
+    "delivery_undo_expired": "The shared mark can only be taken back within a day.",
     "case_cancel_forbidden": "Only the clinic can cancel a case.",
     "case_delete_admin_only": "Only an administrator can delete permanently; cancel the draft instead.",
     "case_delete_reason_required": "A reason is required for permanent deletion.",
-    "case_cancelled": "This case was cancelled and cannot be analysed.",
+    "case_cancelled": "This case was cancelled or withdrawn by the clinic; it cannot be analysed or reported.",
     "email_in_use": "An account with this email already exists.",
     "demo_account_protected": "Demo accounts cannot be removed from the team.",
     "clinic_owner_only": "Only the clinic owner can manage the team.",
@@ -1008,6 +1009,11 @@
       "done": "Case cancelled",
       "failed": "Could not complete",
       "bannerTitle": "This case was cancelled.",
+      "withdrawButton": "Withdraw case",
+      "withdrawTitle": "Withdraw case",
+      "withdrawBody": "No specialist has started work on this case yet. It leaves the specialist's list, is set to “Cancelled” and the record is kept. The specialist is told.",
+      "withdrawConfirm": "Withdraw",
+      "withdrawn": "Case withdrawn",
       "deleteButton": "Delete permanently",
       "deleteTitle": "Delete case permanently",
       "deleteBody": "Administrators only (e.g. a KVKK erasure request). Images, AI results and the report are removed for good; the action is written to the audit log.",
@@ -1397,6 +1403,8 @@
     "deliveredToastTitle": "Marked as shared",
     "deliveredToastBody": "The report itself did not change.",
     "deliverFailed": "Could not mark it",
+    "undoDelivered": "Not shared, undo",
+    "deliveredUndone": "Shared mark removed",
     "versionCurrent": "Current (v{version})",
     "versionPrevious": "Previous (v{version})",
     "reportDocTitle": "Veterinary Radiology Evaluation Report",
@@ -3215,6 +3223,39 @@
     "note": "This is not a measure of clinical accuracy. The decisions come from outputs of earlier models; it only shows the difference between two versions."
   },
   "modelRuns": {
+    "reading": {
+      "title": "Slices sent to the model: {sent} / {planned}",
+      "intro": "Slices are shown to the model in groups. The slice number is what the model itself reported; it is not proof that it points to the right place.",
+      "group": "Group {n}",
+      "asked": "{n} requests",
+      "stored": "stored answer of an earlier analysis",
+      "noSeries": "unnamed series",
+      "slice": "{series}, slice {n}",
+      "checklist": "from the checklist",
+      "noFinding": "No finding came back from this group. This does not mean the slices are normal.",
+      "batch": {
+        "read": "answered",
+        "failed": "not read",
+        "no_images": "no slice left to send",
+        "not_sent": "not sent"
+      },
+      "frame": {
+        "sent": "Sent",
+        "held_text": "Held back, may show text",
+        "unreadable": "Could not be opened",
+        "not_sent": "Not sent"
+      },
+      "error": {
+        "timeout": "timed out",
+        "quota": "model quota used up",
+        "unreadable_answer": "unreadable answer",
+        "other": "model error"
+      },
+      "link": {
+        "unnamed": "the model named no slice",
+        "unknown_image": "the model named a slice that was not sent"
+      }
+    },
     "tab": "Models",
     "summary": "Each model's own output and how they differ",
     "loading": "Loading model outputs…",

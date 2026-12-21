@@ -21,6 +21,8 @@ import httpx
 from app.evaluation.reference_eval import ReferenceCase, ReferenceSet, ReportText
 
 DEMO_ROLE_HEADER = {"X-VetMind-Demo-Role": "vet"}
+# Model records are for specialists; the vet role gets 403.
+_SPECIALIST_HEADER = {"X-VetMind-Demo-Role": "expert"}
 _DONE = {"completed", "failed", "cancelled", "timed_out"}
 
 
@@ -38,6 +40,10 @@ class PipelineRun:
     error: Optional[str] = None
     draft: Optional[ReportText] = None
     warnings: list[str] = field(default_factory=list)
+    # To tell a reading error from a writing error: per model what it saw and found (``reading_trace``),
+    # and which finding each [F#] of the draft stands for.
+    readings: list[dict] = field(default_factory=list)
+    citation_map: dict[str, str] = field(default_factory=dict)
 
 
 def study_files(case: ReferenceCase, data_root: Path | None) -> list[Path]:
@@ -113,7 +119,33 @@ def run_case(
             impression=(draft.get("impression") or {}).get("text", ""),
         )
         run.warnings = list(draft.get("validation_warnings") or [])
+        run.citation_map = dict(draft.get("citation_map") or {})
+    run.readings = _readings(client, run.app_case_id)
     return run
+
+
+def _readings(client: httpx.Client, app_case_id: str) -> list[dict]:
+    """What each model saw and said in the latest analysis; empty when the app does not give it."""
+    try:
+        r = client.get(f"/api/v1/cases/{app_case_id}/model-runs", headers=_SPECIALIST_HEADER)
+    except httpx.HTTPError:
+        return []
+    if r.status_code >= 400:
+        return []  # a missing record must not cost the draft
+    latest = next((e for e in r.json() if e.get("is_latest")), None) or {}
+    return [
+        {
+            "model_id": m.get("model_id"),
+            "model_version": m.get("model_version"),
+            "outcome": m.get("outcome"),
+            "findings": [
+                {k: f.get(k) for k in ("finding_id", "finding_code", "description", "anatomical_location", "laterality")}
+                for f in (m.get("output") or {}).get("findings") or []
+            ],
+            "reading_trace": m.get("reading_trace"),
+        }
+        for m in latest.get("runs") or []
+    ]
 
 
 def with_candidates(ref_set: ReferenceSet, runs: list[PipelineRun], *, label: str) -> ReferenceSet:

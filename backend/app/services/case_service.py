@@ -535,6 +535,11 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
     ) -> CaseRecord:
         return self.reports.mark_report_delivered(case_id, principal=principal)
 
+    def undo_report_delivered(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> CaseRecord:
+        return self.reports.undo_report_delivered(case_id, principal=principal)
+
     def mark_report_viewed(
         self, case_id: str, *, principal: AuthPrincipal | None = None
     ) -> CaseRecord:

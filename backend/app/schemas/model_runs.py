@@ -17,8 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.enums import ModelExecutionStatus, SourceKind
 from app.schemas.findings import StructuredFindings
+from app.schemas.reading_trace import ReadingTrace
 
-MODEL_RUN_SCHEMA_VERSION = "1.0.0"
+MODEL_RUN_SCHEMA_VERSION = "1.1.0"
 
 
 class ModelRunOutcome(str, Enum):
@@ -76,6 +77,9 @@ class ModelRun(BaseModel):
     pixel_analysis_authorized: bool = False
     output: Optional[StructuredFindings] = None
     output_sha256: Optional[str] = None
+    # Which slices went to the model and what each batch answered. None: the model keeps no such record
+    # (demo and non-VLM models) or the run is from before 1.1.0. Outside ``output`` and its digest.
+    reading_trace: Optional[ReadingTrace] = None
 
 
 class StoredModelRuns(BaseModel):

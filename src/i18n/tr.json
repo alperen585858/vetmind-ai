@@ -287,11 +287,12 @@
     "not_found": "Kayıt bulunamadı.",
     "conflict": "Bu işlem kaydın şu anki durumunda yapılamaz.",
     "validation_error": "Girilen bilgiler geçersiz: {count} alan kontrol edilmeli.",
-    "case_not_cancellable": "Yalnızca radyoloğa gönderilmemiş taslak vakalar iptal edilebilir.",
+    "case_not_cancellable": "Bu vaka artık iptal edilemez: uzman üzerinde çalışmaya başladı.",
+    "delivery_undo_expired": "Paylaşıldı işareti yalnızca bir gün içinde geri alınabilir.",
     "case_cancel_forbidden": "Vakayı yalnızca klinik iptal edebilir.",
     "case_delete_admin_only": "Kalıcı silmeyi yalnızca yönetici yapabilir; taslağı iptal edin.",
     "case_delete_reason_required": "Kalıcı silme için sebep gerekli.",
-    "case_cancelled": "Bu vaka iptal edildi; analiz edilemez.",
+    "case_cancelled": "Bu vaka iptal edildi ya da klinik tarafından geri çekildi; analiz ve rapor yapılamaz.",
     "email_in_use": "Bu e-posta ile bir hesap zaten var.",
     "demo_account_protected": "Demo hesapları ekipten çıkarılamaz.",
     "clinic_owner_only": "Ekibi yalnızca klinik sahibi yönetebilir.",
@@ -1008,6 +1009,11 @@
       "done": "Vaka iptal edildi",
       "failed": "İşlem yapılamadı",
       "bannerTitle": "Bu vaka iptal edildi.",
+      "withdrawButton": "Vakayı geri çek",
+      "withdrawTitle": "Vakayı geri çek",
+      "withdrawBody": "Uzman bu vaka üzerinde henüz çalışmaya başlamadı. Vaka uzmanın listesinden çıkar, “İptal edildi” durumuna alınır ve kayıt saklanır. Uzmana haber verilir.",
+      "withdrawConfirm": "Geri çek",
+      "withdrawn": "Vaka geri çekildi",
       "deleteButton": "Kalıcı olarak sil",
       "deleteTitle": "Vakayı kalıcı olarak sil",
       "deleteBody": "Yalnızca yönetici içindir (ör. KVKK silme talebi). Görüntüler, AI sonuçları ve rapor geri dönüşü olmadan silinir; işlem denetim kaydına yazılır.",
@@ -1397,6 +1403,8 @@
     "deliveredToastTitle": "Paylaşıldı olarak işaretlendi",
     "deliveredToastBody": "Raporun içeriği değişmedi.",
     "deliverFailed": "İşaretlenemedi",
+    "undoDelivered": "Paylaşılmadı, geri al",
+    "deliveredUndone": "Paylaşıldı işareti kaldırıldı",
     "versionCurrent": "Güncel (v{version})",
     "versionPrevious": "Önceki (v{version})",
     "reportDocTitle": "Veteriner Radyoloji Değerlendirme Raporu",
@@ -3215,6 +3223,39 @@
     "note": "Bu bir klinik doğruluk ölçümü değildir. Kararlar önceki modellerin çıktılarından gelir; yalnızca iki sürüm arasındaki farkı gösterir."
   },
   "modelRuns": {
+    "reading": {
+      "title": "Modele giden kesitler: {sent} / {planned}",
+      "intro": "Kesitler modele gruplar hâlinde gösterilir. Kesit numarası modelin kendi bildirdiğidir; doğru yeri gösterdiği garanti değildir.",
+      "group": "Grup {n}",
+      "asked": "{n} istek",
+      "stored": "önceki analizin saklanan yanıtı",
+      "noSeries": "adsız seri",
+      "slice": "{series}, kesit {n}",
+      "checklist": "kontrol listesinden",
+      "noFinding": "Bu gruptan bulgu dönmedi. Bu, kesitlerin normal olduğu anlamına gelmez.",
+      "batch": {
+        "read": "yanıtlandı",
+        "failed": "okunamadı",
+        "no_images": "gönderilecek kesit kalmadı",
+        "not_sent": "gönderilmedi"
+      },
+      "frame": {
+        "sent": "Gönderildi",
+        "held_text": "Üzerinde yazı olabileceği için tutuldu",
+        "unreadable": "Açılamadı",
+        "not_sent": "Gönderilmedi"
+      },
+      "error": {
+        "timeout": "süre doldu",
+        "quota": "model kotası doldu",
+        "unreadable_answer": "okunamayan yanıt geldi",
+        "other": "model hatası"
+      },
+      "link": {
+        "unnamed": "model kesit belirtmedi",
+        "unknown_image": "model gönderilmeyen bir kesit belirtti"
+      }
+    },
     "tab": "Modeller",
     "summary": "Her modelin kendi çıktısı ve aralarındaki farklar",
     "loading": "Model çıktıları yükleniyor…",

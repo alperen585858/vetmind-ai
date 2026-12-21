@@ -13,7 +13,23 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/rule-check-vocabulary`
+## Current batch: `feat/withdraw-and-undo-shared`
+Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
+- Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
+- Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
+- Tests: `test_case_delete.py`, `test_report_delivery_undo.py`, `deliveryUndo.test.ts` pass.
+- Full verify passed and the audit approved cf0e7a00d7930f3e; main merged afterwards (only this note conflicted). Region/modality correction (cf6d0573) follows on `feat/correct-imaging-region`.
+
+## Before it: `feat/reading-trace` (PR #472, merged)
+Goal (owner, 2026-12-21): for every analysis it can be followed which slices went to the model and which slice a finding came from (#459, first item).
+- The record is `ModelRun.reading_trace` (`app/schemas/reading_trace.py`), not part of `StructuredFindings`: the draft writer, the report and the vet never get it, and `output_sha256` does not change. Failed and timed-out readings keep it.
+- It holds slice identifiers, outcome classes and the model's words. No pixels, file paths or raw error text.
+- Only slices the plan chose are listed. A slice in no group was not shown to the model; the coverage counts say how many.
+- Fixed on the way, because the record would have been wrong: a cited image that was not sent was silently replaced by a neighbour; a cut-off answer ended the whole analysis instead of being asked again; two batches could both name a finding "F1".
+- Going back to code from before this batch: `ModelRun` forbids unknown fields, so remove `reading_trace` from the stored runs in `jobs` first.
+- Not covered: scoring reading and writing apart in `reference_eval`.
+
+## Before it: `feat/rule-check-vocabulary`
 Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.
 - All example phrases are in `backend/tests/test_rule_vocabulary.py`; a phrase a rule misses or misreads is added there first. The patterns stay in `app/llm/consistency.py`.
 - A projection ("sağ lateral grafide") is no side. A shift ("orta hat sola kaymış") is compared only with a shift (`side_slip`); it still counts as the side of a finding that names no other.

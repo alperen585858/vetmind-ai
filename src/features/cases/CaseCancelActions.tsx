@@ -9,9 +9,14 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { cancelBackendCase, deleteBackendCase } from '../../shared/api'
 import type { VetCase } from '../../shared/types'
 
-/** Drafts that have not reached a radiologist (mirrors CaseService.is_cancellable). */
+/** Sent and waiting, and no specialist has started the draft (mirrors is_withdrawable). */
+export function isWithdrawable(c: VetCase): boolean {
+  return (c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme') && !c.reviewStartedAt
+}
+
+/** Drafts that have not reached a radiologist, or a sent case nobody started (mirrors is_cancellable). */
 export function isCancellable(c: VetCase): boolean {
-  if (c.status === 'taslak') return true
+  if (c.status === 'taslak' || isWithdrawable(c)) return true
   return c.status === 'analiz_basarisiz' && !c.assignedReviewerId && !c.backendDraft
 }
 
@@ -30,6 +35,7 @@ export function CaseCancelActions({ c }: { c: VetCase }) {
   if (!caseKey.startsWith('case-')) return null
 
   const canCancel = (role === 'vet' || role === 'clinic_owner' || role === 'admin') && isCancellable(c)
+  const withdraw = isWithdrawable(c)
   const canDelete = role === 'admin'
   if (!canCancel && !canDelete) return null
 
@@ -47,7 +53,7 @@ export function CaseCancelActions({ c }: { c: VetCase }) {
       if (mode === 'cancel') {
         await cancelBackendCase(caseKey, why)
         await hydrateBackendCase(caseKey)
-        pushToast({ tone: 'success', title: t('cases.cancel.done'), body: c.patient.name })
+        pushToast({ tone: 'success', title: withdraw ? t('cases.cancel.withdrawn') : t('cases.cancel.done'), body: c.patient.name })
       } else {
         await deleteBackendCase(caseKey, why)
         removeCase(c.id)
@@ -67,7 +73,7 @@ export function CaseCancelActions({ c }: { c: VetCase }) {
     <>
       {canCancel && (
         <Button variant="secondary" icon={<Ban className="h-4 w-4" />} onClick={() => setMode('cancel')}>
-          {t('cases.cancel.button')}
+          {withdraw ? t('cases.cancel.withdrawButton') : t('cases.cancel.button')}
         </Button>
       )}
       {canDelete && (
@@ -78,7 +84,7 @@ export function CaseCancelActions({ c }: { c: VetCase }) {
       <Modal
         open={mode !== null}
         onClose={close}
-        title={mode === 'delete' ? t('cases.cancel.deleteTitle') : t('cases.cancel.title')}
+        title={mode === 'delete' ? t('cases.cancel.deleteTitle') : withdraw ? t('cases.cancel.withdrawTitle') : t('cases.cancel.title')}
         footer={
           <>
             <Button variant="secondary" size="sm" disabled={busy} onClick={close}>
@@ -91,13 +97,13 @@ export function CaseCancelActions({ c }: { c: VetCase }) {
               icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined}
               onClick={() => void submit()}
             >
-              {mode === 'delete' ? t('cases.cancel.deleteConfirm') : t('cases.cancel.confirm')}
+              {mode === 'delete' ? t('cases.cancel.deleteConfirm') : withdraw ? t('cases.cancel.withdrawConfirm') : t('cases.cancel.confirm')}
             </Button>
           </>
         }
       >
         <div className="space-y-3 text-sm text-slate-600">
-          <p>{mode === 'delete' ? t('cases.cancel.deleteBody') : t('cases.cancel.body')}</p>
+          <p>{mode === 'delete' ? t('cases.cancel.deleteBody') : withdraw ? t('cases.cancel.withdrawBody') : t('cases.cancel.body')}</p>
           <label className="block">
             <span className="label">{t('cases.cancel.reason')} *</span>
             <textarea

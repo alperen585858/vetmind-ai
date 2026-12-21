@@ -139,10 +139,16 @@ rapor taslağı — ölçmek için vakaya `study_dir` (anonim DICOM klasörü) y
 ```bash
 # Uygulama demo modunda, denenecek modellerle açık olmalı (ör. Docker + kök .env'de VETMIND_LLM_* / VETMIND_VLM_*)
 python scripts/run_reference_cases.py --set eval/vrm/vrm_dev_v1.json --data-root /veri/vrm_anon_1
-# → eval/vrm/vrm_dev_v1.app.json (taslaklar candidate_report olarak) + .app-runs.json (süre, hata)
+# → eval/vrm/vrm_dev_v1.app.json (taslaklar candidate_report olarak) + .app-runs.json (süre, hata, okuma kaydı)
 python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given \
     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
 ```
+
+**Hata okumada mı, taslakta mı?** `.app-runs.json` içinde her çalıştırma için üç bilgi durur:
+`citation_map` taslaktaki `[F1]` gibi etiketleri bulgu kimliğine, `readings[].findings` bu kimliği modelin
+bulgusuna, `readings[].reading_trace` ise bulguyu (`output_index`: listedeki sırası) kesitine bağlar. İki model
+çalıştıysa kimliğin sonuna `--model` eklenmiş olabilir. Bulgu listede yoksa hata okumadadır; listede doğru, taslakta
+yanlışsa yazımdadır. Kesit hiçbir grupta yoksa model onu görmemiştir. Günlük bulgu metni içerir, repoya konmaz.
 
 **Tekrarlı çalıştırma.** Küçük modellerde aynı vaka bir çalıştırmada 0,6, bir sonrakinde 0,3 alabilir; tek
 çalıştırmanın skoru tek başına yorumlanmaz. `--repeat N` her vakayı N kez çalıştırır ve rapora
