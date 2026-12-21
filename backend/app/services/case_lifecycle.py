@@ -40,7 +40,7 @@ from app.services.case_columns import CaseQuery
 from app.services.case_erasure import erase_case_ingests
 from app.services.case_errors import ConcurrentCaseUpdate, retry_on_conflict
 from app.services.case_ids import canonicalize_case_id
-from app.services.review_start import review_started
+from app.services.review_start import refuse_cancelled, review_started
 
 if TYPE_CHECKING:
     from app.services.repository import CaseRepository
@@ -85,6 +85,7 @@ class CaseLifecycleMixin(_MixinBase):
         """``activity_kind`` / ``activity_detail`` name the timeline entry for a new radiologist
         (``/reassign`` logs one ``radiologist_reassigned`` entry with its reason, not two)."""
         case = self.get_case(case_id, principal=principal)
+        refuse_cancelled(case)
         prev_assignee = case.assigned_reviewer_id
         prev_priority = case.priority
         if payload.assigned_reviewer_id is not None:
@@ -441,6 +442,7 @@ class CaseLifecycleMixin(_MixinBase):
             latest.cancelled_at = _now()
             latest.cancelled_by = principal.subject
             latest.cancel_reason = clean
+            clear_review_sla(latest)
             latest.updated_at = latest.cancelled_at
             append_activity(latest, kind="case_cancelled", actor_subject=principal.subject, detail=clean)
             saved = self._repo.save_case(latest)
