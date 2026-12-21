@@ -168,6 +168,9 @@ açılırsa görüntü grubu başına süre 4–5 katına çıkar ve rapor çağ
 Gemini, Claude, OpenAI gibi dış API'lere vaka metni göndermek, veri sahibi açıkça izin vermedikçe yasaktır.
 Bu kural hem yazar hem hakem model için geçerlidir; script, gerçek sette `gemini` / `anthropic` sağlayıcısını `--allow-external` verilmeden çalıştırmaz. Sentetik örnek set her sağlayıcıyla çalıştırılabilir.
 
+Bir vaka hata yüzünden notlanamazsa ortalamaya girmez; betik bu vakaları yazar ve 1 koduyla biter. O vakaları
+`--cases` ile yeniden çalıştırın.
+
 Çıktı: `eval/results/ref-<zaman>.md` ve `.json`. Model Performansı sayfası en yeni `ref-*.json`'u gösterir.
 JSON'da rapor metinleri yoktur, ancak hakemin kısa açıklamaları rapordan parça içerebilir. API bu alanları
 göndermez; dosyayı commit'lemeden önce gözden geçirin.
@@ -230,8 +233,8 @@ python scripts/gold_set_export.py                 # → eval/vrm/gold-<tarih>.js
 python scripts/gold_set_export.py --all-approved  # eğitim işareti olmayan onaylı vakalar da
 ```
 
-- **Hangi vakalar:** onaylı rapor + "eğitimde kullanılabilir" işareti (`training_opt_in`). Demo / sentetik bulgulu
-  vakalar `--include-synthetic` verilmedikçe girmez.
+- **Hangi vakalar:** onaylı rapor + "eğitimde kullanılabilir" işareti (`training_opt_in`). Örnek (demo) vakalar ve
+  sentetik bulgulu vakalar `--include-synthetic` verilmedikçe girmez; örnek vakayı gerçek model okumuş olsa da.
 - **Referans:** onaylı raporun bulgular ve sonuç bölümü. **Bulgular:** sistemin bulguları, radyoloğun tüm
   işaretlerini "yanlış" dediği bulgular hariç.
 - **Gizlilik:** hasta / sahip / klinik adı ve iletişim bilgileri vakanın kendi değerleriyle değiştirilir
@@ -260,7 +263,7 @@ python scripts/decision_regression.py compare --set … --baseline "<model>@<esk
 
 - **Sete giren:** bütün uzmanların aynı kararı verdiği "doğru" (yeniden bulunmalı) ve "yanlış" (bir daha çıkmamalı)
   bulgular, bir de kaçırılanlar. "Kısmen", "değerlendirilemez", geri alınan, uzmanların ayrıldığı ve birbiriyle çelişen
-  kararlar girmez; kaç tane olduğu yazılır. Demo kararları yalnızca `--include-synthetic` ile girer.
+  kararlar girmez; kaç tane olduğu yazılır. Demo vakalarındaki kararlar yalnızca `--include-synthetic` ile girer.
 - **Kaçırılan bulgu** serbest metindir. Puanlanması için dosyada `finding_code` alanı elle doldurulur. Yalnızca
   `app/models/finding_ontology.yaml` içindeki kodlar kabul edilir.
 - **Eşleştirme:** aynı bulgu ailesi; yazılmışsa taraf ve omur düzeyi de uymalıdır (komşu diskler, ör. C5-C6 ile C6-C7, ayrı sayılır). Konum yazılmamışsa yalnızca aileye bakılır.
