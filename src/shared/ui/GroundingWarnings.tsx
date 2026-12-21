@@ -114,14 +114,24 @@ function isSerious(w: ReviewWarning, minorChecks?: Set<string>): boolean {
   return !(check && minorChecks?.has(check))
 }
 
-/** Serious warnings on a draft the radiologist has not marked wrong (approve dialog reminder). */
+/** Serious warnings on a draft the radiologist has not marked wrong: approval needs them acknowledged. */
+export function openSeriousWarnings(
+  warnings: string[] | null | undefined,
+  verdicts?: { warning: string; verdict: WarningVerdict }[],
+  minorChecks?: Set<string>,
+): string[] {
+  const wrong = new Set((verdicts ?? []).filter((v) => v.verdict === 'wrong').map((v) => v.warning))
+  return parseWarnings(warnings)
+    .filter((w) => isSerious(w, minorChecks) && !isDisclaimerNote(w) && !wrong.has(w.raw))
+    .map((w) => w.raw)
+}
+
 export function openSeriousCount(
   warnings: string[] | null | undefined,
   verdicts?: { warning: string; verdict: WarningVerdict }[],
   minorChecks?: Set<string>,
 ): number {
-  const wrong = new Set((verdicts ?? []).filter((v) => v.verdict === 'wrong').map((v) => v.warning))
-  return parseWarnings(warnings).filter((w) => isSerious(w, minorChecks) && !isDisclaimerNote(w) && !wrong.has(w.raw)).length
+  return openSeriousWarnings(warnings, verdicts, minorChecks).length
 }
 
 function isDisclaimerNote(w: { detail: string; raw: string }): boolean {

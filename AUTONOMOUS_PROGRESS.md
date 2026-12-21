@@ -22,6 +22,15 @@ Goal (owner, 2026-12-21): fix what the demo rehearsal of 2026-12-17 found and th
 - Backend image: `fonts-dejavu-core`, so server PDFs have ş, ğ, ı, İ (the image had no fonts at all).
 - The font was checked by building the image: every Turkish letter has a glyph.
 
+## Before it: `feat/approval-warning-ack` (PR #464, merged)
+Goal (owner, 2026-12-21): warnings cannot be skipped at approval; an unresolved side contradiction is asked about separately.
+- Server: `_approve_ai_draft` runs `final_look` on the text being approved; every note must be in `ReviewFeedback.acknowledged_notes` (kind, section, sentence; whitespace aside) or the approval is 409 `final_look_unacknowledged` and nothing changes. Open serious check warnings are sent as `acknowledged_warnings` and recorded only: their classification lives in the frontend (`GroundingWarnings.tsx`), so the server does not enforce them.
+- Recorded in `review_history`; the `review.approve` audit event gets kinds only (`notes=side; open_warnings=1`), never report text.
+- Frontend: `FinalLook` puts a box on each note, the approve dialog a box for open serious warnings; the button waits until notes are loaded and all are ticked. Ticks reset each time the dialog opens.
+- Found on the way: `patient_mismatches` took quoted source sentences ("yaşlı kedilerde…" [S1] / [kb-5]) as species slips; sentences citing only a source are skipped now. This also quiets the same false alarm in draft consistency warnings and the self-check round.
+- Going back to code from before this batch fails on cases approved with it (`ReviewFeedback` refuses unknown fields): remove `acknowledged_notes` / `acknowledged_warnings` from `review_history` first.
+- Not done: model conflicts (`case.model_conflicts`) are not part of the gate; they have no "resolved" state to check.
+
 ## Before it: `feat/analysis-time-left` (PR #450, merged)
 Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.
 - `GET /jobs/{id}/time-left` (`services/analysis_time.py`): a range from this run's pace once a batch is finished; before that from at least 3 recent runs of the same model versions in the same clinic. Otherwise `unknown`; never a fixed guess. Nothing new is stored in the job.

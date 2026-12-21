@@ -82,3 +82,70 @@ def test_only_a_specialist_with_access_gets_it_and_nothing_is_saved(tmp_path: Pa
     assert res.status_code == 200, res.text
     assert [(n["kind"], n["said"], n["expected"]) for n in res.json()] == [("side", "left", "right")]
     assert c.app.state.container.repo.get_case(cid) == before
+
+
+def test_approval_needs_each_note_on_the_approved_text_acknowledged(tmp_path: Path) -> None:
+    """A side slip in the approved text is approved only knowingly; the acknowledgement is recorded."""
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    repo = c.app.state.container.repo
+    url = f"/api/v1/cases/{cid}/review"
+    texts = {"edited_findings": "Sağ frontal lobda kitle izlenmektedir.", "edited_impression": "Sol frontal lobda kitle."}
+    before = repo.get_case(cid)
+
+    res = c.post(url, json={"reviewer_id": "expert-demo", "action": "approve", **texts}, headers=_hdr(exp))
+    assert res.status_code == 409, res.text
+    detail = res.json()["detail"]
+    assert detail["code"] == "final_look_unacknowledged"
+    [note] = detail["notes"]
+    assert (note["kind"], note["section"], note["sentence"]) == ("side", "impression", "Sol frontal lobda kitle.")
+    assert repo.get_case(cid) == before  # refused: nothing changed
+
+    # An acknowledgement of another sentence does not count.
+    other = {"kind": "side", "section": "impression", "sentence": "Sağ frontal lobda kitle."}
+    res = c.post(url, json={"reviewer_id": "expert-demo", "action": "approve", **texts, "acknowledged_notes": [other]}, headers=_hdr(exp))
+    assert res.status_code == 409, res.text
+    assert repo.get_case(cid) == before
+
+    ack = {"kind": "side", "section": "impression", "sentence": " Sol frontal  lobda kitle. "}
+    warning = "Grounding: unknown reference [F9] in impression"
+    res = c.post(
+        url,
+        json={"reviewer_id": "expert-demo", "action": "approve", **texts, "acknowledged_notes": [ack], "acknowledged_warnings": [warning]},
+        headers=_hdr(exp),
+    )
+    assert res.status_code == 200, res.text
+    case = repo.get_case(cid)
+    assert case.status.value == "approved"
+    last = case.review_history[-1]
+    assert [(n.kind, n.sentence) for n in last.acknowledged_notes] == [("side", " Sol frontal  lobda kitle. ")]
+    assert last.acknowledged_warnings == [warning]
+    [event] = [e for e in c.app.state.container.audit.list_events(limit=50) if e["event_type"] == "review.approve"]
+    assert event["detail"] == "notes=side; open_warnings=1"  # kinds only, never the report text
+
+
+def test_a_report_without_notes_is_approved_without_acknowledgement(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    body = {"reviewer_id": "expert-demo", "action": "approve", "edited_findings": "Sağda kitle.", "edited_impression": "Sağ taraflı kitle."}
+    res = c.post(f"/api/v1/cases/{cid}/review", json=body, headers=_hdr(exp))
+    assert res.status_code == 200, res.text
+    [event] = [e for e in c.app.state.container.audit.list_events(limit=50) if e["event_type"] == "review.approve"]
+    assert event["detail"] is None
+
+
+@pytest.mark.parametrize(
+    ("findings", "expected"),
+    [
+        # A quoted source passage speaks about the literature, not this patient.
+        ("Menenjiyom, yaşlı kedilerde en sık primer beyin tümörüdür [S1].", []),
+        ("[kb-5] Atlas (benzerlik=0.738): İntrakraniyal menenjiyom, yaşlı kedilerde en sıktır.", []),
+        # A sentence about this patient's findings is still checked, with or without a source.
+        ("Kedide frontal lobda kitle izlenmektedir [F1][S1].", [("species", None, "dog")]),
+        ("Kedide frontal lobda kitle izlenmektedir.", [("species", None, "dog")]),
+    ],
+)
+def test_a_sentence_quoting_a_source_is_not_about_the_patient(findings: str, expected: list[tuple]) -> None:
+    assert _look(findings, "Olağan.") == expected

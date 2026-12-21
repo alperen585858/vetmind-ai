@@ -71,10 +71,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Görüntüleyici daha hızlı açılır:** ilk görüntüler diğerleri yüklenirken görünür, kontrast sürüklemesi akıcıdır. Röntgende hazır pencere ayarları artık dosyanın kendi penceresi ve kontrast adımlarıdır; BT ayarları BT'de kalır. Vaka değişirken önceki hastanın görüntüsü hiç gösterilmez.
 
 ### Değişenler
+- **Onayda çelişkiler atlanamaz:** onaylanacak metinde taraf, seviye, boyut, tür ya da cinsiyet çelişkisi varsa onay penceresi her notu ayrı ayrı işaretletir; açık ciddi kontrol uyarıları da bir kutuyla onaylanır. Sunucu notları onaylanan metin üzerinde yeniden hesaplar, işaretlenmemiş not varsa onayı reddeder ve hiçbir şeyi değiştirmez. Bilerek onaylanan notlar inceleme geçmişine yazılır; denetim kaydına yalnızca türleri girer.
 - **Kayıt sayfası:** giriş sayfasıyla aynı açık görünüme geçti; formun yanında kayıttan sonraki üç adım yazar. Telefonda üst çubuk yana taşmaz.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.
 - **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.
 - **Çoklu model, küçük düzeltmeler:** "Modeller nerede yanılıyor?" yalnızca kaçırılan bulgusu olan bir yerde "0 kararda 0 yanlış" yazmaz; vakanın üstündeki özet bu tür çekimi okumayan modeli ayrıca söyler (yanıt vermeyen sayılmaz); iş listesindeki çelişki sayısı, çelişki işaretinden önce kaydedilmiş satırlarda da hesaplanır.
 - **Hasta ve DICOM görüntüleme güvenilirliği:** hasta değiştirilirken eski form ve yanıtlar temizlenir; DICOM kimliği eklenirken güncel kayıt korunur. Vaka görüntüleyicisi sunucu sonucunu esas alır, yalnızca eksik seri dosyalarını indirir ve geçici hatalarda görüntü durumunu açıkça belirtir. Vaka/uzman sayfalaması ve eski vaka eşleştirme önizlemesinde yeniden deneme düzeltilir.
