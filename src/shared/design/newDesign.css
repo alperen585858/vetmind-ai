@@ -65,7 +65,7 @@ html[data-design='new'] main :is(.text-slate-400, .text-slate-500) {
   color: var(--muted);
 }
 /* The same words on the dark frame around the study. */
-html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]'], [class*='bg-[#071B30]'], [class*='bg-[#050f1c]'], .bg-black, .from-slate-900) :is(.text-slate-400, .text-slate-500) {
+html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]'], [class*='bg-[#071B30]'], [class*='bg-[#050f1c]'], [class*='bg-[#020b16]'], [class*='bg-slate-950'], [class*='bg-navy-950'], .bg-black, .from-slate-900) :is(.text-slate-400, .text-slate-500) {
   color: #b9c7d6;
 }
 html[data-design='new'] .text-display {
@@ -671,5 +671,22 @@ html[data-design='new'] .vm-sources > section {
   }
   html[data-design='new'] .vm-hero-text p.font-display {
     font-size: 1.5rem;
+  }
+}
+/* The smallest phones: the top bar fits instead of pushing the page sideways. */
+@media (max-width: 359.98px) {
+  html[data-design='new'] .vm-topbar-glass {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  html[data-design='new'] .vm-topbar-glass > .ml-auto {
+    gap: 4px;
+  }
+  html[data-design='new'] .vm-queue .inline-flex.p-1 {
+    flex-wrap: wrap;
+  }
+  /* The initials: the menu and the settings page name the person too. */
+  html[data-design='new'] .vm-topbar-glass > .ml-auto > .border-l {
+    display: none;
   }
 }

@@ -19,6 +19,8 @@ test('Dr. Tasarım sees the new design, also as the specialist', async ({ page }
   await page.goto('/kuyruk')
   await expect(page.getByRole('heading', { name: 'Radyolog İş Listesi' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
+  await page.setViewportSize({ width: 320, height: 720 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
 })
 
 test('the vet who signs in after Dr. Tasarım keeps the current design', async ({ page }) => {
