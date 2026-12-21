@@ -229,6 +229,10 @@ def test_lessons_or_style_examples_quoted_in_the_report_are_flagged(leak: str) -
         "Sol akciğer lobunda olağan dışı kitle izlenir.",
         "Olağan dışı opasite mevcuttur.",
         "Olağanın dışında bir genişleme izlenir.",
+        "Plevral efüzyon olağan değildir.",
+        "Karaciğer boyutu olağan sınırların dışındadır.",
+        "Olağan olmayan kitle izlenir.",
+        "Eklem aralığı korunmuş değildir.",
     ],
 )
 def test_an_abnormal_statement_is_never_exempt_from_a_source(sentence: str) -> None:
@@ -238,7 +242,16 @@ def test_an_abnormal_statement_is_never_exempt_from_a_source(sentence: str) -> N
     assert needs_no_citation(sentence) is False
 
 
-@pytest.mark.parametrize("sentence", ["Kalp silüeti olağandır.", "Kortikal yapı korunmuştur.", "Plevral efüzyon izlenmedi."])
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Kalp silüeti olağandır.",
+        "Kortikal yapı korunmuştur.",
+        "Plevral efüzyon izlenmedi.",
+        "Kemik yapılar olağan sınırlardadır.",
+        "Kalp silüeti olağan görünümdedir.",
+    ],
+)
 def test_normal_checklist_statements_stay_exempt(sentence: str) -> None:
     from app.llm.grounding import needs_no_citation
 

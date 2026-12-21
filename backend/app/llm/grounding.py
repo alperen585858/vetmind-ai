@@ -118,8 +118,9 @@ _NEEDS_NO_CITATION_RE = re.compile(
     # Scoped negatives and "preserved / unremarkable" checklist statements (Turkish verb forms
     # like izlenmedi, izlenmemiştir, saptanmamaktadır, değerlendirilememiştir).
     r"|\b(?:izlen|saptan|görül|gözlen|tespit edil|değerlendiril(?:e)?)m[ae](?:d[ıi]|m[ıi]ş(?:t[ıi]r)?|mekte(?:dir)?|makta(?:dır)?|z)\b"
-    # "olağan dışı" means abnormal, so it is a finding and keeps its [F#].
-    r"|\b(?:olağan(?:dır)?(?!\s+dış)|korunmuş(?:tur)?)\b"
+    # Negated in the same sentence ("olağan dışı", "olağan değildir", "olağan olmayan",
+    # "olağan sınırların dışında", "korunmuş değil"), it is abnormal: a finding that keeps its [F#].
+    r"|\b(?:olağan(?:dır)?|korunmuş(?:tur)?)\b(?![^.;\n]{0,40}?\b(?:dış|değil|olmay|olmadı))"
     r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
     re.IGNORECASE,
 )
