@@ -495,6 +495,9 @@ class CaseRecord(BaseModel):
     cancelled_at: Optional[datetime] = None
     cancelled_by: Optional[str] = None
     cancel_reason: Optional[str] = None
+    # First time a specialist saved or started the draft. Until then the clinic may withdraw a
+    # sent case (CaseLifecycleMixin.is_cancellable); None on cases from before this field.
+    review_started_at: Optional[datetime] = None
     # Report-ready email to the submitting vet (issue #90):
     # sent | failed | not_configured | skipped_no_recipient | skipped_user_opt_out
     vet_email_delivery_status: Optional[str] = None

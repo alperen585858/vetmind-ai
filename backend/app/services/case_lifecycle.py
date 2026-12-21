@@ -390,15 +390,57 @@ class CaseLifecycleMixin(_MixinBase):
         assert_case_access(principal, case, isolation=self._tenant_isolation)
         return case
 
+    # Sent and waiting for the specialist: the clinic may still withdraw it (a duplicate, the
+    # wrong patient) while no specialist has saved or started the draft.
+    WITHDRAWABLE_STATUSES = frozenset({CaseLifecycleStatus.AWAITING_REVIEW, CaseLifecycleStatus.MANUAL_REVIEW})
+
+    @staticmethod
+    def review_started(case: CaseRecord) -> bool:
+        """A specialist has acted on the case. New cases carry ``review_started_at`` (set by every
+        specialist report action). Cases from before it show it in what a specialist leaves
+        behind: a review entry, an evidence or manual-start history entry, a second version, or a
+        draft that was edited (the AI draft is
+        created with equal times), started by hand, given verdicts, figures or a reviewer."""
+        if case.review_started_at is not None or case.review_history:
+            return True
+        # Evidence review and a manual start leave history entries (case_evidence, init_manual_report).
+        if any(a.kind.startswith("evidence_") or a.kind == "manual_report_init" for a in case.activity):
+            return True
+        # More than one version: a regeneration or a revision happened (safe side: refuse).
+        if len(case.report_versions or []) > 1:
+            return True
+        draft = case.draft_report
+        if draft is None:
+            return False
+        return (
+            draft.updated_at > draft.created_at
+            or draft.revision_notes == "manual-init"
+            or bool(draft.warning_verdicts)
+            or bool(draft.figure_specs)
+            or draft.reviewed_by is not None
+        )
+
+    @classmethod
+    def is_withdrawable(cls, case: CaseRecord) -> bool:
+        draft = case.draft_report
+        return (
+            case.status in cls.WITHDRAWABLE_STATUSES
+            and not cls.review_started(case)
+            and not (draft is not None and draft.immutable)
+        )
+
     @classmethod
     def is_cancellable(cls, case: CaseRecord) -> bool:
+        if cls.is_withdrawable(case):
+            return True
         if case.status not in cls.CANCELLABLE_STATUSES:
             return False
         # A failed case a radiologist already picked up is in their hands.
         return not case.assigned_reviewer_id and case.draft_report is None
 
     def cancel_case(self, case_id: str, reason: str, *, principal: AuthPrincipal) -> CaseRecord:
-        """Mark a draft case as cancelled (kept, audited). Sent-to-radiologist cases are refused."""
+        """Mark a case as cancelled (kept, audited): a draft, or a sent case no specialist has
+        started (``is_withdrawable``). The assigned specialist is told it left their list."""
         case = self._load_for_change(case_id, principal)
         if not (principal.can(CAP_CASE_WRITE) or principal.role == "admin"):
             raise HTTPException(
@@ -412,12 +454,21 @@ class CaseLifecycleMixin(_MixinBase):
                 status_code=status.HTTP_409_CONFLICT,
                 detail=api_error(
                     "case_not_cancellable",
-                    "Only draft cases that have not been sent to a radiologist can be cancelled.",
+                    "Only drafts and sent cases no specialist has started can be cancelled.",
                 ),
             )
         clean = " ".join(reason.split())
         with self._lock:
             latest = self._repo.get_case(case.case_id) or case
+            if not self.is_cancellable(latest):  # the specialist started meanwhile
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=api_error(
+                        "case_not_cancellable",
+                        "Only drafts and sent cases no specialist has started can be cancelled.",
+                    ),
+                )
+            withdrawn = latest.status in self.WITHDRAWABLE_STATUSES
             latest.status = CaseLifecycleStatus.CANCELLED
             latest.cancelled_at = _now()
             latest.cancelled_by = principal.subject
@@ -426,6 +477,18 @@ class CaseLifecycleMixin(_MixinBase):
             append_activity(latest, kind="case_cancelled", actor_subject=principal.subject, detail=clean)
             saved = self._repo.save_case(latest)
         self._emit_audit("case.cancel", principal=principal, resource=saved.case_id, detail=clean)
+        reviewer = saved.assigned_reviewer_id
+        if withdrawn and reviewer and reviewer != principal.subject:
+            self._notify(
+                recipient_subject=reviewer,
+                kind="case_withdrawn",
+                title="Vaka klinik tarafından geri çekildi",
+                body="Bu vaka artık listenizde değil.",
+                link_path=f"/vakalar/{saved.case_id}",
+                dedupe_key=f"case_withdrawn:{saved.case_id}:{reviewer}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
         return saved
 
     def hide_case(self, case_id: str, *, principal: AuthPrincipal) -> None:

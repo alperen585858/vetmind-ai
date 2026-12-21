@@ -20,6 +20,13 @@ Goal (owner, 2026-12-21): the reference evaluation says how many errors come fro
 - A failed second question makes the errors unclear and never costs the score.
 - Not measured: how often the judge names the right source. That needs errors whose source an expert marked.
 
+## Before it: `feat/withdraw-and-undo-shared`
+Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
+- Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
+- Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
+- Tests: `test_case_delete.py`, `test_report_delivery_undo.py`, `deliveryUndo.test.ts` pass.
+- Full verify passed and the audit approved cf0e7a00d7930f3e; main merged afterwards (only this note conflicted). Region/modality correction (cf6d0573) follows on `feat/correct-imaging-region`.
+
 ## Before it: `feat/reading-trace` (PR #472, merged)
 Goal (owner, 2026-12-21): for every analysis it can be followed which slices went to the model and which slice a finding came from (#459, first item).
 - The record is `ModelRun.reading_trace` (`app/schemas/reading_trace.py`), not part of `StructuredFindings`: the draft writer, the report and the vet never get it, and `output_sha256` does not change. Failed and timed-out readings keep it.

@@ -228,6 +228,11 @@ def main() -> int:
     json_path.write_text(json.dumps(results_payload(runs, ref_set), ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n" + md.split("## Vaka bazında GREEN")[0].strip())
     print(f"\nRapor: {md_path}\nHam veri: {json_path}")
+    failed = sorted({c.case_id for run in runs for c in run.cases if not c.ok})
+    if failed:
+        # The mean above leaves these out, so the run must not look complete.
+        print(f"Not scored because of an error, run again with --cases {','.join(failed)}", file=sys.stderr)
+        return 1
     return 0
 
 
