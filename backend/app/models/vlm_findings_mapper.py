@@ -6,6 +6,7 @@ from typing import Any
 
 from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
+from app.models.reading_trace import SliceLink
 from app.models.vlm_grounding import (
     SentFrame,
     box_2d_to_bbox_norm,
@@ -143,7 +144,9 @@ class VlmFindingsMapperMixin:
         *,
         sent: list[SentFrame],
         batch_index: int = 0,
+        links: list[SliceLink] | None = None,
     ) -> StructuredFindings:
+        """``links`` receives, per finding returned, the image the model named for it."""
         image_count = len(sent)
         warnings = [str(w) for w in (parsed.get("warnings") or []) if str(w).strip()]
         tech = parsed.get("technical_notes") or []
@@ -179,7 +182,9 @@ class VlmFindingsMapperMixin:
                 frame=frame,
                 modality=str(case.modality.value if hasattr(case.modality, "value") else case.modality),
             )
-            fid = str(item.get("finding_id") or f"{case.case_id}-vlm-b{batch_index + 1}-{i + 1}")
+            # Never the model's own id: it starts again at "F1" in every batch, and citations and
+            # evidence decisions find a finding by this id.
+            fid = f"{case.case_id}-vlm-b{batch_index + 1}-{i + 1}"
             raw_code = str(item.get("finding_code") or "VLM-FINDING").strip() or "VLM-FINDING"
             code, code_unknown = _normalize_vlm_code(raw_code)
             item["finding_code"] = code
@@ -188,6 +193,8 @@ class VlmFindingsMapperMixin:
                 continue
             if frame is None:
                 ungrounded += 1
+            if links is not None:
+                links.append(SliceLink.of(item, sent))
             reported_location = str(item.get("anatomical_location") or "")
             loc = reported_location if reported_location.strip() else case.anatomical_region.value
             st_raw = str(item.get("finding_status") or "uncertain").strip().lower()

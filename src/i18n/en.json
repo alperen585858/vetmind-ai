@@ -1975,6 +1975,7 @@
       "markQuestion": "Is the mark in the right place?",
       "markN": "Mark {n}",
       "inPdf": "Show as a figure in the PDF",
+      "noFigure": "No place on the image; no figure in the PDF",
       "details": "Details",
       "noMark": "No image mark for this finding",
       "vetMark": "Your mark",
@@ -2409,7 +2410,7 @@
     "previewSuggestion": "Suggestion:",
     "previewNeedsConfirmation": "confirmation needed",
     "toastSampleBody": "Fındık — Beagle, acute pelvic limb paresis (document channel)",
-    "handoffTitle": "Clinic→radiologist handoff",
+    "handoffTitle": "Note from clinic to radiologist",
     "handoffSexUnknown": "sex not stated",
     "handoffNeutered": "neutered"
   },
@@ -3234,6 +3235,39 @@
     "note": "This is not a measure of clinical accuracy. The decisions come from outputs of earlier models; it only shows the difference between two versions."
   },
   "modelRuns": {
+    "reading": {
+      "title": "Slices sent to the model: {sent} / {planned}",
+      "intro": "Slices are shown to the model in groups. The slice number is what the model itself reported; it is not proof that it points to the right place.",
+      "group": "Group {n}",
+      "asked": "{n} requests",
+      "stored": "stored answer of an earlier analysis",
+      "noSeries": "unnamed series",
+      "slice": "{series}, slice {n}",
+      "checklist": "from the checklist",
+      "noFinding": "No finding came back from this group. This does not mean the slices are normal.",
+      "batch": {
+        "read": "answered",
+        "failed": "not read",
+        "no_images": "no slice left to send",
+        "not_sent": "not sent"
+      },
+      "frame": {
+        "sent": "Sent",
+        "held_text": "Held back, may show text",
+        "unreadable": "Could not be opened",
+        "not_sent": "Not sent"
+      },
+      "error": {
+        "timeout": "timed out",
+        "quota": "model quota used up",
+        "unreadable_answer": "unreadable answer",
+        "other": "model error"
+      },
+      "link": {
+        "unnamed": "the model named no slice",
+        "unknown_image": "the model named a slice that was not sent"
+      }
+    },
     "tab": "Models",
     "summary": "Each model's own output and how they differ",
     "loading": "Loading model outputs…",

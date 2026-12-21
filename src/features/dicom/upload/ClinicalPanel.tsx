@@ -238,7 +238,8 @@ export function ClinicalPanel({
           <span className="font-semibold">
             {t(`dicomUpload.classificationState.${classificationState({
               blocked: preview?.blocked,
-              needsConfirmation: preview?.classification?.needs_confirmation,
+              // A suggestion is confirmed when the vet sends the study, so until then it waits for them.
+              needsConfirmation: Boolean(preview?.classification),
               ingestAccepted: false,
             })}`)}
           </span>

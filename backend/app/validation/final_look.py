@@ -19,10 +19,10 @@ from app.llm.consistency import (
     _NOT_A_SIZE_RE,
     _levels,
     _positive_clauses,
-    _sides,
     _size_known,
     _sizes_mm,
     patient_mismatches,
+    side_slip,
 )
 from app.llm.grounding import _sentences
 from app.llm.structured_output import MARKER_GROUP_RE
@@ -52,7 +52,7 @@ def _conclusion_notes(findings: str, impression: str) -> list[FinalLookNote]:
     Each comparison needs something to compare with: findings without a side, level or size
     say nothing about the conclusion's."""
     stated = drop_negated(findings)
-    sides, levels = _sides(stated), _levels(stated)
+    levels = _levels(stated)
     sizes = [size for s in _sentences(findings) if not _NOT_A_SIZE_RE.search(s) for size in _sizes_mm(s)]
     notes: list[FinalLookNote] = []
 
@@ -63,9 +63,9 @@ def _conclusion_notes(findings: str, impression: str) -> list[FinalLookNote]:
 
     for sentence in _sentences(impression):
         clauses = _positive_clauses(sentence)
-        said = set().union(*(_sides(c) for c in clauses)) if clauses else set()
-        if len(said) == 1 and len(sides) == 1 and said != sides:
-            note("side", sentence, next(iter(said)), next(iter(sides)))
+        slip = side_slip(clauses, [stated])
+        if slip:
+            note("side", sentence, *slip)
         if levels:
             bad = next(
                 (w for c in clauses for w, a, b in _levels(c) if not any(a <= hi and lo <= b for _, lo, hi in levels)),

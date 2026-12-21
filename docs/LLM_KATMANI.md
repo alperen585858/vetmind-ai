@@ -76,7 +76,10 @@ Gerekçe: küçük modellerde şema zorlaması biçimi garanti eder ama içerik 
 örnek rapor eklenir (her bulgu satırı / yorum cümlesi `[F#]` / `[S#]` ile biter). Gerekçe: qwen2.5:7b'nin atıfsız
 cümlelerinin 34/36'sında hiç işaret yoktu. Ayrıca `(F1)` biçimi `[F1]`'e çevrilir.
 
-**Önerilen yerel kurulum:** `npm run backend:dev:ai` → Ollama `qwen2.5:7b`, prompt v5, hakem açık.
+**Yerel kurulum:** `npm run backend:dev:ai` → Ollama `qwen2.5:7b` (yalnız metin), prompt v5, hakem kapalı
+(`scripts/backend.mjs`; `VETMIND_LLM_VERIFY=1` ile açılır). Görüntü okuma ile birlikte Docker yığını: kök `.env`'de
+`VETMIND_LLM_PROVIDER=ollama`, `VETMIND_LLM_MODEL_ID=qwen3.5:9b`, `VETMIND_VLM_ENABLED=1`, `VETMIND_VLM_MODEL_ID=qwen3.5:9b`;
+VRM referans değerlendirmeleri bu modelle yapıldı. Satır 76'daki `qwen2.5:7b` ölçümü v5'in gerekçesidir, güncel model değildir.
 
 **Kodla zorlanan kurallar** (prompt'a güvenilmez):
 - Bulgu yoksa ya da analiz başarısız/desteklenmiyorsa ayırıcı tanı listesi atılır.

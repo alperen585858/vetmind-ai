@@ -6,6 +6,7 @@ import {
   fetchEvidenceOverlayObjectUrl,
   getCaseFindings,
 } from '../../shared/api'
+import { canBeReportFigure } from '../../shared/lib/evidenceFigure'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import { Modal } from '../../shared/ui/Modal'
@@ -143,9 +144,7 @@ export function ApprovedReportFigures({
           for (const ev of finding.evidence_references ?? []) {
             if (already.has(ev.evidence_id)) continue
             if (ev.review_status === 'rejected') continue
-            const renderable =
-              Boolean(ev.overlay_ref) || Boolean(ev.bbox && ev.sop_instance_uid)
-            if (!renderable) continue
+            if (!canBeReportFigure(ev)) continue
             next.push({ finding, evidence: ev })
           }
         }
