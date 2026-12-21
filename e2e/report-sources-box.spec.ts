@@ -42,6 +42,7 @@ test('report screen: the sources behind the AI draft sit above the editor', asyn
 
   // Above the report text, not below it.
   const boxTop = (await box.boundingBox())!.y
-  const editorTop = (await page.getByRole('button', { name: /AI taslağına dön/ }).boundingBox())!.y
+  // The editor's hint line is always there; "AI taslağına dön" shows only once the text differs from the draft.
+  const editorTop = (await page.getByText(/Düzenlemek için yazıya tıklayın/).first().boundingBox())!.y
   expect(boxTop).toBeLessThan(editorTop)
 })
