@@ -78,7 +78,7 @@ function CaseImaging({ c, caseKey, onOpenTools }: { c: VetCase; caseKey: string;
   const viewFrames = useMemo(() => {
     if (!activeSeriesKey) return frames
     return frames.filter((f) => frameSeriesKey(f) === activeSeriesKey)
-  }, [frames, activeSeriesKey, seriesList])
+  }, [frames, activeSeriesKey])
 
   // Which study does the case have, and how is it shown (per series, or the first files)?
   useEffect(() => {
@@ -120,7 +120,10 @@ function CaseImaging({ c, caseKey, onOpenTools }: { c: VetCase; caseKey: string;
           ...caseStudyDeps,
           fetchBackend: async () => {
             if (!listed) throw listError ?? new Error('DICOM listing unavailable')
-            return downloadCaseDicomFiles(caseKey, listed.files, { signal })
+            if (!listed.files.length) return []
+            const files = await downloadCaseDicomFiles(caseKey, listed.files, { signal })
+            if (!signal.aborted && files.length !== listed.files.length) throw new Error(t('cases.detail.dicomLoadFailed'))
+            return files
           },
         })
         if (signal.aborted) return
