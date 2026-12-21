@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `claude/visual-direction-1c34de`
+## Current batch: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
+- One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
+- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+
+## Before it: `claude/visual-direction-1c34de`
 Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
 - `tasarim@demo.local` signs in to the server as `vet@demo.local`; only the browser session knows `design: 'new'` (`src/shared/design/`). No server account: that would change active users, payouts and tests. The flag survives "Rol değiştir". Settings are the demo vet's and are saved there, except the name.
 - Every rule of the look is in `newDesign.css` under `html[data-design='new']`, loaded only for that person. Components got style-less `vm-*` classes; teal in `tailwind.config.js` reads `--teal-*` with the old values as fallback.
