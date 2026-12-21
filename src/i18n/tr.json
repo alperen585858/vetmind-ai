@@ -808,6 +808,7 @@
       "neuroNotEntered": "Nörolojik muayene girilmedi.",
       "noDocuments": "Henüz belge yüklenmemiş",
       "caseIsDraft": "Vaka taslak durumunda.",
+      "cachedFallback": "Sunucuya erişilemedi. Gösterilen görüntüler güncel sunucu kopyası olmayabilir.",
       "uploadedStudy": "Yüklenen çalışma · {n} dosya",
       "sampleLabel": "Örnek · {kind}",
       "dicomLoadFailed": "DICOM yüklenemedi",

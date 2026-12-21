@@ -808,6 +808,7 @@
       "neuroNotEntered": "Neurological exam not entered.",
       "noDocuments": "No documents uploaded yet",
       "caseIsDraft": "The case is a draft.",
+      "cachedFallback": "The server is unavailable. Displayed images may not be the current server copy.",
       "uploadedStudy": "Uploaded study · {n} files",
       "sampleLabel": "Sample · {kind}",
       "dicomLoadFailed": "Could not load DICOM",
