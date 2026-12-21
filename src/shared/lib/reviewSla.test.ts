@@ -2,6 +2,7 @@ import { createTranslator, loadLocale } from '../../i18n'
 import { describe, expect, it } from 'vitest'
 import {
   formatSlaRemaining,
+  slaHoursForCase,
   slaLabelsFromT,
   isSlaAttention,
   remainingMs,
@@ -57,4 +58,17 @@ it('the SLA window comes from the case when both times are known', () => {
   expect(slaWindowHours('2026-12-01T10:00:00Z', '2026-12-01T14:00:00Z', 'STAT')).toBe(4)
   expect(slaWindowHours(undefined, '2026-12-01T14:00:00Z', 'STAT')).toBe(24)
   expect(slaWindowHours(null, null, 'Normal')).toBe(48)
+})
+
+describe('slaHoursForCase', () => {
+  it('uses the window the server set, not the 24 / 48 defaults', () => {
+    expect(slaHoursForCase({ awaitingReviewSince: '2026-12-21T08:00:00Z', reviewDueAt: '2026-12-21T12:00:00Z', priority: 'stat' })).toBe(4)
+    expect(slaHoursForCase({ awaitingReviewSince: '2026-12-21T08:00:00Z', reviewDueAt: '2026-12-21T09:30:00Z' })).toBe(1.5)
+  })
+
+  it('falls back to the priority default without both times', () => {
+    expect(slaHoursForCase({ reviewDueAt: '2026-12-21T12:00:00Z', priority: 'stat' })).toBe(24)
+    expect(slaHoursForCase({ priority: 'normal' })).toBe(48)
+    expect(slaHoursForCase({ awaitingReviewSince: 'x', reviewDueAt: 'y', priority: 'normal' })).toBe(48)
+  })
 })

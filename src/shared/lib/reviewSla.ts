@@ -20,6 +20,20 @@ export function slaWindowHours(
   return slaHoursForPriority(priority)
 }
 
+/**
+ * The promised window of this case as the server set it: from when it started waiting to its due
+ * time (the server's hours may differ from the 24 / 48 defaults). Defaults by priority otherwise.
+ */
+export function slaHoursForCase(c: { awaitingReviewSince?: string; reviewDueAt?: string; priority?: string | null }): number {
+  const since = c.awaitingReviewSince ? Date.parse(c.awaitingReviewSince) : NaN
+  const due = c.reviewDueAt ? Date.parse(c.reviewDueAt) : NaN
+  if (!Number.isNaN(since) && !Number.isNaN(due) && due > since) {
+    const hours = (due - since) / 3_600_000
+    return hours >= 10 ? Math.round(hours) : Math.round(hours * 10) / 10
+  }
+  return slaHoursForPriority(c.priority)
+}
+
 export function slaHoursForPriority(priority: string | undefined | null): number {
   if (priority === 'STAT' || priority === 'Acil' || priority === 'stat' || priority === 'urgent') {
     return 24
