@@ -204,6 +204,27 @@ export function parseWarning(raw: string): ReviewWarning {
       raw,
     }
   }
+  m = raw.match(/^Grounding: (\w+) had a safety alert no DICOM header check raised; .*?: "(.*)"$/s)
+  if (m) {
+    return {
+      kind: 'omitted',
+      title: 'Uydurma güvenlik uyarısı çıkarıldı',
+      section: SECTION_TR[m[1]] ?? m[1],
+      // No quote marks: the sentence is no longer in the text, so there is nothing to jump to.
+      detail: `DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. AI yazmıştı, taslaktan çıkarıldı; doğruysa siz ekleyin. Çıkarılan metin: ${m[2]}`,
+      raw,
+    }
+  }
+  m = raw.match(/^Grounding: (\w+) has a safety alert line/)
+  if (m) {
+    return {
+      kind: 'omitted',
+      title: 'Dayanağı olmayan güvenlik uyarısı',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: 'DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. Doğruluğunu kontrol edin ya da satırı silin.',
+      raw,
+    }
+  }
   m = raw.match(/^Grounding: imaging finding\(s\) not mentioned in the draft: (.*?)\.?$/)
   if (m) {
     return { kind: 'omitted', title: 'Raporda atlanan bulgu', detail: m[1], raw }
@@ -250,7 +271,7 @@ const CHECK_PATTERNS: [string, RegExp][] = [
   ['one_sided_reading', /^Grounding: \w+ states one of two opposite readings/],
   ['uncited', /^Grounding: \d+ (?:uncited statement|differential\(s\) without citation)/],
   ['unknown_reference', /^Grounding: \w+ cites unknown reference/],
-  ['invented_safety', /^Grounding: \w+ has a safety alert line/],
+  ['invented_safety', /^Grounding: \w+ (?:has a safety alert line|had a safety alert)/],
   ['omitted_finding', /^Grounding: imaging finding\(s\) not mentioned/],
   ['empty_section', /^Grounding: model left section/],
   ['image_side', /^Image check: finding \S+ says (?:left|right) /],

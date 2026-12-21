@@ -35,6 +35,17 @@ describe('parseWarning', () => {
     })
   })
 
+  it('says in plain words that a made-up safety alert was removed', () => {
+    const w = parseWarning(
+      'Grounding: findings had a safety alert no DICOM header check raised; it was removed from the draft: "Klinik öykü eksiktir."',
+    )
+    expect(w).toMatchObject({ kind: 'omitted', title: 'Uydurma güvenlik uyarısı çıkarıldı', section: 'Bulgular' })
+    expect(w.detail).toContain('Çıkarılan metin: Klinik öykü eksiktir.')
+    expect(
+      parseWarning('Grounding: impression has a safety alert line, but no DICOM header check raised one — the model wrote it; verify or remove it.'),
+    ).toMatchObject({ kind: 'omitted', title: 'Dayanağı olmayan güvenlik uyarısı', section: 'Değerlendirme' })
+  })
+
   it('maps consistency warnings', () => {
     expect(
       parseWarning(

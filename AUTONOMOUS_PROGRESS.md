@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Current batch: `fix/484-invented-safety-removed`
+Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in the AI draft, and the radiologist sees what was removed.
+- `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
+- The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
+- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` from stored drafts and report versions first.
+- #485 is not started: its sentence needs a specialist's approval first (issue text).
+
+## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
 - Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
