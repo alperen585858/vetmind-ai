@@ -22,6 +22,9 @@ Goal: the vet knows where a sent case stands (in the queue or started), can ask 
 Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
 - A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
 - Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
+## Before it: `perf/first-load-room` (on top of `chore/release-0.3.0`)
+Goal: room under the 160 KB first-load limit. The entry carried the text sections `cases`, `review` and `settings` for three sentences; these moved to `nav` and `analysisTasks`, and the sections load with the rest.
+- Before adding a section to `coreSections.json`, look whether the entry needs more than a sentence of it.
 
 ## Before it: `chore/release-0.3.0` (PR #487)
 Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
