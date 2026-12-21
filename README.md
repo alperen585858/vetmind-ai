@@ -485,6 +485,19 @@ işlerini, DICOM kayıtlarını, karantina dosyalarını, bildirimleri ve vakaya
 onayları uzman geri bildirim veri setine ve Model Performansı sayfasına **girmez**. Gerçek veriye geçerken
 yeni ve boş bir veritabanıyla başlamak en temizidir.
 
+### Demo öncesi notlar
+
+- **Ayrı bir demo kurulumu kullanın.** Geliştirme verisinden ayrı, yalnızca örnek vakaların olduğu ikinci bir
+  Docker kurulumu açılır (kendi veritabanı ve dosya alanı vardır): `VETMIND_WEB_PORT=8081 VETMIND_DB_PORT=5433
+  VETMIND_DEMO_SEED=1 VETMIND_PUBLIC_BASE_URL=http://localhost:8081 docker compose -p vetmind-demo up -d --build`.
+- **Gerçek modelle analiz dakikalar sürer** (8 GB ekran kartı, `qwen3.5:9b`, 12 görüntü: yaklaşık 4–5 dakika). Akışı
+  hazır örnek vakalar üzerinden gösterin ya da analizi önceden başlatın.
+- **Modeli önceden ısıtın.** İlk istek modeli belleğe yükler ve yavaştır; demodan önce bir analiz çalıştırın.
+- **Doğruluk iddiasında bulunmayın.** Yapay zekâ çıktısı taslaktır, raporu uzman onaylar. Model, içinde anatomi
+  olmayan yapay bir görüntüyü de beyin gibi yorumlayabilir.
+- **Sistem Durumu ekranını göstermeyin.** Oradaki servis, GPU ve dağıtım kartları temsilîdir.
+- Demoda kullanılacak sürümü önceden bir kez baştan sona deneyin; sonra kurulumu yenilemeyin.
+
 ### Önerilen senaryo (5–10 dk)
 
 1. `vet@demo.local` ile giriş → **Yeni Vaka** (`/vakalar/yeni`).  
@@ -496,7 +509,7 @@ yeni ve boş bir veritabanıyla başlamak en temizidir.
 7. Vaka detay → **Bulgular** → mock / SYNTHETIC provenance.  
 8. Üst barda rolü **Uzman Veteriner Radyolog** yap → **Çalışma alanı** (`/calisma`) → **Onayla**.  
 9. Vaka geçmişinde sürüm / immutable; **Raporlar** → onaylı rapor; **PDF olarak indir**.  
-10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search), **Sistem Durumu** (`/health`).
+10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search).
 
 ### Gerçek LLM ile önerilen senaryo (§4.4 kurulumundan sonra)
 
