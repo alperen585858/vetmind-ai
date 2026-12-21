@@ -844,6 +844,15 @@ bge-m3 sıralamada çok daha iyi (ilgili kaynağı olan her vakada 1. sıradaki 
 
 \*Kapsam kitap etiketleri eklendiği için kitapsız satırla doğrudan karşılaştırılamaz; aynı altın etiketlerle kitap pasajları kapalıyken 0.36. Kitaptan eklenen pasajların ~%75'i doğru bölümden geliyor, 19 vakanın 11'ine kitap pasajı ekleniyor; mevcut kaynakların sıralaması değişmiyor. Zayıf yanlar: bölüm düzeyindeki etiket cömert (doğru bölümdeki yanlış konu da isabet sayılır), ve bazı vakalarda kitap pasajı konu dışı (ör. disk ekstrüzyonu vakasına omurga kırığı). Türkçe sorgunun tamamına İngilizce terim eklemek denendi: mevcut kaynaklarda isabetliliği 0.76 → 0.71'e düşürdüğü için yalnızca kitap sorgusunda kullanılıyor.
 
+Ölçüm (22 Aralık 2026, bge-m3, kitap yüklü; Bilgi Tabanı sayfasının araması 107 konu sorusu ve 28 konu dışı soruyla, taslak araması 58 sentetik vakayla). Boş sonuçların nedeni eşikler değil, sözlükte karşılığı olmayan Türkçe terimlerdi ("tükürük bezi", "piyometra"; "böbrek üstü bezi" böbrek sanılıyordu). Terimler eklendi (`app/rag/query_terms.py`):
+
+| | İlk sırada doğru | İlk 5'te doğru | Boş | Alakasız sonuç | Konu dışı soruya yanıt |
+|---|---:|---:|---:|---:|---:|
+| Önce | 84/107 | 91/107 | 3 | 113 | 2/28 |
+| Sonra | 93/107 | 101/107 | 1 | 83 | 2/28 |
+
+Taslak aramasında doğru kaynak bulunan vaka 46'dan 49'a çıktı (58 vaka). Eşikler (0,50 / 0,60 / 0,64, göreli 0,90) tarandı ve değişmedi: arama eşiği 0,47'ye inince konu dışı 28 sorunun 6'sı yanıt alıyor, 0,56'ya çıkınca 9 konu sorusu boş kalıyor. Sorular ve doğru bölümler geliştirme sırasında yazıldı, veteriner hekim gözden geçirmedi. Canlı sistemde yinelemek için: `docker compose exec -T backend python - < backend/scripts/rag_search_check.py` (yalnız okur). Kitap konulu vakalar: `python scripts/rag_eval.py --set eval/rag_relevance_set_atlas.json --extra-sources <import --out JSON>`.
+
 **Klinik kural:** RAG klinik kanıt sayılmaz; draft’ta `rag_note` uyarısı vardır; validator klinik validasyon bayrağını engeller.
 
 ### 8.5 Revizyondan öğrenen AI (uzman dersleri)

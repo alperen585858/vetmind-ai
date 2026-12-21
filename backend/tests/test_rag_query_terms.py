@@ -52,10 +52,34 @@ def test_longer_spelling_wins_over_a_word_it_starts_with() -> None:
 
 def test_stones_keep_both_organ_and_stone() -> None:
     assert english_terms("idrar kesesi taşı") == ["urinary calculi"]
-    assert english_terms("böbrek taşı") == ["nephrolithiasis"]
+    assert english_terms("böbrek taşı") == ["renal calculi"]  # the atlas's own words
 
 
 def test_terms_spelled_the_same_in_both_languages_are_kept() -> None:
     # The book query is English only: dropping these lost the topic entirely.
     assert english_terms("otitis media") == ["otitis media"]
     assert "intervertebral disk" in english_terms("intervertebral disk dejenerasyonu")
+
+
+def test_adrenal_gland_is_not_the_kidney() -> None:
+    assert english_terms("böbrek üstü bezi tümörü") == ["adrenal gland", "neoplasia"]
+    assert english_terms("sol böbrek üstü bezinde büyüme")[0] == "adrenal gland"
+    assert english_terms("böbreküstü bezi") == ["adrenal gland"]
+
+
+def test_atlas_topics_that_had_no_term() -> None:
+    for turkish, english in (
+        ("tükürük bezi mukoseli", "salivary gland"),
+        ("portosistemik şant", "portosystemic shunt"),
+        ("perikard efüzyonu", "pericardial effusion"),
+        ("çene eklemi çıkığı", "temporomandibular joint"),
+        ("larinkste kalınlaşma", "larynx"),
+        ("hipofiz bölgesinde kitle", "pituitary gland"),
+        ("diskospondilit", "discospondylitis"),
+    ):
+        assert english in english_terms(turkish), turkish
+
+
+def test_a_short_word_inside_a_longer_term_may_carry_a_suffix() -> None:
+    assert english_terms("çapraz bağda kopma")[0] == "cranial cruciate ligament"
+    assert english_terms("bağımsız") == []  # alone, a short word is still matched whole
