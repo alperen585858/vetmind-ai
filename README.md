@@ -1384,7 +1384,7 @@ Davranış çelişkisi varsa kaynak kod esas alınır (`container.py`, `orchestr
 |---|----|-------|-----|
 | 1 | **Referans raporlu test seti** — VRM uzmanlarının yazdığı gerçek (anonim) vakalar + referans rapor. Veri biçimi ve anonimleştirme kontrolü (`scripts/check_deid.py`): [VRM_TEST_SETI.md](docs/VRM_TEST_SETI.md) (#130) | GREEN tarzı klinik hata sayımı ve klinik doğruluk ölçümü için şart | Buğra + VRM |
 | 2 | ~~GREEN tarzı referanslı değerlendirme~~ → `scripts/reference_eval.py` hazır: uydurma / atlanan bulgu, yanlış konum, yanlış ciddiyet; sonuç Model Performansı sayfasında (#130) | Atıf kontrolünün ötesinde gerçek kalite ölçümü | — |
-| 3 | **Hakem doğruluğunu ölçmek** — ölçüm kodu hazır (`reference_eval.py --mode given`: kappa, GREEN farkı); uzman notları gerekiyor. TurkMedNLI alt kümesiyle hakem model seçimi açık | Hakeme ne kadar güvenebileceğimizi bilmek | Alperen |
+| 3 | **Hakem doğruluğunu ölçmek** — ölçüm kodu hazır (`reference_eval.py --mode given`: kappa, GREEN farkı); uzman notları gerekiyor. İlk küçük ölçümde iki yerel hakem aynı taslaklarda uyuşmadı, tek GREEN puanı başarı ölçüsü değildir ([ayrıntı](docs/VRM_TEST_SETI.md#4-çalıştırma)). TurkMedNLI alt kümesiyle hakem model seçimi açık | Hakeme ne kadar güvenebileceğimizi bilmek | Alperen |
 | 4 | **Türkçe veteriner terim sözlüğü** — İngilizce terimlerin (%3–9) Türkçe karşılıkları | Rapor dili tutarlılığı | Alperen + Buğra |
 | 5 | **Uzman düzeltmeleriyle ince ayar (LoRA)** — `feedback/export?format=chat` hazır | Yeterli onaylı rapor biriktikçe model alana uyum sağlar | Alperen |
 | 6 | **Sunucuda model** — vLLM + guidance/XGrammar ile yapılandırılmış çıktı; daha büyük model (Qwen 14B+) | Hız (dizüstünde ~1 dk/rapor) ve kalite | Beyza + Alperen |

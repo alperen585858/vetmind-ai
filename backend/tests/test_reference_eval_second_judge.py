@@ -66,6 +66,16 @@ def test_one_judge_gives_no_section_and_no_report_text_is_written() -> None:
     assert run.candidates and not any(text.findings in payload for text in run.candidates.values())
 
 
+def test_a_report_without_expert_grades_warns_about_the_score() -> None:
+    ref_set = load_reference_set(EXAMPLE)
+    warning = "uzman puanıyla karşılaştırılmadı"
+    run = run_reference_eval(ref_set, FakeJudge(_graded(1, 1), _graded(1, 0)), mode="given")
+    assert warning not in render_markdown([run], ref_set)  # the example set carries an expert grade
+    for case in run.cases:
+        case.expert = None
+    assert warning in render_markdown([run], ref_set)
+
+
 def _main(monkeypatch: pytest.MonkeyPatch, tmp_path, second: FakeJudge, second_id: str) -> tuple[int, list[str]]:
     cli = _cli()
     built: list[str] = []

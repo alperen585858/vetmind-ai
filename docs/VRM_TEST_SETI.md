@@ -203,6 +203,15 @@ göndermez; dosyayı commit'lemeden önce gözden geçirin.
   doğruluk için `expert_judgement` gerekir. Aynı ailenin iki modeli (ör. iki Qwen) birbirine benzer hatalar
   yapabilir; mümkünse farklı aileden bir model seçin. İkinci hakem aynı sağlayıcıda çalışır, gerçek vakada yalnızca
   yerel model kuralı onun için de geçerlidir.
+
+  > ⚠️ **Hakemler şu an uyuşmuyor; tek bir GREEN puanını başarı ölçüsü olarak kullanmayın.** İlk küçük ölçümde
+  > `qwen3.5:9b` ile `qwen2.5:7b` aynı uzun taslaklara yaklaşık 0,3–0,4 farklı GREEN verdi. Farkın yönü de değişti:
+  > hangi taslağın daha iyi olduğunda da anlaşamadılar. Yalnızca "ciddi hata var" kararında birleştiler. Kısa
+  > sentetik örneklerde fark yaklaşık 0,1'di. Ölçüm küçük olduğu için sayılar genellenemez. Hangi hakemin haklı
+  > olduğunu bu ölçüm söylemez; bunun için bir uzmanın aynı taslakları puanlaması gerekir (`expert_judgement`).
+  > Uzun taslakta hakem yanıtı 4096 token sınırında kesilebilir ("cut off"); `VETMIND_LLM_MAX_TOKENS` değerini
+  > (ve bağlam penceresini) yükseltip o vakayı yeniden çalıştırın.
+
 - Hata türü başına vaka başına ciddi · küçük hata sayısı; ciddi hata içeren vaka oranı.
 - **Hakem ↔ uzman** (`--mode given`): GREEN mutlak farkı ve Pearson r (≥3 vaka), her hata türü için
   "ciddi hata var mı" uyumu ve Cohen kappa, sayı farkı.

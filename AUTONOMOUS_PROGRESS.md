@@ -16,6 +16,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `feat/second-judge`
 Goal (owner, 2026-12-21): a second judge model in the evaluation, and how far two judges agree on the drafts we have.
 - `add_second_judge()` in `backend/app/evaluation/reference_eval.py`: a separate pass over the same candidates; the scores stay the first judge's. Same provider only, so the rule "real cases only to a local model" covers it.
+- First small measurement: the two local judges disagree on long drafts (docs/VRM_TEST_SETI.md §4). Every report without expert grades now says so at the top.
 - The report calls it consistency, not correctness. The Model Performance page does not show it.
 - `feat/459-reading-vs-writing` (PR #477) changes the same file: the source question goes to the judge whose errors are explained.
 

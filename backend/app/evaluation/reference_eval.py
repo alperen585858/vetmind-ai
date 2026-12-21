@@ -16,6 +16,9 @@ Each error is clinically significant or minor. Per case:
 When a case also carries an expert judgement of the same candidate report, the judge's counts are
 compared with the expert's (judge accuracy, README §19 item 3). Scores here are only as good as the
 reference set; synthetic sets exercise the pipeline and are never clinical results.
+
+Do not quote a GREEN value alone: in a first small measurement two local judges (qwen3.5:9b, qwen2.5:7b)
+scored the same long drafts about 0.3-0.4 apart, in both directions. See docs/VRM_TEST_SETI.md §4.
 """
 
 from __future__ import annotations
@@ -683,6 +686,12 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             "",
             f"> ⚠️ **{len(tuning)} vaka şablon/istem hazırlanırken kullanıldı** ({', '.join(tuning)}): "
             "bağımsız test sayılmaz. Asıl ölçüm \"GREEN — yalnız test vakaları\" satırıdır.",
+        ]
+    if not any(judge_agreement(r.cases) for r in runs):
+        lines += [
+            "",
+            "> ⚠️ **Puanları hakem model verdi, uzman puanıyla karşılaştırılmadı.** Başka bir hakem aynı rapora çok "
+            "farklı puan verebilir; tek başına başarı ölçüsü olarak kullanmayın.",
         ]
     lines += ["", "| Metrik | " + " | ".join(f"`{r.label}`" for r in runs) + " |", "|---|" + "---|" * len(runs)]
     sums = [r.summary() for r in runs]
