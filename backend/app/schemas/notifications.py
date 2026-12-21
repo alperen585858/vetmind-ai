@@ -28,6 +28,7 @@ NotificationKind = Literal[
     "attachment_added",
     "clinical_history_updated",
     "case_withdrawn",
+    "classification_corrected",
     "support_message",
     "sla_warning",
     "sla_overdue",

@@ -1075,6 +1075,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/patients/{id}/merge` | Çift kaydı birleştir (klinik sahibi / admin) |
 | GET | `/cases/{id}/prior-studies` | Vakanın önceki tetkikleri veya hasta önerileri |
 | PUT | `/cases/{id}/patient` | Vakayı hastaya bağla / bağlantıyı kaldır |
+| POST | `/cases/{id}/classification/correct` | Klinik (vet, klinik sahibi, admin) gönderilmiş görüntülü vakanın modalite/bölgesini sebebiyle düzeltir; uzman taslağa başlamadıysa (`review_started_at` boş). Eski AI bulguları ve taslak silinir, yeni analiz kuyruğa girer (202, iş). Atanmış uzmana `classification_corrected` bildirimi. 409: `classification_locked`, `analysis_in_progress`, `no_change`, yönlendirme kodları (`xr_thorax_only`, `mr_ct_no_thorax`, …) |
 | PATCH | `/cases/{id}/patient-info` | Klinik (vet, klinik sahibi, admin) vakanın hasta bilgisini ve öyküsünü uzman karar verene kadar düzeltir; yalnız gönderilen alanlar değişir. Karardan sonra 409 `case_locked`, analiz başladıktan sonra tür 409 `species_locked`. Vaka geçmişine ve audit'e yalnız alan adları yazılır |
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |

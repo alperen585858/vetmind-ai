@@ -201,6 +201,29 @@ def test_a_specialist_verdict_on_a_warning_also_ends_the_withdrawal_window(tmp_p
     assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet)).status_code == 409
 
 
+def test_a_refused_specialist_call_does_not_end_the_withdrawal_window(tmp_path: Path) -> None:
+    """A verdict on an unknown warning or figures without a draft are refused and change nothing."""
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _new_case(client, vet, "Reddedilen")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    res = client.put(
+        f"/api/v1/cases/{case_id}/report/warning-verdict",
+        json={"warning": "Böyle bir uyarı yok", "verdict": "wrong"},
+        headers=_hdr(expert),
+    )
+    assert res.status_code == 422, res.text
+    assert container.repo.get_case(case_id).review_started_at is None
+    case = container.repo.get_case(case_id)
+    case.draft_report = None
+    container.repo.save_case(case)
+    res = client.put(f"/api/v1/cases/{case_id}/report/figures", json={"figures": []}, headers=_hdr(expert))
+    assert res.status_code in (409, 422), res.text
+    assert container.repo.get_case(case_id).review_started_at is None
+
+
 def test_evidence_review_by_the_specialist_ends_the_withdrawal_window(tmp_path: Path) -> None:
     client = _client(tmp_path)
     vet = _token(client, "vet@demo.local")
