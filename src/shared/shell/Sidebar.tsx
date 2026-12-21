@@ -13,6 +13,7 @@ import {
 import { startTransition, useEffect, useRef, type RefObject } from 'react'
 import { useApp } from './AppContext'
 import { useLocale } from './LocaleContext'
+import { BrandMark } from '../ui/BrandMark'
 import { Logo } from '../ui/Logo'
 import { usePacsInbox } from '../hooks/usePacsInbox'
 import { menuItems } from './menu'
@@ -106,25 +107,14 @@ export function Sidebar({
         <div className={`flex items-start gap-2 pb-4 pt-5 ${collapsed ? 'lg:flex-col lg:items-center lg:px-2' : 'justify-between px-5'}`}>
           <div className={collapsed ? 'lg:flex lg:flex-col lg:items-center' : ''}>
             {collapsed ? (
-              <div
-                className={`hidden h-9 w-9 items-center justify-center rounded-xl shadow-sm lg:flex ${
-                  isClinic
-                      ? 'bg-gradient-to-br from-indigo-300 via-indigo-500 to-navy-900'
-                      : isAdmin
-                        ? 'bg-gradient-to-br from-emerald-300 via-slate-500 to-slate-900'
-                        : 'bg-gradient-to-br from-teal-400 to-teal-700'
-                }`}
-                title="VetMind AI"
-              >
-                <svg viewBox="0 0 32 32" className="h-3/5 w-3/5" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M4 17h6l3-7 5 13 3-6h7" />
-                </svg>
-              </div>
+              <span className="hidden h-9 items-center lg:flex" title="VetMind AI">
+                <BrandMark onDark className="h-6" />
+              </span>
             ) : null}
             <div className={collapsed ? 'lg:hidden' : ''}>
               <Logo dark accent={isClinic || isAdmin ? 'navy' : 'teal'} />
               <p
-                className={`vm-tagline mt-1.5 pl-[46px] text-[11px] ${
+                className={`vm-tagline mt-1.5 pl-[56px] text-[11px] ${
                   isClinic || isAdmin ? 'text-slate-400' : 'text-navy-300'
                 }`}
               >
@@ -132,7 +122,7 @@ export function Sidebar({
               </p>
               {role && (
                 <span
-                  className={`vm-role-pill mt-2 ml-[46px] inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
+                  className={`vm-role-pill mt-2 ml-[56px] inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
                     isClinic
                           ? 'bg-indigo-400/15 text-indigo-200 ring-indigo-300/30'
                           : isAdmin

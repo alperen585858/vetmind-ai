@@ -133,6 +133,10 @@ html[data-design='new'] .vm-sidebar [class*='bg-gradient-to-br'] {
 html[data-design='new'] .vm-role-pill {
   display: none;
 }
+/* The new menu is white, so the V is dark there. */
+html[data-design='new'] .vm-sidebar .vm-brand-mark {
+  color: #10263d;
+}
 html[data-design='new'] .vm-tagline {
   padding-left: 0;
 }
