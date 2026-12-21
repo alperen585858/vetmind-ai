@@ -15,7 +15,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `feat/admin-home`
 Goal (owner, 2026-12-22): the admin's home must never look machine-made and must be easier to understand.
-- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`. The first version had the vet's photo and pastel tiles; the owner found it too playful for an admin, so this is a plain work screen without them.
+- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`. The first version had the vet's photo and pastel tiles; the owner found it too playful for an admin, and a plain white one too cold. Now: a work screen with colour (blue band with the logo's V, one colour per place), no photo or animals.
 - Left out on purpose: storage, model and job details (System Status page has them), quick links (the menu has them), knowledge base numbers, the 7-day chart (now one sentence). Cases are not links: the admin role may not open `/vakalar`.
 - Applies to every admin, in both designs. Merge waits for the owner's yes.
 

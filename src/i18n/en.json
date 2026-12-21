@@ -677,7 +677,14 @@
     "adminColCase": "Patient",
     "adminColDate": "Date",
     "adminColStatus": "Status",
-    "adminRecentFailed": "The latest cases could not be loaded."
+    "adminRecentFailed": "The latest cases could not be loaded.",
+    "adminGreeting": {
+      "night": "Hello, {name}",
+      "morning": "Good morning, {name}",
+      "day": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "adminTodoCount": "Waiting for you: {count}."
   },
   "cases": {
     "csv": {

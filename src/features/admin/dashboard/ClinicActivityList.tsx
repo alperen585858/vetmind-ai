@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Building2 } from 'lucide-react'
 import { listClinicActivity } from '../../../shared/api'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { fmtDate } from '../../../shared/lib/format'
@@ -38,7 +39,7 @@ export function ClinicActivityList() {
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-slate-200 px-5 py-4">
-        <h2 className="text-base font-semibold text-navy-900">{t('clinicActivity.title')}</h2>
+        <h2 className="font-display text-lg font-bold text-navy-900">{t('clinicActivity.title')}</h2>
         {failed || attention ? (
           <p className="mt-0.5 text-sm text-slate-600">
             {failed ? t('clinicActivity.failed') : t('clinicActivity.attention', { count: attention })}
@@ -47,8 +48,11 @@ export function ClinicActivityList() {
       </div>
       <ul className="divide-y divide-slate-200">
         {shown.map((r) => (
-          <li key={r.clinic_id} className="flex items-start justify-between gap-4 px-5 py-3 text-sm">
-            <div className="min-w-0">
+          <li key={r.clinic_id} className="flex items-center gap-4 px-5 py-3 text-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
+              <Building2 className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-navy-900">{r.name || r.clinic_id}</p>
               <p className="text-slate-600">
                 {[r.owner_name, r.last_case_at ? t('clinicActivity.lastCase', { date: fmtDate(r.last_case_at, locale) }) : null]

@@ -677,7 +677,14 @@
     "adminColCase": "Hasta",
     "adminColDate": "Tarih",
     "adminColStatus": "Durum",
-    "adminRecentFailed": "Son vakalar yüklenemedi."
+    "adminRecentFailed": "Son vakalar yüklenemedi.",
+    "adminGreeting": {
+      "night": "İyi geceler, {name}",
+      "morning": "Günaydın, {name}",
+      "day": "İyi günler, {name}",
+      "evening": "İyi akşamlar, {name}"
+    },
+    "adminTodoCount": "{count} konu sizi bekliyor."
   },
   "cases": {
     "csv": {

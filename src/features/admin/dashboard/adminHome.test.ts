@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BackendHealth } from '../../../shared/api'
 import type { CaseListCounts } from '../../../shared/api/cases'
 import type { BackendRadiologistPayoutLedger } from '../../../shared/types'
-import { adminSteps, adminTodos, weekTotals } from './adminHome'
+import { adminSteps, adminTodos, dayPart, weekTotals } from './adminHome'
 
 const counts = (by_status: Record<string, number>, overdue = 0) => ({ by_status, overdue }) as CaseListCounts
 const ledger = (unpaid: number[]) =>
@@ -35,4 +35,8 @@ describe('adminTodos', () => {
 
 it('weekTotals adds up the days', () => {
   expect(weekTotals([{ created: 2, approved: 1 }, { created: 3, approved: 0 }])).toEqual({ created: 5, approved: 1 })
+})
+
+it('dayPart does not say good morning at one at night', () => {
+  expect([1, 5, 11, 12, 18, 23].map(dayPart)).toEqual(['night', 'morning', 'morning', 'day', 'evening', 'evening'])
 })

@@ -46,3 +46,10 @@ export function adminTodos(
 export function weekTotals(days: Pick<CaseTrendDay, 'created' | 'approved'>[]): { created: number; approved: number } {
   return days.reduce((sum, d) => ({ created: sum.created + d.created, approved: sum.approved + d.approved }), { created: 0, approved: 0 })
 }
+
+/** Which greeting fits the hour. */
+export function dayPart(hour: number): 'night' | 'morning' | 'day' | 'evening' {
+  if (hour < 5) return 'night'
+  if (hour < 12) return 'morning'
+  return hour < 18 ? 'day' : 'evening'
+}
