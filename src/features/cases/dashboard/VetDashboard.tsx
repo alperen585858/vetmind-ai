@@ -13,7 +13,6 @@ import { Button } from '../../../shared/ui/Button'
 import { Card, CardHeader } from '../../../shared/ui/Card'
 import { CaseTable } from '../../../shared/ui/CaseTable'
 import { EmptyState } from '../../../shared/ui/EmptyState'
-import { WelcomeHero } from '../../../shared/ui/WelcomeHero'
 import { getClinicDashboard } from '../../../shared/api'
 import type { ClinicDashboardStats } from '../../../shared/types'
 import { summaryToVetCase } from '../../../shared/lib/caseMapper'
@@ -23,10 +22,17 @@ import { VetPipeline } from './VetPipeline'
 import { useVetOverview } from './useVetOverview'
 import { usePageParts } from '../../../shared/shell/PageParts'
 
+/** "27.11.2026 Cuma" for the top-left corner of the welcome card. */
+function formatClinicDate(intlLocale: string, d = new Date()) {
+  const date = d.toLocaleDateString(intlLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const weekday = d.toLocaleDateString(intlLocale, { weekday: 'long' })
+  return `${date} ${weekday}`
+}
+
 export function VetDashboard() {
   const { AnalysisTasksBanner, CareBoard, PacsInboxCard } = usePageParts()
   const { user } = useApp()
-  const { t } = useLocale()
+  const { t, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [stats, setStats] = useState<ClinicDashboardStats | null>(null)
 
@@ -55,30 +61,48 @@ export function VetDashboard() {
       <AnalysisTasksBanner />
 
       {/* Welcome + primary actions */}
-      <WelcomeHero
-        name={user?.name ?? ''}
-        actions={
-          <>
-            <Button size="sm" icon={<FilePlus2 className="h-4 w-4" />} onClick={() => nav('/vakalar/yeni')}>
-              {t('dashboard.heroNewCase')}
-            </Button>
-            <Button size="sm" variant="onDark" icon={<FolderOpen className="h-4 w-4" />} onClick={() => nav('/vakalar')}>
-              {t('dashboard.heroMyCases')}
-            </Button>
-          </>
-        }
-      >
-        {overview ? (
-          <>
-            {t('dashboard.heroInReview', { count: review ?? 0 })}{' '}
-            {todoTotal ? (
-              <span className="font-semibold text-white">{t('dashboard.heroTodo', { count: todoTotal })}</span>
-            ) : (
-              t('dashboard.heroAllClear')
-            )}
-          </>
-        ) : null}
-      </WelcomeHero>
+      <div className="vm-hero relative overflow-hidden rounded-[1.5rem] bg-[color:var(--vm-midnight,#0b1728)] text-white shadow-[0_20px_50px_-28px_rgba(11,23,40,0.55)]">
+        <div
+          aria-hidden
+          className="vm-hero-glow pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_0%,rgba(45,212,191,0.35),transparent_50%),radial-gradient(ellipse_at_100%_80%,rgba(14,165,233,0.2),transparent_45%)]"
+        />
+        {/* Photo fades into the card — mask avoids a hard vertical seam */}
+        <div
+          className="vm-hero-photo pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] max-w-[380px] sm:block [mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.55)_28%,black_52%)] [-webkit-mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.55)_28%,black_52%)]"
+          aria-hidden
+        >
+          <img src="/dashboard-hero-dog.jpg" alt="" className="h-full w-full scale-[1.06] object-cover object-[58%_12%] opacity-90" />
+          <div className="vm-hero-glow absolute inset-0 bg-gradient-to-r from-[color:var(--vm-midnight,#0b1728)] via-[color:var(--vm-midnight,#0b1728)]/55 to-transparent" />
+        </div>
+        <div className="vm-hero-text relative flex min-h-[188px] items-center p-5 sm:p-7">
+          <div className="min-w-0 sm:max-w-[60%]">
+            <p className="text-xs font-semibold tabular-nums tracking-wide text-teal-300/90">{formatClinicDate(intlLocale)}</p>
+            <p className="mt-1 font-display text-xl font-bold tracking-tight sm:text-[1.7rem]">
+              {t('dashboard.welcomeNamed', { name: user?.name ?? '' })}
+            </p>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
+              {overview ? (
+                <>
+                  {t('dashboard.heroInReview', { count: review ?? 0 })}{' '}
+                  {todoTotal ? (
+                    <span className="font-semibold text-white">{t('dashboard.heroTodo', { count: todoTotal })}</span>
+                  ) : (
+                    t('dashboard.heroAllClear')
+                  )}
+                </>
+              ) : null}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" icon={<FilePlus2 className="h-4 w-4" />} onClick={() => nav('/vakalar/yeni')}>
+                {t('dashboard.heroNewCase')}
+              </Button>
+              <Button size="sm" variant="onDark" icon={<FolderOpen className="h-4 w-4" />} onClick={() => nav('/vakalar')}>
+                {t('dashboard.heroMyCases')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {overviewError ? (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

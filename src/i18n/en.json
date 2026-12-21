@@ -629,11 +629,9 @@
     "todoLook": "View",
     "todoRead": "Read",
     "weeksLine": "You sent {n} cases in the last 8 weeks.",
-    "adminUsersButton": "Users",
     "adminSystemOk": "The system is running.",
     "adminSystemTrouble": "The system has a problem.",
     "adminSystemUnknown": "The state of the system could not be read.",
-    "adminTodoCount": "Waiting for you: {count}.",
     "adminAiTrial": "The AI is in trial mode.",
     "adminLoadFailed": "Some information could not be loaded. This page may be incomplete.",
     "adminCasesTitle": "Where the cases are",
@@ -674,7 +672,12 @@
         "button": "See details"
       }
     },
-    "adminTodoUnknown": "It is not known right now whether something waits for you."
+    "adminTodoUnknown": "It is not known right now whether something waits for you.",
+    "adminLate": "{count} past their due time",
+    "adminColCase": "Patient",
+    "adminColDate": "Date",
+    "adminColStatus": "Status",
+    "adminRecentFailed": "The latest cases could not be loaded."
   },
   "cases": {
     "csv": {

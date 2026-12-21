@@ -303,7 +303,7 @@ html[data-design='new'] .vm-steps li {
   background-size: 400% 26px;
   background-repeat: no-repeat;
 }
-html[data-design='new'] .vm-steps li > :is(a, div) {
+html[data-design='new'] .vm-steps li > a {
   align-items: flex-start;
   padding: 16px 20px 34px;
   border-radius: 0;
@@ -316,18 +316,18 @@ html[data-design='new'] .vm-steps li > a:hover {
 html[data-design='new'] .vm-steps li > a:focus-visible {
   outline-offset: -4px;
 }
-html[data-design='new'] .vm-steps li > :is(a, div) > span > span {
+html[data-design='new'] .vm-steps li > a > span > span {
   color: var(--ink);
 }
-html[data-design='new'] .vm-steps li > :is(a, div) > span > span:first-child {
+html[data-design='new'] .vm-steps li > a > span > span:first-child {
   font-size: 2rem;
   font-weight: 800;
 }
-html[data-design='new'] .vm-steps li > :is(a, div) > span > span:nth-child(2) {
+html[data-design='new'] .vm-steps li > a > span > span:nth-child(2) {
   font-size: 15px;
   font-weight: 700;
 }
-html[data-design='new'] .vm-steps li > :is(a, div) > span > span:nth-child(3) {
+html[data-design='new'] .vm-steps li > a > span > span:nth-child(3) {
   margin-top: 2px;
   font-size: 13px;
   color: #43546a;
@@ -351,15 +351,6 @@ html[data-design='new'] .vm-steps li:nth-child(4) {
   --at: 100%;
   background-color: var(--blue);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%23b7d4ee' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
-}
-
-html[data-design='new'] .vm-steps li {
-  border-radius: 0;
-}
-/* The admin's last place is not "shared" but "needs help": rose, as everywhere. */
-html[data-design='new'] .vm-steps li.vm-step-problem:nth-child(4) {
-  background-color: var(--rose);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%23f3c0ca' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
 }
 
 /* Four bars that were the same for every case */

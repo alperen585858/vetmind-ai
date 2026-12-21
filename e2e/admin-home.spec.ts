@@ -13,7 +13,7 @@ test('the admin home lists what waits and leads to the place to act', async ({ p
   // The admin may not open cases, so none is offered as a link.
   await expect(page.locator('main a[href*="/vakalar"]')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Atamayı düzenle' }).click()
+  await page.getByRole('link', { name: 'Atamayı düzenle' }).click()
   await expect(page).toHaveURL(/radyologlarim/)
   await expect(page.getByText('Otomatik radyolog atama')).toBeInViewport()
 })
@@ -25,7 +25,7 @@ test('a failed load is not shown as "nothing waits"', async ({ page }) => {
   await expect(page.getByText('Bazı bilgiler yüklenemedi. Bu sayfa eksik olabilir.')).toBeVisible()
   await expect(page.getByText('Şu an sizi bekleyen bir iş yok.')).toHaveCount(0)
   down = false
-  await page.getByRole('button', { name: 'Yeniden dene' }).click()
+  await page.getByRole('button', { name: 'Yenile' }).click()
   await expect(page.getByText('2 raporun süresi geçti')).toBeVisible()
   await expect(page.getByText('Bazı bilgiler yüklenemedi. Bu sayfa eksik olabilir.')).toHaveCount(0)
 })

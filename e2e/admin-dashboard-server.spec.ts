@@ -52,8 +52,8 @@ test('admin dashboard: where the cases are and the latest cases come from the se
   await expect(page.getByText('Sunucudan-Gelen')).toBeVisible()
   expect(recentAsked.at(-1)?.searchParams.get('sort')).toBe('created_desc')
   // From the server's per-status counts; revision requests count as with the radiologist.
-  await expect(page.locator('li', { hasText: 'Onaylandı' }).filter({ hasText: '12.000' })).toBeVisible()
-  await expect(page.locator('li', { hasText: 'Radyologda' }).filter({ hasText: '345' })).toBeVisible()
+  await expect(page.locator('dl > div', { hasText: 'Onaylandı' }).filter({ hasText: '12.000' })).toBeVisible()
+  await expect(page.locator('dl > div', { hasText: 'Radyologda' }).filter({ hasText: '345' })).toBeVisible()
 })
 
 test("team member's recent cases are asked from the server for that person", async ({ page }) => {

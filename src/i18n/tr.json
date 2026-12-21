@@ -629,11 +629,9 @@
     "todoLook": "Bak",
     "todoRead": "Oku",
     "weeksLine": "Son 8 haftada {n} vaka gönderdiniz.",
-    "adminUsersButton": "Kullanıcılar",
     "adminSystemOk": "Sistem çalışıyor.",
     "adminSystemTrouble": "Sistemde bir sorun var.",
     "adminSystemUnknown": "Sistemin durumu öğrenilemedi.",
-    "adminTodoCount": "{count} konu sizi bekliyor.",
     "adminAiTrial": "Yapay zekâ deneme modunda.",
     "adminLoadFailed": "Bazı bilgiler yüklenemedi. Bu sayfa eksik olabilir.",
     "adminCasesTitle": "Vakaların durumu",
@@ -674,7 +672,12 @@
         "button": "Ayrıntıya bak"
       }
     },
-    "adminTodoUnknown": "Sizi bekleyen bir iş olup olmadığı şu an bilinmiyor."
+    "adminTodoUnknown": "Sizi bekleyen bir iş olup olmadığı şu an bilinmiyor.",
+    "adminLate": "{count} tanesinin süresi geçti",
+    "adminColCase": "Hasta",
+    "adminColDate": "Tarih",
+    "adminColStatus": "Durum",
+    "adminRecentFailed": "Son vakalar yüklenemedi."
   },
   "cases": {
     "csv": {
