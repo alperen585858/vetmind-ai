@@ -50,6 +50,17 @@ def test_an_answer_that_cannot_be_used_leaves_the_error_unclear() -> None:
     assert parse_sources({"nope": 1}, SEEN, errors) == [("unclear", None)] * 6
 
 
+@pytest.mark.parametrize("category", ["wrong_location", "wrong_severity"])
+@pytest.mark.parametrize("extra", [{}, {"same_mistake": None}, {"same_mistake": "yes"}])
+def test_a_missing_same_mistake_answer_is_unclear_where_it_decides(category: str, extra: dict[str, Any]) -> None:
+    def ask(cat: str, finding: int) -> str:
+        return parse_sources({"errors": [{"error": 1, "finding": finding, **extra}]}, SEEN, [JudgeError(cat, True, "x")])[0][0]
+
+    assert ask(category, 1) == "unclear"
+    # Where the answer does not depend on it, its absence costs nothing.
+    assert ask(category, 0) == "writing" and ask("false_finding", 1) == "reading"
+
+
 def _scored(findings: list[CandidateFinding] | None, *answers: Any):
     ref = with_candidates(_set(), [PipelineRun(
         case_id="c1", draft=_set().cases[0].reference_report, findings=findings,

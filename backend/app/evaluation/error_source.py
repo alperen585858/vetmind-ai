@@ -99,22 +99,24 @@ def parse_sources(
 ) -> list[tuple[ErrorSource, str | None]]:
     """(source, finding id) per error. No answer, a finding that does not exist or two different
     answers for one error leave it ``unclear``: a wrong share is worse than an open one."""
-    answers: dict[int, set[tuple[int, bool]]] = {}
+    answers: dict[int, set[tuple[int, bool | None]]] = {}
     items = payload.get("errors") if isinstance(payload, dict) else None
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
         number, finding, same = item.get("error"), item.get("finding"), item.get("same_mistake")
         if type(number) is int and type(finding) is int:
-            answers.setdefault(number, set()).add((finding, same is True))
+            answers.setdefault(number, set()).add((finding, same if isinstance(same, bool) else None))
     out: list[tuple[ErrorSource, str | None]] = []
     for n, error in enumerate(errors, 1):
         given = answers.get(n, set())
-        finding, same = next(iter(given)) if len(given) == 1 else (-1, False)
-        if not 0 <= finding <= len(findings):
+        finding, same = next(iter(given)) if len(given) == 1 else (-1, None)
+        # For a wrong location or severity only ``same_mistake`` tells a wrong reading from a wrong sentence.
+        undecided = same is None and finding > 0 and error.category in {"wrong_location", "wrong_severity"}
+        if undecided or not 0 <= finding <= len(findings):
             out.append(("unclear", None))
             continue
-        source = source_of(error.category, listed=finding > 0, same_mistake=same)
+        source = source_of(error.category, listed=finding > 0, same_mistake=same is True)
         out.append((source, findings[finding - 1].finding_id if finding else None))
     return out
 
