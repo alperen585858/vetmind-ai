@@ -273,3 +273,36 @@ def test_clinic_owner_shares_own_clinic_report_only(tmp_path: Path) -> None:
     assert refused.status_code in {403, 404}
     refused_revoke = client.post(f"/api/v1/cases/{other}/report-view-links/revoke", headers=_hdr(owner_a))
     assert refused_revoke.status_code in {403, 404}
+
+
+def test_shared_page_carries_the_approved_owner_note_of_that_version_only(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _approved_case(client, vet, expert)
+    container = client.app.state.container  # type: ignore[attr-defined]
+    raw = container.report_view_tokens.issue(case_id=case_id, report_version=1)
+    view = lambda: client.post("/api/v1/public/report-view", json={"token": raw}).json()  # noqa: E731
+
+    # No note yet, then a draft note: the owner sees only the report.
+    assert view()["owner_note"] is None
+    made = client.post(f"/api/v1/cases/{case_id}/owner-summary", json={"language": "tr"}, headers=_hdr(vet))
+    assert made.status_code == 200, made.text
+    assert view()["owner_note"] is None
+
+    # Approved by the vet: the owner reads it, with the "not a diagnosis" line.
+    edited = client.put(f"/api/v1/cases/{case_id}/owner-summary", json={"text": "Sade not."}, headers=_hdr(vet))
+    assert edited.status_code == 200, edited.text
+    assert client.post(f"/api/v1/cases/{case_id}/owner-summary/approve", headers=_hdr(vet)).status_code == 200
+    body = view()
+    assert body["owner_note"] == "Sade not."
+    assert "tanı veya tedavi önerisi değildir" in body["owner_note_disclaimer"]
+
+    # A note written from another report version is never shown beside this one.
+    case = container.repo.get_case(case_id)
+    case.owner_summary = case.owner_summary.model_copy(update={"report_version": 2})
+    container.repo.save_case(case)
+    res = client.post("/api/v1/public/report-view", json={"token": raw})
+    assert res.status_code == 200, res.text
+    assert res.json()["owner_note"] is None
+    assert res.json()["owner_note_disclaimer"] is None
