@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
@@ -99,6 +100,29 @@ class ReportApplication(_HostBase):
         case.updated_at = _now()
         saved = self._repo.save_case(case)
         self._emit_audit("report.delivered", principal=principal, resource=case_id)
+        return saved
+
+    #: A "shared with the owner" pressed by mistake can be taken back for this long.
+    DELIVERY_UNDO_WINDOW = timedelta(hours=24)
+
+    def undo_report_delivered(
+        self, case_id: str, *, principal: AuthPrincipal | None = None
+    ) -> CaseRecord:
+        """Take back a "shared with the owner" mark made within the last day (report text untouched)."""
+        case = self.get_case(case_id, principal=principal)
+        if case.report_delivered_at is None:
+            return case
+        if _now() - case.report_delivered_at > self.DELIVERY_UNDO_WINDOW:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error("delivery_undo_expired", "The shared mark can only be taken back within a day."),
+            )
+        case.report_delivered_at = None
+        actor = principal.subject if principal else "system"
+        append_activity(case, kind="report_delivered_undone", actor_subject=actor)
+        case.updated_at = _now()
+        saved = self._repo.save_case(case)
+        self._emit_audit("report.delivered_undo", principal=principal, resource=case_id)
         return saved
 
     def mark_report_viewed(
