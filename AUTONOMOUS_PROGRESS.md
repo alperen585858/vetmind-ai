@@ -24,6 +24,11 @@ Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in
 - The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
 - Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` from stored drafts and report versions first.
 - #485 is not started: its sentence needs a specialist's approval first (issue text).
+## Before it: `chore/release-0.3.0` (PR #487)
+Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
+- The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
+- Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
+- First load is 159.1 KB of 160 KB: make room before the next shared import.
 
 ## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
