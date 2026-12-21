@@ -45,11 +45,16 @@ export default function AdminBilling() {
     <>
       <PageHeader title={t('billing.pageTitle')} subtitle={t('billing.pageSubtitle')} />
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-1">
+        <div id="billing-prices" className="scroll-mt-24 xl:col-span-1">
           <BillingPricesCard onSaved={() => setVersion((v) => v + 1)} />
         </div>
         <div className="xl:col-span-2">
-          <BillingStatementCard key={version} clinicId={clinicId} clinicPicker={picker} />
+          <BillingStatementCard
+            key={version}
+            clinicId={clinicId}
+            clinicPicker={picker}
+            onShowPrices={() => document.getElementById('billing-prices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          />
         </div>
       </div>
     </>

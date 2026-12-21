@@ -12,7 +12,16 @@ const PRIORITY_LABEL: Record<string, string> = { normal: 'Normal', high: 'Yükse
 
 /** A month's statement: approved reports × the admin price list. ``clinicId`` (admin) picks
  * the clinic; without it the clinic owner sees their own. No money moves here. */
-export function BillingStatementCard({ clinicId, clinicPicker }: { clinicId?: string; clinicPicker?: ReactNode }) {
+export function BillingStatementCard({
+  clinicId,
+  clinicPicker,
+  onShowPrices,
+}: {
+  clinicId?: string
+  clinicPicker?: ReactNode
+  /** Where prices can be edited (admin billing page); without it the reader cannot set prices. */
+  onShowPrices?: () => void
+}) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
   const months = useMemo(() => recentMonths(new Date()), [])
@@ -146,7 +155,12 @@ export function BillingStatementCard({ clinicId, clinicPicker }: { clinicId?: st
             </div>
             {statement.unpriced_reports > 0 ? (
               <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
-                {t('billing.unpriced', { n: statement.unpriced_reports })}
+                {onShowPrices ? t('billing.unpriced', { n: statement.unpriced_reports }) : t('billing.unpricedOwner', { n: statement.unpriced_reports })}
+                {onShowPrices ? (
+                  <button type="button" onClick={onShowPrices} className="ml-1.5 font-semibold text-amber-900 underline-offset-2 hover:underline">
+                    {t('billing.showPrices')}
+                  </button>
+                ) : null}
               </p>
             ) : null}
           </>
