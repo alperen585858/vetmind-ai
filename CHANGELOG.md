@@ -12,6 +12,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Eklenenler
 - **Hatanın kaynağı:** Model Performansı, uzman raporuyla karşılaştırmada her hatanın görüntü okumadan mı yoksa rapor yazımından mı geldiğini hata türü ve vaka bazında gösterir. Kaynağı bilinemeyen hata "belirsiz" yazılır.
 
+- Uzman "AI taslağına dön"e yanlışlıkla bastıysa 20 saniye içinde kendi metnine geri dönebilir.
+- Taslak kontrolünün uyarıları, ilgili cümlenin altında da işaretlenir.
 - Uzman, raporda geçen kontrol aralığını onayda tek tıkla eklediğinde sebep kutusu da o cümleyle dolar.
 - Çekime birebir uyan tek kayıtlı rapor şablonu, menü açılmadan tek tıkla uygulanabilir (geri alınabilir).
 - Gönderilmiş görüntülü vakada yanlış seçilen bölge veya modalite, uzman başlamadan düzeltilebilir; eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir.
