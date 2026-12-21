@@ -95,6 +95,14 @@ def _refuse_cancelled(case: CaseRecord | None) -> None:
         )
 
 
+def _start_review(case: CaseRecord) -> None:
+    """A specialist acts on the report: refuse a cancelled case and mark the review as started,
+    so the clinic can no longer withdraw it (CaseLifecycleMixin.is_withdrawable)."""
+    _refuse_cancelled(case)
+    if case.review_started_at is None:
+        case.review_started_at = _now()
+
+
 class ReportApplication(_HostBase):
     """Draft, review, delivery, figures, activity, and report regeneration."""
 
@@ -382,7 +390,7 @@ class ReportApplication(_HostBase):
         """Record (or clear, ``verdict=None``) a radiologist's verdict on one draft warning."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _refuse_cancelled(case)
+            _start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report."))
@@ -414,7 +422,7 @@ class ReportApplication(_HostBase):
         """Store the radiologist's level map / panel figures on the draft (rendered at approval)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _refuse_cancelled(case)
+            _start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to save."))
@@ -480,7 +488,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _refuse_cancelled(case)
+            _start_review(case)
             draft = case.draft_report
             if (
                 case.status != CaseLifecycleStatus.APPROVED
@@ -601,7 +609,7 @@ class ReportApplication(_HostBase):
         """Apply expert review under lock (atomic version numbering vs concurrent analyzes)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _refuse_cancelled(case)
+            _start_review(case)
             if principal is not None:
                 bound = bind_reviewer_id(principal, feedback.reviewer_id)
                 feedback = feedback.model_copy(update={"reviewer_id": bound})
@@ -731,6 +739,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             latest = self.get_case(case_id, principal=principal)
+            _start_review(latest)
             if (
                 latest.status not in self.REGENERATABLE_STATUSES
                 or latest.draft_report is None

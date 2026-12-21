@@ -396,15 +396,25 @@ class CaseLifecycleMixin(_MixinBase):
 
     @staticmethod
     def review_started(case: CaseRecord) -> bool:
-        """A specialist saved or started the draft. Cases from before ``review_started_at``
-        existed show it in the draft: the AI draft is created with equal times
-        (attach_pipeline_draft), any later edit moves ``updated_at``, a manual start is marked."""
-        if case.review_started_at is not None:
+        """A specialist has acted on the case. New cases carry ``review_started_at`` (set by every
+        specialist report action). Cases from before it show it in what a specialist leaves
+        behind: a review entry, a second version, or a draft that was edited (the AI draft is
+        created with equal times), started by hand, given verdicts, figures or a reviewer."""
+        if case.review_started_at is not None or case.review_history:
+            return True
+        # More than one version: a regeneration or a revision happened (safe side: refuse).
+        if len(case.report_versions or []) > 1:
             return True
         draft = case.draft_report
         if draft is None:
             return False
-        return draft.updated_at > draft.created_at or draft.revision_notes == "manual-init"
+        return (
+            draft.updated_at > draft.created_at
+            or draft.revision_notes == "manual-init"
+            or bool(draft.warning_verdicts)
+            or bool(draft.figure_specs)
+            or draft.reviewed_by is not None
+        )
 
     @classmethod
     def is_withdrawable(cls, case: CaseRecord) -> bool:

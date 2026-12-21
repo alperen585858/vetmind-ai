@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.container import AppContainer
@@ -177,6 +178,53 @@ def test_a_case_a_specialist_edited_before_the_marker_existed_cannot_be_withdraw
     container.repo.save_case(case)
     res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet))
     assert res.status_code == 409
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.AWAITING_REVIEW
+
+
+def test_a_specialist_verdict_on_a_warning_also_ends_the_withdrawal_window(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _new_case(client, vet, "Uyari")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    case.draft_report.validation_warnings = [*case.draft_report.validation_warnings, "Sentetik uyarı"]
+    container.repo.save_case(case)
+    res = client.put(
+        f"/api/v1/cases/{case_id}/report/warning-verdict",
+        json={"warning": "Sentetik uyarı", "verdict": "wrong"},
+        headers=_hdr(expert),
+    )
+    assert res.status_code == 200, res.text
+    assert container.repo.get_case(case_id).review_started_at is not None
+    assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet)).status_code == 409
+
+
+@pytest.mark.parametrize("trace", ["review_history", "second_version", "reviewed_by", "manual_init"])
+def test_an_old_case_with_any_specialist_trace_cannot_be_withdrawn(tmp_path: Path, trace: str) -> None:
+    """Stored before review_started_at existed: what the specialist left behind decides."""
+    from app.schemas.case import ReviewFeedback
+    from app.schemas.enums import ReviewAction
+
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    case_id = _new_case(client, vet, "Iz")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    case = container.repo.get_case(case_id)
+    assert case.review_started_at is None and len(case.report_versions) == 1
+    if trace == "review_history":
+        case.review_history = [ReviewFeedback(reviewer_id="expert@demo.local", action=ReviewAction.REQUEST_REVISION)]
+    elif trace == "second_version":
+        case.report_versions = [*case.report_versions, case.report_versions[0].model_copy(update={"version": 2})]
+    elif trace == "reviewed_by":
+        case.draft_report.reviewed_by = "expert@demo.local"
+    else:
+        case.draft_report.revision_notes = "manual-init"
+    container.repo.save_case(case)
+    res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet))
+    assert res.status_code == 409, trace
     assert container.repo.get_case(case_id).status == CaseLifecycleStatus.AWAITING_REVIEW
 
 
