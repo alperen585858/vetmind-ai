@@ -18,6 +18,7 @@ from typing import Callable, Optional
 
 import httpx
 
+from app.evaluation.error_source import CandidateFinding
 from app.evaluation.reference_eval import ReferenceCase, ReferenceSet, ReportText
 
 DEMO_ROLE_HEADER = {"X-VetMind-Demo-Role": "vet"}
@@ -44,6 +45,14 @@ class PipelineRun:
     # and which finding each [F#] of the draft stands for.
     readings: list[dict] = field(default_factory=list)
     citation_map: dict[str, str] = field(default_factory=dict)
+    # The findings the draft was written from; None when the app did not give them.
+    findings: Optional[list[CandidateFinding]] = None
+
+    def to_log(self) -> dict:
+        """Everything but the draft, which is in the candidate set."""
+        row = {k: v for k, v in vars(self).items() if k != "draft"}
+        row["findings"] = None if self.findings is None else [f.model_dump() for f in self.findings]
+        return row
 
 
 def study_files(case: ReferenceCase, data_root: Path | None) -> list[Path]:
@@ -121,7 +130,29 @@ def run_case(
         run.warnings = list(draft.get("validation_warnings") or [])
         run.citation_map = dict(draft.get("citation_map") or {})
     run.readings = _readings(client, run.app_case_id)
+    run.findings = _findings(client, run.app_case_id)
     return run
+
+
+def _findings(client: httpx.Client, app_case_id: str) -> Optional[list[CandidateFinding]]:
+    """What the draft was written from: the findings of all models after fusion."""
+    try:
+        r = client.get(f"/api/v1/cases/{app_case_id}/findings", headers=_SPECIALIST_HEADER)
+    except httpx.HTTPError:
+        return None
+    rows = r.json().get("findings") if r.status_code < 400 else None
+    if not isinstance(rows, list):
+        return None
+    return [
+        CandidateFinding(
+            finding_id=str(f.get("finding_id") or ""),
+            description=str(f.get("description") or ""),
+            location=str(f.get("anatomical_location") or ""),
+            laterality=str(f.get("laterality") or ""),
+            status=str(f.get("finding_status") or ""),
+        )
+        for f in rows
+    ]
 
 
 def _readings(client: httpx.Client, app_case_id: str) -> list[dict]:
@@ -150,9 +181,13 @@ def _readings(client: httpx.Client, app_case_id: str) -> list[dict]:
 
 def with_candidates(ref_set: ReferenceSet, runs: list[PipelineRun], *, label: str) -> ReferenceSet:
     """Copy of the set holding each successful draft as ``candidate_report`` (others dropped)."""
-    drafts = {r.case_id: r.draft for r in runs if r.draft is not None}
+    done = {r.case_id: r for r in runs if r.draft is not None}
     out = ref_set.model_copy(deep=True)
-    out.cases = [c.model_copy(update={"candidate_report": drafts[c.id]}) for c in out.cases if c.id in drafts]
+    out.cases = [
+        c.model_copy(update={"candidate_report": done[c.id].draft, "candidate_findings": done[c.id].findings})
+        for c in out.cases
+        if c.id in done
+    ]
     out.name = f"{ref_set.name} · {label}"
     return out
 

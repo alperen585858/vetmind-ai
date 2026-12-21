@@ -21,7 +21,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 
 import httpx
@@ -86,9 +85,7 @@ def main() -> int:
             set_path.write_text(out_set.model_dump_json(indent=2, exclude_none=True), encoding="utf-8")
             set_paths.append(set_path)
             failed += len(runs) - len(out_set.cases)
-            log += [
-                {"repeat": k, **{key: v for key, v in asdict(r).items() if key != "draft"}} for r in runs
-            ]
+            log += [{"repeat": k, **r.to_log()} for r in runs]
 
     log_path = args.set.with_suffix(".app-runs.json")
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
