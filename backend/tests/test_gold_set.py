@@ -53,6 +53,18 @@ def test_demo_cases_stay_out_unless_asked(client: TestClient, container) -> None
     assert export.reference_set.cases == [] and export.skipped == {"synthetic": 1}
 
 
+def test_a_demo_case_read_by_a_real_model_is_still_synthetic(client: TestClient, container) -> None:  # noqa: ANN001
+    case = container.repo.get_case(_approved(client, container, impression="Kitle olası."))
+    for finding in case.structured_findings.findings:
+        finding.synthetic = False
+    case.demo_seed = True
+    container.repo.save_case(case)
+    export = build_gold_set(container.repo.list_cases(), name="t")
+    assert export.reference_set.cases == [] and export.skipped == {"synthetic": 1}
+    asked = build_gold_set(container.repo.list_cases(), name="t", include_synthetic=True).reference_set
+    assert len(asked.cases) == 1 and asked.synthetic
+
+
 def test_findings_the_radiologist_rejected_are_left_out(client: TestClient, container) -> None:  # noqa: ANN001
     case_id = _approved(client, container, impression="Kitle olası.")
     case = container.repo.get_case(case_id)
