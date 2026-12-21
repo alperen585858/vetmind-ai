@@ -16,9 +16,18 @@ export default {
           50: '#f2f6fa', 100: '#e1eaf3', 200: '#c3d4e6', 300: '#94b2d0', 400: '#5f88b3',
           500: '#3e6895', 600: '#2f527a', 700: '#264263', 800: '#1b3049', 900: '#12233a', 950: '#0b1727',
         },
+        // Fixed values unless a design sets --teal-*; only the design trial does (src/shared/design).
         teal: {
-          50: '#effcfa', 100: '#c8f5ef', 200: '#93eadf', 300: '#57d7ca', 400: '#29bcb0',
-          500: '#12a096', 600: '#0b807a', 700: '#0d6663', 800: '#0f5150', 900: '#114443',
+          50: 'rgb(var(--teal-50, 239 252 250) / <alpha-value>)',
+          100: 'rgb(var(--teal-100, 200 245 239) / <alpha-value>)',
+          200: 'rgb(var(--teal-200, 147 234 223) / <alpha-value>)',
+          300: 'rgb(var(--teal-300, 87 215 202) / <alpha-value>)',
+          400: 'rgb(var(--teal-400, 41 188 176) / <alpha-value>)',
+          500: 'rgb(var(--teal-500, 18 160 150) / <alpha-value>)',
+          600: 'rgb(var(--teal-600, 11 128 122) / <alpha-value>)',
+          700: 'rgb(var(--teal-700, 13 102 99) / <alpha-value>)',
+          800: 'rgb(var(--teal-800, 15 81 80) / <alpha-value>)',
+          900: 'rgb(var(--teal-900, 17 68 67) / <alpha-value>)',
         },
         surface: {
           DEFAULT: 'var(--vm-surface)',

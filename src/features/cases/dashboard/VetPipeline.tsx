@@ -48,7 +48,7 @@ export function VetPipeline({ counts }: { counts: Record<OverviewStep, number> |
   return (
     <section
       aria-labelledby="vet-overview-title"
-      className="vm-fade-up rounded-2xl border border-slate-200/80 bg-surface-elevated p-2 shadow-soft"
+      className="vm-steps vm-fade-up rounded-2xl border border-slate-200/80 bg-surface-elevated p-2 shadow-soft"
     >
       <h2 id="vet-overview-title" className="sr-only">
         {t('dashboard.overviewTitle')}
@@ -64,7 +64,7 @@ export function VetPipeline({ counts }: { counts: Record<OverviewStep, number> |
                   highlight ? 'bg-teal-50/70 ring-1 ring-inset ring-teal-100 hover:bg-teal-50' : ''
                 }`}
               >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${s.tone}`}>{s.icon}</span>
+                <span className={`vm-step-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${s.tone}`}>{s.icon}</span>
                 <span className="min-w-0">
                   <span className="block font-display text-2xl font-semibold leading-none tabular-nums text-navy-900">
                     {counts ? counts[s.id] : '—'}

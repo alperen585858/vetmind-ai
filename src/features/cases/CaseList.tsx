@@ -242,7 +242,7 @@ export default function CaseList() {
         )}
 
         {/* #81: approved reports are a view of the case list, not a separate page. */}
-        <div className={`grid grid-cols-2 gap-3 ${isClinic ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`} role="tablist" aria-label={t('cases.viewTabs')}>
+        <div className={`vm-stats grid grid-cols-2 gap-3 ${isClinic ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`} role="tablist" aria-label={t('cases.viewTabs')}>
           {cards.map((card) => {
             const active = status === card.id
             const st = CARD_STYLE[card.tone]
@@ -253,7 +253,7 @@ export default function CaseList() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatus(active && card.id ? '' : card.id)}
-                className={`relative flex min-h-[128px] items-start overflow-hidden rounded-3xl bg-gradient-to-br px-4 pb-5 pt-4 text-left shadow-[0_4px_18px_-8px_rgba(15,23,42,0.15)] ring-1 transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${st.card} ${
+                className={`vm-stat relative flex min-h-[128px] items-start overflow-hidden rounded-3xl bg-gradient-to-br px-4 pb-5 pt-4 text-left shadow-[0_4px_18px_-8px_rgba(15,23,42,0.15)] ring-1 transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${st.card} ${
                   active ? st.active : ''
                 }`}
               >

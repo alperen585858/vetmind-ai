@@ -124,7 +124,7 @@ export function Sidebar({
             <div className={collapsed ? 'lg:hidden' : ''}>
               <Logo dark accent={isClinic || isAdmin ? 'navy' : 'teal'} />
               <p
-                className={`mt-1.5 pl-[46px] text-[11px] ${
+                className={`vm-tagline mt-1.5 pl-[46px] text-[11px] ${
                   isClinic || isAdmin ? 'text-slate-400' : 'text-navy-300'
                 }`}
               >
@@ -132,7 +132,7 @@ export function Sidebar({
               </p>
               {role && (
                 <span
-                  className={`mt-2 ml-[46px] inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
+                  className={`vm-role-pill mt-2 ml-[46px] inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
                     isClinic
                           ? 'bg-indigo-400/15 text-indigo-200 ring-indigo-300/30'
                           : isAdmin
@@ -168,7 +168,7 @@ export function Sidebar({
           </div>
         </div>
         {!collapsed && (
-          <p className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-navy-400 lg:block">{t('nav.menu')}</p>
+          <p className="vm-role-pill px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-navy-400 lg:block">{t('nav.menu')}</p>
         )}
         <nav className={`flex-1 space-y-1 ${collapsed ? 'lg:px-2' : 'px-3'}`} aria-label={t('nav.mainMenuAria')}>
           {items.map((it) => (

@@ -88,7 +88,7 @@ export function CaseTable({
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200"
+                      className="vm-species flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200"
                     >
                       <SpeciesIcon3D species={c.patient.species} size={36} />
                     </span>
@@ -100,7 +100,7 @@ export function CaseTable({
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
                         {[speciesLabel(c.patient.species, t), breed].filter(Boolean).join(' · ')}
-                        <span className="ml-2 font-mono text-[11px] text-slate-400" title={c.id}>
+                        <span className="vm-case-no ml-2 font-mono text-[11px] text-slate-400" title={c.id}>
                           {c.no}
                         </span>
                       </p>
@@ -108,7 +108,7 @@ export function CaseTable({
                   </div>
                 </td>
                 <td className={cell}>
-                  <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-bold tracking-wide text-sky-800 ring-1 ring-sky-200">
+                  <span className="vm-chip rounded-md bg-sky-50 px-2 py-0.5 text-xs font-bold tracking-wide text-sky-800 ring-1 ring-sky-200">
                     {(c.modality || '').toUpperCase() === 'CT' ? modalityLabel(t, 'CT') : c.modality || t('common.dash')}
                   </span>
                 </td>
@@ -121,7 +121,7 @@ export function CaseTable({
                 <td className={`${cell} hidden ${showDue ? '2xl:table-cell' : 'lg:table-cell'}`}>
                   {reviewer ? (
                     <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-700">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-[11px] font-bold text-teal-700 ring-1 ring-teal-100">
+                      <span className="vm-initials flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-[11px] font-bold text-teal-700 ring-1 ring-teal-100">
                         {reviewerInitials(reviewer)}
                       </span>
                       {reviewer}
@@ -157,7 +157,7 @@ export function CaseTable({
                       onClick={open}
                       aria-label={t('cases.open')}
                       title={t('cases.open')}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)] transition hover:bg-teal-700"
+                      className="vm-row-open inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)] transition hover:bg-teal-700"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </button>

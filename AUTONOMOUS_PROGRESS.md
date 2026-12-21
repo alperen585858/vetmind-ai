@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/459-source-sees-all-reading`
+## Current batch: `claude/visual-direction-1c34de`
+Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
+- `tasarim@demo.local` signs in to the server as `vet@demo.local`; only the browser session knows `design: 'new'` (`src/shared/design/`). No server account: that would change active users, payouts and tests. The flag survives "Rol değiştir".
+- Every rule of the look is in `newDesign.css` under `html[data-design='new']`, loaded only for that person. Components got style-less `vm-*` classes; teal in `tailwind.config.js` reads `--teal-*` with the old values as fallback.
+- Checked against the build of `main` on the same data: vet, specialist and clinic owner screens are the same.
+- Not merged without the owner's yes. Next: the owner tries it; then either it becomes the design for everybody or it is removed with its folder and classes.
+
+## Before it: `fix/459-source-sees-all-reading`
 Goal: the reading / writing split of #477 is right on a real run. It blamed the writer for errors that were already in the reading's checklist.
 - `candidate_findings` now also holds the checklist lines, in the words the writer gets (`checklist_lines` in `app/llm/gateway.py`).
 - The judge is asked per invented or missed finding and must quote the list; the code looks the quote up, because the line number was often wrong. All errors in one question changed its answers with every change of wording.

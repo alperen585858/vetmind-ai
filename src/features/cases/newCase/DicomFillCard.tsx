@@ -41,7 +41,7 @@ export function DicomFillCard({
     <div className="mb-5 rounded-2xl border border-sky-100 bg-sky-50/60 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <FileScan className="h-5 w-5 shrink-0 text-sky-600" aria-hidden />
-        <p className="min-w-0 flex-1 text-sm text-slate-600">{t('newCase.fillFromDicomHint')}</p>
+        <p className="vm-fill-hint min-w-0 flex-1 text-sm text-slate-600">{t('newCase.fillFromDicomHint')}</p>
         <Button size="sm" variant="secondary" onClick={() => filesRef.current?.click()} icon={<FileScan className="h-4 w-4" />}>
           {t('newCase.fillFromDicom')}
         </Button>

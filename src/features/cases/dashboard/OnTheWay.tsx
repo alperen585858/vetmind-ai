@@ -31,7 +31,7 @@ export function OnTheWay({ cases }: { cases: VetCase[] }) {
                   </span>
                 ) : null}
               </span>
-              <span className="mt-2 grid grid-cols-4 gap-1" aria-hidden>
+              <span className="vm-way-bars mt-2 grid grid-cols-4 gap-1" aria-hidden>
                 {[1, 2, 3, 4].map((n) => (
                   <span key={n} className={`h-1.5 rounded-full ${n < step ? 'bg-teal-600' : n === step ? 'bg-teal-300' : 'bg-slate-200'}`} />
                 ))}

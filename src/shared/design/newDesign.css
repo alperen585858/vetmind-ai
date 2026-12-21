@@ -1,0 +1,675 @@
+/*
+ * Trial of the new design ("A"). Loaded only for the demo person "Dr. Tasarım"; every rule starts
+ * with html[data-design='new'], so nobody else can be affected. See designPreview.ts.
+ *
+ * Idea: the 3D animals, pastel cards and photo stay; glow, gradients, shadows and badges go.
+ * Colours follow the sign-in page: sky blue, white and navy. Blue means "you can press this". Each pastel has one meaning everywhere:
+ * lilac being prepared, yellow with the radiologist, green ready, blue shared, rose needs help.
+ */
+html[data-design='new'] {
+  --ink: #12233a;
+  --muted: #51627a;
+  --line: #d6e6f2;
+  --sky: #0273b0;
+  /* The app's teal classes become the sky blue of the sign-in page (tailwind.config.js). */
+  --teal-50: 240 249 255;
+  --teal-100: 224 242 254;
+  --teal-200: 186 230 253;
+  --teal-300: 125 211 252;
+  --teal-400: 56 189 248;
+  --teal-500: 14 165 233;
+  --teal-600: 2 115 176;
+  --teal-700: 3 98 150;
+  --teal-800: 7 80 122;
+  --teal-900: 12 74 110;
+  --lilac: #e6e6fb;
+  --yellow: #fdf1cf;
+  --green: #cff1ec;
+  --blue: #d3ecfd;
+  --rose: #fbdde2;
+  --orange: #fbe3c0;
+  --vm-font-display: Outfit, 'Plus Jakarta Sans', system-ui, sans-serif;
+  --vm-shadow: none;
+}
+html[data-design='new'] body {
+  background: linear-gradient(180deg, #e3f4ff 0, #f3faff 420px, #f7fbff 100%);
+  color: var(--ink);
+}
+html[data-design='new'] [data-role] {
+  --vm-accent: #0273b0;
+  --vm-accent-hover: #036296;
+  --vm-accent-soft: #e0f2fe;
+  --vm-surface: #f3faff;
+  --vm-font-display: Outfit, 'Plus Jakarta Sans', system-ui, sans-serif;
+  --vm-shadow: none;
+  --vm-radius: 10px;
+}
+
+/* No shadows on things that lie on the page; menus and dialogs float, so they keep theirs. */
+html[data-design='new'] :is(main, .vm-sidebar, .vm-topbar-glass) :not([role='dialog'], [role='dialog'] *, [role='listbox'], [role='menu']) {
+  --tw-shadow: 0 0 #0000 !important;
+}
+
+/* Type: titles as on the sign-in page, nothing under 12 px, no spaced capitals. */
+html[data-design='new'] .font-display {
+  font-family: var(--vm-font-display);
+}
+html[data-design='new'] :is([class*='text-[9px]'], [class*='text-[10px]'], [class*='text-[11px]'], [class*='text-[0.65rem]'], [class*='text-[0.7rem]'], [class*='text-[0.72rem]']) {
+  font-size: 12px;
+}
+html[data-design='new'] main .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[data-design='new'] main :is(.text-slate-400, .text-slate-500) {
+  color: var(--muted);
+}
+/* The same words on the dark frame around the study. */
+html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]']) :is(.text-slate-400, .text-slate-500) {
+  color: #b9c7d6;
+}
+html[data-design='new'] .text-display {
+  font-size: 1.875rem;
+  font-weight: 800;
+}
+html[data-design='new'] main h2.font-display {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Side menu: white, like the header of the sign-in page */
+html[data-design='new'] aside.vm-sidebar {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  color: var(--ink);
+}
+html[data-design='new'] .vm-sidebar :is(.text-white, .text-navy-200, .text-navy-300, .text-slate-400) {
+  color: #33475f;
+}
+html[data-design='new'] .vm-sidebar span.text-white {
+  color: var(--ink);
+}
+html[data-design='new'] .vm-sidebar .text-teal-400 {
+  color: var(--sky);
+}
+html[data-design='new'] .vm-sidebar .border-navy-800 {
+  border-color: var(--line);
+}
+html[data-design='new'] .vm-sidebar [class*='bg-gradient-to-br'] {
+  background: linear-gradient(135deg, #7dd3fc, #0ea5e9 45%, #1b3049);
+  border-radius: 999px;
+}
+html[data-design='new'] .vm-role-pill {
+  display: none;
+}
+html[data-design='new'] .vm-tagline {
+  padding-left: 0;
+}
+html[data-design='new'] .vm-sidebar nav a {
+  min-height: 44px;
+  border-radius: 10px;
+}
+html[data-design='new'] .vm-sidebar :is(a, button):hover {
+  background: #e0f2fe;
+  color: var(--ink);
+}
+html[data-design='new'] .vm-sidebar a[aria-current='page'] {
+  background: var(--sky);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-sidebar .bg-amber-500 {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* Top bar */
+html[data-design='new'] .vm-topbar-glass {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html[data-design='new'] .vm-role-switch {
+  min-height: 44px;
+  border: 1px solid #c5d1dc;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+}
+html[data-design='new'] .vm-role-text {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Page title: a plain title, no fading line */
+html[data-design='new'] .vm-page-header {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+html[data-design='new'] .vm-page-header::after {
+  display: none;
+}
+
+/* Cards */
+html[data-design='new'] .vm-card-surface {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html[data-design='new'] .vm-card-head {
+  background: none;
+  border-bottom: 0;
+  padding-bottom: 0.5rem;
+}
+html[data-design='new'] .vm-card-icon {
+  display: none;
+}
+html[data-design='new'] .vm-card-head h3 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+/* Some cards have their own padding around the header. */
+html[data-design='new'] .vm-card-surface:is(.p-4, .p-5) > .vm-card-head {
+  padding: 0 0 0.5rem;
+}
+
+/* Animals: larger, without a frame */
+html[data-design='new'] .vm-species {
+  width: 52px;
+  height: 52px;
+  background: none;
+  box-shadow: none;
+}
+html[data-design='new'] .vm-species > svg {
+  width: 100%;
+  height: 100%;
+}
+html[data-design='new'] td .vm-species {
+  width: 44px;
+  height: 44px;
+}
+
+/* Welcome card: the photo in daylight */
+html[data-design='new'] .vm-hero {
+  border-radius: 18px;
+  background: #d3ecfd;
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-design='new'] .vm-hero-glow {
+  display: none;
+}
+html[data-design='new'] .vm-hero-photo {
+  display: block;
+  width: 400px;
+  max-width: 40%;
+  overflow: hidden;
+  border-top-left-radius: 228px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-design='new'] .vm-hero-photo img {
+  opacity: 1;
+  transform: none;
+  object-position: 60% 30%;
+}
+html[data-design='new'] .vm-hero-text {
+  min-height: 228px;
+}
+html[data-design='new'] .vm-hero-text p {
+  color: #27455a;
+}
+html[data-design='new'] .vm-hero-text p.font-display {
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+html[data-design='new'] .vm-hero-text p > span {
+  color: var(--ink);
+}
+html[data-design='new'] .vm-hero-text p + p + p {
+  font-size: 1rem;
+}
+html[data-design='new'] .vm-hero-text button {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-hero-text button + button {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px #c5d1dc;
+}
+
+/* Where the cases are: four pastels joined by one wave */
+html[data-design='new'] .vm-steps {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: none;
+}
+html[data-design='new'] .vm-step-icon {
+  display: none;
+}
+html[data-design='new'] .vm-steps li {
+  background-position: var(--at) 100%;
+  background-size: 400% 26px;
+  background-repeat: no-repeat;
+}
+html[data-design='new'] .vm-steps li > a {
+  align-items: flex-start;
+  padding: 16px 20px 34px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-design='new'] .vm-steps li > a:hover {
+  background: rgb(255 255 255 / 0.35);
+}
+html[data-design='new'] .vm-steps li > a:focus-visible {
+  outline-offset: -4px;
+}
+html[data-design='new'] .vm-steps li > a > span > span {
+  color: var(--ink);
+}
+html[data-design='new'] .vm-steps li > a > span > span:first-child {
+  font-size: 2rem;
+  font-weight: 800;
+}
+html[data-design='new'] .vm-steps li > a > span > span:nth-child(2) {
+  font-size: 15px;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-steps li > a > span > span:nth-child(3) {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #43546a;
+}
+html[data-design='new'] .vm-steps li:nth-child(1) {
+  --at: 0%;
+  background-color: var(--lilac);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%23cfc9f0' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
+}
+html[data-design='new'] .vm-steps li:nth-child(2) {
+  --at: 33.333%;
+  background-color: var(--yellow);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%23f3da95' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
+}
+html[data-design='new'] .vm-steps li:nth-child(3) {
+  --at: 66.667%;
+  background-color: var(--green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%239adcc8' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
+}
+html[data-design='new'] .vm-steps li:nth-child(4) {
+  --at: 100%;
+  background-color: var(--blue);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath fill='%23b7d4ee' d='M0 24C70 4 140 34 230 22S400 6 500 22 690 34 800 12V40H0Z'/%3E%3C/svg%3E");
+}
+
+/* Four bars that were the same for every case */
+html[data-design='new'] .vm-way-bars {
+  display: none;
+}
+
+/* Status and priority: colour with one meaning, without dot and outline */
+html[data-design='new'] .vm-status {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #e9edf1;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-design='new'] .vm-status > span {
+  display: none;
+}
+html[data-design='new'] .vm-status:is([data-status='taslak'], [data-status='isleniyor'], [data-status='ai_analizi']) {
+  background: var(--lilac);
+}
+html[data-design='new'] .vm-status:is([data-status='uzman_incelemesinde'], [data-status='manuel_inceleme']) {
+  background: var(--yellow);
+}
+html[data-design='new'] .vm-status[data-status='revizyon'] {
+  background: var(--orange);
+}
+html[data-design='new'] .vm-status[data-status='onaylandi'] {
+  background: var(--green);
+}
+html[data-design='new'] .vm-status:is([data-status='reddedildi'], [data-status='analiz_basarisiz']) {
+  background: var(--rose);
+}
+
+/* Tables: the name first, the rest as plain words */
+html[data-design='new'] thead tr {
+  background: none;
+}
+html[data-design='new'] th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-design='new'] td .vm-chip {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+html[data-design='new'] td :is(.vm-case-no, .vm-initials) {
+  display: none;
+}
+html[data-design='new'] .vm-row-open {
+  background: none;
+  color: var(--sky);
+}
+html[data-design='new'] tr:hover .vm-row-open {
+  background: #e0f2fe;
+}
+
+/* Pastel filter cards: flat colour, joined; the wave stays */
+html[data-design='new'] .vm-stats {
+  gap: 4px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+html[data-design='new'] .vm-stat {
+  min-height: 116px;
+  border-radius: 0;
+  background-image: linear-gradient(var(--tw-gradient-from), var(--tw-gradient-from));
+  box-shadow: none;
+}
+html[data-design='new'] .vm-stat:hover {
+  transform: none;
+}
+html[data-design='new'] .vm-stat[aria-selected='true'] {
+  box-shadow: inset 0 -5px 0 var(--ink);
+}
+/* Keep the wave off the line that marks the chosen box. */
+html[data-design='new'] .vm-stat[aria-selected='true'] svg {
+  translate: 0 -5px;
+}
+html[data-design='new'] .vm-stat:focus-visible {
+  outline-offset: -4px;
+}
+html[data-design='new'] .vm-stat.from-teal-50\/90 {
+  background: var(--blue);
+}
+html[data-design='new'] .vm-stat.from-amber-50 {
+  background: var(--yellow);
+}
+html[data-design='new'] .vm-stat.from-emerald-50 {
+  background: var(--green);
+}
+html[data-design='new'] .vm-stat.from-rose-50 {
+  background: var(--rose);
+}
+html[data-design='new'] .vm-stat :is(.text-slate-400, .text-slate-500, .text-slate-600) {
+  color: #43546a;
+}
+html[data-design='new'] .vm-stat path {
+  fill: #fff;
+  opacity: 0.45;
+}
+/* Without this the worklist table pushes the page wider than a phone. */
+html[data-design='new'] .vm-queue {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-design='new'] .vm-queue .overflow-x-auto {
+  position: relative;
+}
+html[data-design='new'] .vm-stat.from-sky-50 {
+  background: var(--lilac);
+}
+
+/* The radiologist's home: the work first, charts after it */
+html[data-design='new'] .vm-expert-home {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+html[data-design='new'] .vm-expert-home > * {
+  margin: 0 !important;
+}
+html[data-design='new'] .vm-expert-charts {
+  order: 1;
+}
+html[data-design='new'] .vm-expert-hero {
+  border: 0;
+  background: var(--ink);
+  --vm-midnight: #12233a;
+}
+html[data-design='new'] .vm-expert-hero > svg {
+  display: none;
+}
+html[data-design='new'] .vm-expert-hero > div > div:last-child {
+  min-height: 180px;
+}
+html[data-design='new'] .vm-expert-hero h1 {
+  font-weight: 800;
+}
+html[data-design='new'] .vm-expert-hero button {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-expert-metrics {
+  gap: 4px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+html[data-design='new'] .vm-expert-metrics > * {
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-design='new'] .vm-expert-metrics > *:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: -4px;
+}
+html[data-design='new'] .vm-expert-metrics > :nth-child(1) {
+  background: var(--yellow) !important;
+}
+html[data-design='new'] .vm-expert-metrics > :nth-child(2) {
+  background: var(--rose) !important;
+}
+html[data-design='new'] .vm-expert-metrics > :nth-child(3) {
+  background: var(--orange) !important;
+}
+html[data-design='new'] .vm-expert-metrics > :nth-child(4) {
+  background: var(--green) !important;
+}
+html[data-design='new'] .vm-expert-metrics p {
+  color: var(--ink);
+}
+html[data-design='new'] .vm-expert-metrics p:first-child {
+  font-size: 14px;
+}
+
+/* Colours written into the markup instead of the palette */
+html[data-design='new'] :is(.bg-vet-turquoise, [class~='bg-[#0D827B]']) {
+  background-color: var(--sky);
+}
+html[data-design='new'] :is(.text-vet-turquoise, .text-vet-teal) {
+  color: var(--sky);
+}
+html[data-design='new'] .border-vet-turquoise {
+  border-color: var(--sky);
+}
+html[data-design='new'] input:is([type='range'], [type='checkbox'], [type='radio']) {
+  accent-color: #0ea5e9;
+}
+html[data-design='new'] .vm-expert-charts [stroke='#0D9488'] {
+  stroke: #0ea5e9;
+}
+html[data-design='new'] .vm-expert-charts [fill='#0D9488'] {
+  fill: #0ea5e9;
+}
+html[data-design='new'] .vm-expert-charts [fill='#5EEAD4'] {
+  fill: #7dd3fc;
+}
+html[data-design='new'] .vm-expert-charts li [style*='13, 148, 136'] {
+  background: #0ea5e9 !important;
+}
+html[data-design='new'] .vm-expert-charts stop {
+  stop-color: #0ea5e9;
+}
+
+/* Reading room */
+html[data-design='new'] .vm-room-bar {
+  padding-block: 5px;
+  background: var(--ink);
+}
+html[data-design='new'] .vm-todo {
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--yellow);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-todo-num {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--ink);
+}
+html[data-design='new'] .vm-todo-num::after {
+  content: '.';
+}
+html[data-design='new'] .vm-room-bar .vm-species {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #d3ecfd;
+}
+html[data-design='new'] .vm-room-bar h1 > span:first-child {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+html[data-design='new'] .vm-room-bar .vm-chip:not(.ring-rose-200, .ring-amber-200) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: #dbe5ee;
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-design='new'] .vm-room-bar button {
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-design='new'][data-room='on'] main [class*='bg-[#0b1727]'] {
+  background-color: var(--ink);
+}
+html[data-design='new'][data-room='on'] main button[aria-pressed='true'][class*='bg-[#0D827B]'] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+}
+html[data-design='new'] .vm-room-panel h3 {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-design='new'] .vm-room-panel [class*='text-[14px]'] {
+  font-size: 15px;
+}
+html[data-design='new'] .vm-room-panel [role='tab'][aria-selected='true'] {
+  font-weight: 800;
+}
+html[data-design='new'] .vm-ai-strip {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: #5b3400;
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-design='new'] .vm-sources {
+  border-bottom: 1px solid var(--line);
+}
+html[data-design='new'] .vm-sources > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+}
+html[data-design='new'] .vm-sources > summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+html[data-design='new'] .vm-sources[open] > summary svg {
+  transform: rotate(180deg);
+}
+html[data-design='new'] .vm-sources > section {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1280px) {
+  html[data-design='new'] .vm-queue {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+@media (max-width: 1023.98px) {
+  html[data-design='new'] .vm-steps ol {
+    gap: 4px;
+  }
+  html[data-design='new'] .vm-steps li {
+    background-size: 200% 22px;
+  }
+  html[data-design='new'] .vm-steps li:nth-child(odd) {
+    --at: 0%;
+  }
+  html[data-design='new'] .vm-steps li:nth-child(even) {
+    --at: 100%;
+  }
+}
+@media (max-width: 639.98px) {
+  /* Its own line, instead of one word per line beside the buttons. */
+  html[data-design='new'] .vm-fill-hint {
+    flex-basis: calc(100% - 2.5rem);
+  }
+  html[data-design='new'] .vm-hero-photo {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    height: 160px;
+    border-radius: 0;
+  }
+  html[data-design='new'] .vm-hero-photo img {
+    object-position: 60% 24%;
+  }
+  html[data-design='new'] .vm-hero-text {
+    min-height: 0;
+  }
+  html[data-design='new'] .vm-hero-text p.font-display {
+    font-size: 1.5rem;
+  }
+}

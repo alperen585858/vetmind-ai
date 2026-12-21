@@ -1,15 +1,17 @@
-import { BookOpen } from 'lucide-react'
+import { BookOpen, ChevronDown } from 'lucide-react'
 import type { BackendDraftReport } from '../../../shared/types'
 import { useLocale } from '../../../shared/shell/LocaleContext'
+import { useNewDesign } from '../../../shared/design/useDesign'
 import { reportSources } from './reportSources'
 
 /** Short list of the knowledge-base passages behind the AI draft, shown above the editor. */
 export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null | undefined }) {
   const { t } = useLocale()
+  const newDesign = useNewDesign()
   const sources = reportSources(draft)
   if (!sources) return null
 
-  return (
+  const box = (
     <section
       aria-label={t('readingRoom.sources.title')}
       className="rounded-2xl bg-teal-50/60 px-4 py-3 text-sm ring-1 ring-inset ring-teal-100"
@@ -58,5 +60,20 @@ export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null |
       ) : null}
       <p className="mt-2 text-[11px] text-slate-500">{t('readingRoom.sources.aiNote')}</p>
     </section>
+  )
+
+  // New design: one line that opens. A box that carries a warning always stays open.
+  if (!newDesign || sources.limited || sources.state !== 'cited') return box
+  return (
+    <details className="vm-sources">
+      <summary>
+        <span>
+          <b>{t('readingRoom.sources.title')} · {sources.items.length}</b>
+          <small>{t('readingRoom.sources.aiNote')}</small>
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+      </summary>
+      {box}
+    </details>
   )
 }

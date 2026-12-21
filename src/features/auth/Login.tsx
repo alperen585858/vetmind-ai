@@ -21,6 +21,7 @@ import {
   setProtectedTokenMode,
   type DemoSession,
 } from '../../shared/auth/session'
+import { DESIGN_PREVIEW, resolveDesignSignIn } from '../../shared/design/designPreview'
 import { userErrorMessage } from '../../shared/lib/apiErrors'
 import {
   BackendUnavailableError,
@@ -75,7 +76,12 @@ export default function Login() {
   const finishSignIn = (tokenRes: BackendTokenResponse) => {
     setChallenge(null)
     setBackendTokens(tokenRes)
-    const session: DemoSession = backendAccountSession(tokenRes.email, tokenRes.role, tokenRes.display_name)
+    const session: DemoSession = backendAccountSession(
+      tokenRes.email,
+      tokenRes.role,
+      tokenRes.display_name,
+      resolveDesignSignIn(email, !lockedMode).design,
+    )
     // Router navigations run as transitions; sign in within the same one so the signed-in
     // tree never renders /giris (its redirect to / would win over the target below).
     startTransition(() => {
@@ -108,7 +114,8 @@ export default function Login() {
       // Every account lives on the backend (seed demo users, sign-ups, admin-created users).
       const status = await backendAuthStatus()
       setProtectedTokenMode(Boolean(status.auth_enabled || status.deployment_mode === 'protected'))
-      const res = await backendLogin(email, password)
+      const demoMode = !status.auth_enabled && status.deployment_mode === 'demo'
+      const res = await backendLogin(resolveDesignSignIn(email, demoMode).email, password)
       if (isMfaChallenge(res)) {
         setChallenge(res)
         return
@@ -279,6 +286,20 @@ export default function Login() {
                     )}
                   </li>
                 ))}
+                {lockedMode ? null : (
+                  <li>
+                    <button
+                      type="button"
+                      className="text-left transition hover:text-sky-700"
+                      onClick={() => {
+                        setEmail(DESIGN_PREVIEW.email)
+                        setPassword('demo1234')
+                      }}
+                    >
+                      {DESIGN_PREVIEW.email} · {t('auth.demoNewDesign')}
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
     </AuthPageShell>
