@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/protected-mode-plaintext-files` (on top of `chore/release-0.3.0`)
+## Current batch: `feat/vet-sees-review-started` (PR #481)
+Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study). Frontend only.
+- "Started" is the same `reviewStartedAt` that decides whether a case can be withdrawn.
+- Holds `fix/protected-mode-plaintext-files` too, so both are checked and reviewed once.
+
+## Before it: `fix/protected-mode-plaintext-files`
 Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
 - A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
 - Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
