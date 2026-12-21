@@ -298,7 +298,11 @@ def test_shared_page_carries_the_approved_owner_note_of_that_version_only(tmp_pa
     assert body["owner_note"] == "Sade not."
     assert "tanı veya tedavi önerisi değildir" in body["owner_note_disclaimer"]
 
-    # A link to another report version never shows a note written from this one.
-    other = container.report_view_tokens.issue(case_id=case_id, report_version=2)
-    res = client.post("/api/v1/public/report-view", json={"token": other})
-    assert res.status_code == 404 or res.json().get("owner_note") is None
+    # A note written from another report version is never shown beside this one.
+    case = container.repo.get_case(case_id)
+    case.owner_summary = case.owner_summary.model_copy(update={"report_version": 2})
+    container.repo.save_case(case)
+    res = client.post("/api/v1/public/report-view", json={"token": raw})
+    assert res.status_code == 200, res.text
+    assert res.json()["owner_note"] is None
+    assert res.json()["owner_note_disclaimer"] is None
