@@ -485,6 +485,19 @@ işlerini, DICOM kayıtlarını, karantina dosyalarını, bildirimleri ve vakaya
 onayları uzman geri bildirim veri setine ve Model Performansı sayfasına **girmez**. Gerçek veriye geçerken
 yeni ve boş bir veritabanıyla başlamak en temizidir.
 
+### Demo öncesi notlar
+
+- **Ayrı bir demo kurulumu kullanın.** Geliştirme verisinden ayrı, yalnızca örnek vakaların olduğu ikinci bir
+  Docker kurulumu açılır (kendi veritabanı ve dosya alanı vardır): `VETMIND_WEB_PORT=8081 VETMIND_DB_PORT=5433
+  VETMIND_DEMO_SEED=1 VETMIND_PUBLIC_BASE_URL=http://localhost:8081 docker compose -p vetmind-demo up -d --build`.
+- **Gerçek modelle analiz dakikalar sürer** (8 GB ekran kartı, `qwen3.5:9b`, 12 görüntü: yaklaşık 4–5 dakika). Akışı
+  hazır örnek vakalar üzerinden gösterin ya da analizi önceden başlatın.
+- **Modeli önceden ısıtın.** İlk istek modeli belleğe yükler ve yavaştır; demodan önce bir analiz çalıştırın.
+- **Doğruluk iddiasında bulunmayın.** Yapay zekâ çıktısı taslaktır, raporu uzman onaylar. Model, içinde anatomi
+  olmayan yapay bir görüntüyü de beyin gibi yorumlayabilir.
+- **Sistem Durumu ekranını göstermeyin.** Oradaki servis, GPU ve dağıtım kartları temsilîdir.
+- Demoda kullanılacak sürümü önceden bir kez baştan sona deneyin; sonra kurulumu yenilemeyin.
+
 ### Önerilen senaryo (5–10 dk)
 
 1. `vet@demo.local` ile giriş → **Yeni Vaka** (`/vakalar/yeni`).  
@@ -496,7 +509,7 @@ yeni ve boş bir veritabanıyla başlamak en temizidir.
 7. Vaka detay → **Bulgular** → mock / SYNTHETIC provenance.  
 8. Üst barda rolü **Uzman Veteriner Radyolog** yap → **Çalışma alanı** (`/calisma`) → **Onayla**.  
 9. Vaka geçmişinde sürüm / immutable; **Raporlar** → onaylı rapor; **PDF olarak indir**.  
-10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search), **Sistem Durumu** (`/health`).
+10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search).
 
 ### Gerçek LLM ile önerilen senaryo (§4.4 kurulumundan sonra)
 
@@ -1089,6 +1102,8 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
 | GET | `/cases/{id}/report/versions/{n}` | Belirli sürüm |
+| POST | `/cases/{id}/cancel` | Klinik vakayı sebebiyle iptal eder (kayıt saklanır): taslak, başarısız analiz ya da uzmanın henüz taslağa başlamadığı gönderilmiş vaka (`review_started_at` boş; geri çekme). Atanmış uzmana `case_withdrawn` bildirimi gider. Uzman başladıysa 409 `case_not_cancellable` |
+| DELETE | `/cases/{id}/report/deliver` | Yanlışlıkla basılan "Sahibiyle paylaşıldı" işaretini bir gün içinde kaldırır (rapor metni değişmez); sonra 409 `delivery_undo_expired` |
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
 | POST | `/cases/{id}/review` | Uzman inceleme. Onayda son bakış notlarının her biri `acknowledged_notes` içinde işaretlenmeli, yoksa 409 `final_look_unacknowledged`; açık ciddi uyarılar `acknowledged_warnings` ile kaydedilir |
 | GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |

@@ -202,3 +202,32 @@ def test_cli_judge_runs_at_temperature_zero_by_default(
     )
     assert cli.main() == 2
     assert seen == [expected]
+
+
+@pytest.mark.parametrize(("failed", "code"), [(False, 0), (True, 1)])
+def test_cli_does_not_look_complete_when_a_case_failed(
+    failed: bool, code: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    from types import SimpleNamespace
+
+    from app.evaluation.reference_eval import RefCaseResult, RefRunResult
+
+    cli = _cli()
+    cases = [
+        RefCaseResult(case_id="example-tl-ivdd-01", ok=not failed, green=None if failed else 1.0, error="HTTP 500"),
+        RefCaseResult(case_id="example-cervical-01", ok=True, green=1.0),
+    ]
+    monkeypatch.setattr(
+        cli, "build_llm_provider",
+        lambda settings: SimpleNamespace(complete_json=None, provider_id="ollama", model_id="m"),
+    )
+    monkeypatch.setattr(
+        cli, "run_reference_eval", lambda *a, label, **kw: RefRunResult(label, "generate", "m", "j", "v", cases)
+    )
+    monkeypatch.setattr(
+        "sys.argv", ["reference_eval.py", "--set", str(EXAMPLE), "--provider", "ollama", "--models", "m",
+                     "--out", str(tmp_path)],
+    )
+    assert cli.main() == code
+    assert len(list(tmp_path.glob("ref-*.json"))) == 1  # the scored part is kept
+    assert ("--cases example-tl-ivdd-01" in capsys.readouterr().err) is failed
