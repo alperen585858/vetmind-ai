@@ -3363,6 +3363,7 @@
     "reportHint": "Düzenlemek için yazıya tıklayın · F etiketine tıklayınca görüntü açılır",
     "reportLocked": "Onaylı rapor · değiştirmek için Revize et'e basın",
     "backToAi": "AI taslağına dön",
+    "backToAiUndo": "AI taslağından önceki metne geri dön",
     "writeHere": "Bu bölüme yazın…",
     "checkLine": "{ok} / {total} cümle görüntüdeki bulgularla uyumlu",
     "checkSoft": "{n} cümleye bakın",

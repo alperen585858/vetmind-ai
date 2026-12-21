@@ -3363,6 +3363,7 @@
     "reportHint": "Click the text to edit · click an F tag to open the image",
     "reportLocked": "Approved report · press Revise to change it",
     "backToAi": "Back to AI draft",
+    "backToAiUndo": "Undo: bring back the text before the AI draft",
     "writeHere": "Write here…",
     "checkLine": "{ok} of {total} sentences match the image findings",
     "checkSoft": "Look at {n} sentences",
