@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/withdraw-and-undo-shared`
+## Current batch: `feat/second-judge`
+Goal (owner, 2026-12-21): a second judge model in the evaluation, and how far two judges agree on the drafts we have.
+- `add_second_judge()` in `backend/app/evaluation/reference_eval.py`: a separate pass over the same candidates; the scores stay the first judge's. Same provider only, so the rule "real cases only to a local model" covers it.
+- The report calls it consistency, not correctness. The Model Performance page does not show it.
+- `feat/459-reading-vs-writing` (PR #477) changes the same file: the source question goes to the judge whose errors are explained.
+
+## Before it: `feat/withdraw-and-undo-shared`
 Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
 - Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
 - Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
