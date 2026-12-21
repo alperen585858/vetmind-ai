@@ -189,7 +189,7 @@ def _case_labels(
     include_synthetic: bool,
     left_out: Counter[str],
 ) -> tuple[list[RegressionLabel], bool]:
-    """(labels, every one of them from a mock model)."""
+    """(labels, every one of them from a mock model or a seeded demo case)."""
     runs = {r.run_id: r for rs in runs_by_job.values() for r in rs}
     known = case_known_values(case)
     only_mock = True
@@ -206,7 +206,7 @@ def _case_labels(
     basis: Basis
     for thread in (threads[k] for k in sorted(threads)):
         first = thread[0]
-        mock = all(source_label(r.declared_source_kind, r.source_kind) == "mock" for r in first.runs)
+        mock = case.demo_seed or all(source_label(r.declared_source_kind, r.source_kind) == "mock" for r in first.runs)
         if mock and not include_synthetic:
             left_out["synthetic"] += 1
             continue
@@ -281,7 +281,7 @@ def build_regression_set(
     name: str,
     include_synthetic: bool = False,
 ) -> RegressionSet:
-    """Only findings every reviewer agreed on. Mock outputs are left out unless asked for."""
+    """Only findings every reviewer agreed on. Mock outputs and demo cases are left out unless asked for."""
     left_out: Counter[str] = Counter()
     cases: list[RegressionCase] = []
     synthetic = True

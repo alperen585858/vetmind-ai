@@ -16,6 +16,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import StructuredFindings
 from app.services.activity import append_activity
+from app.services.review_start import start_review
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostMembers as _MixinBase
@@ -51,6 +52,7 @@ class CaseEvidenceMixin(_MixinBase):
         with self._lock:
             case = self.get_case(case_id, principal=principal)
             self._assert_evidence_editable(case)
+            start_review(case)  # evidence marks feed the report: the specialist has started
             sf = review_evidence(
                 case,
                 evidence_id,
@@ -94,6 +96,7 @@ class CaseEvidenceMixin(_MixinBase):
         with self._lock:
             case = self.get_case(case_id, principal=principal)
             self._assert_evidence_editable(case)
+            start_review(case)  # evidence marks feed the report: the specialist has started
             sf = add_manual_evidence(
                 case,
                 finding_id=finding_id,
