@@ -88,7 +88,7 @@ export function CareBoard() {
   )
 
   return (
-    <section aria-labelledby="care-board-title" className="vm-fade-up">
+    <section id="care-board" aria-labelledby="care-board-title" className="vm-fade-up scroll-mt-24">
       <div className="mb-2 flex items-center gap-2 px-1">
         <h2 id="care-board-title" className="flex items-center gap-2 font-display text-base font-semibold text-navy-900">
           <ClipboardList className="h-4 w-4 text-teal-700" aria-hidden />

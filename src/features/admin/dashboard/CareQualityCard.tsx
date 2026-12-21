@@ -12,12 +12,22 @@ export function careQualityEmpty(q: ClinicCareQuality): boolean {
   return !q.critical_30d && !q.critical_open && !q.follow_ups_open && !q.follow_ups_due_90d
 }
 
-function Tile({ label, value, note, warn }: { label: string; value: string; note: string; warn?: boolean }) {
+/** The follow-up list ("Takip listesi") on the same dashboard holds the cases behind a warning. */
+function showCareBoard() {
+  document.getElementById('care-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function Tile({ label, value, note, warn, action }: { label: string; value: string; note: string; warn?: boolean; action?: string }) {
   return (
     <div className="rounded-xl bg-white/80 px-3.5 py-3 ring-1 ring-slate-200/80">
       <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold tabular-nums tracking-tight text-[#102a43]">{value}</p>
       <p className={`mt-1 text-[11px] font-semibold ${warn ? 'text-rose-600' : 'text-slate-500'}`}>{note}</p>
+      {warn && action ? (
+        <button type="button" onClick={showCareBoard} className="mt-1 text-[11px] font-semibold text-teal-700 hover:underline">
+          {action}
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -44,6 +54,7 @@ export function CareQualityCard({ quality }: { quality: ClinicCareQuality | null
           value={String(quality.critical_30d)}
           note={quality.critical_open ? t('care.quality.criticalOpen', { n: quality.critical_open }) : t('care.quality.allRead')}
           warn={quality.critical_open > 0}
+          action={t('care.quality.showCases')}
         />
         <Tile
           label={t('care.quality.ackTime')}
@@ -55,6 +66,7 @@ export function CareQualityCard({ quality }: { quality: ClinicCareQuality | null
           value={String(quality.follow_ups_open)}
           note={quality.follow_ups_overdue ? t('care.quality.overdue', { n: quality.follow_ups_overdue }) : t('care.quality.noneOverdue')}
           warn={quality.follow_ups_overdue > 0}
+          action={t('care.quality.showCases')}
         />
         <Tile
           label={t('care.quality.compliance')}

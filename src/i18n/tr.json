@@ -3661,6 +3661,7 @@
       "showLess": "Daha az göster"
     },
     "quality": {
+      "showCases": "Vakaları göster",
       "title": "Takip kalitesi",
       "hint": "Acil bulgular ve kontrol çekimleri: döngü kapanıyor mu?",
       "critical": "Kritik bulgu (30 gün)",
@@ -3847,6 +3848,8 @@
     "total": "Toplam",
     "empty": "Bu ay onaylanan rapor yok.",
     "unpriced": "{n} raporun fiyatı tanımlı değil; fiyat listesini tamamlayın.",
+    "unpricedOwner": "{n} raporun fiyatı henüz tanımlı değil, bu yüzden toplamda yok. Fiyatları VetMind yöneticisi belirler.",
+    "showPrices": "Fiyat listesine git",
     "downloadCsv": "CSV indir",
     "loadFailed": "Hesap dökümü yüklenemedi",
     "downloadFailed": "CSV indirilemedi",
