@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createTranslator, loadLocale } from '../../../i18n'
-import { finalLookText } from './FinalLook'
+import { finalLookText, noteKey } from './FinalLook'
 
 beforeAll(() => loadLocale('en'))
 
@@ -26,5 +26,14 @@ describe('finalLookText', () => {
     for (const text of all) expect(text).not.toMatch(/finalLook|\{|undefined/)
     expect(all[4]).toContain('L4-L5')
     expect(all[5]).toContain('12 mm')
+  })
+})
+
+describe('noteKey', () => {
+  it('is the same note only for the same kind, section and sentence', () => {
+    const note = { kind: 'side' as const, section: 'impression' as const, sentence: 'Sol frontal lobda kitle.' }
+    expect(noteKey({ ...note, sentence: '  Sol frontal\n lobda kitle. ' })).toBe(noteKey(note))
+    expect(noteKey({ ...note, sentence: 'Sağ frontal lobda kitle.' })).not.toBe(noteKey(note))
+    expect(noteKey({ ...note, kind: 'level' })).not.toBe(noteKey(note))
   })
 })

@@ -137,16 +137,23 @@ class PatientService:
 
     def update(self, patient_id: str, payload: PatientUpdate, *, principal: AuthPrincipal) -> PatientRecord:
         self._assert_can_write(principal)
-        with self._lock:
-            current = self.get(patient_id, principal=principal)
-            data = payload.model_dump(exclude_unset=True)
-            if data.get("name") is None:
-                data.pop("name", None)
-            if data.get("species") is None:
-                data.pop("species", None)
+        data = payload.model_dump(exclude_unset=True)
+        if data.get("name") is None:
+            data.pop("name", None)
+        if data.get("species") is None:
+            data.pop("species", None)
+
+        def change(current: PatientRecord) -> PatientRecord:
+            if not self._visible(current, principal):
+                raise _NOT_FOUND
             updated = current.model_copy(update={**data, "updated_at": _now()})
             self._assert_unique(updated)
-            self._store.save(updated)
+            return updated
+
+        with self._lock:
+            updated = self._store.mutate(patient_id, change)
+            if updated is None:
+                raise _NOT_FOUND
         self._record("patient.update", principal, patient_id)
         return updated
 
@@ -281,10 +288,20 @@ class PatientService:
     def remember_dicom_id(self, patient: PatientRecord, case: CaseRecord) -> None:
         dicom_id = (case.dicom_study.patient_id_synthetic if case.dicom_study else None) or ""
         dicom_id = dicom_id.strip()
-        if dicom_id and dicom_id not in patient.dicom_patient_ids:
-            self._store.save(
-                patient.model_copy(update={"dicom_patient_ids": [*patient.dicom_patient_ids, dicom_id][-20:], "updated_at": _now()})
-            )
+        if not dicom_id:
+            return
+        # The caller may have resolved this patient before a concurrent edit or
+        # another ingest. Never write the stale copy back over the current row.
+        def change(current: PatientRecord) -> PatientRecord:
+            if current.merged_into or dicom_id in current.dicom_patient_ids:
+                return current
+            return current.model_copy(update={
+                "dicom_patient_ids": [*current.dicom_patient_ids, dicom_id][-20:],
+                "updated_at": _now(),
+            })
+
+        with self._lock:
+            self._store.mutate(patient.patient_id, change)
 
     def link_case(self, case: CaseRecord, patient_id: str | None, *, principal: AuthPrincipal) -> CaseRecord:
         """Point an existing case at a patient (or clear it). The caller saves the case."""

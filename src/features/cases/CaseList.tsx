@@ -372,10 +372,10 @@ export default function CaseList() {
           ) : list.rows.length ? (
             <>
               <CaseTable cases={list.rows} showPriority={role === 'expert'} showDue={isClinic} />
-              {list.rows.length < list.total ? (
+              {list.remaining > 0 ? (
                 <div className="flex justify-center border-t border-slate-100 p-3">
-                  <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
-                    {list.loadingMore ? t('common.loading') : t('cases.loadMore', { count: String(Math.min(50, list.total - list.rows.length)) })}
+                  <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loading || list.loadingMore}>
+                    {list.loadingMore ? t('common.loading') : t('cases.loadMore', { count: String(Math.min(50, list.remaining)) })}
                   </Button>
                 </div>
               ) : null}

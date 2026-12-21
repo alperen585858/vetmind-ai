@@ -14,12 +14,15 @@ import {
   resendCaseToAI,
   reviewCaseEvidence,
   submitBackendReview,
+  type FinalLookNote,
 } from '../../../shared/api'
 import type { ReportSections, VetCase } from '../../../shared/types'
 import type { EvidenceFocus } from '../AIFindingsPanel'
 import type { ReviewModal } from './ReviewModals'
 
 type App = ReturnType<typeof useApp>
+
+export type ApprovalAcks = { notes: FinalLookNote[]; warnings: string[] }
 
 export interface ReviewActionContext {
   caseRow: VetCase
@@ -32,6 +35,8 @@ export interface ReviewActionContext {
   rememberLesson: boolean
   approvalCare: ApprovalCare
   resetApprovalCare: () => void
+  /** What the specialist ticked in the approve dialog: final-look notes and open serious warnings. */
+  approvalAcks: ApprovalAcks
   setReason: (v: string) => void
   setReasonCodes: (v: string[]) => void
   setModal: (m: ReviewModal) => void
@@ -67,6 +72,7 @@ export function createReviewActions(ctx: ReviewActionContext) {
     rememberLesson,
     approvalCare,
     resetApprovalCare,
+    approvalAcks,
     setReason,
     setReasonCodes,
     setModal,
@@ -146,6 +152,8 @@ export function createReviewActions(ctx: ReviewActionContext) {
           edited_impression: text.degerlendirme,
           edited_recommendations: text.oneriler,
           ...approvalCarePayload(approvalCare),
+          acknowledged_notes: approvalAcks.notes.map(({ kind, section, sentence }) => ({ kind, section, sentence })),
+          acknowledged_warnings: approvalAcks.warnings,
         })
         await hydrateBackendCase(caseKey)
         setModal(null)

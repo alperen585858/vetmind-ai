@@ -53,6 +53,9 @@ export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null |
           ) : null}
         </>
       )}
+      {sources.limited ? (
+        <p className="mt-2 text-[11px] text-amber-800">{t('readingRoom.sources.limited')}</p>
+      ) : null}
       <p className="mt-2 text-[11px] text-slate-500">{t('readingRoom.sources.aiNote')}</p>
     </section>
   )

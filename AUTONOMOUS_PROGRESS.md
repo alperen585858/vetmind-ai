@@ -17,8 +17,17 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
 - Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
 - Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
-- Tests: `test_case_delete.py` 6/6 passed; `test_report_delivery_undo.py` and `deliveryUndo.test.ts` not run yet.
-- Next: run those, quick verify, two commits, full verify, audit, PR. Then region/modality correction (cf6d0573) as its own batch.
+- Tests: `test_case_delete.py`, `test_report_delivery_undo.py`, `deliveryUndo.test.ts` pass.
+- Next: full verify, audit, PR. Region/modality correction (cf6d0573) follows on `feat/correct-imaging-region`, stacked on this branch.
+
+## Before it: `feat/approval-warning-ack` (PR #464, merged)
+Goal (owner, 2026-12-21): warnings cannot be skipped at approval; an unresolved side contradiction is asked about separately.
+- Server: `_approve_ai_draft` runs `final_look` on the text being approved; every note must be in `ReviewFeedback.acknowledged_notes` (kind, section, sentence; whitespace aside) or the approval is 409 `final_look_unacknowledged` and nothing changes. Open serious check warnings are sent as `acknowledged_warnings` and recorded only: their classification lives in the frontend (`GroundingWarnings.tsx`), so the server does not enforce them.
+- Recorded in `review_history`; the `review.approve` audit event gets kinds only (`notes=side; open_warnings=1`), never report text.
+- Frontend: `FinalLook` puts a box on each note, the approve dialog a box for open serious warnings; the button waits until notes are loaded and all are ticked. Ticks reset each time the dialog opens.
+- Found on the way: `patient_mismatches` took quoted source sentences ("yaşlı kedilerde…" [S1] / [kb-5]) as species slips; sentences citing only a source are skipped now. This also quiets the same false alarm in draft consistency warnings and the self-check round.
+- Going back to code from before this batch fails on cases approved with it (`ReviewFeedback` refuses unknown fields): remove `acknowledged_notes` / `acknowledged_warnings` from `review_history` first.
+- Not done: model conflicts (`case.model_conflicts`) are not part of the gate; they have no "resolved" state to check.
 
 ## Before it: `feat/analysis-time-left` (PR #450, merged)
 Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.

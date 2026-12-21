@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openSeriousCount } from './GroundingWarnings'
+import { openSeriousCount, openSeriousWarnings } from './GroundingWarnings'
 import { warningCheck } from '../lib/grounding'
 
 const SIDE = 'Consistency: impression says right ("Sağ lobda kitle [F1].") but the cited finding is on the left side — verify.'
@@ -21,5 +21,10 @@ describe('serious warnings and admin-demoted checks', () => {
     expect(openSeriousCount(warnings, [{ warning: SIDE, verdict: 'wrong' }])).toBe(1)
     expect(openSeriousCount(warnings, [], new Set(['size']))).toBe(1)
     expect(openSeriousCount(warnings, [{ warning: SIDE, verdict: 'wrong' }], new Set(['size']))).toBe(0)
+  })
+
+  it('lists the open serious warnings as written, for the approval to record', () => {
+    expect(openSeriousWarnings([SIDE, SIZE, UNCITED], [{ warning: SIZE, verdict: 'wrong' }])).toEqual([SIDE])
+    expect(openSeriousWarnings(null)).toEqual([])
   })
 })

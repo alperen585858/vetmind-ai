@@ -55,6 +55,7 @@ from app.services.report_versioning import (
     snapshot_from_draft,
     upsert_version_snapshot,
 )
+from app.validation.final_look import final_look, unacknowledged
 from app.validation.report_validator import refresh_text_warnings
 
 _log = logging.getLogger(__name__)
@@ -67,11 +68,22 @@ def _case_sops(case: CaseRecord) -> set[str]:
     return {fr.sop_instance_uid for s in mi.series for fr in s.frames if fr.sop_instance_uid}
 
 
+def _acknowledged_detail(feedback: ReviewFeedback) -> str | None:
+    """What was approved knowingly, by kind only: an audit event carries no report text."""
+    parts = []
+    if feedback.acknowledged_notes:
+        parts.append("notes=" + ",".join(sorted({n.kind for n in feedback.acknowledged_notes})))
+    if feedback.acknowledged_warnings:
+        parts.append(f"open_warnings={len(feedback.acknowledged_warnings)}")
+    return "; ".join(parts) or None
+
+
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
 else:
     _HostBase = HostBound
+
 
 
 class ReportApplication(_HostBase):
@@ -576,7 +588,9 @@ class ReportApplication(_HostBase):
             if feedback.action == ReviewAction.APPROVE:
                 result = self._approve_ai_draft(case, feedback)
                 self._emit_feedback(result, feedback)
-                self._emit_audit("review.approve", principal=principal, resource=case_id)
+                self._emit_audit(
+                    "review.approve", principal=principal, resource=case_id, detail=_acknowledged_detail(feedback)
+                )
                 return result
 
             if case.draft_report is None:
@@ -777,6 +791,27 @@ class ReportApplication(_HostBase):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Cannot approve draft in status '{report.status.value}'.",
+            )
+
+        # A slip between the report's parts or with the patient record (side, level, size, species,
+        # sex) is approved only knowingly: each note on this exact text must be acknowledged.
+        missing = unacknowledged(
+            final_look(
+                technique=report.technique.text,
+                findings=report.findings.text,
+                impression=report.impression.text,
+                case=case,
+            ),
+            feedback.acknowledged_notes,
+        )
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error(
+                    "final_look_unacknowledged",
+                    "Cannot approve: the report has notes that were not acknowledged.",
+                    notes=[n.model_dump() for n in missing],
+                ),
             )
 
         if self._evidence_store is not None:
