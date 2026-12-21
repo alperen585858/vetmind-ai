@@ -30,7 +30,7 @@ const STEP_KEYS = ['sent', 'ai', 'expert', 'ready'] as const
  * One plain card instead of a stepper plus a timer box: a thin 4-part bar, one sentence on
  * what is happening now, and (while a specialist has it) how long the answer may take.
  */
-export function CaseStatusCard({ c }: { c: VetCase }) {
+export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void }) {
   const { t } = useLocale()
   const { step, bad } = caseProgress(c.status)
   const waiting = Boolean(c.reviewDueAt) && (c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme')
@@ -85,6 +85,14 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
           </span>
         ) : null}
       </div>
+      {late && onAsk ? (
+        <p className="mt-2 text-sm text-slate-600">
+          {t('caseStatusCard.lateAskHint')}{' '}
+          <button type="button" onClick={onAsk} className="font-medium text-vet-turquoise underline-offset-2 hover:underline">
+            {t('caseStatusCard.lateAsk')}
+          </button>
+        </p>
+      ) : null}
       {usual && askUsual ? (
         <p className="mt-1.5 text-xs text-slate-500" title={t('caseStatusCard.usualHint', { n: usual.reports })}>
           {usualTimeText(usual, t)}
