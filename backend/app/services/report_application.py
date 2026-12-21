@@ -374,7 +374,7 @@ class ReportApplication(_HostBase):
         """Record (or clear, ``verdict=None``) a radiologist's verdict on one draft warning."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            start_review(case)
+            refuse_cancelled(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report."))
@@ -392,6 +392,7 @@ class ReportApplication(_HostBase):
             report.warning_verdicts = kept[-100:]
             case.draft_report = report
             case.updated_at = _now()
+            start_review(case)  # only once nothing refused the call
             self._repo.save_case(case)
         self._emit_audit("report.warning_verdict", principal=principal, resource=case_id)
         return report
@@ -406,7 +407,7 @@ class ReportApplication(_HostBase):
         """Store the radiologist's level map / panel figures on the draft (rendered at approval)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            start_review(case)
+            refuse_cancelled(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to save."))
@@ -427,6 +428,7 @@ class ReportApplication(_HostBase):
             report.updated_at = _now()
             case.draft_report = report
             case.updated_at = _now()
+            start_review(case)  # only once nothing refused the call
             self._repo.save_case(case)
         self._emit_audit("report.figures.save", principal=principal, resource=case_id)
         return report
