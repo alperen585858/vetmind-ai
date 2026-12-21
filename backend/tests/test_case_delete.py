@@ -201,7 +201,24 @@ def test_a_specialist_verdict_on_a_warning_also_ends_the_withdrawal_window(tmp_p
     assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet)).status_code == 409
 
 
-@pytest.mark.parametrize("trace", ["review_history", "second_version", "reviewed_by", "manual_init"])
+def test_evidence_review_by_the_specialist_ends_the_withdrawal_window(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _new_case(client, vet, "Kanit")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    findings = container.repo.get_case(case_id).structured_findings
+    evidence_id = next(e.evidence_id for f in findings.findings for e in f.evidence_references)
+    res = client.post(
+        f"/api/v1/cases/{case_id}/evidence/{evidence_id}/review", json={"action": "reject"}, headers=_hdr(expert)
+    )
+    assert res.status_code == 200, res.text
+    assert container.repo.get_case(case_id).review_started_at is not None
+    assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet)).status_code == 409
+
+
+@pytest.mark.parametrize("trace", ["review_history", "second_version", "reviewed_by", "manual_init", "evidence_history"])
 def test_an_old_case_with_any_specialist_trace_cannot_be_withdrawn(tmp_path: Path, trace: str) -> None:
     """Stored before review_started_at existed: what the specialist left behind decides."""
     from app.schemas.case import ReviewFeedback
@@ -220,8 +237,12 @@ def test_an_old_case_with_any_specialist_trace_cannot_be_withdrawn(tmp_path: Pat
         case.report_versions = [*case.report_versions, case.report_versions[0].model_copy(update={"version": 2})]
     elif trace == "reviewed_by":
         case.draft_report.reviewed_by = "expert@demo.local"
-    else:
+    elif trace == "manual_init":
         case.draft_report.revision_notes = "manual-init"
+    else:
+        from app.services.activity import append_activity
+
+        append_activity(case, kind="evidence_reject", actor_subject="expert@demo.local", detail="ev-1")
     container.repo.save_case(case)
     res = client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Vazgeçtim"}, headers=_hdr(vet))
     assert res.status_code == 409, trace

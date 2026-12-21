@@ -55,6 +55,7 @@ from app.services.report_versioning import (
     snapshot_from_draft,
     upsert_version_snapshot,
 )
+from app.services.review_start import refuse_cancelled, start_review
 from app.validation.final_look import final_look, unacknowledged
 from app.validation.report_validator import refresh_text_warnings
 
@@ -84,23 +85,6 @@ if TYPE_CHECKING:
 else:
     _HostBase = HostBound
 
-
-
-def _refuse_cancelled(case: CaseRecord | None) -> None:
-    """A cancelled (withdrawn) case keeps its record but is never reported or approved."""
-    if case is not None and case.status == CaseLifecycleStatus.CANCELLED:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=api_error("case_cancelled", "This case was cancelled; it can no longer be reported."),
-        )
-
-
-def _start_review(case: CaseRecord) -> None:
-    """A specialist acts on the report: refuse a cancelled case and mark the review as started,
-    so the clinic can no longer withdraw it (CaseLifecycleMixin.is_withdrawable)."""
-    _refuse_cancelled(case)
-    if case.review_started_at is None:
-        case.review_started_at = _now()
 
 
 class ReportApplication(_HostBase):
@@ -187,7 +171,7 @@ class ReportApplication(_HostBase):
         ``source_kind=manual`` — never claim mock/real model output.
         """
         case = self.get_case(case_id, principal=principal)
-        _refuse_cancelled(case)
+        refuse_cancelled(case)
         if case.draft_report is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -268,7 +252,7 @@ class ReportApplication(_HostBase):
         case.updated_at = now
         with self._lock:
             # The clinic may have withdrawn the case meanwhile (CaseLifecycleMixin.cancel_case).
-            _refuse_cancelled(self._repo.get_case(case.case_id))
+            refuse_cancelled(self._repo.get_case(case.case_id))
             self._repo.save_case(case)
         self._emit_audit("report.manual_init", principal=principal, resource=case_id)
         return report
@@ -282,7 +266,7 @@ class ReportApplication(_HostBase):
     ) -> DraftReport:
         """Persist editable draft sections. Refuses immutable/approved reports."""
         case = self.get_case(case_id, principal=principal)
-        _refuse_cancelled(case)
+        refuse_cancelled(case)
         if case.draft_report is None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -346,7 +330,7 @@ class ReportApplication(_HostBase):
         case.updated_at = _now()
         with self._lock:
             # The clinic may have withdrawn the case meanwhile (CaseLifecycleMixin.cancel_case).
-            _refuse_cancelled(self._repo.get_case(case.case_id))
+            refuse_cancelled(self._repo.get_case(case.case_id))
             self._repo.save_case(case)
         self._emit_audit("report.draft_save", principal=principal, resource=case_id)
         return report
@@ -390,7 +374,7 @@ class ReportApplication(_HostBase):
         """Record (or clear, ``verdict=None``) a radiologist's verdict on one draft warning."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _start_review(case)
+            start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report."))
@@ -422,7 +406,7 @@ class ReportApplication(_HostBase):
         """Store the radiologist's level map / panel figures on the draft (rendered at approval)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _start_review(case)
+            start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to save."))
@@ -488,7 +472,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _start_review(case)
+            start_review(case)
             draft = case.draft_report
             if (
                 case.status != CaseLifecycleStatus.APPROVED
@@ -609,7 +593,7 @@ class ReportApplication(_HostBase):
         """Apply expert review under lock (atomic version numbering vs concurrent analyzes)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _start_review(case)
+            start_review(case)
             if principal is not None:
                 bound = bind_reviewer_id(principal, feedback.reviewer_id)
                 feedback = feedback.model_copy(update={"reviewer_id": bound})
@@ -711,7 +695,7 @@ class ReportApplication(_HostBase):
         """
         with self._lock:
             case = self.get_case(case_id, principal=principal)
-            _refuse_cancelled(case)
+            refuse_cancelled(case)
             if principal is not None:
                 reviewer_id = bind_reviewer_id(principal, reviewer_id)
             if case.status not in self.REGENERATABLE_STATUSES or case.draft_report is None:
@@ -739,7 +723,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             latest = self.get_case(case_id, principal=principal)
-            _start_review(latest)
+            start_review(latest)
             if (
                 latest.status not in self.REGENERATABLE_STATUSES
                 or latest.draft_report is None

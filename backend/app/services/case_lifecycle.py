@@ -398,9 +398,13 @@ class CaseLifecycleMixin(_MixinBase):
     def review_started(case: CaseRecord) -> bool:
         """A specialist has acted on the case. New cases carry ``review_started_at`` (set by every
         specialist report action). Cases from before it show it in what a specialist leaves
-        behind: a review entry, a second version, or a draft that was edited (the AI draft is
+        behind: a review entry, an evidence or manual-start history entry, a second version, or a
+        draft that was edited (the AI draft is
         created with equal times), started by hand, given verdicts, figures or a reviewer."""
         if case.review_started_at is not None or case.review_history:
+            return True
+        # Evidence review and a manual start leave history entries (case_evidence, init_manual_report).
+        if any(a.kind.startswith("evidence_") or a.kind == "manual_report_init" for a in case.activity):
             return True
         # More than one version: a regeneration or a revision happened (safe side: refuse).
         if len(case.report_versions or []) > 1:
