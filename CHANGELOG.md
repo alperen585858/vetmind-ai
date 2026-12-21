@@ -9,6 +9,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ## [Yayımlanmadı]
 
+## [0.3.0] - 2026-12-21
+
 ### Eklenenler
 
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
