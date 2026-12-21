@@ -292,7 +292,7 @@
     "case_cancel_forbidden": "Vakayı yalnızca klinik iptal edebilir.",
     "case_delete_admin_only": "Kalıcı silmeyi yalnızca yönetici yapabilir; taslağı iptal edin.",
     "case_delete_reason_required": "Kalıcı silme için sebep gerekli.",
-    "case_cancelled": "Bu vaka iptal edildi; analiz edilemez.",
+    "case_cancelled": "Bu vaka iptal edildi ya da klinik tarafından geri çekildi; analiz ve rapor yapılamaz.",
     "email_in_use": "Bu e-posta ile bir hesap zaten var.",
     "demo_account_protected": "Demo hesapları ekipten çıkarılamaz.",
     "clinic_owner_only": "Ekibi yalnızca klinik sahibi yönetebilir.",

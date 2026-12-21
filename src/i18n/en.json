@@ -292,7 +292,7 @@
     "case_cancel_forbidden": "Only the clinic can cancel a case.",
     "case_delete_admin_only": "Only an administrator can delete permanently; cancel the draft instead.",
     "case_delete_reason_required": "A reason is required for permanent deletion.",
-    "case_cancelled": "This case was cancelled and cannot be analysed.",
+    "case_cancelled": "This case was cancelled or withdrawn by the clinic; it cannot be analysed or reported.",
     "email_in_use": "An account with this email already exists.",
     "demo_account_protected": "Demo accounts cannot be removed from the team.",
     "clinic_owner_only": "Only the clinic owner can manage the team.",

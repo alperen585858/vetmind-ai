@@ -115,6 +115,53 @@ def test_vet_withdraws_a_sent_case_no_specialist_started_and_the_specialist_is_t
     assert any(n["kind"] == "case_withdrawn" and n.get("case_id") == case_id for n in items)
 
 
+def test_a_withdrawn_case_cannot_be_saved_or_approved_by_the_specialist(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _new_case(client, vet, "Geri")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Çift vaka"}, headers=_hdr(vet)).status_code == 200
+
+    saved = client.put(
+        f"/api/v1/cases/{case_id}/report/draft",
+        json={"findings": "Uzman metni", "editor_id": "expert@demo.local"},
+        headers=_hdr(expert),
+    )
+    assert saved.status_code == 409 and saved.json()["detail"]["code"] == "case_cancelled"
+    review = client.post(
+        f"/api/v1/cases/{case_id}/review",
+        json={"reviewer_id": "expert@demo.local", "action": "approve", "comment": "ok"},
+        headers=_hdr(expert),
+    )
+    assert review.status_code == 409 and review.json()["detail"]["code"] == "case_cancelled"
+    container = client.app.state.container  # type: ignore[attr-defined]
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.CANCELLED
+
+
+def test_a_draft_save_that_read_the_case_before_the_withdrawal_does_not_undo_it(tmp_path: Path) -> None:
+    """The specialist's page read the case, then the vet withdrew it, then the save arrives."""
+    from app.schemas.case import ReportDraftUpdate
+
+    client = _client(tmp_path)
+    vet = _token(client, "vet@demo.local")
+    case_id = _new_case(client, vet, "Yaris")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_hdr(vet)).status_code == 200
+    container = client.app.state.container  # type: ignore[attr-defined]
+    stale = container.repo.get_case(case_id).model_copy(deep=True)
+    assert client.post(f"/api/v1/cases/{case_id}/cancel", json={"reason": "Çift vaka"}, headers=_hdr(vet)).status_code == 200
+
+    reports = container.cases.reports
+    reports.get_case = lambda *_a, **_k: stale.model_copy(deep=True)  # the copy read before the withdrawal
+    import pytest
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as err:
+        reports.save_draft_report(case_id, ReportDraftUpdate(findings="Uzman metni", editor_id="expert@demo.local"))
+    assert err.value.detail["code"] == "case_cancelled"
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.CANCELLED
+
+
 def test_another_clinic_cannot_withdraw_a_sent_case(tmp_path: Path) -> None:
     client = _client(tmp_path)
     vet = _token(client, "vet@demo.local")
