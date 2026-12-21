@@ -8,6 +8,7 @@ Two ways the Mia spine MR lost its main lesion (2026-12-01):
 
 from __future__ import annotations
 
+from app.models.reading_trace import SliceLink
 from app.models.vlm_grounding import (
     SentFrame,
     evidence_for_frame,
@@ -30,6 +31,7 @@ def findings_from_suspected_review(
     batch_index: int,
     model_id: str,
     version: str,
+    links: list[SliceLink] | None = None,
 ) -> list[Finding]:
     """A checklist region marked abnormality_suspected becomes an (uncertain) finding when the
     same batch returned no real finding of its own, so the suspicion reaches the report."""
@@ -42,6 +44,8 @@ def findings_from_suspected_review(
         fid = f"{case.case_id}-vlm-b{batch_index + 1}-sr{i + 1}"
         frame_item = {"source_image_index": item.source_image_index}
         frame = resolve_source_frame(frame_item, sent) if item.source_image_index else None
+        if links is not None:
+            links.append(SliceLink.of(frame_item, sent))
         out.append(
             Finding(
                 finding_id=fid,

@@ -41,13 +41,22 @@ def _set(study_dir: str | None = "vaka_01") -> ReferenceSet:
     )
 
 
-def _api(seen: list[tuple[str, str]], *, job_status: str = "completed") -> httpx.MockTransport:
+def _api(seen: list[tuple[str, str]], *, job_status: str = "completed", model_runs: bool = True) -> httpx.MockTransport:
     polls = {"n": 0}
 
     def handler(req: httpx.Request) -> httpx.Response:
         seen.append((req.method, req.url.path))
-        assert req.headers.get("X-VetMind-Demo-Role") == "vet"
         path = req.url.path
+        assert req.headers.get("X-VetMind-Demo-Role") == ("expert" if path.endswith("/model-runs") else "vet")
+        if path == "/api/v1/cases/case-9/model-runs":
+            if not model_runs:
+                return httpx.Response(404)
+            finding = {"finding_id": "x-1", "finding_code": "MASS", "description": "Kitle.", "source_model": "m"}
+            return httpx.Response(200, json=[
+                {"is_latest": False, "runs": [{"model_id": "old"}]},
+                {"is_latest": True, "runs": [{"model_id": "m", "outcome": "findings", "output": {"findings": [finding]},
+                                              "reading_trace": {"batches": [{"number": 1}]}}]},
+            ])
         if path == "/api/v1/dicom/upload":
             assert b'name="clinical_history"' in req.content and b"Chihuahua" in req.content
             return httpx.Response(201, json={"ingest_id": "ing-1", "blocked": False})
@@ -65,6 +74,7 @@ def _api(seen: list[tuple[str, str]], *, job_status: str = "completed") -> httpx
             draft = {
                 "findings": {"text": "AI bulgular"},
                 "impression": {"text": "AI sonuç"},
+                "citation_map": {"F1": "x-1"},
                 "validation_warnings": ["uzman incelemesi gerekli"],
             }
             return httpx.Response(200, json={"draft_report": draft if job_status == "completed" else None})
@@ -93,7 +103,15 @@ def test_run_case_drives_the_api_and_keeps_the_draft(tmp_path: Path) -> None:
     assert run.status == "completed" and run.app_case_id == "case-9" and run.files == 1
     assert run.draft is not None and run.draft.findings == "AI bulgular"
     assert run.warnings == ["uzman incelemesi gerekli"]
-    assert seen[0] == ("POST", "/api/v1/dicom/upload") and seen[-1] == ("GET", "/api/v1/cases/case-9")
+    assert seen[0] == ("POST", "/api/v1/dicom/upload") and ("GET", "/api/v1/cases/case-9") in seen
+    # Draft sentence → finding → slice can be followed in the run log.
+    assert run.citation_map == {"F1": "x-1"}
+    assert [(m["model_id"], m["findings"][0]["finding_id"], m["reading_trace"]) for m in run.readings] == [
+        ("m", "x-1", {"batches": [{"number": 1}]})
+    ]
+    with _client(_api([], model_runs=False)) as client:  # an app without the record still gives the draft
+        plain = run_case(client, _set().cases[0], files, poll_s=0)
+    assert plain.readings == [] and plain.draft == run.draft
 
     out = with_candidates(_set(), [run], label="qwen3.5:9b")
     assert [c.id for c in out.cases] == ["c1"]  # c2 had no run

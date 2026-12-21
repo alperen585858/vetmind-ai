@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Check, Eye, GraduationCap, X } from 'lucide-react'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { displayFindingCode, displayFindingDescription } from '../../shared/lib/displayClean'
+import { canBeReportFigure } from '../../shared/lib/evidenceFigure'
 import type { BackendEvidenceReference, BackendFindings } from '../../shared/types'
 
 export type EvidenceFocus = {
@@ -184,7 +185,10 @@ export function AIFindingsPanel({
                               ) : null}
                             </>
                           )}
-                          {accepted && onReviewEvidence && origin === 'ai_proposed' ? (
+                          {accepted && onReviewEvidence && origin === 'ai_proposed' && !canBeReportFigure(ev) ? (
+                            <span className="text-xs text-slate-500">{t('ai.panel.noFigure')}</span>
+                          ) : null}
+                          {accepted && onReviewEvidence && origin === 'ai_proposed' && canBeReportFigure(ev) ? (
                             <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
                               <input
                                 type="checkbox"
