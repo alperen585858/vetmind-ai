@@ -211,3 +211,35 @@ test('files of a second animal added on the patient step take the filled name ba
   // Both files say cat: that stays.
   await expect(page.getByRole('button', { name: 'Kedi', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('send waits for the clinical-use box and says where it is', async ({ page }) => {
+  const series = `1.2.826.0.479.${Date.now()}`
+  const dcm = syntheticDicom({
+    rows: 2,
+    cols: 2,
+    samples: [0, 1, 2, 3],
+    studyInstanceUid: `${series}.0`,
+    seriesInstanceUid: `${series}.2`,
+    sopInstanceUid: `${series}.2.1`,
+    patientName: 'ONAY^TESTI',
+    patientSpecies: 'Canine',
+    patientSex: 'M',
+    patientAge: '003Y',
+  })
+  await loginAsVet(page)
+  await page.goto('/vakalar/yeni')
+  await page.getByPlaceholder('ör. Paşa').waitFor()
+  await page.getByTestId('dicom-fill-input').setInputFiles({ name: 'IM0001.dcm', mimeType: 'application/dicom', buffer: Buffer.from(dcm) })
+  await expect(page.getByPlaceholder('ör. Paşa')).toHaveValue('Testi')
+  // Straight to the summary without ticking the box on the images step.
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'İleri', exact: true }).click()
+  const send = page.getByRole('button', { name: 'Onayla ve Analiz Çalıştır' })
+  const missing = page.getByRole('button', { name: 'Tetkik adımındaki onay kutusunu işaretleyin.' })
+  await expect(send).toBeDisabled()
+  await expect(missing).toBeVisible()
+  // The hint leads to the box; ticked, the summary no longer asks for it.
+  await missing.click()
+  await page.getByRole('checkbox', { name: /uzman veteriner radyolog onayının zorunlu olduğunu kabul ediyorum/ }).check()
+  await page.getByRole('button', { name: 'İleri', exact: true }).click()
+  await expect(missing).toBeHidden()
+})

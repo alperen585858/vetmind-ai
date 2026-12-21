@@ -8,6 +8,7 @@ import {
   compareBySlaUrgency,
   formatSlaRemaining,
   isSlaAttention,
+  slaHoursForCase,
   slaHoursForPriority,
   slaLabelsFromT,
   slaTone,
@@ -39,9 +40,11 @@ export function waitLabel(c: VetCase, t: TranslateFn) {
 
 /** When the case arrived: the due time minus its SLA window, else the creation date. */
 function arrivedAt(c: VetCase): number {
+  const since = c.awaitingReviewSince ? Date.parse(c.awaitingReviewSince) : NaN
+  if (!Number.isNaN(since)) return since
   if (c.reviewDueAt) {
     const due = Date.parse(c.reviewDueAt)
-    if (!Number.isNaN(due)) return due - slaHoursForPriority(c.priority) * 3_600_000
+    if (!Number.isNaN(due)) return due - slaHoursForCase(c) * 3_600_000
   }
   const created = Date.parse(c.createdAt)
   return Number.isNaN(created) ? 0 : created

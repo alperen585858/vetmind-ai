@@ -3697,6 +3697,7 @@
       "showLess": "Show less"
     },
     "quality": {
+      "showCases": "Show the cases",
       "title": "Follow-up quality",
       "hint": "Urgent results and follow-up studies: is the loop closed?",
       "critical": "Critical findings (30 days)",
@@ -3883,6 +3884,8 @@
     "total": "Total",
     "empty": "No report approved this month.",
     "unpriced": "{n} reports have no price yet; complete the price list.",
+    "unpricedOwner": "{n} reports have no price yet, so the total leaves them out. Prices are set by the VetMind administrator.",
+    "showPrices": "Go to the price list",
     "downloadCsv": "Download CSV",
     "loadFailed": "Statement could not be loaded",
     "downloadFailed": "CSV could not be downloaded",
