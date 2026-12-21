@@ -4,13 +4,14 @@
 report, the classic slips are between the report's own parts and the patient record: the conclusion
 puts the lesion on the other side, names a level or a size the findings do not have, or calls the
 cat a dog. Only wording is compared; nothing here reads images or calls a model. Notes, never
-errors: the specialist decides.
+errors: the specialist decides, but approval needs each note on the approved text acknowledged
+(``unacknowledged``).
 """
 
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import Literal
+from typing import Iterable, Literal
 
 from pydantic import BaseModel
 
@@ -100,3 +101,16 @@ def final_look(*, technique: str, findings: str, impression: str, case: object) 
         for section, s, kind, record in patient_mismatches(report, case)  # type: ignore[arg-type]
     ]
     return [*notes, *_conclusion_notes(findings, impression)][:MAX_NOTES]
+
+
+def _key(kind: str, section: str, sentence: str) -> tuple[str, str, str]:
+    return kind, section, " ".join(sentence.split())
+
+
+def unacknowledged(notes: list[FinalLookNote], acknowledged: Iterable[object]) -> list[FinalLookNote]:
+    """Notes on the text being approved that the specialist has not acknowledged.
+
+    A note is the same note when kind, section and sentence match (whitespace aside), so an
+    acknowledgement made on other text does not carry over."""
+    seen = {_key(a.kind, a.section, a.sentence) for a in acknowledged}  # type: ignore[attr-defined]
+    return [n for n in notes if _key(n.kind, n.section, n.sentence) not in seen]

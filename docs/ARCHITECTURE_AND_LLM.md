@@ -123,7 +123,7 @@ Upload (DICOM / PDF-JPG-PNG-Text / synthetic demo)
 | 9 | Fuse | `models/normalizer.py` |
 | 10 | LLM + RAG | `llm/gateway.py` + `rag/*` |
 | 11 | Validate | `validation/report_validator.py` |
-| 12 | Review | `POST /api/v1/cases/{id}/review` |
+| 12 | Review | `POST /api/v1/cases/{id}/review` (onay: son bakış notları işaretlenmeden 409) |
 
 **Analyze modları:**
 
