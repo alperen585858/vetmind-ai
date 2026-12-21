@@ -5,6 +5,7 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
 import { formatSlaRemaining, slaHoursForPriority, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
+import { statusSentenceKey } from './lib/reviewProgress'
 
 /** Where the case is on the 4-step path (1-based) and whether that step went wrong. */
 export function caseProgress(status: VetCase['status']): { step: number; bad: boolean } {
@@ -70,7 +71,7 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
         })}
       </ol>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-sm text-navy-900">{t(`caseStatusCard.now.${c.status}`)}</p>
+        <p className="text-sm text-navy-900">{t(`caseStatusCard.now.${statusSentenceKey(c)}`)}</p>
         {waiting ? (
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
