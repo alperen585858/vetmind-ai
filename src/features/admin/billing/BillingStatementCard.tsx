@@ -12,6 +12,11 @@ const PRIORITY_LABEL: Record<string, string> = { normal: 'Normal', high: 'Yükse
 
 /** A month's statement: approved reports × the admin price list. ``clinicId`` (admin) picks
  * the clinic; without it the clinic owner sees their own. No money moves here. */
+/** Who can set prices is told to; the clinic owner, who cannot, is told why the total leaves them out. */
+export function unpricedKey(canSetPrices: boolean): 'billing.unpriced' | 'billing.unpricedOwner' {
+  return canSetPrices ? 'billing.unpriced' : 'billing.unpricedOwner'
+}
+
 export function BillingStatementCard({
   clinicId,
   clinicPicker,
@@ -155,7 +160,7 @@ export function BillingStatementCard({
             </div>
             {statement.unpriced_reports > 0 ? (
               <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
-                {onShowPrices ? t('billing.unpriced', { n: statement.unpriced_reports }) : t('billing.unpricedOwner', { n: statement.unpriced_reports })}
+                {t(unpricedKey(Boolean(onShowPrices)), { n: statement.unpriced_reports })}
                 {onShowPrices ? (
                   <button type="button" onClick={onShowPrices} className="ml-1.5 font-semibold text-amber-900 underline-offset-2 hover:underline">
                     {t('billing.showPrices')}
