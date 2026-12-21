@@ -227,7 +227,8 @@ _ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, Mo
 # Bump when ``conflicting_findings`` (or the conflicts it counts) changes what is a conflict:
 # at startup, waiting cases counted with an older rule are counted again (#401).
 # 2: opposite sides named only in the location text ("Sol frontal lob" / "Sağ frontal lob").
-CONFLICT_RULE = 2
+# 3: more words for a side ("solundan", "sağlı sollu"); a projection or the direction of a shift is no place.
+CONFLICT_RULE = 3
 
 
 def conflicting_findings(runs: list[ModelRun]) -> int:

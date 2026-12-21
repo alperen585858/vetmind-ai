@@ -13,7 +13,18 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/demo-rehearsal-ui`
+## Current batch: `feat/rule-check-vocabulary`
+Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.
+- All example phrases are in `backend/tests/test_rule_vocabulary.py`; a phrase a rule misses or misreads is added there first. The patterns stay in `app/llm/consistency.py`.
+- A projection ("sağ lateral grafide") is no side. A shift ("orta hat sola kaymış") is compared only with a shift (`side_slip`); it still counts as the side of a finding that names no other.
+- T1 / T2 stay strict (a spine word must follow) because they are sequence names; other levels also count as "L4'te" or "L4 korpusunda".
+- `_sentences` no longer strips a number that opens a sentence unless it is a list number.
+- `CONFLICT_RULE` 3: the same words decide opposite sides between models, so waiting cases are counted again at startup.
+- Old and new rules were compared on 6665 sentences of the repository's texts: 9 differences, all correct new matches.
+- A range is checked at both ends: "10-12 mm" against findings of 12 mm is a size note now.
+- Not covered: numbers in words ("on iki mm"), "sağ lateral pozisyonda" (position of the patient or of the lesion), ribs, wall thickness.
+
+## Before it: `fix/demo-rehearsal-ui` (PR #463, merged)
 Goal (owner, 2026-12-21): fix what the demo rehearsal of 2026-12-17 found and the notes still listed.
 - A mark with no place on the image (the demo brain model's hint) no longer offers "PDF'te görsel"; it says no figure follows. One rule, `canBeReportFigure` (`shared/lib/evidenceFigure.ts`), also in the approved report's figure picker.
 - Processing page: the stepper moves to the specialist step when the job is done.
