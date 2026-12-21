@@ -89,10 +89,17 @@ def find_overclaim(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?![a-zçğıöşü])|\n+")
 
 
+# "1. ", "2) ", "1.1. ", "- ", "• " in front of a sentence; not the "12" of "12 mm kitle" or the ordinal of
+# "4. lomber vertebra" and "3. ventrikül".
+_LIST_MARK_RE = re.compile(r"^(?:[\s\-•*.)]+|\d{1,2}(?:\.\d{1,2})*(?:\)|\.(?=\s*$|\s+(?!"
+    r"(?:servikal|tora[ks]|lomber|lumbar|sakral|cervical|thoracic|sacral|ventrik|ve\s+\d))))" + r")+"
+)
+
+
 def _sentences(text: str) -> list[str]:
     out: list[str] = []
     for raw in _SENTENCE_SPLIT_RE.split(text):
-        s = raw.strip().lstrip("-•*0123456789. )").strip()
+        s = _LIST_MARK_RE.sub("", raw).strip()
         if not s:
             continue
         # A marker placed after the full stop ("… var. [F1].") belongs to the previous sentence.

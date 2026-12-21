@@ -64,6 +64,32 @@ it.each(['OTHER', 'UNKNOWN'])('asks for the region and holds the analysis when D
   await act(async () => tree.unmount())
 })
 
+it('sending without a preview opens the suggestion first and asks for the region (no upload-then-fail)', async () => {
+  let tree!: ReturnType<typeof create>
+  await act(async () => { tree = create(createElement(NewCase)) })
+  const goTo = (step: number) => act(async () => tree.root.findByType(StepIndicator).props.onSelect(step))
+  await act(async () => state.patientStep.setField('name', 'Fındık'))
+  await goTo(3)
+  await act(async () => state.intake.setImagingConsent(true))
+  await act(async () => state.intake.onAddFiles([part10('a.dcm')]))
+  await goTo(4)
+  const submit = () => tree.root.findAllByType('button').find((b) => b.children.includes('cases.submitAnalyze'))!
+  const shows = (text: string) => JSON.stringify(tree.toJSON()).includes(text)
+  const regionSelect = () => tree.root.findAllByType('select').find((s) => s.findAllByType('option').some((o) => o.props.value === 'CERVICAL'))
+
+  state.upload.mockResolvedValueOnce(reply('UNKNOWN'))
+  await act(async () => submit().props.onClick())
+  expect(state.upload).toHaveBeenCalledTimes(1)
+  expect(state.handoff).not.toHaveBeenCalled()
+  expect(shows('newCase.regionRequired')).toBe(true)
+
+  await act(async () => regionSelect()!.props.onChange({ target: { value: 'CERVICAL' } }))
+  await act(async () => submit().props.onClick())
+  expect(state.upload).toHaveBeenCalledTimes(1)
+  expect(state.handoff).toHaveBeenCalledWith(expect.objectContaining({ acceptSuggestion: false, overrideRegion: 'CERVICAL', ingestId: 'ingest-1' }))
+  await act(async () => tree.unmount())
+})
+
 it('asks for the modality too, instead of sending MR for it', async () => {
   const { tree, submit, shows, regionSelect, modalitySelect } = await openSummary('OTHER', 'OTHER')
   expect(modalitySelect()!.props.value).toBe('')
@@ -90,7 +116,11 @@ it('does not carry a region chosen for other images to a new selection', async (
   await goTo(3)
   await act(async () => state.intake.onAddFiles([part10('b.dcm')]))
   await goTo(4)
+  // The new images get their own suggestion before anything is sent; CERVICAL is not kept.
+  state.upload.mockResolvedValueOnce({ ...reply('BRAIN'), ingest_id: 'ingest-2' })
   await act(async () => submit().props.onClick())
-  expect(state.handoff).toHaveBeenCalledWith(expect.objectContaining({ acceptSuggestion: true, ingestId: undefined }))
+  expect(state.handoff).not.toHaveBeenCalled()
+  await act(async () => submit().props.onClick())
+  expect(state.handoff).toHaveBeenCalledWith(expect.objectContaining({ acceptSuggestion: true, ingestId: 'ingest-2' }))
   await act(async () => tree.unmount())
 })

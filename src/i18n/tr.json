@@ -1963,6 +1963,7 @@
       "markQuestion": "İşaret doğru yerde mi?",
       "markN": "İşaret {n}",
       "inPdf": "PDF'te görsel olarak yer alsın",
+      "noFigure": "Görüntüde yeri yok; PDF'e görsel eklenmez",
       "details": "Ayrıntılar",
       "noMark": "Bu bulgu için görüntü işareti yok",
       "vetMark": "Sizin işaretiniz",
@@ -2399,7 +2400,7 @@
     "previewSuggestion": "Öneri:",
     "previewNeedsConfirmation": "onay gerekli",
     "toastSampleBody": "Fındık — Beagle, akut pelvik parezi (doküman kanalı)",
-    "handoffTitle": "Klinik→radyolog handoff",
+    "handoffTitle": "Klinikten radyoloğa not",
     "handoffSexUnknown": "cinsiyet belirtilmedi",
     "handoffNeutered": "kısır"
   },
@@ -3224,6 +3225,39 @@
     "note": "Bu bir klinik doğruluk ölçümü değildir. Kararlar önceki modellerin çıktılarından gelir; yalnızca iki sürüm arasındaki farkı gösterir."
   },
   "modelRuns": {
+    "reading": {
+      "title": "Modele giden kesitler: {sent} / {planned}",
+      "intro": "Kesitler modele gruplar hâlinde gösterilir. Kesit numarası modelin kendi bildirdiğidir; doğru yeri gösterdiği garanti değildir.",
+      "group": "Grup {n}",
+      "asked": "{n} istek",
+      "stored": "önceki analizin saklanan yanıtı",
+      "noSeries": "adsız seri",
+      "slice": "{series}, kesit {n}",
+      "checklist": "kontrol listesinden",
+      "noFinding": "Bu gruptan bulgu dönmedi. Bu, kesitlerin normal olduğu anlamına gelmez.",
+      "batch": {
+        "read": "yanıtlandı",
+        "failed": "okunamadı",
+        "no_images": "gönderilecek kesit kalmadı",
+        "not_sent": "gönderilmedi"
+      },
+      "frame": {
+        "sent": "Gönderildi",
+        "held_text": "Üzerinde yazı olabileceği için tutuldu",
+        "unreadable": "Açılamadı",
+        "not_sent": "Gönderilmedi"
+      },
+      "error": {
+        "timeout": "süre doldu",
+        "quota": "model kotası doldu",
+        "unreadable_answer": "okunamayan yanıt geldi",
+        "other": "model hatası"
+      },
+      "link": {
+        "unnamed": "model kesit belirtmedi",
+        "unknown_image": "model gönderilmeyen bir kesit belirtti"
+      }
+    },
     "tab": "Modeller",
     "summary": "Her modelin kendi çıktısı ve aralarındaki farklar",
     "loading": "Model çıktıları yükleniyor…",

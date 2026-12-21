@@ -18,7 +18,36 @@ Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet
 - Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
 - Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
 - Tests: `test_case_delete.py`, `test_report_delivery_undo.py`, `deliveryUndo.test.ts` pass.
-- Next: full verify, audit, PR. Region/modality correction (cf6d0573) follows on `feat/correct-imaging-region`, stacked on this branch.
+- Full verify passed and the audit approved cf0e7a00d7930f3e; main merged afterwards (only this note conflicted). Region/modality correction (cf6d0573) follows on `feat/correct-imaging-region`.
+
+## Before it: `feat/reading-trace` (PR #472, merged)
+Goal (owner, 2026-12-21): for every analysis it can be followed which slices went to the model and which slice a finding came from (#459, first item).
+- The record is `ModelRun.reading_trace` (`app/schemas/reading_trace.py`), not part of `StructuredFindings`: the draft writer, the report and the vet never get it, and `output_sha256` does not change. Failed and timed-out readings keep it.
+- It holds slice identifiers, outcome classes and the model's words. No pixels, file paths or raw error text.
+- Only slices the plan chose are listed. A slice in no group was not shown to the model; the coverage counts say how many.
+- Fixed on the way, because the record would have been wrong: a cited image that was not sent was silently replaced by a neighbour; a cut-off answer ended the whole analysis instead of being asked again; two batches could both name a finding "F1".
+- Going back to code from before this batch: `ModelRun` forbids unknown fields, so remove `reading_trace` from the stored runs in `jobs` first.
+- Not covered: scoring reading and writing apart in `reference_eval`.
+
+## Before it: `feat/rule-check-vocabulary`
+Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.
+- All example phrases are in `backend/tests/test_rule_vocabulary.py`; a phrase a rule misses or misreads is added there first. The patterns stay in `app/llm/consistency.py`.
+- A projection ("sağ lateral grafide") is no side. A shift ("orta hat sola kaymış") is compared only with a shift (`side_slip`); it still counts as the side of a finding that names no other.
+- T1 / T2 stay strict (a spine word must follow) because they are sequence names; other levels also count as "L4'te" or "L4 korpusunda".
+- `_sentences` no longer strips a number that opens a sentence unless it is a list number.
+- `CONFLICT_RULE` 3: the same words decide opposite sides between models, so waiting cases are counted again at startup.
+- Old and new rules were compared on 6665 sentences of the repository's texts: 9 differences, all correct new matches.
+- A range is checked at both ends: "10-12 mm" against findings of 12 mm is a size note now.
+- Not covered: numbers in words ("on iki mm"), "sağ lateral pozisyonda" (position of the patient or of the lesion), ribs, wall thickness.
+
+## Before it: `fix/demo-rehearsal-ui` (PR #463, merged)
+Goal (owner, 2026-12-21): fix what the demo rehearsal of 2026-12-17 found and the notes still listed.
+- A mark with no place on the image (the demo brain model's hint) no longer offers "PDF'te görsel"; it says no figure follows. One rule, `canBeReportFigure` (`shared/lib/evidenceFigure.ts`), also in the approved report's figure picker.
+- Processing page: the stepper moves to the specialist step when the job is done.
+- Upload summary (test-build DICOM page): after the preview it says the suggestion waits for confirmation, not "Sınıflandırma bekleniyor".
+- Sample studies: the viewer shows the 2 slices `POST /dicom/demo/{kind}` stores, not 12.
+- Backend image: `fonts-dejavu-core`, so server PDFs have ş, ğ, ı, İ (the image had no fonts at all).
+- The font was checked by building the image: every Turkish letter has a glyph.
 
 ## Before it: `feat/approval-warning-ack` (PR #464, merged)
 Goal (owner, 2026-12-21): warnings cannot be skipped at approval; an unresolved side contradiction is asked about separately.
@@ -129,14 +158,14 @@ Goal: the report PDF says whose mark a figure shows, in Turkish, and names the a
 - Before it: #348 (PR #380, merged). Sets and limits: `docs/VRM_TEST_SETI.md` §7; a missed finding is scored only after a person fills in its `finding_code`.
 - Still true: going back to code older than the radiologist leave date fails on accounts that have one (`ManagedUser` refuses unknown fields): clear the dates first. Case notes stay append-only on purpose. Later candidates: our own dialog instead of the browser's `confirm` (PR #378), measurements kept with the case (#347).
 
-## Also open: `chore/remote-gpu-training` (PR #385)
+## Before it: `chore/remote-gpu-training` (PR #385, merged)
 Goal: train on the Windows GPU workstation (Quadro P5000 16 GB) from the Mac over SSH.
 - `ml/remote/gpu.sh` (Mac) + `vmtrain.ps1` (workstation); usage in `ml/remote/README.md`. Everything under `C:\vetmind-train`, outside the auto-synced repo; envs pin torch to the installed 2.5.1+cu124.
 - Tested on the workstation with synthetic spine volumes only: CUDA training, run survives SSH exit, GPU samples, stop + `--resume`, fetch with matching sha256; `ml/tests` 13/13 in the remote env.
 - Found and fixed: spine checkpoints were written in place, so a stop during save emptied `last.pt` and resume failed.
 - Next: download SPIDER into `C:\vetmind-train\data` and run full spine training. X-ray classifier has no real image loader yet; clinical exports need the owner's authorization.
 
-## Also open: `feat/case-outcome` (PR #378; from `feat/clinic-growth`)
+## Before it: `feat/case-outcome` (PR #378, merged)
 Goal (owner, 2026-12-16): keep developing the product without stopping between batches; find ideas nobody asked for.
 - The approval dialog quotes slips in the text itself: a side, level or size in the conclusion that the findings contradict, a species or sex that is not the patient's. It never blocks. Wording only; the words live in `app/llm/consistency.py`.
 - It also shows the question the clinic asked.
@@ -147,13 +176,14 @@ Goal (owner, 2026-12-16): keep developing the product without stopping between b
 - Last package (`feat/case-outcome`): own dialogs, specialist leave, forgotten recheck reminder, outcome of the case. Day report: `docs/ENGINEERING_STATUS.md`. Case notes stay append-only on purpose. Later candidates: measurements kept with the case (#347).
 
 ## Open work
-PACS P3 done (2026-12-20): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
+PACS P3 done (2026-12-20, d2481f0c): "already in a case" now also links after the 24-hour merge window and to a study first uploaded by hand, within the key's clinic (or the same owner).
 
 Others:
 1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
-2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20): first load 157.4 KB gzip, under the 160 KB budget with little room.
+2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20; its branch `chore/react-19` deleted 2026-12-21): first load 157.4 KB gzip, under the 160 KB budget with little room.
 3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
+5. Spine model on the GPU workstation: download SPIDER into `C:\vetmind-train\data` and run the full training (`ml/remote/README.md`). Needs the workstation online.
 
 ## Needs a person
 - Dev database: patient groups "deneme" and "Pax" are ambiguous.

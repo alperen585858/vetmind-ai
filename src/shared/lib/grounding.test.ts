@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { draftToSections } from '../api'
 import { parseWarning, parseWarnings, splitCitations } from './grounding'
 
 describe('parseWarning', () => {
@@ -128,8 +129,7 @@ describe('splitCitations', () => {
 })
 
 describe('draftToSections differentials', () => {
-  it('lists LLM differentials with likelihood and citations', async () => {
-    const { draftToSections } = await import('../api')
+  it('lists LLM differentials with likelihood and citations', () => {
     const section = { text: 't', cited_finding_ids: [] }
     const sections = draftToSections({
       report_id: 'r',

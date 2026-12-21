@@ -520,6 +520,14 @@ export default function NewCase() {
           pushToast({ tone: 'warning', title: t(choiceMissing), body: t('newCase.suggestionUnclearHint') })
           return
         }
+        // Without a preview the vet has not seen the modality / region the analysis will use, and
+        // a study the DICOM does not place would be refused only after the upload. Open the
+        // suggestion now and let them confirm or choose; the next press sends.
+        if (!dicomPreview) {
+          setSubmitting(false)
+          await previewDicomMetadata(pendingDemoKind ?? undefined)
+          return
+        }
       }
       const picked = files.filter((f): f is UploadFile & { file: File } => Boolean(f.file))
       const blobs = picked.map((f) => f.file)
