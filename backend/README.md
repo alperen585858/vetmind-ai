@@ -209,7 +209,7 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 | POST | `/api/v1/documents/upload` | PDF/JPG/PNG/text |
 | GET | `/api/v1/cases/{id}/findings` | Structured findings |
 | GET | `/api/v1/cases/{id}/report` | Draft |
-| POST | `/api/v1/cases/{id}/review` | Uzman inceleme |
+| POST | `/api/v1/cases/{id}/review` | Uzman inceleme. Onayda son bakış notlarının her biri `acknowledged_notes` içinde işaretlenmeli, yoksa 409 `final_look_unacknowledged`; açık ciddi uyarılar `acknowledged_warnings` ile kaydedilir |
 
 ## Mimari notlar
 

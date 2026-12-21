@@ -57,9 +57,6 @@ class RadiologistPayoutService:
     def bind_workflow(self, workflow: "WorkflowService") -> None:
         self._workflow = workflow
 
-    def bind_cases_repo(self, repo: "CaseRepository") -> None:
-        self._cases_repo = repo
-
     def _fee(self) -> int:
         return max(1, int(self._store.get_settings().fee_per_case))
 

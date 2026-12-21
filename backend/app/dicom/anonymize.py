@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import logging
 from io import BytesIO
-from typing import Iterable
 
 from pydicom import dcmread
 from pydicom.dataset import Dataset
@@ -160,12 +159,3 @@ def scrub_dicom_bytes(
     return buf.getvalue()
 
 
-def scrub_dicom_files(
-    files: Iterable[tuple[str, bytes]],
-    *,
-    enabled: bool = True,
-    strict: bool = False,
-) -> list[tuple[str, bytes]]:
-    if not enabled:
-        return list(files)
-    return [(name, scrub_dicom_bytes(data, strict=strict)) for name, data in files]

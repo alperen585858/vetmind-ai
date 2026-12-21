@@ -162,7 +162,7 @@ Uygulama girişi: `uvicorn app.main:app --port 8000`.
 
 `AIOrchestrator` sırası:
 
-1. `ensure_model_input(case)`
+1. `build_imaging_model_input(case)` (case has no model input yet)
 2. `ScenarioRoutingPolicy.apply(case, ModelRouter.route(case))`
 3. Seçilen model id’leri için adapter `analyze(case)`
 4. `normalize_outputs(...)` → structured findings
@@ -272,7 +272,7 @@ OpenAPI: http://127.0.0.1:8000/docs
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
 | GET | `/cases/{id}/report` | Draft rapor |
-| POST | `/cases/{id}/review` | Uzman inceleme |
+| POST | `/cases/{id}/review` | Uzman inceleme; çelişki notu işaretlenmemiş onay 409 alır |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine + sınıflandırma |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |
 | GET | `/dicom/fixtures/{kind}/{index}` | Viewer için `.dcm` indir |

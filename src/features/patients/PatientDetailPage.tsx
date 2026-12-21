@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertOctagon, CalendarClock, FilePlus2, FileText, History, Loader2, PawPrint, PenLine } from 'lucide-react'
 import { ApiError, getPatientStudies, updatePatient } from '../../shared/api'
@@ -44,6 +44,11 @@ export function ageYears(birth: string | null | undefined, now = new Date()): nu
 /** One animal: its record (editable by the vet) and every study, newest first. */
 export default function PatientDetailPage() {
   const { id = '' } = useParams()
+  // The form, studies and outstanding requests belong to exactly one patient.
+  return <PatientDetailRecord key={id} id={id} />
+}
+
+function PatientDetailRecord({ id }: { id: string }) {
   const { t, locale } = useLocale()
   const { role, pushToast } = useApp()
   const nav = useLocalizedNavigate()
@@ -55,20 +60,41 @@ export default function PatientDetailPage() {
   const [saving, setSaving] = useState(false)
   const canEdit = role === 'vet'
 
+  const current = useRef<AbortController | null>(null)
+  const mounted = useRef(false)
+  const savePending = useRef(false)
   const load = useCallback(() => {
+    current.current?.abort()
+    const controller = new AbortController()
+    current.current = controller
     setFailed(false)
-    getPatientStudies(id)
-      .then(setData)
-      .catch((err) => setFailed(err instanceof ApiError && err.status === 404 ? 'missing' : 'unreachable'))
+    setData(null)
+    setEditing(false)
+    setForm(null)
+    void getPatientStudies(id, { signal: controller.signal })
+      .then((next) => {
+        if (!controller.signal.aborted) setData(next)
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setFailed(err instanceof ApiError && err.status === 404 ? 'missing' : 'unreachable')
+      })
   }, [id])
 
-  useEffect(load, [load])
+  useEffect(() => {
+    mounted.current = true
+    load()
+    return () => {
+      mounted.current = false
+      current.current?.abort()
+    }
+  }, [load])
 
   const save = async () => {
-    if (!data || !form || !form.name.trim()) return
+    if (!data || data.patient.patient_id !== id || !form || !form.name.trim() || savePending.current) return
+    savePending.current = true
     setSaving(true)
     try {
-      const patient = await updatePatient(data.patient.patient_id, {
+      const patient = await updatePatient(id, {
         name: form.name.trim(),
         breed: form.breed.trim() || null,
         sex: form.sex.trim() || null,
@@ -76,13 +102,15 @@ export default function PatientDetailPage() {
         microchip: form.microchip.trim() || null,
         clinic_patient_no: form.clinic_patient_no.trim() || null,
       })
-      setData({ ...data, patient })
+      if (!mounted.current) return
+      setData((prev) => prev?.patient.patient_id === id ? { ...prev, patient } : prev)
       setEditing(false)
       pushToast({ tone: 'success', title: t('patients.page.saved') })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('patients.page.saveFailed'), body: toastErrorBody(err, t) })
+      if (mounted.current) pushToast({ tone: 'error', title: t('patients.page.saveFailed'), body: toastErrorBody(err, t) })
     } finally {
-      setSaving(false)
+      savePending.current = false
+      if (mounted.current) setSaving(false)
     }
   }
 

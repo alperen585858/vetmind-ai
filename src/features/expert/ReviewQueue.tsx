@@ -495,12 +495,12 @@ export default function ReviewQueue() {
                       })}
                     </tbody>
                   </table>
-                  {sorted.length < list.total ? (
+                  {list.remaining > 0 ? (
                     <div className="flex justify-center border-t border-slate-100 p-3">
-                      <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
+                      <Button size="sm" variant="secondary" onClick={list.loadMore} disabled={list.loading || list.loadingMore}>
                         {list.loadingMore
                           ? t('common.loading')
-                          : t('cases.loadMore', { count: String(Math.min(WORKLIST_PAGE_SIZE, list.total - sorted.length)) })}
+                          : t('cases.loadMore', { count: String(Math.min(WORKLIST_PAGE_SIZE, list.remaining)) })}
                       </Button>
                     </div>
                   ) : null}

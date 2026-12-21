@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import threading
-from pathlib import Path
 from typing import Optional, Protocol
 
 from app.schemas.messaging import SupportThread
-from app.storage.sql import Database, SqlConnection, connect_from_settings
+from app.storage.sql import SqlConnection, connect_from_settings
 
 
 class MessagingStore(Protocol):
@@ -80,13 +79,6 @@ class SqlMessagingStore:
             cur = self._conn.execute("DELETE FROM support_threads WHERE thread_id=?", (thread_id,))
             self._conn.commit()
             return cur.rowcount > 0
-
-
-class SqliteMessagingStore(SqlMessagingStore):
-    """Same store on one SQLite file (tests, local dev, old-data migration)."""
-
-    def __init__(self, db_path: Path | str) -> None:
-        super().__init__(Database.sqlite(db_path).connect())
 
 
 def build_messaging_store(settings) -> MessagingStore:

@@ -11,10 +11,9 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, replace
-from pathlib import Path
 from typing import Optional, Protocol
 
-from app.storage.sql import Database, SqlConnection, connect_from_settings
+from app.storage.sql import SqlConnection, connect_from_settings
 
 
 class ReportViewTokenError(Exception):
@@ -120,13 +119,6 @@ class SqlReportViewTokenStore:
             )
             self._conn.commit()
             return cur.rowcount
-
-
-class SqliteReportViewTokenStore(SqlReportViewTokenStore):
-    """Same store on one SQLite file (tests, local dev, old-data migration)."""
-
-    def __init__(self, db_path: Path | str) -> None:
-        super().__init__(Database.sqlite(db_path).connect())
 
 
 def build_report_view_token_store(settings) -> ReportViewTokenStore:

@@ -25,71 +25,6 @@ export type DicomWorkspacePhase =
   | 'COMPLETED'
   | 'FAILED'
 
-export type BackendLifecycleStatus =
-  | 'created'
-  | 'awaiting_classification_confirmation'
-  | 'analyzing'
-  | 'awaiting_review'
-  | 'manual_review'
-  | 'failed'
-  | 'approved'
-  | 'rejected'
-  | 'revision_requested'
-  | string
-
-export type BackendJobStatus =
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancel_requested'
-  | 'cancelled'
-  | 'timed_out'
-  | string
-
-export type BackendPipelineOutcome = 'success' | 'partial' | 'unsupported' | 'failed' | string
-
-/** Map persisted case lifecycle → workspace phase (best-effort). */
-export function phaseFromBackendLifecycle(status: BackendLifecycleStatus): DicomWorkspacePhase {
-  switch (status) {
-    case 'awaiting_classification_confirmation':
-      // Reserved enum — prefer ingest UI READY_FOR_CONFIRMATION before case exists.
-      return 'READY_FOR_CONFIRMATION'
-    case 'analyzing':
-      return 'PROCESSING'
-    case 'awaiting_review':
-      return 'AWAITING_REVIEW'
-    case 'manual_review':
-      return 'AWAITING_REVIEW'
-    case 'approved':
-      return 'COMPLETED'
-    case 'rejected':
-      return 'FAILED'
-    case 'revision_requested':
-      return 'AWAITING_REVIEW'
-    case 'failed':
-      return 'FAILED'
-    case 'created':
-      return 'CONFIRMED'
-    default:
-      return 'CONFIRMED'
-  }
-}
-
-export function phaseFromJobStatus(status: BackendJobStatus): DicomWorkspacePhase {
-  if (status === 'queued') return 'QUEUED'
-  if (status === 'running' || status === 'cancel_requested') return 'PROCESSING'
-  if (status === 'failed' || status === 'cancelled' || status === 'timed_out') return 'FAILED'
-  if (status === 'completed') return 'AWAITING_REVIEW'
-  return 'PROCESSING'
-}
-
-export function phaseFromPipelineOutcome(outcome: BackendPipelineOutcome): DicomWorkspacePhase {
-  if (outcome === 'failed') return 'FAILED'
-  if (outcome === 'unsupported') return 'AWAITING_REVIEW'
-  return 'AWAITING_REVIEW'
-}
-
 export function deriveSelectionPhase(input: {
   fileCount: number
   validating: boolean
@@ -130,22 +65,6 @@ export function validatePatientForm(input: PatientFormInput): PatientFormErrors 
     errors.consent = 'consentRequired'
   }
   return errors
-}
-
-/** Gate for starting demo/mock analysis (no payment prerequisites). */
-export function canStartDemoAnalysis(input: {
-  phase: DicomWorkspacePhase
-  consent: boolean
-  previewBlocked: boolean
-  hasIngestOrDemo: boolean
-}): { ok: boolean; reason?: string } {
-  if (!input.consent) return { ok: false, reason: 'Consent required' }
-  if (input.previewBlocked) return { ok: false, reason: 'Upload blocked' }
-  if (!input.hasIngestOrDemo) return { ok: false, reason: 'No study' }
-  if (input.phase === 'FAILED' || input.phase === 'PROCESSING' || input.phase === 'QUEUED') {
-    return { ok: false, reason: 'Invalid phase' }
-  }
-  return { ok: true }
 }
 
 /**

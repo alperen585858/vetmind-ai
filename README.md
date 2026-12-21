@@ -653,7 +653,7 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine map eder.
 
 `AIOrchestrator.run(case, job)` sırası:
 
-1. `ensure_model_input` / `build_imaging_model_input`  
+1. `build_imaging_model_input`  
 2. `ModelRouter.route` → `ScenarioRoutingPolicy` → `ModelExecutionPolicy`  
 3. Seçilen adapter’lar için `analyze(case)`  
 4. `normalize_outputs` (fusion + conflict hints)  
@@ -1084,12 +1084,13 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/analyze` | Sync pipeline |
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
+| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`) |
 | POST | `/jobs/{id}/cancel` | Cooperative iptal |
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
 | GET | `/cases/{id}/report/versions/{n}` | Belirli sürüm |
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
-| POST | `/cases/{id}/review` | Uzman inceleme |
+| POST | `/cases/{id}/review` | Uzman inceleme. Onayda son bakış notlarının her biri `acknowledged_notes` içinde işaretlenmeli, yoksa 409 `final_look_unacknowledged`; açık ciddi uyarılar `acknowledged_warnings` ile kaydedilir |
 | GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |
 | GET | `/questions/count` | Menüdeki sayı: yanıt bekleyen sorular ve görülmemiş yanıtlar |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |

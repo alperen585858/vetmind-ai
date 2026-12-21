@@ -84,14 +84,6 @@ class InfoRequestReply(BaseModel):
     reply: str = Field(min_length=1, max_length=4000)
 
 
-class SubmissionAttach(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    kind: Literal["dicom", "document"]
-    ingest_id: str = Field(min_length=1, max_length=80)
-    label: Optional[str] = None
-
-
 class CaseNoteCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -118,27 +110,6 @@ class PetRecord(BaseModel):
     medical_history: Optional[str] = None
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
-
-
-class PetCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=120)
-    species: Species
-    breed: Optional[str] = None
-    age_years: Optional[float] = Field(default=None, ge=0, le=80)
-    sex: Optional[str] = None
-    medical_history: Optional[str] = None
-
-
-class PetUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
-    breed: Optional[str] = None
-    age_years: Optional[float] = Field(default=None, ge=0, le=80)
-    sex: Optional[str] = None
-    medical_history: Optional[str] = None
 
 
 class ImagingSubmission(BaseModel):
@@ -171,33 +142,6 @@ class ImagingSubmission(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
     # For tenancy helpers (alias pet owner as owner_subject)
     owner_subject: Optional[str] = None
-
-
-class SubmissionCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    pet_id: str
-    chief_complaint: Optional[str] = None
-    clinical_notes: Optional[str] = None
-
-
-class SubmissionUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    chief_complaint: Optional[str] = None
-    clinical_notes: Optional[str] = None
-    dicom_ingest_id: Optional[str] = None
-    document_ingest_id: Optional[str] = None
-
-
-class SubmissionVetAction(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    action: Literal["accept", "reject", "request_info"]
-    vet_notes: Optional[str] = None
-    missing_info_request: Optional[str] = None
-    assigned_reviewer_id: Optional[str] = None
-    run_analyze: bool = False
 
 
 class ManagedUserPublic(BaseModel):
@@ -342,9 +286,3 @@ class PetHistoryEntry(BaseModel):
     link_path: Optional[str] = None
 
 
-class PetMedicalHistory(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    pet: PetRecord
-    clinical_notes: Optional[str] = None
-    timeline: list[PetHistoryEntry] = Field(default_factory=list)

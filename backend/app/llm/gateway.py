@@ -299,9 +299,6 @@ class LLMGateway:
     def set_provider(self, provider: LLMProvider) -> None:
         self._provider = provider
 
-    def set_rag(self, rag: RagRetriever | None) -> None:
-        self._rag = rag
-
     def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> tuple[list, bool | None]:
         """Passages and whether the search was limited (None: this retriever cannot tell)."""
         assert self._rag is not None
