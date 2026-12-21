@@ -53,7 +53,7 @@ def test_demo_cases_stay_out_unless_asked(client: TestClient, container) -> None
     assert export.reference_set.cases == [] and export.skipped == {"synthetic": 1}
 
 
-def test_a_demo_case_read_by_a_real_model_is_still_synthetic(client: TestClient, container) -> None:  # noqa: ANN001
+def test_a_demo_case_read_by_a_real_model_is_still_synthetic(client: TestClient, container) -> None:
     case = container.repo.get_case(_approved(client, container, impression="Kitle olası."))
     for finding in case.structured_findings.findings:
         finding.synthetic = False
