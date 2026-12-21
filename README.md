@@ -6,7 +6,7 @@ Acıbadem Üniversitesi CSE 401/402 bitirme projesi · VRM Teknoloji iş birliğ
 
 | | |
 |---|---|
-| Backend sürüm | `0.2.0` |
+| Backend sürüm | `0.3.0` |
 | Frontend | React 19 · TypeScript · Vite 8 · Tailwind · React Router 7 |
 | Backend | Python 3.11+ · FastAPI · Pydantic · pydicom |
 | Kalıcılık | PostgreSQL (varsayılan, Alembic migration'ları) · SQLite (yerel geliştirme) · memory (testler) |
