@@ -13,6 +13,11 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
+
+## [0.3.0] - 2026-12-21
+
+### Eklenenler
+
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
 - Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
 - Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).
@@ -152,5 +157,6 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Hiçbir model veteriner verisiyle klinik olarak doğrulanmadı; klinik üretim kullanımı yoktur.
   Ayrıntı: [docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md](docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md).
 
-[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...HEAD
+[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/alperen585858/vetmind-ai/releases/tag/v0.2.0

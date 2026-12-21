@@ -1,6 +1,6 @@
 # VetMind AI — Mimari ve Proje Dokümantasyonu
 
-> **Sürüm:** Backend `0.2.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
+> **Sürüm:** Backend `0.3.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
 > **Uyarı:** Klinik üretim sistemi değildir. Veteriner verisiyle eğitilmiş, klinik olarak doğrulanmış bir Vision AI / VLM yoktur; ücretli LLM varsayılan olarak kapalıdır. Mock çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur.
 
 Bu belge, depo yapısını, hedef veri akışını, backend/frontend mimarisini, API’yi, kalıcılığı, güvenlik modelini, yapılandırmayı, demo akışını ve uzatma noktalarını tek yerde toplar.
@@ -204,7 +204,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 ### 4.6 Quarantine
 
-- Yerel disk; AV taraması / S3 yoktur.
+- Yerel disk (S3 yok); ClamAV taraması ve AES-256-GCM şifreleme isteğe bağlıdır.
 - Varsayılan kök: `backend/data/quarantine/{ingest_id}/`
 - Manifest + dosya hash referansları ingestion ve case üzerinde tutulur.
 
@@ -518,8 +518,8 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine (`uzman_incele
 
 - Varsayılan auth kapalıdır; demo için uygundur, internete açık deploy için **uygun değildir**.
 - JWT secret ve demo şifreler sabit / bilinen değerlerdir.
-- Frontend hesapları localStorage’da **düz metin** şifre ile tutulur (yalnızca demo).
-- Quarantine yerel diskte; silme politikası / AV / şifreleme yok.
+- Hesaplar ve şifre özetleri sunucudadır; tarayıcıda şifre saklanmaz, demo hesapların bilinen şifreleri vardır.
+- Quarantine yerel diskte; virüs taraması, şifreleme ve DICOM saklama süresi var ama demo varsayılanında kapalıdır.
 - AI çıktıları tanı değildir; UI disclaimer’ları bilinçli olarak bırakılmıştır.
 
 ---
