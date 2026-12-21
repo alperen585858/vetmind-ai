@@ -495,7 +495,7 @@ export default function Processing() {
           </Card>
         )}
 
-        {!failed && !unsupported && !cancelled && !inFlight && !isPending && (
+        {completedOk && !inFlight && !isPending && (
           <Card className="p-5">
             <p className="text-sm text-navy-800">{t('cases.processing.completedHint')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
