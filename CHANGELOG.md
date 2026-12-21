@@ -11,6 +11,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- Uzman, raporda geçen kontrol aralığını onayda tek tıkla eklediğinde sebep kutusu da o cümleyle dolar.
+- Çekime birebir uyan tek kayıtlı rapor şablonu, menü açılmadan tek tıkla uygulanabilir (geri alınabilir).
 - Gönderilmiş görüntülü vakada yanlış seçilen bölge veya modalite, uzman başlamadan düzeltilebilir; eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir.
 
 - Veteriner, gönderdiği vakayı uzman taslağa başlamadan önce sebebiyle geri çekebilir; vaka uzmanın listesinden çıkar ve uzmana haber verilir.
