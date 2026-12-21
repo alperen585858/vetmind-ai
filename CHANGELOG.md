@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Hatanın kaynağı:** Model Performansı, uzman raporuyla karşılaştırmada her hatanın görüntü okumadan mı yoksa rapor yazımından mı geldiğini hata türü ve vaka bazında gösterir. Kaynağı bilinemeyen hata "belirsiz" yazılır.
 
 - Uzman, raporda geçen kontrol aralığını onayda tek tıkla eklediğinde sebep kutusu da o cümleyle dolar.
 - Çekime birebir uyan tek kayıtlı rapor şablonu, menü açılmadan tek tıkla uygulanabilir (geri alınabilir).

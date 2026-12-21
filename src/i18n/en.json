@@ -1841,6 +1841,17 @@
       "wrong_location": "Wrong location / case (significant · minor)",
       "wrong_severity": "Wrong severity / case (significant · minor)"
     },
+    "refEvalSource": {
+      "title": "Where the errors come from — {label} ({n} case(s))",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "type": "Error type",
+      "case": "Case",
+      "total": "Total",
+      "reading": "Reading",
+      "writing": "Writing",
+      "unclear": "Unclear",
+      "unknown": "The reading's findings are not on record for {n} case(s); they are not in the table."
+    },
     "refEvalAgreement": "Judge ↔ expert agreement — {judge} ({n} cases)",
     "refEvalAgreementLine": "GREEN absolute difference: {mae} · Pearson r: {r}",
     "refEvalJudgeNoise": "Judge consistency (same report, {k} gradings)",
