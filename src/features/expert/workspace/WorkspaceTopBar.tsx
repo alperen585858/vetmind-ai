@@ -62,7 +62,7 @@ export function WorkspaceTopBar({
     <div
       className={
         room
-          ? 'relative z-30 border-b border-white/10 bg-[#0b1727] px-4 py-2'
+          ? 'vm-room-bar relative z-30 border-b border-white/10 bg-[#0b1727] px-4 py-2'
           : 'z-10 -mx-4 mb-4 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:sticky md:top-[4.25rem] lg:-mx-8 lg:px-8'
       }
     >
@@ -76,7 +76,7 @@ export function WorkspaceTopBar({
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
           </LocalizedLink>
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200/80">
+          <span aria-hidden className="vm-species flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200/80">
             <SpeciesIcon3D species={c.patient.species} size={32} />
           </span>
           <div className="min-w-0">
@@ -84,17 +84,17 @@ export function WorkspaceTopBar({
               <span className={`font-display text-lg font-bold tracking-tight ${room ? 'text-white' : 'text-navy-900'}`}>{c.patient.name}</span>
               <span className="font-mono text-xs text-slate-400">{c.no}</span>
               {c.modality ? (
-                <span className="rounded-md bg-teal-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{modalityLabel(t, c.modality)}</span>
+                <span className="vm-chip rounded-md bg-teal-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{modalityLabel(t, c.modality)}</span>
               ) : null}
               {c.anatomicalRegion ? (
-                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                <span className="vm-chip rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
                   {regionLabel(t, c.anatomicalRegion)}
                 </span>
               ) : null}
               {c.priority !== 'Normal' ? <PriorityBadge priority={c.priority} /> : null}
               {c.reviewDueAt && !immutable ? (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${slaBadgeClass(slaTone(c.reviewDueAt))}`}
+                  className={`vm-chip inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${slaBadgeClass(slaTone(c.reviewDueAt))}`}
                   title={t('review.workspace.slaTitle', { hours: slaWindowHours(c.awaitingReviewSince, c.reviewDueAt, c.priority) })}
                 >
                   <Clock className="h-3 w-3" aria-hidden />

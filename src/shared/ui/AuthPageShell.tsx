@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Lock, UserRound } from 'lucide-react'
 import { LocalizedLink } from '../shell/LocalizedLink'
+import { BrandMark } from './BrandMark'
 import { LanguageSwitcher } from '../shell/LanguageSwitcher'
 import { useLocale } from '../shell/LocaleContext'
 
@@ -28,9 +29,7 @@ export function AuthPageShell({
       <header className="sticky top-0 z-40 border-b border-sky-100/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <LocalizedLink to="/" className="flex items-center gap-3" aria-label={t('landing.homeAria')}>
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-sky-300 via-sky-500 to-navy-800 shadow-md ring-2 ring-sky-100">
-              <span className="text-lg font-bold tracking-tight text-white">V</span>
-            </span>
+            <BrandMark className="h-6 sm:h-8" />
             <span className="leading-tight">
               <span className="block text-[1.35rem] font-bold tracking-tight text-navy-900">VetMind</span>
               <span className="hidden text-[0.7rem] font-medium uppercase tracking-[0.18em] text-sky-500 sm:block">

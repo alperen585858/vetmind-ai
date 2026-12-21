@@ -36,7 +36,7 @@ export function StatusBadge({ status }: { status: CaseStatus }) {
   const { t } = useLocale()
   const m = STATUS_META[status]
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${m.cls}`}>
+    <span data-status={status} className={`vm-status inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${m.cls}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
       {t(m.labelKey)}
     </span>
@@ -52,7 +52,7 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
     Normal: 'bg-slate-100 text-slate-600',
   }[priority]
   return (
-    <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cls}`}>
+    <span className={`vm-priority inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cls}`}>
       {t(`priority.${priority}`)}
     </span>
   )

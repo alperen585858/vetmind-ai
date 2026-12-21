@@ -13,6 +13,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
+- **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
 - Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
 - Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).

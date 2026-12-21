@@ -9,6 +9,16 @@ export interface ReportSourceItem {
   passage: string
 }
 
+/** A draft the specialist started by hand is not AI output. Unknown origin counts as AI. */
+export function isAiDraft(draft: BackendDraftReport | null | undefined): boolean {
+  return Boolean(draft) && draft?.generation?.source_kind?.toLowerCase() !== 'manual'
+}
+
+/** The box may be one closed line only when it carries no warning the specialist must see. */
+export function canFoldSources(sources: { state: string; limited: boolean }): boolean {
+  return sources.state === 'cited' && !sources.limited
+}
+
 /**
  * Knowledge-base passages behind an AI draft, for the box above the report editor.
  * cited: the passages the draft uses; retrieved: an older draft that did not record which

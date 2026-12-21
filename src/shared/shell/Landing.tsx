@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LocalizedLink } from './LocalizedLink'
 import { Lock, Menu, UserRound, X } from 'lucide-react'
 import { useLocale } from './LocaleContext'
+import { BrandMark } from '../ui/BrandMark'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
 export default function Landing() {
@@ -33,9 +34,7 @@ export default function Landing() {
       <header className="sticky top-0 z-40 border-b border-sky-100/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <LocalizedLink to="/" className="flex items-center gap-3" aria-label={t('landing.homeAria')}>
-            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-300 via-sky-500 to-navy-800 shadow-lg ring-2 ring-sky-100">
-              <span className="text-xl font-bold tracking-tight text-white">V</span>
-            </span>
+            <BrandMark className="h-7 sm:h-9" />
             <span className="leading-tight">
               <span className="block font-display text-[1.55rem] font-extrabold tracking-tight text-navy-900">VetMind</span>
               <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-sky-500">

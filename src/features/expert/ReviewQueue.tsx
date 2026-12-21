@@ -250,7 +250,7 @@ export default function ReviewQueue() {
   return (
     <>
       <div className="vm-fade-up text-slate-800">
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="vm-queue grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -278,7 +278,7 @@ export default function ReviewQueue() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label={t('dashboard.expertFilterAria')}>
+            <div className="vm-stats grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label={t('dashboard.expertFilterAria')}>
               {tabs.map((tab) => {
                 const active = view === tab.id
                 const st = TAB_STYLE[tab.id]
@@ -289,7 +289,7 @@ export default function ReviewQueue() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setView(tab.id)}
-                    className={`group relative flex min-h-[128px] items-start justify-between gap-2 overflow-hidden rounded-3xl bg-gradient-to-br px-4 pb-5 pt-4 text-left shadow-[0_4px_18px_-8px_rgba(15,23,42,0.15)] ring-1 transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${st.card} ${
+                    className={`vm-stat group relative flex min-h-[128px] items-start justify-between gap-2 overflow-hidden rounded-3xl bg-gradient-to-br px-4 pb-5 pt-4 text-left shadow-[0_4px_18px_-8px_rgba(15,23,42,0.15)] ring-1 transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${st.card} ${
                       active ? st.active : ''
                     }`}
                   >
@@ -426,7 +426,7 @@ export default function ReviewQueue() {
                           >
                             <td className="px-5 py-3">
                               <div className="flex items-center gap-3">
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200">
+                                <span className="vm-species flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200">
                                   <SpeciesIcon3D species={c.patient.species} size={36} />
                                 </span>
                                 <span className="min-w-0">
@@ -451,7 +451,7 @@ export default function ReviewQueue() {
                               </span>
                             </td>
                             <td className="px-4 py-3">
-                              <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-bold tracking-wide text-sky-800 ring-1 ring-sky-200">
+                              <span className="vm-chip rounded-md bg-sky-50 px-2 py-0.5 text-xs font-bold tracking-wide text-sky-800 ring-1 ring-sky-200">
                                 {(c.modality || '').toUpperCase() === 'CT' ? modalityLabel(t, 'CT') : c.modality || t('common.dash')}
                               </span>
                             </td>
@@ -484,7 +484,7 @@ export default function ReviewQueue() {
                                   onClick={openCase}
                                   aria-label={t('dashboard.expertOpen')}
                                   title={t('dashboard.expertOpen')}
-                                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)] transition hover:bg-teal-700"
+                                  className="vm-row-open inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)] transition hover:bg-teal-700"
                                 >
                                   <ChevronRight className="h-4 w-4" />
                                 </button>
