@@ -423,6 +423,8 @@ export interface VetCase {
   anatomicalRegion?: BackendAnatomicalRegion | string
   classificationSource?: 'veterinarian' | 'dicom' | null
   documentClassificationEditable?: boolean
+  /** A sent imaging case whose region/modality the clinic may still correct (re-analysed). */
+  imagingClassificationCorrectable?: boolean
   classificationConfirmed?: boolean
   studyInstanceUid?: string
   /** Study → series → instance metadata (full record only); lets the viewer load marked series first. */

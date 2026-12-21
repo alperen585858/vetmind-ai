@@ -221,6 +221,8 @@
     "shareFailed": "Could not create the link"
   },
   "reportLink": {
+    "ownerNoteTitle": "A note from your vet",
+    "specialistReportTitle": "Specialist's report",
     "loadingTitle": "Opening report",
     "loadingBody": "Validating the link…",
     "errorTitle": "Could not open report",
@@ -260,6 +262,8 @@
     "classification_unconfirmed": "Confirm DICOM classification before analysis.",
     "approved_needs_revision": "Cannot re-analyze an approved case. Request revision first.",
     "analysis_in_progress": "Analysis is already in progress for this case.",
+    "classification_locked": "This case's region can no longer be corrected: a specialist has started or decided.",
+    "no_change": "Region and modality are already these.",
     "concurrent_analyze_limit": "Too many concurrent analyses (max {max}).",
     "no_draft": "No draft report to save.",
     "report_immutable": "Approved reports cannot be edited in place; open a revision first.",
@@ -806,6 +810,16 @@
       "rowReflexes": "Reflexes (thoracic / pelvic)",
       "rowCranialNerves": "Cranial nerves",
       "rowDeepPain": "Deep pain",
+      "correctImaging": {
+        "open": "Correct region / modality",
+        "body": "No specialist has started yet. The old AI result is removed and the case is analysed again with the right region. The specialist is told.",
+        "reason": "Reason for the correction",
+        "reasonPlaceholder": "e.g. cervical was chosen instead of brain",
+        "confirm": "Correct and analyse again",
+        "done": "Region corrected",
+        "doneBody": "The AI analysis is running again.",
+        "failed": "Could not correct"
+      },
       "notEntered": "Not entered",
       "neuroNotEntered": "Neurological exam not entered.",
       "noDocuments": "No documents uploaded yet",
@@ -1828,6 +1842,17 @@
       "missed_finding": "Missed finding / case (significant · minor)",
       "wrong_location": "Wrong location / case (significant · minor)",
       "wrong_severity": "Wrong severity / case (significant · minor)"
+    },
+    "refEvalSource": {
+      "title": "Where the errors come from — {label} ({n} case(s))",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "type": "Error type",
+      "case": "Case",
+      "total": "Total",
+      "reading": "Reading",
+      "writing": "Writing",
+      "unclear": "Unclear",
+      "unknown": "The reading's findings are not on record for {n} case(s); they are not in the table."
     },
     "refEvalAgreement": "Judge ↔ expert agreement — {judge} ({n} cases)",
     "refEvalAgreementLine": "GREEN absolute difference: {mae} · Pearson r: {r}",
@@ -3373,6 +3398,7 @@
     "reportHint": "Click the text to edit · click an F tag to open the image",
     "reportLocked": "Approved report · press Revise to change it",
     "backToAi": "Back to AI draft",
+    "backToAiUndo": "Undo: bring back the text before the AI draft",
     "writeHere": "Write here…",
     "checkLine": "{ok} of {total} sentences match the image findings",
     "checkSoft": "Look at {n} sentences",
@@ -3400,6 +3426,8 @@
     "approveWarnCheck": "{n} sentences need a look.",
     "approveWarnTail": "You can check the underlined sentences in the Report tab before approving.",
     "templates": {
+      "suggest": "Use template: {name}",
+      "suggestHint": "The template you saved for this study. You can undo it after applying.",
       "button": "Template",
       "title": "Report templates",
       "undo": "Undo \"{name}\"",

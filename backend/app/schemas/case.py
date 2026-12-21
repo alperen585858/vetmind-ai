@@ -378,6 +378,16 @@ class CaseClassificationUpdate(BaseModel):
     anatomical_region: AnatomicalRegion
 
 
+class ImagingClassificationCorrection(BaseModel):
+    """The clinic corrects a sent imaging case's modality or region; a new analysis follows."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    modality: Modality
+    anatomical_region: AnatomicalRegion
+    reason: str = Field(min_length=3, max_length=500)
+
+
 # "key" marks the whole slice as a key image (#411): it has no points.
 ViewerMarkKind = Literal["distance", "angle", "vhs", "cord", "arrow", "key"]
 ViewerMarkUnit = Literal["mm", "deg", "vhs", "ratio"]

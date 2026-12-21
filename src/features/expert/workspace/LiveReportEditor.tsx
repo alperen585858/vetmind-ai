@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, BookOpen, CircleCheck, Eye, PenLine, RotateCcw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, BookOpen, CircleCheck, Eye, PenLine, RotateCcw, ShieldCheck, Undo2 } from 'lucide-react'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { getSectionLabels } from '../../../shared/demo/clinic'
 import { appendPhrase, PhraseMenu, useReportPhrases } from './ReportPhrases'
 import { TemplateMenu, type StudyKind } from './ReportTemplates'
+import { mergeMarks, warningMarks } from './warningMarks'
 import { autoWindow, renderFrameToCanvas, type DicomFramePreview } from '../../../shared/lib/dicomPreview'
 import { displayFindingDescription } from '../../../shared/lib/displayClean'
 import {
@@ -37,6 +38,11 @@ const TONE_CLASS: Record<CheckTone, string> = {
  * become chips (hover: what the AI saw, click: go to that slice), and sentences the claim check
  * questioned are underlined. Click the text to edit it; leave the box to go back to reading.
  */
+/** Same text in every section (whitespace at the ends ignored): going back to the AI draft would change nothing. */
+export function sameSections(a: ReportSections, b: ReportSections): boolean {
+  return KEYS.every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim())
+}
+
 export type ReportHighlight = { key: SectionKey; start: number; end: number; nonce: number }
 type EditorMark = SentenceMark & { highlight?: boolean }
 
@@ -70,12 +76,27 @@ export function LiveReportEditor({
   const [editing, setEditing] = useState<SectionKey | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const phrases = useReportPhrases(!disabled)
+  // "Back to AI draft" replaces every section; the text it replaced stays one click away.
+  const [beforeAi, setBeforeAi] = useState<ReportSections | null>(null)
+  useEffect(() => {
+    if (!beforeAi) return
+    const id = window.setTimeout(() => setBeforeAi(null), 20_000)
+    return () => window.clearTimeout(id)
+  }, [beforeAi])
   const verdicts = useMemo(() => draft?.verification?.verdicts ?? [], [draft?.verification])
   const summary = useMemo(() => checkSummary(value, verdicts), [value, verdicts])
 
+  // Sentences the rule checks warned about, underlined where they are read (no model call).
+  const wrongWarnings = useMemo(
+    () => new Set((draft?.warning_verdicts ?? []).filter((v) => v.verdict === 'wrong').map((v) => v.warning)),
+    [draft?.warning_verdicts],
+  )
   const marksFor = (key: SectionKey): EditorMark[] => {
     const own = verdicts.filter((v) => VERDICT_SECTION[v.section] === key)
-    const marks: EditorMark[] = own.length ? sentenceMarks(value[key] ?? '', own) : []
+    const marks: EditorMark[] = mergeMarks(
+      own.length ? sentenceMarks(value[key] ?? '', own) : [],
+      warningMarks(value[key] ?? '', key, draft?.validation_warnings, wrongWarnings),
+    )
     if (highlight?.key !== key) return marks
     const hl = { start: highlight.start, end: highlight.end }
     return [
@@ -110,10 +131,25 @@ export function LiveReportEditor({
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500">{disabled ? t('readingRoom.reportLocked') : t('readingRoom.reportHint')}</p>
         {!disabled ? <TemplateMenu value={value} onChange={onChange} study={study ?? {}} /> : null}
-        {aiDraft && !disabled ? (
+        {beforeAi && !disabled ? (
           <button
             type="button"
-            onClick={() => onChange({ ...aiDraft })}
+            onClick={() => {
+              onChange(beforeAi)
+              setBeforeAi(null)
+            }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-amber-700 transition hover:bg-amber-50"
+          >
+            <Undo2 className="h-3.5 w-3.5" aria-hidden />
+            {t('readingRoom.backToAiUndo')}
+          </button>
+        ) : aiDraft && !disabled && !sameSections(value, aiDraft) ? (
+          <button
+            type="button"
+            onClick={() => {
+              setBeforeAi({ ...value })
+              onChange({ ...aiDraft })
+            }}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-teal-700 transition hover:bg-teal-50"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />

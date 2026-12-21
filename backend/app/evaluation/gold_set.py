@@ -104,7 +104,7 @@ def build_gold_set(
     include_synthetic: bool = False,
 ) -> GoldExport:
     """Approved reports → ``ReferenceSet``. By default only cases the radiologist marked usable for
-    training (``training_opt_in``) and no demo/synthetic findings."""
+    training (``training_opt_in``) and no demo cases or synthetic findings."""
     out: list[ReferenceCase] = []
     skipped: dict[str, int] = {}
     # The set counts as synthetic only when every included case is wholly synthetic: one real
@@ -118,8 +118,9 @@ def build_gold_set(
         if case.draft_report is None or case.draft_report.status != ReportStatus.APPROVED:
             continue  # not part of the pool at all: no count
         findings = case.structured_findings.findings if case.structured_findings else []
-        synthetic = any(f.synthetic for f in findings)
-        wholly_synthetic = bool(findings) and all(f.synthetic for f in findings)
+        # A seeded demo case stays synthetic when a real model read its made-up images.
+        synthetic = case.demo_seed or any(f.synthetic for f in findings)
+        wholly_synthetic = case.demo_seed or (bool(findings) and all(f.synthetic for f in findings))
         if synthetic and not include_synthetic:
             skip("synthetic")
             continue

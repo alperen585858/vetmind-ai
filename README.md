@@ -485,6 +485,19 @@ işlerini, DICOM kayıtlarını, karantina dosyalarını, bildirimleri ve vakaya
 onayları uzman geri bildirim veri setine ve Model Performansı sayfasına **girmez**. Gerçek veriye geçerken
 yeni ve boş bir veritabanıyla başlamak en temizidir.
 
+### Demo öncesi notlar
+
+- **Ayrı bir demo kurulumu kullanın.** Geliştirme verisinden ayrı, yalnızca örnek vakaların olduğu ikinci bir
+  Docker kurulumu açılır (kendi veritabanı ve dosya alanı vardır): `VETMIND_WEB_PORT=8081 VETMIND_DB_PORT=5433
+  VETMIND_DEMO_SEED=1 VETMIND_PUBLIC_BASE_URL=http://localhost:8081 docker compose -p vetmind-demo up -d --build`.
+- **Gerçek modelle analiz dakikalar sürer** (8 GB ekran kartı, `qwen3.5:9b`, 12 görüntü: yaklaşık 4–5 dakika). Akışı
+  hazır örnek vakalar üzerinden gösterin ya da analizi önceden başlatın.
+- **Modeli önceden ısıtın.** İlk istek modeli belleğe yükler ve yavaştır; demodan önce bir analiz çalıştırın.
+- **Doğruluk iddiasında bulunmayın.** Yapay zekâ çıktısı taslaktır, raporu uzman onaylar. Model, içinde anatomi
+  olmayan yapay bir görüntüyü de beyin gibi yorumlayabilir.
+- **Sistem Durumu ekranını göstermeyin.** Oradaki servis, GPU ve dağıtım kartları temsilîdir.
+- Demoda kullanılacak sürümü önceden bir kez baştan sona deneyin; sonra kurulumu yenilemeyin.
+
 ### Önerilen senaryo (5–10 dk)
 
 1. `vet@demo.local` ile giriş → **Yeni Vaka** (`/vakalar/yeni`).  
@@ -496,7 +509,7 @@ yeni ve boş bir veritabanıyla başlamak en temizidir.
 7. Vaka detay → **Bulgular** → mock / SYNTHETIC provenance.  
 8. Üst barda rolü **Uzman Veteriner Radyolog** yap → **Çalışma alanı** (`/calisma`) → **Onayla**.  
 9. Vaka geçmişinde sürüm / immutable; **Raporlar** → onaylı rapor; **PDF olarak indir**.  
-10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search), **Sistem Durumu** (`/health`).
+10. İsteğe bağlı: Admin → **Bilgi Tabanı** (RAG search).
 
 ### Gerçek LLM ile önerilen senaryo (§4.4 kurulumundan sonra)
 
@@ -1062,10 +1075,11 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/patients/{id}/merge` | Çift kaydı birleştir (klinik sahibi / admin) |
 | GET | `/cases/{id}/prior-studies` | Vakanın önceki tetkikleri veya hasta önerileri |
 | PUT | `/cases/{id}/patient` | Vakayı hastaya bağla / bağlantıyı kaldır |
+| POST | `/cases/{id}/classification/correct` | Klinik (vet, klinik sahibi, admin) gönderilmiş görüntülü vakanın modalite/bölgesini sebebiyle düzeltir; uzman taslağa başlamadıysa (`review_started_at` boş). Eski AI bulguları ve taslak silinir, yeni analiz kuyruğa girer (202, iş). Atanmış uzmana `classification_corrected` bildirimi. 409: `classification_locked`, `analysis_in_progress`, `no_change`, yönlendirme kodları (`xr_thorax_only`, `mr_ct_no_thorax`, …) |
 | PATCH | `/cases/{id}/patient-info` | Klinik (vet, klinik sahibi, admin) vakanın hasta bilgisini ve öyküsünü uzman karar verene kadar düzeltir; yalnız gönderilen alanlar değişir. Karardan sonra 409 `case_locked`, analiz başladıktan sonra tür 409 `species_locked`. Vaka geçmişine ve audit'e yalnız alan adları yazılır |
 | GET / POST / PUT | `/cases/{id}/owner-summary` | Sahip özeti: durum / oluştur (onaylı rapor gerekir) / düzenle (#113) |
 | POST | `/cases/{id}/owner-summary/approve` | Özeti onayla |
-| POST | `/cases/{id}/report-view-links` | Onaylı raporun güncel sürümü için paylaşım bağlantısı (201: `token` bir kez, `expires_at`, `report_version`; onaylı rapor yoksa 409 `report_not_approved`). Veteriner iletir, sistem göndermez; yeni bağlantı eskisini iptal eder; `report_link.issue` audit'e yazılır. İptal: `/report-view-links/revoke` |
+| POST | `/cases/{id}/report-view-links` | Onaylı raporun güncel sürümü için paylaşım bağlantısı (201: `token` bir kez, `expires_at`, `report_version`; onaylı rapor yoksa 409 `report_not_approved`). Veteriner iletir, sistem göndermez; yeni bağlantı eskisini iptal eder; `report_link.issue` audit'e yazılır. İptal: `/report-view-links/revoke`. Sahip sayfası (`POST /public/report-view`), veterinerin bu sürümden yazıp onayladığı sade notu da (`owner_note`, uyarısıyla) gösterir |
 | GET | `/cases/{id}/owner-summary.pdf` | Onaylı özetin PDF'i |
 | GET | `/cases` | Vaka listesi; sayfalı (`limit`, `offset`, `X-Total-Count`) ve sunucuda süzülür: `status` / `exclude_status` (tekrarlanabilir), `overdue`, `modality`, `species`, `priority`, `assigned_to` (e-posta ya da `unassigned`), `submitted_by`, `q` (#343) |
 | GET | `/cases/counts` | Liste kartları: tüm görünür vakalar üzerinden sayaçlar ve atanmış uzmanlar (SQL'de sayılır) |
@@ -1370,7 +1384,7 @@ Davranış çelişkisi varsa kaynak kod esas alınır (`container.py`, `orchestr
 |---|----|-------|-----|
 | 1 | **Referans raporlu test seti** — VRM uzmanlarının yazdığı gerçek (anonim) vakalar + referans rapor. Veri biçimi ve anonimleştirme kontrolü (`scripts/check_deid.py`): [VRM_TEST_SETI.md](docs/VRM_TEST_SETI.md) (#130) | GREEN tarzı klinik hata sayımı ve klinik doğruluk ölçümü için şart | Buğra + VRM |
 | 2 | ~~GREEN tarzı referanslı değerlendirme~~ → `scripts/reference_eval.py` hazır: uydurma / atlanan bulgu, yanlış konum, yanlış ciddiyet; sonuç Model Performansı sayfasında (#130) | Atıf kontrolünün ötesinde gerçek kalite ölçümü | — |
-| 3 | **Hakem doğruluğunu ölçmek** — ölçüm kodu hazır (`reference_eval.py --mode given`: kappa, GREEN farkı); uzman notları gerekiyor. TurkMedNLI alt kümesiyle hakem model seçimi açık | Hakeme ne kadar güvenebileceğimizi bilmek | Alperen |
+| 3 | **Hakem doğruluğunu ölçmek** — ölçüm kodu hazır (`reference_eval.py --mode given`: kappa, GREEN farkı); uzman notları gerekiyor. İlk küçük ölçümde iki yerel hakem aynı taslaklarda uyuşmadı, tek GREEN puanı başarı ölçüsü değildir ([ayrıntı](docs/VRM_TEST_SETI.md#4-çalıştırma)). TurkMedNLI alt kümesiyle hakem model seçimi açık | Hakeme ne kadar güvenebileceğimizi bilmek | Alperen |
 | 4 | **Türkçe veteriner terim sözlüğü** — İngilizce terimlerin (%3–9) Türkçe karşılıkları | Rapor dili tutarlılığı | Alperen + Buğra |
 | 5 | **Uzman düzeltmeleriyle ince ayar (LoRA)** — `feedback/export?format=chat` hazır | Yeterli onaylı rapor biriktikçe model alana uyum sağlar | Alperen |
 | 6 | **Sunucuda model** — vLLM + guidance/XGrammar ile yapılandırılmış çıktı; daha büyük model (Qwen 14B+) | Hız (dizüstünde ~1 dk/rapor) ve kalite | Beyza + Alperen |

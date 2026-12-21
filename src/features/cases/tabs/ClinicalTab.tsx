@@ -26,9 +26,11 @@ import { cleanClinicalHistory, displayClinic, studyLabel } from '../../../shared
 import { reviewerDisplay } from '../../../shared/lib/reviewer'
 import {
   revokeCaseReportViewLinks,
+  correctImagingClassification,
   updateCaseOwner,
   updateDocumentClassification,
 } from '../../../shared/api'
+import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
 import type { BackendModality, BackendAnatomicalRegion } from '../../../shared/types'
 import { NOT_EVALUATED, cranialNervesText, isEvaluated, isNeuroExamEmpty } from '../../../shared/lib/neuroExam'
 import type { VetCase } from '../../../shared/types'
@@ -62,6 +64,9 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
   const [modalityDraft, setModalityDraft] = useState<BackendModality>((c.modality as BackendModality) || 'OTHER')
   const [regionDraft, setRegionDraft] = useState<BackendAnatomicalRegion>((c.anatomicalRegion as BackendAnatomicalRegion) || 'UNKNOWN')
   const [classificationBusy, setClassificationBusy] = useState(false)
+  const [correctOpen, setCorrectOpen] = useState(false)
+  const [correctReason, setCorrectReason] = useState('')
+  const nav = useLocalizedNavigate()
   useEffect(() => {
     setModalityDraft((c.modality as BackendModality) || 'OTHER')
     setRegionDraft((c.anatomicalRegion as BackendAnatomicalRegion) || 'UNKNOWN')
@@ -279,6 +284,40 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
               })()
             }}>{locale === 'tr' ? 'Çekim bilgilerini kaydet' : 'Save imaging details'}</Button>
           </div>}
+          {isVet && c.fromBackend && c.imagingClassificationCorrectable && !correctOpen && (
+            <div className="px-5 pb-4">
+              <Button size="sm" variant="secondary" onClick={() => setCorrectOpen(true)}>{t('cases.detail.correctImaging.open')}</Button>
+            </div>
+          )}
+          {isVet && c.fromBackend && c.imagingClassificationCorrectable && correctOpen && (
+            <div className="space-y-3 px-5 py-3">
+              <p className="text-sm text-slate-600">{t('cases.detail.correctImaging.body')}</p>
+              <DocumentClassificationFields modality={modalityDraft} region={regionDraft} onModality={setModalityDraft} onRegion={setRegionDraft} disabled={classificationBusy} />
+              <label className="block">
+                <span className="label">{t('cases.detail.correctImaging.reason')} *</span>
+                <input className="input mt-1" value={correctReason} maxLength={500} disabled={classificationBusy}
+                  placeholder={t('cases.detail.correctImaging.reasonPlaceholder')} onChange={(e) => setCorrectReason(e.target.value)} />
+              </label>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={classificationBusy || correctReason.trim().length < 3 || (modalityDraft === c.modality && regionDraft === c.anatomicalRegion)} onClick={() => {
+                  void (async () => {
+                    setClassificationBusy(true)
+                    try {
+                      await correctImagingClassification(caseKey, modalityDraft, regionDraft, correctReason.trim())
+                      await hydrateBackendCase(caseKey)
+                      pushToast({ tone: 'success', title: t('cases.detail.correctImaging.done'), body: t('cases.detail.correctImaging.doneBody') })
+                      setCorrectOpen(false)
+                      setCorrectReason('')
+                      nav(`/vakalar/${c.id}/isleme`)
+                    } catch (e) {
+                      pushToast({ tone: 'error', title: t('cases.detail.correctImaging.failed'), body: toastErrorBody(e, t) })
+                    } finally { setClassificationBusy(false) }
+                  })()
+                }}>{t('cases.detail.correctImaging.confirm')}</Button>
+                <Button size="sm" variant="ghost" disabled={classificationBusy} onClick={() => { setCorrectOpen(false); setCorrectReason('') }}>{t('common.cancel')}</Button>
+              </div>
+            </div>
+          )}
 
       </Card>
     </div>

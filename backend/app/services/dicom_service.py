@@ -31,30 +31,19 @@ from app.schemas.dicom import (
 )
 from app.schemas.dicom import utcnow as _utcnow
 from app.schemas.enums import (
-    AnatomicalRegion,
     CaseLifecycleStatus,
     Modality,
     Species,
 )
 from app.schemas.findings import StudyInfo
 from app.security.audit import AuditLogger, AuditOutcome
+from app.services.imaging_routing import assert_routable
 from app.services.owner_contact import clean_owner_name
 from app.services.repository import CaseRepository
 from app.services.upload_scan import scan_uploads_or_raise
 from app.storage.key_lock import KeyLock, record_inbox_key
 from app.storage.malware_scan import MalwareScanner
 from app.storage.quarantine import QuarantineStore
-
-# Regions the mock automated pipeline can route today.
-_ROUTABLE_REGIONS = frozenset(
-    {
-        AnatomicalRegion.BRAIN,
-        AnatomicalRegion.CERVICAL,
-        AnatomicalRegion.THORAX,
-        AnatomicalRegion.THORACOLUMBAR,
-    }
-)
-_ROUTABLE_MODALITIES = frozenset({Modality.MR, Modality.CT, Modality.XR})
 
 
 def _held_paths(record: DicomIngestionRecord | None) -> tuple[str, ...]:
@@ -439,37 +428,7 @@ class DicomService:
                 )
             ]
 
-        if modality not in _ROUTABLE_MODALITIES:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=api_error(
-                    "unsupported_modality",
-                    "Confirmed modality is unsupported for the mock imaging pipeline "
-                    "(use MR/CT/XR; CR/DX/DR map to XR).",
-                ),
-            )
-        if region not in _ROUTABLE_REGIONS:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=api_error(
-                    "unsupported_region",
-                    "Confirmed anatomical region must be BRAIN, CERVICAL, THORAX or THORACOLUMBAR "
-                    "for automated routing. Use manual synthetic CaseCreate if you need OTHER/UNKNOWN demos.",
-                ),
-            )
-        if modality == Modality.XR and region != AnatomicalRegion.THORAX:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=api_error("xr_thorax_only", "XR mock pipeline currently routes THORAX only."),
-            )
-        if modality in {Modality.MR, Modality.CT} and region == AnatomicalRegion.THORAX:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=api_error(
-                    "mr_ct_no_thorax",
-                    "MR/CT mock pipeline currently routes BRAIN, CERVICAL or THORACOLUMBAR (not THORAX).",
-                ),
-            )
+        assert_routable(modality, region)
 
         patient_name = (payload.patient_name or record.patient_name).strip()
         clinical_history = payload.clinical_history if payload.clinical_history is not None else record.clinical_history

@@ -13,7 +13,21 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/withdraw-and-undo-shared`
+## Current batch: `feat/second-judge`
+Goal (owner, 2026-12-21): a second judge model in the evaluation, and how far two judges agree on the drafts we have.
+- `add_second_judge()` in `backend/app/evaluation/reference_eval.py`: a separate pass over the same candidates; the scores stay the first judge's. Same provider only, so the rule "real cases only to a local model" covers it.
+- First small measurement: the two local judges disagree on long drafts (docs/VRM_TEST_SETI.md §4). Every report without expert grades now says so at the top.
+- The report calls it consistency, not correctness. The Model Performance page does not show it.
+- The question about the source of an error (#459) goes to the first judge only: its errors are the ones in the score.
+
+## Before it: `feat/459-reading-vs-writing`
+Goal (owner, 2026-12-21): the reference evaluation says how many errors come from the image reading and how many from the writing (#459).
+- The judge's first question is unchanged, so GREEN stays comparable. A second question asks per error which reading finding is about the same thing; fixed rules in `app/evaluation/error_source.py` turn the answer into reading / writing / unclear.
+- `run_reference_cases.py` stores the findings the draft was written from (`candidate_findings`); older sets have none and get no table.
+- A failed second question makes the errors unclear and never costs the score.
+- Not measured: how often the judge names the right source. That needs errors whose source an expert marked.
+
+## Before it: `feat/withdraw-and-undo-shared`
 Goal (owner, 2026-12-21, "1-2-3 ü de yap"; entries 69c50ba5, 0da6c203): the vet withdraws a sent case no specialist has started; a "shared with the owner" mark pressed by mistake is taken back within a day.
 - Withdraw: `is_withdrawable` in `case_lifecycle.py` (awaiting/manual review, `review_started_at` empty). `review_started_at` is set when a specialist saves the draft or starts a manual one. The assigned specialist gets a `case_withdrawn` notice. Payload-only field, no migration (old rows read None).
 - Undo shared: `DELETE /cases/{id}/report/deliver`, 24 h window (`delivery_undo_expired`), report text untouched; `canUndoDelivery` in `src/features/reports/lib/deliveryUndo.ts`.
@@ -27,7 +41,6 @@ Goal (owner, 2026-12-21): for every analysis it can be followed which slices wen
 - Only slices the plan chose are listed. A slice in no group was not shown to the model; the coverage counts say how many.
 - Fixed on the way, because the record would have been wrong: a cited image that was not sent was silently replaced by a neighbour; a cut-off answer ended the whole analysis instead of being asked again; two batches could both name a finding "F1".
 - Going back to code from before this batch: `ModelRun` forbids unknown fields, so remove `reading_trace` from the stored runs in `jobs` first.
-- Not covered: scoring reading and writing apart in `reference_eval`.
 
 ## Before it: `feat/rule-check-vocabulary`
 Goal (owner, 2026-12-21): the side, level and size rules know more wording, tested with written examples.

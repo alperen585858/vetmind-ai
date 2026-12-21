@@ -13,9 +13,16 @@ Each error is clinically significant or minor. Per case:
 
     GREEN = matched / (matched + significant errors)      (1.0 when both are 0: nothing to find, nothing invented)
 
+When the case tells which findings the writer was given (``candidate_findings``, written by
+``run_reference_cases.py``), every error also gets its source: the image reading or the writing
+(``error_source``).
+
 When a case also carries an expert judgement of the same candidate report, the judge's counts are
 compared with the expert's (judge accuracy, README §19 item 3). Scores here are only as good as the
 reference set; synthetic sets exercise the pipeline and are never clinical results.
+
+Do not quote a GREEN value alone: in a first small measurement two local judges (qwen3.5:9b, qwen2.5:7b)
+scored the same long drafts about 0.3-0.4 apart, in both directions. See docs/VRM_TEST_SETI.md §4.
 """
 
 from __future__ import annotations
@@ -23,13 +30,22 @@ from __future__ import annotations
 import json
 import math
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from statistics import mean, pstdev
 from typing import Any, Callable, Literal, Optional, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.evaluation.error_source import (
+    SOURCE_LABELS_TR,
+    SOURCES,
+    CandidateFinding,
+    count_sources,
+    find_sources,
+    summarize_sources,
+    totals,
+)
 from app.evaluation.llm_eval import EvalCase, to_pipeline_inputs
 from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProvider, LLMProviderError
@@ -105,6 +121,8 @@ class ReferenceCase(EvalCase):
     """An ``EvalCase`` (fixed findings for the writer) plus the expert reference report.
 
     ``candidate_report``: judge this text instead of generating one (``mode="given"``).
+    ``candidate_findings``: what the image reading found for that candidate; null when unknown (an
+    empty list means it found nothing).
     ``expert_judgement``: the expert's error counts for ``candidate_report`` (judge accuracy).
     ``study_dir``: folder of the case's de-identified DICOM files, absolute or relative to the
     ``--data-root`` of ``scripts/run_reference_cases.py``, which runs it through the app and
@@ -117,6 +135,7 @@ class ReferenceCase(EvalCase):
 
     reference_report: Optional[ReportText] = None
     candidate_report: Optional[ReportText] = None
+    candidate_findings: Optional[list[CandidateFinding]] = None
     expert_judgement: Optional[Judgement] = None
     study_dir: Optional[str] = None
     used_for_tuning: bool = False
@@ -317,6 +336,11 @@ class RefCaseResult:
     # With judge_repeats > 1: GREEN and significant-error counts of every judge call on the
     # same candidate. The case's scores above come from the median call.
     judge_runs: list[dict[str, Any]] = field(default_factory=list)
+    # The second judge's grade of the same candidate, or {"error": …} (see add_second_judge).
+    second: Optional[dict[str, Any]] = None
+    # Errors by category and source (``error_source.count_sources``); None when it is not known what
+    # the reading step had found. Counts only, so the page may show them.
+    sources: Optional[dict[str, dict[str, dict[str, int]]]] = None
 
 
 def _std(values: list[float]) -> Optional[float]:
@@ -349,7 +373,31 @@ def cohen_kappa(a: list[bool], b: list[bool]) -> Optional[float]:
 
 def judge_agreement(results: list[RefCaseResult]) -> Optional[dict[str, Any]]:
     """Judge vs expert on cases that carry an expert judgement of the same candidate."""
-    pairs = [(r, Judgement.model_validate(r.expert)) for r in results if r.ok and r.expert is not None]
+    return _agreement([(r, Judgement.model_validate(r.expert)) for r in results if r.ok and r.expert is not None])
+
+
+def second_judge_agreement(results: list[RefCaseResult]) -> Optional[dict[str, Any]]:
+    """First vs second judge on the very same candidates. Two judges can agree and both be
+    wrong: this says how consistent the scoring is, not how correct (that is ``judge_agreement``).
+
+    ``green_bias`` is second minus first; ``verdict_agreement`` is the share of cases where both
+    find a significant error or neither does."""
+    pairs = [
+        (r, Judgement(matched=r.second["matched"], significant=r.second["significant"], minor=r.second["minor"]))
+        for r in results
+        if r.ok and r.second and "error" not in r.second
+    ]
+    out = _agreement(pairs)
+    if out is None:
+        return None
+    out["green_bias"] = round(mean(j.green - r.green for r, j in pairs if r.green is not None), 3)
+    out["verdict_agreement"] = round(
+        mean(_has_significant(r.significant) == _has_significant(j.significant) for r, j in pairs), 3
+    )
+    return out
+
+
+def _agreement(pairs: list[tuple[RefCaseResult, Judgement]]) -> Optional[dict[str, Any]]:
     if not pairs:
         return None
     judge_g = [r.green for r, _ in pairs if r.green is not None]
@@ -423,6 +471,9 @@ class RefRunResult:
     prompt_version: str
     cases: list[RefCaseResult]
     group: str = ""  # repeats of the same configuration share a group (see repeat_stability)
+    second_judge_model: str = ""
+    # What was graded, for a second judge. Report texts: never written to the result files.
+    candidates: dict[str, ReportText] = field(default_factory=dict)
 
     def summary(self) -> dict[str, Any]:
         ok = [c for c in self.cases if c.ok]
@@ -454,6 +505,8 @@ class RefRunResult:
             "latency_s": round(mean(c.latency_s for c in ok), 2) if ok else None,
             "judge_agreement": judge_agreement(self.cases),
             "judge_noise": judge_noise(self.cases),
+            "second_judge_agreement": second_judge_agreement(self.cases),
+            "error_sources": summarize_sources([c.sources for c in ok]),
         }
 
     def to_json(self) -> dict[str, Any]:
@@ -463,10 +516,28 @@ class RefRunResult:
             "mode": self.mode,
             "writer_model": self.writer_model,
             "judge_model": self.judge_model,
+            "second_judge_model": self.second_judge_model,
             "prompt_version": self.prompt_version,
             "summary": self.summary(),
             "cases": [asdict(c) for c in self.cases],
         }
+
+
+def _with_sources(
+    judge: JsonJudge, case: ReferenceCase, errors: list[JudgeError]
+) -> tuple[list[dict[str, Any]], Optional[dict[str, dict[str, dict[str, int]]]]]:
+    """The errors with their source. A failed question costs the source, never the score."""
+    if case.candidate_findings is None:
+        return [asdict(e) for e in errors], None
+    try:
+        found = find_sources(judge, _reference_of(case).as_text(), case.candidate_findings, errors)
+    except (LLMProviderError, ValueError):
+        found = [("unclear", None)] * len(errors)
+    rows = [
+        {**asdict(e), "source": source, "finding_id": finding_id}
+        for e, (source, finding_id) in zip(errors, found, strict=True)
+    ]
+    return rows, count_sources(rows)
 
 
 def run_reference_eval(
@@ -493,6 +564,7 @@ def run_reference_eval(
         raise ValueError("judge_repeats must be at least 1")
     gateway = LLMGateway(writer, rag=rag, auto_revise=auto_revise) if writer is not None else None
     results: list[RefCaseResult] = []
+    candidates: dict[str, ReportText] = {}
     prompt_version = ""
     for rc in scorable_cases(ref_set, mode):
         started = time.perf_counter()
@@ -506,7 +578,10 @@ def run_reference_eval(
                 prompt_version = report.generation.prompt_version or prompt_version
                 candidate = ReportText(findings=report.findings.text, impression=report.impression.text)
             assert candidate is not None  # scorable_cases() keeps only cases with a candidate in "given" mode
+            candidates[rc.id] = candidate
             judgement, matched, errors, judge_runs = _judge_repeated(judge, rc, candidate, judge_repeats)
+            # In "generate" mode the findings are the set's own: no image was read.
+            rows, sources = _with_sources(judge, rc, errors) if mode == "given" else ([asdict(e) for e in errors], None)
             res = RefCaseResult(
                 case_id=rc.id,
                 ok=True,
@@ -517,7 +592,8 @@ def run_reference_eval(
                 significant=judgement.significant,
                 minor=judgement.minor,
                 matched_findings=matched,
-                errors=[asdict(e) for e in errors],
+                errors=rows,
+                sources=sources,
                 judge_runs=judge_runs,
                 expert=(
                     rc.expert_judgement.model_dump() if mode == "given" and rc.expert_judgement else None
@@ -539,7 +615,34 @@ def run_reference_eval(
         judge_model=judge.model_id,
         prompt_version=prompt_version,
         cases=results,
+        candidates=candidates,
     )
+
+
+def add_second_judge(
+    run: RefRunResult,
+    ref_set: ReferenceSet,
+    judge: JsonJudge,
+    *,
+    judge_repeats: int = 1,
+    on_case: Callable[[RefCaseResult], None] | None = None,
+) -> None:
+    """Let another judge grade the same candidates; the case scores stay the first judge's.
+
+    A separate pass over a finished run, so a small GPU swaps the judge model once, not per case."""
+    run.second_judge_model = judge.model_id
+    by_id = {c.id: c for c in ref_set.cases}
+    for res in run.cases:
+        if not res.ok:
+            continue
+        try:
+            judgement, _, _, _ = _judge_repeated(judge, by_id[res.case_id], run.candidates[res.case_id], judge_repeats)
+            res.second = {**judgement.model_dump(), "green": round(judgement.green, 3)}
+        except (LLMProviderError, ValueError) as exc:
+            kind = getattr(getattr(exc, "kind", None), "value", "invalid")
+            res.second = {"error": f"{kind}: {exc}"}
+        if on_case:
+            on_case(res)
 
 
 def merged_case_list(sets: list[ReferenceSet]) -> ReferenceSet:
@@ -612,6 +715,37 @@ def _f(value: Optional[float], pattern: str = "{:.2f}") -> str:
     return "—" if value is None else pattern.format(value)
 
 
+def _render_sources(run: RefRunResult, summary: Optional[dict[str, Any]]) -> list[str]:
+    if not summary:
+        return []
+    head = " | ".join(SOURCE_LABELS_TR[s] for s in SOURCES)
+    split = "|---|" + "---|" * len(SOURCES)
+
+    def cells(significant: dict[str, int], minor: dict[str, int]) -> str:
+        return " | ".join(f"{significant.get(s, 0)} · {minor.get(s, 0)}" for s in SOURCES)
+
+    lines = [
+        "",
+        f"## Hatalar nereden geliyor — `{run.label}` ({summary['n_cases']} vaka)",
+        "",
+        "Hata, görüntü okumanın bulgu listesinde zaten varsa **okuma**, ilk kez taslakta çıktıysa **yazım** "
+        "hatasıdır. Kaynağı hakem modelin yanıtı belirler; yanıt kullanılamıyorsa **belirsiz** yazılır. "
+        "Sayılar: ciddi · küçük.",
+    ]
+    if summary["n_unknown"]:
+        lines += ["", f"{summary['n_unknown']} vakada okumanın bulguları kayıtlı değil; tabloya girmedi."]
+    lines += ["", f"| Hata türü | {head} |", split]
+    by = summary["categories"]
+    for cat in CATEGORIES:
+        lines.append(f"| {CATEGORY_LABELS_TR[cat]} | {cells(by['significant'].get(cat, {}), by['minor'].get(cat, {}))} |")
+    lines.append(f"| **Toplam** | {cells(summary['significant'], summary['minor'])} |")
+    lines += ["", f"| Vaka | {head} |", split]
+    for c in run.cases:
+        if c.sources is not None:
+            lines.append(f"| {c.case_id} | {cells(totals(c.sources['significant']), totals(c.sources['minor']))} |")
+    return lines
+
+
 def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
     lines = ["# Referanslı klinik değerlendirme (GREEN tarzı)", ""]
     lines.append(f"Set: **{ref_set.name}** (v{ref_set.version}, {len(ref_set.cases)} vaka)")
@@ -623,6 +757,12 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             "",
             f"> ⚠️ **{len(tuning)} vaka şablon/istem hazırlanırken kullanıldı** ({', '.join(tuning)}): "
             "bağımsız test sayılmaz. Asıl ölçüm \"GREEN — yalnız test vakaları\" satırıdır.",
+        ]
+    if not any(judge_agreement(r.cases) for r in runs):
+        lines += [
+            "",
+            "> ⚠️ **Puanları hakem model verdi, uzman puanıyla karşılaştırılmadı.** Başka bir hakem aynı rapora çok "
+            "farklı puan verebilir; tek başına başarı ölçüsü olarak kullanmayın.",
         ]
     lines += ["", "| Metrik | " + " | ".join(f"`{r.label}`" for r in runs) + " |", "|---|" + "---|" * len(runs)]
     sums = [r.summary() for r in runs]
@@ -666,6 +806,37 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             lines.append(
                 f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['agreement'], '{:.0%}')} | {_f(v['kappa'])} | {_f(v['count_mae'])} |"
             )
+
+    for r, s in zip(runs, sums):
+        lines += _render_sources(r, s["error_sources"])
+
+    for r, s in zip(runs, sums):
+        pair = s["second_judge_agreement"]
+        if not pair:
+            continue
+        lines += [
+            "",
+            f"## İki hakemin uyumu — `{r.label}` · `{r.judge_model}` ↔ `{r.second_judge_model}` ({pair['n']} vaka)",
+            "",
+            "Aynı raporlar iki hakeme ayrı ayrı notlatıldı. Uyum puanlamanın tutarlılığını gösterir, doğruluğunu değil: "
+            "iki hakem aynı yanlışta da birleşebilir.",
+            "",
+            f"GREEN mutlak fark: {_f(pair['green_mae'])} (ikinci − birinci: {_f(pair['green_bias'], '{:+.2f}')}) · "
+            f"Pearson r: {_f(pair['green_pearson'])} · eşleşen bulgu farkı: {_f(pair['matched_mae'])} · "
+            f"\"ciddi hata var/yok\" uyumu: {_f(pair['verdict_agreement'], '{:.0%}')}",
+            "",
+            "| Hata türü (ciddi var/yok) | Uyum | Kappa | Sayı farkı |",
+            "|---|---|---|---|",
+        ]
+        for cat, v in pair["categories"].items():
+            lines.append(
+                f"| {CATEGORY_LABELS_TR[cat]} | {_f(v['agreement'], '{:.0%}')} | {_f(v['kappa'])} | {_f(v['count_mae'])} |"
+            )
+        lines += ["", f"| Vaka | `{r.judge_model}` | `{r.second_judge_model}` |", "|---|---|---|"]
+        for res in r.cases:
+            if res.ok and res.second:
+                other = "⚠️ hata" if "error" in res.second else _f(res.second["green"])
+                lines.append(f"| {res.case_id} | {_f(res.green)} | {other} |")
 
     for r, s in zip(runs, sums):
         noise = s["judge_noise"]
@@ -721,6 +892,10 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
         name = f"{rc.id} (şablon)" if rc.used_for_tuning else rc.id
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     failures = [(r.label, c) for r in runs for c in r.cases if not c.ok]
+    failures += [
+        (f"{r.label} · ikinci hakem", replace(c, error=c.second["error"]))
+        for r in runs for c in r.cases if c.second and "error" in c.second
+    ]
     if failures:
         lines += ["", "## Hatalar", ""] + [f"- `{label}` · {c.case_id}: {c.error}" for label, c in failures]
     return "\n".join(lines) + "\n"

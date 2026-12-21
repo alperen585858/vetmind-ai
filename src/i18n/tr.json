@@ -221,6 +221,8 @@
     "shareFailed": "Bağlantı oluşturulamadı"
   },
   "reportLink": {
+    "ownerNoteTitle": "Veterinerinizden açıklama",
+    "specialistReportTitle": "Uzman raporu",
     "loadingTitle": "Rapor açılıyor",
     "loadingBody": "Bağlantı doğrulanıyor…",
     "errorTitle": "Rapor açılamadı",
@@ -260,6 +262,8 @@
     "classification_unconfirmed": "Analiz için önce DICOM sınıflandırmasını onaylayın.",
     "approved_needs_revision": "Onaylı vakada yeniden analiz yapılamaz. Önce revizyon isteyin.",
     "analysis_in_progress": "Bu vaka için analiz zaten devam ediyor.",
+    "classification_locked": "Bu vakanın bölgesi artık düzeltilemez: uzman başladı ya da karar verildi.",
+    "no_change": "Bölge ve modalite zaten bunlar.",
     "concurrent_analyze_limit": "Çok fazla eşzamanlı analiz (üst sınır {max}).",
     "no_draft": "Kaydedilecek taslak rapor yok.",
     "report_immutable": "Onaylı raporlar değiştirilemez; önce revizyon açın.",
@@ -806,6 +810,16 @@
       "rowReflexes": "Refleksler (tor. / pel.)",
       "rowCranialNerves": "Kraniyal sinirler",
       "rowDeepPain": "Derin ağrı",
+      "correctImaging": {
+        "open": "Bölgeyi / modaliteyi düzelt",
+        "body": "Uzman henüz başlamadı. Düzeltince eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir. Uzmana haber verilir.",
+        "reason": "Düzeltme sebebi",
+        "reasonPlaceholder": "ör. Beyin yerine servikal seçildi",
+        "confirm": "Düzelt ve yeniden analiz et",
+        "done": "Bölge düzeltildi",
+        "doneBody": "AI analizi yeniden yapılıyor.",
+        "failed": "Düzeltme yapılamadı"
+      },
       "notEntered": "Girilmedi",
       "neuroNotEntered": "Nörolojik muayene girilmedi.",
       "noDocuments": "Henüz belge yüklenmemiş",
@@ -1828,6 +1842,17 @@
       "missed_finding": "Atlanan bulgu / vaka (ciddi · küçük)",
       "wrong_location": "Yanlış konum / vaka (ciddi · küçük)",
       "wrong_severity": "Yanlış ciddiyet / vaka (ciddi · küçük)"
+    },
+    "refEvalSource": {
+      "title": "Hatalar nereden geliyor — {label} ({n} vaka)",
+      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
+      "type": "Hata türü",
+      "case": "Vaka",
+      "total": "Toplam",
+      "reading": "Okuma",
+      "writing": "Yazım",
+      "unclear": "Belirsiz",
+      "unknown": "{n} vakada okumanın bulguları kayıtlı değil; tabloya girmedi."
     },
     "refEvalAgreement": "Hakem ↔ uzman uyumu — {judge} ({n} vaka)",
     "refEvalAgreementLine": "GREEN mutlak fark: {mae} · Pearson r: {r}",
@@ -3373,6 +3398,7 @@
     "reportHint": "Düzenlemek için yazıya tıklayın · F etiketine tıklayınca görüntü açılır",
     "reportLocked": "Onaylı rapor · değiştirmek için Revize et'e basın",
     "backToAi": "AI taslağına dön",
+    "backToAiUndo": "AI taslağından önceki metne geri dön",
     "writeHere": "Bu bölüme yazın…",
     "checkLine": "{ok} / {total} cümle görüntüdeki bulgularla uyumlu",
     "checkSoft": "{n} cümleye bakın",
@@ -3400,6 +3426,8 @@
     "approveWarnCheck": "{n} cümleye bakmak gerekiyor.",
     "approveWarnTail": "İsterseniz onaylamadan önce Rapor sekmesinde altı çizili cümlelere bakın.",
     "templates": {
+      "suggest": "Şablonu kullan: {name}",
+      "suggestHint": "Bu çekim için kaydettiğiniz şablon. Uygulayınca geri alabilirsiniz.",
       "button": "Şablon",
       "title": "Rapor şablonları",
       "undo": "\"{name}\" geri al",
