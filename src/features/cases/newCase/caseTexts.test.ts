@@ -60,10 +60,10 @@ it('a failed analysis is described in the chosen language', () => {
 it('the handoff note to the radiologist follows the language', () => {
   const { patient, clinical, neuro } = sampleForm('cervical', 'tr')
   const note = (p: typeof patient, t: typeof trT) => buildStructuredHistory(p, clinical, neuro, '', t).handoff_notes
-  expect(note(patient, trT)).toBe('Klinik→radyolog handoff · Köpek · Fransız Bulldog · Dişi (kısır) · 11 kg')
-  expect(note(sampleForm('cervical', 'en').patient, enT)).toBe('Clinic→radiologist handoff · Dog · French Bulldog · Female (neutered) · 11 kg')
-  expect(note(EMPTY_PATIENT, trT)).toBe('Klinik→radyolog handoff · Köpek · — · cinsiyet belirtilmedi · ? kg')
-  expect(note(EMPTY_PATIENT, enT)).toBe('Clinic→radiologist handoff · Dog · — · sex not stated · ? kg')
+  expect(note(patient, trT)).toBe('Klinikten radyoloğa not · Köpek · Fransız Bulldog · Dişi (kısır) · 11 kg')
+  expect(note(sampleForm('cervical', 'en').patient, enT)).toBe('Note from clinic to radiologist · Dog · French Bulldog · Female (neutered) · 11 kg')
+  expect(note(EMPTY_PATIENT, trT)).toBe('Klinikten radyoloğa not · Köpek · — · cinsiyet belirtilmedi · ? kg')
+  expect(note(EMPTY_PATIENT, enT)).toBe('Note from clinic to radiologist · Dog · — · sex not stated · ? kg')
 })
 
 it('every history and result text has both languages', () => {
