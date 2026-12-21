@@ -9,7 +9,6 @@ from typing import Protocol
 from app.schemas.patient import PatientRecord
 from app.storage.sql import SqlConnection, connect_from_settings
 
-
 PatientMutation = Callable[[PatientRecord], PatientRecord]
 
 
