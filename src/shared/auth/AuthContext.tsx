@@ -11,7 +11,7 @@ import {
 } from './session'
 import { AUTH_EXPIRED_EVENT, backendAuthStatus, backendLogout, getUserSettings } from '../api'
 import { clearDicomCaseCache } from '../lib/dicomCaseCache'
-import { designPersonName } from '../design/designPreview'
+import { designPersonName, usesTrialName } from '../design/designPreview'
 import { clearSavedViews } from '../lib/viewerView'
 import { applyLocaleFromSettings } from '../shell/LocaleContext'
 import { localizePath } from '../../i18n/paths'
@@ -129,9 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserProfile = useCallback(async () => {
     try {
       const s = await getUserSettings()
+      const current = loadSession()
       applyUserProfile({
         // The design trial shares the demo vet's settings, but keeps its own name.
-        displayName: loadSession()?.design ? '' : (s.display_name?.trim() ?? ''),
+        displayName: usesTrialName(current?.design, current?.role) ? '' : (s.display_name?.trim() ?? ''),
         org: s.org?.trim() ?? '',
       })
       applyLocaleFromSettings(s.language)

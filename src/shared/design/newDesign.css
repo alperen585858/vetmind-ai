@@ -65,7 +65,7 @@ html[data-design='new'] main :is(.text-slate-400, .text-slate-500) {
   color: var(--muted);
 }
 /* The same words on the dark frame around the study. */
-html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]']) :is(.text-slate-400, .text-slate-500) {
+html[data-design='new'] main :is(.vm-room-bar, [class*='bg-[#0b1727]'], [class*='bg-[#071B30]'], [class*='bg-[#050f1c]'], .bg-black, .from-slate-900) :is(.text-slate-400, .text-slate-500) {
   color: #b9c7d6;
 }
 html[data-design='new'] .text-display {
@@ -371,7 +371,7 @@ html[data-design='new'] td .vm-chip {
   font-weight: 500;
   letter-spacing: 0;
 }
-html[data-design='new'] td :is(.vm-case-no, .vm-initials) {
+html[data-design='new'] td .vm-initials {
   display: none;
 }
 html[data-design='new'] .vm-row-open {

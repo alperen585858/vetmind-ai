@@ -2,7 +2,7 @@ import { BookOpen, ChevronDown } from 'lucide-react'
 import type { BackendDraftReport } from '../../../shared/types'
 import { useLocale } from '../../../shared/shell/LocaleContext'
 import { useNewDesign } from '../../../shared/design/useDesign'
-import { reportSources } from './reportSources'
+import { canFoldSources, reportSources } from './reportSources'
 
 /** Short list of the knowledge-base passages behind the AI draft, shown above the editor. */
 export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null | undefined }) {
@@ -63,7 +63,7 @@ export function ReportSourcesBox({ draft }: { draft: BackendDraftReport | null |
   )
 
   // New design: one line that opens. A box that carries a warning always stays open.
-  if (!newDesign || sources.limited || sources.state !== 'cited') return box
+  if (!newDesign || !canFoldSources(sources)) return box
   return (
     <details className="vm-sources">
       <summary>

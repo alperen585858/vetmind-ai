@@ -10,6 +10,7 @@ import { ChangePasswordCard } from './ChangePasswordCard'
 import { MfaCard } from './MfaCard'
 import { OwnLeaveCard } from './OwnLeaveCard'
 import { ROLE_BADGE } from '../../shared/shell/Topbar'
+import { usesTrialName } from '../../shared/design/designPreview'
 import { isLocale } from '../../i18n/types'
 import {
   BackendUnavailableError,
@@ -71,7 +72,8 @@ function applySidebarPref(compact: boolean) {
 
 export default function Settings() {
   const { ClinicStaffCard, PacsConnectionCard } = usePageParts()
-  const { role, user, signOut, pushToast, applyUserProfile } = useApp()
+  const { role, user, session, signOut, pushToast, applyUserProfile } = useApp()
+  const trialName = usesTrialName(session?.design, role)
   const { t, locale, setLocale, intlLocale } = useLocale()
   const nav = useLocalizedNavigate()
   const [settings, setSettings] = useState<BackendUserSettings | null>(null)
@@ -90,7 +92,7 @@ export default function Settings() {
       .then((s) => {
         if (cancelled) return
         setSettings(s)
-        setDisplayName(s.display_name || user?.name || '')
+        setDisplayName((trialName ? '' : s.display_name) || user?.name || '')
         setOrg(s.org || user?.org || '')
         applySidebarPref(s.compact_sidebar)
         setDirty(false)
@@ -111,7 +113,7 @@ export default function Settings() {
     return () => {
       cancelled = true
     }
-  }, [user?.name, user?.org, t])
+  }, [user?.name, user?.org, trialName, t])
 
   const setBool = (key: keyof BackendUserSettings, value: boolean) => {
     if (!settings) return
@@ -124,7 +126,7 @@ export default function Settings() {
     setSaving(true)
     try {
       const saved = await updateUserSettings({
-        display_name: displayName.trim(),
+        display_name: trialName ? settings.display_name : displayName.trim(),
         org: org.trim(),
         email_notifications: settings.email_notifications,
         push_notifications: settings.push_notifications,
@@ -134,10 +136,10 @@ export default function Settings() {
         language: settings.language ?? locale,
       })
       setSettings(saved)
-      setDisplayName(saved.display_name)
+      if (!trialName) setDisplayName(saved.display_name)
       setOrg(saved.org)
       applyUserProfile({
-        displayName: saved.display_name.trim() || user?.name || '',
+        displayName: (trialName ? '' : saved.display_name.trim()) || user?.name || '',
         org: saved.org,
       })
       applySidebarPref(saved.compact_sidebar)
@@ -208,6 +210,7 @@ export default function Settings() {
                 <input
                   className="input mt-1"
                   value={displayName}
+                  readOnly={trialName}
                   onChange={(e) => {
                     setDisplayName(e.target.value)
                     setDirty(true)

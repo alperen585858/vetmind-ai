@@ -20,7 +20,15 @@ export function resolveDesignSignIn(email: string, demoMode: boolean): { email: 
   return { email: DESIGN_PREVIEW.signsInAs, design: 'new' }
 }
 
+/**
+ * True while the screen shows the trial person's own name. The settings behind it are the demo
+ * vet's, so that name is never read from them and never saved to them.
+ */
+export function usesTrialName(design: Design | undefined, role: string | null | undefined): boolean {
+  return Boolean(design) && role === 'vet'
+}
+
 /** The trial person keeps the own name in the vet role; other roles keep the demo name. */
 export function designPersonName(design: Design | undefined, role: string, name: string): string {
-  return design && role === 'vet' ? DESIGN_PREVIEW.name : name
+  return usesTrialName(design, role) ? DESIGN_PREVIEW.name : name
 }
