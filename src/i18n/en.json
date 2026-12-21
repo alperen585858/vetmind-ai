@@ -3908,5 +3908,87 @@
     "speciesFixed": "The analysis used this species; it cannot change.",
     "saved": "Details corrected",
     "failed": "The details could not be saved"
+  },
+  "draftWarnings": {
+    "uncitedTitle": "{count} statement(s) without a source",
+    "unknownRefTitle": "Invalid citation",
+    "unknownRef": "{refs}: not in the list of findings and sources given to the model.",
+    "overclaim": "“{quote}” — a draft must describe findings in cautious words.",
+    "compressionTitle": "Disc compression no finding reports",
+    "compression": "“{quote}” — the imaging model’s findings hold no disc herniation or compression; check the images.",
+    "imageSideTitle": "Side does not match the image",
+    "imageSide": "Finding {finding} says {said}, but the region it marks is on the patient’s {shown} side. Check the images.",
+    "sideTitle": "Left / right mix-up",
+    "sideMixup": "“{quote}” — the sentence says {said}, the finding it cites is on the {known} side. Check the images.",
+    "levelTitle": "Level no finding reports",
+    "level": "“{quote}” — no finding reports level {level} (findings: {known}). Check the images.",
+    "sizeTitle": "Size no finding measures",
+    "size": "“{quote}” — no finding measures {size} (findings: {known}). Check the images.",
+    "speciesTitle": "Wrong species",
+    "speciesCat": "“{quote}” — the patient is a cat; the sentence names another species.",
+    "speciesDog": "“{quote}” — the patient is a dog; the sentence names another species.",
+    "sexTitle": "Wrong sex",
+    "sexFemale": "“{quote}” — the case record says the patient is female.",
+    "sexMale": "“{quote}” — the case record says the patient is male.",
+    "englishTitle": "Sentence left in English",
+    "english": "“{quote}” — the report is in Turkish; write this sentence in Turkish.",
+    "predictionTitle": "Clinical claim imaging cannot show",
+    "prediction": "“{quote}” — imaging cannot show an exam result or prognosis; remove it unless the history gives it.",
+    "contradictionTitle": "The draft contradicts itself",
+    "contradiction": "The {structure} are called asymmetric in one place (“{asymmetric}”) and symmetric in another (“{symmetric}”).",
+    "differentialTitle": "{count} differential(s) without a source",
+    "emptyTitle": "The model left a section empty",
+    "empty": "{sections} — placeholder text or an automatic finding list was added; write these sections yourself.",
+    "removedAlertTitle": "Made-up safety alert removed",
+    "removedAlert": "No DICOM check raised this alert. The AI wrote it and it was taken out of the draft; add it yourself if it is right. Removed text: {removed}",
+    "unfoundedAlertTitle": "Safety alert without a basis",
+    "unfoundedAlert": "No DICOM check raised this alert. Check that it is right or delete the line.",
+    "omittedTitle": "Finding missing from the report",
+    "systemTitle": "System note",
+    "oneSidedTitle": "Only one of two readings",
+    "oneSided": "“{quote}” — other slices were read the opposite way ({others}); the sentence should give both readings.",
+    "section": {
+      "technique": "Technique",
+      "findings": "Findings",
+      "impression": "Impression",
+      "recommendations": "Recommendations",
+      "differentials": "Differentials"
+    },
+    "side": {
+      "left": "left",
+      "right": "right"
+    },
+    "overclaimTitle": {
+      "definitive diagnosis": "Definitive diagnosis",
+      "certainty": "Statement of certainty",
+      "confirmed diagnosis": "Confirmed diagnosis",
+      "excluded diagnosis": "Excluded diagnosis",
+      "absence of disease": "Absence of disease"
+    },
+    "structure": {
+      "ventricles": "ventricles",
+      "hemispheres": "hemispheres",
+      "cerebellum": "cerebellum",
+      "thalamus": "thalamus",
+      "caudate nuclei": "caudate nuclei",
+      "hippocampus": "hippocampus",
+      "olfactory bulbs": "olfactory bulbs",
+      "brainstem": "brainstem",
+      "tympanic bullae": "tympanic bullae",
+      "frontal sinuses": "sinuses",
+      "temporal muscles": "temporal muscles",
+      "spinal cord": "spinal cord"
+    },
+    "verdict": {
+      "contradicted": "Contradicts the evidence",
+      "unsupported": "Not supported by the evidence",
+      "partially_supported": "Partly supported by the evidence"
+    },
+    "verdictError": {
+      "invented_finding": "invented finding",
+      "overstated_certainty": "overstated certainty",
+      "wrong_location": "wrong location",
+      "irrelevant_source": "unrelated source"
+    }
   }
 }

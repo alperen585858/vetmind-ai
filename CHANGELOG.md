@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Taslak uyarıları İngilizce arayüzde İngilizce:** uzmanın gördüğü kontrol uyarıları artık seçilen dilde yazılır; "tek taraflı okuma" uyarısı da ham metin yerine açıklamasıyla görünür.
 - **Uydurma güvenlik uyarısı taslakta kalmaz:** hiçbir DICOM kontrolü uyarı vermediyse yapay zekânın yazdığı "Güvenlik uyarısı" satırı taslaktan çıkarılır; çıkarılan metin radyoloğa uyarılar kutusunda gösterilir. Radyoloğun kendi yazdığı ya da istediği uyarıya dokunulmaz.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.

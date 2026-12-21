@@ -1,8 +1,51 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadLocale, loadTranslations, translate } from '../../i18n'
 import { draftToSections } from '../api'
 import { parseWarning, parseWarnings, splitCitations } from './grounding'
 
+beforeAll(async () => {
+  await Promise.all([loadTranslations(), loadLocale('en')])
+})
+
+// One warning per check, as the backend writes it (app/llm/grounding.py, consistency.py, image_side.py).
+const EVERY_CHECK = [
+  'Consistency: impression says right ("Kitle [F1].") but the cited finding is on the left side — verify on the images.',
+  'Consistency: findings names level L4–L5 ("Disk [F1].") that no finding reports (findings: T13-L1) — verify on the images.',
+  'Consistency: findings gives a size of 12 mm ("Kitle [F1].") that no finding measures (findings: 8 mm) — verify on the images.',
+  'Consistency: technique names another species ("MR.") but the patient is a dog.',
+  'Consistency: impression gives another sex ("Kitle.") but the case record says female.',
+  'Consistency: findings has an English sentence ("There is mild edema.") in a Turkish draft.',
+  'Consistency: impression reports a disc herniation or cord compression ("Disk [F1].") but no imaging finding describes one — verify on the images.',
+  'Consistency: impression predicts a clinical exam result or prognosis ("Prognoz iyi.") — verify.',
+  'Consistency: the draft calls the ventricles both asymmetric ("A.") and symmetric ("B.").',
+  'Grounding: impression contains a definitive diagnosis statement ("Kesin"); drafts must keep findings hedged.',
+  'Grounding: impression states one of two opposite readings alone: "Simetrik [F2]." — other slices read it the other way (F1); give both readings.',
+  'Grounding: 1 uncited statement(s) in impression: "A".',
+  'Grounding: 1 differential(s) without citation: "Gliom".',
+  'Grounding: findings cites unknown reference(s) S4 — not in the findings/passages given to the model.',
+  'Grounding: impression has a safety alert line, but no DICOM header check raised one — the model wrote it; verify or remove it.',
+  'Grounding: findings had a safety alert no DICOM header check raised; it was removed from the draft: "Kilo."',
+  'Grounding: imaging finding(s) not mentioned in the draft: F2 (find-2).',
+  'Grounding: model left section(s) empty: findings — placeholder or auto-listed findings were inserted; write these sections manually.',
+  "Image check: finding F1 says left but its marked region is on the patient's right side — verify.",
+  'Verification: impression sentence is contradicted (wrong_location): "Kitle." — not.',
+]
+
 describe('parseWarning', () => {
+  it.each(EVERY_CHECK)('explains it in the reader\'s language: %s', (raw) => {
+    const tr = parseWarning(raw)
+    const en = parseWarning(raw, (key, params) => translate('en', key, params))
+    expect(tr.kind).not.toBe('system')
+    expect(en.kind).toBe(tr.kind)
+    expect(en.title).not.toBe(tr.title)
+    for (const w of [tr, en]) expect(`${w.title} ${w.section ?? ''} ${w.detail}`).not.toMatch(/draftWarnings|\{\w+\}/)
+    expect(`${en.title} ${en.section ?? ''}`).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
+  })
+
+  it('shows a quoted sentence as written, also with a dollar sign', () => {
+    expect(parseWarning('Consistency: technique names another species ("Kedi $& MR.") but the patient is a dog.').detail).toContain('“Kedi $& MR.”')
+  })
+
   it('maps backend grounding warnings to Turkish categories', () => {
     expect(parseWarning('Grounding: 2 uncited statement(s) in impression: "A"; "B".')).toMatchObject({
       kind: 'uncited',

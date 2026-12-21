@@ -3908,5 +3908,87 @@
     "speciesFixed": "Analiz bu türe göre yapıldı; değiştirilemez.",
     "saved": "Bilgiler düzeltildi",
     "failed": "Bilgiler kaydedilemedi"
+  },
+  "draftWarnings": {
+    "uncitedTitle": "{count} kaynaksız ifade",
+    "unknownRefTitle": "Geçersiz atıf",
+    "unknownRef": "{refs} modele verilen bulgu/kaynak listesinde yok.",
+    "overclaim": "“{quote}” — taslak bulguları temkinli dille ifade etmeli.",
+    "compressionTitle": "Bulgularda olmayan disk basısı",
+    "compression": "“{quote}” — görüntü modelinin bulgularında disk hernisi ya da bası yok; görüntülerde kontrol edin.",
+    "imageSideTitle": "Görüntüde taraf uyuşmuyor",
+    "imageSide": "{finding} bulgusu {said} tarafta deniyor, ama işaretlediği bölge görüntüde hastanın {shown} tarafında. Görüntülerde kontrol edin.",
+    "sideTitle": "Taraf karışıklığı",
+    "sideMixup": "“{quote}” — cümlede {said} yazıyor, dayandığı bulgu {known} tarafta. Görüntülerde kontrol edin.",
+    "levelTitle": "Bulgularda olmayan seviye",
+    "level": "“{quote}” — {level} seviyesi bulgularda yok (bulgular: {known}). Görüntülerde kontrol edin.",
+    "sizeTitle": "Bulgularda olmayan ölçü",
+    "size": "“{quote}” — {size} ölçüsü bulgularda yok (bulgular: {known}). Görüntülerde kontrol edin.",
+    "speciesTitle": "Yanlış tür",
+    "speciesCat": "“{quote}” — hasta bir kedi; cümlede başka bir tür geçiyor.",
+    "speciesDog": "“{quote}” — hasta bir köpek; cümlede başka bir tür geçiyor.",
+    "sexTitle": "Yanlış cinsiyet",
+    "sexFemale": "“{quote}” — vaka kaydında hasta dişi.",
+    "sexMale": "“{quote}” — vaka kaydında hasta erkek.",
+    "englishTitle": "İngilizce kalmış cümle",
+    "english": "“{quote}” — rapor Türkçe; bu cümleyi Türkçe yazın.",
+    "predictionTitle": "Görüntüden çıkarılamayacak klinik iddia",
+    "prediction": "“{quote}” — muayene sonucu ya da prognoz görüntüden bilinemez; öyküde yoksa çıkarın.",
+    "contradictionTitle": "Taslak kendisiyle çelişiyor",
+    "contradiction": "{structure} bir yerde asimetrik (“{asymmetric}”), başka bir yerde simetrik (“{symmetric}”) deniyor.",
+    "differentialTitle": "{count} dayanaksız ayırıcı tanı",
+    "emptyTitle": "Model bölümü boş bıraktı",
+    "empty": "{sections} — yer tutucu metin ya da otomatik bulgu listesi eklendi; bu bölümleri elle yazın.",
+    "removedAlertTitle": "Uydurma güvenlik uyarısı çıkarıldı",
+    "removedAlert": "DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. AI yazmıştı, taslaktan çıkarıldı; doğruysa siz ekleyin. Çıkarılan metin: {removed}",
+    "unfoundedAlertTitle": "Dayanağı olmayan güvenlik uyarısı",
+    "unfoundedAlert": "DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. Doğruluğunu kontrol edin ya da satırı silin.",
+    "omittedTitle": "Raporda atlanan bulgu",
+    "systemTitle": "Sistem notu",
+    "oneSidedTitle": "Tek taraflı okuma",
+    "oneSided": "“{quote}” — başka kesitler tersini gösteriyor ({others}); cümle iki okumayı da vermeli.",
+    "section": {
+      "technique": "Teknik",
+      "findings": "Bulgular",
+      "impression": "Değerlendirme",
+      "recommendations": "Öneriler",
+      "differentials": "Ayırıcı tanılar"
+    },
+    "side": {
+      "left": "sol",
+      "right": "sağ"
+    },
+    "overclaimTitle": {
+      "definitive diagnosis": "Kesin tanı ifadesi",
+      "certainty": "Kesinlik ifadesi",
+      "confirmed diagnosis": "Doğrulanmış tanı ifadesi",
+      "excluded diagnosis": "Tanı dışlama ifadesi",
+      "absence of disease": "Hastalık yokluğu ifadesi"
+    },
+    "structure": {
+      "ventricles": "ventriküller",
+      "hemispheres": "hemisferler",
+      "cerebellum": "serebellum",
+      "thalamus": "talamus",
+      "caudate nuclei": "kaudat çekirdekler",
+      "hippocampus": "hipokampus",
+      "olfactory bulbs": "olfaktör bulbuslar",
+      "brainstem": "beyin sapı",
+      "tympanic bullae": "timpanik bullalar",
+      "frontal sinuses": "sinüsler",
+      "temporal muscles": "temporal kaslar",
+      "spinal cord": "omurilik"
+    },
+    "verdict": {
+      "contradicted": "Kanıtla çelişen ifade",
+      "unsupported": "Kanıtla desteklenmeyen ifade",
+      "partially_supported": "Kısmen desteklenen ifade"
+    },
+    "verdictError": {
+      "invented_finding": "uydurma bulgu",
+      "overstated_certainty": "abartılmış kesinlik",
+      "wrong_location": "yanlış konum",
+      "irrelevant_source": "alakasız kaynak"
+    }
   }
 }

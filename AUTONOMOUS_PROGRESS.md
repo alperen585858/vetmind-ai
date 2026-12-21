@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/484-invented-safety-removed`
+## Current batch: `feat/english-review-warnings` (on top of `fix/484-invented-safety-removed`)
+Goal: the draft warnings a specialist sees follow the chosen language.
+- Texts are in `draftWarnings` (tr.json, en.json); `parseWarning(raw, t)` in `src/shared/lib/grounding.ts` only matches the server's wording. A new check needs both texts and a line in `EVERY_CHECK` of its test.
+- Not covered: the server's own Turkish notes (`report_validator.py`), folded under "system notes".
+
+## Before it: `fix/484-invented-safety-removed`
 Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in the AI draft, and the radiologist sees what was removed.
 - `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
 - The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.

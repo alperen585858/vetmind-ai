@@ -1,6 +1,8 @@
+import { translate, type TranslateFn } from '../../i18n'
+
 /**
- * Turns backend validation_warnings (English, machine-shaped) into Turkish, categorized
- * items for the reviewer. Grounding warnings come from backend/app/llm/grounding.py.
+ * Turns backend validation_warnings (English, machine-shaped) into categorized items in the
+ * reader's language for the reviewer. Grounding warnings come from backend/app/llm/grounding.py.
  */
 
 export type WarningKind = 'overclaim' | 'unknown_ref' | 'uncited' | 'omitted' | 'system'
@@ -13,66 +15,29 @@ export interface ReviewWarning {
   raw: string
 }
 
-const SECTION_TR: Record<string, string> = {
-  technique: 'Teknik',
-  findings: 'Bulgular',
-  impression: 'Değerlendirme',
-  recommendations: 'Öneriler',
-  differentials: 'Ayırıcı tanılar',
-}
-
-const SIDE_TR: Record<string, string> = { left: 'sol', right: 'sağ' }
-
-const OVERCLAIM_TR: Record<string, string> = {
-  'definitive diagnosis': 'Kesin tanı ifadesi',
-  certainty: 'Kesinlik ifadesi',
-  'confirmed diagnosis': 'Doğrulanmış tanı ifadesi',
-  'excluded diagnosis': 'Tanı dışlama ifadesi',
-  'absence of disease': 'Hastalık yokluğu ifadesi',
-}
-
-const STRUCTURE_TR: Record<string, string> = {
-  ventricles: 'ventriküller',
-  hemispheres: 'hemisferler',
-  cerebellum: 'serebellum',
-  thalamus: 'talamus',
-  'caudate nuclei': 'kaudat çekirdekler',
-  hippocampus: 'hipokampus',
-  'olfactory bulbs': 'olfaktör bulbuslar',
-  brainstem: 'beyin sapı',
-  'tympanic bullae': 'timpanik bullalar',
-  'frontal sinuses': 'sinüsler',
-  'temporal muscles': 'temporal kaslar',
-  'spinal cord': 'omurilik',
-}
-
-const VERDICT_TR: Record<string, string> = {
-  contradicted: 'Kanıtla çelişen ifade',
-  unsupported: 'Kanıtla desteklenmeyen ifade',
-  partially_supported: 'Kısmen desteklenen ifade',
-}
-
-const VERDICT_ERROR_TR: Record<string, string> = {
-  invented_finding: 'uydurma bulgu',
-  overstated_certainty: 'abartılmış kesinlik',
-  wrong_location: 'yanlış konum',
-  irrelevant_source: 'alakasız kaynak',
-}
-
 export const KIND_ORDER: WarningKind[] = ['overclaim', 'unknown_ref', 'uncited', 'omitted', 'system']
 
-export function parseWarning(raw: string): ReviewWarning {
+const turkish: TranslateFn = (key, params) => translate('tr', key, params)
+
+export function parseWarning(raw: string, t: TranslateFn = turkish): ReviewWarning {
+  const text = (key: string, params?: Record<string, string>) => t(`draftWarnings.${key}`, params)
+  // A name the catalog does not know (a newer server) is shown as the server wrote it.
+  const word = (group: string, name: string) => {
+    const path = `draftWarnings.${group}.${name}`
+    const found = t(path)
+    return found === path ? name : found
+  }
   let m = raw.match(/^Grounding: (\d+) uncited statement\(s\) in (\w+): (.*?)\.?$/s)
   if (m) {
-    return { kind: 'uncited', title: `${m[1]} kaynaksız ifade`, section: SECTION_TR[m[2]] ?? m[2], detail: m[3], raw }
+    return { kind: 'uncited', title: text('uncitedTitle', { count: m[1] }), section: word('section', m[2]), detail: m[3], raw }
   }
   m = raw.match(/^Grounding: (\w+) cites unknown reference\(s\) ([^—]+?) —/)
   if (m) {
     return {
       kind: 'unknown_ref',
-      title: 'Geçersiz atıf',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `${m[2].trim()} modele verilen bulgu/kaynak listesinde yok.`,
+      title: text('unknownRefTitle'),
+      section: word('section', m[1]),
+      detail: text('unknownRef', { refs: m[2].trim() }),
       raw,
     }
   }
@@ -80,9 +45,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: OVERCLAIM_TR[m[2]] ?? m[2],
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[3]}” — taslak bulguları temkinli dille ifade etmeli.`,
+      title: word('overclaimTitle', m[2]),
+      section: word('section', m[1]),
+      detail: text('overclaim', { quote: m[3] }),
       raw,
     }
   }
@@ -90,9 +55,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Bulgularda olmayan disk basısı',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[2]}” — görüntü modelinin bulgularında disk hernisi ya da bası yok; görüntülerde kontrol edin.`,
+      title: text('compressionTitle'),
+      section: word('section', m[1]),
+      detail: text('compression', { quote: m[2] }),
       raw,
     }
   }
@@ -100,8 +65,8 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Görüntüde taraf uyuşmuyor',
-      detail: `${m[1]} bulgusu ${SIDE_TR[m[2]]} tarafta deniyor, ama işaretlediği bölge görüntüde hastanın ${SIDE_TR[m[3]]} tarafında. Görüntülerde kontrol edin.`,
+      title: text('imageSideTitle'),
+      detail: text('imageSide', { finding: m[1], said: word('side', m[2]), shown: word('side', m[3]) }),
       raw,
     }
   }
@@ -109,9 +74,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Taraf karışıklığı',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[3]}” — cümlede ${SIDE_TR[m[2]]} yazıyor, dayandığı bulgu ${SIDE_TR[m[4]] ?? m[4]} tarafta. Görüntülerde kontrol edin.`,
+      title: text('sideTitle'),
+      section: word('section', m[1]),
+      detail: text('sideMixup', { said: word('side', m[2]), known: word('side', m[4]), quote: m[3] }),
       raw,
     }
   }
@@ -119,9 +84,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Bulgularda olmayan seviye',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[3]}” — ${m[2]} seviyesi bulgularda yok (bulgular: ${m[4]}). Görüntülerde kontrol edin.`,
+      title: text('levelTitle'),
+      section: word('section', m[1]),
+      detail: text('level', { level: m[2], known: m[4], quote: m[3] }),
       raw,
     }
   }
@@ -129,9 +94,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Bulgularda olmayan ölçü',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[3]}” — ${m[2]} ölçüsü bulgularda yok (bulgular: ${m[4]}). Görüntülerde kontrol edin.`,
+      title: text('sizeTitle'),
+      section: word('section', m[1]),
+      detail: text('size', { size: m[2], known: m[4], quote: m[3] }),
       raw,
     }
   }
@@ -139,9 +104,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Yanlış tür',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[2]}” — hasta bir ${m[3] === 'cat' ? 'kedi' : 'köpek'}; cümlede başka bir tür geçiyor.`,
+      title: text('speciesTitle'),
+      section: word('section', m[1]),
+      detail: text(m[3] === 'cat' ? 'speciesCat' : 'speciesDog', { quote: m[2] }),
       raw,
     }
   }
@@ -149,9 +114,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Yanlış cinsiyet',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[2]}” — vaka kaydında hasta ${m[3] === 'female' ? 'dişi' : 'erkek'}.`,
+      title: text('sexTitle'),
+      section: word('section', m[1]),
+      detail: text(m[3] === 'female' ? 'sexFemale' : 'sexMale', { quote: m[2] }),
       raw,
     }
   }
@@ -159,9 +124,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'uncited',
-      title: 'İngilizce kalmış cümle',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[2]}” — rapor Türkçe; bu cümleyi Türkçe yazın.`,
+      title: text('englishTitle'),
+      section: word('section', m[1]),
+      detail: text('english', { quote: m[2] }),
       raw,
     }
   }
@@ -169,9 +134,9 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Görüntüden çıkarılamayacak klinik iddia',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: `“${m[2]}” — muayene sonucu ya da prognoz görüntüden bilinemez; öyküde yoksa çıkarın.`,
+      title: text('predictionTitle'),
+      section: word('section', m[1]),
+      detail: text('prediction', { quote: m[2] }),
       raw,
     }
   }
@@ -179,27 +144,37 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'overclaim',
-      title: 'Taslak kendisiyle çelişiyor',
-      detail: `${STRUCTURE_TR[m[1]] ?? m[1]} bir yerde asimetrik (“${m[2]}”), başka bir yerde simetrik (“${m[3]}”) deniyor.`,
+      title: text('contradictionTitle'),
+      detail: text('contradiction', { structure: word('structure', m[1]), asymmetric: m[2], symmetric: m[3] }),
+      raw,
+    }
+  }
+  m = raw.match(/^Grounding: (\w+) states one of two opposite readings alone: "(.+?)" — other slices read it the other way \((.+?)\)/s)
+  if (m) {
+    return {
+      kind: 'uncited',
+      title: text('oneSidedTitle'),
+      section: word('section', m[1]),
+      detail: text('oneSided', { others: m[3], quote: m[2] }),
       raw,
     }
   }
   m = raw.match(/^Grounding: (\d+) differential\(s\) without citation: (.*?)\.?$/s)
   if (m) {
-    return { kind: 'uncited', title: `${m[1]} dayanaksız ayırıcı tanı`, section: SECTION_TR.differentials, detail: m[2], raw }
+    return { kind: 'uncited', title: text('differentialTitle', { count: m[1] }), section: word('section', 'differentials'), detail: m[2], raw }
   }
   m = raw.match(/^Grounding: model left section\(s\) empty: (.+?) —/)
   if (m) {
-    const names = m[1].split(/,\s*/).map((k) => SECTION_TR[k] ?? k).join(', ')
-    return { kind: 'omitted', title: 'Model bölümü boş bıraktı', detail: `${names} — yer tutucu metin ya da otomatik bulgu listesi eklendi; bu bölümleri elle yazın.`, raw }
+    const names = m[1].split(/,\s*/).map((k) => word('section', k)).join(', ')
+    return { kind: 'omitted', title: text('emptyTitle'), detail: text('empty', { sections: names }), raw }
   }
   m = raw.match(/^Verification: (\w+) sentence is (\w+) \((\w+)\): "(.*?)"(?: — (.*))?$/s)
   if (m) {
     const [, section, label, error, sentence, note] = m
     return {
       kind: label === 'partially_supported' ? 'uncited' : 'overclaim',
-      title: `${VERDICT_TR[label] ?? label}${error !== 'unsupported_claim' ? ` · ${VERDICT_ERROR_TR[error] ?? error}` : ''}`,
-      section: SECTION_TR[section] ?? section,
+      title: `${word('verdict', label)}${error !== 'unsupported_claim' ? ` · ${word('verdictError', error)}` : ''}`,
+      section: word('section', section),
       detail: note ? `“${sentence}” — ${note}` : `“${sentence}”`,
       raw,
     }
@@ -208,10 +183,10 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'omitted',
-      title: 'Uydurma güvenlik uyarısı çıkarıldı',
-      section: SECTION_TR[m[1]] ?? m[1],
+      title: text('removedAlertTitle'),
+      section: word('section', m[1]),
       // No quote marks: the sentence is no longer in the text, so there is nothing to jump to.
-      detail: `DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. AI yazmıştı, taslaktan çıkarıldı; doğruysa siz ekleyin. Çıkarılan metin: ${m[2]}`,
+      detail: text('removedAlert', { removed: m[2] }),
       raw,
     }
   }
@@ -219,21 +194,21 @@ export function parseWarning(raw: string): ReviewWarning {
   if (m) {
     return {
       kind: 'omitted',
-      title: 'Dayanağı olmayan güvenlik uyarısı',
-      section: SECTION_TR[m[1]] ?? m[1],
-      detail: 'DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. Doğruluğunu kontrol edin ya da satırı silin.',
+      title: text('unfoundedAlertTitle'),
+      section: word('section', m[1]),
+      detail: text('unfoundedAlert'),
       raw,
     }
   }
   m = raw.match(/^Grounding: imaging finding\(s\) not mentioned in the draft: (.*?)\.?$/)
   if (m) {
-    return { kind: 'omitted', title: 'Raporda atlanan bulgu', detail: m[1], raw }
+    return { kind: 'omitted', title: text('omittedTitle'), detail: m[1], raw }
   }
-  return { kind: 'system', title: 'Sistem notu', detail: raw, raw }
+  return { kind: 'system', title: text('systemTitle'), detail: raw, raw }
 }
 
-export function parseWarnings(raw: readonly string[] | null | undefined): ReviewWarning[] {
-  const items = (raw ?? []).map(parseWarning)
+export function parseWarnings(raw: readonly string[] | null | undefined, t?: TranslateFn): ReviewWarning[] {
+  const items = (raw ?? []).map((w) => parseWarning(w, t))
   return items.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
 }
 
