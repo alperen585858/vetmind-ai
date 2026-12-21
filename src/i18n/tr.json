@@ -2627,6 +2627,8 @@
       "saveFailed": "Hasta kaydı güncellenemedi. Bağlantıyı kontrol edip yeniden deneyin veya diğer seçeneklerden birini kullanın."
     },
     "backfill": {
+      "loading": "Eski vaka kayıtları kontrol ediliyor…",
+      "previewFailed": "Eski vaka kayıtları kontrol edilemedi. Tekrar deneyin.",
       "title": "Eski vakaları hasta kayıtlarına bağlayın",
       "summary": "{cases} eski vaka henüz bir hasta kaydına bağlı değil; bunlardan {patients} hasta kaydı oluşturulabilir.",
       "nothingAuto": "Otomatik oluşturulabilecek hasta kaydı kalmadı.",
