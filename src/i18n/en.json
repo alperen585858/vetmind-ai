@@ -808,6 +808,7 @@
       "neuroNotEntered": "Neurological exam not entered.",
       "noDocuments": "No documents uploaded yet",
       "caseIsDraft": "The case is a draft.",
+      "cachedFallback": "The server is unavailable. Displayed images may not be the current server copy.",
       "uploadedStudy": "Uploaded study · {n} files",
       "sampleLabel": "Sample · {kind}",
       "dicomLoadFailed": "Could not load DICOM",
@@ -2626,6 +2627,8 @@
       "saveFailed": "The patient record could not be updated. Check the connection and retry, or choose another option."
     },
     "backfill": {
+      "loading": "Checking older case records…",
+      "previewFailed": "Could not check older case records. Try again.",
       "title": "Link old cases to patient records",
       "summary": "{cases} old cases have no patient record yet; {patients} patient records can be created from them.",
       "nothingAuto": "No patient records left to create automatically.",
