@@ -43,7 +43,7 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
     setUsual(null)
     if (!askUsual) return
     const ctrl = new AbortController()
-    getUsualReportTime(c.priority || 'normal', ctrl.signal)
+    getUsualReportTime(c.priority, ctrl.signal)
       .then((u) => {
         if (!ctrl.signal.aborted) setUsual(u)
       })
