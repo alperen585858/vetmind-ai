@@ -822,6 +822,7 @@ export default function NewCase() {
             classification={{ acceptSuggestion, setAcceptSuggestion, overrideModality, setOverrideModality, overrideRegion, setOverrideRegion }}
             submitting={submitting || pendingDicomChecks > 0 || viewer.headersLoading}
             patientStepReady={patientStepReady}
+            consentMissing={pipeline === 'dicom_metadata' && !imagingConsent}
             goToStep={setStep}
             onPreviewMetadata={() => void previewDicomMetadata()}
             onSubmit={() => void submit()}

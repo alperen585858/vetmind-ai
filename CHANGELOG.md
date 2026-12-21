@@ -15,6 +15,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Söz verilen süre geçince vaka sayfası uzmana soru sormaya tek tıkla götürür.
 - Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
 - "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
+- Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
+- Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
+- Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).
+- Fiyatı girilmemiş rapor varsa klinik sahibi neden toplamda olmadığını görür; yönetici fiyat listesine tek tıkla gider.
 - **Hatanın kaynağı:** Model Performansı, uzman raporuyla karşılaştırmada her hatanın görüntü okumadan mı yoksa rapor yazımından mı geldiğini hata türü ve vaka bazında gösterir. Kaynağı bilinemeyen hata "belirsiz" yazılır.
 
 - Uzman "AI taslağına dön"e yanlışlıkla bastıysa 20 saniye içinde kendi metnine geri dönebilir.

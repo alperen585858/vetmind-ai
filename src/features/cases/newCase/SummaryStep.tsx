@@ -48,6 +48,7 @@ export function SummaryStep({
   classification,
   submitting,
   patientStepReady,
+  consentMissing = false,
   goToStep,
   onPreviewMetadata,
   onSubmit,
@@ -72,6 +73,8 @@ export function SummaryStep({
   classification: ClassificationChoice
   submitting: boolean
   patientStepReady: boolean
+  /** Images to send but the clinical-use box on the images step is not ticked yet. */
+  consentMissing?: boolean
   goToStep: (step: number) => void
   onPreviewMetadata: () => void
   onSubmit: () => void
@@ -221,12 +224,18 @@ export function SummaryStep({
               !patientStepReady ||
               submitting ||
               choiceMissing ||
+              consentMissing ||
               (pipeline === 'dicom_metadata' && Boolean(dicomPreview?.blocked))
             }
             icon={<Sparkles className="h-4 w-4" />}
           >
             {submitting ? t('dicom.processing') : pipeline === 'dicom_metadata' ? t('cases.submitAnalyze') : t('cases.submitAiReview')}
           </Button>
+          {patientStepReady && consentMissing && (
+            <button type="button" className="text-xs font-medium text-rose-700 hover:underline" onClick={() => goToStep(3)}>
+              {t('newCase.consentRequired')}
+            </button>
+          )}
           {!patientStepReady && (
             <button type="button" className="text-xs font-medium text-rose-700 hover:underline" onClick={() => goToStep(0)}>
               {t('cases.fillRequired')}

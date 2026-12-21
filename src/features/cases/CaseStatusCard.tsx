@@ -4,7 +4,7 @@ import { getUsualReportTime, type UsualReportTime } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
-import { formatSlaRemaining, slaHoursForPriority, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
+import { formatSlaRemaining, slaHoursForCase, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 import { statusSentenceKey } from './lib/reviewProgress'
 
 /** Where the case is on the 4-step path (1-based) and whether that step went wrong. */
@@ -80,7 +80,7 @@ export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void })
           >
             <Clock className="h-3.5 w-3.5" aria-hidden />
             {late
-              ? t('caseStatusCard.late', { hours: slaHoursForPriority(c.priority) })
+              ? t('caseStatusCard.late', { hours: slaHoursForCase(c) })
               : t('caseStatusCard.left', { left: formatSlaRemaining(c.reviewDueAt, Date.now(), slaLabelsFromT(t)) })}
           </span>
         ) : null}
