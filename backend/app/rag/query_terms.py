@@ -126,16 +126,19 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     # Abdomen
     ("portosistemik şant", "portosystemic shunt"), ("karaciğer şantı", "portosystemic shunt"), ("şant", "shunt"),
     ("safra yolu", "bile duct"), ("safra kesesi taşı", "cholelithiasis"), ("invajinasyon", "intussusception"),
-    ("bağırsak düğümlenmesi", "intussusception"), ("insülinom", "insulinoma"),
+    ("bağırsak düğümlenmesi", "intestinal volvulus"), ("insülinom", "insulinoma"),
     ("böbrek üstü bezi", "adrenal gland"), ("böbreküstü bezi", "adrenal gland"), ("böbrek üstü", "adrenal gland"),
     ("böbreküstü", "adrenal gland"), ("adrenal", "adrenal gland"), ("idrar kaçırma", "urinary incontinence"),
     ("rahim", "uterus"), ("piyometra", "pyometra uterus"), ("yumurtalık", "ovary"), ("testis", "testis"),
     # Limbs
     ("dirsek", "elbow"), ("koronoid", "coronoid process"), ("kalça", "hip"), ("diz eklemi", "stifle joint"),
     ("dizde", "stifle"), ("diz kapağı", "patella"), ("diz kapağı çıkığı", "patellar luxation"),
-    ("menisküs", "meniscus"), ("omuz", "shoulder"), ("ayak bileği", "tarsus"), ("bilek", "carpus"),
+    ("menisküs", "meniscus"), ("omuz", "shoulder"), ("ayak bileği", "tarsus"),
+    ("arka bacak bileği", "tarsus"), ("ön bacak bileği", "carpus"), ("el bileği", "carpus"),
     ("kemik iltihabı", "osteomyelitis"), ("kemik yıkımı", "osteolysis"), ("kemik tümörü", "bone neoplasia"),
-    ("kemik kisti", "bone cyst"), ("eklem iltihabı", "arthritis"), ("kireçlenme", "osteoarthritis"),
+    ("kemik kisti", "bone cyst"), ("eklem iltihabı", "arthritis"), ("eklem kireçlenmesi", "osteoarthritis"),
+    # On its own the word means calcium in any tissue ("böbrekte kireçlenme").
+    ("kireçlenme", "mineralization"),
     ("periost reaksiyonu", "periosteal reaction"),
 )
 
@@ -181,9 +184,15 @@ def _index(path: Path = _DICTIONARY) -> dict[str, list[tuple[tuple[str, ...], st
 _SOFTENED = {"k": "g", "t": "d", "p": "b", "c": "c"}
 
 
+# Words that only start like a term (folded): "santimetre" is not "şant", "polipne" is not "polip".
+_LOOKALIKES = ("santim", "santiy", "santri", "santral", "polipne", "adrenalin")
+
+
 def _token_matches(q: str, t: str) -> bool:
     if len(t) < _MIN_STEM:
         return q == t
+    if any(q.startswith(w) and not t.startswith(w) for w in _LOOKALIKES):
+        return False
     if q.startswith(t):
         return True
     soft = _SOFTENED.get(t[-1])

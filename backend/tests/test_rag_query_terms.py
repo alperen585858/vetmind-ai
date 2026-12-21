@@ -83,3 +83,18 @@ def test_atlas_topics_that_had_no_term() -> None:
 def test_a_short_word_inside_a_longer_term_may_carry_a_suffix() -> None:
     assert english_terms("çapraz bağda kopma")[0] == "cranial cruciate ligament"
     assert english_terms("bağımsız") == []  # alone, a short word is still matched whole
+
+
+def test_words_that_only_start_like_a_term_are_not_that_term() -> None:
+    assert english_terms("3 santimetrelik kitle") == ["mass"]
+    assert english_terms("santrifüj sonrası") == []
+    assert "polyp" not in english_terms("polipne ve halsizlik")
+    assert "adrenal gland" not in english_terms("adrenalin uygulandı")
+    assert english_terms("şantın kapatılması")[0] == "shunt"
+
+
+def test_a_term_is_not_a_diagnosis_it_does_not_mean() -> None:
+    assert english_terms("böbrekte kireçlenme") == ["kidney", "mineralization"]
+    assert english_terms("eklem kireçlenmesi") == ["osteoarthritis"]
+    assert english_terms("bağırsak düğümlenmesi") == ["intestinal volvulus"]
+    assert english_terms("arka bacak bileği") == ["tarsus"]
