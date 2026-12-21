@@ -221,6 +221,8 @@
     "shareFailed": "Could not create the link"
   },
   "reportLink": {
+    "ownerNoteTitle": "A note from your vet",
+    "specialistReportTitle": "Specialist's report",
     "loadingTitle": "Opening report",
     "loadingBody": "Validating the link…",
     "errorTitle": "Could not open report",

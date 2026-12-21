@@ -124,6 +124,16 @@ export default function ReportLink() {
       icon={<FileText className="h-6 w-6" />}
     >
       <div className="space-y-4 text-sm text-navy-800">
+        {view.owner_note ? (
+          <section className="rounded-xl bg-emerald-50/70 px-4 py-3 ring-1 ring-inset ring-emerald-100">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{t('reportLink.ownerNoteTitle')}</h2>
+            <p className="mt-1 whitespace-pre-wrap text-navy-900">{view.owner_note}</p>
+            {view.owner_note_disclaimer ? <p className="mt-2 text-xs text-slate-600">{view.owner_note_disclaimer}</p> : null}
+          </section>
+        ) : null}
+        {view.owner_note ? (
+          <h2 className="pt-1 text-sm font-semibold text-navy-900">{t('reportLink.specialistReportTitle')}</h2>
+        ) : null}
         {view.technique ? (
           <section>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">

@@ -221,6 +221,8 @@
     "shareFailed": "Bağlantı oluşturulamadı"
   },
   "reportLink": {
+    "ownerNoteTitle": "Veterinerinizden açıklama",
+    "specialistReportTitle": "Uzman raporu",
     "loadingTitle": "Rapor açılıyor",
     "loadingBody": "Bağlantı doğrulanıyor…",
     "errorTitle": "Rapor açılamadı",

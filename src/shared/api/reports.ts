@@ -14,6 +14,9 @@ export type PublicReportView = {
   findings?: string | null
   impression?: string | null
   recommendations?: string | null
+  /** The plain note the vet approved for the owner, when written from this report version. */
+  owner_note?: string | null
+  owner_note_disclaimer?: string | null
   note?: string
 }
 
