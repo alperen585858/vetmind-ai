@@ -344,7 +344,7 @@ class _ChatProviderBase:
             )
 
     def _post_raw(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
-        """POST with short retries on transient overload (429/503), then typed errors."""
+        """POST with short retries on transient overload (429/503) and one on a 500, then typed errors."""
         policy = llm_http_policy(self._timeout_s)
         timeout = httpx.Timeout(policy.timeout_s, connect=min(5.0, policy.timeout_s))
         options: dict[str, Any] = {}
@@ -376,6 +376,10 @@ class _ChatProviderBase:
 
             if res.status_code in (429, 503) and attempt < attempts - 1:
                 self._retry_sleep(2.0 * (attempt + 1))
+                continue
+            # A local model server can crash once while it loads the model, and is back seconds later.
+            if res.status_code == 500 and attempt == 0 and attempts > 1:
+                self._retry_sleep(3.0)
                 continue
             break
 
