@@ -70,6 +70,9 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: {
+    // The page never imports from here. With a Python venv inside (35 000 files), watching it
+    // kept the dev server busy for its first minute on Windows and E2E tests timed out.
+    watch: { ignored: ['**/backend/**'] },
     proxy: {
       // VETMIND_API_PROXY lets a second dev stack (e.g. the vision backend) run side by side.
       '/api': process.env.VETMIND_API_PROXY || 'http://127.0.0.1:8000',

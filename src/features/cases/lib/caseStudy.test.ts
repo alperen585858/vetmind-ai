@@ -52,6 +52,13 @@ describe('loadCaseStudy', () => {
     expect(d.cache).not.toHaveBeenCalled()
   })
 
+  it('shows a sample MR with the slices the case stored, not more', async () => {
+    const d = deps({ fetchBackend: vi.fn(async () => { throw new Error('down') }) })
+    await loadCaseStudy({ caseKey: 'case-1', onBackend: true, demoKind: 'brain_mri' }, d)
+    // POST /dicom/demo/brain_mri stores 2 instances (backend _demo_files).
+    expect(d.fetchDemo).toHaveBeenCalledWith('brain_mri', 2)
+  })
+
   it('skips the backend for a case that only exists in this browser', async () => {
     const d = deps()
     await loadCaseStudy({ caseKey: 'local-1', onBackend: false }, d)

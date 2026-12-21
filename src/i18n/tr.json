@@ -1955,6 +1955,7 @@
       "markQuestion": "İşaret doğru yerde mi?",
       "markN": "İşaret {n}",
       "inPdf": "PDF'te görsel olarak yer alsın",
+      "noFigure": "Görüntüde yeri yok; PDF'e görsel eklenmez",
       "details": "Ayrıntılar",
       "noMark": "Bu bulgu için görüntü işareti yok",
       "vetMark": "Sizin işaretiniz",
@@ -3374,6 +3375,7 @@
       "title": "Kullanılan kaynaklar",
       "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
       "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
+      "limited": "Bilgi bankası araması sınırlı çalıştı (model sunucusu kapalıydı); başvuru kitabı aranamadı.",
       "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."

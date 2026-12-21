@@ -92,7 +92,8 @@ def test_approval_needs_each_note_on_the_approved_text_acknowledged(tmp_path: Pa
     repo = c.app.state.container.repo
     url = f"/api/v1/cases/{cid}/review"
     texts = {"edited_findings": "Sağ frontal lobda kitle izlenmektedir.", "edited_impression": "Sol frontal lobda kitle."}
-    before = repo.get_case(cid)
+    # A copy: the in-memory store hands out the stored object itself.
+    before = repo.get_case(cid).model_copy(deep=True)
 
     res = c.post(url, json={"reviewer_id": "expert-demo", "action": "approve", **texts}, headers=_hdr(exp))
     assert res.status_code == 409, res.text

@@ -1955,6 +1955,7 @@
       "markQuestion": "Is the mark in the right place?",
       "markN": "Mark {n}",
       "inPdf": "Show as a figure in the PDF",
+      "noFigure": "No place on the image; no figure in the PDF",
       "details": "Details",
       "noMark": "No image mark for this finding",
       "vetMark": "Your mark",
@@ -3374,6 +3375,7 @@
       "title": "Sources used",
       "aiNote": "Knowledge-base passages the AI draft rests on; not clinical evidence.",
       "none": "This draft used no knowledge-base sources.",
+      "limited": "The knowledge-base search ran in limited mode (the model server was down); the reference book could not be searched.",
       "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
       "showPassage": "Show text",
       "unrecorded": "This draft holds no record of a source search."
