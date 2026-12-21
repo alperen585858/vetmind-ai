@@ -88,6 +88,21 @@ def test_mock_models_stay_out_by_default_and_personal_data_always(client, contai
     assert _build(container).synthetic
 
 
+def test_a_demo_case_read_by_a_real_model_is_still_synthetic(client, container, monkeypatch) -> None:
+    import app.evaluation.decision_regression as regression
+
+    case_id, _ = _analyze(client)
+    _decide(client, case_id, _runs(client, case_id)[A], "correct")
+    monkeypatch.setattr(regression, "source_label", lambda *a: "real")
+    assert len(_build(container, include_synthetic=False).cases) == 1
+    case = container.repo.get_case(case_id)
+    case.demo_seed = True
+    container.repo.save_case(case)
+    out = _build(container, include_synthetic=False)
+    assert out.cases == [] and out.left_out == {"synthetic": 1}
+    assert _build(container).synthetic
+
+
 def test_text_the_scanner_still_flags_is_left_out(client, container, monkeypatch) -> None:
     import app.evaluation.decision_regression as module
 

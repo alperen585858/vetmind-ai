@@ -298,6 +298,8 @@ export interface BackendCaseRecord {
   cancel_reason?: string | null
   cancelled_by?: string | null
   cancelled_at?: string | null
+  /** First time a specialist saved or started the draft; until then the clinic may withdraw it. */
+  review_started_at?: string | null
   submission_id?: string | null
   vet_verified?: boolean
   structured_findings?: BackendFindings | null
@@ -421,6 +423,8 @@ export interface VetCase {
   anatomicalRegion?: BackendAnatomicalRegion | string
   classificationSource?: 'veterinarian' | 'dicom' | null
   documentClassificationEditable?: boolean
+  /** A sent imaging case whose region/modality the clinic may still correct (re-analysed). */
+  imagingClassificationCorrectable?: boolean
   classificationConfirmed?: boolean
   studyInstanceUid?: string
   /** Study → series → instance metadata (full record only); lets the viewer load marked series first. */
@@ -442,4 +446,6 @@ export interface VetCase {
   cancelReason?: string
   cancelledBy?: string
   cancelledAt?: string
+  /** A specialist has started the draft: the clinic can no longer withdraw the case. */
+  reviewStartedAt?: string
 }

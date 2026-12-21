@@ -67,6 +67,8 @@ services:
       VETMIND_JWT_SECRET: ${VETMIND_JWT_SECRET:-vetmind-demo-secret-change-me}
       # Reset links in emails / the server log point at the web container.
       VETMIND_PUBLIC_BASE_URL: ${VETMIND_PUBLIC_BASE_URL:-http://localhost:8080}
+      # Example cases on startup, only while there is no case yet (README §5).
+      VETMIND_DEMO_SEED: ${VETMIND_DEMO_SEED:-0}
       VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-mock}
       # Real models, set in the root .env (empty = the backend's own defaults). For models
       # served by Ollama on this machine: VETMIND_LLM_PROVIDER=ollama,

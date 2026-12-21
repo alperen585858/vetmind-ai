@@ -37,11 +37,13 @@ from app.schemas.case import (
     CaseSummary,
     CaseTrendDay,
     ClinicDashboardStats,
+    ImagingClassificationCorrection,
     TeamWorkload,
     VetOverview,
     WorklistCounts,
 )
 from app.schemas.enums import CaseLifecycleStatus, Modality, Species
+from app.schemas.jobs import AnalysisJob
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.workflow import (
     CaseDocumentAttach,
@@ -519,6 +521,18 @@ def update_document_classification(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_WRITE)),
 ) -> CaseRecord:
     return case_for_principal(service.update_document_classification(case_id, payload, principal=principal), principal)
+
+
+@router.post("/{case_id}/classification/correct", response_model=AnalysisJob, status_code=status.HTTP_202_ACCEPTED)
+def correct_imaging_classification(
+    case_id: str,
+    payload: ImagingClassificationCorrection,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_ANALYZE)),
+) -> AnalysisJob:
+    """Clinic corrects a sent imaging case's modality/region; the old AI result goes, a new analysis starts."""
+    saved = service.correct_imaging_classification(case_id, payload, principal=principal)
+    return service.enqueue_analyze(saved.case_id, principal=principal)
 
 
 @router.patch("/{case_id}/patient-info", response_model=CaseRecord)
