@@ -328,6 +328,7 @@
     "goRegister": "Register",
     "demoAccounts": "Demo accounts",
     "demoHint": "Pick a role for a quick trial",
+    "demoNewDesign": "Dr. Tasarım, trial of the new design",
     "demoHintAuthOn": "Sign in with seed accounts (JWT required). Role switching in the top bar is disabled.",
     "modeDemoBanner": "Demo version: try it with the demo accounts below. Not a clinical production system.",
     "modeAuthOnBanner": "Sign in securely with your account.",
@@ -1686,6 +1687,7 @@
     "ragEmbeddingHash": "hash (word overlap)",
     "ragEmbeddingFallback": "bge-m3 was requested but Ollama could not be reached; running on word overlap (hash). Start Ollama, run «ollama pull bge-m3» and restart the server.",
     "ragStoreLabel": "Vector store",
+    "filesNotEncrypted": "Uploaded files are stored unencrypted. Whoever runs the server should set VETMIND_ENCRYPTION_AT_REST=aes-gcm and a VETMIND_BLOB_KEY.",
     "apiDown": "Server unreachable",
     "healthPending": "Awaiting health",
     "healthFetchFail": "Could not fetch health",
@@ -1845,7 +1847,7 @@
     },
     "refEvalSource": {
       "title": "Where the errors come from — {label} ({n} case(s))",
-      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. A wrong location or severity counts as unclear. The source rests on the judge model's answer. Numbers: significant · minor.",
       "type": "Error type",
       "case": "Case",
       "total": "Total",
@@ -3377,6 +3379,7 @@
     "unsupported": "models that do not read this kind of study: {n}"
   },
   "readingRoom": {
+    "aiDraftStrip": "AI draft. Not approved by a specialist.",
     "phrases": {
       "button": "Phrases",
       "title": "Saved phrases",

@@ -328,6 +328,7 @@
     "goRegister": "Kayıt olun",
     "demoAccounts": "Demo hesaplar",
     "demoHint": "Hızlı deneme için bir rol seçin",
+    "demoNewDesign": "Dr. Tasarım, yeni tasarım denemesi",
     "demoHintAuthOn": "Seed hesaplarla giriş yapın (JWT zorunlu). Üst bardan rol değiştirme kapalıdır.",
     "modeDemoBanner": "Demo sürüm: aşağıdaki demo hesaplarla deneyebilirsiniz. Klinik üretim sistemi değildir.",
     "modeAuthOnBanner": "Hesabınızla güvenli giriş yapın.",
@@ -1686,6 +1687,7 @@
     "ragEmbeddingHash": "hash (kelime benzerliği)",
     "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
     "ragStoreLabel": "Vektör deposu",
+    "filesNotEncrypted": "Yüklenen dosyalar diskte şifresiz duruyor. Sunucuyu kuran kişi VETMIND_ENCRYPTION_AT_REST=aes-gcm ayarını ve VETMIND_BLOB_KEY anahtarını eklemeli.",
     "apiDown": "Sunucuya ulaşılamıyor",
     "healthPending": "Health bekleniyor",
     "healthFetchFail": "Health alınamadı",
@@ -1845,7 +1847,7 @@
     },
     "refEvalSource": {
       "title": "Hatalar nereden geliyor — {label} ({n} vaka)",
-      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
+      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Yanlış konum ve yanlış ciddiyet belirsiz sayılır. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
       "type": "Hata türü",
       "case": "Vaka",
       "total": "Toplam",
@@ -3377,6 +3379,7 @@
     "unsupported": "{n} model bu tür çekimi okumuyor"
   },
   "readingRoom": {
+    "aiDraftStrip": "AI taslağı. Uzman onayı yok.",
     "phrases": {
       "button": "Hazır metin",
       "title": "Hazır metinler",

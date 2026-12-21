@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { BackendDraftReport, BackendRagCitation } from '../../../shared/types'
-import { reportSources } from './reportSources'
+import { canFoldSources, isAiDraft, reportSources } from './reportSources'
 
 const passage = (source_id: string, title: string): BackendRagCitation => ({
   source_id, title, section: `${title} bölümü`, passage: `${title} metni`, score: 0.6,
@@ -43,4 +43,18 @@ test('a search that could not read the reference book is marked limited', () => 
   expect(reportSources(draft({ rag_citations: [], generation: generation(true) }))).toEqual({ state: 'none', items: [], limited: true })
   expect(reportSources(draft({ rag_citations: [], generation: generation(false) }))?.limited).toBe(false)
   expect(reportSources(draft({ rag_citations: [], generation: generation(null) }))?.limited).toBe(false) // older draft
+})
+
+test('only a box without a warning may be folded away', () => {
+  expect(canFoldSources({ state: 'cited', limited: false })).toBe(true)
+  expect(canFoldSources({ state: 'cited', limited: true })).toBe(false)
+  for (const state of ['retrieved', 'none', 'unrecorded']) expect(canFoldSources({ state, limited: false })).toBe(false)
+})
+
+test('a draft started by hand is not called an AI draft; an unknown origin is', () => {
+  const from = (source_kind?: string) => draft({ generation: { source_kind } as BackendDraftReport['generation'] })
+  expect(isAiDraft(from('manual'))).toBe(false)
+  expect(isAiDraft(from('mock'))).toBe(true)
+  expect(isAiDraft(from())).toBe(true)
+  expect(isAiDraft(null)).toBe(false)
 })

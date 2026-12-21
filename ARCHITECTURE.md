@@ -1,6 +1,6 @@
 # VetMind AI — Mimari ve Proje Dokümantasyonu
 
-> **Sürüm:** Backend `0.2.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
+> **Sürüm:** Backend `0.3.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
 > **Uyarı:** Klinik üretim sistemi değildir. Veteriner verisiyle eğitilmiş, klinik olarak doğrulanmış bir Vision AI / VLM yoktur; ücretli LLM varsayılan olarak kapalıdır. Mock çıktılar `MOCK` / `SYNTHETIC` etiketlidir; uzman veteriner radyolog onayı zorunludur.
 
 Bu belge, depo yapısını, hedef veri akışını, backend/frontend mimarisini, API’yi, kalıcılığı, güvenlik modelini, yapılandırmayı, demo akışını ve uzatma noktalarını tek yerde toplar.

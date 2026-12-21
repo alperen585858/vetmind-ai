@@ -161,7 +161,7 @@ export function Topbar({
               aria-expanded={open}
               aria-haspopup="listbox"
               onClick={() => setOpen((o) => !o)}
-              className="flex items-center gap-2 rounded-lg border border-dashed border-teal-400 bg-teal-50/60 px-2.5 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50"
+              className="vm-role-switch flex items-center gap-2 rounded-lg border border-dashed border-teal-400 bg-teal-50/60 px-2.5 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50"
             >
               <RefreshCcw className="h-3.5 w-3.5" aria-hidden /> <span className="hidden sm:inline">{t('topbar.switchRole')}</span>
               <ChevronDown className="h-3.5 w-3.5" aria-hidden />
@@ -210,7 +210,7 @@ export function Topbar({
           </span>
           <div className="hidden leading-tight sm:block">
             <p className="text-sm font-semibold text-navy-900">{user.name}</p>
-            <span className={`mt-0.5 inline-block rounded-full px-2 py-px text-[10px] font-semibold ring-1 ring-inset ${ROLE_BADGE[role]}`}>{t(`roleTitles.${role}`)}</span>
+            <span className={`vm-role-text mt-0.5 inline-block rounded-full px-2 py-px text-[10px] font-semibold ring-1 ring-inset ${ROLE_BADGE[role]}`}>{t(`roleTitles.${role}`)}</span>
           </div>
         </div>
       </div>

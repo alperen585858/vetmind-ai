@@ -15,6 +15,14 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Söz verilen süre geçince vaka sayfası uzmana soru sormaya tek tıkla götürür.
 - Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
 - "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
+- **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
+- **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
+- Korumalı kurulumda yüklenen dosyalar şifrelenmiyorsa Sistem Durumu sayfası ve sunucu günlüğü bunu uyarı olarak yazar.
+
+## [0.3.0] - 2026-12-21
+
+### Eklenenler
+
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
 - Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
 - Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).

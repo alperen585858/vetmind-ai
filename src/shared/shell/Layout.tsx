@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { PageLoader } from '../ui/PageLoader'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
+import { useDesignStyles } from '../design/useDesign'
 import { toCanonicalPath } from '../../i18n/paths'
 
 const COLLAPSE_KEY = 'vetmind.sidebar.collapsed'
@@ -30,6 +31,7 @@ export function Layout({
     }
   })
   const { role } = useApp()
+  const styled = useDesignStyles()
   const { pathname } = useLocation()
   // Same page in TR and EN: switching language must not remount it and drop typed form data (#299).
   const pageKey = toCanonicalPath(pathname)
@@ -72,6 +74,8 @@ export function Layout({
       return next
     })
   }
+
+  if (!styled) return null
 
   return (
     <div className="min-h-screen bg-transparent" data-role={role || undefined}>

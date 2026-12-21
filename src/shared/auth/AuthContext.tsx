@@ -11,6 +11,7 @@ import {
 } from './session'
 import { AUTH_EXPIRED_EVENT, backendAuthStatus, backendLogout, getUserSettings } from '../api'
 import { clearDicomCaseCache } from '../lib/dicomCaseCache'
+import { designPersonName, usesTrialName } from '../design/designPreview'
 import { clearSavedViews } from '../lib/viewerView'
 import { applyLocaleFromSettings } from '../shell/LocaleContext'
 import { localizePath } from '../../i18n/paths'
@@ -128,8 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserProfile = useCallback(async () => {
     try {
       const s = await getUserSettings()
+      const current = loadSession()
       applyUserProfile({
-        displayName: s.display_name?.trim() ?? '',
+        // The design trial shares the demo vet's settings, but keeps its own name.
+        displayName: usesTrialName(current?.design, current?.role) ? '' : (s.display_name?.trim() ?? ''),
         org: s.org?.trim() ?? '',
       })
       applyLocaleFromSettings(s.language)
@@ -203,13 +206,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     emitSessionReset()
     setRoleState(r)
     setProfileOverride({})
-    setSession(() => {
+    setSession((prev) => {
       // Always bind role-switch to seed demo emails so backend JWT matches RBAC.
       const demo: DemoSession = {
         accountId: `role-${r}`,
         email: demoEmailForRole(r),
         role: r,
-        name: USERS[r].name,
+        name: designPersonName(prev?.design, r, USERS[r].name),
+        ...(prev?.design ? { design: prev.design } : {}),
       }
       localStorage.setItem('vetmind.demo.session', JSON.stringify(demo))
       return demo

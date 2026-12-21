@@ -32,7 +32,7 @@ from app.schemas.enums import (
     SourceKind,
     Species,
 )
-from app.schemas.findings import StructuredFindings
+from app.schemas.findings import StructuredFindings, SystematicReviewItem
 from app.schemas.report import AutoRevision, DraftReport, ReportAnatomyTerminology
 
 
@@ -108,6 +108,16 @@ def compose_history(case: CaseRecord) -> str:
     if notes:
         parts.append(notes)
     return "\n".join(parts)
+
+
+def checklist_lines(review: list[SystematicReviewItem]) -> list[str]:
+    """The reading's checklist as the writer model gets it."""
+    return [
+        f"{it.region}: {REVIEW_STATUS_LABEL_TR.get(it.status, it.status)}"
+        + (f" — {it.note}" if it.note else "")
+        + (f" ({it.evidence_locus})" if it.evidence_locus else "")
+        for it in review
+    ][:24]
 
 
 def conflict_notes(findings: StructuredFindings, limit: int = 6) -> list[str]:
@@ -250,12 +260,7 @@ def build_generation_input(
             for w in findings.warnings
             if w.strip().startswith(SAFETY_PREFIX)
         ][:6],
-        systematic_review=[
-            f"{it.region}: {REVIEW_STATUS_LABEL_TR.get(it.status, it.status)}"
-            + (f" — {it.note}" if it.note else "")
-            + (f" ({it.evidence_locus})" if it.evidence_locus else "")
-            for it in (findings.systematic_review or [])
-        ][:24],
+        systematic_review=checklist_lines(findings.systematic_review or []),
         limited_sampling=bool(cov.limited_sampling) if cov is not None else False,
         rag_passages=list(rag_passages or []),
         rag_is_clinical_validation=False,

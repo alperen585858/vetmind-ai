@@ -159,9 +159,9 @@ export function ExpertDashboard() {
   const name = user?.name ?? ''
 
   return (
-    <div className="space-y-6">
+    <div className="vm-expert-home space-y-6">
       {/* Brand hero — editorial photography, not patient imagery */}
-      <section className="vm-fade-up relative overflow-hidden rounded-2xl border border-slate-200/60 bg-[color:var(--vm-midnight,#0b1728)] text-white shadow-soft">
+      <section className="vm-expert-hero vm-fade-up relative overflow-hidden rounded-2xl border border-slate-200/60 bg-[color:var(--vm-midnight,#0b1728)] text-white shadow-soft">
         <ExpertWaveAccent className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-80" />
         <ExpertNodeAccent className="pointer-events-none absolute -left-6 top-4 h-36 w-36 opacity-40" />
         <div className="relative grid gap-0 lg:grid-cols-[1.15fr_0.85fr]">
@@ -197,7 +197,7 @@ export function ExpertDashboard() {
         </div>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="vm-expert-metrics grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ExpertMetric
           label={t('dashboard.expertPendingApproval')}
           value={queueTotal}
@@ -241,7 +241,7 @@ export function ExpertDashboard() {
         </LocalizedLink>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="vm-expert-charts grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '180ms' }}>
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <div>

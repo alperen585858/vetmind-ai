@@ -32,7 +32,7 @@ export function TodoList({ todos }: { todos: { kind: VetTodoKind; c: VetCase }[]
         const seen = kind === 'report' && Boolean(c.reportViewedAt)
         return (
           <li key={c.id} className="flex items-center gap-3 py-3 sm:gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100">
+            <span className="vm-species flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100">
               <SpeciesIcon3D species={c.patient.species} size={40} />
             </span>
             <span className="min-w-0 flex-1">

@@ -13,7 +13,37 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/second-judge`
+## Current batch: `fix/protected-mode-plaintext-files` (on top of `chore/release-0.3.0`)
+Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
+- A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
+- Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
+
+## Before it: `chore/release-0.3.0` (PR #487)
+Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
+- The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
+- Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
+- First load is 159.1 KB of 160 KB: make room before the next shared import.
+
+## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
+- One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
+- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+
+## Before it: `claude/visual-direction-1c34de`
+Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
+- `tasarim@demo.local` signs in to the server as `vet@demo.local`; only the browser session knows `design: 'new'` (`src/shared/design/`). No server account: that would change active users, payouts and tests. The flag survives "Rol değiştir". Settings are the demo vet's and are saved there, except the name.
+- Every rule of the look is in `newDesign.css` under `html[data-design='new']`, loaded only for that person. Components got style-less `vm-*` classes; teal in `tailwind.config.js` reads `--teal-*` with the old values as fallback.
+- Checked against the build of `main` on the same data: vet, specialist and clinic owner screens are the same.
+- Not merged without the owner's yes. Next: the owner tries it; then either it becomes the design for everybody or it is removed with its folder and classes.
+
+## Before it: `fix/459-source-sees-all-reading`
+Goal: the reading / writing split of #477 is right on a real run. It blamed the writer for errors that were already in the reading's checklist.
+- `candidate_findings` now also holds the checklist lines, in the words the writer gets (`checklist_lines` in `app/llm/gateway.py`).
+- The judge is asked per invented or missed finding and must quote the list; the code looks the quote up, because the line number was often wrong. All errors in one question changed its answers with every change of wording.
+- Wrong location and severity are always unclear: two wordings of that comparison failed.
+- Trial with 26 known answers: `qwen3.5:9b` 21 right, 3 unclear, 2 wrong; `qwen2.5:7b` 15, 3 and 8. A trial of the judge question, not a measure of accuracy.
+
+## Before it: `feat/second-judge`
 Goal (owner, 2026-12-21): a second judge model in the evaluation, and how far two judges agree on the drafts we have.
 - `add_second_judge()` in `backend/app/evaluation/reference_eval.py`: a separate pass over the same candidates; the scores stay the first judge's. Same provider only, so the rule "real cases only to a local model" covers it.
 - First small measurement: the two local judges disagree on long drafts (docs/VRM_TEST_SETI.md §4). Every report without expert grades now says so at the top.

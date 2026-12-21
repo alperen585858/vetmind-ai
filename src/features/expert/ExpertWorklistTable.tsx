@@ -164,7 +164,7 @@ export function ExpertWorklistTable({
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200/80"
+                      className="vm-species flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-sky-50 to-slate-100 ring-1 ring-slate-200/80"
                     >
                       <SpeciesIcon3D species={c.patient.species} size={42} />
                     </span>
@@ -175,14 +175,14 @@ export function ExpertWorklistTable({
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
                         {[speciesLabel(c.patient.species, t), breed].filter(Boolean).join(' · ')}
-                        <span className="ml-2 font-mono text-[11px] text-slate-400">{c.no}</span>
+                        <span className="vm-case-no ml-2 font-mono text-[11px] text-slate-400">{c.no}</span>
                       </p>
                     </div>
                   </div>
                 </td>
                 <td className={`${cell} align-middle`}>
                   <span className="inline-flex items-center gap-2">
-                    <span className="rounded-md bg-[color:var(--vm-sidebar,#102a43)] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
+                    <span className="vm-chip rounded-md bg-[color:var(--vm-sidebar,#102a43)] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
                       {modalityLabel(t, c.modality) || t('common.dash')}
                     </span>
                     <span className="font-medium text-slate-800">{studyLine(c, t)}</span>
