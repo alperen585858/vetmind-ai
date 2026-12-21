@@ -47,7 +47,7 @@ def _api(seen: list[tuple[str, str]], *, job_status: str = "completed", model_ru
     def handler(req: httpx.Request) -> httpx.Response:
         seen.append((req.method, req.url.path))
         path = req.url.path
-        assert req.headers.get("X-VetMind-Demo-Role") == ("expert" if path.endswith("/model-runs") else "vet")
+        assert req.headers.get("X-VetMind-Demo-Role") == ("expert" if path.endswith(("/model-runs", "/findings")) else "vet")
         if path == "/api/v1/cases/case-9/model-runs":
             if not model_runs:
                 return httpx.Response(404)
@@ -57,6 +57,9 @@ def _api(seen: list[tuple[str, str]], *, job_status: str = "completed", model_ru
                 {"is_latest": True, "runs": [{"model_id": "m", "outcome": "findings", "output": {"findings": [finding]},
                                               "reading_trace": {"batches": [{"number": 1}]}}]},
             ])
+        if path == "/api/v1/cases/case-9/findings":
+            seen_finding = {"finding_id": "x-1", "description": "Kitle.", "anatomical_location": "frontal lob"}
+            return httpx.Response(200, json={"findings": [seen_finding]}) if model_runs else httpx.Response(404)
         if path == "/api/v1/dicom/upload":
             assert b'name="clinical_history"' in req.content and b"Chihuahua" in req.content
             return httpx.Response(201, json={"ingest_id": "ing-1", "blocked": False})

@@ -15,6 +15,7 @@ import type {
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
+import type { BackendAnalysisJob } from './analysis'
 import { request } from './client'
 
 export function toBackendSpecies(species: Species): BackendSpecies {
@@ -359,6 +360,18 @@ export async function listCaseActivity(caseId: string) {
 export function updateDocumentClassification(caseId: string, modality: BackendModality, region: BackendAnatomicalRegion): Promise<BackendCaseRecord> {
   return request(`/cases/${encodeURIComponent(caseId)}/classification`, {
     method: 'PATCH', body: JSON.stringify({ modality, anatomical_region: region }),
+  })
+}
+
+/** Correct a sent imaging case's modality/region; the old AI result goes and a new analysis is queued. */
+export function correctImagingClassification(
+  caseId: string,
+  modality: BackendModality,
+  region: BackendAnatomicalRegion,
+  reason: string,
+): Promise<BackendAnalysisJob> {
+  return request(`/cases/${encodeURIComponent(caseId)}/classification/correct`, {
+    method: 'POST', body: JSON.stringify({ modality, anatomical_region: region, reason }),
   })
 }
 

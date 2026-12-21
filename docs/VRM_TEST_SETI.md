@@ -144,11 +144,25 @@ python scripts/reference_eval.py --set eval/vrm/vrm_dev_v1.app.json --mode given
     --provider ollama --judge-model qwen3.5:9b --out eval/vrm/runs
 ```
 
-**Hata okumada mı, taslakta mı?** `.app-runs.json` içinde her çalıştırma için üç bilgi durur:
-`citation_map` taslaktaki `[F1]` gibi etiketleri bulgu kimliğine, `readings[].findings` bu kimliği modelin
-bulgusuna, `readings[].reading_trace` ise bulguyu (`output_index`: listedeki sırası) kesitine bağlar. İki model
-çalıştıysa kimliğin sonuna `--model` eklenmiş olabilir. Bulgu listede yoksa hata okumadadır; listede doğru, taslakta
-yanlışsa yazımdadır. Kesit hiçbir grupta yoksa model onu görmemiştir. Günlük bulgu metni içerir, repoya konmaz.
+**Hata okumada mı, taslakta mı?** `run_reference_cases.py`, taslağın yazıldığı bulguları da sete koyar
+(`candidate_findings`). `reference_eval.py --mode given` puanlamadan sonra hakeme ayrı bir soru sorar: her hata,
+okumanın hangi bulgusuyla aynı şey hakkında? Kaynağı bu yanıttan sabit kurallar belirler:
+
+| Hata | Okumanın listesinde var | Listede yok |
+|---|---|---|
+| Uydurma bulgu | okuma | yazım |
+| Atlanan bulgu | yazım | okuma |
+| Yanlış konum / ciddiyet | listedeki de yanlışsa okuma, doğruysa yazım | yazım |
+
+Yanıt eksik ya da çelişkiliyse hata "belirsiz" sayılır. İlk soru değişmediği için GREEN eski ölçümlerle
+karşılaştırılabilir. "Yazım" bulgulardan sonraki her şeydir: yazar model, düzeltme turu, bilgi bankası, öykü.
+Sonuç raporda ve Model Performansı sayfasında hata türü ve vaka bazında görünür. Bulguları bilinmeyen vaka
+tabloya girmez; `generate` modunda görüntü okunmadığı için tablo çıkmaz.
+
+Tek bir hatayı kesitine kadar izlemek için `.app-runs.json` kullanılır: `citation_map` taslaktaki `[F1]` gibi
+etiketleri `findings` listesindeki bulguya, `readings[].reading_trace` ise bulguyu (`output_index`:
+`readings[].findings` içindeki sırası) kesitine bağlar. Birden çok model çalıştıysa kimliğin sonuna `--model`
+eklenmiş olabilir. Kesit hiçbir grupta yoksa model onu görmemiştir. Günlük bulgu metni içerir, repoya konmaz.
 
 **Tekrarlı çalıştırma.** Küçük modellerde aynı vaka bir çalıştırmada 0,6, bir sonrakinde 0,3 alabilir; tek
 çalıştırmanın skoru tek başına yorumlanmaz. `--repeat N` her vakayı N kez çalıştırır ve rapora
@@ -173,6 +187,9 @@ açılırsa görüntü grubu başına süre 4–5 katına çıkar ve rapor çağ
 **KVKK:** gerçek VRM vakalarıyla yalnızca yerel modeller (okul sunucusunda Ollama / vLLM) kullanılır. Uygulama bunu artık kendisi denetler: okul sunucusunun adresi `VETMIND_TRUSTED_MODEL_ORIGINS` ile verilmeli, Ollama `OLLAMA_NO_CLOUD=1` ile açılmalı ve modeller önceden indirilmiş olmalı; gerçek vakada `VETMIND_LOCAL_MODELS_ONLY=1` önerilir (README §4.4, "Yerel model doğrulaması").
 Gemini, Claude, OpenAI gibi dış API'lere vaka metni göndermek, veri sahibi açıkça izin vermedikçe yasaktır.
 Bu kural hem yazar hem hakem model için geçerlidir; script, gerçek sette `gemini` / `anthropic` sağlayıcısını `--allow-external` verilmeden çalıştırmaz. Sentetik örnek set her sağlayıcıyla çalıştırılabilir.
+
+Bir vaka hata yüzünden notlanamazsa ortalamaya girmez; betik bu vakaları yazar ve 1 koduyla biter. O vakaları
+`--cases` ile yeniden çalıştırın.
 
 Çıktı: `eval/results/ref-<zaman>.md` ve `.json`. Model Performansı sayfası en yeni `ref-*.json`'u gösterir.
 JSON'da rapor metinleri yoktur, ancak hakemin kısa açıklamaları rapordan parça içerebilir. API bu alanları
@@ -236,8 +253,8 @@ python scripts/gold_set_export.py                 # → eval/vrm/gold-<tarih>.js
 python scripts/gold_set_export.py --all-approved  # eğitim işareti olmayan onaylı vakalar da
 ```
 
-- **Hangi vakalar:** onaylı rapor + "eğitimde kullanılabilir" işareti (`training_opt_in`). Demo / sentetik bulgulu
-  vakalar `--include-synthetic` verilmedikçe girmez.
+- **Hangi vakalar:** onaylı rapor + "eğitimde kullanılabilir" işareti (`training_opt_in`). Örnek (demo) vakalar ve
+  sentetik bulgulu vakalar `--include-synthetic` verilmedikçe girmez; örnek vakayı gerçek model okumuş olsa da.
 - **Referans:** onaylı raporun bulgular ve sonuç bölümü. **Bulgular:** sistemin bulguları, radyoloğun tüm
   işaretlerini "yanlış" dediği bulgular hariç.
 - **Gizlilik:** hasta / sahip / klinik adı ve iletişim bilgileri vakanın kendi değerleriyle değiştirilir
@@ -266,7 +283,7 @@ python scripts/decision_regression.py compare --set … --baseline "<model>@<esk
 
 - **Sete giren:** bütün uzmanların aynı kararı verdiği "doğru" (yeniden bulunmalı) ve "yanlış" (bir daha çıkmamalı)
   bulgular, bir de kaçırılanlar. "Kısmen", "değerlendirilemez", geri alınan, uzmanların ayrıldığı ve birbiriyle çelişen
-  kararlar girmez; kaç tane olduğu yazılır. Demo kararları yalnızca `--include-synthetic` ile girer.
+  kararlar girmez; kaç tane olduğu yazılır. Demo vakalarındaki kararlar yalnızca `--include-synthetic` ile girer.
 - **Kaçırılan bulgu** serbest metindir. Puanlanması için dosyada `finding_code` alanı elle doldurulur. Yalnızca
   `app/models/finding_ontology.yaml` içindeki kodlar kabul edilir.
 - **Eşleştirme:** aynı bulgu ailesi; yazılmışsa taraf ve omur düzeyi de uymalıdır (komşu diskler, ör. C5-C6 ile C6-C7, ayrı sayılır). Konum yazılmamışsa yalnızca aileye bakılır.

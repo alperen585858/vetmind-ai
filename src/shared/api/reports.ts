@@ -14,6 +14,9 @@ export type PublicReportView = {
   findings?: string | null
   impression?: string | null
   recommendations?: string | null
+  /** The plain note the vet approved for the owner, when written from this report version. */
+  owner_note?: string | null
+  owner_note_disclaimer?: string | null
   note?: string
 }
 
@@ -30,6 +33,11 @@ export async function fetchPublicReportView(token: string): Promise<PublicReport
 
 export async function markReportDelivered(caseId: string): Promise<BackendCaseRecord> {
   return request(`/cases/${caseId}/report/deliver`, { method: 'POST' })
+}
+
+/** Take back a "shared with the owner" mark pressed by mistake (within a day). */
+export async function undoReportDelivered(caseId: string): Promise<BackendCaseRecord> {
+  return request(`/cases/${caseId}/report/deliver`, { method: 'DELETE' })
 }
 
 /** Mark an approved report as training data (or take the mark back). */

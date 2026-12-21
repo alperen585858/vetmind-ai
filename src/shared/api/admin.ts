@@ -223,7 +223,28 @@ export interface ReferenceEvalRun {
     judge_agreement: ReferenceJudgeAgreement | null
     /** Present when each candidate was judged several times (--judge-repeats). */
     judge_noise?: ReferenceJudgeNoise | null
+    /** Null when it is not known what the image reading had found; absent in older files. */
+    error_sources?: ReferenceErrorSources | null
   }
+  cases?: { case_id: string; sources?: ReferenceSourceCounts | null }[]
+}
+
+export const REFERENCE_ERROR_SOURCES = ['reading', 'writing', 'unclear'] as const
+export type ReferenceErrorSource = (typeof REFERENCE_ERROR_SOURCES)[number]
+
+/** Errors by type and by where they come from; types without an error are left out. */
+export type ReferenceSourceCounts = Record<
+  'significant' | 'minor',
+  Partial<Record<ReferenceErrorCategory, Partial<Record<ReferenceErrorSource, number>>>>
+>
+
+export interface ReferenceErrorSources {
+  n_cases: number
+  /** Scored cases without a record of what the image reading had found. */
+  n_unknown: number
+  significant: Record<ReferenceErrorSource, number>
+  minor: Record<ReferenceErrorSource, number>
+  categories: ReferenceSourceCounts
 }
 
 export interface ReferenceJudgeNoise {

@@ -10,6 +10,15 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Hatanın kaynağı:** Model Performansı, uzman raporuyla karşılaştırmada her hatanın görüntü okumadan mı yoksa rapor yazımından mı geldiğini hata türü ve vaka bazında gösterir. Kaynağı bilinemeyen hata "belirsiz" yazılır.
+
+- Uzman, raporda geçen kontrol aralığını onayda tek tıkla eklediğinde sebep kutusu da o cümleyle dolar.
+- Çekime birebir uyan tek kayıtlı rapor şablonu, menü açılmadan tek tıkla uygulanabilir (geri alınabilir).
+- Gönderilmiş görüntülü vakada yanlış seçilen bölge veya modalite, uzman başlamadan düzeltilebilir; eski AI sonucu silinir ve vaka doğru bölgeyle yeniden analiz edilir.
+
+- Veteriner, gönderdiği vakayı uzman taslağa başlamadan önce sebebiyle geri çekebilir; vaka uzmanın listesinden çıkar ve uzmana haber verilir.
+- Yanlışlıkla basılan "Sahibiyle paylaşıldı" bir gün içinde geri alınabilir.
+- Sahibin açtığı rapor bağlantısı, veterinerin bu rapordan yazıp onayladığı sade açıklamayla başlar; altında uzman raporu durur.
 - **Modele giden kesitler görünür:** Modeller sekmesi, görüntü okuyan her modelin altında hangi kesitlerin gönderildiğini, hangilerinin gönderilemediğini ve nedenini, her bulgunun da hangi kesitte okunduğunu gösterir. Yalnızca radyolog görür; eski analizlerde bu kayıt yoktur.
 - **Sınırlı kaynak araması kutuda yazılır:** model sunucusu kapalıyken bilgi bankası araması başvuru kitabını (CT/MRI atlası) okuyamaz; "Kullanılan kaynaklar" kutusu artık bunu ayrıca söyler, "kaynak kullanılmadı" tek başına kalmaz. Taslak, aramanın sınırlı olup olmadığını kaydeder (`generation.rag_search_limited`); eski taslaklarda satır görünmez.
 - **Analizde tahmini kalan süre:** analiz ekranı yaklaşık kaç dakika kaldığını aralık olarak yazar. Tahmin, o analizin kendi hızından ya da kliniğin aynı modelle yaptığı son analizlerden gelir; yeterli ölçüm yoksa sürenin henüz belli olmadığını, beklenen aşılırsa uzun sürdüğünü söyler.
