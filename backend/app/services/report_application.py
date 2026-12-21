@@ -55,6 +55,8 @@ from app.services.report_versioning import (
     snapshot_from_draft,
     upsert_version_snapshot,
 )
+from app.services.review_start import refuse_cancelled, start_review
+from app.validation.final_look import final_look, unacknowledged
 from app.validation.report_validator import refresh_text_warnings
 
 _log = logging.getLogger(__name__)
@@ -67,11 +69,22 @@ def _case_sops(case: CaseRecord) -> set[str]:
     return {fr.sop_instance_uid for s in mi.series for fr in s.frames if fr.sop_instance_uid}
 
 
+def _acknowledged_detail(feedback: ReviewFeedback) -> str | None:
+    """What was approved knowingly, by kind only: an audit event carries no report text."""
+    parts = []
+    if feedback.acknowledged_notes:
+        parts.append("notes=" + ",".join(sorted({n.kind for n in feedback.acknowledged_notes})))
+    if feedback.acknowledged_warnings:
+        parts.append(f"open_warnings={len(feedback.acknowledged_warnings)}")
+    return "; ".join(parts) or None
+
+
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
 else:
     _HostBase = HostBound
+
 
 
 class ReportApplication(_HostBase):
@@ -158,6 +171,7 @@ class ReportApplication(_HostBase):
         ``source_kind=manual`` — never claim mock/real model output.
         """
         case = self.get_case(case_id, principal=principal)
+        refuse_cancelled(case)
         if case.draft_report is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -236,7 +250,10 @@ class ReportApplication(_HostBase):
             detail="Manuel taslak başlatıldı (AI draft yok)",
         )
         case.updated_at = now
-        self._repo.save_case(case)
+        with self._lock:
+            # The clinic may have withdrawn the case meanwhile (CaseLifecycleMixin.cancel_case).
+            refuse_cancelled(self._repo.get_case(case.case_id))
+            self._repo.save_case(case)
         self._emit_audit("report.manual_init", principal=principal, resource=case_id)
         return report
 
@@ -249,6 +266,7 @@ class ReportApplication(_HostBase):
     ) -> DraftReport:
         """Persist editable draft sections. Refuses immutable/approved reports."""
         case = self.get_case(case_id, principal=principal)
+        refuse_cancelled(case)
         if case.draft_report is None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -310,7 +328,10 @@ class ReportApplication(_HostBase):
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
         case.updated_at = _now()
-        self._repo.save_case(case)
+        with self._lock:
+            # The clinic may have withdrawn the case meanwhile (CaseLifecycleMixin.cancel_case).
+            refuse_cancelled(self._repo.get_case(case.case_id))
+            self._repo.save_case(case)
         self._emit_audit("report.draft_save", principal=principal, resource=case_id)
         return report
 
@@ -353,6 +374,7 @@ class ReportApplication(_HostBase):
         """Record (or clear, ``verdict=None``) a radiologist's verdict on one draft warning."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
+            start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report."))
@@ -384,6 +406,7 @@ class ReportApplication(_HostBase):
         """Store the radiologist's level map / panel figures on the draft (rendered at approval)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
+            start_review(case)
             report = case.draft_report
             if report is None:
                 raise HTTPException(status_code=409, detail=api_error("no_draft", "No draft report to save."))
@@ -449,6 +472,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             case = self.get_case(case_id, principal=principal)
+            start_review(case)
             draft = case.draft_report
             if (
                 case.status != CaseLifecycleStatus.APPROVED
@@ -569,6 +593,9 @@ class ReportApplication(_HostBase):
         """Apply expert review under lock (atomic version numbering vs concurrent analyzes)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
+            # Only refuse here: a refused approval must leave the case untouched. Approval closes
+            # the case; a reject or revision leaves review_history, which counts as started.
+            refuse_cancelled(case)
             if principal is not None:
                 bound = bind_reviewer_id(principal, feedback.reviewer_id)
                 feedback = feedback.model_copy(update={"reviewer_id": bound})
@@ -576,7 +603,9 @@ class ReportApplication(_HostBase):
             if feedback.action == ReviewAction.APPROVE:
                 result = self._approve_ai_draft(case, feedback)
                 self._emit_feedback(result, feedback)
-                self._emit_audit("review.approve", principal=principal, resource=case_id)
+                self._emit_audit(
+                    "review.approve", principal=principal, resource=case_id, detail=_acknowledged_detail(feedback)
+                )
                 return result
 
             if case.draft_report is None:
@@ -668,6 +697,7 @@ class ReportApplication(_HostBase):
         """
         with self._lock:
             case = self.get_case(case_id, principal=principal)
+            refuse_cancelled(case)
             if principal is not None:
                 reviewer_id = bind_reviewer_id(principal, reviewer_id)
             if case.status not in self.REGENERATABLE_STATUSES or case.draft_report is None:
@@ -695,6 +725,7 @@ class ReportApplication(_HostBase):
 
         with self._lock:
             latest = self.get_case(case_id, principal=principal)
+            start_review(latest)
             if (
                 latest.status not in self.REGENERATABLE_STATUSES
                 or latest.draft_report is None
@@ -777,6 +808,27 @@ class ReportApplication(_HostBase):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Cannot approve draft in status '{report.status.value}'.",
+            )
+
+        # A slip between the report's parts or with the patient record (side, level, size, species,
+        # sex) is approved only knowingly: each note on this exact text must be acknowledged.
+        missing = unacknowledged(
+            final_look(
+                technique=report.technique.text,
+                findings=report.findings.text,
+                impression=report.impression.text,
+                case=case,
+            ),
+            feedback.acknowledged_notes,
+        )
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error(
+                    "final_look_unacknowledged",
+                    "Cannot approve: the report has notes that were not acknowledged.",
+                    notes=[n.model_dump() for n in missing],
+                ),
             )
 
         if self._evidence_store is not None:

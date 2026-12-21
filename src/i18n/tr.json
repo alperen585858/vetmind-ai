@@ -294,7 +294,7 @@
     "case_cancel_forbidden": "Vakayı yalnızca klinik iptal edebilir.",
     "case_delete_admin_only": "Kalıcı silmeyi yalnızca yönetici yapabilir; taslağı iptal edin.",
     "case_delete_reason_required": "Kalıcı silme için sebep gerekli.",
-    "case_cancelled": "Bu vaka iptal edildi; analiz edilemez.",
+    "case_cancelled": "Bu vaka iptal edildi ya da klinik tarafından geri çekildi; analiz ve rapor yapılamaz.",
     "email_in_use": "Bu e-posta ile bir hesap zaten var.",
     "demo_account_protected": "Demo hesapları ekipten çıkarılamaz.",
     "clinic_owner_only": "Ekibi yalnızca klinik sahibi yönetebilir.",
@@ -311,7 +311,8 @@
     "mark_not_found": "Bu ölçüm artık yok.",
     "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
     "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
-    "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın."
+    "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın.",
+    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -821,6 +822,7 @@
       "neuroNotEntered": "Nörolojik muayene girilmedi.",
       "noDocuments": "Henüz belge yüklenmemiş",
       "caseIsDraft": "Vaka taslak durumunda.",
+      "cachedFallback": "Sunucuya erişilemedi. Gösterilen görüntüler güncel sunucu kopyası olmayabilir.",
       "uploadedStudy": "Yüklenen çalışma · {n} dosya",
       "sampleLabel": "Örnek · {kind}",
       "dicomLoadFailed": "DICOM yüklenemedi",
@@ -2646,6 +2648,8 @@
       "saveFailed": "Hasta kaydı güncellenemedi. Bağlantıyı kontrol edip yeniden deneyin veya diğer seçeneklerden birini kullanın."
     },
     "backfill": {
+      "loading": "Eski vaka kayıtları kontrol ediliyor…",
+      "previewFailed": "Eski vaka kayıtları kontrol edilemedi. Tekrar deneyin.",
       "title": "Eski vakaları hasta kayıtlarına bağlayın",
       "summary": "{cases} eski vaka henüz bir hasta kaydına bağlı değil; bunlardan {patients} hasta kaydı oluşturulabilir.",
       "nothingAuto": "Otomatik oluşturulabilecek hasta kaydı kalmadı.",
@@ -2988,9 +2992,10 @@
     "failed": "Klinik adı kaydedilemedi"
   },
   "finalLook": {
+    "checking": "Metin kontrol ediliyor…",
     "question": "Klinik şunu sormuştu; raporda yanıtı var mı?",
     "title": "Onaylamadan önce bir daha bakın",
-    "failed": "Metin kontrolü şu an yapılamadı; onaylayabilirsiniz.",
+    "failed": "Metin kontrolü şu an yapılamadı; onaylarken sunucu yeniden kontrol eder.",
     "species": "Metin başka bir hayvan türünden söz ediyor; hasta kaydında {expected} yazıyor.",
     "sex": "Metindeki cinsiyet hasta kaydıyla uyuşmuyor; kayıtta {expected} yazıyor.",
     "side": "Sonuçta {said} yazıyor, bulgularda yalnızca {expected} geçiyor.",
@@ -3003,7 +3008,8 @@
       "cat": "kedi",
       "female": "dişi",
       "male": "erkek"
-    }
+    },
+    "acknowledge": "Gördüm; bu haliyle onaylıyorum."
   },
   "distance": {
     "title": "Mesafe ölçümü",
@@ -3388,10 +3394,12 @@
       "title": "Kullanılan kaynaklar",
       "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
       "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
+      "limited": "Bilgi bankası araması sınırlı çalıştı (model sunucusu kapalıydı); başvuru kitabı aranamadı.",
       "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
-    }
+    },
+    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum."
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",

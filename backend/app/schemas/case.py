@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
@@ -205,6 +205,16 @@ class CaseOwnerUpdate(BaseModel):
     pet_owner_subject: Optional[str] = Field(default=None, max_length=120)
 
 
+class AcknowledgedNote(BaseModel):
+    """A final-look note the specialist saw and approved anyway (``app.validation.final_look``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["species", "sex", "side", "level", "size"]
+    section: Literal["technique", "findings", "impression"]
+    sentence: str = Field(max_length=4000)
+
+
 class ReviewFeedback(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -224,6 +234,11 @@ class ReviewFeedback(BaseModel):
     critical_note: Optional[str] = Field(default=None, max_length=500)
     follow_up_weeks: Optional[int] = Field(default=None, ge=1, le=104)
     follow_up_reason: Optional[str] = Field(default=None, max_length=300)
+    # Approval only: what the specialist read and approved anyway. Final-look notes on the text being
+    # approved must all be here, or the approval is refused; serious check warnings still open are
+    # recorded as the client showed them (the server does not classify those).
+    acknowledged_notes: list[AcknowledgedNote] = Field(default_factory=list, max_length=12)
+    acknowledged_warnings: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=40)
 
 
 class CriticalFinding(BaseModel):

@@ -89,6 +89,8 @@ export function DecisionModal({
   setCare,
   recheck = null,
   approvalChecks,
+  notesPending = false,
+  seriousAck,
 }: {
   modal: ReviewModal
   immutable: boolean
@@ -115,6 +117,10 @@ export function DecisionModal({
   recheck?: { weeks: number; sentence: string } | null
   /** Unedited AI text / no image shown: the specialist must tick that they saw it. */
   approvalChecks?: ApprovalChecks
+  /** Final-look notes still loading or not all ticked: approval waits (the server checks again). */
+  notesPending?: boolean
+  /** Serious check warnings still open: approved only with this box ticked. */
+  seriousAck?: { count: number; checked: boolean; onChange: (on: boolean) => void }
 }) {
   const { t } = useLocale()
   const mustAcknowledge = modal === 'approve' && Boolean(approvalChecks && needsAcknowledgement(approvalChecks))
@@ -153,6 +159,17 @@ export function DecisionModal({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden />
               {checkWarning}
             </p>
+          ) : null}
+          {seriousAck && seriousAck.count > 0 ? (
+            <label className="flex items-start gap-2 rounded-lg border border-rose-200 bg-white px-3 py-2 font-medium text-rose-950">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-rose-300 accent-teal-600"
+                checked={seriousAck.checked}
+                onChange={(e) => seriousAck.onChange(e.target.checked)}
+              />
+              {t('readingRoom.approveAckSerious', { n: seriousAck.count })}
+            </label>
           ) : null}
           {finalLook}
           {mustAcknowledge && approvalChecks ? (
@@ -270,7 +287,10 @@ export function DecisionModal({
           disabled={
             regenerating ||
             (modal === 'approve'
-              ? Boolean(care && !approvalCareReady(care)) || (mustAcknowledge && !acknowledged)
+              ? Boolean(care && !approvalCareReady(care)) ||
+                (mustAcknowledge && !acknowledged) ||
+                Boolean(notesPending) ||
+                Boolean(seriousAck && seriousAck.count > 0 && !seriousAck.checked)
               : modal !== null && !reasonOk)
           }
           onClick={() => onDecide(modal === 'approve' ? 'approve' : modal === 'revizyon' ? 'request_revision' : 'reject')}

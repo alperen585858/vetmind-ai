@@ -4,6 +4,8 @@
  * LRU eviction keeps quota bounded — no PHI is logged.
  */
 
+import { effectiveSopOf, setEffectiveSop } from './effectiveSop'
+
 const DB_NAME = 'vetmind-dicom-cache'
 const STORE = 'studies'
 const DB_VERSION = 1
@@ -13,7 +15,7 @@ export const MAX_CACHED_STUDIES = 8
 type CachedStudy = {
   caseId: string
   savedAt: number
-  files: { name: string; type: string; buffer: ArrayBuffer }[]
+  files: { name: string; type: string; buffer: ArrayBuffer; effectiveSop?: string }[]
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -59,6 +61,7 @@ export async function cacheCaseDicomFiles(caseId: string, files: File[]): Promis
         name: f.name,
         type: f.type || 'application/dicom',
         buffer: await f.arrayBuffer(),
+        effectiveSop: effectiveSopOf(f),
       })),
     ),
   }
@@ -88,7 +91,12 @@ export async function loadCachedCaseDicomFiles(caseId: string): Promise<File[] |
     })
     db.close()
     if (!row?.files?.length) return null
-    return row.files.map((f) => new File([f.buffer], f.name, { type: f.type || 'application/dicom' }))
+    return row.files.map((f) => {
+      const file = new File([f.buffer], f.name, { type: f.type || 'application/dicom' })
+      // Optional for older cache entries and local uploads. Do not rewrite the DICOM bytes.
+      if (f.effectiveSop) setEffectiveSop(file, f.effectiveSop)
+      return file
+    })
   } catch {
     return null
   }

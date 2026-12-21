@@ -1093,7 +1093,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/cancel` | Klinik vakayı sebebiyle iptal eder (kayıt saklanır): taslak, başarısız analiz ya da uzmanın henüz taslağa başlamadığı gönderilmiş vaka (`review_started_at` boş; geri çekme). Atanmış uzmana `case_withdrawn` bildirimi gider. Uzman başladıysa 409 `case_not_cancellable` |
 | DELETE | `/cases/{id}/report/deliver` | Yanlışlıkla basılan "Sahibiyle paylaşıldı" işaretini bir gün içinde kaldırır (rapor metni değişmez); sonra 409 `delivery_undo_expired` |
 | POST | `/cases/{id}/report/final-look` | Onaydan önce metin kontrolü: sonuç–bulgu ve hasta kaydı çelişkileri (uzman; hiçbir şeyi kaydetmez) |
-| POST | `/cases/{id}/review` | Uzman inceleme |
+| POST | `/cases/{id}/review` | Uzman inceleme. Onayda son bakış notlarının her biri `acknowledged_notes` içinde işaretlenmeli, yoksa 409 `final_look_unacknowledged`; açık ciddi uyarılar `acknowledged_warnings` ile kaydedilir |
 | GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |
 | GET | `/questions/count` | Menüdeki sayı: yanıt bekleyen sorular ve görülmemiş yanıtlar |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
