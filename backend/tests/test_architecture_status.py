@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,7 +15,7 @@ from app.orchestration.progress import PIPELINE_STAGES
 from app.routing.capabilities import default_capabilities
 from app.routing.execution_policy import VisionExecutionMode
 from app.schemas.enums import AnatomicalRegion, Modality, SourceKind
-from app.services import architecture_status
+from app.services import architecture_english, architecture_status
 from app.services.architecture_status import KNOWN_STAGES, build_architecture, models_for_modality
 from tests.conftest import make_payload
 
@@ -106,3 +108,39 @@ def test_code_paths_exist(container: AppContainer) -> None:
         for rel in node["code"]:
             assert (REPO / rel).is_file(), f"{node['id']}: {rel} does not exist (moved or renamed?)"
 
+
+
+_TURKISH = re.compile("[çğışöüÇĞİŞÖÜ]")
+
+
+def test_the_diagram_has_an_english_version(client: TestClient) -> None:
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    client.post(f"/api/v1/cases/{case_id}/analyze")
+    turkish = client.get("/api/v1/admin/architecture", headers=ADMIN).json()
+    english = client.get("/api/v1/admin/architecture?lang=en", headers=ADMIN).json()
+    assert turkish["nodes"]["upload"]["label"] == "Dosya Yükleme"
+    assert english["nodes"]["upload"]["label"] == "File upload"
+    assert english["rows"] == turkish["rows"]
+    assert len(english["nodes"]["llm"]["info"]) == len(turkish["nodes"]["llm"]["info"])
+    shown = [t for n in english["nodes"].values() for t in (n["label"], n["detail"], *n["info"], *map(str, n["info"].values()))]
+    assert [t for t in shown if _TURKISH.search(t)] == []
+
+
+def test_every_fixed_text_of_the_diagram_has_an_english_entry() -> None:
+    tree = ast.parse(Path(architecture_status.__file__).read_text(encoding="utf-8"))
+    skip = {id(p) for f in ast.walk(tree) if isinstance(f, ast.JoinedStr) for p in ast.walk(f)}
+    for d in ast.walk(tree):
+        if isinstance(d, (ast.Module, ast.FunctionDef)) and ast.get_docstring(d):
+            skip.update(id(n) for n in ast.walk(d.body[0]))
+    texts = {
+        n.value for n in ast.walk(tree)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip and _TURKISH.search(n.value)
+    }
+    # Beginnings of a longer text; the whole text is checked in the test above or has its own rule.
+    pieces = {"SHA256 + manifest · virüs taraması ", "gerçek"}
+    assert texts - pieces - set(architecture_english._TEXTS) == set()
+
+
+def test_a_real_model_line_is_english_too() -> None:
+    line = "gerçek · v2.1 · son kullanım 21.12.2026 14:05"
+    assert architecture_english._text(line) == "real · v2.1 · last used 21.12.2026 14:05"

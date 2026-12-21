@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_container
@@ -9,6 +11,7 @@ from app.auth.deps import require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN
 from app.container import AppContainer
 from app.llm.usage import usage_ledger
+from app.services.architecture_english import in_english
 from app.services.architecture_status import build_architecture
 
 router = APIRouter(
@@ -20,10 +23,12 @@ router = APIRouter(
 
 @router.get("/architecture")
 def architecture(
+    lang: Literal["tr", "en"] = Query(default="tr"),
     container: AppContainer = Depends(get_container),
     _auth=Depends(require_capability(CAP_ADMIN)),
 ) -> dict:
-    return build_architecture(container)
+    diagram = build_architecture(container)
+    return in_english(diagram) if lang == "en" else diagram
 
 
 @router.get("/llm-usage")

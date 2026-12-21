@@ -68,7 +68,7 @@ function NodeBox({
 }
 
 export default function AiArchitecture() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [data, setData] = useState<ArchitectureResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -76,14 +76,14 @@ export default function AiArchitecture() {
 
   const load = useCallback(() => {
     setLoading(true)
-    fetchArchitecture()
+    fetchArchitecture(locale)
       .then((d) => {
         setData(d)
         setError(null)
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t('architecture.loadFail')))
       .finally(() => setLoading(false))
-  }, [t])
+  }, [t, locale])
 
   useEffect(() => {
     load()
