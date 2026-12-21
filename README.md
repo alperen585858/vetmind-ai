@@ -438,6 +438,7 @@ $env:VETMIND_LOCAL_TORCH_MODALITIES="XR"; $env:VETMIND_LOCAL_TORCH_REGIONS="THOR
 | E-posta | Rol | Tipik kullanım |
 |---------|-----|----------------|
 | `vet@demo.local` | Veteriner hekim | DICOM yükle, vaka oluştur, analiz başlat |
+| `tasarim@demo.local` | Dr. Tasarım (yeni tasarım denemesi) | Aynı ekranlar, denenen yeni görünümle. Sunucuda ayrı hesap değildir: `vet@demo.local` olarak giriş yapar, aynı örnek vakaları görür; ayarları da ortaktır (ad hariç). Yalnızca demo modda |
 | `expert@demo.local` | Uzman Veteriner Radyolog (VRM) | İnceleme / onay / red / revizyon |
 | `clinic-owner@demo.local` | Klinik sahibi | Klinik vakaları ve raporlar |
 | `admin@demo.local` | Admin | Kullanıcılar, bilgi tabanı, sistem durumu |

@@ -2,6 +2,7 @@ import type { Locale } from '../../i18n/types'
 import { localizePath } from '../../i18n/paths'
 import type { Role, User } from '../types'
 import { USERS } from '../demo/users'
+import { designPersonName, type Design } from '../design/designPreview'
 
 const LEGACY_ACCOUNTS_KEY = 'vetmind.demo.accounts'
 const SESSION_KEY = 'vetmind.demo.session'
@@ -12,6 +13,8 @@ export interface DemoSession {
   email: string
   role: Role
   name: string
+  /** Set only for the demo person who tries the new design (shared/design). */
+  design?: Design
 }
 
 /** Seed accounts that exist in the backend (FastAPI DEMO_USERS); password is public demo data. */
@@ -167,7 +170,7 @@ const ROLES: Role[] = ['vet', 'expert', 'clinic_owner', 'admin']
  * Session for an account that exists only in the backend directory (created by an
  * admin on Kullanıcılar). The backend has already verified the password.
  */
-export function backendAccountSession(email: string, role: string, name?: string | null): DemoSession {
+export function backendAccountSession(email: string, role: string, name?: string | null, design?: Design): DemoSession {
   if (!ROLES.includes(role as Role)) throw new Error('Bu hesabın rolü web arayüzünde desteklenmiyor.')
   const normalized = email.trim().toLowerCase()
   const seed = DEMO_ACCOUNTS.find((a) => a.email === normalized)
@@ -175,7 +178,8 @@ export function backendAccountSession(email: string, role: string, name?: string
     accountId: `backend-${normalized}`,
     email: normalized,
     role: role as Role,
-    name: name?.trim() || seed?.name || normalized.split('@')[0],
+    name: designPersonName(design, role, name?.trim() || seed?.name || normalized.split('@')[0]),
+    ...(design ? { design } : {}),
   }
   saveSession(session)
   return session

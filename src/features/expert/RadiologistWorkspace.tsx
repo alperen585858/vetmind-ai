@@ -74,7 +74,9 @@ import { buildSpineMap } from '../../shared/lib/spineMap'
 import { WorkspaceViewer } from './workspace/WorkspaceViewer'
 import { ReadingRoom, useMediaQuery } from './workspace/ReadingRoom'
 import { LiveReportEditor, type ReportHighlight } from './workspace/LiveReportEditor'
+import { useNewDesign } from '../../shared/design/useDesign'
 import { ReportSourcesBox } from './workspace/ReportSourcesBox'
+import { isAiDraft } from './workspace/reportSources'
 import { locateQuote, proposeFix, warningSection } from '../../shared/lib/warningFix'
 import { buildSliceMarks } from '../../shared/lib/sliceMarks'
 import { checkSummary, findingForAlias } from '../../shared/lib/reportCitations'
@@ -101,6 +103,7 @@ export default function RadiologistWorkspace() {
   const { id: routeId = '' } = useParams()
   const id = canonicalizeCaseId(routeId)
   const nav = useLocalizedNavigate()
+  const newDesign = useNewDesign()
   const { getCase, hydrateBackendCase, pushToast, updateCase, removeCase, role, session } = useApp()
   const { t, locale } = useLocale()
   const c = getCase(id) ?? (routeId ? getCase(routeId) : undefined)
@@ -431,6 +434,9 @@ export default function RadiologistWorkspace() {
   const caseRow = c
   const caseKey = canonicalizeCaseId(caseRow.backendCaseId || caseRow.id)
   const immutable = Boolean(caseRow.backendDraft?.immutable) || caseRow.status === 'onaylandi'
+  const aiDraftStrip = newDesign && !immutable && isAiDraft(caseRow.backendDraft) ? (
+    <p className="vm-ai-strip">{t('readingRoom.aiDraftStrip')}</p>
+  ) : null
 
   /** Hard navigate so approve never leaves the user on the worklist/workspace. */
   function goToApprovedReport(id: string) {
@@ -1155,6 +1161,7 @@ export default function RadiologistWorkspace() {
               content: (
                 <div className="space-y-4">
                   {questionsBox}
+                  {aiDraftStrip}
                   <ReportSourcesBox draft={c.backendDraft} />
                   <LiveReportEditor
                     value={text}
@@ -1302,6 +1309,7 @@ export default function RadiologistWorkspace() {
           onToggle={toggle('report')}
         >
           <div className="space-y-4">
+            {aiDraftStrip}
             <ReportSourcesBox draft={c.backendDraft} />
             {!immutable && text ? (
               <div className="flex justify-end">
@@ -1359,8 +1367,8 @@ export default function RadiologistWorkspace() {
 }
 
 const TODO_STEP =
-  'inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-teal-50 hover:text-teal-800 hover:ring-teal-200'
-const TODO_NUM = 'flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white'
+  'vm-todo inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:bg-teal-50 hover:text-teal-800 hover:ring-teal-200'
+const TODO_NUM = 'vm-todo-num flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white'
 
 /** The case an editor text belongs to: backend key for saving, store row id for updates. */
 type DraftOwner = { key: string; rowId: string }

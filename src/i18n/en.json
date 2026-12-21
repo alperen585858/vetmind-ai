@@ -328,6 +328,7 @@
     "goRegister": "Register",
     "demoAccounts": "Demo accounts",
     "demoHint": "Pick a role for a quick trial",
+    "demoNewDesign": "Dr. Tasarım, trial of the new design",
     "demoHintAuthOn": "Sign in with seed accounts (JWT required). Role switching in the top bar is disabled.",
     "modeDemoBanner": "Demo version: try it with the demo accounts below. Not a clinical production system.",
     "modeAuthOnBanner": "Sign in securely with your account.",
@@ -3375,6 +3376,7 @@
     "unsupported": "models that do not read this kind of study: {n}"
   },
   "readingRoom": {
+    "aiDraftStrip": "AI draft. Not approved by a specialist.",
     "phrases": {
       "button": "Phrases",
       "title": "Saved phrases",
