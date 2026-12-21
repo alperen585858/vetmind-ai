@@ -112,9 +112,9 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 
 | ID | Sev | Issue | Kanıt / konum | Etki |
 |----|-----|-------|---------------|------|
-| **ISS-ING-01** | BOUNDARY | PACS / DICOMweb entegrasyonu yok | Quarantine notu: “Not clinical PACS” | Klinik ingest akışı eksik |
-| **ISS-ING-02** | BOUNDARY | Encryption-at-rest yok | `storage/encryption.py` → `NullEncryptor` | Quarantine blob’lar plaintext |
-| **ISS-ING-03** | BOUNDARY | Malware / AV taraması yok (demo noop) | `storage/malware_scan.py` → `NoopScanner` | Korumalı deploy’da fail-closed; gerçek AV yok |
+| **ISS-ING-01** | KISMEN KAPANDI | PACS / cihaz DICOMweb STOW-RS ile gönderebiliyor; sorgulama / çekme (QIDO, WADO) yok | `api/pacs.py`, `docs/PACS_BAGLANTISI.md` | PACS’tan geçmiş tetkik çekilemez |
+| **ISS-ING-02** | KISMEN KAPANDI (#126) | Karantina AES-256-GCM ile şifrelenebiliyor; varsayılan kapalı, korumalı modda zorunlu değil, KMS yok | `storage/encryption.py` → `AesGcmEncryptor` | Ayar açılmazsa dosyalar şifresiz |
+| **ISS-ING-03** | KAPANDI | ClamAV taraması var; korumalı mod onsuz açılmaz (demo varsayılanı kapalı) | `storage/malware_scan.py` → `ClamdScanner` | — |
 | **ISS-ING-04** | P2 | Quarantine yalnızca yerel disk; object storage (S3 vb.) yok | `data/quarantine/` | Ölçek / HA / yedekleme zayıf |
 | **ISS-ING-05** | ✅/P2 | Document OCR HTTP adapter yüzeyi (stub); varsayılan caption stub | `ingest/documents.py`, fixtures | Gerçek OCR motoru BOUNDARY |
 | **ISS-ING-06** | P3 | PDF extract `pypdf` opsiyonel; yoksa stub mesaj | `ingest/documents.py` | Bazı ortamlarda metin çıkmaz |
