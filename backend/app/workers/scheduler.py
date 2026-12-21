@@ -51,6 +51,11 @@ class BackgroundScheduler:
 
     def run_once(self) -> int:
         try:
+            # An analysis left by a process that died after this one started (#118, --reload).
+            self._container.analysis.recover_stale_jobs()
+        except Exception:
+            _log.exception("closing analyses of stopped processes failed; retrying on the next tick")
+        try:
             emitted = int(self._container.cases.sweep_sla_if_due(background=True))
             self.runs += 1
             return emitted

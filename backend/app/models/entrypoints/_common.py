@@ -7,13 +7,12 @@ from typing import Any
 
 import numpy as np
 
-from app.models.entrypoint import InferenceRequest, PreparedTensorBundle
+from app.models.entrypoint import PreparedTensorBundle
 from app.models.errors import InferenceFailedError, ModelUnavailableError
-from app.schemas.enums import FindingStatus, ModelExecutionStatus, SourceKind
+from app.schemas.enums import FindingStatus
 from app.schemas.model_outputs import (
     ClassificationLabel,
     ClassificationOutput,
-    ModelTaskOutputs,
 )
 
 
@@ -38,28 +37,6 @@ def load_prepared_array(prepared: PreparedTensorBundle | None) -> np.ndarray:
         )
     raise InferenceFailedError(
         "PreparedTensorBundle has neither in-memory tensor nor .npy artifact."
-    )
-
-
-def empty_outputs(
-    request: InferenceRequest,
-    *,
-    warnings: list[str],
-    status: ModelExecutionStatus = ModelExecutionStatus.UNSUPPORTED,
-    meta: dict[str, str] | None = None,
-) -> ModelTaskOutputs:
-    return ModelTaskOutputs(
-        model_id=request.model_id,
-        model_version=request.model_version,
-        case_id=request.case_id,
-        execution_status=status,
-        source_kind=SourceKind.REAL,
-        warnings=list(warnings),
-        processing_metadata={
-            "calibrated": "false",
-            "clinically_validated": "false",
-            **(meta or {}),
-        },
     )
 
 

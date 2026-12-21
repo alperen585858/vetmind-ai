@@ -20,7 +20,13 @@ Goal (owner, 2026-12-21): fix what the demo rehearsal of 2026-12-17 found and th
 - Upload summary (test-build DICOM page): after the preview it says the suggestion waits for confirmation, not "Sınıflandırma bekleniyor".
 - Sample studies: the viewer shows the 2 slices `POST /dicom/demo/{kind}` stores, not 12.
 - Backend image: `fonts-dejavu-core`, so server PDFs have ş, ğ, ı, İ (the image had no fonts at all).
-- Verified locally: unit tests of the touched code, `tests/test_docker_pdf_font.py`, `tests/test_dicom.py`. Not run locally: typecheck and E2E (node_modules here was still React 18 until `npm ci`); CI runs them.
+- The font was checked by building the image: every Turkish letter has a glyph.
+
+## Before it: `feat/analysis-time-left` (PR #450, merged)
+Goal (owner, 2026-12-20): an estimated time left during an analysis, but only if it is right.
+- `GET /jobs/{id}/time-left` (`services/analysis_time.py`): a range from this run's pace once a batch is finished; before that from at least 3 recent runs of the same model versions in the same clinic. Otherwise `unknown`; never a fixed guess. Nothing new is stored in the job.
+- The screen asks again only when the job moves on and counts down in between (`useAnalysisTimeLeft`).
+- The range is checked against one measured Gemini run (33 images, 3 batches, 112 s). Studies of a single batch show no time until 3 comparable runs exist.
 
 ## Before it: `fix/rag-empty-dense-fallback` (PR #451, merged)
 Goal (owner, 2026-12-20): a brain MR draft (Gemini) had no reference passages; find why and fix it.
@@ -28,6 +34,7 @@ Goal (owner, 2026-12-20): a brain MR draft (Gemini) had no reference passages; f
 - Fix: `PreferredRagRetriever` answers an empty bge-m3 result from the fallback; the gate stays open.
 - Not verified: the cause itself, and calibrating the bge-m3 floors on real brain cases. The workstation server (Tailscale, port 8081) was unreachable on 2026-12-20. Do both when it is up.
 - Since 2026-11-11 many brain drafts have 0 passages, before the preferred server existed (then local Ollama bge-m3, same floors). This fits the same cause but is not proven.
+- Also merged: #452 (local checks run with worktrees and Node 22.15), #453 (sources box above the report editor).
 
 ## Before it: `feat/calmer-screens` (PR #436, merged)
 Goal (owner approved the proposal, 2026-12-18): reading room, finished case with its report page, and the vet's home show less and the study larger.

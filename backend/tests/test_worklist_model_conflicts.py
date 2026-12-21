@@ -148,31 +148,33 @@ def test_waiting_cases_analysed_before_this_existed_are_filled_in_once(world) ->
 def test_marks_counted_with_an_older_rule_are_counted_again_once(world, monkeypatch) -> None:
     """#401: after the conflict rule changes, waiting cases are counted again at startup;
     approved ones keep the mark they were approved with."""
+    from app.orchestration.model_runs import CONFLICT_RULE
     from app.schemas.enums import CaseLifecycleStatus
     from app.schemas.model_runs import ModelConflictMark
 
+    rule = CONFLICT_RULE
     client, container = world
     waiting, _ = _analyze(client)
     done, _ = _analyze(client)
     for cid, status in ((waiting, None), (done, CaseLifecycleStatus.APPROVED)):
         case = container.repo.get_case(cid)
-        assert case.model_conflicts.rule == 1
+        assert case.model_conflicts.rule == rule
         # A count the old rule got wrong: the models of these analyses disagree on one finding.
-        case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=0, rule=1)
+        case.model_conflicts = ModelConflictMark(job_id=case.latest_job_id, findings=0, rule=rule)
         if status is not None:
             case.status = status
         container.repo.save_case(case)
     stamps = {cid: container.repo.get_case(cid).updated_at for cid in (waiting, done)}
     assert container.analysis.fill_model_conflicts() == 0  # same rule: nothing to do
 
-    monkeypatch.setattr("app.services.analysis_application.CONFLICT_RULE", 2)
+    monkeypatch.setattr("app.services.analysis_application.CONFLICT_RULE", rule + 1)
     assert container.analysis.fill_model_conflicts() == 1
     # Not an edit of either case (checked before the worklist call below, which runs SLA work).
     assert {cid: container.repo.get_case(cid).updated_at for cid in (waiting, done)} == stamps
     mark = container.repo.get_case(waiting).model_conflicts
-    assert (mark.findings, mark.rule) == (1, 2)
+    assert (mark.findings, mark.rule) == (1, rule + 1)
     kept = container.repo.get_case(done).model_conflicts
-    assert (kept.findings, kept.rule) == (0, 1)  # approved: not counted again
+    assert (kept.findings, kept.rule) == (0, rule)  # approved: not counted again
     assert _list(client, model_conflict=True) == {waiting: 1}
     assert container.analysis.fill_model_conflicts() == 0  # a second start finds nothing
 

@@ -233,6 +233,9 @@
     "validUntil": "Bu bağlantı {date} tarihine kadar geçerlidir."
   },
   "apiErrors": {
+    "case_locked": "Uzman karar verdi; bilgiler artık değişmez. Klinik not ekleyebilirsiniz.",
+    "species_locked": "Analiz bu türe göre yapıldı; tür değiştirilemez.",
+    "field_required": "Bu alan boş bırakılamaz.",
     "unexpected": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
     "server": "Sunucu şu an işlemi tamamlayamadı. Lütfen kısa süre sonra tekrar deneyin.",
     "network": "Bağlantı kurulamadı. Ağınızı kontrol edip yeniden deneyin.",
@@ -805,6 +808,7 @@
       "neuroNotEntered": "Nörolojik muayene girilmedi.",
       "noDocuments": "Henüz belge yüklenmemiş",
       "caseIsDraft": "Vaka taslak durumunda.",
+      "cachedFallback": "Sunucuya erişilemedi. Gösterilen görüntüler güncel sunucu kopyası olmayabilir.",
       "uploadedStudy": "Yüklenen çalışma · {n} dosya",
       "sampleLabel": "Örnek · {kind}",
       "dicomLoadFailed": "DICOM yüklenemedi",
@@ -941,6 +945,12 @@
       "visionScope": "Görsel kapsam",
       "stoppingCard": "Analiz durduruluyor…",
       "inFlightCard": "AI analizi devam ediyor. İsterseniz analizi durdurabilirsiniz.",
+      "timeLeftRange": "Yaklaşık {low}–{high} dakika kaldı",
+      "timeLeftAbout": "Yaklaşık {high} dakika kaldı",
+      "timeLeftUnder": "Yaklaşık {high} dakikadan az kaldı",
+      "timeLeftFinishing": "Neredeyse bitti, taslak hazırlanıyor",
+      "timeLeftLonger": "Beklenenden uzun sürüyor, analiz devam ediyor",
+      "timeLeftUnknown": "Kalan süre henüz belli değil",
       "stopAnalysis": "Analizi durdur",
       "refreshJob": "Durumu yenile",
       "caseDetail": "Vaka detayı",
@@ -1406,13 +1416,6 @@
     "statusApproved": "Onaylandı",
     "statusRejected": "Reddedildi",
     "statusRevision": "Revizyon istendi",
-    "provenance": {
-      "aiDraft": "AI TASLAK — KLİNİK KULLANIMA UYGUN DEĞİLDİR",
-      "manual": "MANUEL RADYOLOG TASLAĞI — AI çıktısı değildir; klinik sertifikasyon iddiası yoktur",
-      "real": "GERÇEK MODEL TASLAĞI — Uzman incelemesi zorunludur; klinik sertifikasyon iddiası yoktur",
-      "mixed": "KARMA KAYNAK — Kaynaklar karışıktır; klinik doğrulama değildir",
-      "approvedBy": "Onaylandı · {name}"
-    },
     "doc": {
       "name": "Ad",
       "speciesBreed": "Tür / Irk",
@@ -2625,6 +2628,8 @@
       "saveFailed": "Hasta kaydı güncellenemedi. Bağlantıyı kontrol edip yeniden deneyin veya diğer seçeneklerden birini kullanın."
     },
     "backfill": {
+      "loading": "Eski vaka kayıtları kontrol ediliyor…",
+      "previewFailed": "Eski vaka kayıtları kontrol edilemedi. Tekrar deneyin.",
       "title": "Eski vakaları hasta kayıtlarına bağlayın",
       "summary": "{cases} eski vaka henüz bir hasta kaydına bağlı değil; bunlardan {patients} hasta kaydı oluşturulabilir.",
       "nothingAuto": "Otomatik oluşturulabilecek hasta kaydı kalmadı.",
@@ -3815,5 +3820,14 @@
     "save": "Fiyatları kaydet",
     "saved": "Fiyat listesi kaydedildi",
     "saveFailed": "Fiyat listesi kaydedilemedi"
+  },
+  "patientCorrection": {
+    "linkedPatient": "Bu vaka kayıtlı bir hasta kartına bağlı. Burada yaptığınız düzeltme yalnızca bu vakayı değiştirir; hasta kartını da düzeltmek için hasta sayfasını açın.",
+    "open": "Bilgileri düzelt",
+    "title": "Hasta bilgilerini ve öyküyü düzelt",
+    "hint": "Uzman karar verene kadar düzeltebilirsiniz; her değişiklik vaka geçmişine yazılır. Karardan sonra klinik not ekleyin.",
+    "speciesFixed": "Analiz bu türe göre yapıldı; değiştirilemez.",
+    "saved": "Bilgiler düzeltildi",
+    "failed": "Bilgiler kaydedilemedi"
   }
 }

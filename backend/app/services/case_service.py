@@ -12,6 +12,7 @@ from fastapi import HTTPException, status
 from app.auth.principal import AuthPrincipal
 from app.clock import utcnow as _now
 from app.feedback.store import FeedbackStore
+from app.http_errors import api_error
 from app.llm.comparison import build_comparison, comparison_warnings
 from app.models.evidence_store import EvidenceArtifactStore
 from app.models.model_input_builder import build_imaging_model_input
@@ -26,6 +27,7 @@ from app.schemas.case import (
     CaseMessageCreate,
     CaseMessageView,
     CaseOwnerUpdate,
+    CasePatientInfoUpdate,
     CaseRecord,
     ReportDraftUpdate,
     ReviewFeedback,
@@ -50,9 +52,11 @@ from app.schemas.workflow import (
 )
 from app.security.audit import AuditLogger, AuditOutcome
 from app.services.activity import append_activity
+from app.services.analysis_time import AnalysisTimeLeft
 from app.services.care_alerts import CareAlertsMixin
+from app.services.case_correction import CORRECTING_ROLES, apply_patient_info
 from app.services.case_evidence import CaseEvidenceMixin
-from app.services.case_lifecycle import CaseLifecycleMixin
+from app.services.case_lifecycle import NO_CHANGE, CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
 from app.services.case_marks import CaseMarksMixin
 from app.services.host_bound import HostBound
@@ -186,10 +190,6 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         except Exception:  # noqa: BLE001 — comparison is optional context, never fatal
             _log.warning("_attach_comparison: ignored error", exc_info=True)
             draft.comparison = None
-
-    def bind_radiologist_payouts(self, service: PayoutPort | None) -> None:
-        """Optional ledger for admin radiologist fee tracking (fixed per approved case)."""
-        self._radiologist_payouts = service
 
     def bind_owner_delivery(
         self,
@@ -401,6 +401,54 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
         append_activity(case, kind="owner_contact_updated", actor_subject=principal.subject if principal else "system")
         return self._repo.save_case(case)
 
+    def update_patient_info(
+        self,
+        case_id: str,
+        payload: CasePatientInfoUpdate,
+        *,
+        principal: AuthPrincipal,
+    ) -> CaseRecord:
+        """Correct the patient details and history before the specialist decides (clinic side)."""
+        if principal.via != "disabled" and principal.role not in CORRECTING_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("forbidden", "Only the clinic corrects the patient details."),
+            )
+
+        def _apply(case: CaseRecord) -> Any:
+            changed = apply_patient_info(case, payload)
+            if not changed:
+                return NO_CHANGE
+            if "species" in changed:
+                case.model_input = build_imaging_model_input(
+                    case, capabilities=self._orchestrator._router.list_capabilities()  # noqa: SLF001
+                )
+            case.updated_at = _now()
+            # Field names only: the values are patient data and stay out of the log.
+            append_activity(case, kind="patient_info_updated", actor_subject=principal.subject,
+                            detail=", ".join(changed))
+            return changed
+
+        saved, changed = self.mutate_case(case_id, _apply, principal=principal)
+        if changed is NO_CHANGE:
+            return saved
+        fields = ",".join(changed)
+        self._emit_audit("case.patient_info_update", principal=principal, resource=saved.case_id, detail=fields)
+        # The specialist may be reading this case: tell them the details changed under them.
+        reviewer = saved.assigned_reviewer_id
+        if reviewer and reviewer != principal.subject:
+            self._notify(
+                recipient_subject=reviewer,
+                kind="clinical_history_updated",
+                title="Hasta bilgileri düzeltildi",
+                body=f"Değişen alanlar: {', '.join(changed)}",
+                link_path=f"/vakalar/{saved.case_id}",
+                dedupe_key=f"patient_info_updated:{saved.case_id}:{saved.updated_at.isoformat()}:{reviewer}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
+        return saved
+
     def update_document_classification(
         self, case_id: str, payload: CaseClassificationUpdate, *, principal: AuthPrincipal
     ) -> CaseRecord:
@@ -565,6 +613,9 @@ class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareA
 
     def get_job(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisJob:
         return self.analysis.get_job(job_id, principal=principal)
+
+    def get_job_time_left(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisTimeLeft:
+        return self.analysis.get_job_time_left(job_id, principal=principal)
 
     def list_model_runs(
         self, case_id: str, *, principal: AuthPrincipal | None = None

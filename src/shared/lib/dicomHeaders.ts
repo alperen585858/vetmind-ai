@@ -113,21 +113,6 @@ export function readDicomHeader(file: File): Promise<DicomHeader> {
   return pending
 }
 
-/** Headers for many files in order; yields to the UI and stops early when aborted. */
-export async function readDicomHeaders(
-  files: File[],
-  opts?: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void },
-): Promise<DicomHeader[]> {
-  const out: DicomHeader[] = []
-  for (let i = 0; i < files.length; i++) {
-    if (opts?.signal?.aborted) break
-    out.push(await readDicomHeader(files[i]!))
-    opts?.onProgress?.(i + 1, files.length)
-    if (i > 0 && i % 16 === 0) await new Promise((r) => setTimeout(r, 0))
-  }
-  return out
-}
-
 /**
  * Metadata-only stand-in for a file the viewer has not decoded, so the series tree can
  * place it in its real series. It carries no pixels and is linked to its source file.

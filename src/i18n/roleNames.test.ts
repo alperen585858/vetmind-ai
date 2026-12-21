@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import en from './en.json'
 import tr from './tr.json'
-import { ROLE_LABELS, USERS } from '../shared/demo/users'
+import { USERS } from '../shared/demo/users'
 
 const ROLES = ['vet', 'expert', 'clinic_owner', 'admin'] as const
 
@@ -19,11 +19,10 @@ describe('role names are the same everywhere (issue #46)', () => {
     }
   })
 
-  it('demo users and ROLE_LABELS use the Turkish role names', () => {
+  it('demo users use the Turkish role names', () => {
     const roles = tr.roles as RoleDict
     for (const role of ROLES) {
       expect(USERS[role].title, role).toBe(roles[role])
-      expect(ROLE_LABELS[role], role).toBe(roles[role])
     }
   })
 

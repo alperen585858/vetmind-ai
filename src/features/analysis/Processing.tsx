@@ -35,6 +35,8 @@ import {
 import { displayAnalysisProgress, estimateAnalysisDurationMs } from '../../shared/lib/analysisProgress'
 import { getAnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
 import { formatMegabytes, startHandoffTask, trackAnalysisJob, uploadFraction, uploadingProgress, useAnalysisTasks } from './analysisTasks'
+import { timeLeftText } from './lib/timeLeft'
+import { useAnalysisTimeLeft } from './useAnalysisTimeLeft'
 import type { TranslateFn } from '../../i18n'
 
 function analysisModeBanner(
@@ -232,6 +234,9 @@ export default function Processing() {
     })
   }, [c?.instanceCount, c?.processingMs, c?.processingStartedAt, handoffPhase, job?.progress_pct, job?.status, nowTick, preparing, retrying, task])
 
+  const timeLeft = useAnalysisTimeLeft(job)
+  const timeLeftLine = timeLeft ? timeLeftText(timeLeft.estimate, (nowTick - timeLeft.receivedAtMs) / 1000) : null
+
   const mode = analysisModeBanner(job?.analysis_mode, c?.backendFindings?.source_kind, t)
   const sentToAi = handoffPhase === 'sent' || isInFlightStatus(job?.status) || jobStatus === 'completed'
   const showLoadingHero = preparing || inFlight || jobStatus === 'completed'
@@ -420,6 +425,9 @@ export default function Processing() {
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
+                {timeLeftLine && (
+                  <p className="mt-2 text-sm text-slate-600">{t(timeLeftLine.key, timeLeftLine.params)}</p>
+                )}
               </div>
             </div>
           </Card>

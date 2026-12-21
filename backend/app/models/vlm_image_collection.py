@@ -22,7 +22,6 @@ from app.imaging.display_png import (
 from app.models.study_inventory import InventoryFrame
 from app.models.vlm_grounding import (
     SentFrame,
-    study_inventory_metadata,
 )
 from app.models.vlm_parsing import (
     _VLM_MAX_EDGE,
@@ -283,51 +282,3 @@ class VlmImageCollectionMixin:
             }
         ]
 
-    def _collect_images(self, case: CaseRecord) -> list[SentFrame]:
-        candidates = self._gather_candidates(case)
-        dicom_n = None
-        if case.dicom_study is not None:
-            dicom_n = sum(len(s.instances or []) for s in (case.dicom_study.series or []))
-        self._last_inventory = study_inventory_metadata(
-            candidate_count=len(candidates),
-            localizer_candidates=sum(1 for c in candidates if c.is_localizer),
-            non_localizer_candidates=sum(1 for c in candidates if not c.is_localizer),
-            dicom_instance_count=dicom_n,
-        )
-        ordered = self._prioritize_candidates(candidates)
-        partials: list[dict[str, Any]] = []
-        for cand in ordered:
-            remaining = self._max_images - len(partials)
-            if remaining <= 0:
-                break
-            partials.extend(self._expand_candidate(cand, remaining))
-        if len(partials) < self._max_images:
-            locs = [c for c in candidates if c.is_localizer]
-            for cand in evenly_sample(locs, self._max_images):
-                remaining = self._max_images - len(partials)
-                if remaining <= 0:
-                    break
-                if any(
-                    p.get("sop_instance_uid") and p.get("sop_instance_uid") == cand.sop_instance_uid
-                    for p in partials
-                ):
-                    continue
-                partials.extend(self._expand_candidate(cand, remaining))
-        partials = partials[: self._max_images]
-        frames = [
-            SentFrame(
-                index=i + 1,
-                png=p["png"],
-                sop_instance_uid=p.get("sop_instance_uid"),
-                series_instance_uid=p.get("series_instance_uid"),
-                instance_number=p.get("instance_number"),
-                frame_index=int(p.get("frame_index") or 0),
-                series_description=p.get("series_description"),
-                is_localizer=bool(p.get("is_localizer")),
-                width=p.get("width"),
-                height=p.get("height"),
-                quarantine_rel=p.get("quarantine_rel"),
-            )
-            for i, p in enumerate(partials)
-        ]
-        return self._hold_back_text_frames(frames)

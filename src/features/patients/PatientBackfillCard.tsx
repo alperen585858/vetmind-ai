@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ChevronDown, Link2, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AlertCircle, ChevronDown, Link2, Loader2 } from 'lucide-react'
 import {
   applyPatientBackfill,
   previewPatientBackfill,
@@ -48,36 +48,81 @@ export function PatientBackfillCard({ onApplied }: { onApplied: () => void }) {
   const [confirming, setConfirming] = useState(false)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const generation = useRef(0)
+  const active = useRef(false)
+  const applying = useRef(false)
+
+  const refresh = useCallback(async () => {
+    const mine = ++generation.current
+    setLoading(true)
+    setPreviewError(null)
+    setData(null)
+    try {
+      const next = await previewPatientBackfill()
+      if (mine === generation.current && active.current) setData(next)
+    } catch (err) {
+      if (mine === generation.current && active.current) {
+        setPreviewError(err instanceof Error ? err.message : String(err))
+      }
+    } finally {
+      if (mine === generation.current && active.current) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    if (!allowed) return
-    let cancelled = false
-    void previewPatientBackfill()
-      .then((d) => {
-        if (!cancelled) setData(d)
-      })
-      .catch(() => {
-        if (!cancelled) setData(null)
-      })
-    return () => {
-      cancelled = true
+    active.current = allowed
+    if (allowed) void refresh()
+    else {
+      setData(null)
+      setConfirming(false)
+      setOpen(false)
+      setBusy(false)
     }
-  }, [allowed])
+    return () => {
+      active.current = false
+      generation.current += 1
+    }
+  }, [allowed, refresh])
 
-  if (!allowed || !data || !backfillWorthShowing(data)) return null
+  if (!allowed) return null
+  if (loading || previewError !== null) return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-teal-100" aria-busy={loading}>
+      {loading ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('patients.backfill.loading')}
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-rose-800">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden /> {t('patients.backfill.previewFailed')}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => void refresh()}>{t('common.retry')}</Button>
+        </div>
+      )}
+    </section>
+  )
+  if (!data || !backfillWorthShowing(data)) return null
 
   const apply = async () => {
+    if (applying.current) return
+    applying.current = true
+    const mine = generation.current
     setBusy(true)
     try {
       const done = await applyPatientBackfill()
+      if (!active.current || mine !== generation.current) return
       pushToast({ tone: 'success', title: t('patients.backfill.done', { patients: done.patients, cases: done.cases }) })
       setConfirming(false)
-      setData(await previewPatientBackfill().catch(() => null))
+      // Signal successful creation even if the follow-up preview request fails.
       onApplied()
+      await refresh()
     } catch (err) {
-      pushToast({ tone: 'error', title: t('patients.backfill.failed'), body: toastErrorBody(err, t) })
+      if (active.current && mine === generation.current) pushToast({ tone: 'error', title: t('patients.backfill.failed'), body: toastErrorBody(err, t) })
     } finally {
-      setBusy(false)
+      applying.current = false
+      if (active.current) setBusy(false)
     }
   }
 

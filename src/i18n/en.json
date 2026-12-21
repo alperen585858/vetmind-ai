@@ -233,6 +233,9 @@
     "validUntil": "This link is valid until {date}."
   },
   "apiErrors": {
+    "case_locked": "The specialist has decided; the details no longer change. You can add a clinical note.",
+    "species_locked": "The analysis used this species; it cannot change.",
+    "field_required": "This field cannot be empty.",
     "unexpected": "Something went wrong. Please try again.",
     "server": "The server could not complete this action. Please try again shortly.",
     "network": "Could not connect. Check your network and try again.",
@@ -805,6 +808,7 @@
       "neuroNotEntered": "Neurological exam not entered.",
       "noDocuments": "No documents uploaded yet",
       "caseIsDraft": "The case is a draft.",
+      "cachedFallback": "The server is unavailable. Displayed images may not be the current server copy.",
       "uploadedStudy": "Uploaded study · {n} files",
       "sampleLabel": "Sample · {kind}",
       "dicomLoadFailed": "Could not load DICOM",
@@ -941,6 +945,12 @@
       "visionScope": "Vision scope",
       "stoppingCard": "Stopping analysis…",
       "inFlightCard": "AI analysis in progress. You can stop it if needed.",
+      "timeLeftRange": "About {low}–{high} minutes left",
+      "timeLeftAbout": "About {high} min left",
+      "timeLeftUnder": "Less than about {high} min left",
+      "timeLeftFinishing": "Almost done, preparing the draft",
+      "timeLeftLonger": "Taking longer than expected, still running",
+      "timeLeftUnknown": "Time left is not known yet",
       "stopAnalysis": "Stop analysis",
       "refreshJob": "Refresh status",
       "caseDetail": "Case detail",
@@ -1406,13 +1416,6 @@
     "statusApproved": "Approved",
     "statusRejected": "Rejected",
     "statusRevision": "Revision requested",
-    "provenance": {
-      "aiDraft": "AI DRAFT — NOT FOR CLINICAL USE",
-      "manual": "MANUAL RADIOLOGIST DRAFT — Not AI output; no clinical certification claim",
-      "real": "REAL MODEL DRAFT — Specialist review required; no clinical certification claim",
-      "mixed": "MIXED SOURCE — Sources are mixed; not clinical validation",
-      "approvedBy": "Approved · {name}"
-    },
     "doc": {
       "name": "Name",
       "speciesBreed": "Species / breed",
@@ -2625,6 +2628,8 @@
       "saveFailed": "The patient record could not be updated. Check the connection and retry, or choose another option."
     },
     "backfill": {
+      "loading": "Checking older case records…",
+      "previewFailed": "Could not check older case records. Try again.",
       "title": "Link old cases to patient records",
       "summary": "{cases} old cases have no patient record yet; {patients} patient records can be created from them.",
       "nothingAuto": "No patient records left to create automatically.",
@@ -3815,5 +3820,14 @@
     "save": "Save prices",
     "saved": "Price list saved",
     "saveFailed": "Price list could not be saved"
+  },
+  "patientCorrection": {
+    "linkedPatient": "This case is linked to a registered patient. A correction here changes this case only; to correct the patient card too, open the patient page.",
+    "open": "Correct details",
+    "title": "Correct the patient details and history",
+    "hint": "You can correct them until the specialist decides; every change is recorded on the case. After the decision, add a clinical note.",
+    "speciesFixed": "The analysis used this species; it cannot change.",
+    "saved": "Details corrected",
+    "failed": "The details could not be saved"
   }
 }

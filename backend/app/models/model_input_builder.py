@@ -203,12 +203,3 @@ def require_model_input(case: CaseRecord) -> ImagingModelInput:
     return case.model_input
 
 
-def ensure_model_input(case: CaseRecord) -> ImagingModelInput:
-    """Return model input without mutating the case.
-
-    Prefer ``require_model_input`` inside adapters. Orchestrator/services should call
-    ``build_imaging_model_input`` and assign the result themselves.
-    """
-    if case.model_input is not None:
-        return case.model_input
-    return build_imaging_model_input(case)

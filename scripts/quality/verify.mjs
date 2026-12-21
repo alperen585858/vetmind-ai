@@ -53,6 +53,20 @@ export function backendTests(paths, root = ROOT) {
   return picked.size ? [...picked].map((p) => p.slice('backend/'.length)).sort() : null
 }
 
+export const PROTECTED_SERVERS_NEEDED =
+  'E2E_NO_WEBSERVER is set, but the auth-on tests need their own auth-on servers: start them with ' +
+  'E2E_PROTECTED=1 E2E_BACKEND_PORT=<port> node scripts/e2e-backend.mjs (and a Vite proxying to it), ' +
+  'then set E2E_PROTECTED_BASE_URL and E2E_PROTECTED_API_URL.'
+
+/** Environment for the auth-on browser run. With servers passed in (E2E_NO_WEBSERVER) the
+ *  demo servers are auth off, so the run needs its own pair; null when they are not given,
+ *  so the step fails instead of testing clinic isolation against an auth-off backend. */
+export function protectedE2eEnv(env = process.env) {
+  if (!env.E2E_NO_WEBSERVER) return { E2E_PROTECTED: '1' }
+  if (!env.E2E_PROTECTED_BASE_URL || !env.E2E_PROTECTED_API_URL) return null
+  return { E2E_PROTECTED: '1', E2E_BASE_URL: env.E2E_PROTECTED_BASE_URL, E2E_API_URL: env.E2E_PROTECTED_API_URL }
+}
+
 export function plan(files, risk, { full = false, e2e = true } = {}) {
   const paths = files.filter((f) => isCode(f.path)).map((f) => f.path)
   const any = (re) => paths.some((p) => re.test(p))
@@ -97,7 +111,12 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
     if (!e2e) missing.push(`browser tests skipped: ${[...specs, ...protectedSpecs].join(', ')}`)
     else {
       if (specs.length) add(`browser (${specs.length} specs)`, npx('playwright', 'test', '--project=desktop-chrome', ...(mobile ? ['--project=mobile-chrome'] : []), '--reporter=line', ...specs))
-      if (protectedSpecs.length) add(`browser, auth on (${protectedSpecs.length} specs)`, npx('playwright', 'test', '--project=e2e-protected', '--reporter=line', ...protectedSpecs), { env: { E2E_PROTECTED: '1' } })
+      if (protectedSpecs.length) {
+        const name = `browser, auth on (${protectedSpecs.length} specs)`
+        const env = protectedE2eEnv()
+        if (env) add(name, npx('playwright', 'test', '--project=e2e-protected', '--reporter=line', ...protectedSpecs), { env })
+        else add(name, ['node', ['-e', `console.error(${JSON.stringify(PROTECTED_SERVERS_NEEDED)}); process.exit(1)`]])
+      }
     }
   }
   return { steps, missing }

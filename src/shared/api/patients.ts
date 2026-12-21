@@ -29,8 +29,8 @@ export async function updatePatient(
   return request(`/patients/${encodeURIComponent(patientId)}`, { method: 'PATCH', body: JSON.stringify(payload) })
 }
 
-export async function getPatientStudies(patientId: string): Promise<BackendPatientStudies> {
-  return request(`/patients/${encodeURIComponent(patientId)}/studies`)
+export async function getPatientStudies(patientId: string, opts?: { signal?: AbortSignal }): Promise<BackendPatientStudies> {
+  return request(`/patients/${encodeURIComponent(patientId)}/studies`, opts)
 }
 
 export async function getCasePriorStudies(caseId: string, opts?: { signal?: AbortSignal }): Promise<BackendCasePriorStudies> {

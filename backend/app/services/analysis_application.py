@@ -34,7 +34,8 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns, ModelConflictMark
 from app.security.audit import AuditOutcome
-from app.services.case_columns import CaseQuery
+from app.services.analysis_time import AnalysisTimeLeft, time_left
+from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
 from app.services.report_versioning import (
@@ -43,10 +44,13 @@ from app.services.report_versioning import (
 from app.workers.job_backend import ThreadJobBackend
 
 _log = logging.getLogger(__name__)
+# A closed job's lease only has to outlive the other processes' next ticks.
+_RECOVER_LEASE_S = 24 * 3600.0
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
     from app.services.instance_registry import InstanceRegistry
+    from app.storage.leases import LeaseStore
 else:
     _HostBase = HostBound
 
@@ -56,6 +60,8 @@ class AnalysisApplication(_HostBase):
 
     # Live API processes (services/instance_registry.py); set by the container. None: one process.
     instances: InstanceRegistry | None = None
+    # Shared leases (storage/leases.py); set by the container. None: memory mode, one process.
+    leases: LeaseStore | None = None
 
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
@@ -445,6 +451,34 @@ class AnalysisApplication(_HostBase):
         if not isinstance(self._jobs, ThreadJobBackend):
             return 0
         instances = self.instances
+        recovered = self._close_dead_runner_jobs(startup=True)
+        if instances is None or not instances.others_alive():
+            # The gate's counter is shared on this host: reset it only when no other process
+            # could hold a slot.
+            self._analyze_gate.reset()
+        return recovered
+
+    def recover_stale_jobs(self) -> int:
+        """Close analyses whose process on this machine has exited since. Returns how many.
+
+        A quick restart (``--reload``) starts the new process while the killed one's last beat
+        is still fresh, so ``recover_interrupted_jobs`` leaves its analysis alone as live work,
+        and nothing looked at it again: the case stayed ANALYZING for good. The background
+        scheduler calls this every tick. Only a job whose runner ran on this host and whose
+        process no longer exists is closed: a live process whose beat stalls is never judged
+        dead, and another host's jobs wait for its restart as before. One process wins a
+        per-job lease, so only it closes the job and gives back the slot its process held on
+        this host's gate.
+        """
+        if not isinstance(self._jobs, ThreadJobBackend) or self.instances is None:
+            return 0
+        recovered = self._close_dead_runner_jobs(startup=False)
+        for _ in range(recovered):
+            self._analyze_gate.release()
+        return recovered
+
+    def _close_dead_runner_jobs(self, *, startup: bool) -> int:
+        instances = self.instances
         recovered = 0
         with self._lock:
             # Read the open jobs, not the cases: a case can leave ANALYZING while its job
@@ -454,7 +488,15 @@ class AnalysisApplication(_HostBase):
                 case = self._repo.get_case(open_job.case_id)
                 if case is None or case.latest_job_id != open_job.job_id:
                     continue
-                if (
+                if not startup:
+                    # The operating system, not the beat, says whether a process here is gone.
+                    if instances is None or not instances.exited_here(open_job.runner_id):
+                        continue  # still running, elsewhere, or no runner id: only a restart may close it
+                    if self.leases is not None and not self.leases.try_claim(
+                        f"recover:{open_job.job_id}", _RECOVER_LEASE_S
+                    ):
+                        continue  # another process on this host closed it
+                elif (
                     instances is not None
                     and open_job.runner_id != instances.instance_id  # this process just started: none of its jobs runs
                     and instances.alive(open_job.runner_id)
@@ -483,10 +525,6 @@ class AnalysisApplication(_HostBase):
                     outcome=AuditOutcome.ERROR,
                     detail=job.job_id,
                 )
-        if instances is None or not instances.others_alive():
-            # The gate's counter is shared on this host: reset it only when no other process
-            # could hold a slot.
-            self._analyze_gate.reset()
         return recovered
 
     def fill_model_conflicts(self) -> int:
@@ -574,6 +612,19 @@ class AnalysisApplication(_HostBase):
         # Enforce case-level access for job status (prevents cross-tenant job polling).
         self.get_case(job.case_id, principal=principal)
         return job
+
+    def get_job_time_left(self, job_id: str, *, principal: AuthPrincipal | None = None) -> AnalysisTimeLeft:
+        job = self.get_job(job_id, principal=principal)
+        clinic = self.get_case(job.case_id, principal=principal).clinic_id
+        # Only runs of the case's own clinic that the caller may see.
+        query = CaseQuery(
+            scope=scope_for_principal(principal, isolation=self._tenant_isolation),
+            clinic_ids=frozenset({clinic}) if clinic else None,
+        )
+        past: list[AnalysisJob] = []
+        if clinic or not self._tenant_isolation:
+            past = self._repo.recent_real_jobs(query, limit=20)
+        return time_left(job, past, now=_now())
 
     def list_model_runs(
         self, case_id: str, *, principal: AuthPrincipal | None = None

@@ -195,6 +195,16 @@ export async function getAnalysisJob(jobId: string, signal?: AbortSignal): Promi
   return request<BackendAnalysisJob>(`/jobs/${jobId}`, { signal })
 }
 
+export type AnalysisTimeLeft = {
+  state: 'estimated' | 'finishing' | 'longer_than_usual' | 'unknown'
+  low_s: number | null
+  high_s: number | null
+}
+
+export async function getAnalysisTimeLeft(jobId: string, signal?: AbortSignal): Promise<AnalysisTimeLeft> {
+  return request<AnalysisTimeLeft>(`/jobs/${jobId}/time-left`, { signal })
+}
+
 export async function requestCancelAnalysisJob(jobId: string): Promise<BackendAnalysisJob> {
   return request<BackendAnalysisJob>(`/jobs/${jobId}/cancel`, { method: 'POST' })
 }
