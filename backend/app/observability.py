@@ -126,10 +126,6 @@ except ImportError:  # pragma: no cover - exercised only without the package
     METRICS_CONTENT_TYPE = "text/plain"
 
 
-def metrics_available() -> bool:
-    return REGISTRY is not None
-
-
 def metrics_allowed(*, enabled: bool, deployment_mode: str, token: str | None) -> bool:
     """Serve /metrics? Never in protected mode without a scrape token."""
     if not enabled or REGISTRY is None:

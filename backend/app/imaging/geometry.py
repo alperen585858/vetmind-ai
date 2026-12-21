@@ -71,10 +71,6 @@ class VolumeGeometry:
         return True
 
 
-def scale_step(sx: float, sy: float) -> TransformStep:
-    return TransformStep(name="scale", params={"sx": float(sx), "sy": float(sy)})
-
-
 def crop_step(x0: float, y0: float, x1: float, y1: float) -> TransformStep:
     return TransformStep(
         name="crop",
@@ -253,11 +249,6 @@ def map_bbox_forward(
     x0, y0 = map_point_forward(x_min, y_min, steps)
     x1, y1 = map_point_forward(x_max, y_max, steps)
     return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
-
-
-def display_scale_steps(*, native_w: int, native_h: int, canvas_w: int, canvas_h: int) -> list[TransformStep]:
-    """Canvas CSS/size scale from native pixels (viewer overlay)."""
-    return [resize_step(src_h=native_h, src_w=native_w, dst_h=canvas_h, dst_w=canvas_w)]
 
 
 def steps_to_dicts(steps: Sequence[TransformStep]) -> list[dict[str, Any]]:

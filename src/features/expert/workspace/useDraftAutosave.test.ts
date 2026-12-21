@@ -75,13 +75,17 @@ it('a case switch saves the previous case with its own save, not the new one', (
   act(() => tree.unmount())
 })
 
+/** Browsers let a page set returnValue on this event; Node's Event has only a getter. */
+const beforeUnload = () =>
+  Object.defineProperty(new Event('beforeunload', { cancelable: true }), 'returnValue', { value: undefined, writable: true })
+
 it('closing the tab with unsaved text asks first', () => {
   const tree = mount({ identity: 'a', dirty: true, editKey: 1, save: async () => true })
-  const ev = new Event('beforeunload', { cancelable: true })
+  const ev = beforeUnload()
   win.dispatchEvent(ev)
   expect(ev.defaultPrevented).toBe(true)
   act(() => tree.update(createElement(Probe, { identity: 'a', dirty: false, editKey: 1, save: async () => true })))
-  const ev2 = new Event('beforeunload', { cancelable: true })
+  const ev2 = beforeUnload()
   win.dispatchEvent(ev2)
   expect(ev2.defaultPrevented).toBe(false)
   act(() => tree.unmount())

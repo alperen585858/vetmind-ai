@@ -8,6 +8,7 @@ from app.container import AppContainer
 from app.llm import quota_status
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns
+from app.services.analysis_time import AnalysisTimeLeft
 from app.services.case_service import CaseService
 
 router = APIRouter(prefix="/api/v1", tags=["analysis"], dependencies=[Depends(require_auth)])
@@ -53,6 +54,19 @@ def get_job(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> AnalysisJob:
     return service.get_job(job_id, principal=principal)
+
+
+@router.get(
+    "/jobs/{job_id}/time-left",
+    response_model=AnalysisTimeLeft,
+    summary="Estimated time a running analysis still takes (a range from measured runs, or unknown)",
+)
+def get_job_time_left(
+    job_id: str,
+    service: CaseService = Depends(get_case_service),
+    principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
+) -> AnalysisTimeLeft:
+    return service.get_job_time_left(job_id, principal=principal)
 
 
 @router.get(

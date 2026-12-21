@@ -115,5 +115,3 @@ def has_blocking_errors(
     )
 
 
-def issue_codes(issues: list[DicomValidationIssue]) -> set[DicomValidationCode]:
-    return {i.code for i in issues}

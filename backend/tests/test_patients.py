@@ -403,3 +403,49 @@ def test_invalid_dicom_date_uses_creation_day_for_ordering(client: TestClient) -
     assert rows[1]["study_date"] == "99999999"  # raw tag retained
     prior = client.get(f"/api/v1/cases/{second['case_id']}/prior-studies").json()["studies"]
     assert [s["case_id"] for s in prior] == [first["case_id"]]
+
+
+def test_remember_dicom_id_preserves_updated_record_and_previous_ids(
+    container: AppContainer, client: TestClient,
+) -> None:
+    from app.schemas.dicom import DicomStudyMeta
+
+    patient = _patient(client, name="Original", microchip=None)
+    patient_id = patient["patient_id"]
+    old = container.patient_store.get(patient_id)
+    assert old is not None
+    changed = client.patch(f"/api/v1/patients/{patient_id}", json={"name": "Updated", "microchip": "SYNTHETIC-01"})
+    assert changed.status_code == 200
+    case = _case(client)
+    record = container.repo.get_case(case["case_id"])
+    assert record is not None
+    for identifier in ("DICOM-A", "DICOM-B", "DICOM-A"):
+        study = DicomStudyMeta(study_instance_uid="1.2.3", patient_id_synthetic=identifier)
+        container.patients.remember_dicom_id(old, record.model_copy(update={"dicom_study": study}))
+    saved = container.patient_store.get(patient_id)
+    assert saved is not None
+    assert saved.name == "Updated"
+    assert saved.microchip == "SYNTHETIC-01"
+    assert saved.dicom_patient_ids == ["DICOM-A", "DICOM-B"]
+
+
+def test_remember_dicom_id_does_not_resurrect_merged_patient(
+    container: AppContainer, client: TestClient,
+) -> None:
+    from app.schemas.dicom import DicomStudyMeta
+
+    keep = _patient(client, name="Keep", microchip=None)
+    duplicate = _patient(client, name="Duplicate", microchip=None)
+    old = container.patient_store.get(duplicate["patient_id"])
+    assert old is not None
+    case = _case(client)
+    record = container.repo.get_case(case["case_id"])
+    assert record is not None
+    merged = client.post(f"/api/v1/patients/{keep['patient_id']}/merge", json={"duplicate_patient_id": duplicate["patient_id"]})
+    assert merged.status_code == 200
+    study = DicomStudyMeta(study_instance_uid="1.2.3", patient_id_synthetic="DICOM-STALE")
+    container.patients.remember_dicom_id(old, record.model_copy(update={"dicom_study": study}))
+    saved = container.patient_store.get(duplicate["patient_id"])
+    assert saved is not None
+    assert saved.merged_into == keep["patient_id"]
+    assert saved.dicom_patient_ids == []

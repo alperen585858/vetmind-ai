@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { loginAsVet } from './helpers/auth'
 
+const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
+
 // #70: the case Q&A is vet <-> radiologist only; documents are added from the Belgeler module.
 test('vet asks the radiologist from the case and adds a document under Belgeler', async ({ page, request }) => {
-  const response = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+  const response = await request.post(`${API}/cases`, {
     data: {
       patient_name: `QA-${Date.now().toString(36)}`,
       species: 'canine',

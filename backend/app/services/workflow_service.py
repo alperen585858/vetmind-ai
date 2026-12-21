@@ -23,7 +23,6 @@ from app.schemas.workflow import (
     ManagedUserPublic,
     ManagedUserUpdate,
 )
-from app.services.case_recipients import demo_vet_fallback
 from app.services.case_service import CaseService
 from app.services.dicom_service import DicomService
 from app.services.notification_service import NotificationService
@@ -171,72 +170,6 @@ class WorkflowService:
         self._auth_users.clear()
         self._auth_users.update(directory)
         return self._auth_users
-
-    def _notify_one(
-        self,
-        *,
-        recipient: str | None,
-        kind: str,
-        title: str,
-        body: str,
-        link_path: str,
-        dedupe_key: str,
-        case_id: str | None = None,
-        submission_id: str | None = None,
-        clinic_id: str | None = None,
-    ) -> None:
-        if self._notifications is None or not recipient:
-            return
-        self._notifications.notify(
-            recipient_subject=recipient,
-            kind=kind,  # type: ignore[arg-type]
-            title=title,
-            body=body,
-            link_path=link_path,
-            dedupe_key=dedupe_key,
-            case_id=case_id,
-            submission_id=submission_id,
-            clinic_id=clinic_id,
-        )
-
-    def _notify_clinic_vets(
-        self,
-        *,
-        clinic_id: str | None,
-        kind: str,
-        title: str,
-        body: str,
-        link_path: str,
-        dedupe_key: str,
-        submission_id: str | None = None,
-    ) -> None:
-        if self._notifications is None:
-            return
-        recipients: set[str] = set()
-        if self._auth_users:
-            for email, rec in self._auth_users.items():
-                if rec.role in {"vet", "clinic_owner", "admin"} and (
-                    not clinic_id or not rec.clinic_id or rec.clinic_id == clinic_id
-                ):
-                    recipients.add(email)
-        for u in self._store.list_users():
-            if u.active and u.role in {"vet", "clinic_owner", "admin"} and (
-                not clinic_id or not u.clinic_id or u.clinic_id == clinic_id
-            ):
-                recipients.add(u.email)
-        if not recipients:
-            recipients.update(demo_vet_fallback(clinic_id))
-        for email in recipients:
-            self._notifications.notify(
-                recipient_subject=email,
-                kind=kind,  # type: ignore[arg-type]
-                title=title,
-                body=body,
-                link_path=link_path,
-                dedupe_key=f"{dedupe_key}:{email}",
-                submission_id=submission_id,
-                clinic_id=clinic_id,
-            )
 
     # --- Admin users / clinic ---
 

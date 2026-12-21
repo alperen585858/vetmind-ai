@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { loginAsVet } from './helpers/auth'
 
+const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
+
 // #68: additional clinical information is its own list with author, role and a readable date;
 // the original complaint / history fields never show a raw "[<time> · <user>]" stamp.
 test('vet adds clinical information after sending; history stays clean', async ({ page, request }) => {
-  const response = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+  const response = await request.post(`${API}/cases`, {
     data: {
       patient_name: `Not-${Date.now().toString(36)}`,
       species: 'canine',
@@ -17,7 +19,7 @@ test('vet adds clinical information after sending; history stays clean', async (
   await expect(response).toBeOK()
   const { case_id } = await response.json()
   // Notes are for cases already sent: run the (mock) analysis so the case leaves draft.
-  await expect(await request.post(`http://127.0.0.1:8000/api/v1/cases/${case_id}/analyze`)).toBeOK()
+  await expect(await request.post(`${API}/cases/${case_id}/analyze`)).toBeOK()
 
   await loginAsVet(page)
   await page.goto(`/vakalar/${case_id}`)
@@ -46,7 +48,7 @@ test('vet adds clinical information after sending; history stays clean', async (
 // #116: a draft (not yet analysed) case used to show "—" for complaint and history because the
 // detail page never loaded its full record.
 test('draft case detail shows its clinical history', async ({ page, request }) => {
-  const response = await request.post('http://127.0.0.1:8000/api/v1/cases', {
+  const response = await request.post(`${API}/cases`, {
     data: {
       patient_name: `Taslak-${Date.now().toString(36)}`,
       species: 'feline',

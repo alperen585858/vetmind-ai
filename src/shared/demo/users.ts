@@ -7,10 +7,3 @@ export const USERS: Record<Role, User> = {
   clinic_owner: { name: 'Klinik Yöneticisi', title: 'Klinik Sahibi', org: '', initials: 'KY' },
   admin: { name: 'Admin', title: 'Sistem Yöneticisi', org: 'VetMind AI', initials: 'SY' },
 }
-
-export const ROLE_LABELS: Record<Role, string> = {
-  vet: 'Veteriner Hekim',
-  expert: 'Uzman Veteriner Radyolog',
-  clinic_owner: 'Klinik Sahibi',
-  admin: 'Sistem Yöneticisi',
-}

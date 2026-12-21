@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { loginAsExpert, loginAsVet } from './helpers/auth'
+import { acknowledgeApprovalWarnings } from './helpers/workflow'
 
 /** After an approval the next waiting case is offered; an earlier approved report opens in place. Synthetic data only. */
 const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
@@ -55,6 +56,7 @@ test('approval leads to the next waiting case, where the earlier report can be r
   await expect(page.getByText(/AI taslağıyla kelimesi kelimesine aynı/)).toBeVisible()
   await expect(confirmApprove).toBeDisabled()
   await page.getByRole('checkbox', { name: /Gördüm, raporu yine de onaylıyorum/ }).check()
+  await acknowledgeApprovalWarnings(page)
   await confirmApprove.click()
   const offer = page.getByRole('dialog', { name: 'Rapor onaylandı' })
   await expect(offer).toBeVisible({ timeout: 30_000 })
@@ -117,8 +119,12 @@ test('the approval dialog shows the clinic\'s question and a side that does not 
   await reminder.click()
   await expect(dialog.getByRole('combobox')).toHaveValue('4')
   await expect(reminder).toHaveCount(0)
-  // It points out; the decision stays with the specialist.
-  await expect(dialog.getByRole('button', { name: /Onayı onayla/i })).toBeEnabled()
+  // The contradiction cannot be skipped: approval waits until the specialist ticks it.
+  const confirm = dialog.getByRole('button', { name: /Onayı onayla/i })
+  await expect(confirm).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: /Sonuçta sol yazıyor[\s\S]*bu haliyle onaylıyorum/ }).check()
+  await acknowledgeApprovalWarnings(page)
+  await expect(confirm).toBeEnabled()
 })
 
 test('the clinic writes down how the case ended', async ({ page, request }) => {

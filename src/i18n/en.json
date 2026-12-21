@@ -308,7 +308,8 @@
     "mark_not_found": "This measurement no longer exists.",
     "mark_unknown_slice": "This slice is not among the case's images.",
     "clinic_name_required": "Enter the name of the clinic you are signing up.",
-    "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS."
+    "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS.",
+    "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -808,6 +809,7 @@
       "neuroNotEntered": "Neurological exam not entered.",
       "noDocuments": "No documents uploaded yet",
       "caseIsDraft": "The case is a draft.",
+      "cachedFallback": "The server is unavailable. Displayed images may not be the current server copy.",
       "uploadedStudy": "Uploaded study · {n} files",
       "sampleLabel": "Sample · {kind}",
       "dicomLoadFailed": "Could not load DICOM",
@@ -944,6 +946,12 @@
       "visionScope": "Vision scope",
       "stoppingCard": "Stopping analysis…",
       "inFlightCard": "AI analysis in progress. You can stop it if needed.",
+      "timeLeftRange": "About {low}–{high} minutes left",
+      "timeLeftAbout": "About {high} min left",
+      "timeLeftUnder": "Less than about {high} min left",
+      "timeLeftFinishing": "Almost done, preparing the draft",
+      "timeLeftLonger": "Taking longer than expected, still running",
+      "timeLeftUnknown": "Time left is not known yet",
       "stopAnalysis": "Stop analysis",
       "refreshJob": "Refresh status",
       "caseDetail": "Case detail",
@@ -1409,13 +1417,6 @@
     "statusApproved": "Approved",
     "statusRejected": "Rejected",
     "statusRevision": "Revision requested",
-    "provenance": {
-      "aiDraft": "AI DRAFT — NOT FOR CLINICAL USE",
-      "manual": "MANUAL RADIOLOGIST DRAFT — Not AI output; no clinical certification claim",
-      "real": "REAL MODEL DRAFT — Specialist review required; no clinical certification claim",
-      "mixed": "MIXED SOURCE — Sources are mixed; not clinical validation",
-      "approvedBy": "Approved · {name}"
-    },
     "doc": {
       "name": "Name",
       "speciesBreed": "Species / breed",
@@ -2627,6 +2628,8 @@
       "saveFailed": "The patient record could not be updated. Check the connection and retry, or choose another option."
     },
     "backfill": {
+      "loading": "Checking older case records…",
+      "previewFailed": "Could not check older case records. Try again.",
       "title": "Link old cases to patient records",
       "summary": "{cases} old cases have no patient record yet; {patients} patient records can be created from them.",
       "nothingAuto": "No patient records left to create automatically.",
@@ -2969,9 +2972,10 @@
     "failed": "The clinic name could not be saved"
   },
   "finalLook": {
+    "checking": "Checking the text…",
     "question": "The clinic asked this; does the report answer it?",
     "title": "Look once more before approving",
-    "failed": "The text could not be checked just now; you can still approve.",
+    "failed": "The text could not be checked just now; the server checks it again on approval.",
     "species": "The text speaks of another species; the patient record says {expected}.",
     "sex": "The sex in the text does not match the patient record, which says {expected}.",
     "side": "The conclusion says {said}, the findings mention only {expected}.",
@@ -2984,7 +2988,8 @@
       "cat": "cat",
       "female": "female",
       "male": "male"
-    }
+    },
+    "acknowledge": "Seen; I approve it as it is."
   },
   "distance": {
     "title": "Distance measurement",
@@ -3372,7 +3377,8 @@
       "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
       "showPassage": "Show text",
       "unrecorded": "This draft holds no record of a source search."
-    }
+    },
+    "approveAckSerious": "I read the {n} open serious check warnings; I approve it as it is."
   },
   "historyTab": {
     "askTitle": "Ask the vet",
