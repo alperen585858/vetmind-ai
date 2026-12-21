@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { followUpComplaint, readFollowUpPrefill } from '../../shared/lib/followUpPrefill'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
@@ -358,6 +359,18 @@ export default function NewCase() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the id in the URL
   }, [hastaId])
+  // Opened from "Send follow-up study": the complaint starts with the earlier case and the
+  // specialist's reason for the control (router state, never the URL). Typed text wins.
+  const [followUp] = useState(() =>
+    // React Router keeps navigation state under history.state.usr.
+    typeof window === 'undefined' ? null : readFollowUpPrefill((window.history?.state as { usr?: unknown } | null)?.usr),
+  )
+  useEffect(() => {
+    if (!followUp) return
+    const line = followUpComplaint(followUp, t)
+    setClinical((c) => (c.complaint.trim() ? c : { ...c, complaint: line }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the state it was opened with
+  }, [followUp])
   // Opened from "Studies from the PACS" (?pacs=<ingest_id>): the images are already on the
   // server, so fill in the animal and the classification and skip the upload.
   const [pacsIngestId] = useState(() =>

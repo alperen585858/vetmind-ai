@@ -2257,6 +2257,8 @@
     "series": "series {done}/{total}"
   },
   "newCase": {
+    "followUpComplaint": "Follow-up study (continues case {no}).",
+    "followUpComplaintReason": "Follow-up study (continues case {no}). Specialist's note: {reason}",
     "fillFromDicom": "Fill from files",
     "fillFromDicomFolder": "Fill from a folder",
     "fillFromDicomHint": "Choose the images now and empty fields are filled from the patient details inside the files. The files wait for you at the upload step.",
@@ -3444,6 +3446,8 @@
     "usualSame": "Most similar reports were ready within {most} hours.",
     "usualHint": "From {n} reports of the last 90 days; not a promise.",
     "late": "The promised {hours} hours have passed",
+    "lateAskHint": "You can ask the specialist where it stands.",
+    "lateAsk": "Ask the specialist",
     "left": "{left} for an answer"
   },
   "summaryTab": {
