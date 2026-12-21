@@ -97,6 +97,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 - Aylık rapor ve faturalama ayı Türkiye saatiyle keser. Ayın 1'inde 00:00–03:00 arasında onaylanan rapor artık önceki aya yazılmaz; bu saatlerdeki raporlar için geçmiş ayların toplamı da değişebilir.
+- Yapay zekâya giden metinde büyük harfle yazılmış sahip adı, mikroçip numarası, yurt dışı telefonu ve hasta adının ekli biçimleri de maskelenir; kaynak aramasına giden metin de artık maskelenir.
 - Uzmanın inceleme yorumu eğitim kaydına yazılırken hasta, sahip ve klinik adı maskelenir.
 - Vaka uzmandayken "rapor genelde ne zaman gelir" satırı yeniden görünür; öncelik sunucuya yanlış sözcükle gittiği için hiç çıkmıyordu.
 - Küçük telefonlarda (360 piksel) sayfalar yana kaymaz: üst çubuk, kullanıcılar, ücret takibi, iş listesi ve ekip sayfaları ekrana sığar; vaka başlığı ve "Dosyadan doldur" metni dar sütuna sıkışmaz.

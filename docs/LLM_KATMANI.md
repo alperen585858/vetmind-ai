@@ -258,12 +258,15 @@ böylece her sağlayıcı (mock, http, OpenAI, Claude, Ollama) yalnızca maskele
 |----|--------|
 | Hasta adı (`patient_name`) | `[HASTA]` |
 | Sevk eden klinik (`referring_clinic`) | `[KLİNİK]` |
-| "Hasta sahibi: Ad Soyad", "Sahibi Ad Soyad" | `[SAHİP]` |
+| Vakada kayıtlı sahip adı, "Hasta sahibi: Ad Soyad", "Sahibi Ad Soyad", "SAHİBİ: AD SOYAD" | `[SAHİP]` |
 | "Sayın / Bay / Bayan Ad", "Ad Bey / Hanım" | `[KİŞİ]` |
-| Telefon (cep / sabit, +90) | `[TELEFON]` |
+| Telefon (cep / sabit, +90 ve `+` ile yazılan yurt dışı numarası) | `[TELEFON]` |
+| Mikroçip numarası (15 hane) | `[MİKROÇİP]` |
 | E-posta | `[E-POSTA]` |
 | TC kimlik no (11 hane) | `[TC-KİMLİK]` |
 | IBAN | `[IBAN]` |
+
+Kaynak araması (`build_rag_query`) da aynı maskelemeden geçer; orada etiket bırakılmaz, kişisel veri çıkarılır.
 
 Klinik sayılar korunur (L1-L2, ALT 245 U/L, 2.5 mg/kg, tarihler). Yapılandırılmış öykü alanları
 (şikâyet, başlangıç, seyir, ilaçlar, ilgili öykü) da eklenir; **devir notları (`handoff_notes`) hiç gönderilmez.**
