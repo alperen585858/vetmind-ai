@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/release-0.3.0` (PR #487)
+## Current batch: `fix/protected-mode-plaintext-files` (on top of `chore/release-0.3.0`)
+Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
+- A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
+- Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
+
+## Before it: `chore/release-0.3.0` (PR #487)
 Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
 - The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
 - Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.

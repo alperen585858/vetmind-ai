@@ -1687,6 +1687,7 @@
     "ragEmbeddingHash": "hash (kelime benzerliği)",
     "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
     "ragStoreLabel": "Vektör deposu",
+    "filesNotEncrypted": "Yüklenen dosyalar diskte şifresiz duruyor. Sunucuyu kuran kişi VETMIND_ENCRYPTION_AT_REST=aes-gcm ayarını ve VETMIND_BLOB_KEY anahtarını eklemeli.",
     "apiDown": "Sunucuya ulaşılamıyor",
     "healthPending": "Health bekleniyor",
     "healthFetchFail": "Health alınamadı",

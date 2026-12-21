@@ -1687,6 +1687,7 @@
     "ragEmbeddingHash": "hash (word overlap)",
     "ragEmbeddingFallback": "bge-m3 was requested but Ollama could not be reached; running on word overlap (hash). Start Ollama, run «ollama pull bge-m3» and restart the server.",
     "ragStoreLabel": "Vector store",
+    "filesNotEncrypted": "Uploaded files are stored unencrypted. Whoever runs the server should set VETMIND_ENCRYPTION_AT_REST=aes-gcm and a VETMIND_BLOB_KEY.",
     "apiDown": "Server unreachable",
     "healthPending": "Awaiting health",
     "healthFetchFail": "Could not fetch health",
