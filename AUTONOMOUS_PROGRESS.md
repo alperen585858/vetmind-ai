@@ -19,6 +19,15 @@ Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish 
 - PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
 - Not done: no real model was run on the new prompt, so the wording of real drafts is not measured.
 
+## Before it: `fix/rag-search-odeme-breed`
+Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
+- The breed name was not the cause: "syringomyelia" and "siringomiyeli" alone were empty too. The atlas writes "syringohydromyelia"; the terms now map to it (`app/rag/query_terms.py`).
+- "ödeme" is also the dative of "ödem": only clear payment wording ("fatura", "ödeme yöntemi", the word alone) is taken out, so an unlisted phrase costs a wrong source, never a missing one.
+
+## Before it: `chore/async-tests-without-timing`
+Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
+- `held_jobs` (`backend/tests/conftest.py`) keeps the background analysis waiting until the test releases it; ten tests use it instead of a delay or a polling deadline, and an error in the analysis fails the test. No app code changed.
+
 ## Before it: `fix/usual-report-time-priority`
 Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
 - `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.

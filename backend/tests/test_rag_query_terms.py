@@ -98,3 +98,29 @@ def test_a_term_is_not_a_diagnosis_it_does_not_mean() -> None:
     assert english_terms("eklem kireçlenmesi") == ["osteoarthritis"]
     assert english_terms("bağırsak düğümlenmesi") == ["intestinal volvulus"]
     assert english_terms("arka bacak bileği") == ["tarsus"]
+
+
+def test_payment_is_not_edema() -> None:
+    for text in (
+        "ödeme", "fatura ödeme abonelik iptali", "ödeme yöntemi", "ödeme yolu", "kredi kartı ödemesi",
+        "köpek ameliyatı ödeme taksit", "ödeme sistemi", "ödemeler gecikti", "ödemeyi iptal et", "ödemenin tarihi",
+    ):
+        assert "edema" not in " ".join(english_terms(text)), text
+
+
+def test_edema_keeps_its_dative_and_other_suffixes() -> None:
+    # "ödeme" is also "to the edema"; it is payment only in clear payment wording.
+    for text in (
+        "ödem", "ödemi", "ödemde artış", "ödemli doku", "ödeme bağlı kalınlaşma", "ödeme sekonder değişiklik",
+        "ödeme eşlik eden", "ödeme yol açan", "beyinde ödeme", "akciğerde ödeme dönüşen opasite",
+        "ödeme bağlanabilir", "ödeme bağlanan sinyal", "ödeme uyan görünüm", "ödeme uygun görünüm",
+        "ödeme sebep olan durum", "ödeme yönelik tedavi", "ödeme karşı tedavi", "ödeme dair bulgu",
+        "ödeme rastlandı", "dokuda ödeme", "ödeme sistemik neden",
+        "havale sonrası beyinde ödeme", "ödeme bağlı havale", "kan bankası ödeme bağlı",
+    ):
+        assert "edema" in " ".join(english_terms(text)), text
+
+
+def test_syringomyelia_uses_the_word_of_the_atlas() -> None:
+    for text in ("siringomiyeli", "syringomyelia cavalier king charles", "sirinks", "syrinx"):
+        assert english_terms(text) == ["syringohydromyelia"], text

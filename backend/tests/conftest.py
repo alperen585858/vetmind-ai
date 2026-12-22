@@ -1,7 +1,9 @@
 import contextlib
 import gc
 import os
+import threading
 import weakref
+from collections.abc import Callable, Iterator
 
 # app.main builds an app at import time; tests never touch the real database (#102).
 # Postgres-specific tests set VETMIND_TEST_DATABASE_URL and build their own stores.
@@ -25,6 +27,7 @@ from app.schemas.enums import AnatomicalRegion, MockScenario, Modality, Species
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
 from app.storage.sql import SqlConnection
+from app.workers.job_backend import ThreadJobBackend
 
 
 @pytest.fixture(autouse=True)
@@ -79,6 +82,53 @@ def container(tmp_path: Path) -> AppContainer:
 @pytest.fixture
 def client(container: AppContainer) -> TestClient:
     return TestClient(create_app(container))
+
+
+class HeldJobs:
+    """Background analyses that wait until the test lets them run."""
+
+    def __init__(self) -> None:
+        self._go = threading.Event()
+        self._done: list[threading.Event] = []
+        self._errors: list[Exception] = []
+
+    def hold(self, work: Callable[[], None]) -> Callable[[], None]:
+        done = threading.Event()
+        self._done.append(done)
+
+        def held() -> None:
+            self._go.wait()
+            try:
+                work()
+            except Exception as exc:  # raised again in release(), where the test sees it
+                self._errors.append(exc)
+            finally:
+                done.set()
+
+        return held
+
+    def release(self) -> None:
+        """Let them run and wait until they are done; an error in one fails the test."""
+        self._go.set()
+        for done in self._done:
+            assert done.wait(timeout=30), "the analysis did not finish"
+        if self._errors:
+            raise self._errors.pop()
+
+
+@pytest.fixture
+def held_jobs(monkeypatch: pytest.MonkeyPatch) -> Iterator[HeldJobs]:
+    """For tests that act while an analysis is in flight, or need it finished: a delay in
+    milliseconds is a race that a slow machine loses. The app's own runner still runs the work."""
+    jobs = HeldJobs()
+    enqueue = ThreadJobBackend.enqueue_analyze
+    monkeypatch.setattr(
+        ThreadJobBackend,
+        "enqueue_analyze",
+        lambda self, case_id, job_id, work: enqueue(self, case_id, job_id, jobs.hold(work)),
+    )
+    yield jobs
+    jobs.release()
 
 
 def make_payload(**kwargs) -> CaseCreate:
