@@ -26,14 +26,14 @@ const kept = {
 
 let state: ReturnType<typeof useLesionMasks>
 let tree: ReactTestRenderer
-function Probe({ id, reader }: { id: string; reader: string }) {
-  state = useLesionMasks(id, reader, true)
+function Probe({ id, reader, locked }: { id: string; reader: string; locked: boolean }) {
+  state = useLesionMasks(id, reader, { enabled: true, locked })
   return null
 }
-const show = (id: string, reader = 'r1') =>
+const show = (id: string, reader = 'r1', locked = false) =>
   act(async () => {
-    if (tree) tree.update(createElement(Probe, { id, reader }))
-    else tree = create(createElement(Probe, { id, reader }))
+    if (tree) tree.update(createElement(Probe, { id, reader, locked }))
+    else tree = create(createElement(Probe, { id, reader, locked }))
   })
 beforeEach(() => {
   vi.resetAllMocks()
@@ -131,4 +131,12 @@ it('keeps a correction as its own lesion when the kept one changed elsewhere', a
   api.add.mockResolvedValueOnce([kept])
   await act(async () => state.save())
   expect(api.add).toHaveBeenCalledTimes(1)
+})
+
+it('lets go of an unsaved painting once the report is approved', async () => {
+  await show('A')
+  act(() => state.paint(slice('a'), [0, 2]))
+  await show('A', 'r1', true)
+  expect([state.dirty, state.draft.slices.size]).toEqual([false, 0])
+  expect(page.removeEventListener).toHaveBeenCalled()
 })

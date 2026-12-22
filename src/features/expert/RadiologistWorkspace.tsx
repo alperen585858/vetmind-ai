@@ -129,7 +129,10 @@ export default function RadiologistWorkspace() {
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const caseMarks = useCaseMarks(c?.backendCaseId)
-  const lesions = useLesionMasks(c?.backendCaseId, session?.email, canPaint(c?.modality))
+  const lesions = useLesionMasks(c?.backendCaseId, session?.email, {
+    enabled: canPaint(c?.modality),
+    locked: Boolean(c?.backendDraft?.immutable) || c?.status === 'onaylandi',
+  })
   const viewStore = useMemo(() => viewStoreFor(session?.email, c?.backendCaseId), [session?.email, c?.backendCaseId])
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)

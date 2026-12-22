@@ -39,7 +39,11 @@ function change(key: string, next: (now: Painting) => Painting) {
 }
 
 /** Lesions painted on the case's MR/CT series, and the one being painted now. */
-export function useLesionMasks(caseId: string | null | undefined, reader: string | null | undefined, enabled: boolean) {
+export function useLesionMasks(
+  caseId: string | null | undefined,
+  reader: string | null | undefined,
+  { enabled, locked }: { enabled: boolean; locked: boolean },
+) {
   const id = enabled ? (caseId ?? null) : null
   const { rows: masks, failure, mutate, reload } = useCaseRecords<LesionMask>(id, listLesionMasks)
   const key = `${reader ?? ''}|${id ?? ''}`
@@ -65,6 +69,10 @@ export function useLesionMasks(caseId: string | null | undefined, reader: string
   const rename = useCallback((label: string) => edited((now) => ({ ...now, draft: { ...now.draft, label }, changed: true })), [edited])
   const discard = useCallback(() => edited(() => NOTHING), [edited])
   const edit = useCallback((mask: LesionMask) => edited(() => ({ ...NOTHING, draft: draftOf(mask) })), [edited])
+
+  // The report is approved: this painting can no longer be saved (the approval asked about it).
+  const left = locked && painting !== NOTHING && !saving
+  useEffect(() => { if (left) discard() }, [left, discard])
 
   const savedHere = useRef(false)
   const save = useCallback(async () => {

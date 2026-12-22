@@ -109,7 +109,7 @@ def measure_lesion(slices: Sequence[LesionMaskSlice], series: Sequence[DicomInst
         # A slice at an unknown place may lie between the painted ones.
         return LesionMeasure(count, problem="missing_geometry", center_mm=center)
 
-    stack = _distinct([_depth(first, p) for p in planes.values() if p is not None and _same_stack(first, painted, p)])
+    stack = _distinct(_stack_depths(first, painted, [p for p in planes.values() if p is not None]))
     depths = _distinct([_depth(first, p) for p in painted])
     if len(depths) != len(painted):
         return LesionMeasure(count, problem="repeated_position", center_mm=center)
@@ -132,18 +132,25 @@ def _depth(reference: SlicePlane, plane: SlicePlane) -> float:
     return float(plane.origin @ reference.normal)
 
 
-def _same_stack(first: SlicePlane, painted: Sequence[SlicePlane], plane: SlicePlane) -> bool:
-    """Whether a slice belongs to the painted ones' stack, not to another beside it in the series.
+def _stack_depths(first: SlicePlane, painted: Sequence[SlicePlane], others: Sequence[SlicePlane]) -> list[float]:
+    """Depths of the slices in the painted ones' stack, without another stack beside it in the series.
 
     A tilted CT gantry shifts slices sideways as they advance, always by less than the advance.
     """
-    if not first.same_orientation(plane):
-        return False
-    depth = _depth(first, plane)
-    nearest = min(painted, key=lambda p: abs(_depth(first, p) - depth))
-    advance = depth - _depth(first, nearest)
-    sideways = plane.origin - nearest.origin - first.normal * advance
-    return float(np.linalg.norm(sideways)) <= abs(advance) + _SIDEWAYS_MM
+    normal = first.normal
+    origins = np.array([p.origin for p in painted])
+    painted_depths = origins @ normal
+    out = []
+    for plane in others:
+        if not first.same_orientation(plane):
+            continue
+        depth = float(plane.origin @ normal)
+        nearest = int(np.argmin(np.abs(painted_depths - depth)))
+        advance = depth - float(painted_depths[nearest])
+        sideways = plane.origin - origins[nearest] - normal * advance
+        if float(np.linalg.norm(sideways)) <= abs(advance) + _SIDEWAYS_MM:
+            out.append(depth)
+    return out
 
 
 def _distinct(depths: list[float]) -> list[float]:
