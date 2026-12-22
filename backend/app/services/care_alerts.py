@@ -450,7 +450,8 @@ class CareAlertsMixin:
         saved, cf = self.mutate_case(case_id, apply, principal=principal)  # type: ignore[attr-defined]
         self._emit_audit("case.critical_withdraw", principal=principal, resource=case_id)  # type: ignore[attr-defined]
         told = set(critical_recipients(saved))
-        if cf.acknowledged_at is None and now - cf.flagged_at >= CRITICAL_ESCALATE_AFTER:
+        # The owners were warned if the flag stood unread that long, also when it was read later.
+        if (cf.acknowledged_at or now) - cf.flagged_at >= CRITICAL_ESCALATE_AFTER:
             told.update(self._clinic_owner_subjects(saved.clinic_id))  # type: ignore[attr-defined]
         if cf.acknowledged_by:
             told.add(cf.acknowledged_by)
