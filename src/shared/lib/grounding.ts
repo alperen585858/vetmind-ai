@@ -51,6 +51,16 @@ export function parseWarning(raw: string, t: TranslateFn = turkish): ReviewWarni
       raw,
     }
   }
+  m = raw.match(/^Grounding: (\w+) cites or copies prompt guidance \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'unknown_ref',
+      title: text('guidanceTitle'),
+      section: word('section', m[1]),
+      detail: text('guidance', { quote: m[2] }),
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) calls a structure normal \("(.+?)"\)/s)
   if (m) {
     return {

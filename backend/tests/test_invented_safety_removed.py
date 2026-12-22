@@ -99,3 +99,30 @@ def test_the_alert_of_an_earlier_ai_draft_goes_in_a_revision() -> None:
     previous.ai_sections = {"findings": previous.findings.text}
     gateway = LLMGateway(ScriptedProvider(_draft(previous.findings.text)), auto_revise=False)
     assert gateway.revise_draft(CASE, FINDINGS, previous, "Kısalt.").findings.text == FINDING
+
+
+def test_the_automatic_round_keeps_what_was_removed_on_record() -> None:
+    hedged = f"- Sol lateral ventrikülde asimetri şüphesi izlenmektedir [{ALL}]."
+    first = _draft(f"{INVENTED}\n{hedged}", "Kesin tanı: asimetrik ventrikülomegali [F1].")
+    report = LLMGateway(ScriptedProvider(first, _draft(hedged))).generate_draft(CASE, FINDINGS)
+    assert "auto_revision" in report.generation.pipeline_steps
+    assert [r.text for r in report.generation.removed_safety_lines] == ["Klinik öykü, ırk ve yaş bilgisi eksiktir."]
+    assert any("safety alert no DICOM header check raised" in w for w in check_grounding(report))
+
+
+def test_the_radiologists_alert_survives_every_later_revision_until_they_ask_for_its_removal() -> None:
+    previous = _draft(f"Güvenlik uyarısı: Lezyon/L2 oranı 3,1.\n{FINDING}")
+    previous.ai_sections = {"findings": FINDING}
+    text = previous.findings.text
+    for _ in range(2):
+        gateway = LLMGateway(ScriptedProvider(_draft(text)), auto_revise=False)
+        previous = gateway.revise_draft(CASE, FINDINGS, previous, "Kısalt.")
+        previous.ai_sections = {"findings": previous.findings.text}  # as attach_pipeline_draft stores it
+        assert previous.findings.text == text
+    gateway = LLMGateway(ScriptedProvider(_draft(text)), auto_revise=False)
+    assert gateway.revise_draft(CASE, FINDINGS, previous, "Güvenlik uyarısını kaldır.").findings.text == FINDING
+
+
+def test_a_finding_cited_after_its_full_stop_is_kept_whole() -> None:
+    text, removed = strip_safety_lines("Güvenlik uyarısı: Öykü eksik. Sol ventrikül geniştir. [F1]")
+    assert (text, removed) == ("Sol ventrikül geniştir. [F1]", ["Öykü eksik."])

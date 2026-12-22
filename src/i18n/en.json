@@ -3976,6 +3976,8 @@
     "unknownRefTitle": "Invalid citation",
     "unknownRef": "{refs}: not in the list of findings and sources given to the model.",
     "overclaim": "“{quote}” — a draft must describe findings in cautious words.",
+    "guidanceTitle": "Relies on text that is not a source",
+    "guidance": "“{quote}” — expert lessons and example reports are not sources; remove this part.",
     "baselessNormalTitle": "Called normal without being assessed",
     "baselessNormal": "“{quote}” — the image reading did not assess this structure; check the images.",
     "raisedCertaintyTitle": "Suspected finding written as certain",

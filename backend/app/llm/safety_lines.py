@@ -26,6 +26,9 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?![a-zçğıöşü])")
 _HEADING_RE = re.compile(r"^[^:]{2,60}:\s*$|^[^a-zçğıöşü:]{2,60}:")
 _RECORD_CHECK_RE = re.compile(r"\bDICOM\b", re.I)
 _ASKED_FOR_RE = re.compile(r"güvenlik|safety", re.I)
+_ASKED_AWAY_RE = re.compile(
+    r"güvenlik uyarı\w*[^.\n]{0,30}\b(?:kaldır|çıkar|çıkart|sil)\w*|\b(?:remove|delete|drop)\b[^.\n]{0,30}safety", re.I
+)
 
 
 def _is_reading(sentence: str) -> bool:
@@ -33,6 +36,17 @@ def _is_reading(sentence: str) -> bool:
     if MARKER_GROUP_RE.search(sentence):
         return True
     return needs_no_citation(sentence) and not _RECORD_CHECK_RE.search(sentence)
+
+
+def _split(body: str) -> list[str]:
+    """Sentences, each with the citation the model put after its full stop ("… geniştir. [F1]")."""
+    out: list[str] = []
+    for s in _SENTENCE_RE.split(body) if body else []:
+        if out and not MARKER_GROUP_RE.sub("", s).strip(" .;,"):
+            out[-1] = f"{out[-1]} {s}"
+        else:
+            out.append(s)
+    return out
 
 
 def strip_safety_lines(text: str) -> tuple[str, list[str]]:
@@ -57,7 +71,7 @@ def strip_safety_lines(text: str) -> tuple[str, list[str]]:
             continue
         body = line[label.end():].strip(" *")
         under_heading = not body
-        sentences = _SENTENCE_RE.split(body) if body else []
+        sentences = _split(body)
         stays = [s for s in sentences if _is_reading(s)]
         gone = " ".join(s for s in sentences if s not in stays)
         if gone:
@@ -90,9 +104,18 @@ def remove_invented_safety(report: DraftReport, generation: LLMGenerationInput) 
         report.generation.removed_safety_lines += [RemovedSafetyLine(section=name, text=r) for r in removed]
 
 
+def has_alert(report: DraftReport) -> bool:
+    return any(SAFETY_LABEL_RE.search(getattr(report, name).text) for name in SECTIONS)
+
+
 def radiologist_wants_alert(previous: DraftReport, expert_note: str) -> bool:
-    """In a revision the radiologist asks for: their note names an alert, or their edit added one."""
+    """In a revision the radiologist asks for: their note names an alert, or their edit added one, or an
+    earlier revision kept theirs. Not when the note asks to take the alert out."""
+    if _ASKED_AWAY_RE.search(expert_note):
+        return False
     if _ASKED_FOR_RE.search(expert_note):
+        return True
+    if previous.generation.radiologist_alert and has_alert(previous):
         return True
     return any(
         SAFETY_LABEL_RE.search(getattr(previous, name).text)

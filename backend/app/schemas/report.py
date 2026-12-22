@@ -77,6 +77,8 @@ class GenerationMetadata(BaseModel):
     # an empty list lets grounding flag a "Güvenlik uyarısı" line the model wrote on its own.
     safety_alerts: Optional[list[str]] = None
     removed_safety_lines: list[RemovedSafetyLine] = Field(default_factory=list)
+    # The radiologist wrote or asked for the safety alert in this draft; later revisions keep it.
+    radiologist_alert: bool = False
     # #183: finding ids behind each of two opposite readings, per conflict, so grounding can flag
     # a sentence that states one reading alone.
     opposing_readings: Optional[list[list[list[str]]]] = None

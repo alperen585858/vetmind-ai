@@ -9,6 +9,7 @@ beforeAll(async () => {
 
 // One warning per check, as the backend writes it (app/llm/grounding.py, consistency.py, image_side.py).
 const EVERY_CHECK = [
+  'Grounding: impression cites or copies prompt guidance ("[L1]") — expert lessons and style examples are not sources; remove it.',
   'Consistency: findings calls a structure normal ("Beyin sapı olağan.") that the image reading did not assess — verify on the images.',
   'Consistency: impression states an uncertain finding as certain ("Kitle vardır [F1].").',
   'Consistency: impression says right ("Kitle [F1].") but the cited finding is on the left side — verify on the images.',

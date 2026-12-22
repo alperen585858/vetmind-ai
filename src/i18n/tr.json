@@ -3976,6 +3976,8 @@
     "unknownRefTitle": "Geçersiz atıf",
     "unknownRef": "{refs} modele verilen bulgu/kaynak listesinde yok.",
     "overclaim": "“{quote}” — taslak bulguları temkinli dille ifade etmeli.",
+    "guidanceTitle": "Kaynak olmayan metne dayanıyor",
+    "guidance": "“{quote}” — uzman dersleri ve örnek raporlar kaynak değildir; bu bölümü çıkarın.",
     "baselessNormalTitle": "Değerlendirilmemiş yapıya \"olağan\" denmiş",
     "baselessNormal": "“{quote}” — görüntü okuması bu yapıyı değerlendirmedi; görüntülerde kontrol edin.",
     "raisedCertaintyTitle": "Şüpheli bulgu kesin yazılmış",
