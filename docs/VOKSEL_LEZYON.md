@@ -40,7 +40,7 @@ hacim, yüklenen kesitlerin aralığıyla hesaplanır.
 - Yalnızca radyologlar görür; bir lezyonu yalnızca boyayan değiştirir. Rapor onaylanınca hepsi kilitlenir.
 - Lezyon ve hacmi uzmanın çalışma notudur; rapora kendiliğinden yazılmaz.
 - `revision`, iki sekmede yapılan değişikliğin birbirini ezmesini önler: ikinci kayıt reddedilir, yeniden kaydedilirse ayrı bir lezyon olur.
-- Kaydedilmemiş boyama aynı sekmede vakaya dönünce yerindedir. Sekme kapanırken (hangi vakada olursa olsun) ve onay penceresinde uyarılır.
+- Kaydedilmemiş boyama aynı sekmede vakaya dönünce yerindedir. Sekme kapanırken (hangi vakada olursa olsun) ve onay penceresinde uyarılır. Rapor bu arada onaylanırsa vaka kilitlenir; kaydedilmemiş boyama artık kaydedilemez ve vaka yenilenince ayrıca uyarı verilmeden silinir.
 
 ## Sonraki adımlar (ayrı kararlar)
 
