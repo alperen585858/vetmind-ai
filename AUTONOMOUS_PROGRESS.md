@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/trd-report-standard`
+## Current batch: `feat/voxel-lesion-mask`
+Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
+- A specialist paints a lesion slice by slice (`LesionLayer.tsx`, `useLesionMasks.ts`); it is kept as runs per slice on the case (`case_lesion_masks.py`), volume only from DICOM geometry (`voxel_geometry.py`). Format, limits and reasons for no volume: `docs/VOKSEL_LEZYON.md`.
+- Open: the company's answers; showing a lesion on another series (needs `FrameOfReferenceUID`, not stored yet); DICOM SEG / NIfTI export; the comparison view does not show lesions of the earlier study. Tried only on synthetic images.
+
+## Before it: `feat/trd-report-standard`
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
 - Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
 - PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).

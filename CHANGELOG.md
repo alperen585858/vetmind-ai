@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **3B lezyon boyama (MR ve BT):** uzman lezyonu kesit kesit boyar; voksel sayısı ve cm³ hacmi görüntünün kendi ölçülerinden hesaplanır. Ölçü eksikse, kesit atlanmışsa ya da aralık düzensizse hacim yazılmaz, nedeni söylenir. Lezyonlar vakada saklanır, sonradan düzeltilebilir ve rapor onaylanınca kilitlenir. Röntgen ve mevcut ölçümler değişmedi.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 
