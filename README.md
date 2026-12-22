@@ -850,6 +850,7 @@ bge-m3 sıralamada çok daha iyi (ilgili kaynağı olan her vakada 1. sıradaki 
 |---|---:|---:|---:|---:|---:|
 | Önce | 84/107 | 91/107 | 3 | 113 | 2/28 |
 | Sonra | 93/107 | 101/107 | 1 | 83 | 2/28 |
+| "ödeme" ve siringomiyeli düzeltmesiyle | 94/107 | 102/107 | 0 | 78 | 1/28 |
 
 Taslak aramasında doğru kaynak bulunan vaka 46'dan 49'a çıktı (58 vaka). Eşikler (0,50 / 0,60 / 0,64, göreli 0,90) tarandı ve değişmedi: arama eşiği 0,47'ye inince konu dışı 28 sorunun 6'sı yanıt alıyor, 0,56'ya çıkınca 9 konu sorusu boş kalıyor. Sorular ve doğru bölümler geliştirme sırasında yazıldı, veteriner hekim gözden geçirmedi. Canlı sistemde yinelemek için: `docker compose exec -T backend python - < backend/scripts/rag_search_check.py` (depoya yazmaz). Kitap konulu vakalar: `python scripts/rag_eval.py --set eval/rag_relevance_set_atlas.json --extra-sources <import --out JSON>`.
 

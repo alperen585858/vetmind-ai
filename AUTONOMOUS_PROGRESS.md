@@ -13,7 +13,12 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/async-tests-without-timing`
+## Current batch: `fix/rag-search-odeme-breed`
+Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
+- The breed name was not the cause: "syringomyelia" and "siringomiyeli" alone were empty too. The atlas writes "syringohydromyelia"; the terms now map to it (`app/rag/query_terms.py`).
+- "ödeme" is also the dative of "ödem": it stays edema before words such as "bağlı" and beside another clinical term.
+
+## Before it: `chore/async-tests-without-timing`
 Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
 - `held_jobs` (`backend/tests/conftest.py`) keeps the background analysis waiting until the test releases it; ten tests use it instead of a delay or a polling deadline, and an error in the analysis fails the test. No app code changed.
 

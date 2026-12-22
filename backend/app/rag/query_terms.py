@@ -116,6 +116,9 @@ _EXTRA_TERMS: tuple[tuple[str, str], ...] = (
     # Spine
     ("hemivertebra", "hemivertebra"), ("kama omur", "hemivertebra"), ("son plak", "vertebral endplate"),
     ("wobbler", "cervical spondylomyelopathy"), ("diskospondilit", "discospondylitis"),
+    # The atlas nearly always writes "syringohydromyelia", and the embedding model does not link the two words.
+    ("siringomiyeli", "syringohydromyelia"), ("syringomyelia", "syringohydromyelia"),
+    ("sirinks", "syringohydromyelia"), ("syrinx", "syringohydromyelia"),
     # Thorax
     ("diyafram fıtığı", "diaphragmatic hernia"), ("diyafram yırtığı", "diaphragmatic hernia"), ("kaburga", "rib"),
     ("perikard", "pericardium"), ("kalp zarı", "pericardium"), ("perikard efüzyonu", "pericardial effusion"),
@@ -187,11 +190,24 @@ _SOFTENED = {"k": "g", "t": "d", "p": "b", "c": "c"}
 # Words that only start like a term (folded): "santimetre" is not "şant", "polipne" is not "polip".
 _LOOKALIKES = ("santim", "santiy", "santri", "santral", "polipne", "adrenalin")
 
+# "ödeme" is "payment" and also "to the edema"; with any further suffix it is only "payment".
+_PAYMENT = "odeme"
+# Words after which "ödeme" is edema: "ödeme bağlı". "yol" is matched whole: "ödeme yol açan", not "ödeme yolu".
+_AFTER_DATIVE = ("bagli", "sekonder", "ikincil", "neden", "eslik", "benze", "donus", "isaret", "ragmen", "ait")
+
+
+def _is_payment(query: list[str], i: int) -> bool:
+    """Whether "ödeme" at ``i`` means payment, unless another clinical term stands in the query."""
+    following = query[i + 1] if i + 1 < len(query) else ""
+    return query[i] == _PAYMENT and following != "yol" and not following.startswith(_AFTER_DATIVE)
+
 
 def _token_matches(q: str, t: str) -> bool:
     if len(t) < _MIN_STEM:
         return q == t
     if any(q.startswith(w) and not t.startswith(w) for w in _LOOKALIKES):
+        return False
+    if q.startswith(_PAYMENT) and len(q) > len(_PAYMENT):
         return False
     if q.startswith(t):
         return True
@@ -224,6 +240,8 @@ def english_terms(text: str, *, limit: int = 24) -> list[str]:
         for term, english in index.get(tok[:_MIN_STEM], ()):
             if _match_at(query, i, term):
                 candidates.append((len(term), sum(map(len, term)), i, english))
+    if all(length == 1 and _is_payment(query, i) for length, _, i, _ in candidates):
+        return []
     # Most words first, then the longest spelling ("beyincik" over "beyin"), then query order.
     for length, _, i, english in sorted(candidates, key=lambda c: (-c[0], -c[1], c[2])):
         span = set(range(i, i + length))
