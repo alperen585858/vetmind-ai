@@ -4,6 +4,7 @@
  */
 import { approverDisplay } from '../../../shared/lib/reviewer'
 import { SECTION_LABELS } from '../../../shared/demo/clinic'
+import { stripCitations } from '../../../shared/lib/patientLib'
 import { translate } from '../../../i18n'
 import { isLocale } from '../../../i18n/types'
 import type { BackendDraftReport, SectionKey, VetCase } from '../../../shared/types'
@@ -26,18 +27,34 @@ function sectionLabel(key: SectionKey): string {
 
 const SECTION_KEYS = Object.keys(SECTION_LABELS) as SectionKey[]
 
+/** The whole recorded history, then complaint / onset / course it does not already say (same as the PDF). */
+function clinicalInformation(c: VetCase): string {
+  const history = c.clinical?.history?.trim() ?? ''
+  const extra = [c.clinical?.complaint, c.clinical?.onset, c.clinical?.course]
+    .map((v) => v?.trim() ?? '')
+    .filter((v) => v && !history.includes(v))
+  return [history, ...extra].filter(Boolean).join('\n')
+}
+
 /** Sections to render/print. Backend drafts use only persisted 4 sections (no fabricated ayırıcı tanı). */
 export function printSectionsForCase(c: VetCase): PrintSection[] {
   if (c.fromBackend && c.backendDraft) {
     const d = c.backendDraft
-    return [
+    const body = [
       { key: 'technique', label: sectionLabel('klinikOzet'), text: d.technique?.text ?? '' },
       { key: 'findings', label: sectionLabel('bulgular'), text: d.findings?.text ?? '' },
-      { key: 'impression', label: sectionLabel('degerlendirme'), text: d.impression?.text ?? '' },
       // Issue #108: change since the prior study (only when the case has a patient record).
       { key: 'comparison', label: translate(documentLocale(), 'patients.comparisonTitle'), text: d.comparison?.text ?? '' },
+      { key: 'impression', label: sectionLabel('degerlendirme'), text: d.impression?.text ?? '' },
       { key: 'recommendations', label: sectionLabel('oneriler'), text: d.recommendations?.text ?? '' },
-    ].filter((s) => s.text.trim().length > 0)
+    ]
+      // Source tags are for the checker; the finished report has no legend for them (same as the PDF).
+      .map((s) => ({ ...s, text: stripCitations(s.text) }))
+      .filter((s) => s.text.length > 0)
+    const clinical = clinicalInformation(c)
+    // Without a report body there is nothing to print: clinical information alone is not a report.
+    if (!body.length || !clinical) return body
+    return [{ key: 'clinical', label: translate(documentLocale(), 'sections.klinikBilgi'), text: clinical }, ...body]
   }
 
   const report = c.report

@@ -14,8 +14,15 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 
+### Değişenler
+
+- **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
+- **Omurga MR taslağı kısaldı:** her bulgu bir kez yazılır, boş başlık kalmaz, ırk yatkınlığı sonuçta değerlendirilir. Değerlendirilmemiş yapıya "olağan" denirse ya da şüpheli bulgu kesin yazılırsa taslak düzelttirilir; kalırsa radyolog uyarılır.
+- PDF'te ve ekrandaki raporda "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Rapor sayfasında ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.
+
 ### Düzeltilenler
 
+- Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
 - **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.
 - Vaka sayfasındaki "bu tür raporlar genelde ne kadar sürer" bilgisi, yeterli onaylı rapor olduğunda artık görünür; öncelik sunucuya yanlış adla gidiyordu.
 - Ollama kapalıyken açılan sunucu, bilgi tabanının bge-m3 ile kurulmuş indeksini artık daha zayıf yöntemle yeniden yazmaz. Bu durumda kaynaklar yalnız aranır; değiştirmek için Ollama'yı açıp sunucuyu yeniden başlatmak gerekir.

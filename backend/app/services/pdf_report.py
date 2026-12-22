@@ -181,9 +181,10 @@ _REGION_UI = {
 _SECTION_LABELS = (
     ("technique", "TEKNİK"),
     ("findings", "BULGULAR"),
-    ("impression", "SONUÇ / YORUM"),
     # Issue #108: present only when the case has a patient record (``content.comparison``).
+    # The TRD guide compares with earlier studies as part of the findings, before the conclusion.
     ("comparison", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM"),
+    ("impression", "SONUÇ / YORUM"),
     ("recommendations", "ÖNERİLER"),
 )
 _DISCLAIMER_TR = (
@@ -436,11 +437,16 @@ def intro_paragraphs(case: CaseRecord) -> list[str]:
     return [first, f"{second} Verilen anamnez bilgisi doğrultusunda yapılan radyolojik inceleme raporu aşağıdadır."]
 
 
+def strip_citation_marks(text: str) -> str:
+    """Finished report text without "[F1]" / "[S2]" / "[P1]"; the stored version keeps them."""
+    return _CITATION_MARK_RE.sub("", text)
+
+
 def _section_flowables(text: str, body: ParagraphStyle, bullet: ParagraphStyle) -> list:
     """Report text → paragraphs: ``Başlık:`` lines bold, ``- madde`` lines as bullets."""
     out: list = []
     for raw in (text or "").splitlines():
-        line = _CITATION_MARK_RE.sub("", raw).strip()
+        line = strip_citation_marks(raw).strip()
         if not line:
             continue
         m = _BULLET_RE.match(line)
@@ -774,6 +780,7 @@ def build_approved_report_pdf(
     story.append(Spacer(1, 6))
 
     # Letter-style opening, like the expert report.
+    story.append(Paragraph("KLİNİK BİLGİ", section_head))
     for text in intro_paragraphs(case):
         story.append(Paragraph(_esc(text), para))
     story.append(Paragraph("<b>SAYIN MESLEKTAŞIM,</b>", salutation))

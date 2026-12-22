@@ -96,6 +96,7 @@ describe('reportPrint / PDF data binding', () => {
 
     const sections = printSectionsForCase(c)
     expect(sections.map((s) => s.key)).toEqual([
+      'clinical',
       'technique',
       'findings',
       'impression',
@@ -103,6 +104,35 @@ describe('reportPrint / PDF data binding', () => {
     ])
     expect(sections.some((s) => s.text.includes('ğüşıöç'))).toBe(true)
     expect(sections.some((s) => s.key === 'ayiriciTanilar')).toBe(false)
+  })
+
+  it('prints the comparison before the conclusion and drops source tags', () => {
+    const c = recordToVetCase(approvedRecord())
+    const d = c.backendDraft!
+    const sections = printSectionsForCase({
+      ...c,
+      backendDraft: {
+        ...d,
+        impression: { ...d.impression, text: 'Ventrikülomegali ile uyumlu olabilir [F1, S2].' },
+        comparison: { prior_case_id: 'case-old', text: 'Değişiklik yok [P1].' } as typeof d.comparison,
+      },
+    })
+    expect(sections.map((s) => s.key)).toEqual(['clinical', 'technique', 'findings', 'comparison', 'impression', 'recommendations'])
+    expect(sections[3].text).toBe('Değişiklik yok.')
+    expect(sections[4].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
+  })
+
+  it('shows the whole history, and no clinical information without a report body', () => {
+    const c = recordToVetCase({ ...approvedRecord(), clinical_history: 'Nöbet.\nİki haftadır sürüyor.' })
+    expect(printSectionsForCase(c)[0].text).toBe('Nöbet.\nİki haftadır sürüyor.')
+    const d = c.backendDraft!
+    const empty = { text: '', cited_finding_ids: [] }
+    expect(
+      printSectionsForCase({
+        ...c,
+        backendDraft: { ...d, technique: empty, findings: empty, impression: empty, recommendations: empty },
+      }),
+    ).toEqual([])
   })
 
   it('refuses export when not approved or missing body', () => {

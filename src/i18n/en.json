@@ -1136,6 +1136,7 @@
     "fallbackBody": "The main model's daily quota is spent (resets {until}); slices will be read by {model}, noted in the report warnings."
   },
   "sections": {
+    "klinikBilgi": "Clinical information",
     "klinikOzet": "Technique",
     "bulgular": "Findings",
     "degerlendirme": "Impression",
@@ -3156,6 +3157,8 @@
       "image_side": "Finding side vs. image",
       "english": "English sentence in a Turkish draft",
       "compression": "Disc compression not in the findings",
+      "unsupported_normal": "Unassessed structure called normal",
+      "certainty": "Uncertain finding stated as certain",
       "clinical_prediction": "Clinical claim imaging cannot show",
       "contradiction": "Draft contradicts itself",
       "overclaim": "Definitive / overclaiming wording",
