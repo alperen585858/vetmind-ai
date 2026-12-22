@@ -90,6 +90,21 @@ def test_a_revision_that_is_no_better_keeps_the_first_draft() -> None:
     assert "overclaim" in report.generation.auto_revision.issues_after
 
 
+def test_a_revision_that_drops_a_finding_is_refused_even_when_it_scores_better() -> None:
+    first = _report(
+        f"- Ventrikül asimetrisi şüphesi izlenmektedir [{ALL}].\nOmurilik olağandır.",
+        "Klinikle birlikte değerlendirilmelidir.",
+        citation_map=ALIASES,
+    )
+    dropped = _report("Tetkik değerlendirildi.", "Klinikle birlikte değerlendirilmelidir.", citation_map=ALIASES)
+    assert issue_score(draft_issues(dropped, FINDINGS)) < issue_score(draft_issues(first, FINDINGS))
+    report = LLMGateway(ScriptedProvider(first, dropped)).generate_draft(CASE, FINDINGS)
+    assert report.findings.text == first.findings.text
+    assert report.generation.auto_revision.kept == "original"
+    note = revision_note(draft_issues(first, FINDINGS))
+    assert "If the sentence reports an abnormality, keep it unchanged" in note
+
+
 def test_a_failed_revision_call_keeps_the_first_draft() -> None:
     provider = ScriptedProvider(CONTRADICTING, LLMProviderError("timeout"))
     report = LLMGateway(provider).generate_draft(CASE, FINDINGS)

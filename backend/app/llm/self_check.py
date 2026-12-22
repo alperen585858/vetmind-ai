@@ -79,7 +79,8 @@ def draft_issues(
             issues.append(DraftIssue(
                 "unsupported_normal",
                 f'{section}: "{_short(sentence, 160)}" calls a structure normal that the checklist did not review. '
-                "Remove that statement, or write that the structure could not be assessed.",
+                "Remove that statement, or write that the structure could not be assessed. If the sentence reports "
+                "an abnormality, keep it unchanged.",
             ))
         for section, sentence in certainty_upgrades(report, findings):
             issues.append(DraftIssue(
@@ -158,6 +159,15 @@ def revision_note(issues: list[DraftIssue]) -> str:
         "An automatic check of your draft found these problems. Fix exactly these; keep every other "
         "sentence, marker and section as it is.\n" + lines
     )
+
+
+def drops_a_finding(first: DraftReport, revised: DraftReport) -> bool:
+    """The revision no longer mentions an imaging finding the first draft described."""
+
+    def omitted(report: DraftReport) -> set[str]:
+        return {report.citation_map.get(a, a) for a in analyze_grounding(report).omitted_findings}
+
+    return bool(omitted(revised) - omitted(first))
 
 
 def issue_score(issues: list[DraftIssue]) -> int:

@@ -66,6 +66,8 @@ arayüz `[S1]` gibi atıfları buradan gerçek kaynağa bağlayabilir.
 11. Omurga MR düzeni: her bulgu bir kez yazılır; yalnız bulguda ya da sistematik incelemede geçen yapı yazılır.
     Kod iki şeyi ayrıca denetler ve kalırsa radyoloğu uyarır: sistematik inceleme listesindeki bir yapıya değerlendirilmeden
     "olağan" denmesi (`unsupported_normals`) ve şüpheli bulgunun kesin yazılması (`certainty_upgrades`).
+    Bir bulguyu düşüren otomatik düzeltme kabul edilmez; ilk taslak kalır. Bu iki denetim kelime kalıbıdır:
+    alışılmadık bir ifadeyi kaçırabilir, bu yüzden radyoloğun okumasının yerine geçmez.
 
 **v3 — ayırıcı tanılar:** Model ayrıca 2–5 maddelik `differentials` listesi döndürür: ad, `likelihood`
 (`high` / `moderate` / `low` — yüzde değil, göreli sıralama), lehine / aleyhine kısa ifadeler ve dayandığı

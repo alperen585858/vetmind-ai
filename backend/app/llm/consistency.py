@@ -644,11 +644,14 @@ _NOT_SEEN = _SEEN + r"m[ae](?:d[ıi]|m[ıi]ş|mekte|makta)\w*"
 # describes something else ("normal konumundan yer değiştirmiştir").
 _NORMAL_RE = re.compile(
     r"\b(?:normal|olağan|doğal)(?:dir|d[ıi]r)\b"
-    r"|\b(?:normal|olağan|doğal)\b(?=\s*(?:\[[^\]]*\]\s*)*(?:$|[.,)]|ve\b))"
+    r"|\b(?:normal|olağan|doğal)\b(?=\s*(?:\[[^\]]*\]\s*)*(?:$|[.,)]|(?:ve|olup|fakat|ancak)\b))"
     r"|\b(?:normal|olağan|doğal)\s+(?:(?!dış)\w+\s+){0,2}?"
-    r"(?:sinyal|sınır|görünüm|boyut|genişli|konum|kalınlı|yüksekli|şekil|şekl|intensite|özelli)(?:(?!\w*dış)\w*)"
-    r"(?:de|da|te|ta)(?:d[ıi]r|t[ıi]r)?\b"
-    r"|\b(?:normal|olağan|doğal)\s+(?:(?!dış)\w+\s+)?(?:izlen|görün|görül|gözlen)(?:ir|ür|mekte|miş|müş|di|dü)\w*"
+    r"(?:sinyal|sınır|görünüm|boyut|genişli|konum|kalınlı|yüksekli|şekil|şekl|intensite|özelli|çap|yapı|yoğunlu"
+    r"|kalibre|kontur|hacim|hacm|dizilim|büyüklü|ölçü)(?:(?!\w*dış)\w*)(?:de|da|te|ta)(?:d[ıi]r|t[ıi]r)?\b"
+    r"|\b(?:normal|olağan|doğal)\s+görünüm(?:lü(?:dür)?\b|(?=\s*(?:\[[^\]]*\]\s*)*(?:$|[.,)])))"
+    r"|\b(?:normal|olağan|doğal)\s+(?:(?!dış)\w+\s+)?(?:izlen|görün|görül|gözlen)(?:ir|ür|mekte|üyor|iyor|miş|müş|di|dü)\w*"
+    r"|(?:^|:|\bof)\s*(?:-\s*)?normal\s+(?:[a-z]+\s+){0,3}?(?:signal|appearance|height|size|width|calib(?:er|re)|contour"
+    r"|shape|position|alignment|thickness)\b(?=\s*(?:\[[^\]]*\]\s*)*(?:$|[.,)]|(?:and|in|on|at)\b))"
     r"|\b(?:normal|olağan|doğal)\s+olarak\s+değerlendiril(?:miş|di|mekte)\w*"
     r"|\b(?:has|have|shows?)\s+(?:a\s+)?normal\b"
     r"|\b(?:is|are|appears?|remains?)\s+(?:(?:within|otherwise|entirely|grossly|largely)\s+){0,2}normal\b"
@@ -662,11 +665,12 @@ _NORMAL_RE = re.compile(
 # Phrases that look like the above but say the opposite, or speak about the history. They are taken out
 # first: an abnormal finding must never be sent back to the writer as a baseless "normal".
 _NOT_A_NORMAL_RE = re.compile(
-    r"\b(?:normal|olağan|doğal|korunmuş)(?:(?!\s+(?:ve|dış\w*)\b)[^.;,]){0,40}?\b(?:değil\w*|olma[dy]\w*|" + _NOT_SEEN + r")"
+    r"\b(?:normal|olağan|doğal|korunmuş)(?:(?!\s+(?:ve|olup|fakat|ancak|ama|dış\w*)\b)[^.;,]){0,40}?\b(?:değil\w*|olma[dy]\w*|" + _NOT_SEEN + r")"
     r"|\b(?:normal|olağan|doğal)\s+ve\s+\w+\s+değil\w*"
-    r"|\b(?:not|no longer|neither)\s+(?:\w+\s+)?(?:normal|unremarkable|preserved)\b|\bno normal\b"
+    r"|(?:\b(?:not|no longer|neither)|n['’]t)\b(?:\s+(?!and\b|but\b)\w+){0,3}?\s+(?:normal|unremarkable|preserved)\b"
+    r"|\bno normal\b|\bloss of normal\b"
     r"|\bthan normal\b|\b(?:normal|olağan) ve anormal\b"
-    r"|\b(?:BOS|subaraknoid|epidural yağ)(?:\s+(?:halka|sinyal|mesafe|aralı|boşlu)\w*){0,2}\s+" + _NOT_SEEN +
+    r"|\b(?:BOS|subaraknoid|epidural yağ)(?:\s+(?:halka|sinyal|mesafe|aralı|boşlu)\w*){0,2}(?:\s+(?:net|belirgin|tam)(?:\s+olarak)?)?\s+" + _NOT_SEEN +
     r"|\bno (?:CSF|subarachnoid|epidural fat)(?:\s+(?:signal|space))?\s+(?:is|are)\b"
     r"|\b(?:öykü|anamnez)\w*[^.;]{0,60}?\b(?:bildiril|belirtil)m[ae]\w+|\bno history of\b[^.;]*",
     re.I,
@@ -699,7 +703,7 @@ _STATED_AS_FACT_RE = re.compile(
     re.I,
 )
 _HEDGED_RE = re.compile(
-    r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*|\buyumlu\b|\blehine\b"
+    r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*|\buyumlu\b(?!\s+olarak)|\blehine\b"
     r"|\b(?:compatible|consistent) with\b"
     r"|\bsuspect\w*|\bpossib\w*|\bmay\b|\bmight\b|\blikely\b|\bsuggest\w*",
     re.I,
