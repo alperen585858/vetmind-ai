@@ -7,7 +7,6 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { Modal } from '../../shared/ui/Modal'
 import {
-  ApiError,
   BackendUnavailableError,
   RAG_DOC_REGIONS,
   RAG_DOC_SPECIES,
@@ -22,6 +21,7 @@ import {
 } from '../../shared/api'
 import { getKbSources, kbLicenseLabel, kbSourceText, kbTypeLabel } from './demoKb'
 import { fromBackendDoc, localSearch, toggle, type Hit } from './lib/kbSearch'
+import { changeError } from './lib/changeError'
 import { fmtDate, today } from '../../shared/lib/format'
 import type { KbSource } from '../../shared/types'
 
@@ -83,14 +83,6 @@ export default function KnowledgeBase() {
     setCustom(docs.map(fromBackendDoc))
   }
 
-  /** Started without the embedding server, the backend keeps the index and refuses every change. */
-  const changeError = (err: unknown) =>
-    err instanceof ApiError && err.code === 'rag_index_read_only'
-      ? t('admin.kbReadOnly')
-      : err instanceof Error
-        ? err.message
-        : undefined
-
   const saveScope = async () => {
     if (!scope?.source.backendId) return
     setScopeSaving(true)
@@ -100,7 +92,7 @@ export default function KnowledgeBase() {
       setScope(null)
       pushToast({ tone: 'success', title: t('admin.scopeSaved') })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err) })
+      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err, t) })
     } finally {
       setScopeSaving(false)
     }
@@ -113,7 +105,7 @@ export default function KnowledgeBase() {
       await reloadCustom()
       pushToast({ tone: 'success', title: t('admin.scopeRetagDone', { count: res.retagged }) })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err) })
+      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err, t) })
     } finally {
       setRetagging(false)
     }
@@ -239,7 +231,7 @@ export default function KnowledgeBase() {
         body: t('kb.sourceIndexedBody'),
       })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('kb.sourceAddFailed'), body: changeError(err) })
+      pushToast({ tone: 'error', title: t('kb.sourceAddFailed'), body: changeError(err, t) })
     } finally {
       setSaving(false)
     }
@@ -300,7 +292,7 @@ export default function KnowledgeBase() {
                       pushToast({
                         tone: 'error',
                         title: t('admin.kbBulkFailed'),
-                        body: changeError(err),
+                        body: changeError(err, t),
                       }),
                     )
                     .finally(() => setBulkLoading(false))

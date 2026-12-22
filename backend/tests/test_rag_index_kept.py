@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,11 @@ from app.rag.vector_store import IndexReadOnlyError, JsonVectorStore
 
 class _Dense(HashEmbeddingBackend):
     signature = "ollama-bge-m3"  # type: ignore[assignment]
+    calls = 0
+
+    def embed(self, text: str) -> list[float]:
+        self.calls += 1
+        return super().embed(text)
 
 
 def _fallback(monkeypatch: pytest.MonkeyPatch) -> HashEmbeddingBackend:
@@ -69,8 +75,10 @@ def test_changes_are_refused_before_anything_changes(index: Path, monkeypatch: p
 def test_with_the_server_back_nothing_has_to_be_embedded_again(index: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     before = index.read_bytes()
     JsonVectorStore(path=index, backend=_fallback(monkeypatch)).load()
-    store = JsonVectorStore(path=index, backend=_Dense(dim=128))
+    dense = _Dense(dim=128)
+    store = JsonVectorStore(path=index, backend=dense)
     store.load()
+    assert dense.calls == 0
     assert not store.read_only and index.read_bytes() == before
 
 
@@ -89,6 +97,23 @@ def test_an_index_that_never_was_dense_stays_writable(tmp_path: Path, monkeypatc
     store.load()
     store.add_document(source_id="custom-b", title="Yeni", section="x", passage="Metin.")
     assert not store.read_only and "custom-b" in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("script", ["import_atlas_pdf", "rag_bulk_ingest"])
+def test_the_import_scripts_stop_with_the_reason(
+    script: str, index: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = index.read_bytes()
+    _fallback(monkeypatch)
+    monkeypatch.setenv("VETMIND_RAG_STORE", "json")
+    monkeypatch.setenv("VETMIND_RAG_INDEX_PATH", str(index))
+    rows = tmp_path / "rows.json"
+    rows.write_text('[{"title": "Yeni", "passage": "Metin."}]', encoding="utf-8")
+    args = ["--remove"] if script == "import_atlas_pdf" else [str(rows), "--index", str(index)]
+    monkeypatch.setattr("sys.argv", [script, *args])
+    assert importlib.import_module(f"scripts.{script}").main() == 1
+    assert "ollama serve" in capsys.readouterr().err
+    assert index.read_bytes() == before
 
 
 def test_the_api_says_why_a_source_cannot_be_added(

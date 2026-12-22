@@ -1686,7 +1686,7 @@
     "ragEmbeddingLabel": "Semantic search (embedding)",
     "ragEmbeddingBge": "{model} (semantic)",
     "ragEmbeddingHash": "hash (word overlap)",
-    "ragEmbeddingFallback": "bge-m3 was requested but Ollama could not be reached; running on word overlap (hash). The stored sources are kept but cannot be changed. Start Ollama, run «ollama pull bge-m3» and restart the server.",
+    "ragEmbeddingFallback": "bge-m3 was requested but Ollama could not be reached; running on word overlap (hash). A stored index built with bge-m3 is kept, and its sources cannot be changed meanwhile. Start Ollama, run «ollama pull bge-m3» and restart the server.",
     "ragStoreLabel": "Vector store",
     "apiDown": "Server unreachable",
     "healthPending": "Awaiting health",

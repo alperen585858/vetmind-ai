@@ -1686,7 +1686,7 @@
     "ragEmbeddingLabel": "Anlamsal arama (embedding)",
     "ragEmbeddingBge": "{model} (anlamsal)",
     "ragEmbeddingHash": "hash (kelime benzerliği)",
-    "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Kayıtlı kaynaklar korunuyor ama değiştirilemez. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
+    "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Kayıtlı indeks bge-m3 ile kurulmuşsa korunur ve o sırada kaynaklar değiştirilemez. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
     "ragStoreLabel": "Vektör deposu",
     "apiDown": "Sunucuya ulaşılamıyor",
     "healthPending": "Health bekleniyor",
