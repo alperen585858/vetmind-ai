@@ -123,3 +123,13 @@ def unresolved_rows(
 ) -> list[ModelConflictRow]:
     done = resolved_keys(job_id, decisions)
     return [r for r in rows if r.key not in done]
+
+
+def open_conflicts_for_approval(repo: CaseRepository, case_id: str, job_id: str | None) -> list[ModelConflictRow]:
+    """Conflict rows of the case's latest analysis that no reviewer has decided."""
+    if not job_id:
+        return []
+    runs = repo.list_model_runs(case_id).get(job_id, [])
+    if not runs:
+        return []
+    return unresolved_rows(job_id, conflict_rows(runs), repo.list_model_decisions(case_id))

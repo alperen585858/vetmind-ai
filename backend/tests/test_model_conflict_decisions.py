@@ -112,3 +112,50 @@ def test_conflict_decisions_are_left_out_of_the_regression_set(client, container
         True, Counter(),
     )
     assert labels == []  # which model held is no label of what the image shows
+
+
+def _approve(client, case_id, **extra):
+    return client.post(f"/api/v1/cases/{case_id}/review", json={"reviewer_id": "expert-demo", "action": "approve", **extra})
+
+
+def test_approval_waits_for_an_undecided_model_conflict(client) -> None:
+    case_id, _ = _analyze(client)
+    key = _entry(client, case_id)["conflict_rows"][0]["key"]
+    res = _approve(client, case_id)
+    assert res.status_code == 409, res.text
+    detail = res.json()["detail"]
+    assert detail["code"] == "model_conflicts_unresolved"
+    assert detail["conflicts"] == [{"key": key, "models": sorted([A, B])}]
+    assert client.get(f"/api/v1/cases/{case_id}").json()["status"] != "approved"  # nothing changed
+
+
+def test_a_decided_conflict_lets_the_approval_through(client) -> None:
+    case_id, _ = _analyze(client)
+    _resolve(client, case_id, _entry(client, case_id), conflict_choice="cannot_tell")
+    res = _approve(client, case_id)
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "approved"
+
+
+def test_an_acknowledged_conflict_lets_the_approval_through_and_is_audited(client, container) -> None:
+    case_id, _ = _analyze(client)
+    key = _entry(client, case_id)["conflict_rows"][0]["key"]
+    assert _approve(client, case_id, acknowledged_model_conflicts=["mc-0000000000000000"]).status_code == 409
+    res = _approve(client, case_id, acknowledged_model_conflicts=[key])
+    assert res.status_code == 200, res.text
+    events = [e for e in container.audit.list_events(limit=50) if e.get("resource", "").startswith(case_id)]
+    assert any("model_conflicts=1" in (e.get("detail") or "") for e in events)
+
+
+def test_a_withdrawn_decision_blocks_again(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    _resolve(client, case_id, entry, conflict_choice="none")
+    _resolve(client, case_id, entry, withdraw=True)
+    assert _approve(client, case_id).status_code == 409
+
+
+def test_a_case_whose_models_agree_is_not_held(client) -> None:
+    case_id, _ = _analyze(client, scenario="brain_mri_suspected")
+    assert _entry(client, case_id)["conflict_rows"] == []
+    assert _approve(client, case_id).status_code == 200

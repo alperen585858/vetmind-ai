@@ -239,6 +239,11 @@ class ReviewFeedback(BaseModel):
     # recorded as the client showed them (the server does not classify those).
     acknowledged_notes: list[AcknowledgedNote] = Field(default_factory=list, max_length=12)
     acknowledged_warnings: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=40)
+    # Approval only: keys of conflict rows between models (latest analysis) the specialist saw and
+    # approved without deciding. A row neither decided nor listed here refuses the approval.
+    acknowledged_model_conflicts: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=100
+    )
 
 
 class CriticalFinding(BaseModel):
