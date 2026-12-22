@@ -92,3 +92,9 @@ export function caseWithDraftVersion(
     status: draft.status === 'approved' ? 'onaylandi' : c.status,
   }
 }
+
+/** The urgent result flagged with this report version, for the end of the report (same as the PDF). */
+export function urgentNoteFor(c: VetCase, version: number) {
+  const cf = c.criticalFinding
+  return cf && cf.report_version === version ? cf : null
+}

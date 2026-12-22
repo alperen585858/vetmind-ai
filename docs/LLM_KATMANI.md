@@ -69,6 +69,17 @@ arayüz `[S1]` gibi atıfları buradan gerçek kaynağa bağlayabilir.
     Bir bulguyu düşüren otomatik düzeltme kabul edilmez; ilk taslak kalır. Bu iki denetim kelime kalıbıdır:
     alışılmadık bir ifadeyi kaçırabilir, bu yüzden radyoloğun okumasının yerine geçmez.
 
+**Dayanılan standartlar ve rapora etkisi:**
+
+| Belge | Raporda karşılığı |
+| --- | --- |
+| TRD Geleneksel Radyoloji Raporu Yazım Rehberi (Belge 001, 2008) | Bölüm sırası, tanısız bulgular, önem sırasına göre sonuç/yorum (yukarıdaki kurallar) |
+| TRD MRG ve BT İnceleme Standartları (2018), 1.2.6 | Kesin raporun metni değişmez, düzeltme ek rapordur; acil bilgilendirme raporun altında yazar (`urgent_note_lines`) |
+| Sağlık Bakanlığı MRG ve BT Çekim ve İnceleme Standartları Rehberi (2019) | Çekim standardıdır; rapor biçimi için ek kuralı yoktur |
+
+İki çekim standardının protokol tabloları (asgari sekans, kesit kalınlığı, FOV) insan hastalar içindir; uygulama
+veteriner incelemeyi bunlara göre değerlendirmez.
+
 **v3 — ayırıcı tanılar:** Model ayrıca 2–5 maddelik `differentials` listesi döndürür: ad, `likelihood`
 (`high` / `moderate` / `low` — yüzde değil, göreli sıralama), lehine / aleyhine kısa ifadeler ve dayandığı
 `F#` / `S#` atıfları. Liste metin bölümlerinin yerine geçmez.

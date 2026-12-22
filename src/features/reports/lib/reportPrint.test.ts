@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canExportApprovedReport,
   printSectionsForCase,
+  urgentNoteFor,
 } from './reportPrint'
 import { recordToVetCase } from '../../../shared/lib/caseMapper'
 import type { BackendCaseRecord } from '../../../shared/types'
@@ -133,6 +134,14 @@ describe('reportPrint / PDF data binding', () => {
         backendDraft: { ...d, technique: empty, findings: empty, impression: empty, recommendations: empty },
       }),
     ).toEqual([])
+  })
+
+  it('puts an urgent result under the version it was flagged with only', () => {
+    const flagged = { note: 'Acil cerrahi değerlendirme', flagged_by: 'expert-demo', flagged_at: '2026-10-22T12:00:00Z', report_version: 1 }
+    const c = recordToVetCase({ ...approvedRecord(), critical_finding: flagged })
+    expect(urgentNoteFor(c, 1)?.note).toBe('Acil cerrahi değerlendirme')
+    expect(urgentNoteFor(c, 2)).toBeNull()
+    expect(urgentNoteFor(recordToVetCase(approvedRecord()), 1)).toBeNull()
   })
 
   it('refuses export when not approved or missing body', () => {

@@ -46,6 +46,7 @@ import {
   canExportApprovedReport,
   caseWithDraftVersion,
   printSectionsForCase,
+  urgentNoteFor,
 } from './lib/reportPrint'
 import type {
   BackendDraftReport,
@@ -325,6 +326,7 @@ export default function ApprovedReport() {
     selectedVersion && Number.isFinite(selectedVersion)
       ? selectedVersion
       : c.currentReportVersion ?? sortedVersions[sortedVersions.length - 1]?.version ?? 1
+  const urgent = urgentNoteFor(c, currentVer)
   const reviewStatus =
     c.status === 'onaylandi'
       ? `${t('reports.statusApproved')}${c.approvedBy ? ` · ${approverDisplay(c)}` : ''}`
@@ -745,6 +747,18 @@ export default function ApprovedReport() {
               <p className="font-semibold text-navy-900">{fmtDate(c.approvedAt, locale)}</p>
             </div>
           </div>
+          {urgent ? (
+            <div className="mt-4 text-sm" data-testid="urgent-note">
+              <p className="text-slate-500">{t('reports.urgentNote')}</p>
+              <p className="font-semibold text-navy-900">{urgent.note}</p>
+              <p className="text-slate-600">
+                {t('reports.urgentFlagged', { date: fmtDate(urgent.flagged_at, locale) })}{' '}
+                {urgent.acknowledged_at
+                  ? t('reports.urgentRead', { date: fmtDate(urgent.acknowledged_at, locale) })
+                  : t('reports.urgentUnread')}
+              </p>
+            </div>
+          ) : null}
           <p className="mt-5 border-t border-slate-200/80 pt-4 text-[10px] font-medium text-slate-500">
             {t('reports.disclaimer')}
           </p>
