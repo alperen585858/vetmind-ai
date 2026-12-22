@@ -63,7 +63,7 @@ Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in
 - #485 is not started: its sentence needs a specialist's approval first (issue text).
 
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
-Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change ran is a 401 now, not a server error.
+Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.
 
 ## Before it: `feat/vet-sees-review-started` (PR #481)
 Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study).

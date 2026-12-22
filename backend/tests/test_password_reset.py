@@ -393,16 +393,30 @@ def test_login_upgrades_outdated_hash_without_signing_out(tmp_path: Path) -> Non
     assert _login(client).status_code == 200
 
 
-def test_an_account_closed_during_its_own_password_change_is_a_401() -> None:
-    from types import SimpleNamespace
-    from typing import Any
+@pytest.mark.parametrize("closed", ["before the new password is stored", "after it is stored"])
+def test_an_account_closed_during_its_own_password_change_is_a_401(tmp_path: Path, monkeypatch, closed: str) -> None:
+    client, container = _app(tmp_path)
+    headers = _bearer(_login(client).json()["access_token"])
+    real = container.workflow.set_password
 
-    from fastapi import HTTPException
+    def close() -> None:
+        store = container.workflow_store
+        store.save_user(store.get_user("vet@demo.local").model_copy(update={"active": False}))
+        container.workflow.sync_auth_directory()
 
-    from app.api.auth import _account
+    def racing(email: str, password: str):
+        if closed.startswith("before"):
+            close()
+            return real(email, password)
+        user = real(email, password)
+        close()
+        return user
 
-    for users in ({}, None):
-        container: Any = SimpleNamespace(auth=SimpleNamespace(users=users))
-        with pytest.raises(HTTPException) as err:
-            _account(container, "gone@example.com")
-        assert err.value.status_code == 401
+    monkeypatch.setattr(container.workflow, "set_password", racing)
+    res = client.post(
+        "/api/v1/auth/password/change",
+        json={"current_password": "demo1234", "new_password": NEW_PASSWORD},
+        headers=headers,
+    )
+    assert res.status_code == 401, res.text
+    assert "access_token" not in res.text
