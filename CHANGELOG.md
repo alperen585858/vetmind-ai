@@ -14,6 +14,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 
+### Düzeltilenler
+
+- Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
+
 ## [0.3.0] - 2026-12-21
 
 ### Eklenenler
