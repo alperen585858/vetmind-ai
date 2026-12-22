@@ -10,6 +10,7 @@ from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.orchestration.model_runs import (
     CONFLICT_RULE,
+    conflict_rows,
     conflicting_findings,
     conflicts_between_runs,
     doubts_between_runs,
@@ -644,6 +645,7 @@ class AnalysisApplication(_HostBase):
                     is_latest=job_id == case.latest_job_id,
                     runs=runs,
                     conflicts=conflicts,
+                    conflict_rows=conflict_rows(runs, conflicts),
                     matches=matches_between_runs(runs, conflicts),
                     doubts=doubts_between_runs(runs, conflicts),
                 )

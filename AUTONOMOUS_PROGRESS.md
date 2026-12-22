@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/trd-report-standard`
+## Current batch: `feat/model-conflict-resolution`
+Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an unresolved conflict without saying so.
+Acceptance:
+- Each conflict row of the Models tab has a fixed key (same stored findings → same key); `conflicting_findings` counts these rows.
+- A radiologist (review capability, clinic scope) records per row: one model right, none right, or cannot tell, with an optional note. Append-only; who and when are kept. AI never picks a side.
+- A decision whose key is no longer a row (new analysis, changed rule) shows as outdated and counts for nothing.
+- Approve: unresolved rows of the latest analysis return 409 `model_conflicts_unresolved` unless the radiologist acknowledges them; approved versions are untouched.
+- Worklist mark and filter count unresolved rows; Model Performance shows how often each model was the one right in a resolved conflict.
+
+## Before it: `feat/trd-report-standard`
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
 - Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
 - PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).

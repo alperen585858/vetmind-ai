@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
 from collections import Counter
 from datetime import datetime, timezone
 from itertools import combinations
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 from uuid import uuid4
 
 from app.llm.consistency import names_one_side, place_without_sides
@@ -19,6 +20,7 @@ from app.schemas.findings import ConflictReasonCode, Finding, StructuredFindings
 from app.schemas.jobs import AnalysisJob
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_runs import (
+    ModelConflictRow,
     ModelRun,
     ModelRunConflict,
     ModelRunDoubt,
@@ -256,19 +258,43 @@ _ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, Mo
 CONFLICT_RULE = 3
 
 
-def conflicting_findings(runs: list[ModelRun]) -> int:
-    """Conflict rows between two or more models, counted as the Models tab shows them.
+def conflict_key(members: Iterable[tuple[str, str]]) -> str:
+    """Fixed id of a conflict row: the same (model, finding) pairs always give the same key."""
+    text = "\n".join(f"{model}\t{finding}" for model, finding in sorted(set(members)))
+    return "mc-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def conflict_rows(
+    runs: list[ModelRun], conflicts: list[ModelRunConflict] | None = None
+) -> list[ModelConflictRow]:
+    """Conflict rows between two or more models, as the Models tab shows them.
 
     Same rule as ``agreementOf`` in src/features/expert/lib/modelRuns.ts: conflicts that share a
     finding are one row, and a model that contradicts only itself does not count.
     """
     answered = {r.model_id for r in runs if r.outcome in _ANSWERED}
-    rows: list[set[tuple[str, str]]] = []
-    for conflict in conflicts_between_runs(runs):
+    rows: list[tuple[set[tuple[str, str]], set[str]]] = []
+    for conflict in conflicts_between_runs(runs) if conflicts is None else conflicts:
         row = {(m.model_id, m.finding_id) for m in conflict.members}
-        touching = [r for r in rows if r & row]
-        rows = [r for r in rows if not r & row] + [row.union(*touching)]
-    return sum(len({model for model, _ in row if model in answered}) > 1 for row in rows)
+        reasons = set(conflict.reason_codes)
+        touching = [r for r in rows if r[0] & row]
+        rows = [r for r in rows if not r[0] & row] + [
+            (row.union(*(t[0] for t in touching)), reasons.union(*(t[1] for t in touching)))
+        ]
+    return [
+        ModelConflictRow(
+            key=conflict_key(row),
+            members=[ModelRunFindingRef(model_id=m, finding_id=f) for m, f in sorted(row)],
+            reason_codes=sorted(reasons),
+        )
+        for row, reasons in rows
+        if len({model for model, _ in row if model in answered}) > 1
+    ]
+
+
+def conflicting_findings(runs: list[ModelRun]) -> int:
+    """Number of conflict rows between two or more models (see ``conflict_rows``)."""
+    return len(conflict_rows(runs))
 
 
 def matches_between_runs(runs: list[ModelRun], conflicts: list[ModelRunConflict]) -> list[ModelRunMatch]:

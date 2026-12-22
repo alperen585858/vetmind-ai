@@ -108,6 +108,17 @@ class ModelRunConflict(BaseModel):
     reason_codes: list[str] = Field(default_factory=list)
 
 
+class ModelConflictRow(BaseModel):
+    """One conflict as the Models tab shows it: conflicts that share a finding, between two or more
+    answering models. ``key`` is fixed for the same stored findings, so a decision can point at it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    members: list[ModelRunFindingRef]
+    reason_codes: list[str] = Field(default_factory=list)
+
+
 class ModelRunMatch(BaseModel):
     """Findings of different models that seem to say the same in other words. Not an agreement score."""
 
@@ -148,6 +159,7 @@ class CaseModelRuns(BaseModel):
     is_latest: bool = False
     runs: list[ModelRun] = Field(default_factory=list)
     conflicts: list[ModelRunConflict] = Field(default_factory=list)
+    conflict_rows: list[ModelConflictRow] = Field(default_factory=list)
     matches: list[ModelRunMatch] = Field(default_factory=list)
     doubts: list[ModelRunDoubt] = Field(default_factory=list)
 
