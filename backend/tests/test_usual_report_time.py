@@ -15,7 +15,8 @@ NOW = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
 def _case(hours: float, *, priority: str = "normal", days_ago: float = 1) -> SimpleNamespace:
     done = NOW - timedelta(days=days_ago)
     sent = done - timedelta(hours=hours)
-    return SimpleNamespace(priority=priority, report_available_at=done, awaiting_review_since=sent, created_at=sent)
+    return SimpleNamespace(priority=priority, report_available_at=done, awaiting_review_since=sent, first_report_since=None,
+                           created_at=sent)
 
 
 def test_half_and_most_of_the_reports_rounded_up() -> None:

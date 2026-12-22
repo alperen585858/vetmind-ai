@@ -106,7 +106,7 @@ export default function ForcePasswordChange({ onDone }: { onDone: () => void }) 
           className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
         >
           <LogOut className="h-4 w-4" aria-hidden />
-          {t('settings.signOut')}
+          {t('nav.signOut')}
         </button>
       </form>
     </main>

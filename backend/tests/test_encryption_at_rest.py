@@ -65,6 +65,20 @@ def test_settings_refuse_bad_mode_or_key(tmp_path: Path, monkeypatch: pytest.Mon
     validate_security_settings(Settings(**base, encryption_at_rest="aes-gcm"))
 
 
+@pytest.mark.parametrize(("mode", "warned"), [("none", True), ("aes-gcm", False)])
+def test_protected_mode_says_when_files_are_stored_unencrypted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, mode: str, warned: bool
+) -> None:
+    monkeypatch.setenv("VETMIND_BLOB_KEY", KEY)
+    monkeypatch.setenv("VETMIND_MALWARE_SCANNER", "clamav")
+    validate_security_settings(Settings(
+        storage_backend="memory", sqlite_path=tmp_path / "x", quarantine_root=tmp_path / "q",
+        deployment_mode="protected", auth_enabled=True, jwt_secret="s" * 48, cors_origins=("https://vet.example",),
+        malware_scan_required=True, dicom_identity_scrub=True, self_registration_enabled=False, encryption_at_rest=mode,
+    ))
+    assert ("stores uploaded files unencrypted" in caplog.text) is warned
+
+
 def test_upload_and_viewer_work_with_encryption(tmp_path: Path, encrypted_env: None) -> None:
     settings = Settings(
         storage_backend="memory", sqlite_path=tmp_path / "x", quarantine_root=tmp_path / "q",

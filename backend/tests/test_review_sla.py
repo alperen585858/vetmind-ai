@@ -6,13 +6,16 @@ from datetime import datetime, timedelta, timezone
 
 from app.review_sla import (
     WARN_WITHIN_HOURS,
+    answer_review,
     apply_review_sla,
     clear_review_sla,
+    later_wait_key,
     remaining_seconds,
     sla_hours_for,
 )
-from app.schemas.case import CaseRecord
+from app.schemas.case import CaseRecord, CaseSummary
 from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, Species
+from app.services.case_columns import summary_projection
 
 
 def _case(**kwargs) -> CaseRecord:
@@ -116,3 +119,58 @@ def test_tiers_set_each_priority_and_scale_the_warning(tiers) -> None:
 def test_a_bad_setting_stops_start_up(raw) -> None:
     with _pytest.raises(ValueError):
         parse_sla_hours(raw)
+
+
+def test_a_case_that_comes_back_after_an_answer_gets_a_new_wait():
+    first = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+    back = first + timedelta(days=5)
+    case = _case()
+    apply_review_sla(case, now=first)
+    case.status = CaseLifecycleStatus.REVISION_REQUESTED
+    answer_review(case)
+    assert case.review_due_at is None
+    case.status = CaseLifecycleStatus.AWAITING_REVIEW
+    apply_review_sla(case, now=back)
+    assert case.awaiting_review_since == back and case.review_due_at == back + timedelta(hours=48)
+    # Only the return starts a clock: the next sweep leaves it alone.
+    assert apply_review_sla(case, now=back + timedelta(hours=1)) is False
+
+
+def test_analysing_again_without_an_answer_does_not_win_time():
+    first = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+    case = _case()
+    apply_review_sla(case, now=first)
+    case.status = CaseLifecycleStatus.ANALYZING
+    apply_review_sla(case, now=first + timedelta(hours=40))  # a sweep while the analysis runs
+    case.status = CaseLifecycleStatus.AWAITING_REVIEW
+    apply_review_sla(case, now=first + timedelta(hours=41))
+    assert case.review_due_at == first + timedelta(hours=48)
+
+
+def test_a_revision_before_the_first_approval_keeps_the_report_time():
+    from app.services.clinic_insights import _report_hours
+
+    first = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+    case = _case()
+    apply_review_sla(case, now=first)
+    assert later_wait_key(case) == ""
+    answer_review(case)
+    apply_review_sla(case, now=first + timedelta(days=4))
+    assert case.review_due_at == first + timedelta(days=4, hours=48)
+    assert later_wait_key(case) != ""
+    case.report_available_at = first + timedelta(days=5)
+    assert _report_hours(case) == 120
+
+
+def test_a_new_wait_keeps_the_report_time_of_the_first_approval():
+    from app.services.clinic_insights import _report_hours
+
+    first = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+    case = _case()
+    apply_review_sla(case, now=first)
+    case.report_available_at = first + timedelta(hours=6)
+    answer_review(case)
+    apply_review_sla(case, now=first + timedelta(days=9))
+    assert _report_hours(case) == 6
+    row = {k: v for k, v in summary_projection(case).items() if not k.startswith("_")}
+    assert _report_hours(CaseSummary.model_validate(row)) == 6
