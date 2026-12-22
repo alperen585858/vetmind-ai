@@ -100,6 +100,15 @@ def _conflict_call(decision: ModelDecision, model_id: str) -> str:
     return "neither" if decision.conflict_choice == "none" else "cannot_tell"
 
 
+def _newest_job(job_ids: set[str], runs_by_job: dict[str, list[ModelRun]]) -> str | None:
+    """The analysis among ``job_ids`` whose runs started last (ties: the larger id)."""
+    def started(job: str) -> float:
+        times = [r.started_at.timestamp() for r in runs_by_job.get(job, []) if r.started_at]
+        return max(times, default=0.0)
+
+    return max(job_ids, key=lambda job: (started(job), job), default=None)
+
+
 def summarize_reviews(
     reviews: list[CaseReview],
     *,
@@ -117,14 +126,19 @@ def summarize_reviews(
         # Conflict rows as they are now: a decision whose key is no longer a row (the conflict rule
         # changed) is outdated and counts for nothing.
         live_rows = {job: {row.key for row in conflict_rows(runs)} for job, runs in review.runs_by_job.items()}
+        live = [d for d in current if d.kind == "conflict" and d.conflict_key in live_rows.get(d.job_id, set())]
+        # Like the finding tallies, a re-analysed case counts once: only the newest analysis with
+        # conflict decisions. Which reading held in a conflict is counted on its own, never as a
+        # review of a finding.
+        newest_job = _newest_job({d.job_id for d in live}, review.runs_by_job)
+        for d in live:
+            if d.job_id != newest_job:
+                continue
+            for r in d.runs:
+                key = (r.model_id, r.model_version or "", source_label(r.declared_source_kind, r.source_kind))
+                conflict_calls[key][_conflict_call(d, r.model_id)] += 1
         for d in current:
             if d.kind == "conflict":
-                if d.conflict_key not in live_rows.get(d.job_id, set()):
-                    continue
-                # Which reading held in a conflict: counted on its own, never as a review of a finding.
-                for r in d.runs:
-                    key = (r.model_id, r.model_version or "", source_label(r.declared_source_kind, r.source_kind))
-                    conflict_calls[key][_conflict_call(d, r.model_id)] += 1
                 continue
             for r in d.runs:
                 by_run[r.run_id].append(d)

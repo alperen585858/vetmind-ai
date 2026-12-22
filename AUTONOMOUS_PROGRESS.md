@@ -21,6 +21,7 @@ Goal (owner, 2026-12-22): when the models disagree, the radiologist records whic
 - Worklist: `ModelConflictMark.findings` now counts rows awaiting a decision; a conflict decision counts the mark again without touching `updated_at`; `CONFLICT_RULE` 4 recounts waiting cases once at start-up.
 - Checked: backend and frontend tests, quick verify per step; in the browser on synthetic cases (decide, approve dialog, audit, Model Performance column).
 - Outdated decisions (key no longer a row after a rule change): kept, listed in the Models tab under "Artık geçerli olmayan kararlar" (`outdatedConflictDecisions`), and counted nowhere: approval and the worklist match current rows, Model Performance skips them (`live_rows` in `model_review.py`). First audit rejected the batch for this; fixed.
+- Model Performance counts a re-analysed case once: only the newest analysis with conflict decisions (`_newest_job`), like the finding tallies.
 - Open question for the owner: one reviewer's decision resolves a row even if another reviewer decided otherwise.
 - Not done: the draft writer still never sees radiologist decisions (it hedges both sides, as before). Not tried with real models or real cases.
 

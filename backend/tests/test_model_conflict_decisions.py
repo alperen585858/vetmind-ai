@@ -191,3 +191,17 @@ def test_a_decision_whose_row_is_gone_counts_for_nothing(client, container) -> N
     for m in summary["models"]:
         assert sum(m["conflicts"].values()) == 0, m  # the orphan is not counted
     assert _approve(client, case_id).status_code == 409  # nor does it let an approval through
+
+
+def test_a_re_analysed_case_counts_once_on_model_performance(client) -> None:
+    """Like the finding tallies: the newest analysis with conflict decisions, not every analysis."""
+    case_id, _ = _analyze(client)
+    _resolve(client, case_id, _entry(client, case_id), conflict_choice="model", right_model_id=A)
+    assert client.post(f"/api/v1/cases/{case_id}/analyze").status_code == 200
+    latest = next(e for e in client.get(f"/api/v1/cases/{case_id}/model-runs").json() if e["is_latest"])
+    _resolve(client, case_id, latest, conflict_choice="model", right_model_id=B)
+    summary = client.get("/api/v1/models/review-summary", headers={"X-VetMind-Demo-Role": "admin"}).json()
+    by_model = {m["model_id"]: m["conflicts"] for m in summary["models"]}
+    # One case, one count per model: the newer decision (B held), not both analyses added up.
+    assert by_model[A] == {"held": 0, "not_held": 1, "neither": 0, "cannot_tell": 0}
+    assert by_model[B] == {"held": 1, "not_held": 0, "neither": 0, "cannot_tell": 0}
