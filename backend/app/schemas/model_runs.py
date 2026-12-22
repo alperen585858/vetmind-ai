@@ -130,7 +130,7 @@ class ModelRunMatch(BaseModel):
 
 
 class ModelConflictMark(BaseModel):
-    """Findings on which the models of one analysis disagree, kept on the case for the worklist."""
+    """Conflict rows of one analysis still awaiting a radiologist decision, kept for the worklist."""
 
     model_config = ConfigDict(extra="forbid")
 

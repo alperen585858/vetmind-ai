@@ -138,7 +138,7 @@ test('the worklist marks a case whose models disagree and can list only those', 
   await expect(calmRow).toBeVisible()
   await expect(calmRow.getByText(/çelişiyor/)).toHaveCount(0)
 
-  const filter = page.getByRole('button', { name: /^Modeller çelişiyor/ })
+  const filter = page.getByRole('button', { name: /^Model çelişkisi kararı bekliyor/ })
   await filter.click()
   await expect(filter).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/celiski=1/)
@@ -146,6 +146,15 @@ test('the worklist marks a case whose models disagree and can list only those', 
   await expect(row).toBeVisible()
   await page.getByRole('button', { name: 'Filtreleri temizle' }).first().click()
   await expect(calmRow).toBeVisible()
+
+  // A radiologist decides the conflict: the case no longer waits in the filter.
+  const entry = (await (await request.get(`${API}/cases/${id}/model-runs`)).json())[0]
+  const decided = await request.post(`${API}/cases/${id}/model-decisions`, {
+    data: { job_id: entry.job_id, kind: 'conflict', conflict_key: entry.conflict_rows[0].key, conflict_choice: 'cannot_tell' },
+  })
+  expect(decided.ok(), await decided.text()).toBeTruthy()
+  await page.reload()
+  await expect(row.getByText(/çelişiyor/)).toHaveCount(0)
 })
 
 test('radiologist sees which slices a model was shown and where it read each finding', async ({ page, request }) => {

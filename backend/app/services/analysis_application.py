@@ -39,7 +39,7 @@ from app.services.analysis_time import AnalysisTimeLeft, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
-from app.services.model_decisions import resolved_keys
+from app.services.model_decisions import resolved_keys, unresolved_rows
 from app.services.report_versioning import (
     attach_pipeline_draft,
 )
@@ -555,20 +555,31 @@ class AnalysisApplication(_HostBase):
                 _log.warning("model conflicts of %s not worked out: %s", case_id, type(exc).__name__)
         return done
 
-    def _fill_model_conflict(self, case_id: str) -> bool:
+    def refresh_model_conflict(self, case_id: str) -> bool:
+        """Count the mark again after a conflict decision (rows awaiting a decision changed)."""
+        return retry_on_conflict(
+            lambda: self._fill_model_conflict(case_id, force=True), what=f"model mark {case_id}"
+        )
+
+    def _fill_model_conflict(self, case_id: str, *, force: bool = False) -> bool:
         with self._lock:
             case = self._repo.get_case(case_id)
             if case is None or not case.latest_job_id:
                 return False
             mark = case.model_conflicts
-            if mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE:
+            fresh = mark is not None and mark.job_id == case.latest_job_id and mark.rule >= CONFLICT_RULE
+            if fresh and not force:
                 return False  # counted meanwhile, with the current rule
             job = self._repo.get_job(case.latest_job_id)
             if job is not None and job.status in {JobStatus.CANCELLED, JobStatus.FAILED, JobStatus.TIMED_OUT}:
                 return False  # the last analysis did not finish: stays unknown
             runs = self._repo.list_model_runs(case_id).get(case.latest_job_id, [])
+            # Rows still awaiting a decision: a decided conflict no longer needs the worklist.
+            waiting = unresolved_rows(case.latest_job_id, conflict_rows(runs), self._repo.list_model_decisions(case_id))
+            if mark is not None and mark.job_id == case.latest_job_id and mark.findings == len(waiting) and fresh:
+                return False
             case.model_conflicts = ModelConflictMark(
-                job_id=case.latest_job_id, findings=conflicting_findings(runs), rule=CONFLICT_RULE
+                job_id=case.latest_job_id, findings=len(waiting), rule=CONFLICT_RULE
             )
             self._repo.save_case(case)
             return True

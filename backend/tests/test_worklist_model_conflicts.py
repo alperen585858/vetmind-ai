@@ -242,3 +242,36 @@ def test_list_rows_stored_before_the_mark_existed_are_rebuilt(tmp_path: Path) ->
         repo._conn.execute("UPDATE cases SET summary = ?, summary_version = 1 WHERE case_id = ?", (json.dumps(old), case_id))
         repo._conn.commit()
     assert _list(client)[case_id] == 0  # never analysed: nothing to disagree on
+
+
+def _decide(client, case_id, **body):
+    entry = client.get(f"/api/v1/cases/{case_id}/model-runs", headers=EXPERT).json()[0]
+    res = client.post(
+        f"/api/v1/cases/{case_id}/model-decisions",
+        json={"job_id": entry["job_id"], "kind": "conflict", "conflict_key": entry["conflict_rows"][0]["key"], **body},
+        headers=EXPERT,
+    )
+    assert res.status_code == 201, res.text
+
+
+def test_a_decided_conflict_leaves_the_filter_and_a_withdrawal_brings_it_back(world) -> None:
+    client, container = world
+    case_id, _ = _analyze(client)
+    assert _list(client, model_conflict=True) == {case_id: 1}
+    stamp = container.repo.get_case(case_id).updated_at
+    _decide(client, case_id, conflict_choice="model", right_model_id=A)
+    assert _list(client)[case_id] == 0 and _list(client, model_conflict=True) == {}
+    assert container.repo.get_case(case_id).updated_at == stamp  # the mark is no edit of the case
+    _decide(client, case_id, withdraw=True)
+    assert _list(client, model_conflict=True) == {case_id: 1}
+
+
+def test_the_start_up_count_leaves_decided_rows_out(world) -> None:
+    client, container = world
+    case_id, _ = _analyze(client)
+    _decide(client, case_id, conflict_choice="none")
+    case = container.repo.get_case(case_id)
+    case.model_conflicts = None  # as if analysed before the mark existed
+    container.repo.save_case(case)
+    assert container.analysis.fill_model_conflicts() == 1
+    assert container.repo.get_case(case_id).model_conflicts.findings == 0

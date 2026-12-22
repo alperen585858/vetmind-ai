@@ -255,7 +255,8 @@ _ANSWERED = frozenset({ModelRunOutcome.FINDINGS, ModelRunOutcome.NO_FINDINGS, Mo
 # at startup, waiting cases counted with an older rule are counted again (#401).
 # 2: opposite sides named only in the location text ("Sol frontal lob" / "Sağ frontal lob").
 # 3: more words for a side ("solundan", "sağlı sollu"); a projection or the direction of a shift is no place.
-CONFLICT_RULE = 3
+# 4: the worklist mark counts rows still awaiting a radiologist decision (decided rows drop out).
+CONFLICT_RULE = 4
 
 
 def conflict_key(members: Iterable[tuple[str, str]]) -> str:

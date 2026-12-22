@@ -1308,8 +1308,8 @@
     "cardUrgentNone": "Acil vaka bulunmuyor",
     "cardSlaHint": "≤ 12 saat kaldı",
     "cardMineHint": "Kişisel iş listeniz",
-    "modelConflictFilter": "Modeller çelişiyor",
-    "modelConflictRow": "Modeller {n} bulguda çelişiyor"
+    "modelConflictFilter": "Model çelişkisi kararı bekliyor",
+    "modelConflictRow": "Modeller {n} bulguda çelişiyor, karar bekliyor"
   },
   "analysis": {
     "pending": "Bekliyor",

@@ -1308,8 +1308,8 @@
     "cardUrgentNone": "No urgent cases",
     "cardSlaHint": "≤ 12 hours left",
     "cardMineHint": "Your personal worklist",
-    "modelConflictFilter": "Models disagree",
-    "modelConflictRow": "Models disagree on findings: {n}"
+    "modelConflictFilter": "Model conflict awaits decision",
+    "modelConflictRow": "Models disagree on findings awaiting a decision: {n}"
   },
   "analysis": {
     "pending": "Pending",
