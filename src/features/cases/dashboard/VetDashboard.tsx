@@ -136,7 +136,7 @@ export function VetDashboard() {
       {/* Studies the clinic's PACS sent (only when there are some) */}
       <PacsInboxCard />
 
-      <div className="vm-fade-up grid gap-x-12 gap-y-8 px-1 py-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="vm-fade-up grid grid-cols-1 gap-x-12 gap-y-8 px-1 py-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="vet-todo-title">
           <div className="mb-1 flex items-center justify-between gap-2">
             <h2 id="vet-todo-title" className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">

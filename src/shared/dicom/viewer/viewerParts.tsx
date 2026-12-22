@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Point as VhsPoint } from '../../lib/vhs'
 import type { NativeBBox } from '../viewerCoords'
 
-export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord' | 'levels' | 'arrows'
+export type Tool = 'wwwl' | 'pan' | 'zoom' | 'measure' | 'angle' | 'roi' | 'annotate' | 'vhs' | 'cord' | 'levels' | 'arrows' | 'paint'
 
 /** Which finding a new box belongs to: an existing finding, or a new one of a catalog type. */
 export type AnnotateLabelChoice = { findingId: string } | { code: string; text?: string }
