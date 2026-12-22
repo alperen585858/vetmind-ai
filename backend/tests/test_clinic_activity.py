@@ -19,7 +19,7 @@ def _cases(clinic: str, *days_ago: float, hours: float | None = None, status: st
         done = at + timedelta(hours=hours) if hours is not None else None
         out.append(
             SimpleNamespace(
-                clinic_id=clinic, status=status, created_at=at, awaiting_review_since=at,
+                clinic_id=clinic, status=status, created_at=at, awaiting_review_since=at, first_report_since=None,
                 report_available_at=done, priority="normal",
             )
         )

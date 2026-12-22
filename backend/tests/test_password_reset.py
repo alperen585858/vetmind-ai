@@ -391,3 +391,18 @@ def test_login_upgrades_outdated_hash_without_signing_out(tmp_path: Path) -> Non
     assert upgraded.token_version == stored.token_version
     assert client.get("/api/v1/auth/me", headers=_bearer(session["access_token"])).status_code == 200
     assert _login(client).status_code == 200
+
+
+def test_an_account_closed_during_its_own_password_change_is_a_401() -> None:
+    from types import SimpleNamespace
+    from typing import Any
+
+    from fastapi import HTTPException
+
+    from app.api.auth import _account
+
+    for users in ({}, None):
+        container: Any = SimpleNamespace(auth=SimpleNamespace(users=users))
+        with pytest.raises(HTTPException) as err:
+            _account(container, "gone@example.com")
+        assert err.value.status_code == 401

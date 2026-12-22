@@ -280,7 +280,7 @@ def login(
     )
     container.rate_limiter.reset("login_email", email)
     container.workflow.record_login(email, payload.password)
-    entry = container.auth.users.get(email, entry)
+    entry = users.get(email, entry)
     if container.mfa.is_enabled(email):
         # Issue #107: no tokens yet; the code step finishes the sign-in.
         container.audit.record(
@@ -333,7 +333,7 @@ def _issue_token(
         tenant_isolation=container.auth.tenant_isolation,
         mfa_setup_required=setup_only,
         password_change_required=change_only,
-        display_name=container.cases.display_name_for(email),
+        display_name=container.cases.collaboration.display_name_for(email),
     )
 
 
@@ -675,7 +675,7 @@ def change_password(
         outcome=AuditOutcome.SUCCESS,
         clinic_id=user.clinic_id,
     )
-    return _issue_token(container, email=email, entry=container.auth.users[email])
+    return _issue_token(container, email=email, entry=_account(container, email))
 
 
 @router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)
@@ -849,9 +849,20 @@ def _with_code_limits(request: Request, container: AppContainer, email: str, eve
         raise
 
 
+def _account(container: AppContainer, email: str) -> DemoUserRecord:
+    """The signed-in person's account; it may have been closed while the request ran."""
+    entry = (container.auth.users or {}).get(email)
+    if entry is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=api_error("sign_in_required", "Sign in with a user account first."),
+        )
+    return entry
+
+
 def _fresh_session(container: AppContainer, email: str) -> TokenResponse:
     container.refresh_tokens.revoke_all_for(email)
-    return _issue_token(container, email=email, entry=container.auth.users[email])
+    return _issue_token(container, email=email, entry=_account(container, email))
 
 
 @router.get("/mfa/status", response_model=MfaStatusResponse)

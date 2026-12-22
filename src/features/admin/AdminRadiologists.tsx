@@ -318,7 +318,7 @@ export default function AdminRadiologists() {
           )}
         </Card>
       </div>
-      <AssignmentRulesCard />
+      <AssignmentRulesCard pageReady={!loading} />
     </>
   )
 }
