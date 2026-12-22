@@ -3138,7 +3138,9 @@
       "cannot_tell": "Cannot tell",
       "decided": "Decided",
       "open": "Awaiting your decision",
-      "byOther": "{who}: {choice}"
+      "byOther": "{who}: {choice}",
+      "outdatedTitle": "Decisions no longer valid ({n})",
+      "outdatedHelp": "The conflict rule changed, so the row these decisions were about no longer exists. They are kept but count for nothing in approval, the worklist and model performance."
     }
   },
   "warningFeedback": {

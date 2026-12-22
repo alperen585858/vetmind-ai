@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { BackendModelDecision } from '../../../shared/types'
-import { conflictRequest, currentDecisions, findingThread, pressedConflictButton } from './modelDecisions'
+import type { BackendCaseModelRuns, BackendModelDecision } from '../../../shared/types'
+import { conflictRequest, currentDecisions, findingThread, outdatedConflictDecisions, pressedConflictButton } from './modelDecisions'
 
 const d = (over: Partial<BackendModelDecision>): BackendModelDecision => ({
   decision_id: 'd', thread_id: 't', case_id: 'c', job_id: 'j', kind: 'finding', runs: [], verdict: 'correct', note: '',
@@ -41,5 +41,26 @@ describe('conflict decision buttons', () => {
     expect(pressedConflictButton(undefined)).toBeNull()
     expect(pressedConflictButton(mine({ conflict_choice: 'model', right_model_id: 'mri-b' }))).toBe('model:mri-b')
     expect(pressedConflictButton(mine({ conflict_choice: 'cannot_tell' }))).toBe('cannot_tell')
+  })
+})
+
+describe('outdated conflict decisions', () => {
+  const dec = (id: string, key: string, over: Partial<BackendModelDecision> = {}): BackendModelDecision => ({
+    decision_id: id, thread_id: `j/${key}`, case_id: 'c', job_id: 'j', kind: 'conflict', runs: [], note: '',
+    withdrawn: false, reviewer_id: 'r', created_at: '2026-12-22T10:00:00Z', mine: true, conflict_key: key,
+    conflict_choice: 'none', ...over,
+  })
+  const entry = (keys: string[] | undefined): BackendCaseModelRuns => ({
+    job_id: 'j', job_status: 'completed', is_latest: true, runs: [], conflicts: [],
+    conflict_rows: keys?.map((key) => ({ key, members: [], reason_codes: [], resolved: false })),
+  })
+  it('a decision whose key is no longer a row is outdated; a live one is not', () => {
+    const out = outdatedConflictDecisions(entry(['mc-live']), [dec('1', 'mc-live'), dec('2', 'mc-gone')])
+    expect(out.map((d) => d.decision_id)).toEqual(['2'])
+  })
+  it('withdrawn, other analyses and older backends give nothing', () => {
+    expect(outdatedConflictDecisions(entry([]), [dec('1', 'mc-gone'), dec('2', 'mc-gone', { withdrawn: true })])).toEqual([])
+    expect(outdatedConflictDecisions(entry([]), [dec('3', 'mc-x', { job_id: 'other', thread_id: 'other/mc-x' })])).toEqual([])
+    expect(outdatedConflictDecisions(entry(undefined), [dec('4', 'mc-gone')])).toEqual([])
   })
 })

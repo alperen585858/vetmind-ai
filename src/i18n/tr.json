@@ -3138,7 +3138,9 @@
       "cannot_tell": "Karar verilemiyor",
       "decided": "Karar verildi",
       "open": "Karar bekliyor",
-      "byOther": "{who}: {choice}"
+      "byOther": "{who}: {choice}",
+      "outdatedTitle": "Artık geçerli olmayan kararlar ({n})",
+      "outdatedHelp": "Çelişki kuralı değiştiği için bu kararların ait olduğu satır artık yok. Kararlar saklanır ama onayda, iş listesinde ve model performansında sayılmaz."
     }
   },
   "warningFeedback": {

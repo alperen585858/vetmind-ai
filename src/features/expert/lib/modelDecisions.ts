@@ -1,4 +1,4 @@
-import type { BackendModelDecision, ConflictChoice, ModelDecisionInput } from '../../../shared/types'
+import type { BackendCaseModelRuns, BackendModelDecision, ConflictChoice, ModelDecisionInput } from '../../../shared/types'
 
 /** Latest decision per thread and reviewer; withdrawn ones drop out. Input is oldest first. */
 export function currentDecisions(history: BackendModelDecision[]): BackendModelDecision[] {
@@ -32,4 +32,17 @@ export function conflictRequest(
   if (button === pressed) return { ...target, withdraw: true }
   if (button.startsWith('model:')) return { ...target, conflict_choice: 'model', right_model_id: button.slice(6), note }
   return { ...target, conflict_choice: button as Exclude<ConflictChoice, 'model'>, note }
+}
+
+/**
+ * Current conflict decisions of this analysis whose key is no longer a conflict row (the conflict
+ * rule changed). They are kept, shown as outdated, and count for nothing. Empty when the backend
+ * sends no rows (older backend): then nothing can be judged.
+ */
+export function outdatedConflictDecisions(entry: BackendCaseModelRuns, decisions: BackendModelDecision[]): BackendModelDecision[] {
+  if (!entry.conflict_rows) return []
+  const live = new Set(entry.conflict_rows.map((r) => r.key))
+  return currentDecisions(decisions.filter((d) => d.kind === 'conflict' && d.job_id === entry.job_id)).filter(
+    (d) => !d.conflict_key || !live.has(d.conflict_key),
+  )
 }

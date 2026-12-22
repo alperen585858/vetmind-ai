@@ -6,9 +6,9 @@ import { displayFindingDescription } from '../../shared/lib/displayClean'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { ProvenanceBanner } from '../../shared/ui/ProvenanceBanner'
 import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, ModelRunOutcome } from '../../shared/types'
-import { ConflictDecision, FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
+import { ConflictDecision, conflictChoiceText, FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
 import { ReadingTraceDetails } from './ReadingTraceDetails'
-import { conflictThread, currentDecisions, findingThread } from './lib/modelDecisions'
+import { conflictThread, currentDecisions, findingThread, outdatedConflictDecisions } from './lib/modelDecisions'
 import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
 const OUTCOME_CLS: Record<ModelRunOutcome, string> = {
@@ -219,6 +219,26 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
         </section>
       ) : null}
 
+      {(() => {
+        const outdated = outdatedConflictDecisions(entry, decisions)
+        if (!outdated.length) return null
+        return (
+          <section aria-labelledby="outdated-decisions-title" className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-outdated-decisions={outdated.length}>
+            <h3 id="outdated-decisions-title" className="text-xs font-semibold text-slate-700">
+              {t('modelDecisions.conflict.outdatedTitle', { n: outdated.length })}
+            </h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">{t('modelDecisions.conflict.outdatedHelp')}</p>
+            <ul className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+              {outdated.map((d) => (
+                <li key={d.decision_id}>
+                  {new Date(d.created_at).toLocaleString(locale === 'en' ? 'en-GB' : 'tr-TR')} · {d.reviewer_id} · {conflictChoiceText(d, t)}
+                  {d.note ? ` · ${d.note}` : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })()}
       <MissedFindings
         key={entry.job_id}
         runs={columns}
