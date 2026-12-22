@@ -13,6 +13,7 @@ from statistics import median
 from typing import Any
 
 from app.models.ontology import code_family, is_known_finding_code
+from app.orchestration.model_runs import conflict_rows
 from app.schemas.enums import SourceKind
 from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -113,8 +114,13 @@ def summarize_reviews(
     for review in reviews:
         current = current_decisions(review.decisions)
         by_run: dict[str, list[ModelDecision]] = defaultdict(list)
+        # Conflict rows as they are now: a decision whose key is no longer a row (the conflict rule
+        # changed) is outdated and counts for nothing.
+        live_rows = {job: {row.key for row in conflict_rows(runs)} for job, runs in review.runs_by_job.items()}
         for d in current:
             if d.kind == "conflict":
+                if d.conflict_key not in live_rows.get(d.job_id, set()):
+                    continue
                 # Which reading held in a conflict: counted on its own, never as a review of a finding.
                 for r in d.runs:
                     key = (r.model_id, r.model_version or "", source_label(r.declared_source_kind, r.source_kind))

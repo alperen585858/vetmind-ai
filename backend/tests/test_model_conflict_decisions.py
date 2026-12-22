@@ -171,3 +171,23 @@ def test_model_performance_counts_conflict_calls_without_calling_the_model_revie
     # No finding was rated: a conflict decision is not a review of either model's findings.
     assert by_model[A]["reviewed_cases"] == 0 and by_model[A]["reviewers"] == 0
     assert by_model[A]["correct_share"] is None
+
+
+def test_a_decision_whose_row_is_gone_counts_for_nothing(client, container) -> None:
+    """After a conflict-rule change regroups the findings, an old decision's key is no row."""
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    made = _resolve(client, case_id, entry, conflict_choice="model", right_model_id=A)
+    # Stand-in for a rule change: the stored decision now names a key that is no longer a row.
+
+    stored = next(d for d in container.repo.list_model_decisions(case_id) if d.decision_id == made["decision_id"])
+    container.repo.add_model_decision(stored.model_copy(update={
+        "decision_id": "dec-orphan", "conflict_key": "mc-ffffffffffffffff",
+        "thread_id": f"{entry['job_id']}/mc-ffffffffffffffff", "replaces": None,
+    }))
+    _resolve(client, case_id, entry, withdraw=True)  # the live row is undecided again
+    assert _entry(client, case_id)["conflict_rows"][0]["resolved"] is False
+    summary = client.get("/api/v1/models/review-summary", headers={"X-VetMind-Demo-Role": "admin"}).json()
+    for m in summary["models"]:
+        assert sum(m["conflicts"].values()) == 0, m  # the orphan is not counted
+    assert _approve(client, case_id).status_code == 409  # nor does it let an approval through
