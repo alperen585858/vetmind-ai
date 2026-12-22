@@ -53,7 +53,12 @@ export function LesionList({
       }
       data-testid="lesions"
     >
-      <h4 className={`font-medium ${flush ? 'text-slate-300' : 'text-slate-700'}`}>{t('lesions.title', { count: masks.length })}</h4>
+      <h4
+        className={`font-medium ${flush ? 'text-slate-300' : 'text-slate-700'}`}
+        title={flush && masks.length === 0 ? t('lesions.empty') : undefined}
+      >
+        {t('lesions.title', { count: masks.length })}
+      </h4>
       {failure ? (
         <p role="alert" className={`mt-2 flex flex-wrap items-center gap-2 text-xs ${flush ? 'text-rose-300' : 'text-rose-700'}`}>
           {failure.kind === 'load' ? t('lesions.loadFailed') : `${t('lesions.saveFailed')} ${saveError(failure.error, t)}`}
@@ -63,7 +68,8 @@ export function LesionList({
         </p>
       ) : null}
       {masks.length === 0 ? (
-        failure ? null : <p className={`mt-1 text-xs ${quiet}`}>{t('lesions.empty')}</p>
+        // Under the image every line costs image height, so the hint is a tooltip there.
+        failure || flush ? null : <p className={`mt-1 text-xs ${quiet}`}>{t('lesions.empty')}</p>
       ) : (
         <ul className={`mt-1 divide-y ${flush ? 'divide-white/10' : 'divide-slate-100'}`}>
           {masks.map((m, i) => {
