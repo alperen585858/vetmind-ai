@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.imaging.systematic_checklist import checklist_for
 from app.llm.consistency import certainty_upgrades, check_consistency, unsupported_normals
 from app.llm.self_check import draft_issues
 from app.llm.structured_output import drop_empty_labels, parse_differentials_payload
@@ -64,6 +65,14 @@ def test_reviewed_unassessed_and_abnormal_statements_pass(sentence: str) -> None
     ("Orta hat şifti olasıdır [F1].", False),
     ("Kitle şüphesi mevcuttur [F1].", False),
     ("Nöbet öyküsü mevcuttur.", False),
+    ("Lezyon izlenmektedir [F1].", True),
+    ("Lezyon saptanmaktadır [F1].", True),
+    ("Lezyon mevcut [F1].", True),
+    ("Kitle bulunmaktadır [F1].", True),
+    ("A mass is seen [F1].", True),
+    ("Belirgin ödem mevcuttur ve meninjiom ile uyumlu olabilir [F1].", True),
+    ("Kitle şüphesi izlenmektedir ve meninjiom ile uyumlu olabilir [F1].", False),
+    ("Mevcut kesitlerde kitle şüphesi vardır [F1].", False),
 ])
 def test_uncertain_finding_stated_as_fact(sentence: str, flagged: bool) -> None:
     report = _draft("Bulgu şüphesi [F1].", sentence)
@@ -96,6 +105,12 @@ def test_labels_without_content_are_dropped() -> None:
     "Omurilik:\nT12-L1 düzeyinde sinyal artışı [F1].",
     "Sinir kökleri (sağ / sol): anormallik izlenmemiştir.",
     "OMURİLİK:\nOmurilik: olağan.",
+    "Disk düzeyleri T11-T12 / T12-L1:\nDisk materyali şüphesi [F1].",
+    "Sinir kökleri (sağ / sol):\nAnormallik izlenmemiştir.",
+    "Ventral ekstradural disk materyali T12-T13 / sol ventrolateral yerleşimli:\n5 mm [F1].",
+    "- Lezyon miyelit / intramedüller neoplazi açısından değerlendirilmelidir:\n  BOS analizi",
+    "AYIRICI TANI:\nMİYELİT:\nOlası [F1].",
+    "T12-L1:\nL1-L2:\nDisk materyali şüphesi [F1].",
 ])
 def test_text_without_empty_labels_is_unchanged(text: str) -> None:
     assert drop_empty_labels(text) == text
@@ -104,3 +119,51 @@ def test_text_without_empty_labels_is_unchanged(text: str) -> None:
 def test_differential_named_diagnosis_is_kept() -> None:
     items = parse_differentials_payload({"differentials": [{"diagnosis": "Meninjiom", "likelihood": "high", "citations": ["F1"]}]})
     assert [d.name for d in items] == ["Meninjiom"]
+
+
+def test_the_last_label_keeps_the_text_on_the_next_line() -> None:
+    assert drop_empty_labels("Hizalanma: / Disk aralıkları:\nT12-T13 daralmıştır [F1].") == (
+        "Disk aralıkları:\nT12-T13 daralmıştır [F1]."
+    )
+
+
+CHECKLIST = [(r, line) for r in ("BRAIN", "CERVICAL", "THORACOLUMBAR", "THORAX") for line in checklist_for(r)]
+
+
+@pytest.mark.parametrize(("region", "line"), CHECKLIST)
+def test_every_checklist_structure_is_known_to_the_check(region: str, line: str) -> None:
+    sentence = f"{line.split('(')[0].strip()}: olağandır."
+    bare = _findings().model_copy(update={"findings": []})
+    assert unsupported_normals(_draft(sentence), bare), "add this structure to _REVIEWABLE"
+    reviewed = bare.model_copy(
+        update={"systematic_review": [SystematicReviewItem(region=line, status="no_abnormality_seen")]}
+    )
+    assert unsupported_normals(_draft(sentence), reviewed) == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "Omurilik olağandır.",
+    "T10-T11 ve T11-T12: olağan; vertebral kanala taşma ve omurilik basısı izlenmemiştir.",
+    "Vertebral kanalda daralma izlenmemiştir.",
+    "Orta hat şifti izlenmemiştir.",
+    "Disk aralıkları doğaldır.",
+    "Omur cisimlerinde patoloji yoktur.",
+    "Foramenler açıktır.",
+])
+def test_core_normal_statements_need_a_basis(sentence: str) -> None:
+    assert unsupported_normals(_draft(sentence), _findings().model_copy(update={"findings": []}))
+
+
+def test_a_full_review_supports_the_usual_negatives() -> None:
+    review = _findings(*[(line, "no_abnormality_seen") for line in checklist_for("THORACOLUMBAR")])
+    text = (
+        "İncelenen kesitlerde omur gövdeleri ve paraspinal kaslarda anormallik izlenmemiştir.\n"
+        "T10-T11: olağan; omurilik basısı izlenmemiştir.\nMeninkslerde kontrast tutulumu izlenmemiştir."
+    )
+    assert unsupported_normals(_draft(text), review) == []
+
+
+def test_advice_before_a_semicolon_is_not_a_normal_statement() -> None:
+    review = _findings(("Omurilik (çap)", "no_abnormality_seen"))
+    text = "Kontrast tutulumunun değerlendirilmesi için kontrastlı seriler gereklidir; bası izlenmemiştir."
+    assert unsupported_normals(_draft(text), review) == []

@@ -278,6 +278,14 @@ def _safety_block(gen: LLMGenerationInput) -> str | None:
     return "\n".join(lines)
 
 
+# "(7 T)" and "klinik 1.5–3 T": the limitation stays, the number does not (rule 17).
+_FIELD_STRENGTH_RE = re.compile(
+    r"\s*\(\s*\d+(?:[.,]\d+)?\s*(?:Tesla|T)\s*\)|\s*\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(?:Tesla|T)\b"
+    r"(?!\s*-?\s*(?:ağırlıklı|weighted))",
+    re.I,
+)
+
+
 def _limitations_block(gen: LLMGenerationInput) -> str | None:
     if not gen.limitations:
         return None
@@ -285,7 +293,7 @@ def _limitations_block(gen: LLMGenerationInput) -> str | None:
         "LIMITATIONS AND MISSING INPUT (state them in technique / recommendations; "
         "they are NEVER diagnoses or differential items, and NEVER 'against' evidence):",
     ]
-    lines.extend(f"- {ln}" for ln in gen.limitations)
+    lines.extend(f"- {_FIELD_STRENGTH_RE.sub('', ln)}" for ln in gen.limitations)
     return "\n".join(lines)
 
 
@@ -371,10 +379,11 @@ def _revision_block(revision: RevisionContext) -> str:
 
 
 _SCANNER_SETTING_RE = re.compile(
-    r"\bT[REI]\s*[=:]?\s*\d+(?:[.,]\d+)?(?:\s*ms)?\b|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b", re.I
+    r"\bT[REI]\s*[=:]?\s*\d+(?:[.,]\d+)?(?:\s*ms)?\b|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b(?!\s*-?\s*(?:ağırlıklı|weighted))", re.I
 )
 
 
+_TIMING_VALUES_RE = re.compile(r"TR/TE\s*\([^)]*ms\)")
 # sequence_summary_lines: "name: weighting (kaynak=…, güven=…); settings, manufacturer — note"
 _SETTINGS_PART_RE = re.compile(r"(\(kaynak=[^)]*\)|sekans belirlenemedi);.*?(?= — |$)")
 
@@ -382,7 +391,8 @@ _SETTINGS_PART_RE = re.compile(r"(\(kaynak=[^)]*\)|sekans belirlenemedi);.*?(?= 
 def _without_scanner_settings(line: str) -> str:
     """The sequence line without the acquisition settings (TR/TE, field strength, matrix, maker): what the writer never sees cannot
     end up in the report (rule 17). The weighting is already worked out in the line."""
-    line = _SCANNER_SETTING_RE.sub("", _SETTINGS_PART_RE.sub(r"\1", line))
+    line = _TIMING_VALUES_RE.sub("TR/TE", _FIELD_STRENGTH_RE.sub("", _SETTINGS_PART_RE.sub(r"\1", line)))
+    line = _SCANNER_SETTING_RE.sub("", line)
     line = re.sub(r"(?:\s*,)+(?=\s*(?:,|$|—))|(?<=[;:])(?:\s*,)+", "", line)
     return re.sub(r"\s{2,}", " ", line).strip(" ,;")
 

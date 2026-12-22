@@ -128,10 +128,23 @@ def test_automatic_finding_list_has_no_viewer_coordinates() -> None:
 @pytest.mark.parametrize("line", [
     "Ax T2: T2 ağırlıklı (kaynak=protocol_name, güven=medium); TR 4200, TE 98, 1.5T, aralık 3.3 mm",
     "Ax T2: T2 ağırlıklı (kaynak=protocol_name, güven=medium); TR=4200 ms, TE=98 ms, B0=1.5 T, kesit=3 mm, matris=256x256, Siemens — not",
+    "Ax T2: T2 ağırlıklı (kaynak=name, güven=low); TR=4200 ms — TR/TE (4200/98 ms) daha yakın. Yüksek alanlı (7 T) tarayıcı; klinik 1.5–3 T görüntüler.",
     "Ax T2: T2 ağırlıklı, TR 4200, TE 98, 3 Tesla",
 ])
 def test_field_strength_and_timing_never_reach_the_writer(line: str) -> None:
     gen = _gen().model_copy(update={"acquisition_notes": [line]})
     prompt = build_user_prompt(gen, build_aliases(gen))
     assert "Ax T2: T2 ağırlıklı" in prompt
-    assert not any(bit in prompt for bit in ("4200", "TE 98", "TE=98", "1.5T", "1.5 T", "3 Tesla", "matris", "Siemens"))
+    assert not any(bit in prompt for bit in ("4200", "TE 98", "TE=98", "1.5T", "1.5 T", "7 T", "1.5–", "3 Tesla", "matris", "Siemens"))
+
+
+def test_a_high_field_limitation_keeps_its_meaning_without_the_number() -> None:
+    note = "Yüksek alanlı (7 T) preklinik tarayıcı; kontrast klinik 1.5–3 T görüntülerden farklıdır."
+    gen = _gen().model_copy(update={"limitations": [note]})
+    prompt = build_user_prompt(gen, build_aliases(gen))
+    assert "Yüksek alanlı preklinik tarayıcı" in prompt and "farklıdır" in prompt
+    assert "7 T" not in prompt and "3 T " not in prompt
+
+
+def test_t_weighting_is_not_a_field_strength() -> None:
+    assert viewer_details("Bulgu 2 T ağırlıklı sekansta izlenir [F1].") == []

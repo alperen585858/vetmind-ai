@@ -146,37 +146,51 @@ _VIEWER_DETAIL_RE = re.compile(
     r"\b(?:seri|series|kesit|slice|instance|frame|kare|görüntü|image)\s*(?:(?:no|nr|number|numarası)\b\.?|#)?\s*:?\s*\d+\b"
     r"(?![.,\-–]?\d*\s*(?:mm|cm)\b)"
     r"|(?<![\w.])\d+\.\s?(?:seri(?:de|deki|nin)|kesit(?:te|teki|in)|kare(?:de|deki|nin))\b"
-    r"|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b|\bT[RE]\s*[:=]?\s*\d{2,}"
+    r"|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b(?!\s*-?\s*(?:ağırlıklı|weighted))|\bT[RE]\s*[:=]?\s*\d{2,}"
     r"|\bbbox\b|\bSOP\s*Instance|\bVLM\b",
     re.IGNORECASE,
 )
 _SAFETY_LINE_RE = re.compile(r"^\W*(?:Güvenlik uyarısı|Safety alert)\s*:", re.IGNORECASE)
 
 
-_EMPTY_LABEL_RE = re.compile(r"^[^:.!?\[\]]{3,70}:$")
+# One part of an "A: / B: … / C:" line: a short label, a colon, and maybe its text.
+_LABELLED_PART_RE = re.compile(r"^[^:.!?\[\]]{3,70}:(?P<text>\s.*)?$")
+# The headings of the spine layout (app/llm/prompts.py); no other upper-case line is ever removed.
+_LAYOUT_HEADINGS = frozenset({
+    "OMURİLİK:", "OMURGA VE DİSKLER:", "VERTEBRAL KANAL VE SİNİR KÖKLERİ:", "OMURGA DIŞI YAPILAR:",
+    "SPINAL CORD:", "VERTEBRAE AND DISCS:", "VERTEBRAL CANAL AND NERVE ROOTS:", "EXTRASPINAL STRUCTURES:",
+})
 
 
 def _is_heading(line: str) -> bool:
-    return line.endswith(":") and line == line.upper()
+    return line.strip().lstrip("-•* ") in _LAYOUT_HEADINGS
 
 
 def drop_empty_labels(text: str) -> str:
-    """Remove "Etiket:" items the model left blank in an "A: / B: … / C:" line, and headings left
-    with nothing under them. A label whose text follows on the next line is kept."""
+    """Remove labels the model left blank, never text.
+
+    Only a line made up entirely of labelled parts ("Hizalanma: / Disk aralıkları: … / Eklemler:") is
+    split, and its last label stays when the next line may hold its text. A layout heading goes only
+    when nothing but another layout heading follows it."""
+    raw_lines = text.splitlines()
     lines: list[str] = []
-    for raw in text.splitlines():
-        parts = [p.strip() for p in re.split(r"\s/(?:\s|$)", raw)]
-        if len(parts) > 1 and any(_EMPTY_LABEL_RE.match(p) for p in parts):
-            lines.extend(p for p in parts if p and not _EMPTY_LABEL_RE.match(p))
-        else:
+    for i, raw in enumerate(raw_lines):
+        parts = [p.strip() for p in re.split(r"\s/(?=\s|$)", raw) if p.strip()]
+        matches = [_LABELLED_PART_RE.match(p) for p in parts]
+        if len(parts) < 2 or not all(matches) or any(p.count("(") != p.count(")") for p in parts):
             lines.append(raw)
-    kept: list[str] = []
-    for i, line in enumerate(lines):
-        if _is_heading(line.strip()):
-            following = next((ln.strip() for ln in lines[i + 1 :] if ln.strip()), "")
-            if not following or _is_heading(following):
-                continue
-        kept.append(line)
+            continue
+        following = next((ln for ln in raw_lines[i + 1 :] if ln.strip()), "")
+        for n, (part, m) in enumerate(zip(parts, matches)):
+            has_text = bool(m and (m["text"] or "").strip())
+            if has_text or (n == len(parts) - 1 and following and not _is_heading(following)):
+                lines.append(part)
+    kept = [
+        line
+        for i, line in enumerate(lines)
+        if not _is_heading(line)
+        or ((after := next((ln for ln in lines[i + 1 :] if ln.strip()), "")) and not _is_heading(after))
+    ]
     return "\n".join(kept).strip()
 
 

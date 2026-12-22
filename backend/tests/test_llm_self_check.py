@@ -24,17 +24,17 @@ ALIASES = {f"F{i}": f.finding_id for i, f in enumerate(FINDINGS.findings, 1)}
 ALL = ", ".join(ALIASES)
 
 CONTRADICTING = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Lateral ventriküller simetrik görünmektedir [F1].",
     citation_map=ALIASES,
 )
 FIXED = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Asimetrik ventrikülomegali ile uyumlu olabilir [F1].",
     citation_map=ALIASES,
 )
 WORSE = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Lateral ventriküller simetriktir; kesin tanı meningiomdur [F1].",
     citation_map=ALIASES,
 )

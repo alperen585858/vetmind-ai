@@ -586,33 +586,63 @@ def english_sentences(report: DraftReport) -> list[tuple[str, str]]:
     return out
 
 
-# Structures a report lists, matched in a sentence and in the reading's checklist / findings.
-_REVIEWABLE: tuple[re.Pattern[str], ...] = tuple(
-    re.compile(p, re.I)
-    for p in (
-        r"\baort\w*|büyük damar\w*|\bgreat vessel\w*",
-        r"kemik iliğ\w*|\bbone marrow\b",
-        r"\bhizalan\w*|malalign\w*|\balignment\b",
-        r"eklem çıkıntı\w*|eklem patoloj\w*|\bfaset\w*|\barticular process\w*|\bfacet\w*",
-        r"(?:omur|vertebral?) gövde\w*|\bvertebral bod\w*",
-        r"sinir kök\w*|\bforamen(?:ler|a)\w*|\bnerve root\w*|\bforamina\b",
-        r"\bmeninks\w*|\bmeninge\w*|\bmeninges\b",
-        r"lumbosakral\w*|kauda ekina\w*|\blumbosacral\b|\bcauda equina\b",
-        r"\bparaspinal\w*",
-        r"kontrast(?:lı)?(?: sonrası)? tutul\w*|\benhancement\b",
-        r"idrar kese\w*|\bmesane\w*|\bböbrek\w*|\buterus\w*|\bbladder\b|\bkidney\w*",
-        r"\bserebell\w*|\bcerebell\w*",
-        r"beyin sap\w*|\bbrain ?stem\b",
-        r"\bventrikül\w*|\bventricle\w*",
-        r"\bplevra\w*|\bpleura\w*",
-        r"\bmediasten\w*|\bmediastin\w*",
+# Structures of the reading checklists (app/imaging/systematic_checklist.py): how a sentence names
+# one, and what in the checklist or a finding shows that it was assessed (None: the same words).
+# tests/test_draft_basis_checks.py checks that every checklist line is covered.
+_REVIEWABLE: tuple[tuple[re.Pattern[str], re.Pattern[str]], ...] = tuple(
+    (re.compile(said, re.I), re.compile(basis or said, re.I))
+    for said, basis in (
+        # spine
+        (r"\bomurili[kğ]\w*(?!\s+bas[ıi])|\bspinal cord\b", None),
+        (r"\bbas[ıi](?:s[ıi])?\b|\btaşma\w*|\bkompres\w*|\bcompress\w*",
+         r"\bbas[ıi]|\btaşma|\bkompres|\bcompress|\bomurili[kğ]|vertebral kanal|spinal cord|vertebral canal"),
+        (r"\bdisk\w*|\bdis[ck]s?\b|\b[CTL]\d{1,2}\s*[-–]\s*[CTLS]?\d{1,2}\b", r"\bdisk|\bdis[ck]s?\b"),
+        (r"(?:vertebral|spinal) (?:kanal|canal)\w*", None),
+        (r"\bepidural\w*", None),
+        (r"BOS halka\w*|\bsubaraknoid\w*|\bsubarachnoid\b|\bCSF\b", None),
+        (r"\bsiringo\w*|\bsyring\w*|sıvı boşlu[ğk]\w*", None),
+        (r"\bhizalan\w*|malalign\w*|\beğrili[kğ]\w*|\balignment\b", None),
+        (r"eklem çıkıntı\w*|eklem patoloj\w*|\bfaset\w*|\barticular process\w*|\bfacet\w*", None),
+        (r"(?:omur|vertebra\w*) (?:gövde|cisi?m)\w*|\buç plak\w*|\bvertebral bod\w*|\bendplate\w*", None),
+        (r"sinir kök\w*|\bforamen(?:ler|a)\w*|\bnerve root\w*|\bforamina\b", None),
+        (r"\bmeninks\w*|\bmeninge\w*|\bmeninges\b", None),
+        (r"lumbosakral\w*|kauda ekina\w*|\blumbosacral\b|\bcauda equina\b", None),
+        (r"kraniyoservikal\w*|\batlas\b|\baksis\b|\bcraniocervical\b", None),
+        (r"\bparaspinal\w*|deri alt[ıi]\w*|\bsubcut\w*", None),
+        (r"\baort\w*|büyük damar\w*|\bgreat vessel\w*", None),
+        (r"kemik ili[kğ]\w*|\bbone marrow\b", None),
+        (r"kontrast(?:lı)?(?: sonrası)?(?: \w+)? tutul\w*|\benhancement\b", None),
+        (r"\borgan\w*|idrar kese\w*|\bmesane\w*|\bböbrek\w*|\buterus\w*|\bba[ğg]ırsak\w*|\bbladder\b|\bkidney\w*",
+         None),
+        (r"görüntü alanı ve seviye|görüntü alanındaki diğer yapı\w*", None),
+        # brain
+        (r"\bventrikül\w*|\bventricle\w*", None),
+        (r"\borta hat\w*|\bfalks\w*|\bmidline\b", None),
+        (r"kitle etkisi|\bsulkus\w*|\bmass effect\b|\bsulc\w*", None),
+        (r"\bkorteks\w*|beyaz cevher\w*|beyin parankim\w*|\bcortex\b|\bwhite matter\b|\bbrain parenchyma\b",
+         r"korteks|beyaz cevher|beyin parankim|cortex|white matter|brain parenchyma|serebral|cerebral"),
+        (r"\bserebell\w*|\bcerebell\w*", None),
+        (r"beyin sap\w*|\bbrain ?stem\b", None),
+        (r"kaudal fossa\w*|foramen magnum\w*|\bcaudal fossa\b", None),
+        (r"ekstra-?aksiyel\w*|\bextra-?axial\b", None),
+        (r"\bkalvaryum\w*|\bkafatası\w*|\bcalvari\w*|\bskull\b", None),
+        # thorax
+        (r"\bakciğer\w*|\blungs?\b|\bpulmonary\b", None),
+        (r"\bplevra\w*|\bpleura\w*", None),
+        (r"\bkardiyak\w*|\bkalp\w*|\bcardiac\b|\bheart\b", None),
+        (r"\bmediasten\w*|\bmediastin\w*", None),
+        (r"\btrakea\w*|\bbronş\w*|\btrachea\w*|\bbronch\w*", None),
+        (r"toraks duvar\w*|\biskelet\w*|\bthoracic wall\b", None),
     )
 )
 _NORMAL_RE = re.compile(
     r"\bolağan(?:d[ıi]r)?\b(?![^.;\n]{0,40}?\b(?:dış|değil|olmay|olmadı))|\bkorunmuş(?:tur)?\b(?!\s+değil)"
-    r"|\bnormal(?:dir)?\b(?!\s+(?:değil|dışı))"
+    r"|\b(?:normal|doğal)(?:dir|dır)?\b(?!\s+(?:değil|dışı))|\baçıktır\b"
     r"|\b(?:izlen|saptan|görül|gözlen|tespit edil|bildiril|rastlan)m[ae](?:d[ıi]|m[ıi]ş|mekte|makta)\w*"
-    r"|\bunremarkable\b|\bpreserved\b|\bno\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
+    r"|\b(?:anormallik|patoloji|lezyon|değişiklik|bulgu|özellik|bas[ıi](?:s[ıi])?|daralma|şift\w*|tutulum\w*)\s+"
+    r"(?:yok(?:tur)?\b|bulunma(?:mak|m[ıi]ş|d[ıi])\w*)"
+    r"|\bunremarkable\b|\bnormal\b|\bpreserved\b"
+    r"|\bno\b[^.]{0,60}\b(?:seen|identified|observed|detected|present)\b",
     re.I,
 )
 _REVIEWED = ("no_abnormality_seen", "abnormality_suspected")
@@ -628,12 +658,19 @@ def unsupported_normals(report: DraftReport, findings: StructuredFindings) -> li
         (name, s)
         for name, text in _section_texts(report)
         for s in _sentences(text)
-        if _NORMAL_RE.search(s) and any(p.search(s) and not p.search(basis) for p in _REVIEWABLE)
+        if any(
+            _NORMAL_RE.search(clause)
+            and any(said.search(clause) and not known.search(basis) for said, known in _REVIEWABLE)
+            for clause in s.split(";")
+        )
     ]
 
 
 _STATED_AS_FACT_RE = re.compile(
-    r"\bmevcuttur\b|\bvardır\b|\bsaptan(?:mıştır|dı)\b|\btespit edil(?:miştir|di)\b|\b(?:is|are) present\b|\bconfirmed\b", re.I
+    r"\bmevcut(?:tur\b|(?=\s*(?:\[|[.;,]|$|ve\b|olup\b)))|\bvardır\b"
+    r"|\b(?:izlen|gözlen|saptan|bulun|görül|tespit edil)(?:mekte|makta|miş|mış|müş|di|dı|dü)(?:dir|dır|tir|tır|tür)?\b"
+    r"|\b(?:is|are) (?:present|seen|identified|observed|noted)\b|\bconfirmed\b",
+    re.I,
 )
 _HEDGED_RE = re.compile(
     r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*"
@@ -648,12 +685,24 @@ def _status(finding: object) -> str:
     return str(getattr(status, "value", status))
 
 
+def _states_as_fact(sentence: str) -> bool:
+    """A hedge counts only for the statement it belongs to: in "ödem mevcuttur ve meninjiom ile uyumlu
+    olabilir" the diagnosis is hedged, the oedema is not."""
+    start = 0
+    for m in _STATED_AS_FACT_RE.finditer(sentence):
+        start = max(start, sentence.rfind(";", 0, m.start()) + 1)
+        if not _HEDGED_RE.search(sentence[start : m.end()]):
+            return True
+        start = m.end()
+    return False
+
+
 def certainty_upgrades(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str]]:
     """(section, sentence) stating as fact what every finding it cites gives as uncertain."""
     out = []
     for name, text in _section_texts(report):
         for s in _sentences(text):
-            if not _STATED_AS_FACT_RE.search(s) or _HEDGED_RE.search(s):
+            if not _states_as_fact(s):
                 continue
             cited = _cited_findings(report, findings, s)
             if cited and all(_status(f) in _UNCERTAIN for _, f in cited):
