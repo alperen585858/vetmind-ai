@@ -123,3 +123,15 @@ def test_automatic_finding_list_has_no_viewer_coordinates() -> None:
     text = auto_findings_text(_gen(), build_aliases(_gen()), "tr")
     assert "instance" not in text and "bbox" not in text
     assert "[F1]" in text and "şüpheli" in text
+
+
+@pytest.mark.parametrize("line", [
+    "Ax T2: T2 ağırlıklı (kaynak=protocol_name, güven=medium); TR 4200, TE 98, 1.5T, aralık 3.3 mm",
+    "Ax T2: T2 ağırlıklı (kaynak=protocol_name, güven=medium); TR=4200 ms, TE=98 ms, B0=1.5 T, kesit=3 mm, matris=256x256, Siemens — not",
+    "Ax T2: T2 ağırlıklı, TR 4200, TE 98, 3 Tesla",
+])
+def test_field_strength_and_timing_never_reach_the_writer(line: str) -> None:
+    gen = _gen().model_copy(update={"acquisition_notes": [line]})
+    prompt = build_user_prompt(gen, build_aliases(gen))
+    assert "Ax T2: T2 ağırlıklı" in prompt
+    assert not any(bit in prompt for bit in ("4200", "TE 98", "TE=98", "1.5T", "1.5 T", "3 Tesla", "matris", "Siemens"))

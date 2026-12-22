@@ -3157,6 +3157,8 @@
       "image_side": "Görüntüde taraf uyuşmuyor",
       "english": "İngilizce kalmış cümle",
       "compression": "Bulgularda olmayan disk basısı",
+      "unsupported_normal": "Değerlendirilmemiş yapıya olağan denmiş",
+      "certainty": "Şüpheli bulgu kesin yazılmış",
       "clinical_prediction": "Görüntüden çıkarılamayacak klinik iddia",
       "contradiction": "Taslak kendisiyle çelişiyor",
       "overclaim": "Kesin / aşırı iddialı ifade",

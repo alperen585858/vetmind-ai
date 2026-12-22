@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from typing import Any, Literal, cast
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from app.llm.differential_gate import filter_differentials, is_actionable
 from app.llm.http_provider import _report_provenance_from_findings
@@ -146,14 +146,42 @@ _VIEWER_DETAIL_RE = re.compile(
     r"\b(?:seri|series|kesit|slice|instance|frame|kare|görüntü|image)\s*(?:(?:no|nr|number|numarası)\b\.?|#)?\s*:?\s*\d+\b"
     r"(?![.,\-–]?\d*\s*(?:mm|cm)\b)"
     r"|(?<![\w.])\d+\.\s?(?:seri(?:de|deki|nin)|kesit(?:te|teki|in)|kare(?:de|deki|nin))\b"
+    r"|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b|\bT[RE]\s*[:=]?\s*\d{2,}"
     r"|\bbbox\b|\bSOP\s*Instance|\bVLM\b",
     re.IGNORECASE,
 )
 _SAFETY_LINE_RE = re.compile(r"^\W*(?:Güvenlik uyarısı|Safety alert)\s*:", re.IGNORECASE)
 
 
+_EMPTY_LABEL_RE = re.compile(r"^[^:.!?\[\]]{3,70}:$")
+
+
+def _is_heading(line: str) -> bool:
+    return line.endswith(":") and line == line.upper()
+
+
+def drop_empty_labels(text: str) -> str:
+    """Remove "Etiket:" items the model left blank in an "A: / B: … / C:" line, and headings left
+    with nothing under them. A label whose text follows on the next line is kept."""
+    lines: list[str] = []
+    for raw in text.splitlines():
+        parts = [p.strip() for p in re.split(r"\s/(?:\s|$)", raw)]
+        if len(parts) > 1 and any(_EMPTY_LABEL_RE.match(p) for p in parts):
+            lines.extend(p for p in parts if p and not _EMPTY_LABEL_RE.match(p))
+        else:
+            lines.append(raw)
+    kept: list[str] = []
+    for i, line in enumerate(lines):
+        if _is_heading(line.strip()):
+            following = next((ln.strip() for ln in lines[i + 1 :] if ln.strip()), "")
+            if not following or _is_heading(following):
+                continue
+        kept.append(line)
+    return "\n".join(kept).strip()
+
+
 def viewer_details(text: str) -> list[str]:
-    """Lines that carry series / instance / bbox positions.
+    """Lines that carry series / instance / bbox positions or scanner settings.
 
     A safety alert may name series. It ends at a blank line or at the first cited line: alerts
     carry no citation, findings always do.
@@ -176,7 +204,8 @@ class DifferentialWire(BaseModel):
     # is generated strict from these fields by strict_llm_schema().
     model_config = ConfigDict(extra="ignore")
 
-    name: str
+    # json_object mode has no schema: models then also call the name "diagnosis".
+    name: str = Field(validation_alias=AliasChoices("name", "diagnosis"))
     likelihood: Literal["high", "moderate", "low"] = "moderate"
     supporting: list[str] = Field(default_factory=list)
     against: list[str] = Field(default_factory=list)
@@ -366,7 +395,7 @@ def build_draft_report(
             soft = HAS_FINDINGS_EMPTY_SECTION.get(language, HAS_FINDINGS_EMPTY_SECTION["en"])
             text = soft.get(key, "")
         text = text or fallback[key]
-        text = sanitize_report_prose(text)
+        text = drop_empty_labels(sanitize_report_prose(text))
         cited = [aliases.findings[a] for a in extract_markers(text) if a in aliases.findings]
         return ReportSection(text=text, cited_finding_ids=cited)
 

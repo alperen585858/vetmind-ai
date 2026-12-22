@@ -86,6 +86,26 @@ export function parseWarning(raw: string): ReviewWarning {
       raw,
     }
   }
+  m = raw.match(/^Consistency: (\w+) calls a structure normal \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Değerlendirilmemiş yapıya "olağan" denmiş',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — görüntü okuması bu yapıyı değerlendirmedi; görüntülerde kontrol edin.`,
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) states an uncertain finding as certain \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: 'Şüpheli bulgu kesin yazılmış',
+      section: SECTION_TR[m[1]] ?? m[1],
+      detail: `“${m[2]}” — dayandığı bulgu yalnızca şüpheli ya da olası.`,
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) reports a disc herniation or cord compression \("(.+?)"\)/s)
   if (m) {
     return {
@@ -244,6 +264,8 @@ const CHECK_PATTERNS: [string, RegExp][] = [
   ['sex', /^Consistency: \w+ gives another sex /],
   ['english', /^Consistency: \w+ has an English sentence /],
   ['compression', /^Consistency: \w+ reports a disc herniation/],
+  ['unsupported_normal', /^Consistency: \w+ calls a structure normal /],
+  ['certainty', /^Consistency: \w+ states an uncertain finding as certain /],
   ['clinical_prediction', /^Consistency: \w+ predicts a clinical exam result/],
   ['contradiction', /^Consistency: the draft calls the /],
   ['overclaim', /^Grounding: \w+ contains a .+ statement/],

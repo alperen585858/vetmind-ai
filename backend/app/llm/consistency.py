@@ -586,6 +586,81 @@ def english_sentences(report: DraftReport) -> list[tuple[str, str]]:
     return out
 
 
+# Structures a report lists, matched in a sentence and in the reading's checklist / findings.
+_REVIEWABLE: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(p, re.I)
+    for p in (
+        r"\baort\w*|büyük damar\w*|\bgreat vessel\w*",
+        r"kemik iliğ\w*|\bbone marrow\b",
+        r"\bhizalan\w*|malalign\w*|\balignment\b",
+        r"eklem çıkıntı\w*|eklem patoloj\w*|\bfaset\w*|\barticular process\w*|\bfacet\w*",
+        r"(?:omur|vertebral?) gövde\w*|\bvertebral bod\w*",
+        r"sinir kök\w*|\bforamen(?:ler|a)\w*|\bnerve root\w*|\bforamina\b",
+        r"\bmeninks\w*|\bmeninge\w*|\bmeninges\b",
+        r"lumbosakral\w*|kauda ekina\w*|\blumbosacral\b|\bcauda equina\b",
+        r"\bparaspinal\w*",
+        r"kontrast(?:lı)?(?: sonrası)? tutul\w*|\benhancement\b",
+        r"idrar kese\w*|\bmesane\w*|\bböbrek\w*|\buterus\w*|\bbladder\b|\bkidney\w*",
+        r"\bserebell\w*|\bcerebell\w*",
+        r"beyin sap\w*|\bbrain ?stem\b",
+        r"\bventrikül\w*|\bventricle\w*",
+        r"\bplevra\w*|\bpleura\w*",
+        r"\bmediasten\w*|\bmediastin\w*",
+    )
+)
+_NORMAL_RE = re.compile(
+    r"\bolağan(?:d[ıi]r)?\b(?![^.;\n]{0,40}?\b(?:dış|değil|olmay|olmadı))|\bkorunmuş(?:tur)?\b(?!\s+değil)"
+    r"|\bnormal(?:dir)?\b(?!\s+(?:değil|dışı))"
+    r"|\b(?:izlen|saptan|görül|gözlen|tespit edil|bildiril|rastlan)m[ae](?:d[ıi]|m[ıi]ş|mekte|makta)\w*"
+    r"|\bunremarkable\b|\bpreserved\b|\bno\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
+    re.I,
+)
+_REVIEWED = ("no_abnormality_seen", "abnormality_suspected")
+
+
+def unsupported_normals(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str]]:
+    """(section, sentence) calling a structure normal that the reading never assessed."""
+    basis = " \n".join(
+        [f"{i.region} {i.note}" for i in (getattr(findings, "systematic_review", None) or []) if i.status in _REVIEWED]
+        + [_finding_text(f) for f in findings.findings]
+    )
+    return [
+        (name, s)
+        for name, text in _section_texts(report)
+        for s in _sentences(text)
+        if _NORMAL_RE.search(s) and any(p.search(s) and not p.search(basis) for p in _REVIEWABLE)
+    ]
+
+
+_STATED_AS_FACT_RE = re.compile(
+    r"\bmevcuttur\b|\bvardır\b|\bsaptan(?:mıştır|dı)\b|\btespit edil(?:miştir|di)\b|\b(?:is|are) present\b|\bconfirmed\b", re.I
+)
+_HEDGED_RE = re.compile(
+    r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*"
+    r"|\bsuspect\w*|\bpossib\w*|\bmay\b|\bmight\b|\blikely\b|\bsuggest\w*",
+    re.I,
+)
+_UNCERTAIN = {"suspected", "possible", "uncertain"}
+
+
+def _status(finding: object) -> str:
+    status = getattr(finding, "finding_status", None)
+    return str(getattr(status, "value", status))
+
+
+def certainty_upgrades(report: DraftReport, findings: StructuredFindings) -> list[tuple[str, str]]:
+    """(section, sentence) stating as fact what every finding it cites gives as uncertain."""
+    out = []
+    for name, text in _section_texts(report):
+        for s in _sentences(text):
+            if not _STATED_AS_FACT_RE.search(s) or _HEDGED_RE.search(s):
+                continue
+            cited = _cited_findings(report, findings, s)
+            if cited and all(_status(f) in _UNCERTAIN for _, f in cited):
+                out.append((name, s))
+    return out
+
+
 def check_consistency(
     report: DraftReport, findings: StructuredFindings | None, case: object | None = None
 ) -> list[str]:
@@ -605,6 +680,15 @@ def check_consistency(
                     f"{record}."
                 )
     if findings is not None:
+        for section, sentence in unsupported_normals(report, findings):
+            warnings.append(
+                f"Consistency: {section} calls a structure normal (\"{_short(sentence)}\") that the image "
+                "reading did not assess — verify on the images."
+            )
+        for section, sentence in certainty_upgrades(report, findings):
+            warnings.append(
+                f"Consistency: {section} states an uncertain finding as certain (\"{_short(sentence)}\")."
+            )
         for section, sentence in unsupported_compression(report, findings):
             warnings.append(
                 f"Consistency: {section} reports a disc herniation or cord compression "

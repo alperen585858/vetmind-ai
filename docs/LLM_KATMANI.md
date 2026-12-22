@@ -61,7 +61,11 @@ arayüz `[S1]` gibi atıfları buradan gerçek kaynağa bağlayabilir.
    göredir, ayırıcı tanıyı ve gerekçeli öneriyi verir. Önceki tetkikle karşılaştırma sonuçtan önce gelir.
 10. Gereksiz teknik ayrıntı yazılmaz: seri/kesit/kare numarası, bbox, görüntü sayısı, alan gücü, TR/TE, yazılım ve
     model adı. Okumayı sınırlayan bilgi (kısmi inceleme, kalite, eksik sekans) ve güvenlik uyarıları **kalır**.
-    Seri/kesit konumu taslakta yine de geçerse onarım adımı bir kez düzelttirir (`viewer_details`).
+    Alan gücü, TR/TE ve cihaz bilgisi modele hiç gönderilmez. Seri/kesit konumu taslakta yine de geçerse onarım
+    adımı ve her prompt sürümünde çalışan otomatik düzeltme turu düzelttirir (`viewer_details`).
+11. Omurga MR düzeni: her bulgu bir kez yazılır; yalnız bulguda ya da sistematik incelemede geçen yapı yazılır.
+    Kod iki şeyi ayrıca denetler ve kalırsa radyoloğu uyarır: değerlendirilmemiş yapıya "olağan" denmesi
+    (`unsupported_normals`) ve şüpheli bulgunun kesin yazılması (`certainty_upgrades`).
 
 **v3 — ayırıcı tanılar:** Model ayrıca 2–5 maddelik `differentials` listesi döndürür: ad, `likelihood`
 (`high` / `moderate` / `low` — yüzde değil, göreli sıralama), lehine / aleyhine kısa ifadeler ve dayandığı

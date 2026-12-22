@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.llm.consistency import (
+    certainty_upgrades,
     clinical_predictions,
     english_sentences,
     level_mismatches,
@@ -24,8 +25,10 @@ from app.llm.consistency import (
     size_mismatches,
     symmetry_contradictions,
     unsupported_compression,
+    unsupported_normals,
 )
 from app.llm.grounding import SECTIONS, _short, analyze_grounding
+from app.llm.structured_output import viewer_details
 from app.schemas.findings import StructuredFindings
 from app.schemas.report import DraftReport
 
@@ -35,7 +38,7 @@ MAX_LISTED = 12
 @dataclass(frozen=True)
 class DraftIssue:
     kind: str  # english | patient | side | level | size | compression | contradiction | clinical_prediction | overclaim | invented_safety
-    #            | unknown_reference | omitted_finding
+    #            | unknown_reference | omitted_finding | unsupported_normal | certainty | technical_detail
     instruction: str  # English, for the writer; quoted sentences stay in the draft's language
 
 
@@ -72,6 +75,18 @@ def draft_issues(
                 f'{section}: "{_short(sentence, 160)}" gives {size}, but the findings measure {known}. '
                 "Use the finding's measurement.",
             ))
+        for section, sentence in unsupported_normals(report, findings):
+            issues.append(DraftIssue(
+                "unsupported_normal",
+                f'{section}: "{_short(sentence, 160)}" calls a structure normal that the checklist did not review. '
+                "Remove that statement, or write that the structure could not be assessed.",
+            ))
+        for section, sentence in certainty_upgrades(report, findings):
+            issues.append(DraftIssue(
+                "certainty",
+                f'{section}: "{_short(sentence, 160)}" states as fact a finding that is only suspected or possible. '
+                'Hedge it as the finding does ("... şüphesi", "... olası").',
+            ))
         for section, sentence in unsupported_compression(report, findings):
             issues.append(DraftIssue(
                 "compression",
@@ -96,6 +111,14 @@ def draft_issues(
             "imaging cannot show and the history does not give. Remove it, or turn it into a recommendation "
             '(e.g. "derin ağrı algısı nörolojik muayene ile değerlendirilmelidir").',
         ))
+
+    for section in SECTIONS:
+        for line in viewer_details(getattr(report, section).text):
+            issues.append(DraftIssue(
+                "technical_detail",
+                f'{section}: "{_short(line, 160)}" has image positions or scanner settings (series / slice number, '
+                "field strength, TR/TE). Remove only those and keep the rest.",
+            ))
 
     stats = analyze_grounding(report)
     for section, label, text in stats.overclaims:
@@ -141,6 +164,6 @@ def issue_score(issues: list[DraftIssue]) -> int:
     """Lower is better; statements a radiologist could act on wrongly weigh more than omissions."""
     weights = {
         "patient": 3, "side": 3, "level": 3, "compression": 3, "contradiction": 3,
-        "size": 2, "clinical_prediction": 2, "overclaim": 2,
+        "unsupported_normal": 3, "certainty": 2, "size": 2, "clinical_prediction": 2, "overclaim": 2,
     }
     return sum(weights.get(i.kind, 1) for i in issues)

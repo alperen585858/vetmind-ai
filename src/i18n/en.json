@@ -3157,6 +3157,8 @@
       "image_side": "Finding side vs. image",
       "english": "English sentence in a Turkish draft",
       "compression": "Disc compression not in the findings",
+      "unsupported_normal": "Unassessed structure called normal",
+      "certainty": "Uncertain finding stated as certain",
       "clinical_prediction": "Clinical claim imaging cannot show",
       "contradiction": "Draft contradicts itself",
       "overclaim": "Definitive / overclaiming wording",

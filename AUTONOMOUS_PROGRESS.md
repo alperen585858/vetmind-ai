@@ -17,7 +17,8 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
 - Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
 - PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
-- Not done: no real model was run on the new prompt, so the wording of real drafts is not measured.
+- Tried on two synthetic cases with gemini-3.5-flash-lite (prompts v3 and v5, 2026-12-22). That showed "olağan" for structures nobody reviewed, raised certainty, repeats and empty labels: shorter spine layout, `unsupported_normals`, `certainty_upgrades`, `drop_empty_labels`; acquisition settings no longer reach the writer.
+- Known: the automatic revision can hit its 45 s limit and keep the first draft (the warnings stay); a scoped "anormallik izlenmedi" is still flagged as an absence statement. Not measured on real cases or by a specialist.
 
 ## Before it: `fix/rag-search-odeme-breed`
 Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
