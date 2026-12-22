@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Loader2, Plus, Route, Save, Trash2 } from 'lucide-react'
 import { getRadiologistAssignment, saveRadiologistAssignment } from '../../shared/api'
 import { presentApiError } from '../../shared/lib/apiErrors'
@@ -24,13 +25,17 @@ export function radiologistsFor(people: AssignableRadiologist[], clinicId?: stri
 }
 
 /** Admin → Radiologists: who gets each case automatically once the vet sends it. */
-export function AssignmentRulesCard() {
+/** `pageReady`: what stands above the card has its final height, so jumping to it lands right. */
+export function AssignmentRulesCard({ pageReady }: { pageReady: boolean }) {
   const { pushToast } = useApp()
   const { t } = useLocale()
   const [policy, setPolicy] = useState<RadiologistAssignmentPolicy | null>(null)
   const [people, setPeople] = useState<AssignableRadiologist[]>([])
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [params] = useSearchParams()
+  const ref = useRef<HTMLDivElement>(null)
+  const jumped = useRef(false)
 
   useEffect(() => {
     void getRadiologistAssignment()
@@ -40,6 +45,14 @@ export function AssignmentRulesCard() {
       })
       .catch(() => setPolicy({ enabled: false, balance_rest: true, rules: [] }))
   }, [])
+
+  const ready = pageReady && policy !== null
+  useEffect(() => {
+    // The admin home links here for late reports. Once: the page loads again after every payment.
+    if (!ready || jumped.current || params.get('bolum') !== 'atama') return
+    jumped.current = true
+    ref.current?.scrollIntoView({ block: 'start' })
+  }, [ready, params])
 
   const clinics = useMemo(
     () => [...new Set(people.map((p) => p.clinic_id).filter((c): c is string => Boolean(c)))].sort(),
@@ -85,6 +98,7 @@ export function AssignmentRulesCard() {
   }
 
   return (
+    <div ref={ref} className="scroll-mt-20">
     <Card className="mt-5">
       <CardHeader
         title={t('assign.title')}
@@ -237,5 +251,6 @@ export function AssignmentRulesCard() {
         </Button>
       </div>
     </Card>
+    </div>
   )
 }

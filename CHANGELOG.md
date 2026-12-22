@@ -16,6 +16,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
 - "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
 - **3B lezyon boyama (MR ve BT):** uzman lezyonu kesit kesit boyar; voksel sayısı ve cm³ hacmi görüntünün kendi ölçülerinden hesaplanır. Ölçü eksikse, kesit atlanmışsa ya da aralık düzensizse hacim yazılmaz, nedeni söylenir. Lezyonlar vakada saklanır, sonradan düzeltilebilir ve rapor onaylanınca kilitlenir. Röntgen ve mevcut ölçümler değişmedi.
+- **Yönetici ana sayfası yenilendi:** sistemin çalışıp çalışmadığı, vakaların hangi aşamada olduğu ve yöneticiyi bekleyen işler ilk bakışta görünür; teknik ayrıntılar Sistem Durumu sayfasında kaldı, açılmayan vaka bağlantıları kalktı.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 - Korumalı kurulumda yüklenen dosyalar şifrelenmiyorsa Sistem Durumu sayfası ve sunucu günlüğü bunu uyarı olarak yazar.

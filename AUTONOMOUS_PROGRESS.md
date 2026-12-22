@@ -76,10 +76,16 @@ Goal: a finished analysis stores the assignment and the review clock with the re
 - `apply_review_sla(restart=…)` existed and nobody passed it. Now `answer_review` marks the case and the next wait starts afresh; `first_report_since` keeps the report time of the first approval for the statistics.
 - Analysing again without an answer of the specialist does not win time.
 
-## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Before it: `feat/admin-home`
+Goal (owner, 2026-12-22): the admin's home must never look machine-made and must be easier to understand.
+- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`. The first version had the vet's photo and pastel tiles; the owner found it too playful for an admin, and a plain white one too cold. Now: a work screen with colour (blue band with the logo's V, one colour per place), no photo or animals.
+- Left out on purpose: storage, model and job details (System Status page has them), quick links (the menu has them), knowledge base numbers, the 7-day chart (now one sentence). Cases are not links: the admin role may not open `/vakalar`.
+- Applies to every admin, in both designs. The owner asked for the merge on 2026-12-23; it goes in with #481 and #495.
+
+## Before it: `feat/v-logo`
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
-- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+- Merged (#490). Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
 
 ## Before it: `claude/visual-direction-1c34de`
 Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
