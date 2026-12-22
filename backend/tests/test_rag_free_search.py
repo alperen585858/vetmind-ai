@@ -79,7 +79,7 @@ def test_empty_query_returns_nothing() -> None:
         ("T13-L1 disk fıtığı", "intervertebral disk herniation"),
         ("idrar kesesi taşı", "urinary calculi"),
         ("mesane taşı", "urinary calculi"),
-        ("böbrek taşı", "nephrolithiasis"),
+        ("böbrek taşı", "renal calculi"),
         ("köpek karında sıvı", "peritoneal effusion"),
         ("kedi kalp büyümesi", "cardiomegaly"),
         ("diz bağı kopması", "cranial cruciate ligament"),

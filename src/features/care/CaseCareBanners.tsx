@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AlertOctagon, CalendarClock, CalendarPlus, CheckCircle2, FilePlus2, Loader2 } from 'lucide-react'
-import { acknowledgeCritical, dismissFollowUp, reopenFollowUp } from '../../shared/api'
+import { acknowledgeCritical, dismissFollowUp, reopenFollowUp, withdrawCritical } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { fmtDate, fmtDateTimeLocal } from '../../shared/lib/format'
@@ -23,9 +23,11 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
   const { t, locale } = useLocale()
   const { role, pushToast } = useApp()
   const nav = useLocalizedNavigate()
-  const [busy, setBusy] = useState<'ack' | 'dismiss' | 'reopen' | null>(null)
+  const [busy, setBusy] = useState<'ack' | 'dismiss' | 'reopen' | 'withdraw' | null>(null)
   const [dismissing, setDismissing] = useState(false)
   const [reason, setReason] = useState('')
+  const [withdrawing, setWithdrawing] = useState(false)
+  const [withdrawReason, setWithdrawReason] = useState('')
   const caseKey = c.backendCaseId || c.id
   const canAct = REFERRING.has(role ?? '')
   const cf = c.criticalFinding
@@ -55,6 +57,21 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
       onChanged()
     } catch (err) {
       pushToast({ tone: 'error', title: t('care.followUp.dismissFailed'), body: toastErrorBody(err, t) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const withdraw = async () => {
+    setBusy('withdraw')
+    try {
+      await withdrawCritical(caseKey, withdrawReason)
+      setWithdrawing(false)
+      setWithdrawReason('')
+      pushToast({ tone: 'success', title: t('care.critical.withdrawn') })
+      onChanged()
+    } catch (err) {
+      pushToast({ tone: 'error', title: t('care.critical.withdrawFailed'), body: toastErrorBody(err, t) })
     } finally {
       setBusy(null)
     }
@@ -121,6 +138,35 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
             {t('care.critical.acked', { name: actorName(cf.acknowledged_by ?? undefined, t), when: fmtDateTimeLocal(cf.acknowledged_at, locale) })}
           </span>
         </p>
+      ) : null}
+
+      {cf && role === 'expert' ? (
+        withdrawing ? (
+          <div className="flex flex-wrap items-end gap-2 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200">
+            <label className="min-w-[14rem] flex-1 text-xs font-medium text-slate-600">
+              {t('care.critical.withdrawReason')}
+              <input
+                autoFocus
+                maxLength={300}
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                className="mt-1 block w-full rounded-lg border-0 px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-200 focus:ring-2 focus:ring-teal-400"
+              />
+              <span className="mt-1 block font-normal text-slate-500">{t('care.critical.withdrawHint')}</span>
+            </label>
+            <Button size="sm" variant="secondary" onClick={() => setWithdrawing(false)} disabled={busy !== null}>
+              {t('common.cancel')}
+            </Button>
+            <Button size="sm" disabled={busy !== null || withdrawReason.trim().length < 10} onClick={() => void withdraw()}>
+              {busy === 'withdraw' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+              {t('care.critical.withdrawConfirm')}
+            </Button>
+          </div>
+        ) : (
+          <Button size="sm" variant="secondary" onClick={() => setWithdrawing(true)}>
+            {t('care.critical.withdraw')}
+          </Button>
+        )
       ) : null}
 
       {plan && followUpOpen(plan) ? (

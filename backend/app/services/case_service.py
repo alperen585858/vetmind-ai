@@ -57,6 +57,7 @@ from app.services.analysis_time import AnalysisTimeLeft
 from app.services.care_alerts import CareAlertsMixin
 from app.services.case_correction import CORRECTING_ROLES, apply_patient_info
 from app.services.case_evidence import CaseEvidenceMixin
+from app.services.case_lesion_masks import CaseLesionMasksMixin
 from app.services.case_lifecycle import NO_CHANGE, CaseLifecycleMixin
 from app.services.case_listing import CaseListingMixin
 from app.services.case_marks import CaseMarksMixin
@@ -79,7 +80,14 @@ if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this
 _log = logging.getLogger(__name__)
 
 
-class CaseService(CaseListingMixin, CaseLifecycleMixin, CaseEvidenceMixin, CareAlertsMixin, CaseMarksMixin):
+class CaseService(
+    CaseListingMixin,
+    CaseLifecycleMixin,
+    CaseEvidenceMixin,
+    CareAlertsMixin,
+    CaseMarksMixin,
+    CaseLesionMasksMixin,
+):
     """Case records, assignment, and lifecycle.
 
     Analysis, reporting, and collaboration live on dedicated services.

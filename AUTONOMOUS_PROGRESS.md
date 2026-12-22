@@ -13,7 +13,44 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
+## Current batch: `feat/voxel-lesion-mask`
+Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
+- A specialist paints a lesion slice by slice (`LesionLayer.tsx`, `useLesionMasks.ts`); it is kept as runs per slice on the case (`case_lesion_masks.py`), volume only from DICOM geometry (`voxel_geometry.py`). Format, limits and reasons for no volume: `docs/VOKSEL_LEZYON.md`.
+- Open: the company's answers; showing a lesion on another series (needs `FrameOfReferenceUID`, not stored yet); DICOM SEG / NIfTI export; the comparison view does not show lesions of the earlier study. Tried only on synthetic images.
+
+## Before it: `feat/trd-report-standard`
+Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
+- Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
+- PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
+- Tried on two synthetic cases with gemini-3.5-flash-lite (prompts v3 and v5, 2026-12-22). That showed "olağan" for structures nobody reviewed, raised certainty, repeats and empty labels: shorter spine layout, `unsupported_normals`, `certainty_upgrades`, `drop_empty_labels`; acquisition settings no longer reach the writer.
+- Known: the automatic revision can hit its 45 s limit and keep the first draft (the warnings stay); a scoped "anormallik izlenmedi" is still flagged as an absence statement. Not measured on real cases or by a specialist.
+
+## Before it: `fix/rag-search-odeme-breed`
+Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
+- The breed name was not the cause: "syringomyelia" and "siringomiyeli" alone were empty too. The atlas writes "syringohydromyelia"; the terms now map to it (`app/rag/query_terms.py`).
+- "ödeme" is also the dative of "ödem": only clear payment wording ("fatura", "ödeme yöntemi", the word alone) is taken out, so an unlisted phrase costs a wrong source, never a missing one.
+
+## Before it: `chore/async-tests-without-timing`
+Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
+- `held_jobs` (`backend/tests/conftest.py`) keeps the background analysis waiting until the test releases it; ten tests use it instead of a delay or a polling deadline, and an error in the analysis fails the test. No app code changed.
+
+## Before it: `fix/usual-report-time-priority`
+Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
+- `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.
+
+## Before it: `fix/rag-keep-dense-index`
+Goal (owner, 2026-12-22): a start without Ollama must not overwrite the stored bge-m3 index.
+- The hash backend that stands in for a silent server is marked (`is_fallback`); `VectorStore.load` then keeps the stored index (`read_only`), searches in memory and refuses changes (503 `rag_index_read_only`).
+- Unchanged: `VETMIND_RAG_EMBEDDING=hash` converts the index, and an index that never was dense stays writable.
+- Not done: the backend does not notice by itself that Ollama is back; it needs a restart.
+
+## Before it: `fix/rag-atlas-turkish-terms`
+Goal (owner, 2026-12-22): measure the knowledge-base search with written queries and see whether the bge-m3 thresholds return nothing.
+- The thresholds are right and unchanged (swept on 135 queries and 58 cases). Empty and wrong results came from Turkish terms without an English one: `_EXTRA_TERMS` in `app/rag/query_terms.py`. Numbers: README, RAG section.
+- `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
+- Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
+
+## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
 Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change ran is a 401 now, not a server error.
 
 ## Before it: `chore/release-0.3.0` (PR #487)

@@ -67,6 +67,11 @@ export interface SyntheticDicomOptions {
   seriesInstanceUid?: string
   /** Written only when given (the backend needs it for a real upload). */
   studyInstanceUid?: string
+  /** Geometry tags, each written only when given: values joined with a backslash. */
+  imagePositionPatient?: string
+  imageOrientationPatient?: string
+  /** Between rows, then between columns (mm). */
+  pixelSpacing?: string
   /** Patient's Name (0010,0010), ASCII only. */
   patientName?: string
   /** Patient Species Description (0010,2201), ASCII only. */
@@ -120,11 +125,14 @@ export function syntheticDicom(o: SyntheticDicomOptions): Uint8Array {
   if (o.responsiblePerson !== undefined) ds.text(0x0010, 0x2297, 'PN', o.responsiblePerson)
   if (o.studyInstanceUid !== undefined) ds.text(0x0020, 0x000d, 'UI', o.studyInstanceUid)
   ds.text(0x0020, 0x000e, 'UI', o.seriesInstanceUid ?? '1.2.3.4')
+  if (o.imagePositionPatient !== undefined) ds.text(0x0020, 0x0032, 'DS', o.imagePositionPatient)
+  if (o.imageOrientationPatient !== undefined) ds.text(0x0020, 0x0037, 'DS', o.imageOrientationPatient)
   ds.us(0x0028, 0x0002, o.samplesPerPixel ?? 1)
   ds.text(0x0028, 0x0004, 'CS', o.photometric ?? 'MONOCHROME2')
   if (o.frames && o.frames > 1) ds.text(0x0028, 0x0008, 'IS', String(o.frames))
   ds.us(0x0028, 0x0010, o.rows)
   ds.us(0x0028, 0x0011, o.cols)
+  if (o.pixelSpacing !== undefined) ds.text(0x0028, 0x0030, 'DS', o.pixelSpacing)
   ds.us(0x0028, 0x0100, bitsAllocated)
   ds.us(0x0028, 0x0101, o.bitsStored ?? bitsAllocated)
   ds.us(0x0028, 0x0102, o.highBit ?? (o.bitsStored ?? bitsAllocated) - 1)

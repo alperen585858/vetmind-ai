@@ -220,6 +220,7 @@ class ChromaVectorStore(VectorStore):
         return docs, signature
 
     def save(self) -> None:
+        self._check_writable()
         self._write()
 
     def _write(self, *, signature_override: str | None = None) -> None:
@@ -262,6 +263,8 @@ class ChromaVectorStore(VectorStore):
     def search(
         self, query_vector: list[float], *, filters: RagFilter | None = None, limit: int = 100
     ) -> list[tuple[float, IndexedDoc]]:
+        if self.read_only:  # the stored vectors are another model's; search the ones in memory
+            return super().search(query_vector, filters=filters, limit=limit)
         with self._lock:
             by_id = {d.source_id: d for d in self._docs}
         if not by_id:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import json
-import time
 from pathlib import Path
 
 import pytest
@@ -22,7 +21,7 @@ from app.main import create_app
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
 from app.workers.analyze_gate import AnalyzeGate
-from tests.conftest import make_payload
+from tests.conftest import HeldJobs, make_payload
 from tests.test_phase5_security import _auth, _client, _settings, _token
 
 
@@ -147,8 +146,8 @@ def test_legitimate_roles_still_login(tmp_path: Path) -> None:
         assert me["role"] == expected
 
 
-def test_async_analyze_respects_concurrency_gate(tmp_path: Path) -> None:
-    settings = _settings(tmp_path, max_concurrent_analyze=1, async_analyze_delay_ms=300)
+def test_async_analyze_respects_concurrency_gate(tmp_path: Path, held_jobs: HeldJobs) -> None:
+    settings = _settings(tmp_path, max_concurrent_analyze=1)
     container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
     client = TestClient(create_app(container))
     vet = _token(client, "vet@demo.local")
@@ -163,13 +162,9 @@ def test_async_analyze_respects_concurrency_gate(tmp_path: Path) -> None:
     second = client.post(f"/api/v1/cases/{b}/analyze/async", headers=_auth(vet))
     assert second.status_code == 429, second.text
     # Allow first job to finish and release slot
-    job_id = first.json()["job_id"]
-    deadline = time.time() + 5
-    while time.time() < deadline:
-        st = client.get(f"/api/v1/jobs/{job_id}", headers=_auth(vet)).json()["status"]
-        if st in {"completed", "failed", "cancelled", "timed_out"}:
-            break
-        time.sleep(0.05)
+    held_jobs.release()
+    job = client.get(f"/api/v1/jobs/{first.json()['job_id']}", headers=_auth(vet)).json()
+    assert job["status"] == "completed"
     retry = client.post(f"/api/v1/cases/{b}/analyze/async", headers=_auth(vet))
     assert retry.status_code == 202, retry.text
 
@@ -185,12 +180,11 @@ def test_analyze_gate_file_lock_shared(tmp_path: Path) -> None:
     g2.release()
 
 
-def test_cancel_preserves_prior_draft(tmp_path: Path) -> None:
+def test_cancel_preserves_prior_draft(tmp_path: Path, held_jobs: HeldJobs) -> None:
     settings = _settings(
         tmp_path,
         auth_enabled=False,
         tenant_isolation=False,
-        async_analyze_delay_ms=400,
         max_concurrent_analyze=4,
     )
     container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
@@ -203,12 +197,8 @@ def test_cancel_preserves_prior_draft(tmp_path: Path) -> None:
     job = client.post(f"/api/v1/cases/{case_id}/analyze/async").json()
     cancelled = client.post(f"/api/v1/jobs/{job['job_id']}/cancel")
     assert cancelled.status_code == 200
-    deadline = time.time() + 5
-    while time.time() < deadline:
-        st = client.get(f"/api/v1/jobs/{job['job_id']}").json()["status"]
-        if st in {"cancelled", "failed", "completed", "timed_out"}:
-            break
-        time.sleep(0.05)
+    held_jobs.release()
+    assert client.get(f"/api/v1/jobs/{job['job_id']}").json()["status"] == "cancelled"
     case = client.get(f"/api/v1/cases/{case_id}").json()
     assert case["draft_report"] is not None
     assert case["draft_report"]["report_id"] == draft_id
