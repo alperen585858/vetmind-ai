@@ -73,6 +73,8 @@ def test_reviewed_unassessed_and_abnormal_statements_pass(sentence: str) -> None
     ("Belirgin ödem mevcuttur ve meninjiom ile uyumlu olabilir [F1].", True),
     ("Kitle şüphesi izlenmektedir ve meninjiom ile uyumlu olabilir [F1].", False),
     ("Mevcut kesitlerde kitle şüphesi vardır [F1].", False),
+    ("Kitle ile uyumlu görünüm mevcuttur [F1].", False),
+    ("Kitle lehine görünüm izlenmektedir [F1].", False),
 ])
 def test_uncertain_finding_stated_as_fact(sentence: str, flagged: bool) -> None:
     report = _draft("Bulgu şüphesi [F1].", sentence)
@@ -167,3 +169,57 @@ def test_advice_before_a_semicolon_is_not_a_normal_statement() -> None:
     review = _findings(("Omurilik (çap)", "no_abnormality_seen"))
     text = "Kontrast tutulumunun değerlendirilmesi için kontrastlı seriler gereklidir; bası izlenmemiştir."
     assert unsupported_normals(_draft(text), review) == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "Omurilik sinyali normal değildir [F1].",
+    "Kemik iliği sinyali normal dışıdır [F1].",
+    "The spinal cord is not normal [F1].",
+    "The spinal cord is no longer normal [F1].",
+    "Orta hat yapıları normal konumundan sağa yer değiştirmiştir [F1].",
+    "Orta hat yapıları olağan konumundan sağa yer değiştirmiştir [F1].",
+    "Lezyonun normal omurilik dokusundan ayrımı güçtür [F1].",
+    "The abnormal signal extends beyond the normal margins of the spinal cord [F1].",
+    "Omurilik sinyali normal sınırların dışındadır [F1].",
+    "Omurilik normal sınırlarda değildir [F1].",
+    "Omurilikte normal sinyal izlenmemiştir [F1].",
+    "Omurilik normal ve simetrik değildir [F1].",
+    "No normal disc signal is seen [F1].",
+    "Bu düzeyde BOS halkası izlenmemiştir [F1].",
+    "Normal ve anormal omurilik dokusu arasında sınır belirsizdir [F1].",
+    "Ventriküller olağandan geniştir [F1].",
+    "Omurilik normal sinyalini kaybetmiştir [F1].",
+    "The ventricles are larger than normal [F1].",
+    "The spinal cord is displaced from its normal position [F1].",
+    "Kalp hastalığı öyküsü bildirilmemiştir.",
+    "Öyküde kalp hastalığı bildirilmemiştir.",
+])
+def test_abnormal_and_history_statements_are_never_read_as_normal(sentence: str) -> None:
+    bare = _findings().model_copy(update={"findings": []})
+    assert unsupported_normals(_draft(sentence), bare) == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "Omurilik normaldir.",
+    "Omurilik: normal.",
+    "Omurilik normal sinyaldedir.",
+    "Omurilik normal sınırlardadır.",
+    "Omurilik kalınlığı normal izlenmektedir.",
+    "Omurilikte normal dışı sinyal izlenmemiştir.",
+    "Subaraknoid aralıkta daralma izlenmemiştir.",
+    "Omurilik normal olarak değerlendirilmiştir.",
+    "The spinal cord has normal signal.",
+    "The spinal cord is normal.",
+    "The spinal cord is within normal limits.",
+    "No disc abnormality is seen.",
+    "Vertebralar olağandır.",
+    "Omurga olağandır.",
+    "Spinal kord olağandır.",
+    "Medulla spinalis olağandır.",
+    "Kemik yapılar olağandır.",
+])
+def test_normal_wordings_and_synonyms_need_a_basis(sentence: str) -> None:
+    bare = _findings().model_copy(update={"findings": []})
+    assert unsupported_normals(_draft(sentence), bare)
+    review = _findings(*[(line, "no_abnormality_seen") for line in checklist_for("THORACOLUMBAR")])
+    assert unsupported_normals(_draft(sentence), review) == []

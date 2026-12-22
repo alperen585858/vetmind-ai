@@ -593,7 +593,10 @@ _REVIEWABLE: tuple[tuple[re.Pattern[str], re.Pattern[str]], ...] = tuple(
     (re.compile(said, re.I), re.compile(basis or said, re.I))
     for said, basis in (
         # spine
-        (r"\bomurili[kğ]\w*(?!\s+bas[ıi])|\bspinal cord\b", None),
+        (r"\bomurili[kğ]\w*(?!\s+bas[ıi])|\bspinal (?:cord|kord)\w*|\bmedulla spinalis\b", None),
+        (r"\bomurga\w*(?!\s+dış)|\bvertebralar\w*|\bvertebrae\b|\bkemik yapı\w*|\bosseous\b",
+         r"(?:omur|vertebra\w*) (?:gövde|cisi?m)|\bvertebral bod|\bvertebrae\b|\bhizalan|\balignment\b"
+         r"|\bkemik|\bbone\b|\bkalvaryum|\bcalvari|\biskelet"),
         (r"\bbas[ıi](?:s[ıi])?\b|\btaşma\w*|\bkompres\w*|\bcompress\w*",
          r"\bbas[ıi]|\btaşma|\bkompres|\bcompress|\bomurili[kğ]|vertebral kanal|spinal cord|vertebral canal"),
         (r"\bdisk\w*|\bdis[ck]s?\b|\b[CTL]\d{1,2}\s*[-–]\s*[CTLS]?\d{1,2}\b", r"\bdisk|\bdis[ck]s?\b"),
@@ -635,14 +638,37 @@ _REVIEWABLE: tuple[tuple[re.Pattern[str], re.Pattern[str]], ...] = tuple(
         (r"toraks duvar\w*|\biskelet\w*|\bthoracic wall\b", None),
     )
 )
+_SEEN = r"(?:izlen|saptan|görül|gözlen|tespit edil|bildiril|rastlan)"
+_NOT_SEEN = _SEEN + r"m[ae](?:d[ıi]|m[ıi]ş|mekte|makta)\w*"
+# "normal" counts only as the verdict on the structure ("normaldir", "normal sınırlarda"), not where it
+# describes something else ("normal konumundan yer değiştirmiştir").
 _NORMAL_RE = re.compile(
-    r"\bolağan(?:d[ıi]r)?\b(?![^.;\n]{0,40}?\b(?:dış|değil|olmay|olmadı))|\bkorunmuş(?:tur)?\b(?!\s+değil)"
-    r"|\b(?:normal|doğal)(?:dir|dır)?\b(?!\s+(?:değil|dışı))|\baçıktır\b"
-    r"|\b(?:izlen|saptan|görül|gözlen|tespit edil|bildiril|rastlan)m[ae](?:d[ıi]|m[ıi]ş|mekte|makta)\w*"
-    r"|\b(?:anormallik|patoloji|lezyon|değişiklik|bulgu|özellik|bas[ıi](?:s[ıi])?|daralma|şift\w*|tutulum\w*)\s+"
-    r"(?:yok(?:tur)?\b|bulunma(?:mak|m[ıi]ş|d[ıi])\w*)"
-    r"|\bunremarkable\b|\bnormal\b|\bpreserved\b"
+    r"\b(?:normal|olağan|doğal)(?:dir|d[ıi]r)\b"
+    r"|\b(?:normal|olağan|doğal)\b(?=\s*(?:\[[^\]]*\]\s*)*(?:$|[.,)]|ve\b))"
+    r"|\b(?:normal|olağan|doğal)\s+(?:(?!dış)\w+\s+){0,2}?"
+    r"(?:sinyal|sınır|görünüm|boyut|genişli|konum|kalınlı|yüksekli|şekil|şekl|intensite|özelli)(?:(?!\w*dış)\w*)"
+    r"(?:de|da|te|ta)(?:d[ıi]r|t[ıi]r)?\b"
+    r"|\b(?:normal|olağan|doğal)\s+(?:(?!dış)\w+\s+)?(?:izlen|görün|görül|gözlen)(?:ir|ür|mekte|miş|müş|di|dü)\w*"
+    r"|\b(?:normal|olağan|doğal)\s+olarak\s+değerlendiril(?:miş|di|mekte)\w*"
+    r"|\b(?:has|have|shows?)\s+(?:a\s+)?normal\b"
+    r"|\b(?:is|are|appears?|remains?)\s+(?:(?:within|otherwise|entirely|grossly|largely)\s+){0,2}normal\b"
+    r"|\bkorunmuş(?:tur)?\b(?!\s+değil)|\baçıktır\b"
+    r"|\b" + _NOT_SEEN + r"|\b(?:anormallik|patoloji|lezyon|değişiklik|bulgu|özellik|bas[ıi](?:s[ıi])?|daralma"
+    r"|şift\w*|tutulum\w*)\s+(?:yok(?:tur)?\b|bulunma(?:mak|m[ıi]ş|d[ıi])\w*)"
+    r"|\bunremarkable\b|\bpreserved\b"
     r"|\bno\b[^.]{0,60}\b(?:seen|identified|observed|detected|present)\b",
+    re.I,
+)
+# Phrases that look like the above but say the opposite, or speak about the history. They are taken out
+# first: an abnormal finding must never be sent back to the writer as a baseless "normal".
+_NOT_A_NORMAL_RE = re.compile(
+    r"\b(?:normal|olağan|doğal|korunmuş)(?:(?!\s+(?:ve|dış\w*)\b)[^.;,]){0,40}?\b(?:değil\w*|olma[dy]\w*|" + _NOT_SEEN + r")"
+    r"|\b(?:normal|olağan|doğal)\s+ve\s+\w+\s+değil\w*"
+    r"|\b(?:not|no longer|neither)\s+(?:\w+\s+)?(?:normal|unremarkable|preserved)\b|\bno normal\b"
+    r"|\bthan normal\b|\b(?:normal|olağan) ve anormal\b"
+    r"|\b(?:BOS|subaraknoid|epidural yağ)(?:\s+(?:halka|sinyal|mesafe|aralı|boşlu)\w*){0,2}\s+" + _NOT_SEEN +
+    r"|\bno (?:CSF|subarachnoid|epidural fat)(?:\s+(?:signal|space))?\s+(?:is|are)\b"
+    r"|\b(?:öykü|anamnez)\w*[^.;]{0,60}?\b(?:bildiril|belirtil)m[ae]\w+|\bno history of\b[^.;]*",
     re.I,
 )
 _REVIEWED = ("no_abnormality_seen", "abnormality_suspected")
@@ -659,7 +685,7 @@ def unsupported_normals(report: DraftReport, findings: StructuredFindings) -> li
         for name, text in _section_texts(report)
         for s in _sentences(text)
         if any(
-            _NORMAL_RE.search(clause)
+            _NORMAL_RE.search(_NOT_A_NORMAL_RE.sub(" ", clause))
             and any(said.search(clause) and not known.search(basis) for said, known in _REVIEWABLE)
             for clause in s.split(";")
         )
@@ -673,7 +699,8 @@ _STATED_AS_FACT_RE = re.compile(
     re.I,
 )
 _HEDGED_RE = re.compile(
-    r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*"
+    r"şüphe\w*|\bolası\w*|\w*(?:abil|ebil)\w*|\bmuhtemel\w*|\bdüşündür\w*|\bbelirsiz\w*|\buyumlu\b|\blehine\b"
+    r"|\b(?:compatible|consistent) with\b"
     r"|\bsuspect\w*|\bpossib\w*|\bmay\b|\bmight\b|\blikely\b|\bsuggest\w*",
     re.I,
 )
