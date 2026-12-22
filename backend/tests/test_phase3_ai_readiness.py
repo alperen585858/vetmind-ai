@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import httpx
@@ -158,18 +157,15 @@ def test_duplicate_async_analyze_returns_same_job(client: TestClient, held_jobs:
     assert second.json()["job_id"] == job_id
 
 
-def test_idempotency_key_returns_same_job_after_complete(client: TestClient) -> None:
+def test_idempotency_key_returns_same_job_after_complete(client: TestClient, held_jobs: HeldJobs) -> None:
     created = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json"))
     case_id = created.json()["case_id"]
     headers = {"Idempotency-Key": "phase3-key-1"}
     first = client.post(f"/api/v1/cases/{case_id}/analyze/async", headers=headers)
     assert first.status_code == 202
     job_id = first.json()["job_id"]
-    for _ in range(80):
-        polled = client.get(f"/api/v1/jobs/{job_id}").json()
-        if polled["status"] in {"completed", "failed", "cancelled", "timed_out"}:
-            break
-        time.sleep(0.05)
+    held_jobs.release()
+    assert client.get(f"/api/v1/jobs/{job_id}").json()["status"] == "completed"
     second = client.post(f"/api/v1/cases/{case_id}/analyze/async", headers=headers)
     assert second.status_code == 202
     assert second.json()["job_id"] == job_id
@@ -362,7 +358,7 @@ def test_unsupported_capability_no_ai_draft(client: TestClient) -> None:
     assert body["report"] is None
 
 
-def test_dicom_confirm_then_async_still_works(client: TestClient) -> None:
+def test_dicom_confirm_then_async_still_works(client: TestClient, held_jobs: HeldJobs) -> None:
     upload = client.post(
         "/api/v1/dicom/demo/brain_mri",
         data={"patient_name": "Phase3", "species": "canine"},
@@ -378,10 +374,7 @@ def test_dicom_confirm_then_async_still_works(client: TestClient) -> None:
     job = client.post(f"/api/v1/cases/{case_id}/analyze/async")
     assert job.status_code == 202
     job_id = job.json()["job_id"]
-    for _ in range(80):
-        polled = client.get(f"/api/v1/jobs/{job_id}").json()
-        if polled["status"] in {"completed", "failed", "cancelled", "timed_out"}:
-            assert polled.get("analysis_mode") in {"mock", "real", "mixed"}
-            return
-        time.sleep(0.05)
-    pytest.fail("job did not complete")
+    held_jobs.release()
+    polled = client.get(f"/api/v1/jobs/{job_id}").json()
+    assert polled["status"] == "completed"
+    assert polled.get("analysis_mode") in {"mock", "real", "mixed"}
