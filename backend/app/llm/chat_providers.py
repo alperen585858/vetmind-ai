@@ -53,6 +53,7 @@ from app.llm.structured_output import (
     parse_differentials_payload,
     parse_report_payload,
     report_json_schema,
+    viewer_details,
 )
 from app.llm.usage import budget_refusal, record_call, tokens_from_body
 from app.llm.verifier import (
@@ -277,6 +278,11 @@ class _ChatProviderBase:
                 continue  # nothing to cite: "no findings" statements are not repairable claims
             for sentence in uncited_claims(text)[:MAX_REPAIR_SENTENCES]:
                 problems.append(f'In "{key}", end this sentence with a citation marker: "{sentence[:160]}"')
+        for key in SECTION_KEYS:
+            for line in viewer_details(getattr(wire, key))[:MAX_REPAIR_SENTENCES]:
+                problems.append(
+                    f'In "{key}", remove the image position (series, instance, frame, bbox) and keep the rest: "{line[:160]}"'
+                )
         known = aliases.as_map()
         unknown = list(dict.fromkeys(
             m for k in SECTION_KEYS for m in extract_markers(getattr(wire, k)) if m not in known

@@ -79,10 +79,10 @@ export function relativeAge(earlier: Date, later: Date): { unit: 'day' | 'week' 
   return { unit: 'year', value: Math.floor(months / 12) }
 }
 
-/** Report text without finding citations ("… artışı [F4], …" → "… artışı, …") for short previews. */
+/** Report text without finding citations ("… artışı [F4], …" → "… artışı, …") for previews and finished reports. */
 export function stripCitations(text: string): string {
   return text
-    .replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
+    .replace(/\s*\[\s*[FSP]\d+(?:\s*[,;]\s*[FSP]\d+)*\s*\]/g, '')
     .replace(/\s+([,.;:])/g, '$1')
     .trim()
 }

@@ -194,7 +194,7 @@ def test_pdf_skips_empty_sections(monkeypatch) -> None:
 
 
 def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
-    """Issue #108: the prior-study comparison prints between impression and recommendations."""
+    """Issue #108: the prior-study comparison prints after the findings, before the conclusion (TRD guide)."""
     from app.schemas.report import ReportComparison
 
     seen: list[str] = []
@@ -220,7 +220,8 @@ def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
     comparison = ReportComparison(prior_case_id="case-old", text="Devam eden bulgu [P1].", citation_map={"P1": "case-old"})
     build_approved_report_pdf(case, _draft(comparison=comparison))
     titles = [s for s in seen if s in ("SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER")]
-    assert titles == ["SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER"]
+    assert titles == ["ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "SONUÇ / YORUM", "ÖNERİLER"]
+    assert seen.index("KLİNİK BİLGİ") < seen.index("BULGULAR")
     # Citation marks have no legend in the PDF, so [P1] is dropped like [F1].
     assert any("Devam eden bulgu." in s for s in seen)
     assert not any("[P1]" in s for s in seen)

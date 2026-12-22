@@ -105,6 +105,22 @@ describe('reportPrint / PDF data binding', () => {
     expect(sections.some((s) => s.key === 'ayiriciTanilar')).toBe(false)
   })
 
+  it('prints the comparison before the conclusion and drops source tags', () => {
+    const c = recordToVetCase(approvedRecord())
+    const d = c.backendDraft!
+    const sections = printSectionsForCase({
+      ...c,
+      backendDraft: {
+        ...d,
+        impression: { ...d.impression, text: 'Ventrikülomegali ile uyumlu olabilir [F1, S2].' },
+        comparison: { prior_case_id: 'case-old', text: 'Değişiklik yok [P1].' } as typeof d.comparison,
+      },
+    })
+    expect(sections.map((s) => s.key)).toEqual(['technique', 'findings', 'comparison', 'impression', 'recommendations'])
+    expect(sections[2].text).toBe('Değişiklik yok.')
+    expect(sections[3].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
+  })
+
   it('refuses export when not approved or missing body', () => {
     const c = recordToVetCase(approvedRecord())
     expect(canExportApprovedReport({ ...c, status: 'uzman_incelemesinde' })).toBe(false)

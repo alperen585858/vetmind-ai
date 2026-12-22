@@ -4,6 +4,7 @@
  */
 import { approverDisplay } from '../../../shared/lib/reviewer'
 import { SECTION_LABELS } from '../../../shared/demo/clinic'
+import { stripCitations } from '../../../shared/lib/patientLib'
 import { translate } from '../../../i18n'
 import { isLocale } from '../../../i18n/types'
 import type { BackendDraftReport, SectionKey, VetCase } from '../../../shared/types'
@@ -33,11 +34,14 @@ export function printSectionsForCase(c: VetCase): PrintSection[] {
     return [
       { key: 'technique', label: sectionLabel('klinikOzet'), text: d.technique?.text ?? '' },
       { key: 'findings', label: sectionLabel('bulgular'), text: d.findings?.text ?? '' },
-      { key: 'impression', label: sectionLabel('degerlendirme'), text: d.impression?.text ?? '' },
       // Issue #108: change since the prior study (only when the case has a patient record).
       { key: 'comparison', label: translate(documentLocale(), 'patients.comparisonTitle'), text: d.comparison?.text ?? '' },
+      { key: 'impression', label: sectionLabel('degerlendirme'), text: d.impression?.text ?? '' },
       { key: 'recommendations', label: sectionLabel('oneriler'), text: d.recommendations?.text ?? '' },
-    ].filter((s) => s.text.trim().length > 0)
+    ]
+      // Source tags are for the checker; the finished report has no legend for them (same as the PDF).
+      .map((s) => ({ ...s, text: stripCitations(s.text) }))
+      .filter((s) => s.text.length > 0)
   }
 
   const report = c.report

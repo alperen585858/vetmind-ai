@@ -135,11 +135,35 @@ def auto_findings_text(gen: LLMGenerationInput, aliases: CitationAliases, langua
     for alias, finding_id in aliases.findings.items():
         f = by_id[finding_id]
         status = _STATUS_LABEL[lang].get(f.finding_status.value, f.finding_status.value)
-        locus = f" — {f.evidence_locus}" if f.evidence_locus else ""
         if side := f.side_label(lang):
             status += f", {'taraf' if lang == 'tr' else 'side'}: {side}"
-        lines.append(f"- {f.findings_phrase(lang)} ({status}){locus} [{alias}]")
+        lines.append(f"- {f.findings_phrase(lang)} ({status}) [{alias}]")
     return "\n".join(lines)
+
+
+# Where the viewer finds an image: useful next to the draft, noise in a report (TRD guide).
+_VIEWER_DETAIL_RE = re.compile(
+    r"\b(?:seri|series|kesit|slice|instance|frame|kare|görüntü|image)\s*(?:(?:no|nr|number|numarası)\b\.?|#)?\s*:?\s*\d+\b"
+    r"(?!\s*(?:mm|cm)\b)"
+    r"|\bbbox\b|\bSOP\s*Instance|\bVLM\b",
+    re.IGNORECASE,
+)
+_SAFETY_LINE_RE = re.compile(r"^\W*(?:Güvenlik uyarısı|Safety alert)\s*:", re.IGNORECASE)
+
+
+def viewer_details(text: str) -> list[str]:
+    """Lines that carry series / instance / bbox positions. Safety alerts may name series."""
+    found: list[str] = []
+    in_alert = False
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if _SAFETY_LINE_RE.match(line):
+            in_alert = True
+        elif in_alert and not line.startswith(("-", "•", "*")):
+            in_alert = False
+        if not in_alert and _VIEWER_DETAIL_RE.search(line):
+            found.append(line)
+    return found
 
 
 class DifferentialWire(BaseModel):
@@ -186,8 +210,8 @@ class DifferentialWire(BaseModel):
 class ReportWire(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    technique: str = Field(default="", description="Species, modality, region, analysis status.")
-    findings: str = Field(default="", description="One line per imaging finding, each cited [F#].")
+    technique: str = Field(default="", description="Species, modality, region, sequences; limitations only if any.")
+    findings: str = Field(default="", description="One line per imaging finding, no diagnosis, each cited [F#].")
     impression: str = Field(default="", description="Ranked interpretation and differentials, cited.")
     recommendations: str = Field(default="", description="Next steps; ends with radiologist review.")
     differentials: list[DifferentialWire] = Field(

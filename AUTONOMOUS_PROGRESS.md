@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/usual-report-time-priority`
+## Current batch: `feat/trd-report-standard`
+Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
+- Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
+- PDF and screen: comparison before the conclusion, no source tags in the finished report; the PDF has a "KLİNİK BİLGİ" heading.
+- Not done: no real model was run on the new prompt, so the wording of real drafts is not measured.
+
+## Before it: `fix/usual-report-time-priority`
 Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
 - `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.
 

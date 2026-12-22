@@ -181,9 +181,10 @@ _REGION_UI = {
 _SECTION_LABELS = (
     ("technique", "TEKNİK"),
     ("findings", "BULGULAR"),
-    ("impression", "SONUÇ / YORUM"),
     # Issue #108: present only when the case has a patient record (``content.comparison``).
+    # The TRD guide compares with earlier studies as part of the findings, before the conclusion.
     ("comparison", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM"),
+    ("impression", "SONUÇ / YORUM"),
     ("recommendations", "ÖNERİLER"),
 )
 _DISCLAIMER_TR = (
@@ -774,6 +775,7 @@ def build_approved_report_pdf(
     story.append(Spacer(1, 6))
 
     # Letter-style opening, like the expert report.
+    story.append(Paragraph("KLİNİK BİLGİ", section_head))
     for text in intro_paragraphs(case):
         story.append(Paragraph(_esc(text), para))
     story.append(Paragraph("<b>SAYIN MESLEKTAŞIM,</b>", salutation))
