@@ -13,6 +13,15 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
+
+### Düzeltilenler
+
+- Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
+
+## [0.3.0] - 2026-12-21
+
+### Eklenenler
+
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
 - Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
 - Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).
@@ -96,7 +105,6 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
-- Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
 - **Taraf, seviye ve boyut kontrolleri daha çok yazımı tanır:** "solundan", "sağlı sollu", "Th13-L1", "L4'te", "4. lomber vertebra", "12 milimetrelik", "12-14 mm" artık okunur; aralığın iki ucu da bulgularla karşılaştırılır; cümle başındaki ölçü liste numarası sanılıp silinmez. Çekim yönü ("sağ lateral grafide"), orta hattın kaydığı yön ("sola kaymış") ve "T1-T2 ağırlıklı" çelişki sayılmaz. Bekleyen vakaların model çelişkileri açılışta yeni kuralla yeniden sayılır.
 - **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.
 - **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.
@@ -153,5 +161,6 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Hiçbir model veteriner verisiyle klinik olarak doğrulanmadı; klinik üretim kullanımı yoktur.
   Ayrıntı: [docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md](docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md).
 
-[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...HEAD
+[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/alperen585858/vetmind-ai/releases/tag/v0.2.0

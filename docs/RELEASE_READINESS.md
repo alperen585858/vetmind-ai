@@ -9,8 +9,8 @@
 |-------|--------|------------|
 | **Local / classroom demo** | Synthetic data, mock or configured Gemini, auth may be off | **GO** with MOCK/SYNTHETIC labelling |
 | **Protected demo** | Auth on, seed accounts, scrub/audit baselines, no real PHI claim | **CONDITIONAL** — after Phase 4 runbook followed |
-| **Pre-training software (Goal A)** | Ingest, inventory, verify labels, export + split, honest eval | **APPROACHING** — export/eval strong; train stub; CI pending |
-| **Clinical-use (Goal B)** | KMS, AV, OIDC, clinical validation, institutional policy | **NO-GO** |
+| **Pre-training software (Goal A)** | Ingest, inventory, verify labels, export + split, honest eval | **APPROACHING** — export/eval strong, CI on every PR; training is a CPU contract run, no veterinary model |
+| **Clinical-use (Goal B)** | KMS, OIDC, clinical validation, institutional policy | **NO-GO** |
 
 ## Goal A checklist
 
@@ -21,16 +21,16 @@
 | Ground findings to loci + expert verify | Met (bbox path) |
 | Auth/tenant/scrub **baselines available** | Met in code; **default auth off** |
 | Expert-verified training export + patient split | Met (API + tests) |
-| Hosted CI for software gates | Open (Phase 1) |
-| CPU-safe train contract from export | Open (Phase 3) |
+| Hosted CI for software gates | Met (`.github/workflows/ci.yml`) |
+| CPU-safe train contract from export | Met (`ml/training/train_xray_classifier.py`; not a clinical model) |
 | Clinical performance claims | **Not claimed** |
 
 ## Goal B checklist (deferred)
 
 | Requirement | Status |
 |-------------|--------|
-| Production encryption / KMS | Not implemented (default `encryption_at_rest=none`) |
-| Real malware signatures | `malware_scan_required` default false |
+| Production encryption / KMS | Partly: quarantine files can be AES-256-GCM encrypted (`VETMIND_ENCRYPTION_AT_REST=aes-gcm`, default off, not forced in protected mode); the key is an environment variable, no KMS |
+| Real malware signatures | ClamAV scanner exists and protected mode requires it; the demo default is off |
 | OIDC / enterprise IdP | Not implemented |
 | Independent clinical validation protocol | Not claimed |
 | Institutional PHI policy sign-off | Out of repo scope |
@@ -54,7 +54,7 @@ Prefer **Tier A (auth-on demo)** for classroom/product demos. Use full `protecte
 4. DICOM identity scrub enabled for shared demos  
 5. Audit logging enabled  
 6. No real patient PHI  
-7. Full `VETMIND_DEPLOYMENT_MODE=protected` only when malware fail-closed behavior is understood (uploads blocked until real AV)  
+7. Full `VETMIND_DEPLOYMENT_MODE=protected` only when malware fail-closed behavior is understood (uploads blocked until ClamAV is reachable)  
 
 ## Retention checklist (demo)
 

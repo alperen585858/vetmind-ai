@@ -19,6 +19,12 @@ Goal (owner, 2026-12-22): measure the knowledge-base search with written queries
 - `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
 - Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
 
+## Before it: `chore/release-0.3.0` (PR #487)
+Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
+- The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
+- Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
+- First load is 159.1 KB of 160 KB: make room before the next shared import.
+
 ## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.

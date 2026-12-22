@@ -6,7 +6,7 @@ Acıbadem Üniversitesi CSE 401/402 bitirme projesi · VRM Teknoloji iş birliğ
 
 | | |
 |---|---|
-| Backend sürüm | `0.2.0` |
+| Backend sürüm | `0.3.0` |
 | Frontend | React 19 · TypeScript · Vite 8 · Tailwind · React Router 7 |
 | Backend | Python 3.11+ · FastAPI · Pydantic · pydicom |
 | Kalıcılık | PostgreSQL (varsayılan, Alembic migration'ları) · SQLite (yerel geliştirme) · memory (testler) |
@@ -594,7 +594,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 ### Quarantine
 
-- Yerel disk; AV / S3 yok.  
+- Yerel disk (S3 yok). ClamAV taraması ve AES-256-GCM şifreleme var; demo varsayılanında kapalıdır.  
 - Kök: `backend/data/quarantine/{ingest_id}/`  
 - Manifest + dosya hash’leri ingestion ve case üzerinde tutulur.  
 - `ingest_id` doğrulama + path resolve (traversal engeli).
@@ -1406,11 +1406,11 @@ Davranış çelişkisi varsa kaynak kod esas alınır (`container.py`, `orchestr
 1. Gerçek şirket Vision / GPU serving (HTTP adapter üzerinde)  
 2. ~~Anlamsal embedding + vektör veritabanı~~ → bge-m3 + pgvector (#101, #117; ChromaDB isteğe bağlı, #103)  
 3. OAuth / SSO IdP  
-4. Object storage quarantine + malware scan  
+4. Object storage quarantine  
 5. K8s / managed queue  
 6. Daha zengin ilişkisel klinik şema (JSONB’den çıkış)  
 7. Klinik validasyon ve regülasyon süreci (bu deponun dışında)  
 
 ---
 
-*Son güncelleme: 2026-11-28 · Backend `0.2.0` · tek PostgreSQL veritabanı (#102) + pgvector (#117) · hasta kaydı ve önceki tetkikler (#108) · iki adımlı giriş (#107) · güvenlik / audit ekranı (#106) · sahip için sade özet (#113) · ClamAV tarama ve güvenlik başlıkları · yeniden başlatmada yarım analizlerin kapanması (#118) · veteriner paneli "Sizi bekleyenler" · react-router 7 / Vite 8 / Vitest 5*
+*Son güncelleme: 2026-12-22 · Backend `0.3.0` · tek PostgreSQL veritabanı (#102) + pgvector (#117) · hasta kaydı ve önceki tetkikler (#108) · iki adımlı giriş (#107) · güvenlik / audit ekranı (#106) · sahip için sade özet (#113) · ClamAV tarama ve güvenlik başlıkları · yeniden başlatmada yarım analizlerin kapanması (#118) · veteriner paneli "Sizi bekleyenler" · react-router 7 / Vite 8 / Vitest 5*
