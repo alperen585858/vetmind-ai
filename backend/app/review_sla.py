@@ -104,7 +104,6 @@ def apply_review_sla(
     case: CaseRecord,
     *,
     now: datetime | None = None,
-    restart: bool = False,
     auto_assign: bool = True,
 ) -> bool:
     """
@@ -121,8 +120,12 @@ def apply_review_sla(
             changed = True
         return changed
 
-    if restart or case.awaiting_review_since is None:
+    if case.review_answered or case.awaiting_review_since is None:
+        if case.report_available_at is not None and case.first_report_since is None:
+            # The report time of the first approval stays what it was.
+            case.first_report_since = case.awaiting_review_since
         case.awaiting_review_since = now
+        case.review_answered = False
         changed = True
 
     if auto_assign and not case.assigned_reviewer_id and _auto_assigner is not None and _auto_assigner(case):
@@ -141,6 +144,21 @@ def clear_review_sla(case: CaseRecord) -> bool:
         return False
     case.review_due_at = None
     return True
+
+
+def answer_review(case: CaseRecord) -> None:
+    """The expert sent the case back (reject/revision): the wait is over. If the case comes back
+    for review later, a new wait starts then, instead of one that is overdue on arrival."""
+    clear_review_sla(case)
+    case.review_answered = True
+
+
+def later_wait_key(case: CaseRecord) -> str:
+    """Makes "overdue" notices of a case that came back differ from those of its first wait,
+    which would otherwise count as already sent. Empty for the first wait."""
+    if not case.review_history or case.awaiting_review_since is None:
+        return ""
+    return f":{case.awaiting_review_since.isoformat()}"
 
 
 def remaining_seconds(case: CaseRecord, *, now: datetime | None = None) -> float | None:

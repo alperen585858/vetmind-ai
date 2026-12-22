@@ -501,7 +501,8 @@ class AIOrchestrator:
                 outcome = PipelineOutcome.SUCCESS
                 case.status = CaseLifecycleStatus.AWAITING_REVIEW
 
-            apply_review_sla(case)
+            # This is a working copy: picking (and telling) a radiologist waits until the result is stored.
+            apply_review_sla(case, auto_assign=False)
             _checkpoint("finalize", done=True)
             job.status = JobStatus.COMPLETED
             job.outcome = outcome
