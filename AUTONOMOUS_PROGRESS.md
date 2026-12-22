@@ -13,7 +13,11 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/usual-report-time-priority`
+## Current batch: `chore/async-tests-without-timing`
+Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
+- `held_jobs` (`backend/tests/conftest.py`) keeps the background analysis waiting until the test releases it; ten tests use it instead of a delay or a polling deadline, and an error in the analysis fails the test. No app code changed.
+
+## Before it: `fix/usual-report-time-priority`
 Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
 - `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.
 
