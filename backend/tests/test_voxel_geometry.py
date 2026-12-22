@@ -118,6 +118,27 @@ def test_a_far_hole_and_a_localizer_do_not_matter() -> None:
     assert measure_lesion([_box(1), _box(2)], series).volume_mm3 == pytest.approx(2 * 80 * 0.7)
 
 
+def test_two_stacks_side_by_side_do_not_halve_the_slice_distance() -> None:
+    left = _series([0, 4, 8])
+    beside = [
+        i.model_copy(update={"sop_instance_uid": f"1.3.{d}", "image_position_patient": _tag([30, 12, 85 + d])})
+        for i, d in zip(left, (2, 6, 10))
+    ]
+    for painted in ([0], [1], [0, 1, 2]):
+        got = measure_lesion([_box(i) for i in painted], [*left, *beside])
+        assert got.volume_mm3 == pytest.approx(len(painted) * 80 * ROW_MM * COLUMN_MM * 4)
+
+
+def test_a_tilted_gantry_keeps_its_volume() -> None:
+    # The slices stay axial but move sideways as they advance (25 degrees).
+    shift = math.tan(math.radians(25))
+    series = [
+        i.model_copy(update={"image_position_patient": _tag([-30, 12 + d * shift, 85 + d])})
+        for i, d in zip(_series(EVEN), EVEN)
+    ]
+    assert measure_lesion([_box(2), _box(3)], series).volume_mm3 == pytest.approx(2 * 80 * 0.7)
+
+
 def test_frames_inside_one_file_have_no_known_position() -> None:
     frames = [_box(0), _box(0).model_copy(update={"frame_index": 1})]
     assert measure_lesion(frames, _series(EVEN)).problem == "multi_frame"

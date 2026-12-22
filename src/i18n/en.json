@@ -312,13 +312,6 @@
     "mark_not_yours": "Only the reader who drew a measurement can delete it.",
     "mark_not_found": "This measurement no longer exists.",
     "mark_unknown_slice": "This slice is not among the case's images.",
-    "mask_needs_mr_or_ct": "3D painting is only for MR and CT series.",
-    "mask_several_series": "One lesion is painted on one series.",
-    "mask_wrong_size": "The painting does not match this slice's size; reload the page.",
-    "mask_not_found": "This lesion no longer exists.",
-    "mask_not_yours": "Only the reader who painted a lesion can change it.",
-    "mask_changed": "This lesion was changed elsewhere. Refresh the list and open the lesion again.",
-    "masks_full": "This case has too many 3D lesions; delete some first.",
     "clinic_name_required": "Enter the name of the clinic you are signing up.",
     "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS.",
     "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note."
@@ -3826,6 +3819,15 @@
     "saveFailed": "The change was not saved.",
     "refresh": "Refresh the list",
     "approveUnsaved": "A painted 3D lesion is not saved; it cannot be saved after approval.",
+    "error": {
+      "mask_needs_mr_or_ct": "3D painting is only for MR and CT series.",
+      "mask_several_series": "One lesion is painted on one series.",
+      "mask_wrong_size": "The painting does not match this slice's size; reload the page.",
+      "mask_not_found": "This lesion was deleted. Save again to keep your painting as a new lesion.",
+      "mask_not_yours": "Only the reader who painted a lesion can change it.",
+      "mask_changed": "This lesion was changed elsewhere. Save again to keep your painting as a separate lesion.",
+      "masks_full": "This case has too many 3D lesions; delete some first."
+    },
     "problem": {
       "missing_geometry": "no volume: the file lacks size or position data",
       "multi_frame": "no volume: slice positions in a multi-frame file cannot be read",

@@ -19,6 +19,7 @@ from app.schemas.lesion_mask import LesionMaskSlice, VolumeProblem
 # Direction cosines are written with few decimals; larger differences are another orientation.
 _COSINE_TOLERANCE = 5e-3
 _SAME_POSITION_MM = 0.01
+_SIDEWAYS_MM = 0.1  # rounding of the position tags
 # Rounded slice positions differ a little; a missing slice doubles the gap.
 _GAP_TOLERANCE = 0.02
 
@@ -108,7 +109,7 @@ def measure_lesion(slices: Sequence[LesionMaskSlice], series: Sequence[DicomInst
         # A slice at an unknown place may lie between the painted ones.
         return LesionMeasure(count, problem="missing_geometry", center_mm=center)
 
-    stack = _distinct([_depth(first, p) for p in planes.values() if p is not None and first.same_orientation(p)])
+    stack = _distinct([_depth(first, p) for p in planes.values() if p is not None and _same_stack(first, painted, p)])
     depths = _distinct([_depth(first, p) for p in painted])
     if len(depths) != len(painted):
         return LesionMeasure(count, problem="repeated_position", center_mm=center)
@@ -129,6 +130,20 @@ def measure_lesion(slices: Sequence[LesionMaskSlice], series: Sequence[DicomInst
 
 def _depth(reference: SlicePlane, plane: SlicePlane) -> float:
     return float(plane.origin @ reference.normal)
+
+
+def _same_stack(first: SlicePlane, painted: Sequence[SlicePlane], plane: SlicePlane) -> bool:
+    """Whether a slice belongs to the painted ones' stack, not to another beside it in the series.
+
+    A tilted CT gantry shifts slices sideways as they advance, always by less than the advance.
+    """
+    if not first.same_orientation(plane):
+        return False
+    depth = _depth(first, plane)
+    nearest = min(painted, key=lambda p: abs(_depth(first, p) - depth))
+    advance = depth - _depth(first, nearest)
+    sideways = plane.origin - nearest.origin - first.normal * advance
+    return float(np.linalg.norm(sideways)) <= abs(advance) + _SIDEWAYS_MM
 
 
 def _distinct(depths: list[float]) -> list[float]:

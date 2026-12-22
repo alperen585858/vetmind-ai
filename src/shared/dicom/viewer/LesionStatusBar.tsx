@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brush as BrushIcon, Eraser, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import type { LesionPainter } from '../../hooks/useLesionMasks'
 import { useLocale } from '../../shell/LocaleContext'
 import type { Brush } from './LesionLayer'
@@ -45,9 +45,8 @@ export function LesionStatusBar({
             type="button"
             aria-pressed={brush.erase === erase}
             onClick={() => onBrush({ ...brush, erase })}
-            className={`inline-flex items-center gap-1 rounded px-2 py-1 ${brush.erase === erase ? 'bg-[#0D827B] text-white' : 'text-slate-300 hover:bg-white/10'}`}
+            className={`rounded px-2 py-1 ${brush.erase === erase ? 'bg-[#0D827B] text-white' : 'text-slate-300 hover:bg-white/10'}`}
           >
-            {erase ? <Eraser className="h-3.5 w-3.5" aria-hidden /> : <BrushIcon className="h-3.5 w-3.5" aria-hidden />}
             {t(erase ? 'lesions.erase' : 'lesions.paint')}
           </button>
         ))}

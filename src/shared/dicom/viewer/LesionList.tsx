@@ -1,10 +1,18 @@
 import { Crosshair, Pencil, Trash2 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import type { LesionMask } from '../../api/lesionMasks'
 import type { LesionPainter } from '../../hooks/useLesionMasks'
 import { volumeText } from '../../lib/lesionMask'
 import { userErrorMessage } from '../../lib/apiErrors'
 import { useLocale } from '../../shell/LocaleContext'
 import { useConfirm } from '../../ui/useConfirm'
+
+/** The lesion texts load with the viewer, not with the first page, so they are not in `apiErrors`. */
+function saveError(error: unknown, t: (key: string) => string): string {
+  const key = `lesions.error.${error instanceof ApiError ? error.code : ''}`
+  const own = t(key)
+  return own && own !== key ? own : userErrorMessage(error, t)
+}
 
 /** Painted lesions under the viewer, each with its volume, or why there is none. */
 export function LesionList({
@@ -48,7 +56,7 @@ export function LesionList({
       <h4 className={`font-medium ${flush ? 'text-slate-300' : 'text-slate-700'}`}>{t('lesions.title', { count: masks.length })}</h4>
       {failure ? (
         <p role="alert" className={`mt-2 flex flex-wrap items-center gap-2 text-xs ${flush ? 'text-rose-300' : 'text-rose-700'}`}>
-          {failure.kind === 'load' ? t('lesions.loadFailed') : `${t('lesions.saveFailed')} ${userErrorMessage(failure.error, t)}`}
+          {failure.kind === 'load' ? t('lesions.loadFailed') : `${t('lesions.saveFailed')} ${saveError(failure.error, t)}`}
           <button type="button" className="font-semibold underline" onClick={painter.reload}>
             {t(failure.kind === 'load' ? 'common.retry' : 'lesions.refresh')}
           </button>

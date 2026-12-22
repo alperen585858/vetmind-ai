@@ -18,7 +18,7 @@ vaka başına en çok 20 lezyon ve 120.000 sayı saklanır. Maskeler vaka yanıt
 
 `backend/app/imaging/voxel_geometry.py`, her okumada DICOM etiketlerinden hesaplar:
 voksel sayısı × satır aralığı × sütun aralığı × kesit aralığı. Kesit aralığı, kesit konumlarının
-kesit düzlemine dik yöndeki farkıdır; `SliceThickness` kullanılmaz. İstemciden ölçü ya da hacim alınmaz.
+kesit düzlemine dik yöndeki farkıdır; `SliceThickness` kullanılmaz. Aynı serideki yan yana ikinci bir kesit grubu hesaba katılmaz. İstemciden ölçü ya da hacim alınmaz.
 
 Şu durumlarda hacim yoktur ve `volume_problem` nedeni söyler:
 
@@ -39,8 +39,8 @@ hacim, yüklenen kesitlerin aralığıyla hesaplanır.
 
 - Yalnızca radyologlar görür; bir lezyonu yalnızca boyayan değiştirir. Rapor onaylanınca hepsi kilitlenir.
 - Lezyon ve hacmi uzmanın çalışma notudur; rapora kendiliğinden yazılmaz.
-- `revision`, iki sekmede yapılan değişikliğin birbirini ezmesini önler.
-- Kaydedilmemiş boyama aynı sekmede vakaya dönünce yerindedir; sayfa kapanırken ve onay penceresinde uyarılır.
+- `revision`, iki sekmede yapılan değişikliğin birbirini ezmesini önler: ikinci kayıt reddedilir, yeniden kaydedilirse ayrı bir lezyon olur.
+- Kaydedilmemiş boyama aynı sekmede vakaya dönünce yerindedir. Sekme kapanırken (hangi vakada olursa olsun) ve onay penceresinde uyarılır.
 
 ## Sonraki adımlar (ayrı kararlar)
 
