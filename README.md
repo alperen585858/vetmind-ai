@@ -1125,6 +1125,10 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle) ve anahtar görüntüler (`key`). Radyologlar için; veteriner 403 (#347) |
 | POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Kesit vakanın kendi görüntüsü olmalı, değilse 422 `mark_unknown_slice`. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
 | DELETE | `/cases/{id}/marks/{mark_id}` | Ölçümü sil; yalnızca çizen okuyucu (`mark_not_yours`), onaydan sonra 409 |
+| GET | `/cases/{id}/lesion-masks` | MR/BT serisinde voksel voksel boyanmış lezyonlar: kesit başına maske, voksel sayısı, `volume_mm3` ve merkezin hasta koordinatı. Hacim DICOM ölçülerinden hesaplanır; hesaplanamazsa `null` ve nedeni (`volume_problem`). Radyologlar için, veteriner 403. Ayrıntı: `docs/VOKSEL_LEZYON.md` |
+| POST | `/cases/{id}/lesion-masks` | Yeni lezyon; bütün kesitler vakanın aynı MR/CT serisinden olmalı (422 `mask_several_series`, `mask_needs_mr_or_ct`, `mask_wrong_size`). Rapor onaylıysa 409 `marks_locked` |
+| PUT | `/cases/{id}/lesion-masks/{mask_id}` | Lezyonu düzelt; yalnızca boyayan. `revision` eskiyse 409 `mask_changed` |
+| DELETE | `/cases/{id}/lesion-masks/{mask_id}` | Lezyonu sil; yalnızca boyayan, onaydan sonra 409 |
 | PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |

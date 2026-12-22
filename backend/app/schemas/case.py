@@ -19,6 +19,7 @@ from app.schemas.enums import (
     Species,
 )
 from app.schemas.findings import StructuredFindings, StudyInfo
+from app.schemas.lesion_mask import LesionMask
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_runs import ModelConflictMark
 from app.schemas.report import DraftReport, ReportVersionSnapshot
@@ -549,6 +550,9 @@ class CaseRecord(BaseModel):
     # #347: finished measurements and arrows readers kept on slices. Radiologists only; frozen
     # once a report is approved.
     viewer_marks: list[ViewerMark] = Field(default_factory=list)
+    # Lesions painted voxel by voxel (app.services.case_lesion_masks), under the same rules. Never
+    # part of a case response: they have their own endpoint.
+    lesion_masks: list[LesionMask] = Field(default_factory=list)
 
 
 class CaseSummary(BaseModel):
