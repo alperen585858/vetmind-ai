@@ -193,8 +193,7 @@ class MockLLMProvider:
                     details.append(f"{loc_l}: {f.anatomical_location}")
                 if side := f.side_label(lang):
                     details.append(f"{side_l}: {side}")
-                locus = f" — {f.evidence_locus}" if gen.anatomy_dictionary and f.evidence_locus else ""
-                lines.append(f"- [{f.finding_code}] {phrase} ({', '.join(details)}){locus}")
+                lines.append(f"- [{f.finding_code}] {phrase} ({', '.join(details)})")
             bullets = "\n".join(lines)
             if en:
                 findings_text = f"{banner}\n\nReported demo findings:\n{bullets}"
