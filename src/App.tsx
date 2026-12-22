@@ -23,13 +23,13 @@ import { pacsRoutes } from './features/pacs/routes'
 import { patientRoutes } from './features/patients/routes'
 import { NotificationBell } from './features/messaging/NotificationBell'
 import { AnalysisTaskBridge, AnalysisTasksIndicator } from './features/analysis/AnalysisTaskWidgets'
-import { SourcePanel } from './features/rag-admin/SourcePanel'
 import { passwordChangeRequired } from './shared/auth/session'
 
 const ForcePasswordChange = lazy(() => import('./features/auth/ForcePasswordChange'))
 const NotFound = lazyPage(() => import('./shared/shell/NotFound'))
 const Landing = lazyPage(() => import('./shared/shell/Landing'))
 const Dashboard = lazyPage(() => import('./app/Dashboard'))
+const SourcePanel = lazyPage(() => import('./features/rag-admin/SourcePanel').then((m) => ({ default: m.SourcePanel })))
 
 /** Signed out: known app URLs go to login with a safe return path; unknown URLs get a 404. */
 function PublicFallback() {
@@ -84,7 +84,12 @@ export default function App() {
                       <NotificationBell />
                     </>
                   }
-                  sourcePanel={<SourcePanel />}
+                  sourcePanel={
+                    // Mounted with the layout, not on the first click: a failed chunk reloads the page.
+                    <Suspense fallback={null}>
+                      <SourcePanel />
+                    </Suspense>
+                  }
                 />
               }
             >

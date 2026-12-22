@@ -383,6 +383,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     createdAtIso: r.created_at,
     patientId: r.patient_id || undefined,
     criticalFinding: r.critical_finding ?? undefined,
+    earlierCriticalFindings: r.earlier_critical_findings,
     followUp: r.follow_up ?? undefined,
     outcome: r.outcome ?? undefined,
     peerReview: r.peer_review ?? undefined,

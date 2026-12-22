@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canExportApprovedReport,
   printSectionsForCase,
+  urgentNoteFor,
 } from './reportPrint'
 import { recordToVetCase } from '../../../shared/lib/caseMapper'
 import type { BackendCaseRecord } from '../../../shared/types'
@@ -133,6 +134,16 @@ describe('reportPrint / PDF data binding', () => {
         backendDraft: { ...d, technique: empty, findings: empty, impression: empty, recommendations: empty },
       }),
     ).toEqual([])
+  })
+
+  it('keeps an urgent note on its version and later ones, until a new flag replaces it', () => {
+    const flag = (note: string, report_version: number) => ({ note, flagged_by: 'expert-demo', flagged_at: '2026-10-22T12:00:00Z', report_version })
+    const c = recordToVetCase({ ...approvedRecord(), critical_finding: flag('yeni', 4), earlier_critical_findings: [flag('eski', 2)] })
+    expect([1, 2, 3, 4].map((v) => urgentNoteFor(c, v)?.note ?? null)).toEqual([null, 'eski', 'eski', 'yeni'])
+    expect(urgentNoteFor(recordToVetCase(approvedRecord()), 1)).toBeNull()
+    const withdrawn = { ...flag('yanlış', 2), withdrawn_at: '2026-10-23T12:00:00Z', withdrawn_after_version: 3 }
+    const w = recordToVetCase({ ...approvedRecord(), critical_finding: null, earlier_critical_findings: [flag('eski', 1), withdrawn] })
+    expect([1, 2, 3, 4].map((v) => urgentNoteFor(w, v)?.note ?? null)).toEqual(['eski', 'yanlış', 'yanlış', null])
   })
 
   it('refuses export when not approved or missing body', () => {
