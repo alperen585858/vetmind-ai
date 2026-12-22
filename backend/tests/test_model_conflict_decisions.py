@@ -1,0 +1,114 @@
+"""Radiologist decisions on conflicts between models: which reading holds, append-only."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from tests.test_model_decisions import _post, _url
+from tests.test_model_runs import A, B, _analyze
+
+
+def _entry(client, case_id, **kw) -> dict:
+    res = client.get(f"/api/v1/cases/{case_id}/model-runs", **kw)
+    assert res.status_code == 200, res.text
+    return res.json()[0]
+
+
+def _resolve(client, case_id, entry, status=201, **body):
+    row = entry["conflict_rows"][0]
+    return _post(client, case_id, status, job_id=entry["job_id"], kind="conflict", conflict_key=row["key"], **body)
+
+
+def test_a_conflict_is_resolved_for_one_model_and_the_runs_stay(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    assert entry["conflict_rows"][0]["resolved"] is False
+    made = _resolve(client, case_id, entry, conflict_choice="model", right_model_id=A, note="sol taraf doğru")
+    assert made["kind"] == "conflict" and made["conflict_choice"] == "model" and made["right_model_id"] == A
+    assert made["thread_id"] == f"{entry['job_id']}/{entry['conflict_rows'][0]['key']}"
+    assert {r["model_id"] for r in made["runs"]} == {A, B}
+    assert made["verdict"] is None and made["note"] == "sol taraf doğru"
+    after = _entry(client, case_id)
+    assert after["conflict_rows"][0]["resolved"] is True
+    assert after["runs"] == entry["runs"]  # the model outputs are not touched
+
+
+def test_none_and_cannot_tell_need_no_model(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    assert _resolve(client, case_id, entry, conflict_choice="none")["right_model_id"] is None
+    assert _resolve(client, case_id, entry, conflict_choice="cannot_tell")["conflict_choice"] == "cannot_tell"
+
+
+def test_bad_conflict_decisions_are_refused(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    job = entry["job_id"]
+    # Unknown key, or a model that is not in the conflict.
+    _post(client, case_id, 404, job_id=job, kind="conflict", conflict_key="mc-0000000000000000", conflict_choice="none")
+    _resolve(client, case_id, entry, 422, conflict_choice="model", right_model_id="some-other-model")
+    # The shape: a model only with "model", and "model" only with a model.
+    _resolve(client, case_id, entry, 422, conflict_choice="model")
+    _resolve(client, case_id, entry, 422, conflict_choice="none", right_model_id=A)
+    _resolve(client, case_id, entry, 422)
+    assert client.get(_url(case_id)).json() == []
+
+
+def test_changes_and_withdrawals_are_new_records_and_reopen_the_row(client) -> None:
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    first = _resolve(client, case_id, entry, conflict_choice="model", right_model_id=A)
+    second = _resolve(client, case_id, entry, conflict_choice="model", right_model_id=B)
+    third = _resolve(client, case_id, entry, withdraw=True)
+    history = client.get(_url(case_id)).json()
+    assert [h["decision_id"] for h in history] == [first["decision_id"], second["decision_id"], third["decision_id"]]
+    assert [h["right_model_id"] for h in history] == [A, B, None]
+    assert history[0] == first
+    assert _entry(client, case_id)["conflict_rows"][0]["resolved"] is False
+    _resolve(client, case_id, entry, 409, withdraw=True)
+
+
+def test_a_decision_on_an_older_analysis_does_not_resolve_the_new_one(client) -> None:
+    case_id, _ = _analyze(client)
+    old = _entry(client, case_id)
+    _resolve(client, case_id, old, conflict_choice="none")
+    assert client.post(f"/api/v1/cases/{case_id}/analyze").status_code == 200
+    entries = client.get(f"/api/v1/cases/{case_id}/model-runs").json()
+    latest = next(e for e in entries if e["is_latest"])
+    assert latest["job_id"] != old["job_id"]
+    assert all(not r["resolved"] for r in latest["conflict_rows"])
+
+
+def test_only_reviewers_decide_and_the_reviewer_comes_from_the_session(tmp_path: Path) -> None:
+    from tests.conftest import make_payload
+    from tests.test_phase5_security import _auth, _client, _token
+
+    client = _client(tmp_path)
+    vet = _auth(_token(client, "vet@demo.local"))
+    expert = _auth(_token(client, "expert@demo.local"))
+    payload = make_payload(scenario="conflicting").model_dump(mode="json")
+    case_id = client.post("/api/v1/cases", json=payload, headers=vet).json()["case_id"]
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=vet).status_code == 200
+    entry = _entry(client, case_id, headers=expert)
+    body = dict(job_id=entry["job_id"], kind="conflict", conflict_key=entry["conflict_rows"][0]["key"],
+                conflict_choice="cannot_tell")
+    _post(client, case_id, 403, headers=vet, **body)
+    _post(client, case_id, 422, headers=expert, reviewer_id="someone-else", **body)
+    made = _post(client, case_id, headers=expert, **body)
+    assert made["reviewer_role"] == "expert"
+
+
+def test_conflict_decisions_are_left_out_of_the_regression_set(client, container) -> None:
+    from collections import Counter
+
+    from app.evaluation.decision_regression import _case_labels
+
+    case_id, _ = _analyze(client)
+    entry = _entry(client, case_id)
+    _resolve(client, case_id, entry, conflict_choice="model", right_model_id=A)
+    case = container.repo.get_case(case_id)
+    labels, _ = _case_labels(
+        case, container.repo.list_model_runs(case_id), container.repo.list_model_decisions(case_id),
+        True, Counter(),
+    )
+    assert labels == []  # which model held is no label of what the image shows

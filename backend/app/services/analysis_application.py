@@ -39,6 +39,7 @@ from app.services.analysis_time import AnalysisTimeLeft, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
+from app.services.model_decisions import resolved_keys
 from app.services.report_versioning import (
     attach_pipeline_draft,
 )
@@ -633,9 +634,12 @@ class AnalysisApplication(_HostBase):
         """Original per-model outputs of every analysis of the case, newest first."""
         case = self.get_case(case_id, principal=principal)
         entries: list[CaseModelRuns] = []
+        decisions = self._repo.list_model_decisions(case_id)
         for job_id, runs in self._repo.list_model_runs(case_id).items():
             job = self._repo.get_job(job_id)
             conflicts = conflicts_between_runs(runs)
+            done = resolved_keys(job_id, decisions)
+            rows = [r.model_copy(update={"resolved": r.key in done}) for r in conflict_rows(runs, conflicts)]
             entries.append(
                 CaseModelRuns(
                     job_id=job_id,
@@ -645,7 +649,7 @@ class AnalysisApplication(_HostBase):
                     is_latest=job_id == case.latest_job_id,
                     runs=runs,
                     conflicts=conflicts,
-                    conflict_rows=conflict_rows(runs, conflicts),
+                    conflict_rows=rows,
                     matches=matches_between_runs(runs, conflicts),
                     doubts=doubts_between_runs(runs, conflicts),
                 )

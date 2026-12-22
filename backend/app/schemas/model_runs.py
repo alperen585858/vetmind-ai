@@ -117,6 +117,8 @@ class ModelConflictRow(BaseModel):
     key: str
     members: list[ModelRunFindingRef]
     reason_codes: list[str] = Field(default_factory=list)
+    # A reviewer has a current decision on this row (filled when the runs are read, never stored).
+    resolved: bool = False
 
 
 class ModelRunMatch(BaseModel):
