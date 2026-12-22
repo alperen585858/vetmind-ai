@@ -16,6 +16,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- Vaka sayfasındaki "bu tür raporlar genelde ne kadar sürer" bilgisi, yeterli onaylı rapor olduğunda artık görünür; öncelik sunucuya yanlış adla gidiyordu.
 - Ollama kapalıyken açılan sunucu, bilgi tabanının bge-m3 ile kurulmuş indeksini artık daha zayıf yöntemle yeniden yazmaz. Bu durumda kaynaklar yalnız aranır; değiştirmek için Ollama'yı açıp sunucuyu yeniden başlatmak gerekir.
 - Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
 

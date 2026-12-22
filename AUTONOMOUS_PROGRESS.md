@@ -13,7 +13,11 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/rag-keep-dense-index`
+## Current batch: `fix/usual-report-time-priority`
+Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
+- `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.
+
+## Before it: `fix/rag-keep-dense-index`
 Goal (owner, 2026-12-22): a start without Ollama must not overwrite the stored bge-m3 index.
 - The hash backend that stands in for a silent server is marked (`is_fallback`); `VectorStore.load` then keeps the stored index (`read_only`), searches in memory and refuses changes (503 `rag_index_read_only`).
 - Unchanged: `VETMIND_RAG_EMBEDDING=hash` converts the index, and an index that never was dense stays writable.
