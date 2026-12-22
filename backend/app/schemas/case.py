@@ -465,7 +465,7 @@ class CaseRecord(BaseModel):
     awaiting_review_since: Optional[datetime] = None
     review_due_at: Optional[datetime] = None
     # The expert answered (reject/revision); the next wait for review gets its own clock.
-    review_answered: bool = False
+    review_answered_at: Optional[datetime] = None
     # Start of the wait that ended with the first approval, once a later wait has begun.
     first_report_since: Optional[datetime] = None
     scenario: Optional[MockScenario] = None

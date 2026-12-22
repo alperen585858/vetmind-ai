@@ -126,7 +126,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 - Otomatik atamada, vaka kendisine bildirilen uzmanda kalır ve yanıt süresi analiz biter bitmez işler. Önceden atama, bir sonraki taramaya kadar (en çok bir dakika) kaydedilmiyor ve vaka başka bir uzmana geçebiliyordu.
-- Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır.
+- Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır; ilk onaydan önce uzmanın taslağı yapay zekâya yeniden yazdırması süreyi baştan başlatmaz.
 - Klinik tarafından geri çekilen vakada yanıt süresi durur ve bu vakaya artık uzman atanamaz.
 - **Taraf, seviye ve boyut kontrolleri daha çok yazımı tanır:** "solundan", "sağlı sollu", "Th13-L1", "L4'te", "4. lomber vertebra", "12 milimetrelik", "12-14 mm" artık okunur; aralığın iki ucu da bulgularla karşılaştırılır; cümle başındaki ölçü liste numarası sanılıp silinmez. Çekim yönü ("sağ lateral grafide"), orta hattın kaydığı yön ("sola kaymış") ve "T1-T2 ağırlıklı" çelişki sayılmaz. Bekleyen vakaların model çelişkileri açılışta yeni kuralla yeniden sayılır.
 - **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.

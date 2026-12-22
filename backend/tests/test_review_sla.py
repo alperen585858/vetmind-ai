@@ -9,6 +9,7 @@ from app.review_sla import (
     answer_review,
     apply_review_sla,
     clear_review_sla,
+    later_wait_key,
     remaining_seconds,
     sla_hours_for,
 )
@@ -144,6 +145,21 @@ def test_analysing_again_without_an_answer_does_not_win_time():
     case.status = CaseLifecycleStatus.AWAITING_REVIEW
     apply_review_sla(case, now=first + timedelta(hours=41))
     assert case.review_due_at == first + timedelta(hours=48)
+
+
+def test_a_revision_before_the_first_approval_keeps_the_report_time():
+    from app.services.clinic_insights import _report_hours
+
+    first = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
+    case = _case()
+    apply_review_sla(case, now=first)
+    assert later_wait_key(case) == ""
+    answer_review(case)
+    apply_review_sla(case, now=first + timedelta(days=4))
+    assert case.review_due_at == first + timedelta(days=4, hours=48)
+    assert later_wait_key(case) != ""
+    case.report_available_at = first + timedelta(days=5)
+    assert _report_hours(case) == 120
 
 
 def test_a_new_wait_keeps_the_report_time_of_the_first_approval():

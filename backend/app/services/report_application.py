@@ -17,6 +17,7 @@ from app.review_sla import (
     answer_review,
     apply_review_sla,
     clear_review_sla,
+    resume_wait,
 )
 from app.schemas.case import (
     CaseActivityEvent,
@@ -659,6 +660,7 @@ class ReportApplication(_HostBase):
                     actor_subject=feedback.reviewer_id,
                     detail=feedback.comment,
                 )
+            start_review(case)
             answer_review(case)
 
             case.review_history.append(feedback)
@@ -742,6 +744,7 @@ class ReportApplication(_HostBase):
             report.comparison = latest.draft_report.comparison
             attach_pipeline_draft(latest, report, notes=f"Uzman revizyon talebiyle yeniden üretildi: {expert_note}")
             latest.status = CaseLifecycleStatus.AWAITING_REVIEW
+            resume_wait(latest)
             apply_review_sla(latest)
             append_activity(latest, kind="ai_regenerated", actor_subject=reviewer_id, detail=expert_note)
             latest.updated_at = _now()

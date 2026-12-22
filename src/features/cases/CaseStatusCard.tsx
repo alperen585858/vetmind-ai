@@ -36,7 +36,7 @@ export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void })
   const { step, bad } = caseProgress(c.status)
   const waiting = Boolean(c.reviewDueAt) && (c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme')
   const tone = waiting ? slaTone(c.reviewDueAt) : null
-  const late = tone === 'overdue' || tone === 'critical'
+  const late = tone === 'overdue'
   const [usual, setUsual] = useState<UsualReportTime | null>(null)
   // Past figures say nothing helpful once this case itself is late.
   const askUsual = waiting && !late && Boolean(c.backendCaseId)
@@ -76,7 +76,7 @@ export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void })
         {waiting ? (
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-              late ? 'bg-rose-50 text-rose-700' : tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'
+              late || tone === 'critical' ? 'bg-rose-50 text-rose-700' : tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'
             }`}
           >
             <Clock className="h-3.5 w-3.5" aria-hidden />

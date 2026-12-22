@@ -51,7 +51,7 @@ Goal (owner, 2026-12-22): measure the knowledge-base search with written queries
 - Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
 
 ## Before it: `feat/vet-sees-review-started` (PR #481)
-Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study). Frontend only.
+Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study).
 - "Started" is the same `reviewStartedAt` that decides whether a case can be withdrawn.
 - Holds `fix/protected-mode-plaintext-files` too, so both are checked and reviewed once.
 
