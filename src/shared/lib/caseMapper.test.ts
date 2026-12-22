@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   caseStatusFromLifecycle,
   clinicalModuleFromStudy,
+  priorityToBackend,
   recordToVetCase,
   summaryToVetCase,
 } from './caseMapper'
@@ -34,6 +35,14 @@ describe('caseMapper list/detail helpers', () => {
     expect(clinicalModuleFromStudy('CERVICAL', 'MR')).toBe('Nöroloji')
     expect(mapped.seriesCount).toBe(2)
     expect(mapped.status).toBe('uzman_incelemesinde')
+  })
+
+  it('sends every priority back under the name the API gave it', () => {
+    for (const priority of ['normal', 'high', 'urgent', 'stat'] as const) {
+      const row = { case_id: 'case-abc', status: 'awaiting_review', created_at: '2026-10-22T10:00:00Z', priority }
+      expect(priorityToBackend(summaryToVetCase(row as BackendCaseSummary).priority)).toBe(priority)
+    }
+    expect(priorityToBackend(undefined)).toBe('normal')
   })
 
   it('maps backend species other to Diğer', () => {

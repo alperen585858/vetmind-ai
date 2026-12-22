@@ -9,6 +9,8 @@ beforeAll(async () => {
 
 // One warning per check, as the backend writes it (app/llm/grounding.py, consistency.py, image_side.py).
 const EVERY_CHECK = [
+  'Consistency: findings calls a structure normal ("Beyin sapı olağan.") that the image reading did not assess — verify on the images.',
+  'Consistency: impression states an uncertain finding as certain ("Kitle vardır [F1].").',
   'Consistency: impression says right ("Kitle [F1].") but the cited finding is on the left side — verify on the images.',
   'Consistency: findings names level L4–L5 ("Disk [F1].") that no finding reports (findings: T13-L1) — verify on the images.',
   'Consistency: findings gives a size of 12 mm ("Kitle [F1].") that no finding measures (findings: 8 mm) — verify on the images.',

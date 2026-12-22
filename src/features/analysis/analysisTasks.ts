@@ -8,6 +8,7 @@ import {
 } from '../../shared/api'
 import { displayAnalysisProgress, estimateAnalysisDurationMs } from '../../shared/lib/analysisProgress'
 import type { AnalyzeHandoff } from '../../shared/lib/analyzeHandoff'
+import { priorityToBackend } from '../../shared/lib/caseMapper'
 import type { DicomUploadResponse } from '../../shared/types'
 
 /**
@@ -189,7 +190,7 @@ export function startHandoffTask(handoff: AnalyzeHandoff, messages: { blocked: s
         species: handoff.species,
         breed: handoff.breed,
         patientAgeYears: handoff.ageYears.trim() ? Number(handoff.ageYears) : undefined,
-        priority: handoff.priority === 'STAT' ? 'stat' : handoff.priority === 'Acil' ? 'urgent' : handoff.priority === 'Yüksek' ? 'high' : 'normal',
+        priority: priorityToBackend(handoff.priority),
         clinicalHistoryStructured: handoff.clinicalHistoryStructured,
         clinicalHistory: handoff.history,
         ownerName: handoff.ownerName,

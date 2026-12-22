@@ -3,6 +3,8 @@
 from datetime import timedelta
 from pathlib import Path
 
+from app.services.care_alerts import urgent_note_for
+from app.services.pdf_report import urgent_note_lines
 from tests.test_phase6_e2e_journey import _auth_client, _demo_upload_confirm_analyze, _hdr, _token
 
 
@@ -59,6 +61,123 @@ def test_critical_finding_reaches_the_vet_and_needs_confirmation(tmp_path: Path)
     assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["critical"] == []
     activity = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
     assert {"critical_finding", "follow_up_planned", "critical_acknowledged"} <= set(activity)
+
+
+def test_a_new_urgent_flag_keeps_the_earlier_one_on_the_earlier_report(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, owner_side, exp = (_token(c, e) for e in ("vet@demo.local", "clinic-owner@demo.local", "expert@demo.local"))
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+
+    def revise() -> None:
+        res = c.post(
+            f"/api/v1/cases/{cid}/review",
+            json={"reviewer_id": "x", "action": "request_revision", "comment": "Ek bilgi geldi, netleştirin."},
+            headers=_hdr(exp),
+        )
+        assert res.status_code == 200, res.text
+
+    _approve(c, cid, exp, critical_note="Birinci acil not.")
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(owner_side)).status_code == 200
+    revise()
+    _approve(c, cid, exp)
+    revise()
+    _approve(c, cid, exp, critical_note="Üçüncü acil not.")
+
+    case = c.app.state.container.repo.get_case(cid)
+    versions = sorted(v.version for v in case.report_versions if v.immutable)
+    first, second, third = versions[-3:]
+    assert urgent_note_for(case, first).note == "Birinci acil not."
+    assert urgent_note_for(case, first).acknowledged_at is not None
+    assert urgent_note_for(case, second).note == "Birinci acil not."
+    assert urgent_note_for(case, third).note == "Üçüncü acil not."
+    assert urgent_note_for(case, first - 1) is None
+
+
+def test_a_specialist_withdraws_a_wrong_urgent_flag(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, owner, admin, exp = (
+        _token(c, e) for e in ("vet@demo.local", "clinic-owner@demo.local", "admin@demo.local", "expert@demo.local")
+    )
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    url = f"/api/v1/care/cases/{cid}/critical/withdraw"
+    body = {"reason": "Yanlış hastaya işaretlendi."}
+    _approve(c, cid, exp, critical_note="Yanlış acil not.")
+    for token in (vet, owner, admin):  # urgent is a specialist's call, and so is taking it back
+        assert c.post(url, json=body, headers=_hdr(token)).status_code == 403
+    assert c.post(url, json={"reason": "kısa"}, headers=_hdr(exp)).status_code == 422
+    assert c.post(url, json={"reason": " " * 12}, headers=_hdr(exp)).status_code == 422
+
+    before = len(c.app.state.container.mailer.outbox)
+    res = c.post(url, json=body, headers=_hdr(exp))
+    assert res.status_code == 200, res.text
+    assert res.json()["critical_finding"] is None
+    assert c.post(url, json=body, headers=_hdr(exp)).status_code == 409
+    assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["critical"] == []
+    assert "critical_withdrawn" in _kinds(c, "vet@demo.local")
+    assert "critical_withdrawn" not in _kinds(c, "vet-b@demo.local")
+    mails = list(c.app.state.container.mailer.outbox)[before:]
+    assert [m.subject for m in mails] == ["VetMind AI — Acil işareti geri çekildi"]
+    assert "Yanlış" not in mails[0].body  # the reason stays in the app
+
+    # The approved report keeps the note and says it was withdrawn; the corrected one carries none.
+    case = c.app.state.container.repo.get_case(cid)
+    first = case.current_report_version
+    assert "geri çekildi. Gerekçe: Yanlış hastaya işaretlendi." in urgent_note_lines(case, first)[-1]
+    res = c.post(
+        f"/api/v1/cases/{cid}/review",
+        json={"reviewer_id": "x", "action": "request_revision", "comment": "Acil notu yanlıştı, düzeltin."},
+        headers=_hdr(exp),
+    )
+    assert res.status_code == 200, res.text
+    _approve(c, cid, exp)
+    case = c.app.state.container.repo.get_case(cid)
+    assert case.current_report_version > first
+    assert urgent_note_lines(case, case.current_report_version) == []
+    assert urgent_note_lines(case, first)
+
+
+def _old_flag(c, vet: str, exp: str, *, hours: int) -> str:
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+    _approve(c, cid, exp, critical_note="Yanlış acil not.")
+    repo = c.app.state.container.repo
+    case = repo.get_case(cid)
+    case.critical_finding.flagged_at -= timedelta(hours=hours)
+    repo.save_case(case)
+    return cid
+
+
+def _withdraw(c, cid: str, token: str):
+    return c.post(
+        f"/api/v1/care/cases/{cid}/critical/withdraw", json={"reason": "Yanlış vakaya verildi."}, headers=_hdr(token)
+    )
+
+
+def test_a_warned_clinic_owner_hears_of_the_withdrawal_even_when_the_vet_read_it_later(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _old_flag(c, vet, exp, hours=2)
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(vet)).status_code == 200
+    assert _withdraw(c, cid, exp).status_code == 200
+    assert "critical_withdrawn" in _kinds(c, "clinic-owner@demo.local")
+
+
+def test_an_owner_hears_of_the_withdrawal_only_when_told_of_the_flag(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, owner, exp = (_token(c, e) for e in ("vet@demo.local", "clinic-owner@demo.local", "expert@demo.local"))
+    assert _withdraw(c, _old_flag(c, vet, exp, hours=0), exp).status_code == 200
+    assert "critical_withdrawn" not in _kinds(c, "clinic-owner@demo.local")
+    cid = _old_flag(c, vet, exp, hours=0)
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(owner)).status_code == 200
+    assert _withdraw(c, cid, exp).status_code == 200
+    assert "critical_withdrawn" in _kinds(c, "clinic-owner@demo.local")  # they had confirmed reading it
+
+
+def test_a_specialist_of_another_clinic_cannot_withdraw(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, exp = _token(c, "vet@demo.local"), _token(c, "expert@demo.local")
+    cid = _old_flag(c, vet, exp, hours=0)
+    assert _withdraw(c, cid, _token(c, "expert-b@demo.local")).status_code == 404
+    assert c.app.state.container.repo.get_case(cid).critical_finding is not None
 
 
 def test_unconfirmed_critical_result_escalates_to_the_clinic_owner(tmp_path: Path) -> None:

@@ -21,6 +21,7 @@ import {
 } from '../../shared/api'
 import { getKbSources, kbLicenseLabel, kbSourceText, kbTypeLabel } from './demoKb'
 import { fromBackendDoc, localSearch, toggle, type Hit } from './lib/kbSearch'
+import { changeError } from './lib/changeError'
 import { fmtDate, today } from '../../shared/lib/format'
 import type { KbSource } from '../../shared/types'
 
@@ -91,7 +92,7 @@ export default function KnowledgeBase() {
       setScope(null)
       pushToast({ tone: 'success', title: t('admin.scopeSaved') })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: err instanceof Error ? err.message : undefined })
+      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err, t) })
     } finally {
       setScopeSaving(false)
     }
@@ -104,7 +105,7 @@ export default function KnowledgeBase() {
       await reloadCustom()
       pushToast({ tone: 'success', title: t('admin.scopeRetagDone', { count: res.retagged }) })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: err instanceof Error ? err.message : undefined })
+      pushToast({ tone: 'error', title: t('admin.scopeSaveFailed'), body: changeError(err, t) })
     } finally {
       setRetagging(false)
     }
@@ -230,7 +231,7 @@ export default function KnowledgeBase() {
         body: t('kb.sourceIndexedBody'),
       })
     } catch (err) {
-      pushToast({ tone: 'error', title: t('kb.sourceAddFailed'), body: err instanceof Error ? err.message : undefined })
+      pushToast({ tone: 'error', title: t('kb.sourceAddFailed'), body: changeError(err, t) })
     } finally {
       setSaving(false)
     }
@@ -291,7 +292,7 @@ export default function KnowledgeBase() {
                       pushToast({
                         tone: 'error',
                         title: t('admin.kbBulkFailed'),
-                        body: err instanceof Error ? err.message : undefined,
+                        body: changeError(err, t),
                       }),
                     )
                     .finally(() => setBulkLoading(false))

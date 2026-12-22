@@ -51,6 +51,26 @@ export function parseWarning(raw: string, t: TranslateFn = turkish): ReviewWarni
       raw,
     }
   }
+  m = raw.match(/^Consistency: (\w+) calls a structure normal \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: text('baselessNormalTitle'),
+      section: word('section', m[1]),
+      detail: text('baselessNormal', { quote: m[2] }),
+      raw,
+    }
+  }
+  m = raw.match(/^Consistency: (\w+) states an uncertain finding as certain \("(.+?)"\)/s)
+  if (m) {
+    return {
+      kind: 'overclaim',
+      title: text('raisedCertaintyTitle'),
+      section: word('section', m[1]),
+      detail: text('raisedCertainty', { quote: m[2] }),
+      raw,
+    }
+  }
   m = raw.match(/^Consistency: (\w+) reports a disc herniation or cord compression \("(.+?)"\)/s)
   if (m) {
     return {
@@ -240,6 +260,8 @@ const CHECK_PATTERNS: [string, RegExp][] = [
   ['sex', /^Consistency: \w+ gives another sex /],
   ['english', /^Consistency: \w+ has an English sentence /],
   ['compression', /^Consistency: \w+ reports a disc herniation/],
+  ['unsupported_normal', /^Consistency: \w+ calls a structure normal /],
+  ['certainty', /^Consistency: \w+ states an uncertain finding as certain /],
   ['clinical_prediction', /^Consistency: \w+ predicts a clinical exam result/],
   ['contradiction', /^Consistency: the draft calls the /],
   ['overclaim', /^Grounding: \w+ contains a .+ statement/],

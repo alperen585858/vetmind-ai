@@ -84,10 +84,12 @@ def test_the_radiologists_own_alert_survives_a_revision() -> None:
 
 
 def test_an_alert_the_radiologist_asked_for_survives() -> None:
-    answer = _draft(f"Güvenlik uyarısı: Miyelomalazi riski.\n{FINDING}")
+    # Hedged like the suspected finding it cites, so the alert is the only thing a check could object to.
+    finding = f"- Sol lateral ventrikülde asimetri şüphesi izlenmektedir [{ALL}]."
+    answer = _draft(f"Güvenlik uyarısı: Miyelomalazi riski.\n{finding}")
     provider = ScriptedProvider(answer)
     gateway = LLMGateway(provider)
-    report = gateway.revise_draft(CASE, FINDINGS, _draft(FINDING), "Güvenlik uyarısı ekle: miyelomalazi riski.")
+    report = gateway.revise_draft(CASE, FINDINGS, _draft(finding), "Güvenlik uyarısı ekle: miyelomalazi riski.")
     assert report.findings.text == answer.findings.text
     assert len(provider.requests) == 1  # and the automatic round does not ask the model to drop it
 

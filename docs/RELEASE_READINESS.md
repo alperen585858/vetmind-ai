@@ -10,7 +10,7 @@
 | **Local / classroom demo** | Synthetic data, mock or configured Gemini, auth may be off | **GO** with MOCK/SYNTHETIC labelling |
 | **Protected demo** | Auth on, seed accounts, scrub/audit baselines, no real PHI claim | **CONDITIONAL** — after Phase 4 runbook followed |
 | **Pre-training software (Goal A)** | Ingest, inventory, verify labels, export + split, honest eval | **APPROACHING** — export/eval strong, CI on every PR; training is a CPU contract run, no veterinary model |
-| **Clinical-use (Goal B)** | KMS, AV, OIDC, clinical validation, institutional policy | **NO-GO** |
+| **Clinical-use (Goal B)** | KMS, OIDC, clinical validation, institutional policy | **NO-GO** |
 
 ## Goal A checklist
 

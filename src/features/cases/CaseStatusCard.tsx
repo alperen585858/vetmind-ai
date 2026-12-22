@@ -4,6 +4,7 @@ import { getUsualReportTime, type UsualReportTime } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
+import { priorityToBackend } from '../../shared/lib/caseMapper'
 import { formatSlaRemaining, slaHoursForCase, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 
 /** Where the case is on the 4-step path (1-based) and whether that step went wrong. */
@@ -43,7 +44,7 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
     setUsual(null)
     if (!askUsual) return
     const ctrl = new AbortController()
-    getUsualReportTime(c.priority || 'normal', ctrl.signal)
+    getUsualReportTime(priorityToBackend(c.priority), ctrl.signal)
       .then((u) => {
         if (!ctrl.signal.aborted) setUsual(u)
       })

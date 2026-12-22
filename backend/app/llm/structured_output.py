@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from typing import Any, Literal, cast
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from app.llm.differential_gate import filter_differentials, is_actionable
 from app.llm.http_provider import _report_provenance_from_findings
@@ -135,11 +135,82 @@ def auto_findings_text(gen: LLMGenerationInput, aliases: CitationAliases, langua
     for alias, finding_id in aliases.findings.items():
         f = by_id[finding_id]
         status = _STATUS_LABEL[lang].get(f.finding_status.value, f.finding_status.value)
-        locus = f" — {f.evidence_locus}" if f.evidence_locus else ""
         if side := f.side_label(lang):
             status += f", {'taraf' if lang == 'tr' else 'side'}: {side}"
-        lines.append(f"- {f.findings_phrase(lang)} ({status}){locus} [{alias}]")
+        lines.append(f"- {f.findings_phrase(lang)} ({status}) [{alias}]")
     return "\n".join(lines)
+
+
+# Where the viewer finds an image: useful next to the draft, noise in a report (TRD guide).
+_VIEWER_DETAIL_RE = re.compile(
+    r"\b(?:seri|series|kesit|slice|instance|frame|kare|görüntü|image)\s*(?:(?:no|nr|number|numarası)\b\.?|#)?\s*:?\s*\d+\b"
+    r"(?![.,\-–]?\d*\s*(?:mm|cm)\b)"
+    r"|(?<![\w.])\d+\.\s?(?:seri(?:de|deki|nin)|kesit(?:te|teki|in)|kare(?:de|deki|nin))\b"
+    r"|\b\d(?:[.,]\d+)?\s*(?:Tesla|T)\b(?!\s*-?\s*(?:ağırlıklı|weighted))|\bT[RE]\s*[:=]?\s*\d{2,}"
+    r"|\bbbox\b|\bSOP\s*Instance|\bVLM\b",
+    re.IGNORECASE,
+)
+_SAFETY_LINE_RE = re.compile(r"^\W*(?:Güvenlik uyarısı|Safety alert)\s*:", re.IGNORECASE)
+
+
+# One part of an "A: / B: … / C:" line: a short label, a colon, and maybe its text.
+_LABELLED_PART_RE = re.compile(r"^[^:.!?\[\]]{3,70}:(?P<text>\s.*)?$")
+# The headings of the spine layout (app/llm/prompts.py); no other upper-case line is ever removed.
+_LAYOUT_HEADINGS = frozenset({
+    "OMURİLİK:", "OMURGA VE DİSKLER:", "VERTEBRAL KANAL VE SİNİR KÖKLERİ:", "OMURGA DIŞI YAPILAR:",
+    "SPINAL CORD:", "VERTEBRAE AND DISCS:", "VERTEBRAL CANAL AND NERVE ROOTS:", "EXTRASPINAL STRUCTURES:",
+})
+
+
+def _is_heading(line: str) -> bool:
+    return line.strip().lstrip("-•* ") in _LAYOUT_HEADINGS
+
+
+def drop_empty_labels(text: str) -> str:
+    """Remove labels the model left blank, never text.
+
+    Only a line made up entirely of labelled parts ("Hizalanma: / Disk aralıkları: … / Eklemler:") is
+    split, and its last label stays when the next line may hold its text. A layout heading goes only
+    when nothing but another layout heading follows it."""
+    raw_lines = text.splitlines()
+    lines: list[str] = []
+    for i, raw in enumerate(raw_lines):
+        parts = [p.strip() for p in re.split(r"\s/(?=\s|$)", raw) if p.strip()]
+        matches = [_LABELLED_PART_RE.match(p) for p in parts]
+        if len(parts) < 2 or not all(matches) or any(p.count("(") != p.count(")") for p in parts):
+            lines.append(raw)
+            continue
+        following = next((ln for ln in raw_lines[i + 1 :] if ln.strip()), "")
+        for n, (part, m) in enumerate(zip(parts, matches)):
+            has_text = bool(m and (m["text"] or "").strip())
+            if has_text or (n == len(parts) - 1 and following and not _is_heading(following)):
+                lines.append(part)
+    kept = [
+        line
+        for i, line in enumerate(lines)
+        if not _is_heading(line)
+        or ((after := next((ln for ln in lines[i + 1 :] if ln.strip()), "")) and not _is_heading(after))
+    ]
+    return "\n".join(kept).strip()
+
+
+def viewer_details(text: str) -> list[str]:
+    """Lines that carry series / instance / bbox positions or scanner settings.
+
+    A safety alert may name series. It ends at a blank line or at the first cited line: alerts
+    carry no citation, findings always do.
+    """
+    found: list[str] = []
+    in_alert = False
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if _SAFETY_LINE_RE.match(line):
+            in_alert = True
+        elif not line or MARKER_GROUP_RE.search(line):
+            in_alert = False
+        if not in_alert and _VIEWER_DETAIL_RE.search(line):
+            found.append(line)
+    return found
 
 
 class DifferentialWire(BaseModel):
@@ -147,7 +218,8 @@ class DifferentialWire(BaseModel):
     # is generated strict from these fields by strict_llm_schema().
     model_config = ConfigDict(extra="ignore")
 
-    name: str
+    # json_object mode has no schema: models then also call the name "diagnosis".
+    name: str = Field(validation_alias=AliasChoices("name", "diagnosis"))
     likelihood: Literal["high", "moderate", "low"] = "moderate"
     supporting: list[str] = Field(default_factory=list)
     against: list[str] = Field(default_factory=list)
@@ -186,8 +258,8 @@ class DifferentialWire(BaseModel):
 class ReportWire(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    technique: str = Field(default="", description="Species, modality, region, analysis status.")
-    findings: str = Field(default="", description="One line per imaging finding, each cited [F#].")
+    technique: str = Field(default="", description="Species, modality, region, sequences; limitations only if any.")
+    findings: str = Field(default="", description="One line per imaging finding, no diagnosis, each cited [F#].")
     impression: str = Field(default="", description="Ranked interpretation and differentials, cited.")
     recommendations: str = Field(default="", description="Next steps; ends with radiologist review.")
     differentials: list[DifferentialWire] = Field(
@@ -337,7 +409,7 @@ def build_draft_report(
             soft = HAS_FINDINGS_EMPTY_SECTION.get(language, HAS_FINDINGS_EMPTY_SECTION["en"])
             text = soft.get(key, "")
         text = text or fallback[key]
-        text = sanitize_report_prose(text)
+        text = drop_empty_labels(sanitize_report_prose(text))
         cited = [aliases.findings[a] for a in extract_markers(text) if a in aliases.findings]
         return ReportSection(text=text, cited_finding_ids=cited)
 

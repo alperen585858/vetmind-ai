@@ -27,6 +27,8 @@ _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("sex", re.compile(r"^Consistency: \w+ gives another sex ")),
     ("english", re.compile(r"^Consistency: \w+ has an English sentence ")),
     ("compression", re.compile(r"^Consistency: \w+ reports a disc herniation")),
+    ("unsupported_normal", re.compile(r"^Consistency: \w+ calls a structure normal ")),
+    ("certainty", re.compile(r"^Consistency: \w+ states an uncertain finding as certain ")),
     ("clinical_prediction", re.compile(r"^Consistency: \w+ predicts a clinical exam result")),
     ("contradiction", re.compile(r"^Consistency: the draft calls the ")),
     ("overclaim", re.compile(r"^Grounding: \w+ contains a .+ statement")),

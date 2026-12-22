@@ -24,17 +24,17 @@ ALIASES = {f"F{i}": f.finding_id for i, f in enumerate(FINDINGS.findings, 1)}
 ALL = ", ".join(ALIASES)
 
 CONTRADICTING = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Lateral ventriküller simetrik görünmektedir [F1].",
     citation_map=ALIASES,
 )
 FIXED = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Asimetrik ventrikülomegali ile uyumlu olabilir [F1].",
     citation_map=ALIASES,
 )
 WORSE = _report(
-    f"- Sol lateral ventrikülde belirgin asimetri izlenmektedir [{ALL}].",
+    f"- Sol lateral ventrikülde belirgin asimetri şüphesi izlenmektedir [{ALL}].",
     "Lateral ventriküller simetriktir; kesin tanı meningiomdur [F1].",
     citation_map=ALIASES,
 )
@@ -88,6 +88,21 @@ def test_a_revision_that_is_no_better_keeps_the_first_draft() -> None:
     assert report.impression.text == CONTRADICTING.impression.text
     assert report.generation.auto_revision.kept == "original"
     assert "overclaim" in report.generation.auto_revision.issues_after
+
+
+def test_a_revision_that_drops_a_finding_is_refused_even_when_it_scores_better() -> None:
+    first = _report(
+        f"- Ventrikül asimetrisi şüphesi izlenmektedir [{ALL}].\nOmurilik olağandır.",
+        "Klinikle birlikte değerlendirilmelidir.",
+        citation_map=ALIASES,
+    )
+    dropped = _report("Tetkik değerlendirildi.", "Klinikle birlikte değerlendirilmelidir.", citation_map=ALIASES)
+    assert issue_score(draft_issues(dropped, FINDINGS)) < issue_score(draft_issues(first, FINDINGS))
+    report = LLMGateway(ScriptedProvider(first, dropped)).generate_draft(CASE, FINDINGS)
+    assert report.findings.text == first.findings.text
+    assert report.generation.auto_revision.kept == "original"
+    note = revision_note(draft_issues(first, FINDINGS))
+    assert "If the sentence reports an abnormality, keep it unchanged" in note
 
 
 def test_a_failed_revision_call_keeps_the_first_draft() -> None:
