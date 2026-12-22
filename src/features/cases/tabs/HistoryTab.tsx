@@ -38,6 +38,7 @@ function timelineIcon(kind: string, tone: 'status' | 'action'): { Icon: LucideIc
   if (kind === 'critical_finding') return { Icon: AlertOctagon, cls: 'bg-rose-100 text-rose-700' }
   if (kind === 'critical_email_sent') return { Icon: AlertOctagon, cls: 'bg-rose-50 text-rose-600' }
   if (kind === 'critical_acknowledged') return { Icon: CheckCircle2, cls: 'bg-rose-50 text-rose-700' }
+  if (kind === 'critical_withdrawn') return { Icon: XCircle, cls: 'bg-slate-100 text-slate-600' }
   if (kind.startsWith('peer_review')) return { Icon: ScanEye, cls: 'bg-indigo-50 text-indigo-700' }
   if (kind.startsWith('follow_up')) return { Icon: CalendarClock, cls: 'bg-teal-100 text-teal-700' }
   if (kind === 'radiologist_assigned' || kind === 'radiologist_reassigned' || kind === 'radiologist_unassigned') return { Icon: UserCheck, cls: 'bg-indigo-100 text-indigo-700' }

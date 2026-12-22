@@ -182,3 +182,35 @@ def deliver_critical_email(
     append_activity(case, kind="critical_email_sent", actor_subject="system")
     log.info("critical email sent case=%s", case.case_id)
     return "sent"
+
+
+WITHDRAWN_SUBJECT = "VetMind AI — Acil işareti geri çekildi"
+
+
+def deliver_critical_withdrawn_email(
+    case: CaseRecord, *, mailer: object | None, smtp_configured: bool, public_base_url: str
+) -> str:
+    """Tells the submitting vet that the urgent flag they were emailed about was taken back."""
+    to = submitting_vet_email(case)
+    if to is None or mailer is None:
+        return "skipped"
+    body = (
+        "Merhaba,\n\n"
+        "Gönderdiğiniz bir vakada radyoloğun verdiği acil işareti geri çekildi.\n\n"
+        "Gerekçeyi ve raporun güncel halini VetMind AI'da vakayı açarak görebilirsiniz.\n\n"
+        f"Vakayı Aç: {public_base_url.rstrip('/')}/vakalar/{case.case_id}\n\n"
+        "VetMind AI\n\n"
+        "---\n"
+        "Bu e-posta otomatik olarak gönderilmiştir. Bağlantı yalnızca bu vakaya erişim yetkisi "
+        "olan hesaplarla açılır; e-postada hasta veya sağlık verisi bulunmaz.\n"
+    )
+    mail = OutgoingMail(to=to, subject=WITHDRAWN_SUBJECT, body=body)
+    if not smtp_configured:
+        mailer.send(mail)  # type: ignore[attr-defined]  # dev log mailer keeps it in the outbox
+        return "not_configured"
+    try:
+        mailer.send(mail, raise_on_error=True)  # type: ignore[attr-defined]
+    except Exception as exc:  # noqa: BLE001 — the in-app notice still stands
+        log.warning("critical withdrawal email failed case=%s: %s", case.case_id, type(exc).__name__)
+        return "failed"
+    return "sent"

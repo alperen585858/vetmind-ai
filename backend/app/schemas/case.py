@@ -252,6 +252,11 @@ class CriticalFinding(BaseModel):
     report_version: Optional[int] = None
     acknowledged_by: Optional[str] = None
     acknowledged_at: Optional[datetime] = None
+    # Taken back by a specialist. Reports up to ``withdrawn_after_version`` keep the note and say so.
+    withdrawn_by: Optional[str] = None
+    withdrawn_at: Optional[datetime] = None
+    withdrawn_reason: Optional[str] = None
+    withdrawn_after_version: Optional[int] = None
 
 
 class FollowUpPlan(BaseModel):
@@ -534,7 +539,7 @@ class CaseRecord(BaseModel):
     training_marked_by: Optional[str] = None
     training_marked_at: Optional[datetime] = None
     critical_finding: Optional[CriticalFinding] = None
-    # Urgent flags a later report version replaced, oldest first: older reports keep showing theirs.
+    # Urgent flags that were replaced or withdrawn, oldest first: older reports keep showing theirs.
     earlier_critical_findings: list[CriticalFinding] = Field(default_factory=list)
     follow_up: Optional[FollowUpPlan] = None
     outcome: Optional[CaseOutcome] = None

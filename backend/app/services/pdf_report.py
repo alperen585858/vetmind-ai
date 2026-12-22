@@ -247,7 +247,11 @@ def urgent_note_lines(case: CaseRecord, version: int) -> list[str]:
         if cf.acknowledged_at
         else "Bilginin okunduğuna dair onay kayıtlı değil."
     )
-    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi{origin}. {read}"]
+    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi{origin}. {read}"] + (
+        [f"Bu işaret {_fmt_dt(cf.withdrawn_at)} tarihinde geri çekildi. Gerekçe: {cf.withdrawn_reason}"]
+        if cf.withdrawn_at
+        else []
+    )
 
 
 def report_type_label(version: int) -> str:

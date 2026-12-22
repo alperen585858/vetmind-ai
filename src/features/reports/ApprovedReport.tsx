@@ -760,6 +760,11 @@ export default function ApprovedReport() {
                   ? t('reports.urgentRead', { date: fmtDate(urgent.acknowledged_at, locale) })
                   : t('reports.urgentUnread')}
               </p>
+              {urgent.withdrawn_at ? (
+                <p className="font-medium text-navy-900">
+                  {t('reports.urgentWithdrawn', { date: fmtDate(urgent.withdrawn_at, locale), reason: urgent.withdrawn_reason ?? '' })}
+                </p>
+              ) : null}
             </div>
           ) : null}
           <p className="mt-5 border-t border-slate-200/80 pt-4 text-[10px] font-medium text-slate-500">

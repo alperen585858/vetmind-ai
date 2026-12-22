@@ -167,6 +167,11 @@ export interface BackendCriticalFinding {
   report_version?: number | null
   acknowledged_by?: string | null
   acknowledged_at?: string | null
+  /** Taken back by a specialist: only the reports approved up to that version still show it. */
+  withdrawn_by?: string | null
+  withdrawn_at?: string | null
+  withdrawn_reason?: string | null
+  withdrawn_after_version?: number | null
 }
 
 /** Follow-up study the radiologist recommended with the approved report. */
@@ -347,7 +352,7 @@ export interface BackendCaseRecord {
   info_requests?: BackendInfoRequest[]
   attachment_refs?: BackendAttachmentRef[]
   critical_finding?: BackendCriticalFinding | null
-  /** Urgent flags a later report version replaced, oldest first. */
+  /** Urgent flags that were replaced or withdrawn, oldest first. */
   earlier_critical_findings?: BackendCriticalFinding[]
   follow_up?: BackendFollowUpPlan | null
   outcome?: BackendCaseOutcome | null

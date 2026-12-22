@@ -94,9 +94,12 @@ export function caseWithDraftVersion(
 }
 
 /** The urgent flag that stood when this report version was approved, for the end of the report. Same
- * rule as the PDF (urgent_note_for in care_alerts.py): a later version without its own flag carries it. */
+ * rule as the PDF (urgent_note_for in care_alerts.py): a later version without its own flag carries it,
+ * and a withdrawn flag stays only on the reports approved with it. */
 export function urgentNoteFor(c: VetCase, version: number) {
   const flags = [...(c.earlierCriticalFindings ?? []), ...(c.criticalFinding ? [c.criticalFinding] : [])]
   const known = flags.filter((f) => f.report_version != null && f.report_version <= version)
-  return known[known.length - 1] ?? null
+  const last = known[known.length - 1]
+  if (!last || (last.withdrawn_at && version > (last.withdrawn_after_version ?? 0))) return null
+  return last
 }
