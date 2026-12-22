@@ -116,6 +116,7 @@ def test_edema_keeps_its_dative_and_other_suffixes() -> None:
         "ödeme bağlanabilir", "ödeme bağlanan sinyal", "ödeme uyan görünüm", "ödeme uygun görünüm",
         "ödeme sebep olan durum", "ödeme yönelik tedavi", "ödeme karşı tedavi", "ödeme dair bulgu",
         "ödeme rastlandı", "dokuda ödeme", "ödeme sistemik neden",
+        "havale sonrası beyinde ödeme", "ödeme bağlı havale", "kan bankası ödeme bağlı",
     ):
         assert "edema" in " ".join(english_terms(text)), text
 

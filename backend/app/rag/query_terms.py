@@ -193,7 +193,8 @@ _LOOKALIKES = ("santim", "santiy", "santri", "santral", "polipne", "adrenalin")
 # "ödeme" is "payment" and also "to the edema"; with any further suffix it is only "payment".
 # Only clear payment wording counts: a missed one costs a wrong source, a wrong one hides edema.
 _PAYMENT = "odeme"
-_BILLING = ("fatura", "abonelik", "kredi", "taksit", "ucret", "borc", "banka", "makbuz", "nakit", "havale", "fiyat")
+# Not "havale" (also a seizure) or "banka" ("kan bankası").
+_BILLING = ("fatura", "abonelik", "kredi", "taksit", "ucret", "borc", "makbuz", "nakit", "fiyat")
 _AFTER_PAYMENT = ("yontem", "secene", "iptal", "sayfa", "tarihi", "islem", "makbuz")
 _AFTER_PAYMENT_WHOLE = frozenset({"yap", "yapmak", "yolu", "yollari", "plani", "sistemi", "al", "almak"})
 
