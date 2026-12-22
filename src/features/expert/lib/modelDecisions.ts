@@ -8,3 +8,6 @@ export function currentDecisions(history: BackendModelDecision[]): BackendModelD
 }
 
 export const findingThread = (runId: string, index: number) => `${runId}#${index}`
+
+/** Same form as ``conflict_thread`` in backend/app/services/model_decisions.py. */
+export const conflictThread = (jobId: string, key: string) => `${jobId}/${key}`

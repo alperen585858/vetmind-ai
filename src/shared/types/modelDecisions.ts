@@ -1,13 +1,19 @@
 export type DecisionVerdict = 'correct' | 'incorrect' | 'partially_correct' | 'not_assessable'
 
+/** Which reading holds in a conflict between models, in the radiologist's judgement. */
+export type ConflictChoice = 'model' | 'none' | 'cannot_tell'
+
 /** One append-only radiologist decision on a model output. Never part of the output itself. */
 export interface BackendModelDecision {
   decision_id: string
   thread_id: string
   case_id: string
   job_id: string
-  kind: 'finding' | 'missed'
+  kind: 'finding' | 'missed' | 'conflict'
   runs: { run_id: string; model_id: string; model_version?: string | null }[]
+  conflict_key?: string | null
+  conflict_choice?: ConflictChoice | null
+  right_model_id?: string | null
   finding_index?: number | null
   verdict?: DecisionVerdict | null
   missed?: { description: string; anatomical_location: string } | null
@@ -21,8 +27,11 @@ export interface BackendModelDecision {
 
 export interface ModelDecisionInput {
   job_id: string
-  kind: 'finding' | 'missed'
+  kind: 'finding' | 'missed' | 'conflict'
   run_id?: string
+  conflict_key?: string
+  conflict_choice?: ConflictChoice
+  right_model_id?: string
   finding_index?: number
   verdict?: DecisionVerdict
   missed?: { description: string; anatomical_location: string }

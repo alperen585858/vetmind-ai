@@ -94,6 +94,28 @@ describe('texts that may not say the same', () => {
   })
 })
 
+describe('conflict rows and decisions', () => {
+  const conflict = { conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '2' }, { model_id: 'b', finding_id: '2' }], reason_codes: ['opposing_codes'] }
+  const runs = () => [run('a', [f('a', '1', 'X'), f('a', '2', 'MASS')]), run('b', [f('b', '1', 'X'), f('b', '2', 'NO-MASS')])]
+  const withRows = (resolved: boolean): BackendCaseModelRuns => ({
+    ...entry(runs(), [conflict]),
+    conflict_rows: [{ key: 'mc-1', members: conflict.members, reason_codes: ['opposing_codes'], resolved }],
+  })
+  it('a conflict row carries the backend key, so a decision can name it', () => {
+    const [row] = compareRows(withRows(false))
+    expect(row!.kind).toBe('conflict')
+    expect(row!.conflictKey).toBe('mc-1')
+    expect(row!.resolved).toBe(false)
+  })
+  it('an older backend without rows gives no key, and nothing to decide', () => {
+    expect(compareRows(entry(runs(), [conflict]))[0]!.conflictKey).toBeUndefined()
+  })
+  it('the agreement counts how many conflicts are decided', () => {
+    expect(agreementOf(withRows(false))).toMatchObject({ conflicts: 1, resolved: 0 })
+    expect(agreementOf(withRows(true))).toMatchObject({ conflicts: 1, resolved: 1 })
+  })
+})
+
 describe('agreementOf', () => {
   it('counts what the rows show, and a model against itself is no disagreement', () => {
     const runs = [run('a', [f('a', '1', 'X'), f('a', '2', 'M'), f('a', '3', 'P'), f('a', '4', 'Q')]), run('b', [f('b', '1', 'X'), f('b', '2', 'N')])]
@@ -101,7 +123,7 @@ describe('agreementOf', () => {
       { conflict_id: 'c1', members: [{ model_id: 'a', finding_id: '2' }, { model_id: 'b', finding_id: '2' }], reason_codes: ['opposing_codes'] },
       { conflict_id: 'c2', members: [{ model_id: 'a', finding_id: '3' }, { model_id: 'a', finding_id: '4' }], reason_codes: ['single_model'] },
     ]
-    expect(agreementOf(entry(runs, conflicts))).toEqual({ models: 2, noAnswer: 0, unsupported: 0, conflicts: 1, differs: 0, agree: 1, single: 1 })
+    expect(agreementOf(entry(runs, conflicts))).toEqual({ models: 2, noAnswer: 0, unsupported: 0, conflicts: 1, resolved: 0, differs: 0, agree: 1, single: 1 })
   })
   it('one model alone gives nothing to compare; a failed second one is mentioned', () => {
     const one = run('a', [f('a', '1', 'X')])
