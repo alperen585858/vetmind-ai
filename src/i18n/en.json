@@ -3209,7 +3209,11 @@
       "not_assessable": "Cannot assess",
       "disputed": "Reviewers differ",
       "undecided": "No decision"
-    }
+    },
+    "conflicts": "In conflicts",
+    "conflictsShort": "{held} right · {notHeld} not",
+    "conflictsFull": "In model conflicts a radiologist decided: this model right {held}, the other right {notHeld}, neither {neither}, cannot tell {cannotTell}.",
+    "conflictsNone": "No conflict with this model has been decided yet."
   },
   "modelAreas": {
     "title": "Where do the models go wrong?",

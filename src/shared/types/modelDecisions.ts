@@ -53,6 +53,13 @@ export interface ModelReviewArea {
   missed: number | null
 }
 
+export interface ModelConflictCalls {
+  held: number
+  not_held: number
+  neither: number
+  cannot_tell: number
+}
+
 export interface ModelReviewSummary {
   min_decided_for_rate: number
   min_cases_for_rate: number
@@ -67,6 +74,8 @@ export interface ModelReviewSummary {
     reviewers: number
     verdicts: Verdicts
     missed_records: number
+    /** Radiologist decisions on conflicts this model was part of (counts only). Older backends leave it out. */
+    conflicts?: ModelConflictCalls
     correct_share: number | null
     correct_share_ci95: [number, number] | null
     areas?: ModelReviewArea[]

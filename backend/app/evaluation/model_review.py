@@ -89,6 +89,16 @@ def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
     return _Tally(counts, missed, counts["undecided"] == 0, areas)
 
 
+_CONFLICT_CALLS = ("held", "not_held", "neither", "cannot_tell")
+
+
+def _conflict_call(decision: ModelDecision, model_id: str) -> str:
+    """This model's side of one conflict decision."""
+    if decision.conflict_choice == "model":
+        return "held" if decision.right_model_id == model_id else "not_held"
+    return "neither" if decision.conflict_choice == "none" else "cannot_tell"
+
+
 def summarize_reviews(
     reviews: list[CaseReview],
     *,
@@ -99,10 +109,17 @@ def summarize_reviews(
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
     paired: dict[tuple, dict[str, Any]] = {}
 
+    conflict_calls: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
     for review in reviews:
         current = current_decisions(review.decisions)
         by_run: dict[str, list[ModelDecision]] = defaultdict(list)
         for d in current:
+            if d.kind == "conflict":
+                # Which reading held in a conflict: counted on its own, never as a review of a finding.
+                for r in d.runs:
+                    key = (r.model_id, r.model_version or "", source_label(r.declared_source_kind, r.source_kind))
+                    conflict_calls[key][_conflict_call(d, r.model_id)] += 1
+                continue
             for r in d.runs:
                 by_run[r.run_id].append(d)
         # A re-analysed case counts once per model: the newest run that was reviewed.
@@ -147,6 +164,7 @@ def summarize_reviews(
 
     models = []
     for (model_id, version, label), g in sorted(groups.items()):
+        calls = conflict_calls[(model_id, version, label)]
         verdicts = g["verdicts"]
         rated = sum(verdicts[v.value] for v in _RATED)
         enough = label == "real" and rated >= min_decisions and len(g["cases"]) >= min_cases
@@ -162,6 +180,8 @@ def summarize_reviews(
             "reviewers": len(g["reviewers"]),
             "verdicts": {k: verdicts[k] for k in (*(v.value for v in DecisionVerdict), "disputed", "undecided")},
             "missed_records": g["missed"],
+            # Radiologist decisions on conflicts this model was part of. Counts only, no share.
+            "conflicts": {k: calls[k] for k in _CONFLICT_CALLS},
             # Share of rated findings called correct. Needs enough real data; says nothing about misses.
             "correct_share": round(correct / rated, 3) if enough else None,
             "correct_share_ci95": [round(x, 3) for x in wilson(correct, rated)] if enough else None,

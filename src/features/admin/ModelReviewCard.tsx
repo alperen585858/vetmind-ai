@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { conflictCallsText } from './lib/conflictCalls'
 import { UsersRound } from 'lucide-react'
 import { fetchModelReviewSummary } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -46,6 +47,7 @@ export function ModelReviewCard() {
                       </th>
                     ))}
                     <th className="px-2 py-2">{t('modelReview.missed')}</th>
+                    <th className="px-2 py-2">{t('modelReview.conflicts')}</th>
                     <th className="px-2 py-2">{t('modelReview.duration')}</th>
                     <th className="px-2 py-2">{t('modelReview.share')}</th>
                     <th className="px-2 py-2">{t('modelReview.runs')}</th>
@@ -72,6 +74,14 @@ export function ModelReviewCard() {
                         </td>
                       ))}
                       <td className="px-2 py-2 tabular-nums">{m.missed_records}</td>
+                      {(() => {
+                        const calls = conflictCallsText(m.conflicts, t)
+                        return (
+                          <td className="whitespace-nowrap px-2 py-2 tabular-nums" title={calls.full}>
+                            {calls.short}
+                          </td>
+                        )
+                      })()}
                       <td className="px-2 py-2 tabular-nums">{durationText(m.median_duration_ms) ?? '—'}</td>
                       <td className="whitespace-nowrap px-2 py-2 tabular-nums">
                         {m.correct_share == null || !m.correct_share_ci95 ? (

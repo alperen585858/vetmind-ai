@@ -3209,7 +3209,11 @@
       "not_assessable": "Değerlendirilemez",
       "disputed": "Uzmanlar ayrıldı",
       "undecided": "Karar yok"
-    }
+    },
+    "conflicts": "Çelişkilerde",
+    "conflictsShort": "{held} haklı · {notHeld} haksız",
+    "conflictsFull": "Radyoloğun karar verdiği model çelişkilerinde: {held} kez bu model haklı, {notHeld} kez diğeri haklı, {neither} kez hiçbiri, {cannotTell} kez karar verilemedi.",
+    "conflictsNone": "Bu modelin yer aldığı bir çelişkiye henüz karar verilmedi."
   },
   "modelAreas": {
     "title": "Modeller nerede yanılıyor?",

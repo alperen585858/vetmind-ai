@@ -159,3 +159,15 @@ def test_a_case_whose_models_agree_is_not_held(client) -> None:
     case_id, _ = _analyze(client, scenario="brain_mri_suspected")
     assert _entry(client, case_id)["conflict_rows"] == []
     assert _approve(client, case_id).status_code == 200
+
+
+def test_model_performance_counts_conflict_calls_without_calling_the_model_reviewed(client) -> None:
+    case_id, _ = _analyze(client)
+    _resolve(client, case_id, _entry(client, case_id), conflict_choice="model", right_model_id=A)
+    summary = client.get("/api/v1/models/review-summary", headers={"X-VetMind-Demo-Role": "admin"}).json()
+    by_model = {m["model_id"]: m for m in summary["models"]}
+    assert by_model[A]["conflicts"] == {"held": 1, "not_held": 0, "neither": 0, "cannot_tell": 0}
+    assert by_model[B]["conflicts"] == {"held": 0, "not_held": 1, "neither": 0, "cannot_tell": 0}
+    # No finding was rated: a conflict decision is not a review of either model's findings.
+    assert by_model[A]["reviewed_cases"] == 0 and by_model[A]["reviewers"] == 0
+    assert by_model[A]["correct_share"] is None
