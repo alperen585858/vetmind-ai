@@ -18,7 +18,7 @@ from app.rag.embeddings import HashEmbeddingBackend
 from app.rag.pgvector_store import PgVectorStore, sql_filter, vector_literal
 from app.rag.relevance import RagFilter
 from app.rag.stores import build_vector_store, resolve_rag_store
-from app.rag.vector_store import JsonVectorStore
+from app.rag.vector_store import IndexReadOnlyError, JsonVectorStore
 from app.settings import Settings
 from tests.test_rag_chunking import LONG_TEXT
 
@@ -199,3 +199,26 @@ def test_pgvector_and_json_return_the_same_hits(pg_url: str, query, filters):
         hits = EmbeddingRagRetriever(store=store).retrieve(query, top_k=5, filters=filters)
         results.append([(h.source_id, h.score) for h in hits])
     assert results[0] == results[1]
+
+
+@pytest.mark.postgres
+def test_a_start_without_the_embedding_server_keeps_the_table_and_searches(pg_url: str):
+    class Dense(HashEmbeddingBackend):
+        signature = "ollama-bge-m3"  # type: ignore[assignment]
+
+    first = PgVectorStore(pg_url, Dense(dim=32))
+    first.load()
+    _add_long(first)
+    query = "SELECT source_id, fingerprint, embedding_sig FROM rag_chunks ORDER BY seq"
+    before = [dict(r) for r in first._conn.execute(query).fetchall()]
+
+    fallback = HashEmbeddingBackend(dim=64)
+    fallback.is_fallback = True
+    store = PgVectorStore(pg_url, fallback)
+    store.load()
+    assert store.read_only
+    # Another vector size than the table's: only a search in memory can answer.
+    assert store.search(fallback.embed("toraks radyografisi"), filters=THORAX_DOG, limit=5)
+    with pytest.raises(IndexReadOnlyError):
+        _add_long(store, "custom-other")
+    assert [dict(r) for r in store._conn.execute(query).fetchall()] == before

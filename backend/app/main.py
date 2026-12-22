@@ -62,6 +62,7 @@ from app.observability import (
     metrics_allowed,
     render_metrics,
 )
+from app.rag.vector_store import IndexReadOnlyError
 from app.security.body_limit import BodySizeLimitMiddleware
 from app.services.case_errors import ConcurrentCaseUpdate
 from app.storage.quarantine import DamagedManifestError
@@ -199,6 +200,11 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
                 )
             },
         )
+
+    @app.exception_handler(IndexReadOnlyError)
+    async def _rag_index_read_only(_request: Request, exc: IndexReadOnlyError) -> JSONResponse:
+        # Started without the embedding server: the stored index is kept, so nothing can be added.
+        return JSONResponse(status_code=503, content={"detail": api_error("rag_index_read_only", str(exc))})
 
     @app.exception_handler(Exception)
     async def _unhandled_error(_request: Request, exc: Exception) -> JSONResponse:
