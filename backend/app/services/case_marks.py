@@ -30,7 +30,7 @@ def marks_locked(case: CaseRecord) -> bool:
     return case.status == CaseLifecycleStatus.APPROVED or (draft is not None and bool(draft.immutable))
 
 
-def _assert_unlocked(case: CaseRecord) -> None:
+def assert_marks_unlocked(case: CaseRecord) -> None:
     if marks_locked(case):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -65,7 +65,7 @@ class CaseMarksMixin(_MixinBase):
         mark = ViewerMark(**body.model_dump(), author_subject=principal.subject)
 
         def apply(case: CaseRecord) -> None:
-            _assert_unlocked(case)
+            assert_marks_unlocked(case)
             if mark.sop_instance_uid not in case_slices(case):
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -88,7 +88,7 @@ class CaseMarksMixin(_MixinBase):
 
     def delete_viewer_mark(self, case_id: str, mark_id: str, *, principal: AuthPrincipal) -> list[ViewerMark]:
         def apply(case: CaseRecord) -> None:
-            _assert_unlocked(case)
+            assert_marks_unlocked(case)
             mark = next((m for m in case.viewer_marks if m.mark_id == mark_id), None)
             if mark is None:
                 raise HTTPException(
