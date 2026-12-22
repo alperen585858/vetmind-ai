@@ -62,14 +62,14 @@ ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to t
 ## Vision models on this card
 
 `backend/scripts/vlm_bench.py` sends drawn slices (no patient data) through the slice-reading step itself and
-measures time, card memory, tokens and whether the answer parses. Measured on the workstation on 2026-12-22:
+measures time, card memory, tokens and whether the answer parses. Measured on the workstation on 2026-12-23:
 Ollama 0.40.25, context 16384, 6 slices of 1024 px per request, thinking off, 2 batches after the loading one.
 
 | Model | 6 slices | First batch, with loading | Card memory | Tokens in | Readable |
 |---|---:|---:|---:|---:|---:|
-| `qwen3.5:9b` | 58-59 s | 71-132 s | 7.3 GB | ~8,100 | 3/3 |
-| `gemma4:12b` | 31 s | 40-45 s | 9.6 GB | ~3,600 | 3/3 |
-| `gemma4:26b` | 33 s | 99 s | 16.3 GB, card full | ~3,600 | 3/3 |
+| `qwen3.5:9b` | 58 s | 79 s | 7.3 GB | ~8,100 | 3/3 |
+| `gemma4:12b` | 30 s | 49 s | 9.6 GB | ~3,600 | 3/3 |
+| `gemma4:26b` | 33 s | 57 s (99 s right after the download) | 16.3 GB, card full | ~3,600 | 3/3 |
 | `ministral-3:14b` | - | - | - | - | does not start |
 
 - **Not measured: which one reads better.** That needs labelled cases (`backend/scripts/reference_eval.py`).
@@ -91,8 +91,8 @@ $env:OLLAMA_MODELS='C:\vetmind-train\llm\ollama-models'; $env:OLLAMA_NO_CLOUD='1
 C:\vetmind-train\llm\ollama\ollama.exe serve
 ```
 
-and run the script from the repository in another one, with a Python that has `httpx`, `numpy`, `pillow` and
-`pydantic`:
+and run the script from the repository in another one, with a Python that has `httpx`, `numpy`, `pillow`,
+`pydantic`, `pydicom` and `pyyaml`:
 
 ```powershell
 python backend\scripts\vlm_bench.py --models qwen3.5:9b,gemma4:12b --json result.json

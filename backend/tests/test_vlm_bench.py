@@ -32,7 +32,8 @@ def bench(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
         """The two endpoints only this script uses: what is loaded, and unloading."""
         reply = answer(state, method, path, body)
         if path == "/api/ps":
-            return 200, {"models": [{"name": "good:1", "size": 10e9, "size_vram": 7.5e9, "context_length": 16384}]}
+            memory = {"size": 10e9, "size_vram": 7.5e9, "context_length": 16384}
+            return 200, {"models": [{"name": m["name"], **memory} for m in state.models]}
         if path == "/api/generate" and any(m["name"] == body["model"] for m in state.models):
             return 200, {"done": True}
         return reply
@@ -96,4 +97,4 @@ def test_a_failed_model_has_no_speed_or_memory(
     code, (r,) = _run(bench, monkeypatch, tmp_path, _state(**broken), "bad:1")
     assert code == 1 and (r["readable"], len(r["errors"])) == (0, 2)
     assert (r["load_s"], r["batch_s"], r["card_gb"]) == (None, [], None)
-    assert "| bad:1 | - | - | - |" in capsys.readouterr().out
+    assert "| bad:1 | - | - | - | - | - |" in capsys.readouterr().out

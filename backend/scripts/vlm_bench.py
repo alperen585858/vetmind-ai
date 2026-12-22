@@ -163,7 +163,7 @@ def measure(
                     result.errors.append("empty answer: neither findings nor a systematic review")  # the app asks again
                     continue
                 result.readable += 1
-                if batch == 0:
+                if result.readable == 1:  # after a failed first batch, loading may fall into this one
                     result.load_s = seconds
                 else:
                     result.batch_s.append(seconds)
@@ -177,7 +177,8 @@ def measure(
     if ollama:
         try:
             running = loaded(base_url)
-            if info := running.get(model) or running.get(f"{model}:latest"):
+            info = running.get(model) or running.get(f"{model}:latest")
+            if info and result.readable:
                 result.size_gb, result.gpu_gb = info["size"] / 1e9, info["size_vram"] / 1e9
                 result.context = info.get("context_length")
             unload(base_url, model)  # the next model gets the whole card
