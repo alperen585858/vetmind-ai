@@ -59,13 +59,43 @@ ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to t
   a real image loader and an authorized labelled export first.
 - **VLM fine-tuning:** not realistic on 16 GB Pascal, and no code for it here.
 
+## Vision models on this card
+
+`backend/scripts/vlm_bench.py` sends drawn slices (no patient data) through the slice-reading step itself and
+measures time, card memory, tokens and whether the answer parses. Measured on the workstation on 2026-12-22:
+Ollama 0.40.25, context 16384, 6 slices of 1024 px per request, thinking off, 2 batches after the loading one.
+
+| Model | 6 slices | First batch, with loading | Card memory | Tokens in | Readable |
+|---|---:|---:|---:|---:|---:|
+| `qwen3.5:9b` | 58-59 s | 71-132 s | 7.3 GB | ~8,100 | 3/3 |
+| `gemma4:12b` | 31 s | 40-45 s | 9.6 GB | ~3,600 | 3/3 |
+| `gemma4:26b` | 33 s | 99 s | 16.3 GB, card full | ~3,600 | 3/3 |
+| `ministral-3:14b` | - | - | - | - | does not start |
+
+- **Not measured: which one reads better.** That needs labelled cases (`backend/scripts/reference_eval.py`).
+  The Gemma models get fewer than half the tokens per slice, so they may see less detail.
+- `ministral-3:14b` stops with "CUDA error: too many resources requested for launch", also with
+  `OLLAMA_FLASH_ATTENTION=0`. It is not a lack of memory.
+- `gemma4:26b` leaves no room for the `chat` and `embed` servers: stop them first.
+- Set `OLLAMA_CONTEXT_LENGTH=16384`. Ollama picks 4096 on small cards, less than one Qwen request.
+- Changing the model is a setting: one entry in `VETMIND_VLM_MODELS` (root README). The backend accepts an
+  Ollama on another machine only when its address is in `VETMIND_TRUSTED_MODEL_ORIGINS`.
+
+Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
+installed, does not start by itself, listened on 127.0.0.1 only and is stopped. From the repository on the
+workstation, with `ollama.exe serve` running (`OLLAMA_MODELS` set to that folder):
+
+```powershell
+python backend\scripts\vlm_bench.py --models qwen3.5:9b,gemma4:12b --json result.json
+```
+
 ## Private LLM server (llama.cpp)
 
 Report generation (Qwen3 8B Q4_K_M, non-thinking, 8192-token context) and RAG embeddings (bge-m3)
 run on the workstation with llama.cpp's `llama-server`, reachable only over Tailscale.
 
-- **Why llama.cpp:** current Ollama needs NVIDIA driver 570+ for Pascal (compute capability 6.1); the
-  workstation has 556.39 and the driver is not upgraded. The llama.cpp CUDA 12.4 build runs on it.
+- **Why llama.cpp:** it was chosen when the workstation had driver 556.39, too old for current Ollama
+  (570+ for Pascal). The driver is now 582.67 and Ollama 0.40.25 runs too (see "Vision models on this card").
 - **Pinned and checked:** build `b13413` and both models are sha256-verified (`gpu.sh` constants). bge-m3 is
   the exact GGUF Ollama serves, so its vectors match the ones the retrieval floors were tuned on.
 - **Two servers, two startup tasks (SYSTEM):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)

@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/trd-report-standard`
+## Current batch: `feat/vlm-candidates`
+Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
+- `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
+- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
+
+## Before it: `feat/trd-report-standard`
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
 - Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
 - PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
