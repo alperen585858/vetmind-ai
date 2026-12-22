@@ -136,11 +136,10 @@ describe('reportPrint / PDF data binding', () => {
     ).toEqual([])
   })
 
-  it('puts an urgent result under the version it was flagged with only', () => {
-    const flagged = { note: 'Acil cerrahi değerlendirme', flagged_by: 'expert-demo', flagged_at: '2026-10-22T12:00:00Z', report_version: 1 }
-    const c = recordToVetCase({ ...approvedRecord(), critical_finding: flagged })
-    expect(urgentNoteFor(c, 1)?.note).toBe('Acil cerrahi değerlendirme')
-    expect(urgentNoteFor(c, 2)).toBeNull()
+  it('keeps an urgent note on its version and later ones, until a new flag replaces it', () => {
+    const flag = (note: string, report_version: number) => ({ note, flagged_by: 'expert-demo', flagged_at: '2026-10-22T12:00:00Z', report_version })
+    const c = recordToVetCase({ ...approvedRecord(), critical_finding: flag('yeni', 4), earlier_critical_findings: [flag('eski', 2)] })
+    expect([1, 2, 3, 4].map((v) => urgentNoteFor(c, v)?.note ?? null)).toEqual([null, 'eski', 'eski', 'yeni'])
     expect(urgentNoteFor(recordToVetCase(approvedRecord()), 1)).toBeNull()
   })
 

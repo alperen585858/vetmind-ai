@@ -534,6 +534,8 @@ class CaseRecord(BaseModel):
     training_marked_by: Optional[str] = None
     training_marked_at: Optional[datetime] = None
     critical_finding: Optional[CriticalFinding] = None
+    # Urgent flags a later report version replaced, oldest first: older reports keep showing theirs.
+    earlier_critical_findings: list[CriticalFinding] = Field(default_factory=list)
     follow_up: Optional[FollowUpPlan] = None
     outcome: Optional[CaseOutcome] = None
     peer_review: Optional[PeerReview] = None

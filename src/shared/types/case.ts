@@ -347,6 +347,8 @@ export interface BackendCaseRecord {
   info_requests?: BackendInfoRequest[]
   attachment_refs?: BackendAttachmentRef[]
   critical_finding?: BackendCriticalFinding | null
+  /** Urgent flags a later report version replaced, oldest first. */
+  earlier_critical_findings?: BackendCriticalFinding[]
   follow_up?: BackendFollowUpPlan | null
   outcome?: BackendCaseOutcome | null
   peer_review?: BackendPeerReview | null
@@ -368,6 +370,7 @@ export interface VetCase {
   /** Clinic patient record this study belongs to, when linked. */
   patientId?: string
   criticalFinding?: BackendCriticalFinding
+  earlierCriticalFindings?: BackendCriticalFinding[]
   followUp?: BackendFollowUpPlan
   outcome?: BackendCaseOutcome
   peerReview?: BackendPeerReview

@@ -74,8 +74,8 @@ arayüz `[S1]` gibi atıfları buradan gerçek kaynağa bağlayabilir.
 | Belge | Raporda karşılığı |
 | --- | --- |
 | TRD Geleneksel Radyoloji Raporu Yazım Rehberi (Belge 001, 2008) | Bölüm sırası, tanısız bulgular, önem sırasına göre sonuç/yorum (yukarıdaki kurallar) |
-| TRD MRG ve BT İnceleme Standartları (2018), 1.2.6 | Kesin raporun metni değişmez, düzeltme ek rapordur; acil bilgilendirme raporun altında yazar (`urgent_note_lines`) |
-| Sağlık Bakanlığı MRG ve BT Çekim ve İnceleme Standartları Rehberi (2019) | Çekim standardıdır; rapor biçimi için ek kuralı yoktur |
+| TRD MRG ve BT İnceleme Standartları (2018), 1.2.6 | Kesin raporun metni değişmez, düzeltme ek rapordur; acil bilgilendirme raporun ve sonraki ek raporların altında yazar (`urgent_note_lines`) |
+| Sağlık Bakanlığı MRG ve BT Çekim ve İnceleme Standartları Rehberi (2019) | Çekim standardıdır; rapor için yalnız insan prostat (PI-RADS) ve memesine (BI-RADS) özgü kuralları vardır |
 
 İki çekim standardının protokol tabloları (asgari sekans, kesit kalınlığı, FOV) insan hastalar içindir; uygulama
 veteriner incelemeyi bunlara göre değerlendirmez.

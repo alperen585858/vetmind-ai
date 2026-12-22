@@ -38,6 +38,7 @@ from app.models.evidence_store import normalize_ref
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Species
 from app.schemas.report import DraftReport, ReportVersionSnapshot
+from app.services.care_alerts import urgent_note_for
 
 _log = logging.getLogger(__name__)
 
@@ -234,18 +235,19 @@ def field_of_view_line(content: Any) -> str:
 def urgent_note_lines(case: CaseRecord, version: int) -> list[str]:
     """What is recorded about an urgent result, for the end of the report (TRD 2018 standard, 1.2.6.6).
 
-    Only recorded facts: when the specialist flagged it and when the referring vet confirmed reading
-    it. A delivery is not claimed. Another version of the report does not carry the note.
+    Only recorded facts: when the specialist flagged it and whether reading it was confirmed. Neither a
+    delivery nor a reader is claimed: a clinic owner or an administrator can confirm as well.
     """
-    cf = case.critical_finding
-    if cf is None or cf.report_version != version:
+    cf = urgent_note_for(case, version)
+    if cf is None:
         return []
+    origin = "" if cf.report_version == version else f" (rapor sürümü {cf.report_version})"
     read = (
-        f"Gönderen hekim bilgiyi {_fmt_dt(cf.acknowledged_at)} tarihinde okuduğunu onayladı."
+        f"Bilginin okunduğu {_fmt_dt(cf.acknowledged_at)} tarihinde onaylandı."
         if cf.acknowledged_at
-        else "Gönderen hekimin okuduğuna dair onay henüz kayıtlı değil."
+        else "Bilginin okunduğuna dair onay kayıtlı değil."
     )
-    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi. {read}"]
+    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi{origin}. {read}"]
 
 
 def report_type_label(version: int) -> str:

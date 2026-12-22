@@ -93,8 +93,10 @@ export function caseWithDraftVersion(
   }
 }
 
-/** The urgent result flagged with this report version, for the end of the report (same as the PDF). */
+/** The urgent flag that stood when this report version was approved, for the end of the report. Same
+ * rule as the PDF (urgent_note_for in care_alerts.py): a later version without its own flag carries it. */
 export function urgentNoteFor(c: VetCase, version: number) {
-  const cf = c.criticalFinding
-  return cf && cf.report_version === version ? cf : null
+  const flags = [...(c.earlierCriticalFindings ?? []), ...(c.criticalFinding ? [c.criticalFinding] : [])]
+  const known = flags.filter((f) => f.report_version != null && f.report_version <= version)
+  return known[known.length - 1] ?? null
 }

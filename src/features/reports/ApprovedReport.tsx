@@ -753,6 +753,9 @@ export default function ApprovedReport() {
               <p className="font-semibold text-navy-900">{urgent.note}</p>
               <p className="text-slate-600">
                 {t('reports.urgentFlagged', { date: fmtDate(urgent.flagged_at, locale) })}{' '}
+                {urgent.report_version !== currentVer
+                  ? `${t('reports.urgentVersion', { version: urgent.report_version ?? '' })} `
+                  : ''}
                 {urgent.acknowledged_at
                   ? t('reports.urgentRead', { date: fmtDate(urgent.acknowledged_at, locale) })
                   : t('reports.urgentUnread')}

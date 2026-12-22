@@ -3,6 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from app.services.care_alerts import urgent_note_for
 from tests.test_phase6_e2e_journey import _auth_client, _demo_upload_confirm_analyze, _hdr, _token
 
 
@@ -59,6 +60,36 @@ def test_critical_finding_reaches_the_vet_and_needs_confirmation(tmp_path: Path)
     assert c.get("/api/v1/care/overview", headers=_hdr(vet)).json()["critical"] == []
     activity = [e["kind"] for e in c.get(f"/api/v1/cases/{cid}/activity", headers=_hdr(vet)).json()]
     assert {"critical_finding", "follow_up_planned", "critical_acknowledged"} <= set(activity)
+
+
+def test_a_new_urgent_flag_keeps_the_earlier_one_on_the_earlier_report(tmp_path: Path) -> None:
+    c = _auth_client(tmp_path)
+    vet, owner_side, exp = (_token(c, e) for e in ("vet@demo.local", "clinic-owner@demo.local", "expert@demo.local"))
+    cid = _demo_upload_confirm_analyze(c, headers=_hdr(vet))
+
+    def revise() -> None:
+        res = c.post(
+            f"/api/v1/cases/{cid}/review",
+            json={"reviewer_id": "x", "action": "request_revision", "comment": "Ek bilgi geldi, netleştirin."},
+            headers=_hdr(exp),
+        )
+        assert res.status_code == 200, res.text
+
+    _approve(c, cid, exp, critical_note="Birinci acil not.")
+    assert c.post(f"/api/v1/care/cases/{cid}/critical/ack", headers=_hdr(owner_side)).status_code == 200
+    revise()
+    _approve(c, cid, exp)
+    revise()
+    _approve(c, cid, exp, critical_note="Üçüncü acil not.")
+
+    case = c.app.state.container.repo.get_case(cid)
+    versions = sorted(v.version for v in case.report_versions if v.immutable)
+    first, second, third = versions[-3:]
+    assert urgent_note_for(case, first).note == "Birinci acil not."
+    assert urgent_note_for(case, first).acknowledged_at is not None
+    assert urgent_note_for(case, second).note == "Birinci acil not."
+    assert urgent_note_for(case, third).note == "Üçüncü acil not."
+    assert urgent_note_for(case, first - 1) is None
 
 
 def test_unconfirmed_critical_result_escalates_to_the_clinic_owner(tmp_path: Path) -> None:

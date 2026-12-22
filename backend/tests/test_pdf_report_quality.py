@@ -260,12 +260,15 @@ def _pdf_text(monkeypatch, case: CaseRecord, draft: DraftReport, **kwargs) -> st
 def test_urgent_result_is_noted_under_the_report_without_claiming_delivery(monkeypatch) -> None:
     text = _pdf_text(monkeypatch, _urgent_case(), _draft())
     assert "Acil cerrahi değerlendirme gerekir." in text and "20.12.2026" in text
-    assert "henüz kayıtlı değil" in text and "bildirildi" not in text
+    assert "onay kayıtlı değil" in text and "bildirildi" not in text
     assert text.index("Onaylayan uzman") < text.index("Acil bildirim")
     read = _urgent_case(acknowledged_by="vet", acknowledged_at=datetime(2026, 12, 21, 9, 0, tzinfo=timezone.utc))
-    assert "21.12.2026" in _pdf_text(monkeypatch, read, _draft())
+    text = _pdf_text(monkeypatch, read, _draft())
+    assert "21.12.2026" in text
+    assert "hekim" not in text.split("Acil bildirim")[1].split("\n")[0]  # an owner or admin can confirm too
 
 
-def test_urgent_note_stays_off_other_versions_and_the_draft_preview(monkeypatch) -> None:
-    assert "Acil bildirim" not in _pdf_text(monkeypatch, _urgent_case(), _draft(version=2))
+def test_an_addendum_carries_the_urgent_note_and_the_preview_does_not(monkeypatch) -> None:
+    text = _pdf_text(monkeypatch, _urgent_case(), _draft(version=2))
+    assert "Acil cerrahi değerlendirme gerekir." in text and "(rapor sürümü 1)" in text
     assert "Acil bildirim" not in _pdf_text(monkeypatch, _urgent_case(), _draft(), preview=True)

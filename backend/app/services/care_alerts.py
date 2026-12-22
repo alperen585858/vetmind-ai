@@ -74,6 +74,8 @@ def apply_approval_care(
     """
     note = _clean(feedback.critical_note)
     if note:
+        if case.critical_finding is not None:
+            case.earlier_critical_findings.append(case.critical_finding)
         case.critical_finding = CriticalFinding(
             note=note[:500],
             flagged_by=feedback.reviewer_id,
@@ -97,6 +99,14 @@ def apply_approval_care(
             actor_subject=feedback.reviewer_id,
             detail=f"{weeks} hafta" + (f" · {reason}" if reason else ""),
         )
+
+
+def urgent_note_for(case: CaseRecord, version: int) -> CriticalFinding | None:
+    """The urgent flag that stood when this report version was approved. A later version without a flag
+    of its own still carries it: an addendum does not make an urgent result disappear."""
+    flags = [*case.earlier_critical_findings, *([case.critical_finding] if case.critical_finding else [])]
+    known = [cf for cf in flags if cf.report_version is not None and cf.report_version <= version]
+    return max(known, key=lambda cf: cf.report_version or 0, default=None)
 
 
 def critical_recipients(case: CaseRecord) -> list[str]:
