@@ -16,6 +16,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- Ollama kapalıyken açılan sunucu, bilgi tabanının kayıtlı indeksini artık daha zayıf yöntemle yeniden yazmaz; Ollama açılana kadar kaynaklar yalnız aranır, değiştirilemez.
 - Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
 
 ## [0.3.0] - 2026-12-21

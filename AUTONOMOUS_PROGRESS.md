@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/rag-atlas-turkish-terms`
+## Current batch: `fix/rag-keep-dense-index`
+Goal (owner, 2026-12-22): a start without Ollama must not overwrite the stored bge-m3 index.
+- The hash backend that stands in for a silent server is marked (`is_fallback`); `VectorStore.load` then keeps the stored index (`read_only`), searches in memory and refuses changes (503 `rag_index_read_only`).
+- Unchanged: `VETMIND_RAG_EMBEDDING=hash` converts the index, and an index that never was dense stays writable.
+- Not done: the backend does not notice by itself that Ollama is back; it needs a restart.
+
+## Before it: `fix/rag-atlas-turkish-terms`
 Goal (owner, 2026-12-22): measure the knowledge-base search with written queries and see whether the bge-m3 thresholds return nothing.
 - The thresholds are right and unchanged (swept on 135 queries and 58 cases). Empty and wrong results came from Turkish terms without an English one: `_EXTRA_TERMS` in `app/rag/query_terms.py`. Numbers: README, RAG section.
 - `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
