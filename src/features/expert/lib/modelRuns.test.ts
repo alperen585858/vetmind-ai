@@ -3,7 +3,7 @@ import type { BackendCaseModelRuns, BackendFinding, BackendModelRun } from '../.
 import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
 import { durationText } from '../../../shared/lib/durationText'
-import { agreementOf, compareRows, overallSource, sourceBadge } from './modelRuns'
+import { agreementOf, compareRows, openConflictKeys, overallSource, sourceBadge } from './modelRuns'
 
 const f = (model: string, id: string, code: string, over: Partial<BackendFinding> = {}): BackendFinding => ({
   finding_id: id, finding_code: code, description: code, anatomical_location: 'Beyin', finding_status: 'suspected',
@@ -152,4 +152,18 @@ it('has a text in both languages for every code the backend can send', () => {
   }
   for (const lang of [tr, en] as unknown as { modelRuns: Record<string, Record<string, string>> }[])
     for (const [group, keys] of Object.entries(codes)) for (const k of keys) expect(lang.modelRuns[group]![k], `${group}.${k}`).toBeTruthy()
+})
+
+describe('openConflictKeys', () => {
+  const row = (key: string, resolved: boolean) => ({ key, members: [], reason_codes: [], resolved })
+  it('lists the undecided rows of the latest analysis only', () => {
+    const latest = { ...entry([]), conflict_rows: [row('mc-1', false), row('mc-2', true)] }
+    const older = { ...entry([]), job_id: 'old', is_latest: false, conflict_rows: [row('mc-9', false)] }
+    expect(openConflictKeys([older, latest])).toEqual(['mc-1'])
+  })
+  it('nothing to wait on without rows, an older backend, or no analysis', () => {
+    expect(openConflictKeys([entry([])])).toEqual([])
+    expect(openConflictKeys([])).toEqual([])
+    expect(openConflictKeys(undefined)).toEqual([])
+  })
 })

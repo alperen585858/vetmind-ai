@@ -164,3 +164,9 @@ export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement 
   }
   return out
 }
+
+/** Keys of the latest analysis' conflict rows no reviewer has decided: approval waits on these. */
+export function openConflictKeys(entries: BackendCaseModelRuns[] | undefined): string[] {
+  const latest = entries?.find((e) => e.is_latest)
+  return (latest?.conflict_rows ?? []).filter((r) => !r.resolved).map((r) => r.key)
+}

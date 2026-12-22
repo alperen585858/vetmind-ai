@@ -314,7 +314,8 @@
     "mark_unknown_slice": "This slice is not among the case's images.",
     "clinic_name_required": "Enter the name of the clinic you are signing up.",
     "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS.",
-    "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note."
+    "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note.",
+    "model_conflicts_unresolved": "Models disagree on findings that were not decided; open the approval window again."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -3467,7 +3468,10 @@
       "showPassage": "Show text",
       "unrecorded": "This draft holds no record of a source search."
     },
-    "approveAckSerious": "I read the {n} open serious check warnings; I approve it as it is."
+    "approveAckSerious": "I read the {n} open serious check warnings; I approve it as it is.",
+    "approveConflicts": "The models disagree on {n} findings with no decision yet.",
+    "approveConflictsOpen": "Decide them in the Models tab",
+    "approveConflictsAck": "I have seen the conflicts and written my own assessment into the report; approve as it is."
   },
   "historyTab": {
     "askTitle": "Ask the vet",

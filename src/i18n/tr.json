@@ -314,7 +314,8 @@
     "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
     "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
     "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın.",
-    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin."
+    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin.",
+    "model_conflicts_unresolved": "Modellerin çeliştiği ve karar verilmemiş bulgular var; onay penceresini yeniden açın."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -3467,7 +3468,10 @@
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
     },
-    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum."
+    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum.",
+    "approveConflicts": "{n} bulguda modeller çelişiyor ve henüz karar verilmedi.",
+    "approveConflictsOpen": "Modeller sekmesinde karar verin",
+    "approveConflictsAck": "Çelişkileri gördüm; kendi değerlendirmemi rapora yazdım, bu haliyle onaylıyorum."
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",
