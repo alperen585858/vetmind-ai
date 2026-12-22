@@ -122,6 +122,19 @@ describe('reportPrint / PDF data binding', () => {
     expect(sections[4].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
   })
 
+  it('shows the whole history, and no clinical information without a report body', () => {
+    const c = recordToVetCase({ ...approvedRecord(), clinical_history: 'Nöbet.\nİki haftadır sürüyor.' })
+    expect(printSectionsForCase(c)[0].text).toBe('Nöbet.\nİki haftadır sürüyor.')
+    const d = c.backendDraft!
+    const empty = { text: '', cited_finding_ids: [] }
+    expect(
+      printSectionsForCase({
+        ...c,
+        backendDraft: { ...d, technique: empty, findings: empty, impression: empty, recommendations: empty },
+      }),
+    ).toEqual([])
+  })
+
   it('refuses export when not approved or missing body', () => {
     const c = recordToVetCase(approvedRecord())
     expect(canExportApprovedReport({ ...c, status: 'uzman_incelemesinde' })).toBe(false)
