@@ -2,7 +2,7 @@ import time
 
 from fastapi.testclient import TestClient
 
-from tests.conftest import make_payload
+from tests.conftest import HeldJobs, make_payload
 
 
 def test_async_analyze_completes(client: TestClient) -> None:
@@ -30,7 +30,7 @@ def test_async_analyze_completes(client: TestClient) -> None:
     assert report.status_code == 200
 
 
-def test_async_conflict_while_running(client: TestClient) -> None:
+def test_async_conflict_while_running(client: TestClient, held_jobs: HeldJobs) -> None:
     case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
     first = client.post(f"/api/v1/cases/{case_id}/analyze/async")
     assert first.status_code == 202

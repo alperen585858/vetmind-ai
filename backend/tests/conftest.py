@@ -1,7 +1,9 @@
 import contextlib
 import gc
 import os
+import threading
 import weakref
+from collections.abc import Callable, Iterator
 
 # app.main builds an app at import time; tests never touch the real database (#102).
 # Postgres-specific tests set VETMIND_TEST_DATABASE_URL and build their own stores.
@@ -25,6 +27,7 @@ from app.schemas.enums import AnatomicalRegion, MockScenario, Modality, Species
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
 from app.storage.sql import SqlConnection
+from app.workers.job_backend import ThreadJobBackend
 
 
 @pytest.fixture(autouse=True)
@@ -79,6 +82,40 @@ def container(tmp_path: Path) -> AppContainer:
 @pytest.fixture
 def client(container: AppContainer) -> TestClient:
     return TestClient(create_app(container))
+
+
+class HeldJobs:
+    """Background analyses that wait until the test lets them run."""
+
+    def __init__(self) -> None:
+        self._go = threading.Event()
+        self._threads: list[threading.Thread] = []
+
+    def start(self, work: Callable[[], None]) -> None:
+        def run() -> None:
+            self._go.wait()
+            work()
+
+        thread = threading.Thread(target=run, daemon=True)
+        self._threads.append(thread)
+        thread.start()
+
+    def release(self) -> None:
+        """Let them run and wait until they are done."""
+        self._go.set()
+        for thread in self._threads:
+            thread.join(timeout=30)
+            assert not thread.is_alive(), "the analysis did not finish"
+
+
+@pytest.fixture
+def held_jobs(monkeypatch: pytest.MonkeyPatch) -> Iterator[HeldJobs]:
+    """For tests that act while an analysis is in flight: a delay in milliseconds is a race
+    that a slow machine loses."""
+    jobs = HeldJobs()
+    monkeypatch.setattr(ThreadJobBackend, "enqueue_analyze", lambda _self, _case_id, _job_id, work: jobs.start(work))
+    yield jobs
+    jobs.release()
 
 
 def make_payload(**kwargs) -> CaseCreate:

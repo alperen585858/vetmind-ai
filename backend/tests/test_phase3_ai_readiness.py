@@ -29,8 +29,7 @@ from app.schemas.enums import (
 )
 from app.schemas.findings import Finding, StudyInfo
 from app.storage.quarantine import QuarantineStore
-from app.workers.job_backend import ThreadJobBackend
-from tests.conftest import make_payload
+from tests.conftest import HeldJobs, make_payload
 
 
 def test_metadata_prep_denies_pixels_by_default(client: TestClient) -> None:
@@ -148,7 +147,7 @@ def test_quarantine_path_traversal_rejected(tmp_path: Path) -> None:
         store.resolve("/etc/passwd")
 
 
-def test_duplicate_async_analyze_returns_same_job(client: TestClient) -> None:
+def test_duplicate_async_analyze_returns_same_job(client: TestClient, held_jobs: HeldJobs) -> None:
     created = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json"))
     case_id = created.json()["case_id"]
     first = client.post(f"/api/v1/cases/{case_id}/analyze/async")
@@ -176,9 +175,7 @@ def test_idempotency_key_returns_same_job_after_complete(client: TestClient) -> 
     assert second.json()["job_id"] == job_id
 
 
-def test_job_cancel_while_queued(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    container = client.app.state.container
-    monkeypatch.setattr(container.cases, "_jobs", ThreadJobBackend(delay_ms=800))
+def test_job_cancel_while_queued(client: TestClient, held_jobs: HeldJobs) -> None:
     created = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json"))
     case_id = created.json()["case_id"]
     enq = client.post(f"/api/v1/cases/{case_id}/analyze/async")
