@@ -126,3 +126,25 @@ def test_the_radiologists_alert_survives_every_later_revision_until_they_ask_for
 def test_a_finding_cited_after_its_full_stop_is_kept_whole() -> None:
     text, removed = strip_safety_lines("Güvenlik uyarısı: Öykü eksik. Sol ventrikül geniştir. [F1]")
     assert (text, removed) == ("Sol ventrikül geniştir. [F1]", ["Öykü eksik."])
+
+
+@pytest.mark.parametrize(
+    ("note", "stays"),
+    [
+        ("Güvenlik uyarısını kaldırma.", True),
+        ("Güvenlik uyarısını silme, değerlendirmeyi kısalt.", True),
+        ("Do not remove the safety alert.", True),
+        ("Please don't delete the safety alert.", True),
+        ("Güvenlik uyarısı kalsın, öneri kısmını sil.", True),
+        ("Güvenlik uyarısı ekle ve silüet cümlesini düzelt.", True),
+        ("Güvenlik uyarısını sil", False),
+        ("Kısalt. Güvenlik uyarısını çıkarır mısın?", False),
+        ("Shorten it. Remove the safety alert.", False),
+    ],
+)
+def test_only_a_plain_request_takes_the_radiologists_alert_out(note: str, stays: bool) -> None:
+    previous = _draft(f"Güvenlik uyarısı: Lezyon/L2 oranı 3,1.\n{FINDING}")
+    previous.ai_sections = {"findings": FINDING}
+    gateway = LLMGateway(ScriptedProvider(_draft(previous.findings.text)), auto_revise=False)
+    text = gateway.revise_draft(CASE, FINDINGS, previous, note).findings.text
+    assert text == (previous.findings.text if stays else FINDING)

@@ -59,7 +59,7 @@ Goal: the draft warnings a specialist sees follow the chosen language.
 Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in the AI draft, and the radiologist sees what was removed.
 - `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
 - The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
-- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` from stored drafts and report versions first.
+- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` and `radiologist_alert` from stored drafts and report versions first.
 - #485 is not started: its sentence needs a specialist's approval first (issue text).
 
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)

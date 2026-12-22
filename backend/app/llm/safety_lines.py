@@ -26,8 +26,13 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?![a-zçğıöşü])")
 _HEADING_RE = re.compile(r"^[^:]{2,60}:\s*$|^[^a-zçğıöşü:]{2,60}:")
 _RECORD_CHECK_RE = re.compile(r"\bDICOM\b", re.I)
 _ASKED_FOR_RE = re.compile(r"güvenlik|safety", re.I)
+# Only a plain request right next to the words ("Güvenlik uyarısını kaldır."), never "kaldırma" or a verb of
+# another clause: in doubt the alert stays, and it is still flagged.
 _ASKED_AWAY_RE = re.compile(
-    r"güvenlik uyarı\w*[^.\n]{0,30}\b(?:kaldır|çıkar|çıkart|sil)\w*|\b(?:remove|delete|drop)\b[^.\n]{0,30}safety", re.I
+    r"güvenlik uyarı(?:sını|larını|sı satırını)\s+(?:taslaktan\s+|rapordan\s+)?"
+    r"(?:(?:kaldır|çıkart)(?:ın|ınız|ır mısın(?:ız)?)?|çıkar(?:ın|ınız|ır mısın(?:ız)?)?|sil(?:in|iniz|er misin(?:iz)?)?)\s*(?:[.,;!?\n]|$)"
+    r"|(?:^|[.;!?\n]\s*)(?:please\s+)?(?:remove|delete|drop)\s+(?:the\s+)?safety (?:alert|line|warning)s?\b",
+    re.I,
 )
 
 
