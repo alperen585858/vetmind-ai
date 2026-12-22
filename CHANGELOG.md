@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Model çelişkisine radyolog karar verir:** Modeller sekmesinde iki model bir bulguda çeliştiğinde "Hangi okuma doğru?" sorulur (bir model / hiçbiri / karar verilemiyor, not ile); karar değiştirilebilir, eskisi saklanır. Yapay zekâ taraf seçmez, rapor metni değişmez. Karar verilmemiş çelişki varsa onay penceresi bunu gösterir ve rapor ancak çelişkiler karara bağlanınca ya da uzman "gördüm" diye işaretleyince onaylanır. İş listesindeki çelişki işareti artık yalnızca karar bekleyenleri sayar; Model Performansı sayfası her modelin çelişkilerde kaç kez haklı çıktığını gösterir.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
 

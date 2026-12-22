@@ -14,13 +14,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
 ## Current batch: `feat/model-conflict-resolution`
-Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an unresolved conflict without saying so.
-Acceptance:
-- Each conflict row of the Models tab has a fixed key (same stored findings → same key); `conflicting_findings` counts these rows.
-- A radiologist (review capability, clinic scope) records per row: one model right, none right, or cannot tell, with an optional note. Append-only; who and when are kept. AI never picks a side.
-- A decision whose key is no longer a row (new analysis, changed rule) shows as outdated and counts for nothing.
-- Approve: unresolved rows of the latest analysis return 409 `model_conflicts_unresolved` unless the radiologist acknowledges them; approved versions are untouched.
-- Worklist mark and filter count unresolved rows; Model Performance shows how often each model was the one right in a resolved conflict.
+Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an undecided conflict without saying so.
+- Conflict rows: `conflict_rows` / `conflict_key` in `orchestration/model_runs.py` (rows = conflicts sharing a finding, between two or more answering models; key = hash of the (model, finding) pairs). `conflicting_findings` counts these rows; the frontend matches its rows to them by members (`compareRows` → `conflictKey`).
+- Decisions: `ModelDecision.kind = "conflict"` (`conflict_key`, `conflict_choice` model/none/cannot_tell, `right_model_id`), thread `job_id/key`, same append-only store and access as finding decisions; no migration. The regression set skips them; `model_review` counts them apart (`conflicts`: held/not_held/neither/cannot_tell) and never as a reviewed finding.
+- Approve: undecided rows of the latest analysis → 409 `model_conflicts_unresolved`, unless their keys are in `ReviewFeedback.acknowledged_model_conflicts` (audit detail `model_conflicts=N`). The dialog shows the count, links to the Models tab and approves only with its box ticked.
+- Worklist: `ModelConflictMark.findings` now counts rows awaiting a decision; a conflict decision counts the mark again without touching `updated_at`; `CONFLICT_RULE` 4 recounts waiting cases once at start-up.
+- Checked: backend and frontend tests, quick verify per step; in the browser on synthetic cases (decide, approve dialog, audit, Model Performance column).
+- Not done: a decision whose key no longer matches a row (rule change regrouped the findings) is kept but not shown anywhere; the draft writer still never sees radiologist decisions (it hedges both sides, as before). Not tried with real models or real cases.
 
 ## Before it: `feat/trd-report-standard`
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
