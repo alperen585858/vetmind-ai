@@ -191,15 +191,24 @@ _SOFTENED = {"k": "g", "t": "d", "p": "b", "c": "c"}
 _LOOKALIKES = ("santim", "santiy", "santri", "santral", "polipne", "adrenalin")
 
 # "ödeme" is "payment" and also "to the edema"; with any further suffix it is only "payment".
+# Only clear payment wording counts: a missed one costs a wrong source, a wrong one hides edema.
 _PAYMENT = "odeme"
-# Words after which "ödeme" is edema: "ödeme bağlı". "yol" is matched whole: "ödeme yol açan", not "ödeme yolu".
-_AFTER_DATIVE = ("bagli", "sekonder", "ikincil", "neden", "eslik", "benze", "donus", "isaret", "ragmen", "ait")
+_BILLING = ("fatura", "abonelik", "kredi", "taksit", "ucret", "borc", "banka", "makbuz", "nakit", "havale", "fiyat")
+_AFTER_PAYMENT = ("yontem", "secene", "iptal", "sayfa", "tarihi", "islem", "makbuz")
+_AFTER_PAYMENT_WHOLE = frozenset({"yap", "yapmak", "yolu", "yollari", "plani", "sistemi", "al", "almak"})
 
 
 def _is_payment(query: list[str], i: int) -> bool:
-    """Whether "ödeme" at ``i`` means payment, unless another clinical term stands in the query."""
+    """Whether the word at ``i`` is "ödeme" in the sense of payment."""
+    if query[i] != _PAYMENT:
+        return False
     following = query[i + 1] if i + 1 < len(query) else ""
-    return query[i] == _PAYMENT and following != "yol" and not following.startswith(_AFTER_DATIVE)
+    return (
+        len(query) == 1
+        or following in _AFTER_PAYMENT_WHOLE
+        or following.startswith(_AFTER_PAYMENT)
+        or any(w.startswith(_BILLING) for w in query)
+    )
 
 
 def _token_matches(q: str, t: str) -> bool:
@@ -238,10 +247,8 @@ def english_terms(text: str, *, limit: int = 24) -> list[str]:
     candidates: list[tuple[int, int, int, str]] = []
     for i, tok in enumerate(query):
         for term, english in index.get(tok[:_MIN_STEM], ()):
-            if _match_at(query, i, term):
+            if _match_at(query, i, term) and not (len(term) == 1 and _is_payment(query, i)):
                 candidates.append((len(term), sum(map(len, term)), i, english))
-    if all(length == 1 and _is_payment(query, i) for length, _, i, _ in candidates):
-        return []
     # Most words first, then the longest spelling ("beyincik" over "beyin"), then query order.
     for length, _, i, english in sorted(candidates, key=lambda c: (-c[0], -c[1], c[2])):
         span = set(range(i, i + length))

@@ -16,7 +16,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `fix/rag-search-odeme-breed`
 Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
 - The breed name was not the cause: "syringomyelia" and "siringomiyeli" alone were empty too. The atlas writes "syringohydromyelia"; the terms now map to it (`app/rag/query_terms.py`).
-- "ödeme" is also the dative of "ödem": it stays edema before words such as "bağlı" and beside another clinical term.
+- "ödeme" is also the dative of "ödem": only clear payment wording ("fatura", "ödeme yöntemi", the word alone) is taken out, so an unlisted phrase costs a wrong source, never a missing one.
 
 ## Before it: `chore/async-tests-without-timing`
 Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
