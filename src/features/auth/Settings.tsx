@@ -309,7 +309,7 @@ export default function Settings() {
 
           <Card className="p-5">
             <CardHeader title={t('settings.account')} icon={<SettingsIcon className="h-5 w-5" />} />
-            <p className="mt-2 text-sm text-slate-600">{t('settings.accountHint')}</p>
+            <p className="mt-2 text-sm text-slate-600">{t('nav.accountHint')}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
                 variant="danger"
@@ -321,10 +321,10 @@ export default function Settings() {
                     nav('/giris')
                     signOut()
                   })
-                  pushToast({ tone: 'info', title: t('common.info'), body: t('settings.signOut') })
+                  pushToast({ tone: 'info', title: t('common.info'), body: t('nav.signOut') })
                 }}
               >
-                {t('settings.signOut')}
+                {t('nav.signOut')}
               </Button>
               <Button variant="secondary" onClick={() => void save()} disabled={!dirty || saving}>
                 {t('settings.saveChanges')}

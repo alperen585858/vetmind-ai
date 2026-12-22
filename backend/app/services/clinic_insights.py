@@ -83,7 +83,7 @@ def _approved_at(case: CaseRecord | CaseSummary) -> datetime | None:
 
 def _report_hours(case: CaseRecord | CaseSummary) -> float | None:
     done = _approved_at(case)
-    start = _aware(case.awaiting_review_since) or _aware(case.created_at)
+    start = _aware(case.first_report_since) or _aware(case.awaiting_review_since) or _aware(case.created_at)
     if done is None or start is None or done < start:
         return None
     return (done - start).total_seconds() / 3600

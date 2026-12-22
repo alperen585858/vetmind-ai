@@ -64,3 +64,37 @@ test('legacy messages link opens the clinical summary and imaging remains access
   await page.reload()
   await expect(page.getByRole('tab', { name: 'Görüntüler' })).toHaveAttribute('aria-selected', 'true')
 })
+
+test('a late report offers the vet the question box on the same page', async ({ page, request }) => {
+  const response = await request.post(`${API}/cases`, {
+    data: {
+      patient_name: 'Geciken demo',
+      species: 'canine',
+      modality: 'MR',
+      anatomical_region: 'BRAIN',
+      clinical_history: 'Synthetic late-report fixture',
+      scenario: 'brain_mri_suspected',
+    },
+  })
+  await expect(response).toBeOK()
+  const { case_id } = await response.json()
+  expect((await request.post(`${API}/cases/${case_id}/analyze`)).ok()).toBeTruthy()
+  // The promised time has passed: the answer says so, nothing else about the case changes.
+  await page.route(new RegExp(`/api/v1/cases/${case_id}(\\?.*)?$`), async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const res = await route.fetch()
+    const body = await res.json()
+    body.review_due_at = new Date(Date.now() - 6 * 3600_000).toISOString()
+    await route.fulfill({ response: res, json: body })
+  })
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await loginAsVet(page)
+  await page.goto(`/vakalar/${case_id}`)
+
+  const ask = page.getByRole('button', { name: 'Uzmana sorun' })
+  await expect(ask).toBeVisible({ timeout: 30_000 })
+  const box = page.locator('#case-ask')
+  await expect(box).not.toBeInViewport()
+  await ask.click()
+  await expect(box).toBeInViewport()
+})

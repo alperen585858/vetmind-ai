@@ -11,7 +11,7 @@ import { reportShareUrl, shareExpiryIso, shareTargets } from './lib/ownerShareLi
  * The vet makes a link to the approved report and passes it to the owner (copy, WhatsApp, mail).
  * The product sends nothing itself. Only shown for an approved report to vet / clinic owner.
  */
-export function OwnerShareLinkCard({ caseKey }: { caseKey: string }) {
+export function OwnerShareLinkCard({ caseKey, ownerEmail }: { caseKey: string; ownerEmail?: string }) {
   const { t, locale } = useLocale()
   const { pushToast } = useApp()
   const [link, setLink] = useState<CaseReportViewLink | null>(null)
@@ -45,7 +45,7 @@ export function OwnerShareLinkCard({ caseKey }: { caseKey: string }) {
   }
 
   const url = link ? reportShareUrl(window.location.origin, link.token, locale) : ''
-  const targets = link ? shareTargets(url, t('ownerContact.shareMsg'), t('ownerContact.shareSubject')) : null
+  const targets = link ? shareTargets(url, t('ownerContact.shareMsg'), t('ownerContact.shareSubject'), ownerEmail) : null
 
   const copy = async () => {
     try {

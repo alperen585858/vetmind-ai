@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -93,3 +94,35 @@ def test_regenerate_rules(tmp_path: Path) -> None:
         headers=_hdr(vet),
     )
     assert denied.status_code == 403
+
+
+def test_a_rewrite_does_not_restart_the_wait_of_the_clinic(tmp_path: Path) -> None:
+    """The workspace button is a revision request followed by the rewrite: nobody else had the case."""
+    client = _client(tmp_path)
+    case_id = _demo_upload_confirm_analyze(client)
+    repo = client.app.state.container.repo
+    case = repo.get_case(case_id)
+    sent = case.awaiting_review_since - timedelta(days=5)
+    case.awaiting_review_since, case.review_due_at = sent, sent + timedelta(hours=48)
+    repo.save_case(case)
+
+    review = {"reviewer_id": "expert-demo", "action": "request_revision", "comment": NOTE}
+    assert client.post(f"/api/v1/cases/{case_id}/review", json=review).status_code == 200
+    assert repo.get_case(case_id).review_started_at is not None
+    res = client.post(f"/api/v1/cases/{case_id}/report/regenerate", json={"reviewer_id": "expert-demo", "note": NOTE})
+    assert res.status_code == 200, res.text
+    case = repo.get_case(case_id)
+    assert (case.awaiting_review_since, case.review_due_at) == (sent, sent + timedelta(hours=48))
+    assert case.first_report_since is None and case.review_answered_at is None
+
+    # Sent back for real nine days ago, rewritten now: a new wait, not one that is late on arrival.
+    assert client.post(f"/api/v1/cases/{case_id}/review", json=review).status_code == 200
+    case = repo.get_case(case_id)
+    case.review_answered_at -= timedelta(days=9)
+    repo.save_case(case)
+    assert client.post(f"/api/v1/cases/{case_id}/review", json=review).status_code in (200, 409)
+    res = client.post(f"/api/v1/cases/{case_id}/report/regenerate", json={"reviewer_id": "expert-demo", "note": NOTE})
+    assert res.status_code == 200, res.text
+    case = repo.get_case(case_id)
+    assert case.first_report_since == sent
+    assert case.review_due_at == case.awaiting_review_since + timedelta(hours=48) > sent + timedelta(days=5)

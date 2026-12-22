@@ -21,6 +21,8 @@ export type BackendHealth = {
   auth_enabled: boolean
   vision_endpoint: boolean
   deployment_mode?: string
+  /** "none": uploaded files are stored as they are. */
+  encryption_at_rest?: string
   vlm_enabled?: boolean
   llm_provider?: string
   smtp_configured?: boolean

@@ -53,16 +53,42 @@ Goal (owner, 2026-12-22): measure the knowledge-base search with written queries
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
 Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change ran is a 401 now, not a server error.
 
+## Before it: `feat/vet-sees-review-started` (PR #481)
+Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study).
+- "Started" is the same `reviewStartedAt` that decides whether a case can be withdrawn.
+- Holds `fix/protected-mode-plaintext-files` too, so both are checked and reviewed once.
+
+## Before it: `fix/protected-mode-plaintext-files`
+Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
+- A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
+- Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
+
+## Before it: `perf/first-load-room` (on top of `chore/release-0.3.0`)
+Goal: room under the 160 KB first-load limit. The entry carried the text sections `cases`, `review` and `settings` for three sentences; these moved to `nav` and `analysisTasks`, and the sections load with the rest.
+- Before adding a section to `coreSections.json`, look whether the entry needs more than a sentence of it.
+
 ## Before it: `chore/release-0.3.0` (PR #487)
 Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
 - The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
 - Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
 - First load is 159.1 KB of 160 KB: make room before the next shared import.
 
-## Before it: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Before it: `fix/assignment-kept-after-analysis`
+Goal: a finished analysis stores the assignment and the review clock with the result, and a case that comes back after a reject or revision gets a new wait.
+- The pipeline worked on a copy: it picked and notified a radiologist, but the stored case stayed unassigned until the next sweep (60 s), which could pick somebody else.
+- `apply_review_sla(restart=…)` existed and nobody passed it. Now `answer_review` marks the case and the next wait starts afresh; `first_report_since` keeps the report time of the first approval for the statistics.
+- Analysing again without an answer of the specialist does not win time.
+
+## Before it: `feat/admin-home`
+Goal (owner, 2026-12-22): the admin's home must never look machine-made and must be easier to understand.
+- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`. The first version had the vet's photo and pastel tiles; the owner found it too playful for an admin, and a plain white one too cold. Now: a work screen with colour (blue band with the logo's V, one colour per place), no photo or animals.
+- Left out on purpose: storage, model and job details (System Status page has them), quick links (the menu has them), knowledge base numbers, the 7-day chart (now one sentence). Cases are not links: the admin role may not open `/vakalar`.
+- Applies to every admin, in both designs. The owner asked for the merge on 2026-12-23; it goes in with #481 and #495.
+
+## Before it: `feat/v-logo`
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
-- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+- Merged (#490). Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
 
 ## Before it: `claude/visual-direction-1c34de`
 Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
