@@ -1,6 +1,7 @@
 import { imagingClassificationCorrectable } from './imagingCorrection'
 import type {
   BackendAnatomicalRegion,
+  BackendCasePriority,
   BackendCaseRecord,
   BackendCaseSummary,
   BackendDraftReport,
@@ -189,7 +190,6 @@ function ownerLabelFromBackend(
   return (ownerContactName || petOwnerSubject || ownerSubject || '').trim()
 }
 
-/** Lightweight row for list views (from CaseSummary). */
 function priorityFromBackend(p?: string | null): VetCase['priority'] {
   if (p === 'stat') return 'STAT'
   if (p === 'urgent') return 'Acil'
@@ -197,6 +197,15 @@ function priorityFromBackend(p?: string | null): VetCase['priority'] {
   return 'Normal'
 }
 
+/** The priority as the API names it; the screens hold its Turkish label. */
+export function priorityToBackend(p?: VetCase['priority'] | null): BackendCasePriority {
+  if (p === 'STAT') return 'stat'
+  if (p === 'Acil') return 'urgent'
+  if (p === 'Yüksek') return 'high'
+  return 'normal'
+}
+
+/** Lightweight row for list views (from CaseSummary). */
 export function summaryToVetCase(s: BackendCaseSummary): VetCase {
   const species = speciesFromBackend(s.species)
   const status = caseStatusFromLifecycle(s.status)
