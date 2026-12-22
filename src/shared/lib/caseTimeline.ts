@@ -37,6 +37,7 @@ const ACTIVITY_KINDS = new Set([
   'report_approved',
   'critical_finding',
   'critical_acknowledged',
+  'critical_withdrawn',
   'follow_up_planned',
   'follow_up_dismissed',
   'follow_up_reopened',

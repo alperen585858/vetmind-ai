@@ -20,6 +20,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
 - **Omurga MR taslağı kısaldı:** her bulgu bir kez yazılır, boş başlık kalmaz, ırk yatkınlığı sonuçta değerlendirilir. Değerlendirilmemiş yapıya "olağan" denirse ya da şüpheli bulgu kesin yazılırsa taslak düzelttirilir; kalırsa radyolog uyarılır.
 - PDF'te ve ekrandaki raporda "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Rapor sayfasında ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.
+- Uzman bir sonucu acil işaretlediyse raporun ve PDF'in sonunda "Acil bildirim" yazar: not, işaretlenme zamanı ve okunduğunun onaylanıp onaylanmadığı. Sonraki ek raporlarda da görünür.
+- Uzman yanlışlıkla verdiği acil işaretini vaka sayfasından gerekçe yazarak geri çekebilir. Gönderen hekime bildirilir; eski raporun altında geri çekildiği yazar, yeni sürümlerde uyarı çıkmaz.
 
 ### Düzeltilenler
 

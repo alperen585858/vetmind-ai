@@ -257,3 +257,34 @@ def test_a_half_finished_write_is_rolled_back_not_handed_on(repo: SqlCaseReposit
     with pooled._lock as conn:
         row = conn.execute("SELECT status FROM cases WHERE case_id = ?", ("case-concurrent1",)).fetchone()
     assert row["status"] == "awaiting_review"
+
+
+def test_withdrawing_an_urgent_flag_survives_a_message_saved_in_between(tmp_path: Path) -> None:
+    client, container = _auth_sqlite_app(tmp_path)
+    vet, exp = (_hdr(_token(client, e)) for e in ("vet@demo.local", "expert@demo.local"))
+    cid = _demo_upload_confirm_analyze(client, headers=vet)
+    res = client.post(
+        f"/api/v1/cases/{cid}/review",
+        json={"reviewer_id": "x", "action": "approve", "critical_note": "Yanlış acil not."},
+        headers=exp,
+    )
+    assert res.status_code == 200, res.text
+    real_save, raced = container.repo.save_case, {"done": False}
+
+    def racing(case):  # type: ignore[no-untyped-def]
+        if not raced["done"] and case.critical_finding is None:
+            raced["done"] = True
+            res = client.post(f"/api/v1/cases/{cid}/messages", json={"body": "arada"}, headers=vet)
+            assert res.status_code == 201, res.text
+        return real_save(case)  # refused the first time: the message was saved after the read
+
+    container.repo.save_case = racing  # type: ignore[method-assign]
+    res = client.post(
+        f"/api/v1/care/cases/{cid}/critical/withdraw", json={"reason": "Yanlış vakaya verildi."}, headers=exp
+    )
+    assert res.status_code == 200, res.text
+    assert raced["done"]
+    case = container.repo.get_case(cid)
+    assert case.critical_finding is None
+    assert [cf.withdrawn_reason for cf in case.earlier_critical_findings] == ["Yanlış vakaya verildi."]
+    assert "arada" in [m.body for m in case.messages]
