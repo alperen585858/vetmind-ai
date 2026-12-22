@@ -9,9 +9,11 @@ that needs labelled cases (scripts/reference_eval.py).
   # a llama.cpp server (its address must be in VETMIND_TRUSTED_MODEL_ORIGINS); memory: nvidia-smi there
   python scripts/vlm_bench.py --provider openai-compatible --base-url http://<ip>:8082/v1 --models <alias>
 
-On Windows use 127.0.0.1, not localhost. The first batch of an Ollama model includes loading it.
+Start Ollama with OLLAMA_NO_CLOUD=1, or the privacy check refuses every image. On Windows use
+127.0.0.1, not localhost. The first batch of an Ollama model includes loading it.
 Run it on the machine with the card: "Card GB" is what nvidia-smi gained here. Ollama's own figure
-leaves out part of a model that brings a helper model (gemma4:12b: 1.5 GB reported).
+leaves out part of a model that brings a helper model (gemma4:12b: 1.5 GB reported). Times and
+memory come only from batches with a readable answer; a model that fails has "-" there.
 """
 
 from __future__ import annotations
@@ -49,7 +51,7 @@ UNLOAD_WAIT_S = 3.0
 class ModelResult:
     model: str
     load_s: float | None = None
-    batch_s: list[float] = field(default_factory=list)  # without the first, loading batch
+    batch_s: list[float] = field(default_factory=list)  # readable ones, without the first, loading batch
     input_tokens: int = 0  # largest request
     output_tokens: list[int] = field(default_factory=list)
     batches: int = 0
@@ -58,7 +60,7 @@ class ModelResult:
     size_gb: float | None = None
     gpu_gb: float | None = None
     context: int | None = None
-    card_gb: float | None = None  # nvidia-smi with the model loaded, minus before
+    card_gb: float | None = None  # nvidia-smi with the model loaded, minus before; Ollama only
 
     @property
     def batch_median_s(self) -> float | None:
@@ -124,10 +126,14 @@ def measure(
     model: str, *, provider: str, base_url: str, batches: int, images: int, edge: int, timeout_s: float,
     reasoning_effort: str | None,
 ) -> ModelResult:
-    result = ModelResult(model=model)
+    result = ModelResult(model=model, batches=batches + 1)
     ollama = provider == "ollama"
     if ollama:
-        unload(base_url, model)
+        try:
+            unload(base_url, model)
+        except httpx.HTTPError as exc:  # not installed, or no server: the other models still get their turn
+            result.errors.append(f"not measured: {exc}"[:200])
+            return result
         time.sleep(UNLOAD_WAIT_S)  # the card is freed a moment after the answer
     before = card_used_gb()
     calls: list[dict[str, Any]] = []
@@ -147,13 +153,16 @@ def measure(
             for batch in range(batches + 1):
                 sent = frames(batch, images, edge)
                 started = time.monotonic()
-                result.batches += 1
                 try:
-                    vlm._call_vlm(case, sent, insist=False, batch_index=batch, batch_total=batches + 1)
-                    result.readable += 1
+                    answer = vlm._call_vlm(case, sent, insist=False, batch_index=batch, batch_total=batches + 1)
                 except ImagingAdapterError as exc:
                     result.errors.append(str(exc)[:200])
+                    continue
                 seconds = time.monotonic() - started
+                if not answer.get("findings") and not answer.get("systematic_review"):
+                    result.errors.append("empty answer: neither findings nor a systematic review")  # the app asks again
+                    continue
+                result.readable += 1
                 if batch == 0:
                     result.load_s = seconds
                 else:
@@ -163,7 +172,7 @@ def measure(
     result.input_tokens = max((c["input_tokens"] for c in calls), default=0)
     result.output_tokens = [c["output_tokens"] for c in calls]
     after = card_used_gb()
-    if before is not None and after is not None:
+    if ollama and result.readable and before is not None and after is not None:
         result.card_gb = after - before
     if ollama:
         try:
@@ -210,9 +219,14 @@ def main() -> int:
     parser.add_argument("--reasoning-effort", default="none", help='"" leaves the field out of the request')
     parser.add_argument("--json", type=Path, help="also write the raw numbers here")
     args = parser.parse_args()
-    if args.provider == "ollama" and (others := sorted(loaded(args.base_url))):
-        print(f"Already loaded, sharing the memory: {', '.join(others)}", file=sys.stderr)
-    results = []
+    if args.provider == "ollama":
+        try:
+            others = sorted(loaded(args.base_url))
+        except httpx.HTTPError as exc:
+            parser.error(f"no Ollama at {args.base_url}: {exc}")
+        if others:
+            print(f"Already loaded, sharing the memory: {', '.join(others)}", file=sys.stderr)
+    results: list[ModelResult] = []
     for model in [m.strip() for m in args.models.split(",") if m.strip()]:
         print(f"{model} ...", file=sys.stderr, flush=True)
         results.append(measure(
@@ -221,12 +235,12 @@ def main() -> int:
         ))
         for error in results[-1].errors:
             print(f"   {error}", file=sys.stderr)
+        if args.json:  # after every model: a stopped run keeps what it has
+            args.json.write_text(json.dumps([asdict(r) for r in results], indent=1), encoding="utf-8")
     print(render(results))
     for r in results:
         if r.context and r.input_tokens + max(r.output_tokens, default=0) > 0.9 * r.context:
             print(f"{r.model}: request and answer fill the context of {r.context}; raise OLLAMA_CONTEXT_LENGTH.")
-    if args.json:
-        args.json.write_text(json.dumps([asdict(r) for r in results], indent=1), encoding="utf-8")
     return 0 if all(r.readable == r.batches for r in results) else 1
 
 

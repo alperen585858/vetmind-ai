@@ -79,11 +79,20 @@ Ollama 0.40.25, context 16384, 6 slices of 1024 px per request, thinking off, 2 
 - `gemma4:26b` leaves no room for the `chat` and `embed` servers: stop them first.
 - Set `OLLAMA_CONTEXT_LENGTH=16384`. Ollama picks 4096 on small cards, less than one Qwen request.
 - Changing the model is a setting: one entry in `VETMIND_VLM_MODELS` (root README). The backend accepts an
-  Ollama on another machine only when its address is in `VETMIND_TRUSTED_MODEL_ORIGINS`.
+  Ollama on another machine only when its address is in `VETMIND_TRUSTED_MODEL_ORIGINS`, and any Ollama
+  gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed, does not start by itself, listened on 127.0.0.1 only and is stopped. From the repository on the
-workstation, with `ollama.exe serve` running (`OLLAMA_MODELS` set to that folder):
+installed, does not start by itself, listened on 127.0.0.1 only and is stopped. To measure again on the
+workstation, start it in one PowerShell window (no setting is stored on the machine):
+
+```powershell
+$env:OLLAMA_MODELS='C:\vetmind-train\llm\ollama-models'; $env:OLLAMA_NO_CLOUD='1'; $env:OLLAMA_CONTEXT_LENGTH='16384'
+C:\vetmind-train\llm\ollama\ollama.exe serve
+```
+
+and run the script from the repository in another one, with a Python that has `httpx`, `numpy`, `pillow` and
+`pydantic`:
 
 ```powershell
 python backend\scripts\vlm_bench.py --models qwen3.5:9b,gemma4:12b --json result.json
