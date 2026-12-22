@@ -89,37 +89,44 @@ class HeldJobs:
 
     def __init__(self) -> None:
         self._go = threading.Event()
-        self._threads: list[threading.Thread] = []
+        self._done: list[threading.Event] = []
         self._errors: list[Exception] = []
 
-    def start(self, work: Callable[[], None]) -> None:
-        def run() -> None:
+    def hold(self, work: Callable[[], None]) -> Callable[[], None]:
+        done = threading.Event()
+        self._done.append(done)
+
+        def held() -> None:
             self._go.wait()
             try:
                 work()
             except Exception as exc:  # raised again in release(), where the test sees it
                 self._errors.append(exc)
+            finally:
+                done.set()
 
-        thread = threading.Thread(target=run, daemon=True)
-        self._threads.append(thread)
-        thread.start()
+        return held
 
     def release(self) -> None:
         """Let them run and wait until they are done; an error in one fails the test."""
         self._go.set()
-        for thread in self._threads:
-            thread.join(timeout=30)
-            assert not thread.is_alive(), "the analysis did not finish"
+        for done in self._done:
+            assert done.wait(timeout=30), "the analysis did not finish"
         if self._errors:
             raise self._errors.pop()
 
 
 @pytest.fixture
 def held_jobs(monkeypatch: pytest.MonkeyPatch) -> Iterator[HeldJobs]:
-    """For tests that act while an analysis is in flight, or need it finished: a delay in milliseconds is a race
-    that a slow machine loses."""
+    """For tests that act while an analysis is in flight, or need it finished: a delay in
+    milliseconds is a race that a slow machine loses. The app's own runner still runs the work."""
     jobs = HeldJobs()
-    monkeypatch.setattr(ThreadJobBackend, "enqueue_analyze", lambda _self, _case_id, _job_id, work: jobs.start(work))
+    enqueue = ThreadJobBackend.enqueue_analyze
+    monkeypatch.setattr(
+        ThreadJobBackend,
+        "enqueue_analyze",
+        lambda self, case_id, job_id, work: enqueue(self, case_id, job_id, jobs.hold(work)),
+    )
     yield jobs
     jobs.release()
 
