@@ -17,7 +17,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Değişenler
 
 - **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
-- PDF'te "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Ekrandaki ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.
+- PDF'te ve ekrandaki raporda "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Rapor sayfasında ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.
 
 ### Düzeltilenler
 

@@ -32,6 +32,7 @@ export function printSectionsForCase(c: VetCase): PrintSection[] {
   if (c.fromBackend && c.backendDraft) {
     const d = c.backendDraft
     return [
+      { key: 'clinical', label: translate(documentLocale(), 'sections.klinikBilgi'), text: c.clinical?.complaint ?? '' },
       { key: 'technique', label: sectionLabel('klinikOzet'), text: d.technique?.text ?? '' },
       { key: 'findings', label: sectionLabel('bulgular'), text: d.findings?.text ?? '' },
       // Issue #108: change since the prior study (only when the case has a patient record).

@@ -1,4 +1,3 @@
-import { stripCitations } from '../../shared/lib/patientLib'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileText, ShieldAlert } from 'lucide-react'
@@ -140,7 +139,7 @@ export default function ReportLink() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.klinikOzet')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap">{stripCitations(view.technique)}</p>
+            <p className="mt-1 whitespace-pre-wrap">{view.technique}</p>
           </section>
         ) : null}
         {view.findings ? (
@@ -148,7 +147,7 @@ export default function ReportLink() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.bulgular')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-800">{stripCitations(view.findings)}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.findings}</p>
           </section>
         ) : null}
         {view.impression ? (
@@ -156,7 +155,7 @@ export default function ReportLink() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.degerlendirme')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-800">{stripCitations(view.impression)}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.impression}</p>
           </section>
         ) : null}
         {view.recommendations ? (
@@ -164,7 +163,7 @@ export default function ReportLink() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-sky-600">
               {t('sections.oneriler')}
             </h2>
-            <p className="mt-1 whitespace-pre-wrap text-navy-800">{stripCitations(view.recommendations)}</p>
+            <p className="mt-1 whitespace-pre-wrap text-navy-800">{view.recommendations}</p>
           </section>
         ) : null}
         {view.note ? (

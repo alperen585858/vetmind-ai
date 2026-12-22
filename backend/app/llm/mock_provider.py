@@ -193,7 +193,7 @@ class MockLLMProvider:
                     details.append(f"{loc_l}: {f.anatomical_location}")
                 if side := f.side_label(lang):
                     details.append(f"{side_l}: {side}")
-                lines.append(f"- [{f.finding_code}] {phrase} ({', '.join(details)})")
+                lines.append(f"- {phrase} ({', '.join(details)})")
             bullets = "\n".join(lines)
             if en:
                 findings_text = f"{banner}\n\nReported demo findings:\n{bullets}"
@@ -220,7 +220,6 @@ class MockLLMProvider:
                     "3. Listelenmeyen anatomik bölgelerin hastalıksız kabul edilmemesi."
                 )
 
-        rag_block = ""
         used_passages = []
         used_ids: list[str] = []
         if gen.rag_passages:
@@ -230,30 +229,12 @@ class MockLLMProvider:
                 used = p.model_copy(update={"related_finding_ids": related})
                 used_passages.append(used)
                 used_ids.append(p.source_id)
-            score_l = "similarity" if en else "benzerlik"
-            lines = [
-                f"- [{p.source_id}] {p.title} / {p.section} ({score_l}={p.score}): {p.passage[:180]}…"
-                if len(p.passage) > 180
-                else f"- [{p.source_id}] {p.title} / {p.section} ({score_l}={p.score}): {p.passage}"
-                for p in used_passages
-            ]
-            unused = len(gen.rag_passages) - len(used_passages)
-            if en:
-                rag_block = (
-                    "\n\nDemo RAG context (used passages only — not clinical evidence):\n"
-                    + "\n".join(lines)
-                )
-                if unused:
-                    rag_block += f"\n({unused} retrieved passage(s) were not cited in this demo draft.)"
-                recs = f"{recs}\n4. Review listed RAG demo passages; do not treat them as proof of findings."
-            else:
-                rag_block = (
-                    "\n\nDemo RAG bağlamı (yalnızca kullanılan pasajlar — klinik kanıt değildir):\n"
-                    + "\n".join(lines)
-                )
-                if unused:
-                    rag_block += f"\n(Bulunan {unused} pasaja bu demo taslakta atıf yapılmadı.)"
-                recs = f"{recs}\n4. Listelenen RAG demo pasajlarını inceleyin; bulguların kanıtı olarak kabul etmeyin."
+            # The passages are shown next to the draft, never inside the report text.
+            recs = (
+                f"{recs}\n4. Review the listed reference passages; do not treat them as proof of findings."
+                if en
+                else f"{recs}\n4. Listelenen kaynak pasajlarını inceleyin; bulguların kanıtı olarak kabul etmeyin."
+            )
 
         if request.revision is not None:
             if en:
@@ -287,7 +268,7 @@ class MockLLMProvider:
                 clinically_validated=False,
             ),
             technique=technique,
-            findings=ReportSection(text=findings_text + rag_block, cited_finding_ids=cited),
+            findings=ReportSection(text=findings_text, cited_finding_ids=cited),
             impression=ReportSection(text=impression_text, cited_finding_ids=cited),
             recommendations=ReportSection(text=recs, cited_finding_ids=[]),
             synthetic=True,

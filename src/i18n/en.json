@@ -1136,6 +1136,7 @@
     "fallbackBody": "The main model's daily quota is spent (resets {until}); slices will be read by {model}, noted in the report warnings."
   },
   "sections": {
+    "klinikBilgi": "Clinical information",
     "klinikOzet": "Technique",
     "bulgular": "Findings",
     "degerlendirme": "Impression",

@@ -16,7 +16,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `feat/trd-report-standard`
 Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
 - Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
-- PDF and screen: comparison before the conclusion, no source tags in the finished report; the PDF has a "KLİNİK BİLGİ" heading.
+- PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
 - Not done: no real model was run on the new prompt, so the wording of real drafts is not measured.
 
 ## Before it: `fix/usual-report-time-priority`

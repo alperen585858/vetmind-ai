@@ -96,6 +96,7 @@ describe('reportPrint / PDF data binding', () => {
 
     const sections = printSectionsForCase(c)
     expect(sections.map((s) => s.key)).toEqual([
+      'clinical',
       'technique',
       'findings',
       'impression',
@@ -116,9 +117,9 @@ describe('reportPrint / PDF data binding', () => {
         comparison: { prior_case_id: 'case-old', text: 'Değişiklik yok [P1].' } as typeof d.comparison,
       },
     })
-    expect(sections.map((s) => s.key)).toEqual(['technique', 'findings', 'comparison', 'impression', 'recommendations'])
-    expect(sections[2].text).toBe('Değişiklik yok.')
-    expect(sections[3].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
+    expect(sections.map((s) => s.key)).toEqual(['clinical', 'technique', 'findings', 'comparison', 'impression', 'recommendations'])
+    expect(sections[3].text).toBe('Değişiklik yok.')
+    expect(sections[4].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
   })
 
   it('refuses export when not approved or missing body', () => {

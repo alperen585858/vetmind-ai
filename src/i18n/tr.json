@@ -1136,6 +1136,7 @@
     "fallbackBody": "Ana modelin günlük hakkı doldu ({until} yenilenir); kesitler {model} ile incelenecek, rapor uyarılarında belirtilir."
   },
   "sections": {
+    "klinikBilgi": "Klinik bilgi",
     "klinikOzet": "Teknik",
     "bulgular": "Bulgular",
     "degerlendirme": "Sonuç / Yorum",

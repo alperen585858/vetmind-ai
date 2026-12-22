@@ -66,6 +66,9 @@ def test_limits_of_the_reading_stay_in_the_report() -> None:
         "Hyperintensity on series 3, instance 14 [F1].",
         "Lezyon şüphesi, bbox 0.1,0.2 [F1].",
         "Seri no: 4'te sinyal artışı [F1].",
+        "3. seride 14. kesitte sinyal artışı [F1].",
+        "Güvenlik uyarısı: kilo uyuşmuyor.\n- Genişleme şüphesi (seri 3, kesit 14) [F1].",
+        "- Güvenlik uyarısı: kilo uyuşmuyor.\n- Genişleme şüphesi (seri 3, kesit 14) [F1].",
     ],
 )
 def test_viewer_details_are_found(text: str) -> None:
@@ -79,6 +82,9 @@ def test_viewer_details_are_found(text: str) -> None:
         "Güvenlik uyarısı: Görüntü analizi eksik: 6 serinin 4'i, 120 kesitin 80'i incelendi.",
         "Güvenlik uyarısı: İncelenmeyen seriler: Seri 4, Seri 5.",
         "Güvenlik uyarısı:\n- İncelenmeyen seriler: Seri 4, Seri 5.",
+        "Güvenlik uyarısı: İncelenmeyen seriler:\nSeri 4, Seri 5.",
+        "Kesit 2,5 mm.",
+        "kesit 4-5 mm",
         "Transvers T2A ve kontrast sonrası T1A seriler incelendi.",
         "Yalnızca incelenen Torakal STIR sagittal kesitlerde bası izlenmedi.",
     ],
@@ -96,6 +102,21 @@ def test_draft_with_viewer_details_is_sent_back_once_for_repair() -> None:
     )
     problems = _ChatProviderBase._draft_problems(wire, build_aliases(_gen()))
     assert len(problems) == 1 and "seri 3" in problems[0]
+
+
+def test_demo_draft_has_no_codes_scores_or_passages_in_the_text() -> None:
+    from app.llm.interfaces import LLMRequest
+    from app.llm.mock_provider import MockLLMProvider
+    from app.schemas.rag import RagPassage
+
+    passage = RagPassage(source_id="src-1", title="Hydrocephalus", section="Imaging", passage="Background.", score=0.43)
+    for language in ("tr", "en"):
+        gen = _gen().model_copy(update={"rag_passages": [passage], "language": language})
+        report = MockLLMProvider().generate(LLMRequest(generation=gen)).report
+        text = report.findings.text
+        assert "Sol lateral ventrikülde genişleme" in text
+        assert not any(bit in text for bit in ("BRAIN-VENTRICLE", "src-1", "0.43", "RAG", "instance"))
+        assert report.used_passage_ids == ["src-1"]  # still listed next to the draft
 
 
 def test_automatic_finding_list_has_no_viewer_coordinates() -> None:

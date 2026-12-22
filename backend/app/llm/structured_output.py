@@ -144,7 +144,8 @@ def auto_findings_text(gen: LLMGenerationInput, aliases: CitationAliases, langua
 # Where the viewer finds an image: useful next to the draft, noise in a report (TRD guide).
 _VIEWER_DETAIL_RE = re.compile(
     r"\b(?:seri|series|kesit|slice|instance|frame|kare|görüntü|image)\s*(?:(?:no|nr|number|numarası)\b\.?|#)?\s*:?\s*\d+\b"
-    r"(?!\s*(?:mm|cm)\b)"
+    r"(?![.,\-–]?\d*\s*(?:mm|cm)\b)"
+    r"|(?<![\w.])\d+\.\s?(?:seri(?:de|deki|nin)|kesit(?:te|teki|in)|kare(?:de|deki|nin))\b"
     r"|\bbbox\b|\bSOP\s*Instance|\bVLM\b",
     re.IGNORECASE,
 )
@@ -152,14 +153,18 @@ _SAFETY_LINE_RE = re.compile(r"^\W*(?:Güvenlik uyarısı|Safety alert)\s*:", re
 
 
 def viewer_details(text: str) -> list[str]:
-    """Lines that carry series / instance / bbox positions. Safety alerts may name series."""
+    """Lines that carry series / instance / bbox positions.
+
+    A safety alert may name series. It ends at a blank line or at the first cited line: alerts
+    carry no citation, findings always do.
+    """
     found: list[str] = []
     in_alert = False
     for raw in (text or "").splitlines():
         line = raw.strip()
         if _SAFETY_LINE_RE.match(line):
             in_alert = True
-        elif in_alert and not line.startswith(("-", "•", "*")):
+        elif not line or MARKER_GROUP_RE.search(line):
             in_alert = False
         if not in_alert and _VIEWER_DETAIL_RE.search(line):
             found.append(line)

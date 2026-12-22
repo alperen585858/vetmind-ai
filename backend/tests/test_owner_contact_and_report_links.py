@@ -179,7 +179,7 @@ def _approved_case(client: TestClient, vet: str, expert: str) -> str:
             "action": "approve",
             "edited_technique": "Teknik",
             "edited_findings": "Bulgular",
-            "edited_impression": "Yorum",
+            "edited_impression": "Yorum [F1, S2].",
             "edited_recommendations": "Öneri",
         },
         headers=_hdr(expert),
@@ -207,6 +207,7 @@ def test_vet_issues_share_link_for_approved_report(tmp_path: Path) -> None:
         ok = client.post("/api/v1/public/report-view", json={"token": body["token"]})
         assert ok.status_code == 200, ok.text
         assert ok.json()["findings"] == "Bulgular"
+        assert ok.json()["impression"] == "Yorum."  # source tags stay in the stored version only
     container = client.app.state.container  # type: ignore[attr-defined]
     issued = [e for e in container.audit.list_events(limit=200) if e["event_type"] == "report_link.issue"]
     assert len(issued) == 1

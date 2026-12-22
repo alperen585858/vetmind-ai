@@ -437,11 +437,16 @@ def intro_paragraphs(case: CaseRecord) -> list[str]:
     return [first, f"{second} Verilen anamnez bilgisi doğrultusunda yapılan radyolojik inceleme raporu aşağıdadır."]
 
 
+def strip_citation_marks(text: str) -> str:
+    """Finished report text without "[F1]" / "[S2]" / "[P1]"; the stored version keeps them."""
+    return _CITATION_MARK_RE.sub("", text)
+
+
 def _section_flowables(text: str, body: ParagraphStyle, bullet: ParagraphStyle) -> list:
     """Report text → paragraphs: ``Başlık:`` lines bold, ``- madde`` lines as bullets."""
     out: list = []
     for raw in (text or "").splitlines():
-        line = _CITATION_MARK_RE.sub("", raw).strip()
+        line = strip_citation_marks(raw).strip()
         if not line:
             continue
         m = _BULLET_RE.match(line)
