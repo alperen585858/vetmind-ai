@@ -133,12 +133,12 @@ test('the worklist marks a case whose models disagree and can list only those', 
   await loginAsExpert(page)
   await page.goto('/kuyruk')
   const row = page.getByRole('row', { name: new RegExp(name) })
-  await expect(row.getByText('Modeller 1 bulguda çelişiyor')).toBeVisible()
+  await expect(row.getByText('1 çelişki karar bekliyor')).toBeVisible()
   const calmRow = page.getByRole('row', { name: new RegExp(calmCase.patient_name) })
   await expect(calmRow).toBeVisible()
-  await expect(calmRow.getByText(/çelişiyor/)).toHaveCount(0)
+  await expect(calmRow.getByText(/karar bekliyor/)).toHaveCount(0)
 
-  const filter = page.getByRole('button', { name: /^Model çelişkisi kararı bekliyor/ })
+  const filter = page.getByRole('button', { name: /^Çelişki kararı bekliyor/ })
   await filter.click()
   await expect(filter).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/celiski=1/)
@@ -154,7 +154,7 @@ test('the worklist marks a case whose models disagree and can list only those', 
   })
   expect(decided.ok(), await decided.text()).toBeTruthy()
   await page.reload()
-  await expect(row.getByText(/çelişiyor/)).toHaveCount(0)
+  await expect(row.getByText(/karar bekliyor/)).toHaveCount(0)
 })
 
 test('radiologist sees which slices a model was shown and where it read each finding', async ({ page, request }) => {

@@ -315,7 +315,7 @@
     "clinic_name_required": "Enter the name of the clinic you are signing up.",
     "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS.",
     "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note.",
-    "model_conflicts_unresolved": "Models disagree on findings that were not decided; open the approval window again."
+    "model_conflicts_unresolved": "Undecided model conflicts remain."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -1308,8 +1308,8 @@
     "cardUrgentNone": "No urgent cases",
     "cardSlaHint": "≤ 12 hours left",
     "cardMineHint": "Your personal worklist",
-    "modelConflictFilter": "Model conflict awaits decision",
-    "modelConflictRow": "Models disagree on findings awaiting a decision: {n}"
+    "modelConflictFilter": "Conflict awaits decision",
+    "modelConflictRow": "{n} conflicts await a decision"
   },
   "analysis": {
     "pending": "Pending",

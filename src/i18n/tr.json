@@ -315,7 +315,7 @@
     "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
     "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın.",
     "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin.",
-    "model_conflicts_unresolved": "Modellerin çeliştiği ve karar verilmemiş bulgular var; onay penceresini yeniden açın."
+    "model_conflicts_unresolved": "Karar bekleyen model çelişkisi var."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -1308,8 +1308,8 @@
     "cardUrgentNone": "Acil vaka bulunmuyor",
     "cardSlaHint": "≤ 12 saat kaldı",
     "cardMineHint": "Kişisel iş listeniz",
-    "modelConflictFilter": "Model çelişkisi kararı bekliyor",
-    "modelConflictRow": "Modeller {n} bulguda çelişiyor, karar bekliyor"
+    "modelConflictFilter": "Çelişki kararı bekliyor",
+    "modelConflictRow": "{n} çelişki karar bekliyor"
   },
   "analysis": {
     "pending": "Bekliyor",
