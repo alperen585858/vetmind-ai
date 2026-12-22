@@ -40,6 +40,8 @@ export function WorkspaceViewer({
   marks,
   markAuthor,
   onMarkFinish,
+  lesions,
+  lesionsLocked,
   viewStore,
 }: {
   totalFiles?: number
@@ -77,6 +79,8 @@ export function WorkspaceViewer({
   marks?: ViewerProps['marks']
   markAuthor?: ViewerProps['markAuthor']
   onMarkFinish?: ViewerProps['onMarkFinish']
+  lesions?: ViewerProps['lesions']
+  lesionsLocked?: ViewerProps['lesionsLocked']
   viewStore?: ViewerProps['viewStore']
 }) {
   const { t } = useLocale()
@@ -141,6 +145,8 @@ export function WorkspaceViewer({
             marks={marks}
             markAuthor={markAuthor}
             onMarkFinish={onMarkFinish}
+            lesions={lesions}
+            lesionsLocked={lesionsLocked}
             footerStart={
               fill ? (
                 <>

@@ -24,6 +24,7 @@ from app.api.documents import router as documents_router
 from app.api.evidence import labels_router
 from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
+from app.api.lesion_masks import router as lesion_masks_router
 from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
 from app.api.marks import router as marks_router
@@ -285,6 +286,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(care_router)
     app.include_router(questions_router)
     app.include_router(marks_router)
+    app.include_router(lesion_masks_router)
     app.include_router(peer_review_router)
 
     if metrics_allowed(

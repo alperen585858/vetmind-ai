@@ -204,7 +204,8 @@ export function Topbar({
           </div>
         ) : null}
 
-        <div className="flex items-center gap-3 border-l border-slate-200 pl-3 sm:pl-4">
+        {/* Below 380 px only the initials would show here, and they push the bar off the screen. */}
+        <div className="hidden items-center gap-3 border-l border-slate-200 pl-3 min-[380px]:flex sm:pl-4">
           <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ring-1 ring-inset ${ROLE_BADGE[role]}`} aria-hidden>
             {user.initials}
           </span>

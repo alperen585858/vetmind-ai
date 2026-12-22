@@ -58,8 +58,14 @@ def report_not_approved() -> HTTPException:
     )
 
 
+def without_lesion_masks(case: CaseRecord) -> CaseRecord:
+    """Response copy without the painted lesions: large, and read through /cases/{id}/lesion-masks."""
+    return case.model_copy(update={"lesion_masks": []}) if case.lesion_masks else case
+
+
 def case_for_principal(case: CaseRecord, principal: AuthPrincipal | None) -> CaseRecord:
     """Copy of ``case`` with radiologist-only material removed for vets/owners."""
+    case = without_lesion_masks(case)
     if principal is not None and not principal.can(CAP_REVIEW) and case.model_conflicts is not None:
         # Same readers as /cases/{id}/model-runs, also when auth is off and a demo role is set.
         case = case.model_copy(update={"model_conflicts": None})
