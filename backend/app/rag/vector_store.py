@@ -10,6 +10,7 @@ only keeps and searches the vectors.
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from dataclasses import asdict, dataclass, field
 from functools import wraps
@@ -22,6 +23,8 @@ from app.rag.corpus import CorpusDoc
 from app.rag.embeddings import EmbeddingBackend, cosine, default_embedding_backend
 from app.rag.relevance import RagFilter
 from app.rag.source_cards import SourceCardTagger
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -84,6 +87,16 @@ def _signature(backend: EmbeddingBackend) -> str:
     return str(getattr(backend, "signature", f"dim-{backend.dim}"))
 
 
+class IndexReadOnlyError(RuntimeError):
+    """The stored index was made by an embedding server that does not answer now."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The knowledge-base index cannot be changed: its embedding server does not answer. "
+            "Start it (ollama serve) and restart the backend."
+        )
+
+
 class VectorStore:
     """Documents + vectors with the indexing rules; storage is up to the subclass.
 
@@ -96,6 +109,15 @@ class VectorStore:
         self._backend = backend or default_embedding_backend()
         self._docs: list[IndexedDoc] = []
         self._lock = threading.RLock()
+        # Set by ``load`` when the embedding server is down and the stored index came from it. The
+        # documents are then searched in memory with the stand-in vectors, and nothing is saved:
+        # re-embedding a whole index with a weaker method (and back at the next start) for a
+        # server that was merely started too late loses the good vectors.
+        self.read_only = False
+
+    def _check_writable(self) -> None:
+        if self.read_only:
+            raise IndexReadOnlyError
 
     @property
     def backend(self) -> EmbeddingBackend:
@@ -130,6 +152,11 @@ class VectorStore:
         # Embedding config changed (e.g. 64 -> 1024 dims): re-embed every doc, custom
         # ones included, otherwise cosine() sees length-mismatched vectors and returns 0.
         reembedded = False
+        self.read_only = bool(getattr(self._backend, "is_fallback", False)) and not stored_sig.startswith(
+            ("hash-", "dim-")
+        )
+        if self.read_only:
+            log.warning("RAG: the stored index (%s) is kept as it is; no changes until its server is back.", stored_sig)
         if stored_sig != _signature(self._backend) or any(
             len(d.vector) != self._backend.dim for d in self._docs
         ):
@@ -163,7 +190,7 @@ class VectorStore:
                 stale_seed_docs.append(seed)
         for seed in stale_seed_docs:
             self.add_corpus_doc(seed, persist=False)
-        if stale_seed_docs or reembedded:
+        if (stale_seed_docs or reembedded) and not self.read_only:
             self.save()
 
     def search(
@@ -188,6 +215,7 @@ class VectorStore:
 
     @_locked
     def reindex_seed(self, *, persist: bool = True) -> int:
+        self._check_writable()
         self._docs = []
         corpus = load_default_rag_corpus()
         self._prefetch([_embed_text(d.title, d.section, d.passage, d.keywords) for d in corpus])
@@ -207,6 +235,8 @@ class VectorStore:
         summary: str = "",
         tag_source: str = "seed",
     ) -> IndexedDoc:
+        if persist:
+            self._check_writable()
         text = _embed_text(doc.title, doc.section, doc.passage, doc.keywords)
         indexed = IndexedDoc(
             source_id=doc.source_id,
@@ -245,6 +275,7 @@ class VectorStore:
     ) -> IndexedDoc:
         """Index an uploaded source, split into chunks when long (#100). Returns the first
         chunk; every chunk carries the same card. Re-adding a source id replaces all its chunks."""
+        self._check_writable()
         chunks = split_passage(passage) or []
         if not chunks:
             raise ValueError("Empty passage")
@@ -301,6 +332,7 @@ class VectorStore:
         tag_source: str,
     ) -> IndexedDoc | None:
         """Update a source's card on all its chunks (the embedding does not depend on it)."""
+        self._check_writable()
         chunks = self.source_chunks(source_id)
         for doc in chunks:
             doc.regions = list(regions)
@@ -318,6 +350,7 @@ class VectorStore:
         Returns the number of sources removed. The seed corpus can't be removed this way."""
         if not prefix:
             raise ValueError("A prefix is required")
+        self._check_writable()
         removed = {d.source_key for d in self._docs if d.source_key.startswith(prefix)}
         if not removed:
             return 0
@@ -338,6 +371,7 @@ class VectorStore:
     ) -> list[IndexedDoc]:
         """Bulk-index dict rows with keys title/section/passage/keywords/source_id/approved
         (optional regions/species = manual card). ``tagger`` builds each source card."""
+        self._check_writable()
         out: list[IndexedDoc] = []
         for raw in items:
             source_id = str(raw.get("source_id") or "").strip() or None
@@ -398,6 +432,7 @@ class JsonVectorStore(VectorStore):
         return read_json_index(self.path)
 
     def save(self) -> None:
+        self._check_writable()
         if self.path is None:
             return
         with self._lock:

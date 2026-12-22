@@ -15,6 +15,7 @@ from app.auth.visibility import (
     case_for_principal,
     latest_approved_report,
     report_not_approved,
+    without_lesion_masks,
 )
 from app.container import AppContainer
 from app.http_errors import api_error
@@ -143,7 +144,7 @@ def set_report_training_opt_in(
     principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
 ) -> CaseRecord:
     """Radiologist marks an approved report as usable for training (off by default)."""
-    return service.set_training_opt_in(case_id, body.opt_in, principal=principal)
+    return without_lesion_masks(service.set_training_opt_in(case_id, body.opt_in, principal=principal))
 
 
 class WarningVerdictBody(BaseModel):
@@ -273,7 +274,7 @@ def submit_review(
     if payload.action == ReviewAction.APPROVE:
         # The clinic's quality sample: some approved reports get a second read.
         saved = container.peer_review.on_approved(saved)
-    return saved
+    return without_lesion_masks(saved)
 
 
 class RegenerateRequest(BaseModel):
@@ -297,7 +298,9 @@ def regenerate_report(
     principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
 ) -> CaseRecord:
     """Rewrite the AI draft from the expert's revision request (new version, awaiting review)."""
-    return service.regenerate_report(case_id, payload.note, payload.reviewer_id, principal=principal)
+    return without_lesion_masks(
+        service.regenerate_report(case_id, payload.note, payload.reviewer_id, principal=principal)
+    )
 
 
 @router.post("/cases/{case_id}/report/figures", response_model=CaseRecord)

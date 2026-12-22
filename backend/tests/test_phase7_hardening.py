@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import httpx
@@ -26,11 +25,11 @@ from app.schemas.enums import (
 from app.schemas.findings import EvidenceReference, Finding
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
-from tests.conftest import make_payload
+from tests.conftest import HeldJobs, make_payload
 from tests.test_phase5_security import _auth, _client, _token
 
 
-def test_analyze_discarded_when_approved_in_flight(tmp_path: Path) -> None:
+def test_analyze_discarded_when_approved_in_flight(tmp_path: Path, held_jobs: HeldJobs) -> None:
     """P0: in-flight analyze must not clobber a concurrent expert approval."""
     settings = Settings(
         storage_backend="memory",
@@ -39,7 +38,6 @@ def test_analyze_discarded_when_approved_in_flight(tmp_path: Path) -> None:
         auth_enabled=False,
         auth_api_key=None,
         jwt_secret="phase7-secret",
-        async_analyze_delay_ms=400,
         rag_backend="embedding",
         tenant_isolation=False,
         deployment_mode="demo",
@@ -57,7 +55,7 @@ def test_analyze_discarded_when_approved_in_flight(tmp_path: Path) -> None:
     # First analyze → draft for approval path.
     assert client.post(f"/api/v1/cases/{case_id}/analyze").status_code == 200
 
-    # Start slow re-analyze, then approve while job is still running.
+    # Start a re-analyze, then approve while job is still running.
     enqueued = client.post(f"/api/v1/cases/{case_id}/analyze/async")
     assert enqueued.status_code == 202
     job_id = enqueued.json()["job_id"]
@@ -71,17 +69,9 @@ def test_analyze_discarded_when_approved_in_flight(tmp_path: Path) -> None:
     assert approved.json()["draft_report"]["immutable"] is True
     approved_report_id = approved.json()["draft_report"]["report_id"]
 
-    deadline = time.time() + 5
-    terminal = None
-    while time.time() < deadline:
-        polled = client.get(f"/api/v1/jobs/{job_id}").json()
-        terminal = polled["status"]
-        if terminal in {"completed", "failed", "cancelled", "timed_out"}:
-            break
-        time.sleep(0.05)
-
-    assert terminal == "failed"
+    held_jobs.release()
     job = client.get(f"/api/v1/jobs/{job_id}").json()
+    assert job["status"] == "failed"
     assert "approved while analysis was in flight" in (job.get("error_message") or "")
 
     case = client.get(f"/api/v1/cases/{case_id}").json()

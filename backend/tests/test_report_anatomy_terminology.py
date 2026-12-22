@@ -185,7 +185,9 @@ def test_vision_to_turkish_draft(application, dictionary_path, location, wording
     assert wording in report.findings.text
     assert "ödem şüphesi" in report.findings.text
     assert "taraf: sol" in report.findings.text
-    assert "Seri T2, kare 7" in report.findings.text
+    # The image position stays with the finding for the viewer; the report text leaves it out.
+    assert "kare 7" not in report.findings.text
+    assert case.structured_findings.findings[0].evidence_references[0].description == "Seri T2, kare 7"
     assert report.findings.cited_finding_ids == ["sample-finding"]
     original = case.structured_findings.findings[0]
     assert original.anatomical_location == (location if location is not None else "BRAIN")
@@ -261,7 +263,7 @@ def test_chat_prompt_and_draft(application, empty_findings):
     assert "beyinde ödem şüphesi" in report.findings.text
     assert report.citation_map["F1"] == "sample-finding"
     assert report.findings.cited_finding_ids == ["sample-finding"]
-    assert ("kare 7" in report.findings.text) == empty_findings
+    assert "kare 7" not in report.findings.text
     revised = container.orchestrator.regenerate_report(case, "Konumu ve şüpheyi koruyun.")
     assert "beyinde ödem şüphesi" in revised.findings.text
     assert revised.generation.anatomy_terminology == report.generation.anatomy_terminology
@@ -332,7 +334,8 @@ def test_left_and_right_survive_deduplication_and_report(application):
     assert "taraf: sol" in report.findings.text
     assert "taraf: sağ" in report.findings.text
     assert report.findings.text.count("beyinde ödem şüphesi") == 2
-    assert "kare 7" in report.findings.text and "kare 8" in report.findings.text
+    assert "kare" not in report.findings.text
+    assert {f.evidence_references[0].frame_index for f in merged.findings} == {7, 8}
     assert set(report.findings.cited_finding_ids) == {"sample-finding", "right-finding"}
     assert set(report.generation.anatomy_terminology.matches) == {"sample-finding", "right-finding"}
     assert {f.laterality for f in merged.findings} == {"LEFT", "RIGHT"}

@@ -52,6 +52,16 @@ def _load_rows(path: Path) -> list[dict]:
 
 
 def main() -> int:
+    from app.rag.vector_store import IndexReadOnlyError
+
+    try:
+        return _run()
+    except IndexReadOnlyError as exc:  # embedding server down: the stored index is kept
+        print(f"Stopped, nothing was changed. {exc}", file=sys.stderr)
+        return 1
+
+
+def _run() -> int:
     parser = argparse.ArgumentParser(description="Bulk ingest RAG documents into the VetMind vector store (Chroma by default).")
     parser.add_argument("path", type=Path, help="JSONL or JSON file of documents")
     parser.add_argument(

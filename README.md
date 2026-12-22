@@ -812,7 +812,7 @@ Seed: `rag/corpus.py`. Admin: `POST /rag/reindex`, `POST /rag/documents`.
 - **Ölçüm:** `VETMIND_RAG_EVAL_DATABASE_URL=... python scripts/rag_eval.py --store pgvector` sonuçları bellek içi depoyla birebir aynı (bge-m3 dahil; yalnızca depolama değişti). Değerlendirme tabloyu her ayarda sildiği için ayrı, geçici bir veritabanı ister.
 - Boyut/embedding ayarı değişirse vektörler ilk açılışta özel kaynaklar dahil yeniden hesaplanır.
 
-**Anlamsal embedding (bge-m3, varsayılan, #101).** Kaynaklar ve sorgular Ollama'daki çok dilli `bge-m3` modeliyle vektörleşir (`app/rag/ollama_embeddings.py`); "nöbet" ile "konvülsiyon", "akciğer" ile "pulmoner" yakın düşer. Kurulum: `ollama pull bge-m3` (~1.2 GB). Ollama kapalıysa veya model yoksa uygulama hata vermeden hash embedding'e döner; Admin → **Sistem Durumu** hangi embedding'in çalıştığını ve geri dönüldüyse nedenini gösterir (`/api/v1/health` → `rag_embedding`). `VETMIND_RAG_EMBEDDING=hash` bge-m3'ü kapatır.
+**Anlamsal embedding (bge-m3, varsayılan, #101).** Kaynaklar ve sorgular Ollama'daki çok dilli `bge-m3` modeliyle vektörleşir (`app/rag/ollama_embeddings.py`); "nöbet" ile "konvülsiyon", "akciğer" ile "pulmoner" yakın düşer. Kurulum: `ollama pull bge-m3` (~1.2 GB). Ollama kapalıysa veya model yoksa uygulama hata vermeden hash embedding'e döner; Admin → **Sistem Durumu** hangi embedding'in çalıştığını ve geri dönüldüyse nedenini gösterir (`/api/v1/health` → `rag_embedding`). Kayıtlı indeks bge-m3 ile yapılmışsa bu sırada olduğu gibi kalır: arama bellekte hash ile sürer, kaynak ekleme ve değiştirme `503 rag_index_read_only` ile reddedilir. Ollama'yı açıp backend'i yeniden başlatmak yeter, indeks yeniden kurulmaz. `VETMIND_RAG_EMBEDDING=hash` bge-m3'ü kapatır.
 
 Güncel ölçüm (25 Kasım 2026, kaynak kartları ve parçalama sonrası, 19 sentetik vaka; `eval/results/rag-20261125-141935.md`):
 
@@ -843,6 +843,16 @@ bge-m3 sıralamada çok daha iyi (ilgili kaynağı olan her vakada 1. sıradaki 
 | **Kitap ek kaynak olarak (varsayılan)** | **0.75** | 0.95 | 0.53* | 0.68 | 2.79 |
 
 \*Kapsam kitap etiketleri eklendiği için kitapsız satırla doğrudan karşılaştırılamaz; aynı altın etiketlerle kitap pasajları kapalıyken 0.36. Kitaptan eklenen pasajların ~%75'i doğru bölümden geliyor, 19 vakanın 11'ine kitap pasajı ekleniyor; mevcut kaynakların sıralaması değişmiyor. Zayıf yanlar: bölüm düzeyindeki etiket cömert (doğru bölümdeki yanlış konu da isabet sayılır), ve bazı vakalarda kitap pasajı konu dışı (ör. disk ekstrüzyonu vakasına omurga kırığı). Türkçe sorgunun tamamına İngilizce terim eklemek denendi: mevcut kaynaklarda isabetliliği 0.76 → 0.71'e düşürdüğü için yalnızca kitap sorgusunda kullanılıyor.
+
+Ölçüm (22 Aralık 2026, bge-m3, kitap yüklü; Bilgi Tabanı sayfasının araması 107 konu sorusu ve 28 konu dışı soruyla, taslak araması 58 sentetik vakayla). Boş sonuçların nedeni eşikler değil, sözlükte karşılığı olmayan Türkçe terimlerdi ("tükürük bezi", "piyometra"; "böbrek üstü bezi" böbrek sanılıyordu). Terimler eklendi (`app/rag/query_terms.py`):
+
+| | İlk sırada doğru | İlk 5'te doğru | Boş | Alakasız sonuç | Konu dışı soruya yanıt |
+|---|---:|---:|---:|---:|---:|
+| Önce | 84/107 | 91/107 | 3 | 113 | 2/28 |
+| Sonra | 93/107 | 101/107 | 1 | 83 | 2/28 |
+| "ödeme" ve siringomiyeli düzeltmesiyle | 94/107 | 102/107 | 0 | 78 | 1/28 |
+
+Taslak aramasında doğru kaynak bulunan vaka 46'dan 49'a çıktı (58 vaka). Eşikler (0,50 / 0,60 / 0,64, göreli 0,90) tarandı ve değişmedi: arama eşiği 0,47'ye inince konu dışı 28 sorunun 6'sı yanıt alıyor, 0,56'ya çıkınca 9 konu sorusu boş kalıyor. Sorular ve doğru bölümler geliştirme sırasında yazıldı, veteriner hekim gözden geçirmedi. Canlı sistemde yinelemek için: `docker compose exec -T backend python - < backend/scripts/rag_search_check.py` (depoya yazmaz). Kitap konulu vakalar: `python scripts/rag_eval.py --set eval/rag_relevance_set_atlas.json --extra-sources <import --out JSON>`.
 
 **Klinik kural:** RAG klinik kanıt sayılmaz; draft’ta `rag_note` uyarısı vardır; validator klinik validasyon bayrağını engeller.
 
@@ -1110,10 +1120,15 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/review` | Uzman inceleme. Onayda son bakış notlarının her biri `acknowledged_notes` içinde işaretlenmeli, yoksa 409 `final_look_unacknowledged`; açık ciddi uyarılar `acknowledged_warnings` ile kaydedilir |
 | GET | `/questions` | Veteriner ile radyolog arasındaki sorular, kişiyi ilgilendiren bütün vakalardan (vet, expert; klinik kapsamında). Bitmiş olanlardan en yeni 50 vaka |
 | GET | `/questions/count` | Menüdeki sayı: yanıt bekleyen sorular ve görülmemiş yanıtlar |
+| POST | `/care/cases/{id}/critical/withdraw` | Uzman acil işaretini gerekçeyle geri çeker; gönderen hekime bildirilir, onaylı rapor metni değişmez |
 | POST | `/care/cases/{id}/follow-up/dismiss`, `…/reopen` | Kontrol önerisini kapat / `POST /care/cases/{id}/follow-up/reopen` ile yeniden aç (gönderen klinik; radyoloğun tarihi değişmez) |
 | GET | `/cases/{id}/marks` | Görüntüleyicide saklanan ölçümler ve oklar (mesafe, açı, VHS, kord, ok; kesit ve değeriyle) ve anahtar görüntüler (`key`). Radyologlar için; veteriner 403 (#347) |
 | POST | `/cases/{id}/marks` | Bitmiş bir ölçümü sakla; yazarı oturumdaki kullanıcı. Kesit vakanın kendi görüntüsü olmalı, değilse 422 `mark_unknown_slice`. Rapor onaylıysa 409 `marks_locked`; vakada en çok 300 |
 | DELETE | `/cases/{id}/marks/{mark_id}` | Ölçümü sil; yalnızca çizen okuyucu (`mark_not_yours`), onaydan sonra 409 |
+| GET | `/cases/{id}/lesion-masks` | MR/BT serisinde voksel voksel boyanmış lezyonlar: kesit başına maske, voksel sayısı, `volume_mm3` ve merkezin hasta koordinatı. Hacim DICOM ölçülerinden hesaplanır; hesaplanamazsa `null` ve nedeni (`volume_problem`). Radyologlar için, veteriner 403. Ayrıntı: `docs/VOKSEL_LEZYON.md` |
+| POST | `/cases/{id}/lesion-masks` | Yeni lezyon; bütün kesitler vakanın aynı MR/CT serisinden olmalı (422 `mask_several_series`, `mask_needs_mr_or_ct`, `mask_wrong_size`). Rapor onaylıysa 409 `marks_locked` |
+| PUT | `/cases/{id}/lesion-masks/{mask_id}` | Lezyonu düzelt; yalnızca boyayan. `revision` eskiyse 409 `mask_changed` |
+| DELETE | `/cases/{id}/lesion-masks/{mask_id}` | Lezyonu sil; yalnızca boyayan, onaydan sonra 409 |
 | PUT | `/care/cases/{id}/outcome` | Klinik: ameliyat, patoloji ya da seyir ne gösterdi; onaylayan radyoloğa bildirilir, rapor değişmez |
 | POST | `/dicom/upload` | Multipart DICOM → quarantine |
 | POST | `/dicom/demo/{kind}` | `brain_mri` \| `cervical_mri` \| `brain_ct` \| `thorax_xr` |

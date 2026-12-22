@@ -44,6 +44,13 @@ export async function acknowledgeCritical(caseId: string): Promise<BackendCaseRe
   return request(`/care/cases/${encodeURIComponent(caseId)}/critical/ack`, { method: 'POST' })
 }
 
+export async function withdrawCritical(caseId: string, reason: string): Promise<BackendCaseRecord> {
+  return request(`/care/cases/${encodeURIComponent(caseId)}/critical/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason.trim() }),
+  })
+}
+
 export async function dismissFollowUp(caseId: string, reason?: string): Promise<BackendCaseRecord> {
   return request(`/care/cases/${encodeURIComponent(caseId)}/follow-up/dismiss`, {
     method: 'POST',

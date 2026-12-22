@@ -73,6 +73,10 @@ import { nextMarkedIndex, type SliceMark } from '../lib/sliceMarks'
 import { angleMark, arrowMark, cordMark, distanceMark, marksOnSlice, vhsMark } from '../lib/viewerMarks'
 import type { ViewerMark, ViewerMarkInput } from '../api/marks'
 import { SavedMarksLayer } from './viewer/SavedMarksLayer'
+import { LesionLayer, type Brush } from './viewer/LesionLayer'
+import { LesionStatusBar } from './viewer/LesionStatusBar'
+import type { LesionPainter } from '../hooks/useLesionMasks'
+import { canPaint, sliceKey } from '../lib/lesionMask'
 import type { SavedView, ViewStore } from '../lib/viewerView'
 
 export type { AnnotateCommitPayload, AnnotateLabelOption } from './viewer/viewerParts'
@@ -114,6 +118,8 @@ export function DicomViewer({
   marks,
   markAuthor,
   onMarkFinish,
+  lesions,
+  lesionsLocked = false,
   footerStart,
   simple = false,
   viewStore,
@@ -177,6 +183,9 @@ export function DicomViewer({
   markAuthor?: string | null
   /** A distance, angle, VHS, cord or arrow is finished: the caller keeps it. */
   onMarkFinish?: (mark: ViewerMarkInput) => void
+  /** Lesions painted voxel by voxel (MR/CT); without `lesionsLocked` there is a brush to paint them. */
+  lesions?: LesionPainter
+  lesionsLocked?: boolean
   /** Reading room: shown at the start of the line under the image. */
   footerStart?: ReactNode
   /** Case result: image, slice bar and full screen only; the tools are on the imaging tab. */
@@ -249,6 +258,7 @@ export function DicomViewer({
   // Report-figure arrows, kept per slice (SOP) so they follow the slice they were drawn on.
   const [arrows, setArrows] = useState<(FigureArrow & { sop: string })[]>([])
   const [arrowColor, setArrowColor] = useState<FigureArrowColor>('yellow')
+  const [brush, setBrush] = useState<Brush>({ diameter: 8, erase: false })
   const stageRef = useRef<HTMLDivElement>(null)
   /** Pick the VHS tool; first explain it unless the user snoozed the guide. */
   const selectVhsTool = () => {
@@ -297,6 +307,26 @@ export function DicomViewer({
 
   const safeIndex = Math.min(index, Math.max(0, viewable.length - 1))
   const frame = viewable[safeIndex]
+
+  const lesionSlice = useMemo(
+    () =>
+      frame?.sopInstanceUid && frame.rows && frame.cols && canPaint(frame.modality)
+        ? {
+            sopInstanceUid: frame.sopInstanceUid,
+            frameIndex: frame.frameIndex ?? 0,
+            rows: frame.rows,
+            columns: frame.cols,
+            seriesUid: frame.seriesInstanceUid ?? '',
+          }
+        : null,
+    [frame],
+  )
+  const paintEnabled = Boolean(lesions && !lesionsLocked && lesionSlice)
+  const paintsElsewhere = Boolean(
+    lesions?.draft.seriesUid != null &&
+      lesions.draft.seriesUid !== lesionSlice?.seriesUid &&
+      !viewable.some((f) => lesions.draft.slices.has(sliceKey(f.sopInstanceUid ?? '', f.frameIndex ?? 0))),
+  )
 
   const markedSops = useMemo(() => new Set((sliceMarks ?? []).map((m) => m.sop)), [sliceMarks])
   const scrubberMarks = useMemo<ScrubberMark[]>(() => {
@@ -858,6 +888,11 @@ export function DicomViewer({
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!viewable.length) return
+    if (tool === 'paint' && paintEnabled && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      if (!lesions?.saving) lesions?.undo()
+      return
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault()
       goSlice(-1)
@@ -886,6 +921,7 @@ export function DicomViewer({
     else if (e.key === 'a' || e.key === 'A') setTool('angle')
     else if (e.key === 'o' || e.key === 'O') setTool('roi')
     else if ((e.key === 'b' || e.key === 'B') && annotateEnabled) setTool('annotate')
+    else if ((e.key === 'v' || e.key === 'V') && paintEnabled) setTool('paint')
     else if ((e.key === 'h' || e.key === 'H') && vhsEnabled) selectVhsTool()
     else if ((e.key === 'l' || e.key === 'L') && cordEnabled) setTool('cord')
     else if ((e.key === 'k' || e.key === 'K') && cordEnabled) setTool('levels')
@@ -1012,6 +1048,7 @@ export function DicomViewer({
       vhsEnabled={vhsEnabled}
       onSelectVhs={selectVhsTool}
       cordEnabled={cordEnabled}
+      paintEnabled={paintEnabled}
       invert={invert}
       onToggleInvert={() => setInvert((v) => !v)}
       onRotate={() => setRotation((r) => (r + 90) % 360)}
@@ -1068,6 +1105,18 @@ export function DicomViewer({
           onUndo={() => setVhsPts((p) => p.slice(0, -1))}
           onClear={() => setVhsPts([])}
           onCommit={onVhsCommit}
+        />
+      )}
+
+      {lesions && paintEnabled && (tool === 'paint' || lesions.draft.slices.size > 0) && (
+        <LesionStatusBar
+          painter={lesions}
+          brush={brush}
+          onBrush={(next) => {
+            setBrush(next)
+            setTool('paint')
+          }}
+          otherSeries={paintsElsewhere}
         />
       )}
 
@@ -1167,6 +1216,17 @@ export function DicomViewer({
             className={imageSize ? 'block' : 'block max-h-[min(58vh,600px)] max-w-full'}
             style={imageSize ?? undefined}
           />
+          {lesions && lesionSlice ? (
+            <LesionLayer
+              slice={lesionSlice}
+              masks={lesions.masks}
+              draft={lesions.draft}
+              mySubject={markAuthor}
+              tool={tool === 'paint' && paintEnabled && !paintsElsewhere && !lesions.saving ? brush : null}
+              toNative={canvasLocalPoint}
+              onStroke={lesions.paint}
+            />
+          ) : null}
           {frame?.cols && frame.rows ? <EvidenceLayer cols={frame.cols} rows={frame.rows} boxes={evidenceBoxes} /> : null}
           {frame?.cols && frame.rows && marks?.length ? (
             <SavedMarksLayer cols={frame.cols} rows={frame.rows} marks={marksOnSlice(marks, markSlice(frame))} mySubject={markAuthor} />

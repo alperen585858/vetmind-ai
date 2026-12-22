@@ -38,6 +38,7 @@ from app.models.evidence_store import normalize_ref
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Species
 from app.schemas.report import DraftReport, ReportVersionSnapshot
+from app.services.care_alerts import urgent_note_for
 
 _log = logging.getLogger(__name__)
 
@@ -181,9 +182,10 @@ _REGION_UI = {
 _SECTION_LABELS = (
     ("technique", "TEKNİK"),
     ("findings", "BULGULAR"),
-    ("impression", "SONUÇ / YORUM"),
     # Issue #108: present only when the case has a patient record (``content.comparison``).
+    # The TRD guide compares with earlier studies as part of the findings, before the conclusion.
     ("comparison", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM"),
+    ("impression", "SONUÇ / YORUM"),
     ("recommendations", "ÖNERİLER"),
 )
 _DISCLAIMER_TR = (
@@ -228,6 +230,28 @@ def field_of_view_line(content: Any) -> str:
         if cranial and caudal:
             return f"Görüntü alanının sınırları kranialde {cranial}, kaudalde {caudal} düzeyidir."
     return ""
+
+
+def urgent_note_lines(case: CaseRecord, version: int) -> list[str]:
+    """What is recorded about an urgent result, for the end of the report (TRD 2018 standard, 1.2.6.6).
+
+    Only recorded facts: when the specialist flagged it and whether reading it was confirmed. Neither a
+    delivery nor a reader is claimed: a clinic owner or an administrator can confirm as well.
+    """
+    cf = urgent_note_for(case, version)
+    if cf is None:
+        return []
+    origin = "" if cf.report_version == version else f" (rapor sürümü {cf.report_version})"
+    read = (
+        f"Bilginin okunduğu {_fmt_dt(cf.acknowledged_at)} tarihinde onaylandı."
+        if cf.acknowledged_at
+        else "Bilginin okunduğuna dair onay kayıtlı değil."
+    )
+    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi{origin}. {read}"] + (
+        [f"Bu işaret {_fmt_dt(cf.withdrawn_at)} tarihinde geri çekildi. Gerekçe: {cf.withdrawn_reason}"]
+        if cf.withdrawn_at
+        else []
+    )
 
 
 def report_type_label(version: int) -> str:
@@ -436,11 +460,16 @@ def intro_paragraphs(case: CaseRecord) -> list[str]:
     return [first, f"{second} Verilen anamnez bilgisi doğrultusunda yapılan radyolojik inceleme raporu aşağıdadır."]
 
 
+def strip_citation_marks(text: str) -> str:
+    """Finished report text without "[F1]" / "[S2]" / "[P1]"; the stored version keeps them."""
+    return _CITATION_MARK_RE.sub("", text)
+
+
 def _section_flowables(text: str, body: ParagraphStyle, bullet: ParagraphStyle) -> list:
     """Report text → paragraphs: ``Başlık:`` lines bold, ``- madde`` lines as bullets."""
     out: list = []
     for raw in (text or "").splitlines():
-        line = _CITATION_MARK_RE.sub("", raw).strip()
+        line = strip_citation_marks(raw).strip()
         if not line:
             continue
         m = _BULLET_RE.match(line)
@@ -774,6 +803,7 @@ def build_approved_report_pdf(
     story.append(Spacer(1, 6))
 
     # Letter-style opening, like the expert report.
+    story.append(Paragraph("KLİNİK BİLGİ", section_head))
     for text in intro_paragraphs(case):
         story.append(Paragraph(_esc(text), para))
     story.append(Paragraph("<b>SAYIN MESLEKTAŞIM,</b>", salutation))
@@ -868,6 +898,10 @@ def build_approved_report_pdf(
         )
     )
     story.append(sign)
+    urgent = [] if preview else urgent_note_lines(case, version)
+    if urgent:
+        story.append(Spacer(1, 6))
+        story.append(Paragraph("<b>Acil bildirim</b><br/>" + "<br/>".join(_esc(ln) for ln in urgent), body))
 
     footer = ParagraphStyle(
         "Footer",

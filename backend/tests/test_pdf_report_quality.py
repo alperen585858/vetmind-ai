@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from app.schemas.case import CaseRecord
+from app.schemas.case import CaseRecord, CriticalFinding
 from app.schemas.enums import AnatomicalRegion, ExpertReviewStatus, Modality, ReportStatus, Species
 from app.schemas.findings import EVIDENCE_DISCLAIMER
 from app.schemas.rag import RagPassage
@@ -194,7 +194,7 @@ def test_pdf_skips_empty_sections(monkeypatch) -> None:
 
 
 def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
-    """Issue #108: the prior-study comparison prints between impression and recommendations."""
+    """Issue #108: the prior-study comparison prints after the findings, before the conclusion (TRD guide)."""
     from app.schemas.report import ReportComparison
 
     seen: list[str] = []
@@ -220,7 +220,55 @@ def test_pdf_includes_comparison_only_when_present(monkeypatch) -> None:
     comparison = ReportComparison(prior_case_id="case-old", text="Devam eden bulgu [P1].", citation_map={"P1": "case-old"})
     build_approved_report_pdf(case, _draft(comparison=comparison))
     titles = [s for s in seen if s in ("SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER")]
-    assert titles == ["SONUÇ / YORUM", "ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "ÖNERİLER"]
+    assert titles == ["ÖNCEKİ TETKİKE GÖRE DEĞİŞİM", "SONUÇ / YORUM", "ÖNERİLER"]
+    assert seen.index("KLİNİK BİLGİ") < seen.index("BULGULAR")
     # Citation marks have no legend in the PDF, so [P1] is dropped like [F1].
     assert any("Devam eden bulgu." in s for s in seen)
     assert not any("[P1]" in s for s in seen)
+
+
+def _urgent_case(**urgent) -> CaseRecord:
+    return CaseRecord(
+        case_id="case-pdf-1",
+        patient_name="Pamuk",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+        critical_finding=CriticalFinding(
+            note="Acil cerrahi değerlendirme gerekir.",
+            flagged_by="expert-demo",
+            flagged_at=datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc),
+            report_version=1,
+            **urgent,
+        ),
+    )
+
+
+def _pdf_text(monkeypatch, case: CaseRecord, draft: DraftReport, **kwargs) -> str:
+    seen: list[str] = []
+    real_paragraph = __import__("reportlab.platypus", fromlist=["Paragraph"]).Paragraph
+
+    def _capture(text, style, *args, **kw):
+        seen.append(str(text))
+        return real_paragraph(text, style, *args, **kw)
+
+    monkeypatch.setattr("app.services.pdf_report.Paragraph", _capture)
+    assert build_approved_report_pdf(case, draft, **kwargs).startswith(b"%PDF")
+    return "\n".join(seen)
+
+
+def test_urgent_result_is_noted_under_the_report_without_claiming_delivery(monkeypatch) -> None:
+    text = _pdf_text(monkeypatch, _urgent_case(), _draft())
+    assert "Acil cerrahi değerlendirme gerekir." in text and "20.12.2026" in text
+    assert "onay kayıtlı değil" in text and "bildirildi" not in text
+    assert text.index("Onaylayan uzman") < text.index("Acil bildirim")
+    read = _urgent_case(acknowledged_by="vet", acknowledged_at=datetime(2026, 12, 21, 9, 0, tzinfo=timezone.utc))
+    text = _pdf_text(monkeypatch, read, _draft())
+    assert "21.12.2026" in text
+    assert "hekim" not in text.split("Acil bildirim")[1].split("\n")[0]  # an owner or admin can confirm too
+
+
+def test_an_addendum_carries_the_urgent_note_and_the_preview_does_not(monkeypatch) -> None:
+    text = _pdf_text(monkeypatch, _urgent_case(), _draft(version=2))
+    assert "Acil cerrahi değerlendirme gerekir." in text and "(rapor sürümü 1)" in text
+    assert "Acil bildirim" not in _pdf_text(monkeypatch, _urgent_case(), _draft(), preview=True)

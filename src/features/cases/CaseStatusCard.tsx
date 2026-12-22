@@ -4,6 +4,7 @@ import { getUsualReportTime, type UsualReportTime } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
+import { priorityToBackend } from '../../shared/lib/caseMapper'
 import { formatSlaRemaining, slaHoursForCase, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
 import { statusSentenceKey } from './lib/reviewProgress'
 
@@ -44,7 +45,7 @@ export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void })
     setUsual(null)
     if (!askUsual) return
     const ctrl = new AbortController()
-    getUsualReportTime(c.priority || 'normal', ctrl.signal)
+    getUsualReportTime(priorityToBackend(c.priority), ctrl.signal)
       .then((u) => {
         if (!ctrl.signal.aborted) setUsual(u)
       })

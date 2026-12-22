@@ -19,7 +19,7 @@ from app.llm.interfaces import (
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
 from app.llm.privacy import case_known_values, redact_personal_data
-from app.llm.self_check import draft_issues, issue_score, revision_note
+from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
 from app.models.ontology import is_technique_code
 from app.rag.relevance import RagFilter, build_retrieval_query
 from app.rag.retriever import RagRetriever
@@ -426,8 +426,8 @@ class LLMGateway:
     ) -> DraftReport:
         """One automatic revision round for fixable self-check issues (app/llm/self_check.py).
 
-        The revised draft is kept only when it has fewer (weighted) issues; a failed call or a
-        revision that is no better keeps the first draft. Either way the round is recorded in
+        The revised draft is kept only when it has fewer (weighted) issues and still mentions every
+        finding the first one did; a failed call or a revision that is no better keeps the first draft. Either way the round is recorded in
         ``generation.auto_revision`` and the validator still warns about what remains."""
         if not self._auto_revise:
             return report
@@ -451,7 +451,7 @@ class LLMGateway:
         revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
         after = draft_issues(revised, findings, case)
         kinds_after = [i.kind for i in after]
-        if issue_score(after) < issue_score(before):
+        if issue_score(after) < issue_score(before) and not drops_a_finding(report, revised):
             revised.generation.pipeline_steps = [*revised.generation.pipeline_steps, "auto_revision"]
             revised.generation.auto_revision = AutoRevision(
                 issues_before=kinds_before, issues_after=kinds_after, kept="revised"

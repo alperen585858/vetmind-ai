@@ -1,5 +1,6 @@
 import {
   ArrowDownRight,
+  Brush,
   Columns2,
   Contrast,
   FlipHorizontal2,
@@ -30,6 +31,7 @@ export function ViewerToolbar({
   vhsEnabled,
   onSelectVhs,
   cordEnabled = false,
+  paintEnabled = false,
   invert,
   onToggleInvert,
   onRotate,
@@ -57,6 +59,7 @@ export function ViewerToolbar({
   vhsEnabled: boolean
   onSelectVhs: () => void
   cordEnabled?: boolean
+  paintEnabled?: boolean
   invert: boolean
   onToggleInvert: () => void
   onRotate: () => void
@@ -123,10 +126,15 @@ export function ViewerToolbar({
       <ToolButton rail={rail} active={tool === 'measure'} title={`${t('viewer.measure')} (M)`} onClick={() => onTool('measure')}>
         <Ruler className="h-3.5 w-3.5" /> {t('viewer.measure')}
       </ToolButton>
-      {annotateEnabled || vhsEnabled || cordEnabled ? sep : null}
+      {annotateEnabled || vhsEnabled || cordEnabled || paintEnabled ? sep : null}
       {annotateEnabled ? (
         <ToolButton rail={rail} active={tool === 'annotate'} title={`${t('viewer.bbox')} (B)`} onClick={() => onTool('annotate')}>
           <PenLine className="h-3.5 w-3.5" /> {t('viewer.annotate')}
+        </ToolButton>
+      ) : null}
+      {paintEnabled ? (
+        <ToolButton rail={rail} active={tool === 'paint'} title={`${t('lesions.toolTitle')} (V)`} onClick={() => onTool('paint')}>
+          <Brush className="h-3.5 w-3.5" /> {t('lesions.toolShort')}
         </ToolButton>
       ) : null}
       {vhsEnabled ? (
