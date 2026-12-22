@@ -3128,7 +3128,17 @@
     "missedWho": "Hangi modeller bildirmedi?",
     "missedBy": "Bildirmeyen: {models}",
     "saveFailed": "Karar kaydedilemedi. Tekrar deneyin.",
-    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır."
+    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır.",
+    "conflict": {
+      "title": "Hangi okuma doğru?",
+      "help": "Kararı siz verirsiniz; yapay zekâ taraf seçmez. Rapor metnini değiştirmez.",
+      "modelRight": "{model} doğru",
+      "none": "Hiçbiri doğru değil",
+      "cannot_tell": "Karar verilemiyor",
+      "decided": "Karar verildi",
+      "open": "Karar bekliyor",
+      "byOther": "{who}: {choice}"
+    }
   },
   "warningFeedback": {
     "title": "Uyarıların isabeti",
@@ -3364,7 +3374,8 @@
       "LEFT": "sol",
       "RIGHT": "sağ",
       "MIDLINE": "orta hat"
-    }
+    },
+    "resolvedCount": "{n} karar verildi"
   },
   "modelAgreement": {
     "compared": "{n} model karşılaştırıldı",
@@ -3377,7 +3388,8 @@
     "noAnswer": "{n} model yanıt vermedi",
     "open": "Modeller sekmesini aç",
     "failed": "Model karşılaştırması alınamadı.",
-    "unsupported": "{n} model bu tür çekimi okumuyor"
+    "unsupported": "{n} model bu tür çekimi okumuyor",
+    "resolved": "{n} tanesine karar verildi"
   },
   "readingRoom": {
     "aiDraftStrip": "AI taslağı. Uzman onayı yok.",

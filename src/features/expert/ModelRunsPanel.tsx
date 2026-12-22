@@ -6,9 +6,9 @@ import { displayFindingDescription } from '../../shared/lib/displayClean'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { ProvenanceBanner } from '../../shared/ui/ProvenanceBanner'
 import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, ModelRunOutcome } from '../../shared/types'
-import { FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
+import { ConflictDecision, FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
 import { ReadingTraceDetails } from './ReadingTraceDetails'
-import { findingThread } from './lib/modelDecisions'
+import { conflictThread, currentDecisions, findingThread } from './lib/modelDecisions'
 import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
 const OUTCOME_CLS: Record<ModelRunOutcome, string> = {
@@ -107,6 +107,10 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
     }
   }
   const conflicts = rows.filter((r) => r.kind === 'conflict').length
+  // Counted from the decisions on screen, so a new decision shows at once.
+  const decided = rows.filter(
+    (r) => r.conflictKey && currentDecisions(decisions.filter((d) => d.thread_id === conflictThread(entry.job_id, r.conflictKey!))).length,
+  ).length
   return (
     <div className="space-y-4">
       {source !== 'real' ? <ProvenanceBanner kind={source} compact /> : null}
@@ -140,6 +144,7 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                 {t('modelRuns.conflictCount', { n: conflicts })}
+                {decided ? <span className="text-emerald-700"> · {t('modelRuns.resolvedCount', { n: decided })}</span> : null}
               </span>
             ) : null}
           </h3>
@@ -198,6 +203,15 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
                     </div>
                   ))}
                 </dl>
+                {row.conflictKey ? (
+                  <ConflictDecision
+                    key={row.conflictKey}
+                    models={columns.map((r) => r.model_id).filter((m) => row.cells[m]?.length)}
+                    conflictKey={row.conflictKey}
+                    history={decisions.filter((d) => d.thread_id === conflictThread(entry.job_id, row.conflictKey!))}
+                    save={save}
+                  />
+                ) : null}
               </li>
             ))}
           </ol>

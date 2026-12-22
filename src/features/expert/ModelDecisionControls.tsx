@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { BackendModelDecision, BackendModelRun, DecisionVerdict, ModelDecisionInput } from '../../shared/types'
+import type { TranslateFn } from '../../i18n'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
-import { currentDecisions } from './lib/modelDecisions'
+import { conflictRequest, currentDecisions, pressedConflictButton, type ConflictButton } from './lib/modelDecisions'
 
 export type SaveDecision = (input: Omit<ModelDecisionInput, 'job_id'>) => Promise<boolean>
 
@@ -12,6 +13,12 @@ const VERDICTS: { id: DecisionVerdict; on: string }[] = [
   { id: 'incorrect', on: 'bg-rose-600 text-white' },
   { id: 'not_assessable', on: 'bg-slate-600 text-white' },
 ]
+
+/** "a is right" / "Neither is right" / "Cannot tell" for a conflict decision. */
+export function conflictChoiceText(d: Pick<BackendModelDecision, 'conflict_choice' | 'right_model_id'>, t: TranslateFn): string {
+  if (d.conflict_choice === 'model') return t('modelDecisions.conflict.modelRight', { model: d.right_model_id ?? '' })
+  return d.conflict_choice ? t(`modelDecisions.conflict.${d.conflict_choice}`) : ''
+}
 
 function History({ items }: { items: BackendModelDecision[] }) {
   const { t, locale } = useLocale()
@@ -25,9 +32,11 @@ function History({ items }: { items: BackendModelDecision[] }) {
             {new Date(d.created_at).toLocaleString(locale === 'en' ? 'en-GB' : 'tr-TR')} · {d.reviewer_id} ·{' '}
             {d.withdrawn
               ? t('modelDecisions.withdrawn')
-              : d.verdict
-                ? t(`modelDecisions.verdict.${d.verdict}`)
-                : d.missed?.description}
+              : d.kind === 'conflict'
+                ? conflictChoiceText(d, t)
+                : d.verdict
+                  ? t(`modelDecisions.verdict.${d.verdict}`)
+                  : d.missed?.description}
             {d.note ? ` · ${d.note}` : ''}
           </li>
         ))}
@@ -243,5 +252,109 @@ export function MissedFindings({
         </Button>
       )}
     </section>
+  )
+}
+
+/** The radiologist's decision on one conflict row: which model's reading holds, if any. */
+export function ConflictDecision({
+  models,
+  conflictKey,
+  history,
+  save,
+}: {
+  /** Models in the conflict, in column order. */
+  models: string[]
+  conflictKey: string
+  /** Decisions on this row, oldest first, from every reviewer. */
+  history: BackendModelDecision[]
+  save: SaveDecision
+}) {
+  const { t } = useLocale()
+  const current = currentDecisions(history)
+  const mine = current.find((d) => d.mine)
+  const others = current.filter((d) => !d.mine)
+  const [note, setNote] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const choices: { id: ConflictButton; label: string }[] = [
+    ...models.map((m) => ({ id: `model:${m}` as const, label: t('modelDecisions.conflict.modelRight', { model: m }) })),
+    { id: 'none', label: t('modelDecisions.conflict.none') },
+    { id: 'cannot_tell', label: t('modelDecisions.conflict.cannot_tell') },
+  ]
+  const chosen = pressedConflictButton(mine)
+
+  async function send(input: Omit<ModelDecisionInput, 'job_id'>) {
+    setBusy(true)
+    const ok = await save(input)
+    setBusy(false)
+    if (ok) setNote(null)
+  }
+
+  return (
+    <div className="mt-2 space-y-1 rounded-lg bg-white px-2.5 py-2 ring-1 ring-inset ring-rose-200" data-conflict-key={conflictKey}>
+      <p className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="font-semibold text-navy-900">{t('modelDecisions.conflict.title')}</span>
+        <span className={current.length ? 'text-emerald-700' : 'text-rose-700'}>
+          {current.length ? t('modelDecisions.conflict.decided') : t('modelDecisions.conflict.open')}
+        </span>
+      </p>
+      <div role="group" aria-label={t('modelDecisions.conflict.title')} className="flex flex-wrap gap-1">
+        {choices.map((c) => {
+          const on = chosen === c.id
+          return (
+            <button
+              key={c.id}
+              type="button"
+              disabled={busy}
+              aria-pressed={on}
+              onClick={() => void send(conflictRequest(conflictKey, c.id, chosen, note ?? mine?.note ?? ''))}
+              className={`rounded-md px-2 py-1 text-[11px] font-medium ring-1 ring-inset ring-slate-300 disabled:opacity-50 ${on ? 'bg-navy-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`}
+            >
+              {c.label}
+            </button>
+          )
+        })}
+        {mine && note === null ? (
+          <button type="button" className="px-1 text-[11px] text-teal-700 underline" onClick={() => setNote(mine.note)}>
+            {mine.note ? t('modelDecisions.editNote') : t('modelDecisions.addNote')}
+          </button>
+        ) : null}
+      </div>
+      {mine && note !== null ? (
+        <div className="space-y-1">
+          <textarea
+            className="input min-h-[56px] w-full text-xs"
+            maxLength={2000}
+            value={note}
+            aria-label={t('modelDecisions.note')}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                // Same choice with a new note: a new record, not a withdrawal.
+                if (chosen) void send(conflictRequest(conflictKey, chosen, null, note))
+              }}
+            >
+              {t('modelDecisions.save')}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setNote(null)}>
+              {t('modelDecisions.cancel')}
+            </Button>
+          </div>
+        </div>
+      ) : mine?.note ? (
+        <p className="text-[11px] text-slate-600">{mine.note}</p>
+      ) : null}
+      {others.map((d) => (
+        <p key={d.decision_id} className="text-[11px] text-slate-500">
+          {t('modelDecisions.conflict.byOther', { who: d.reviewer_id, choice: conflictChoiceText(d, t) })}
+          {d.note ? ` · ${d.note}` : ''}
+        </p>
+      ))}
+      <p className="text-[10px] text-slate-500">{t('modelDecisions.conflict.help')}</p>
+      <History items={history} />
+    </div>
   )
 }

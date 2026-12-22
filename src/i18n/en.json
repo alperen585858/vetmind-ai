@@ -3128,7 +3128,17 @@
     "missedWho": "Which models did not report it?",
     "missedBy": "Not reported by: {models}",
     "saveFailed": "The decision was not saved. Try again.",
-    "noTraining": "Your decisions do not change the model output and are not added to training data. Earlier versions of a changed decision are kept."
+    "noTraining": "Your decisions do not change the model output and are not added to training data. Earlier versions of a changed decision are kept.",
+    "conflict": {
+      "title": "Which reading holds?",
+      "help": "You decide; the AI does not pick a side. The report text is not changed.",
+      "modelRight": "{model} is right",
+      "none": "Neither is right",
+      "cannot_tell": "Cannot tell",
+      "decided": "Decided",
+      "open": "Awaiting your decision",
+      "byOther": "{who}: {choice}"
+    }
   },
   "warningFeedback": {
     "title": "How accurate the warnings are",
@@ -3364,7 +3374,8 @@
       "LEFT": "left",
       "RIGHT": "right",
       "MIDLINE": "midline"
-    }
+    },
+    "resolvedCount": "{n} decided"
   },
   "modelAgreement": {
     "compared": "{n} models compared",
@@ -3377,7 +3388,8 @@
     "noAnswer": "models without an answer: {n}",
     "open": "Open the Models tab",
     "failed": "Could not load the model comparison.",
-    "unsupported": "models that do not read this kind of study: {n}"
+    "unsupported": "models that do not read this kind of study: {n}",
+    "resolved": "{n} decided"
   },
   "readingRoom": {
     "aiDraftStrip": "AI draft. Not approved by a specialist.",

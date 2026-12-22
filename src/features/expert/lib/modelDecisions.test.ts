@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BackendModelDecision } from '../../../shared/types'
-import { currentDecisions, findingThread } from './modelDecisions'
+import { conflictRequest, currentDecisions, findingThread, pressedConflictButton } from './modelDecisions'
 
 const d = (over: Partial<BackendModelDecision>): BackendModelDecision => ({
   decision_id: 'd', thread_id: 't', case_id: 'c', job_id: 'j', kind: 'finding', runs: [], verdict: 'correct', note: '',
@@ -22,3 +22,24 @@ describe('currentDecisions', () => {
 })
 
 it('thread id matches the backend form', () => expect(findingThread('run-1', 2)).toBe('run-1#2'))
+
+describe('conflict decision buttons', () => {
+  const mine = (over: Partial<BackendModelDecision>): BackendModelDecision => ({
+    decision_id: 'd', thread_id: 'j/mc-1', case_id: 'c', job_id: 'j', kind: 'conflict', runs: [], note: '',
+    withdrawn: false, reviewer_id: 'r', created_at: '2026-12-22T10:00:00Z', mine: true, ...over,
+  })
+  it('a model button names that model; the others send no model', () => {
+    expect(conflictRequest('mc-1', 'model:mri-a', null, 'sol')).toEqual(
+      { kind: 'conflict', conflict_key: 'mc-1', conflict_choice: 'model', right_model_id: 'mri-a', note: 'sol' })
+    expect(conflictRequest('mc-1', 'none', null, '')).toEqual({ kind: 'conflict', conflict_key: 'mc-1', conflict_choice: 'none', note: '' })
+    expect(conflictRequest('mc-1', 'cannot_tell', 'none', '')).toMatchObject({ conflict_choice: 'cannot_tell' })
+  })
+  it('pressing the pressed button takes the decision back', () => {
+    expect(conflictRequest('mc-1', 'model:mri-a', 'model:mri-a', 'x')).toEqual({ kind: 'conflict', conflict_key: 'mc-1', withdraw: true })
+  })
+  it('the pressed button follows the current decision', () => {
+    expect(pressedConflictButton(undefined)).toBeNull()
+    expect(pressedConflictButton(mine({ conflict_choice: 'model', right_model_id: 'mri-b' }))).toBe('model:mri-b')
+    expect(pressedConflictButton(mine({ conflict_choice: 'cannot_tell' }))).toBe('cannot_tell')
+  })
+})
