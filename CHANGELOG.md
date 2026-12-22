@@ -23,6 +23,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
 - **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.
 - Vaka sayfasındaki "bu tür raporlar genelde ne kadar sürer" bilgisi, yeterli onaylı rapor olduğunda artık görünür; öncelik sunucuya yanlış adla gidiyordu.
