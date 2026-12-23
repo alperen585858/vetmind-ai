@@ -14,10 +14,12 @@ from app.llm.interfaces import (
     LLMProviderError,
     LLMRequest,
     LLMResponse,
+    ReadingConflictRef,
     RevisionContext,
 )
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
+from app.llm.opposing_readings import enforce_reading_conflicts
 from app.llm.privacy import case_known_values, redact_personal_data
 from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
@@ -143,6 +145,19 @@ def conflict_notes(findings: StructuredFindings, limit: int = 6) -> list[str]:
     return notes[:limit]
 
 
+def reading_conflicts(findings: StructuredFindings, limit: int = 6) -> list[ReadingConflictRef]:
+    """Opposite readings across slices with their names, for the code to word (#485)."""
+    out: list[ReadingConflictRef] = []
+    for c in findings.potential_conflicts or []:
+        key = (c.group_key or "").removeprefix("reading:")
+        if not c.readings or not (c.group_key or "").startswith("reading:"):
+            continue
+        # The aspect's name sits in the reason: "… zıt okuma — {label}: {counts}".
+        label = c.reason.split(" — ", 1)[-1].rsplit(": ", 1)[0].strip() if " — " in c.reason else key
+        out.append(ReadingConflictRef(key=key, label=label, readings=dict(c.readings)))
+    return out[:limit]
+
+
 def reading_marks(findings: StructuredFindings, limit: int = 6) -> dict[str, str]:
     """finding_id -> "C#" for findings in an opposite-reading conflict the draft is told about."""
     marks: dict[str, str] = {}
@@ -246,6 +261,7 @@ def build_generation_input(
         opposing_readings=[
             list(c.readings.values()) for c in (findings.potential_conflicts or []) if c.readings
         ],
+        reading_conflicts=reading_conflicts(findings),
         acquisition_notes=[
             ln.strip()
             for ln in (findings.processing_metadata or {}).get("mr_sequence_summary", "").splitlines()
@@ -349,6 +365,7 @@ class LLMGateway:
                 report.generation.radiologist_alert = has_alert(report)
             else:
                 remove_invented_safety(report, generation)
+            enforce_reading_conflicts(report, generation)
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
@@ -463,6 +480,10 @@ class LLMGateway:
         again = revised.generation.removed_safety_lines
         first = report.generation.removed_safety_lines
         revised.generation.removed_safety_lines = [*first, *(r for r in again if r not in first)]
+        done = report.generation.fixed_reading_conflicts
+        revised.generation.fixed_reading_conflicts = [
+            *done, *(k for k in revised.generation.fixed_reading_conflicts if k not in done)
+        ]
         after = [i for i in draft_issues(revised, findings, case) if i.kind not in ignored]
         kinds_after = [i.kind for i in after]
         if issue_score(after) < issue_score(before) and not drops_a_finding(report, revised):
