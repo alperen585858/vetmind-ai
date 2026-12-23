@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { batchNotes, brief, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
@@ -348,6 +348,21 @@ test('session hook, as a process: unverified work returns once, then the verdict
       assert.notEqual(there, id())
       hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` })
       assert.equal(readState(`audit-${there}`, r.dir).verdict, 'APPROVE')
+      // From a clean main, and with a checkout git cannot read: the verdict is still filed (issue 486).
+      const broken = `${r.dir}-broken`
+      try {
+        r.run('worktree', 'add', '-q', '-b', 'feat/broken', broken)
+        writeFileSync(join(broken, '.git'), 'gitdir: /nowhere\n')
+        writeFileSync(join(tree, 'src/features/expert/a.ts'), 'a second review\n')
+        const second = fingerprint(changedFiles({ cwd: tree }))
+        r.write('src/features/expert/a.ts', 'one\n')
+        assert.equal(id(), null, 'the session itself has no changes')
+        assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), null)
+        assert.equal(readState(`audit-${second}`, r.dir).verdict, 'APPROVE')
+        assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE\nFINGERPRINT: 0123456789abcdef' }), 'block', 'said, not dropped')
+        assert.equal(readState('audit-0123456789abcdef', r.dir), null)
+        assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE' }), 'block', 'no fingerprint named: said as well')
+      } finally { rmSync(broken, { recursive: true, force: true }); r.write('src/features/expert/a.ts', 'two\n') }
       writeFileSync(join(tree, 'src/features/expert/a.ts'), 'edited after the review\n')
       assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
     } finally { rmSync(tree, { recursive: true, force: true }); r.run('worktree', 'prune') }
@@ -360,6 +375,21 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(viaApp(early, row({ type: 'tool_use', name: 'Bash', input: { command: 'ls' } })), 'block', 'a verdict written before more work is not final')
     assert.equal(stored('audit').verdict, 'REJECT')
   } finally { r.done() }
+})
+test('audit verdict: 30 slow checkouts are searched in time, wherever the reviewed one stands', async () => {
+  const paths = Array.from({ length: 30 }, (_, i) => `/w/tree-${i}`)
+  const slow = (path) => new Promise((done, fail) => {
+    if (path === paths[3]) return // hangs
+    setTimeout(() => (path === paths[4] ? fail(new Error('unreadable')) : done(path === paths[29] ? 'wanted' : 'other')), 40)
+  })
+  // One after the other: 30 x 40 ms, and never past the one that hangs.
+  assert.deepEqual(await heldElsewhere('wanted', paths, { idOf: slow, limitMs: 900 }), { found: true, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths.slice(5), { idOf: slow, limitMs: 900 }), { found: false, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths, { idOf: slow, limitMs: 400 }), { found: false, late: true })
+})
+test('audit verdict: the checkout the auditor worked in is asked first', () => {
+  assert.deepEqual(namedFirst(['/w/a', '/w/tree', '/w/tree-2'], '{"command":"cd /w/tree-2 && git diff"}'), ['/w/tree-2', '/w/a', '/w/tree'])
+  assert.deepEqual(namedFirst(['C:/w/a', 'C:/w/b'], JSON.stringify({ command: 'cd C:\\w\\b' })), ['C:/w/b', 'C:/w/a'])
 })
 test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {
   const r = repo({ 'src/a.ts': 'one\n' })
