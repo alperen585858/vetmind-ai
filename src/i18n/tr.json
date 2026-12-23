@@ -4049,8 +4049,6 @@
     "systemTitle": "Sistem notu",
     "oneSidedTitle": "Tek taraflı okuma",
     "oneSided": "“{quote}” — başka kesitler tersini gösteriyor ({others}); cümle iki okumayı da vermeli.",
-    "replacedReadingTitle": "Çelişen okumanın ikisi de yazıldı",
-    "replacedReading": "Kesitler bu konuda farklı okunmuş. AI yalnızca birini yazmıştı; taslağa iki okuma birden kondu, hangisinin doğru olduğunu siz belirleyin. Yerine geçtiği cümle: {replaced}",
     "section": {
       "technique": "Teknik",
       "findings": "Bulgular",

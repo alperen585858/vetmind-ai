@@ -8,8 +8,6 @@ from app.llm.conflict_lines import reading_conflicts, write_conflicts
 from app.llm.gateway import LLMGateway
 from app.llm.grounding import check_grounding
 from app.llm.self_check import draft_issues
-from app.llm.structured_output import AUTO_FINDINGS_HEADER
-from app.llm.warning_feedback import warning_kind
 from app.models.reading_consistency import detect_reading_conflicts
 from app.schemas.findings import StructuredFindings
 from app.schemas.report import DraftReport
@@ -41,24 +39,44 @@ def _generate(findings: str, impression: str, *items, language: str = "tr") -> D
     return gateway.generate_draft(CASE, _findings(*(items or (SYMMETRIC, ASYMMETRIC, SIGNAL))), language=language)
 
 
-def test_one_reading_as_a_fact_becomes_both_in_every_section() -> None:
-    report = _generate(
-        f"- Lateral ventriküller simetriktir [F1].\n- {OTHER}",
-        f"Lateral ventrikül asimetrisi şüphesi vardır [F2]. {OTHER}",
-    )
-    assert report.findings.text == f"- {BOTH}\n- {OTHER}"
-    assert report.impression.text == f"{BOTH} {OTHER}"
-    assert set(report.impression.cited_finding_ids) == {"f1", "f2", "f3"}
-    notes = [w for w in check_grounding(report) if "opposite readings" in w]
-    assert len(notes) == 2 and {warning_kind(w) for w in notes} == {"one_sided_reading"}
-    assert "Lateral ventriküller simetriktir [F1]." in notes[0]
+def test_both_readings_are_added_to_a_one_sided_draft() -> None:
+    findings, impression = f"- Lateral ventriküller simetriktir [F1].\n- {OTHER}", "Lateral ventriküller asimetriktir [F2]."
+    report = _generate(findings, impression)
+    assert report.findings.text == f"{findings}\n- {BOTH}"
+    assert report.impression.text == f"{impression}\n{BOTH}"
+    assert set(report.impression.cited_finding_ids) == {"f1", "f2"}
+    assert len([w for w in check_grounding(report) if "opposite readings alone" in w]) == 2
+
+
+ALL_AT_ONCE = (
+    _f("f1", "Lateral ventriküller simetrik; boyutları normal sınırlar içinde. Orta hat kayması izlenmedi."),
+    _f("f2", "Lateral ventriküllerde asimetri izleniyor; ventriküller genişlemiş. Orta hatta minimal kayma izlenmektedir."),
+    SIGNAL,
+)
+
+
+@pytest.mark.parametrize("language", ["tr", "en"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sağ frontal lobda kitle izlenmektedir [F3]. Lateral ventriküller asimetriktir [F2]. Boyutu 12 mm ölçülmüştür.",
+        "- Lateral ventriküller simetriktir [F1]\n- Görünüm kitlenin basısına bağlı olabilir [F3].",
+        "3. ventrikül genişlemiştir.\n\nLateral ventrikül asimetrisi izlenmelidir [F2].",
+        "Lateral ventriküller bazı kesitlerde asimetrik [F2], diğer kesitlerde simetrik [F1] izlenmektedir.",
+        "The lateral ventricles are asymmetric.",
+    ],
+)
+def test_no_word_of_the_model_is_changed(language: str, text: str) -> None:
+    report = _generate(text, text, *ALL_AT_ONCE, language=language)
+    phrase = "tutarsız okunmuştur" if language == "tr" else "read inconsistently"
+    for section in (report.findings.text, report.impression.text):
+        assert section.startswith(f"{text}\n") and section.count(phrase) == 3
 
 
 def test_without_a_conflict_the_draft_is_untouched() -> None:
     text = f"- Lateral ventriküller simetriktir [F1].\n\n- {OTHER}"
     report = _generate(text, "Belirgin asimetri yoktur [F1].", SYMMETRIC, SIGNAL)
     assert (report.findings.text, report.impression.text) == (text, "Belirgin asimetri yoktur [F1].")
-    assert report.generation.replaced_readings == []
 
 
 def test_a_conflict_the_model_left_out_is_added() -> None:
@@ -66,35 +84,6 @@ def test_a_conflict_the_model_left_out_is_added() -> None:
     assert report.findings.text == f"- {OTHER}\n- {BOTH}"
     assert report.impression.text == f"{OTHER}\n{BOTH}"
     assert "tutarsız" not in report.recommendations.text
-
-
-def test_a_draft_that_admits_the_disagreement_does_not_say_it_twice() -> None:
-    """The wording of a real model on synthetic findings (Gemini, 2026-12-23)."""
-    own = (
-        "Lateral ventrikül simetrisi kesitler arasında farklı değerlendirilmiştir: bazı kesitlerde simetrik olabileceği "
-        "[F1], diğerlerinde ise asimetrik olduğu bildirilmiştir [F2]; uzman kontrolü önerilir [F1, F2]."
-    )
-    impression = (
-        "Beyin MR incelemesinde lateral ventrikül simetrisine yönelik çelişkili bulgular izlenmekte olup, kesitler "
-        "arasında simetrik [F1] veya asimetrik [F2] görünümün bir arada değerlendirilmesi gerekir."
-    )
-    report = _generate(f"{own} {OTHER}", impression)
-    assert report.findings.text == f"{BOTH} {OTHER}"
-    assert report.impression.text == f"{impression}\n{BOTH}"
-    assert report.generation.replaced_readings == []
-
-
-def test_one_side_as_a_fact_with_both_sides_cited_is_still_replaced() -> None:
-    report = _generate("- Lateral ventriküller asimetriktir [F1, F2].", "Lateral ventriküller asimetriktir [F1, F2].")
-    assert report.findings.text == f"- {BOTH}" and report.impression.text == BOTH
-
-
-def test_the_models_own_both_sided_sentence_is_replaced_without_a_note() -> None:
-    report = _generate(
-        "- Lateral ventriküller bazı kesitlerde asimetrik [F2], diğer kesitlerde simetrik [F1] izlenmektedir.", OTHER
-    )
-    assert report.findings.text == f"- {BOTH}"
-    assert report.generation.replaced_readings == []
 
 
 @pytest.mark.parametrize(
@@ -131,7 +120,6 @@ def test_a_sentence_that_says_more_stays_beside_both_readings(sentence: str) -> 
     assert sentence in report.findings.text and BOTH in report.findings.text
     assert sentence in report.impression.text and BOTH in report.impression.text
     assert any("opposite readings alone" in w for w in check_grounding(report))
-    assert report.generation.replaced_readings == []
 
 
 @pytest.mark.parametrize(
@@ -193,28 +181,10 @@ def test_the_two_sides_of_the_brain_are_no_conflict_for_code() -> None:
     assert report.findings.text == report.impression.text == text
 
 
-def test_the_list_of_the_findings_themselves_is_not_changed() -> None:
-    text = (
-        f"{AUTO_FINDINGS_HEADER['tr']}\n- Lateral ventriküller simetriktir. [F1]\n"
-        "- Lateral ventriküllerde asimetri izleniyor. [F2]"
-    )
-    assert _generate(text, OTHER).findings.text == f"{text}\n- {BOTH}"
-
-
 def test_the_fixed_phrase_with_one_side_is_still_flagged() -> None:
     report = _generate(f"- {OTHER}", OTHER)
     report.impression.text = "Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: asimetri belirgindir [F2]."
     assert any("opposite readings alone" in w for w in check_grounding(report))
-
-
-def test_the_second_half_of_a_sentence_is_not_replaced() -> None:
-    text = "Sağ frontal lobdaki kitle etkisine bağlı olarak\nlateral ventriküllerde asimetri izlenmektedir [F2]."
-    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
-
-
-def test_half_a_sentence_is_not_replaced() -> None:
-    text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
-    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
 
 
 @pytest.mark.parametrize("impression", [
@@ -229,16 +199,6 @@ def test_the_same_for_the_midline(impression: str) -> None:
     )
     text = _generate(f"- {OTHER}", impression, *shift).impression.text
     assert (impression in text or impression == "Kayma izlenmemektedir.") and "Orta hat kayması kesitler arasında tutarsız okunmuştur" in text
-
-
-def test_two_disputes_lose_nothing_of_a_sentence_about_both() -> None:
-    items = (
-        _f("f1", "Lateral ventriküller simetrik; boyutları normal sınırlar içinde."),
-        _f("f2", "Lateral ventriküllerde asimetri izleniyor; ventriküller geniş."),
-        SIGNAL,
-    )
-    text = _generate(f"- {OTHER}", "Lateral ventriküller simetrik ve normaldir [F1].", *items).impression.text
-    assert "simetrisi kesitler arasında" in text and "boyutu kesitler arasında" in text
 
 
 SHARED = (  # one ordinary finding speaks about both structures in dispute
@@ -294,111 +254,6 @@ def test_recommendations_that_speak_about_it_give_both(language: str, advice: st
     assert advice in text and "[F1]" in text and "[F2]" in text
 
 
-def test_a_degree_in_the_models_own_report_is_not_lost() -> None:
-    own = "Lateral ventriküllerde bazı kesitlerde hafif asimetri [F2], diğer kesitlerde simetri [F1] izlenmektedir."
-    assert own in _generate(f"- {own}", OTHER).findings.text
-
-
-@pytest.mark.parametrize(
-    "sentence",
-    [
-        "Lateral ventrikül genişlemesi izlenmelidir.",
-        "Lateral ventrikül genişlemesinde artış izlenmektedir.",
-        "Lateral ventrikül boyutu normalleşmiştir.",
-        "Sağ lateral ventrikül daha geniş olup orta hat sola kaymıştır.",
-    ],
-)
-def test_with_every_dispute_at_once_nothing_more_is_lost(sentence: str) -> None:
-    items = (
-        _f("f1", "Sağ lateral ventrikül daha geniş; boyutları normal sınırlar içinde. Orta hat kayması izlenmedi."),
-        _f("f2", "Sol lateral ventrikül daha geniş; ventriküller genişlemiş. Orta hatta minimal kayma izlenmektedir."),
-        SIGNAL,
-    )
-    report = _generate(sentence, sentence, *items)
-    assert report.findings.text.count("tutarsız okunmuştur") >= 3
-    assert sentence in report.findings.text and sentence in report.impression.text
-
-
-def test_a_requested_revision_only_adds() -> None:
-    answer = "Lateral ventriküllerde asimetri mevcuttur [F2]."
-    gateway = LLMGateway(ScriptedProvider(_draft(f"- {answer}", OTHER)), auto_revise=False)
-    report = gateway.revise_draft(
-        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", f"{OTHER}\n{BOTH}"), "Öneriyi kısalt."
-    )
-    assert report.findings.text == f"- {answer}\n- {BOTH}"
-    assert report.generation.replaced_readings == []
-
-
-@pytest.mark.parametrize(
-    "sentence",
-    [
-        "Yan ventriküller normal olup orta hat kayması kesitler arasında farklı değerlendirilmiştir [F1, F2].",
-        "Kesitler arasında yan ventriküller normal, orta hat kayması ise tutarsız okunmuştur [F1, F2].",
-        "Yan ventriküller ve orta hat yapıları normaldir [F1].",
-        "Orta hat yapıları normaldir [F1].",
-        "Yan ventriküller simetrik ve normaldir, orta hatta kayma yoktur [F1].",
-        "Lateral ventriküller geniş olup sağ daha geniştir [F1].",
-    ],
-)
-def test_a_structure_or_aspect_not_in_dispute_is_never_lost(sentence: str) -> None:
-    midline = (
-        _f("f1", "Orta hat kayması izlenmedi.", code="MIDLINE"),
-        _f("f2", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"),
-        SIGNAL,
-    )
-    # Midline and symmetry in dispute, the size is not.
-    both = (
-        _f("f1", "Orta hat kayması izlenmedi. Lateral ventriküller simetrik."),
-        _f("f2", "Orta hatta minimal kayma izlenmektedir. Lateral ventriküllerde asimetri izleniyor."),
-        SIGNAL,
-    )
-    side = (_f("f1", "Sağ lateral ventrikül daha geniş."), _f("f2", "Sol lateral ventrikül daha geniş."), SIGNAL)
-    for items in (midline, both, side):
-        report = _generate(f"- {sentence}", sentence, *items)
-        assert sentence in report.findings.text and sentence in report.impression.text
-
-
-@pytest.mark.parametrize(
-    ("before", "after"),
-    [
-        ("Sağ frontal lobda kitle izlenmektedir [F3]. ", " Boyutu 12 mm olarak ölçülmüştür."),
-        ("Sağ frontal lobda kitle izlenmektedir [F3].\nBuna bağlı ödem vardır. ", " Yaklaşık 3 mm olup sola doğrudur."),
-        ("- Kitle izlenmektedir [F3].\n- ", "\n- Boyutu 12 mm olarak ölçülmüştür."),
-        ("", " Görünüm sağdaki kitlenin basısına bağlı olabilir [F3]."),
-        ("", " Bulgu konjenital varyant olabilir [F3]."),
-    ],
-)
-def test_a_sentence_the_next_one_may_lean_on_stays(before: str, after: str) -> None:
-    text = f"{before}Lateral ventriküller asimetriktir [F2].{after}"
-    report = _generate(text, text)
-    bullet = "- " if text.startswith("- ") else ""
-    assert report.findings.text == report.impression.text == f"{text}\n{bullet}{BOTH}"
-
-
-def test_the_fixed_sentence_stands_where_the_replaced_one_stood() -> None:
-    before, after = "Sağ frontal lobda kitle izlenmektedir [F3]. ", " Beyin sapında 3 mm lezyon vardır [F3]. Boyutu artmıştır."
-    text = f"{before}Lateral ventriküller asimetriktir [F2].{after}"
-    report = _generate(text, text)
-    assert report.findings.text == report.impression.text == f"{before}{BOTH}{after}"
-
-
-def test_a_denied_difference_is_not_a_report_of_one() -> None:
-    text = "Lateral ventriküller kesitler arasında farklı değildir, simetriktir [F1, F2]."
-    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
-
-
-def test_a_second_one_sided_sentence_and_a_degree_stay() -> None:
-    text = "Lateral ventriküller asimetriktir [F2]. Beyin sapı olağan [F3]. Lateral ventriküller simetriktir [F1]. Boyutu 12 mm."
-    assert _generate(text, text).findings.text == text.replace("Lateral ventriküller asimetriktir [F2].", BOTH)
-    degree = "Lateral ventriküllerde belirgin asimetri izlenmektedir [F2]."
-    assert _generate(degree, degree).findings.text == f"{degree}\n{BOTH}"
-
-
-def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:
-    own = "Kesitler arasında lateral ventrikül simetrisi çelişkili olup kontrol MR inceleme önerilir [F1, F2]."
-    assert own in _generate(f"- {own}", OTHER).findings.text
-
-
 def test_the_midline_and_the_wider_side() -> None:
     shift = (
         _f("f1", "Orta hat kayması izlenmedi.", code="MIDLINE"),
@@ -406,9 +261,8 @@ def test_the_midline_and_the_wider_side() -> None:
         SIGNAL,
     )
     report = _generate("- Orta hat korunmuştur [F1].", "Orta hat kayması izlenmemiştir [F1].", *shift)
-    assert report.findings.text.startswith("- Orta hat kayması kesitler arasında tutarsız okunmuştur")
+    assert "\n- Orta hat kayması kesitler arasında tutarsız okunmuştur" in report.findings.text
     assert "kayma var [F2]" in report.impression.text and "kayma yok [F1]" in report.impression.text
-    assert "izlenmemiştir" not in report.impression.text
 
     sides = (
         _f("f1", "Sağ lateral ventrikül daha geniş."),
@@ -417,14 +271,9 @@ def test_the_midline_and_the_wider_side() -> None:
     )
     report = _generate("- Sağ lateral ventrikül daha geniştir [F1].", OTHER, *sides)
     assert report.findings.text == (
-        "- Hangi lateral ventrikülün daha geniş olduğu kesitler arasında tutarsız okunmuştur: bazı kesitlerde "
+        "- Sağ lateral ventrikül daha geniştir [F1].\n- Hangi lateral ventrikülün daha geniş olduğu kesitler arasında tutarsız okunmuştur: bazı kesitlerde "
         "sağ daha geniş [F1], bazı kesitlerde sol daha geniş [F2]; uzman radyolog değerlendirmesi gerekir."
     )
-
-
-def test_other_ventricles_and_unreadable_statements_are_left_alone() -> None:
-    text = "- Üçüncü ventrikül simetrik izlenmektedir [F3].\n- Lateral ventriküllerin simetrisi değerlendirilememiştir [F1]."
-    assert _generate(text, OTHER).findings.text == f"{text}\n- {BOTH}"
 
 
 def test_the_fixed_sentence_raises_no_check_of_its_own() -> None:
@@ -433,13 +282,6 @@ def test_the_fixed_sentence_raises_no_check_of_its_own() -> None:
     findings = _findings(SYMMETRIC, ASYMMETRIC, SIGNAL)
     assert draft_issues(report, findings, CASE) == []
     assert check_grounding(report) == []
-
-
-def test_a_passage_only_a_replaced_sentence_cited_is_no_longer_used() -> None:
-    draft = _draft("- Lateral ventriküller simetriktir [F1, S1].", OTHER)
-    draft.used_passage_ids = ["kb-1"]
-    gateway = LLMGateway(ScriptedProvider(draft), auto_revise=False)
-    assert gateway.generate_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL)).used_passage_ids == []
 
 
 def test_an_english_draft_gets_both_readings_beside_its_own_words() -> None:
@@ -478,7 +320,6 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
     gateway = LLMGateway(ScriptedProvider(previous.model_copy(deep=True)), auto_revise=False)
     report = gateway.revise_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), previous, "Öneriyi kısalt.")
     assert getattr(report, section).text == getattr(previous, section).text
-    assert report.generation.replaced_readings == []
 
 
 @pytest.mark.parametrize(
@@ -508,33 +349,3 @@ def test_a_note_about_the_reading_is_followed(note: str, answer: str) -> None:
     assert (report.findings.text, report.impression.text) == (f"- {answer}", answer)
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        "3. ventrikül genişlemiştir.",
-        "3. Ventrikül genişlemiştir [F2].",
-        "- 4. ventrikül hafif dilate olup belirgindir.",
-        "III. ventrikül genişlemiştir.",
-        "3. ve 4. ventrikül normal boyuttadır [F1].",
-    ],
-)
-def test_the_other_ventricles_are_never_taken_for_the_lateral_ones(line: str) -> None:
-    size = (
-        _f("f1", "Lateral ventriküllerin boyutları normal sınırlar içinde."),
-        _f("f2", "Lateral ventriküller genişlemiş izleniyor."),
-        SIGNAL,
-    )
-    report = _generate(f"Beyin sapı olağan.\n{line}", line, *size)
-    assert line in report.findings.text and line in report.impression.text
-    assert report.generation.replaced_readings == []
-
-
-def test_the_automatic_round_keeps_the_note_of_the_first_draft() -> None:
-    first = _draft("- Lateral ventriküller simetriktir [F1].", OTHER)
-    first.recommendations.text = "Kesin tanı gliomdur [F3]."
-    second = _draft(f"- {BOTH}\n- {OTHER}", OTHER)
-    report = LLMGateway(ScriptedProvider(first, second)).generate_draft(
-        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL)
-    )
-    assert report.generation.auto_revision is not None and report.generation.auto_revision.kept == "revised"
-    assert [r.text for r in report.generation.replaced_readings] == ["Lateral ventriküller simetriktir [F1]."]

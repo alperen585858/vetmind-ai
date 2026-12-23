@@ -4049,8 +4049,6 @@
     "systemTitle": "System note",
     "oneSidedTitle": "Only one of two readings",
     "oneSided": "“{quote}” — other slices were read the opposite way ({others}); the sentence should give both readings.",
-    "replacedReadingTitle": "Both opposite readings were written",
-    "replacedReading": "The slices were read differently here. The AI had written only one reading; the draft now gives both, and you decide which one is right. Sentence it replaces: {replaced}",
     "section": {
       "technique": "Technique",
       "findings": "Findings",

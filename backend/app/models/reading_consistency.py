@@ -351,39 +351,6 @@ def wider_side(finding: Finding) -> str | None:
     return sides.pop() if len(sides) == 1 else None
 
 
-def _in_text(text: str, aspect: _Aspect) -> bool:
-    folded = _fold(text)
-    if aspect.structure.search(folded):
-        return True
-    # A draft also writes "asimetrik ventrikülomegali" or "hidrosefali" without naming the ventricles.
-    return (
-        aspect.structure is _LATERAL_VENTRICLES
-        and bool(re.search(r"ventrik|hidrosefal", folded))
-        and not _OTHER_VENTRICLES.search(folded)
-    )
-
-
-# A draft writes "simetriktir" and "orta hat yapıları korunmuştur"; the patterns know the bare forms.
-_COPULA = re.compile(r"\b(a?simetrik|normal)(?:t[iı]r|d[iı]r)\b")
-_MIDLINE_PARTS = re.compile(r"orta\s*hat\w*\s+yapı\w*")
-
-
-def text_speaks_of(text: str, key: str) -> bool:
-    """A draft sentence that gives any reading of an aspect, whichever it is."""
-    aspect = next(a for a in ASPECTS if a.key == key)
-    return _in_text(text, aspect) and any(
-        not _UNREADABLE.search(c) and (aspect.abnormal.search(c) or aspect.normal.search(c))
-        for c in (_MIDLINE_PARTS.sub("orta hat", _COPULA.sub(r"\1", c)) for c in _clauses(text))
-    )
-
-
-def says_wider_side(text: str) -> bool:
-    """A draft sentence that calls one lateral ventricle the wider or narrower one."""
-    return _in_text(text, ASPECTS[0]) and any(
-        _SIDE_CUE.search(c) and _SIDE_TOKEN.search(c) and not _UNREADABLE.search(c) for c in _clauses(text)
-    )
-
-
 def _conflict(
     n: int,
     *,

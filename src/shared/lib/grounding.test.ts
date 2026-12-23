@@ -23,7 +23,6 @@ const EVERY_CHECK = [
   'Consistency: the draft calls the ventricles both asymmetric ("A.") and symmetric ("B.").',
   'Grounding: impression contains a definitive diagnosis statement ("Kesin"); drafts must keep findings hedged.',
   'Grounding: impression states one of two opposite readings alone: "Simetrik [F2]." — other slices read it the other way (F1); give both readings.',
-  'Grounding: impression gave one of two opposite readings; the draft now gives both instead of: "Simetrik [F2]."',
   'Grounding: 1 uncited statement(s) in impression: "A".',
   'Grounding: 1 differential(s) without citation: "Gliom".',
   'Grounding: findings cites unknown reference(s) S4 — not in the findings/passages given to the model.',

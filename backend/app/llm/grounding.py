@@ -353,11 +353,6 @@ def check_grounding(report: DraftReport) -> list[str]:
             f"Grounding: {name} states one of two opposite readings alone: \"{_short(sentence)}\" — "
             f"other slices read it the other way ({', '.join(other)}); give both readings."
         )
-    for r in report.generation.replaced_readings:
-        warnings.append(
-            f"Grounding: {r.section} gave one of two opposite readings; the draft now gives both instead of: "
-            f"\"{r.text}\""
-        )
     warnings.extend(_verification_warnings(report))
     if stats.omitted_findings:
         warnings.append(
