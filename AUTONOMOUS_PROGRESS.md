@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
+## Current batch: `fix/485-reading-contradictions-fixed-wording`
+Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
+- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. Findings: the model's sentences citing nothing but the conflict's findings give way to one fixed hedged sentence (both readings, [F#]); impression: one-sided sentences go, a fixed hedge comes in. Sentences that also cite other findings stay (the grounding warning remains for them). Idempotent; Turkish and English (labels table for the 4 aspects of `reading_consistency.py`).
+- `LLMGenerationInput.reading_conflicts` (key, label parsed from the conflict reason, readings) and `GenerationMetadata.fixed_reading_conflicts`.
+- Compared before/after on a synthetic case with gemma4:12b on the school workstation.
+- Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
+- Open: the wording needs a specialist's look (issue item); not tried on real cases.
+
+## Before it: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
 Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.
 - Settings: what is changed while a save runs, also the language in the top bar, stays and can be saved (`e2e/settings-save.spec.ts`). The lost change also made `design-preview.spec.ts` fail now and then.
 - Browser tests (af06ad49): ports 8000 and 5173 were fixed, so nothing started beside a development server. `scripts/e2e-ports.mjs` takes a free pair and a build is served.
