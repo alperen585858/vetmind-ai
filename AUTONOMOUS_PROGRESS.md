@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/model-conflict-resolution`
+## Current batch: `feat/vlm-candidates`
+Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
+- `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
+- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
+
+## Before it: `feat/model-conflict-resolution`
 Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an undecided conflict without saying so.
 - Conflict rows: `conflict_rows` / `conflict_key` in `orchestration/model_runs.py` (rows = conflicts sharing a finding, between two or more answering models; key = hash of the (model, finding) pairs). `conflicting_findings` counts these rows; the frontend matches its rows to them by members (`compareRows` → `conflictKey`).
 - Decisions: `ModelDecision.kind = "conflict"` (`conflict_key`, `conflict_choice` model/none/cannot_tell, `right_model_id`), thread `job_id/key`, same append-only store and access as finding decisions; no migration. The regression set skips them; `model_review` counts them apart (`conflicts`: held/not_held/neither/cannot_tell) and never as a reviewed finding.
