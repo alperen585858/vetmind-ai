@@ -280,7 +280,7 @@ def login(
     )
     container.rate_limiter.reset("login_email", email)
     container.workflow.record_login(email, payload.password)
-    entry = container.auth.users.get(email, entry)
+    entry = users.get(email, entry)
     if container.mfa.is_enabled(email):
         # Issue #107: no tokens yet; the code step finishes the sign-in.
         container.audit.record(
@@ -333,7 +333,7 @@ def _issue_token(
         tenant_isolation=container.auth.tenant_isolation,
         mfa_setup_required=setup_only,
         password_change_required=change_only,
-        display_name=container.cases.display_name_for(email),
+        display_name=container.cases.collaboration.display_name_for(email),
     )
 
 
@@ -666,7 +666,12 @@ def change_password(
             status_code=422,
             detail=api_error("password_reused", "Choose a password different from the current one."),
         )
-    user = container.workflow.set_password(email, payload.new_password)
+    try:
+        user = container.workflow.set_password(email, payload.new_password)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_404_NOT_FOUND:  # closed while the current password was checked
+            raise _signed_out() from exc
+        raise
     container.refresh_tokens.revoke_all_for(email)
     container.audit.record(
         event_type="auth.password_change",
@@ -675,7 +680,7 @@ def change_password(
         outcome=AuditOutcome.SUCCESS,
         clinic_id=user.clinic_id,
     )
-    return _issue_token(container, email=email, entry=container.auth.users[email])
+    return _issue_token(container, email=email, entry=_account(container, email))
 
 
 @router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)
@@ -849,9 +854,24 @@ def _with_code_limits(request: Request, container: AppContainer, email: str, eve
         raise
 
 
+def _signed_out() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=api_error("sign_in_required", "Sign in with a user account first."),
+    )
+
+
+def _account(container: AppContainer, email: str) -> DemoUserRecord:
+    """The signed-in person's account; it may have been closed while the request ran."""
+    entry = (container.auth.users or {}).get(email)
+    if entry is None:
+        raise _signed_out()
+    return entry
+
+
 def _fresh_session(container: AppContainer, email: str) -> TokenResponse:
     container.refresh_tokens.revoke_all_for(email)
-    return _issue_token(container, email=email, entry=container.auth.users[email])
+    return _issue_token(container, email=email, entry=_account(container, email))
 
 
 @router.get("/mfa/status", response_model=MfaStatusResponse)
@@ -964,6 +984,11 @@ def mfa_verify(
         container.mfa_challenges.consume(payload.mfa_token)
     except MfaChallengeError as exc:  # raced with another request using the same ticket
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_MFA_TICKET_INVALID) from exc
+    # Read again: the account may have been closed, or its password changed, while the code was checked.
+    entry = (container.auth.users or {}).get(email)
+    if entry is None or int(ticket.get("tv", -1)) != entry.token_version:
+        _mfa_audit(container, email, "auth.mfa_challenge", AuditOutcome.DENIED, "ticket_revoked")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_MFA_TICKET_INVALID)
     container.rate_limiter.reset("mfa_code_user", email)
     event = "auth.mfa_backup_used" if method == "backup" else "auth.mfa_challenge"
     _mfa_audit(container, email, event, AuditOutcome.SUCCESS, method)

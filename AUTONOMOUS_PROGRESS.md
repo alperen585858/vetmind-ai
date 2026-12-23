@@ -50,6 +50,9 @@ Goal (owner, 2026-12-22): measure the knowledge-base search with written queries
 - `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
 - Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
 
+## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
+Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.
+
 ## Before it: `feat/vet-sees-review-started` (PR #481)
 Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study).
 - "Started" is the same `reviewStartedAt` that decides whether a case can be withdrawn.
@@ -282,7 +285,7 @@ PACS P3 done (2026-12-20, d2481f0c): "already in a case" now also links after th
 Others:
 1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
 2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20; its branch `chore/react-19` deleted 2026-12-21): first load 157.4 KB gzip, under the 160 KB budget with little room.
-3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (empty since 2026-12-22), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 5. Spine model on the GPU workstation: download SPIDER into `C:\vetmind-train\data` and run the full training (`ml/remote/README.md`). Needs the workstation online.
 
