@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, sym
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { gzipSync } from 'node:zlib'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
 import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
@@ -237,6 +238,21 @@ test('integrity: sees each way of weakening a check', () => {
   assert.ok(weak('scripts/check-bundle.mjs', ['const BUDGET_GZIP_KB = Number(x || 200)'], ['const BUDGET_GZIP_KB = Number(x || 160)']))
   assert.equal(weak('src/a.ts', ['const a = 1']), 0)
   assert.equal(weak('src/a.test.ts', ["it('y', () => {", 'expect(a).toBe(1)']), 0)
+})
+test('bundle budget: the room left is shown in bytes, one byte over fails', () => {
+  const { dir, write, done } = repo({ 'index.html': '<script type="module" src="/assets/index-a.js"></script><link rel="modulepreload" href="/assets/b.js">' })
+  write('assets/index-a.js', 'console.log("entry")\n')
+  write('assets/b.js', 'export const b = 1\n')
+  const size = ['assets/index-a.js', 'assets/b.js'].reduce((sum, f) => sum + gzipSync(readFileSync(join(dir, f))).length, 0)
+  const check = (bytes) => spawnSync('node', [join(ROOT, 'scripts/check-bundle.mjs'), dir], { encoding: 'utf8', env: { ...process.env, VETMIND_FIRST_LOAD_BUDGET_KB: String(bytes / 1024) } })
+  const [roomy, full, over] = [check(size + 67), check(size), check(size - 1)]
+  done()
+  assert.equal(roomy.status, 0)
+  assert.match(roomy.stdout, new RegExp(`first load: ${size} bytes gzip .*budget ${size + 67} bytes.*, 67 bytes left`))
+  assert.equal(full.status, 0)
+  assert.match(full.stdout, /, 0 bytes left/)
+  assert.equal(over.status, 1)
+  assert.match(over.stdout, /, 1 bytes over/)
 })
 test('integrity: diff lines that look like headers stay content', () => {
   const diff = parseDiff('diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1 +1 @@\n--- old comment\n+++ new\n')

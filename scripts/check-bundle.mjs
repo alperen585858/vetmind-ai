@@ -40,15 +40,20 @@ for (const href of new Set(files)) {
 for (const [href, raw, gz] of rows) {
   console.log(`${(gz / 1024).toFixed(1).padStart(7)} KB gzip  ${(raw / 1024).toFixed(1).padStart(8)} KB  ${href}`)
 }
-const totalKb = total / 1024
-console.log(`first load: ${totalKb.toFixed(1)} KB gzip (budget ${BUDGET_GZIP_KB} KB)`)
+// Bytes, not rounded KB: "160.0 KB" was printed both just under and just over the budget (#506).
+const budget = Math.round(BUDGET_GZIP_KB * 1024)
+const room = budget - total
+console.log(
+  `first load: ${total} bytes gzip (${(total / 1024).toFixed(1)} KB), budget ${budget} bytes (${BUDGET_GZIP_KB} KB), ` +
+    (room >= 0 ? `${room} bytes left` : `${-room} bytes over`),
+)
 
 const forbidden = rows.filter(([href]) => FORBIDDEN_UP_FRONT.some((re) => re.test(href)))
 if (forbidden.length) {
   console.error(`check-bundle: heavy chunk loaded up front: ${forbidden.map((r) => r[0]).join(', ')}`)
   process.exit(1)
 }
-if (totalKb > BUDGET_GZIP_KB) {
-  console.error('check-bundle: first-load JavaScript is over budget. Lazy-load the new import (src/lib/lazyPage.ts) or move it out of the entry.')
+if (total > budget) {
+  console.error('check-bundle: first-load JavaScript is over budget. Lazy-load the new import (src/shared/shell/lazyPage.ts) or move it out of the entry.')
   process.exit(1)
 }
