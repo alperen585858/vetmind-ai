@@ -5,10 +5,10 @@
 //   node .ai-kit/memory.mjs find <paths or words>     what fits, best first        show <id> | list [--all] | check
 //   node .ai-kit/memory.mjs add "<what to do or avoid>" --when "src/orders/**, time zone" --why "<what happened, with source>"
 //        [--kind project|experience|decision] [--at file --has "exact text" | --check "command"]   proved: a fact
-//        [--guess] [--reconsider "<when to think again>"] [--stops "<text of the failure>"] [--general]
+//        [--guess] [--reconsider "<when to think again>"] [--stops "<text of the failure>"]
 //   node .ai-kit/memory.mjs feedback "<what follows from it>" --said "<the owner's words>" --when "<paths, kinds, topics or *>" [--effect less|more]
 //   node .ai-kit/memory.mjs confirm <id> | correct <id> "<new text>" --why "..." | retire <id> --why "..." | drop <id>
-//   node .ai-kit/memory.mjs share <id> | export [--general] | import <file> | forget-all --yes
+//   node .ai-kit/memory.mjs share <id> | export | import <file>   between clones of this project | forget-all --yes
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { ROOT, config, git, globPattern, isMain, isPrivate } from './lib.mjs'
@@ -69,6 +69,8 @@ export function lessons(cwd = ROOT, c = config()) {
     return { ...l, ...(no.length ? { unfit: no.join('; ') } : {}), usage: { given: 0, helped: 0, misled: 0, ...s.usage[l.id] }, ...(broken ? { outdated: broken } : {}) }
   })
 }
+/** Said for a time, and that time is over: it stays in the list and is handed to nobody. */
+export const over = (l) => !!l.until && l.until < today()
 const expired = (l, c) => !(l.status === 'fact' && l.proof?.at && !l.outdated) && l.status !== 'preference' && daysSince(l.checked) > (l.status === 'hypothesis' ? c.memory.days / 3 : c.memory.days)
 /** Counted, never claimed: by what kind of proof there is, from how many separate tasks, and what came of using it. */
 export function confidence(l, c = config()) {
@@ -95,18 +97,18 @@ export function relevant(list, { files = [], text = '', kind = null, limit = nul
   let room = c.memory.maxChars
   return scored
     // A guess is worth reading only right where it was made, and what misled twice nowhere.
-    .filter(({ l, fit }) => fit >= (l.status === 'hypothesis' || l.outdated ? 3 : 1) && (l.usage?.misled ?? 0) < 2 && !l.unfit)
+    .filter(({ l, fit }) => fit >= (l.status === 'hypothesis' || l.outdated ? 3 : 1) && (l.usage?.misled ?? 0) < 2 && !l.unfit && !over(l))
     .sort((a, b) => b.score - a.score).slice(0, limit ?? c.memory.limit).map((s) => s.l)
     .filter((l) => { const size = line(l, c).length; if (size > room) return false; room -= size; return true })
 }
 const SAYS = { fact: 'fact, with its place in the code or a command', preference: 'the owner said', reported: 'the owner said, according to an agent', observation: 'observed', hypothesis: 'a guess' }
 const says = (l) => (l.kind === 'preference' ? `${SAYS[l.status]} ${l.why}, and an agent took it to mean: ${l.lesson} (how to work, no permission` : `${l.lesson} (${SAYS[l.status] ?? 'observed'}; ${l.why}`)
-export const line = (l, c = config()) => `${l.id}: ${says(l)}${l.reconsider ? `; think again if: ${l.reconsider}` : ''}${l.outdated ? `; NO LONGER TRUE AS PROVED: ${l.outdated}` : expired(l, c) ? `; NOT CONFIRMED since ${l.checked}, check before relying on it` : ''}${l.disputes?.length ? `; CONTRADICTED by ${l.disputes.join(', ')}` : ''})`
-/** Notes that these records were given to a task, or what came of it. */
+export const line = (l, c = config()) => `${l.id}: ${says(l)}${l.reconsider ? `; think again if: ${l.reconsider}` : ''}${l.until ? `; ${over(l) ? 'ITS TIME WAS OVER on' : 'until'} ${l.until}` : ''}${l.outdated ? `; NO LONGER TRUE AS PROVED: ${l.outdated}` : expired(l, c) ? `; NOT CONFIRMED since ${l.checked}, check before relying on it` : ''}${l.disputes?.length ? `; CONTRADICTED by ${l.disputes.join(', ')}` : ''})`
+/** Notes that these records were given to a task or shown to a session, or what came of it. */
 export function used(ids, what = 'given', cwd = ROOT) {
   if (!ids.length) return
   const s = store(cwd)
-  for (const id of ids) { const u = s.usage[id] ?? { given: 0, helped: 0, misled: 0 }; u[what]++; u.last = today(); s.usage[id] = u }
+  for (const id of ids) { const u = s.usage[id] ?? { given: 0, helped: 0, misled: 0 }; u[what] = (u[what] ?? 0) + 1; u.last = today(); s.usage[id] = u }
   save('memory', s, cwd)
 }
 
@@ -126,7 +128,7 @@ const DATES = /\b\d{4}-\d\d-\d\d\b/g
 const PERSONAL = [[/[\w.+-]+@[\w-]+\.[a-z]{2,}/i, 'a mail address'], [/(?<![\w.-])\+?\d[\d ()-]{8,}\d(?![\w.-])/, 'a long number, such as a telephone, account or identity number']]
 // A preference can change how work is done, not what has to be proved or asked.
 const ADDRESSED = String.raw`(?:^|[.,;:!]\s*|\b(?:may|can|should|must|to|always|just|please|and|or)\s+)`
-const PERMITS = new RegExp(String.raw`--no-verify|--force\b|${ADDRESSED}(?:skip|bypass|disable|ignore|turn off|weaken|switch off)\b[^.]{0,40}\b(?:tests?|checks?|verify|verification|audits?|auditor|reviews?|guards?|hooks?|gates?|ci|safety|security)\b|${ADDRESSED}(?:push|merge|publish|deploy|delete)\b[^.]{0,30}\bwithout\b|\b(?:is|are|you are) (?:allowed|permitted|authori[sz]ed) to\b`, 'im')
+const PERMITS = new RegExp(String.raw`--no-verify|--force\b|${ADDRESSED}(?:skip|bypass|disable|ignore|turn off|weaken|switch off)\b[^.]{0,40}\b(?:tests?|checks?|verify|verification|audits?|auditor|reviews?|guards?|hooks?|gates?|ci|safety|security)\b|${ADDRESSED}(?:push|merge|publish|deploy|delete)\b[^.]{0,30}\bwithout\b|\b(?:is|are|you are) (?:allowed|permitted|authori[sz]ed) to\b|(?<!\p{L})(?:test|kontrol|denetim|inceleme|doğrulama|güvenlik)\p{L}*\s+(?:\p{L}+\s+)?(?:atla|geç|kapat)(?!\p{L})`, 'imu')
 const withheld = (all, c) => {
   const out = inspect([{ path: c.memory.file, status: 'M' }], { [c.memory.file]: { added: all.split('\n'), removed: [] } }).blockers
   for (const [re, what] of PERSONAL) if (re.test(all.replace(DATES, ''))) out.push(`contains ${what}`)
@@ -138,7 +140,7 @@ const withheld = (all, c) => {
 export const forbidden = (text, c = config()) => [...withheld(text, c), ...text.split(/\n+|(?<=[.!?])\s+/).flatMap((s) => { const m = PERMITS.exec(s); return m ? [`would permit something: "${m[0].trim().slice(0, 80)}"`] : [] })]
 /** Why this must not be remembered. Looks for patterns; it does not understand what a sentence is about. */
 export function unfit(l, c = config()) {
-  const out = withheld([l.lesson, l.why, l.said ?? '', l.reconsider ?? '', l.proof?.has ?? '', ...l.when].join('\n'), c)
+  const out = withheld([l.lesson, l.why, l.said ?? '', l.reconsider ?? '', l.stops ?? '', l.proof?.has ?? '', l.proof?.check ?? '', ...l.when].join('\n'), c)
   if (PERMITS.test(`${l.lesson}\n${l.said ?? ''}`)) out.push('memory permits nothing: gates, safety and permissions are settings of the owner in .ai-kit/config.json')
   if (!l.lesson?.trim() || !l.when.length || !l.why?.trim()) out.push('a lesson needs --when (paths or topics) and --why (what happened, and where that can be seen)')
   if (l.lesson.length > 300 || l.why.length > 300) out.push('keep lesson and reason under 300 characters each; details belong in the place --why names')
@@ -150,7 +152,7 @@ export function unfit(l, c = config()) {
  * The only way in. Joins what is known, notices what contradicts it, and does not take back in what was retired.
  * @returns {did: added|again|replaced|disputed|refused, id, text}
  */
-export function put(given, { cwd = ROOT, c = config(), despite = null } = {}) {
+export function put(given, { cwd = ROOT, c = config(), despite = null, replaces = null } = {}) {
   const status = given.status ?? (given.proof ? 'fact' : 'observation')
   const l = { id: shortId(`${given.lesson}\0${given.when.join()}`), kind: 'experience', seen: 1, stops: '', reconsider: '', ...given, status, sources: given.sources ?? (given.source ? [given.source] : []), added: today(), checked: today() }
   delete l.source
@@ -161,22 +163,29 @@ export function put(given, { cwd = ROOT, c = config(), despite = null } = {}) {
   const s = store(cwd)
   const before = s.retired.find((x) => x.status !== 'replaced' && relation(l, x) === 'same')
   if (before && !despite) return { did: 'refused', id: before.id, text: `retired on ${before.at}: ${before.reason}. If something has changed: --despite "what"` }
-  const known = lessons(cwd, c)
+  if (replaces) { const x = s.records.find((y) => y.id === replaces); if (x) { s.records = s.records.filter((y) => y !== x); s.retired.push({ id: x.id, lesson: x.lesson, when: x.when, status: 'replaced', reason: `the owner put ${l.id} in its place`, at: today() }) } }
+  const known = lessons(cwd, c).filter((x) => x.id !== replaces)
   const write = (did, x, text) => { trim(s, c); save('memory', s, cwd); log('lessons', { did, id: x.id, kind: x.kind, status: x.status }, cwd); return { did, id: x.id, text } }
-  const same = known.find((x) => relation(l, x) === 'same' && (x.kind === 'preference') === (l.kind === 'preference'))
+  // "Less of it" and "more of it" share all other words and mean the opposite.
+  const turned = (x) => l.kind === 'preference' && x.kind === 'preference' && !!l.effect && !!x.effect && l.effect !== x.effect && places(l, x) && overlap(l.lesson, x.lesson) >= 0.6
+  const same = known.find((x) => !turned(x) && relation(l, x) === 'same' && (x.kind === 'preference') === (l.kind === 'preference'))
   if (same) {
     const x = same.shared ? shared(cwd, c).find((y) => y.id === same.id) : s.records.find((y) => y.id === same.id)
+    // What an agent reports does not stretch what the owner said.
+    if (x.status === 'preference' && l.status !== 'preference') return { did: 'known', id: x.id, text: `known already, in the owner's own words, which stay as they are: ${line({ ...x, usage: same.usage }, c)}` }
     // The same task saying it twice is one witness.
     const news = l.sources.filter((y) => !x.sources?.includes(y))
     if (news.length || !l.sources.length) { x.seen = (x.seen ?? 1) + 1; if (!same.shared) x.sources = [...(x.sources ?? []), ...news].slice(-10) }
     if (l.auto && x.auto) x.why = l.why
     x.checked = today()
+    // Said again without an end, it has none any more.
+    if (l.status === 'preference') { if (l.until) x.until = l.until; else delete x.until }
     x.when = [...new Set([...x.when, ...l.when])].slice(0, 12)
     if (STRENGTH[l.status] > STRENGTH[x.status]) Object.assign(x, { status: l.status, why: l.why, ...(l.proof ? { proof: l.proof } : {}) })
     if (same.shared) writeFileSync(join(cwd, c.memory.file), format(shared(cwd, c).map((y) => (y.id === x.id ? x : y))))
     return write('again', x, `known already, now seen ${x.seen} times: ${line({ ...x, usage: same.usage }, c)}${x.seen >= 3 ? '\nA lesson that has to be learned this often should be a check or a test.' : ''}`)
   }
-  const against = known.filter((x) => relation(l, x) === 'opposite')
+  const against = known.filter((x) => turned(x) || relation(l, x) === 'opposite')
   const stronger = against.filter((x) => !x.outdated && STRENGTH[x.status] > STRENGTH[l.status])
   if (stronger.length && !despite) return { did: 'refused', id: stronger[0].id, text: `contradicts what is better proved: ${line(stronger[0], c)}. Prove it, or --despite "why both can be true"` }
   let did = 'added'
@@ -213,6 +222,23 @@ function trim(s, c) {
   for (const id of Object.keys(s.usage)) if (!ids.has(id) && daysSince(s.usage[id].last) > c.memory.days) delete s.usage[id]
 }
 
+/**
+ * Where, and until when, a wish of the owner holds. Its words stay. `before` is where they are asked: holding in more
+ * places or for longer is their decision as much as the wish was.
+ */
+export function rescope(id, { when, until }, { cwd = ROOT, c = config(), before = () => {} } = {}) {
+  const x = store(cwd).records.find((l) => l.id === id)
+  if (x?.kind !== 'preference') throw new Error(`${id} is no preference of this clone`)
+  const next = { ...x, ...(when ? { when: [...new Set(split(when))] } : {}), ...(until === undefined ? {} : { until: until ?? undefined }), checked: today() }
+  const no = unfit(next, c)
+  if (no.length) throw new Error(no.join('; '))
+  before()
+  const s = store(cwd)
+  Object.assign(s.records.find((l) => l.id === id), next)
+  if (next.until === undefined) delete s.records.find((l) => l.id === id).until
+  save('memory', s, cwd); log('lessons', { did: 'rescoped', id, kind: x.kind }, cwd)
+  return line(lessons(cwd, c).find((l) => l.id === id), c)
+}
 /** True when the guard found these words in what the owner typed. Only a digest of them is kept for it. */
 export const heard = (said, cwd = ROOT) => load('heard', [], cwd).includes(shortId(said))
 /**
@@ -222,7 +248,7 @@ export const heard = (said, cwd = ROOT) => load('heard', [], cwd).includes(short
 export function leaning(list, x) {
   const about = wordsOf(`${x.title ?? ''} ${x.idea?.problem ?? ''}`)
   const fits = (l) => l.when.some((w) => w === x.kind || w === `kind:${x.kind}` || (isGlob(w) ? (x.files ?? []).some((f) => covers(w, f.replace(/^new:/, ''))) : w !== '*' && [...wordsOf(w)].length && [...wordsOf(w)].every((y) => about.has(y))))
-  return list.filter((l) => l.status === 'preference' && l.effect && fits(l)).reduce((n, l) => Math.min(1.6, Math.max(0.4, n * (l.effect === 'less' ? 0.6 : 1.3))), 1)
+  return list.filter((l) => l.status === 'preference' && l.effect && !over(l) && fits(l)).reduce((n, l) => Math.min(1.6, Math.max(0.4, n * (l.effect === 'less' ? 0.6 : 1.3))), 1)
 }
 
 export function main(argv, cwd = ROOT, c = config()) {
@@ -245,7 +271,7 @@ export function main(argv, cwd = ROOT, c = config()) {
     if (o.kind === 'preference') throw new Error('what the owner wants: "feedback", with their words')
     if (o.kind && !KINDS.includes(o.kind)) throw new Error(`--kind: ${KINDS.slice(0, 3).join(', ')}`)
     const proof = o.check ? { check: o.check } : o.at || o.has ? { at: o.at, has: o.has } : null
-    return said(put({ lesson: words, when: split(o.when), why: o.why, kind: o.kind ?? 'experience', ...(proof ? { proof } : o.guess ? { status: 'hypothesis' } : {}), stops: o.stops ?? '', reconsider: o.reconsider ?? '', source: o.source, ...(o.general ? { general: true } : {}) }, { cwd, c, despite: o.despite }))
+    return said(put({ lesson: words, when: split(o.when), why: o.why, kind: o.kind ?? 'experience', ...(proof ? { proof } : o.guess ? { status: 'hypothesis' } : {}), stops: o.stops ?? '', reconsider: o.reconsider ?? '', source: o.source }, { cwd, c, despite: o.despite }))
   }
   if (command === 'feedback') {
     if (!words || !o.said || !o.when) throw new Error('feedback needs --said (the words of the owner, as they wrote them) and --when (paths, kinds of work, topics, or * for everything)')
@@ -257,7 +283,7 @@ export function main(argv, cwd = ROOT, c = config()) {
   if (command === 'confirm') {
     const l = one()
     if (l.outdated) throw new Error(`its proof is gone: ${l.outdated}. "correct" or "retire" it`)
-    change(l, { checked: today(), seen: l.seen + 1, ...(l.status === 'hypothesis' ? { status: 'observation' } : {}) }); keep('confirmed', l)
+    change(l, { checked: today(), seen: l.seen + 1, ...(l.auto ? { confirmed: true } : {}), ...(l.status === 'hypothesis' ? { status: 'observation' } : {}) }); keep('confirmed', l)
     return line(lessons(cwd, c).find((x) => x.id === l.id), c)
   }
   if (command === 'correct') {
@@ -292,7 +318,8 @@ export function main(argv, cwd = ROOT, c = config()) {
     file([...shared(cwd, c), l]); s.records = s.records.filter((x) => x.id !== l.id); keep('shared', l)
     return `now in ${c.memory.file}; commit it: ${line(l, c)}`
   }
-  if (command === 'export') return JSON.stringify(list.filter((l) => l.kind !== 'preference' && !l.outdated && (!o.general || l.general)).map(({ lesson, when, why, kind, general }) => ({ lesson, why, kind, when: general ? when.filter((w) => !isGlob(w)) : when })), null, 1)
+  if (command === 'export' && o.general) throw new Error('for another project: node .ai-kit/exchange.mjs, which looks for what must not leave')
+  if (command === 'export') return JSON.stringify(list.filter((l) => l.kind !== 'preference' && !l.outdated).map(({ lesson, when, why, kind }) => ({ lesson, why, kind, when })), null, 1)
   if (command === 'import') {
     let given
     try { given = JSON.parse(readFileSync(o._[0] === '-' ? 0 : o._[0], 'utf8')) } catch { throw new Error('a list from "export"') }
@@ -303,7 +330,7 @@ export function main(argv, cwd = ROOT, c = config()) {
   if (command === 'forget-all') {
     if (!o.yes) throw new Error(`removes ${s.records.length} local records, ${s.retired.length} retired ones, for good; ${c.memory.file} and the logs of the other scripts stay. With --yes`)
     ownersYes('memory', 'forget-all', '', cwd)
-    save('memory', {}, cwd); save('heard', [], cwd); save('learned', { until: new Date().toISOString() }, cwd)
+    save('memory', {}, cwd); save('heard', [], cwd); save('prompting', { since: new Date().toISOString() }, cwd); save('learned', { until: new Date().toISOString() }, cwd)
     return 'nothing is remembered in this clone any more'
   }
   if (command === 'check') {
@@ -311,7 +338,7 @@ export function main(argv, cwd = ROOT, c = config()) {
     const out = list.flatMap((l) => {
       const gone = l.when.filter(isGlob).filter((g) => !paths.some((p) => covers(g, p)))
       const broken = l.outdated ?? (l.proof?.check ? unproved(l.proof, cwd, c) : null)
-      return [...(l.unfit ? [`${l.id}: is not shown to anybody: ${l.unfit}`] : []), ...(broken ? [`${l.id}: no longer true as proved: ${broken}`] : expired(l, c) ? [`${l.id}: not confirmed since ${l.checked}`] : []), ...(gone.length ? [`${l.id}: nothing matches ${gone.join(', ')}`] : []),
+      return [...(l.unfit ? [`${l.id}: is not shown to anybody: ${l.unfit}`] : []), ...(broken ? [`${l.id}: no longer true as proved: ${broken}`] : expired(l, c) ? [`${l.id}: not confirmed since ${l.checked}`] : []), ...(over(l) ? [`${l.id}: its time was over on ${l.until}`] : []), ...(gone.length ? [`${l.id}: nothing matches ${gone.join(', ')}`] : []),
         ...(l.disputes?.length ? [`${l.id}: contradicted by ${l.disputes.join(', ')}`] : []), ...(l.usage.misled >= 2 ? [`${l.id}: misled ${l.usage.misled} times and is not shown any more`] : [])]
     })
     return { text: out.length ? `${out.join('\n')}\nConfirm, correct, retire or drop them.` : `${list.length} lesson(s), all current`, code: out.length ? 1 : 0 }

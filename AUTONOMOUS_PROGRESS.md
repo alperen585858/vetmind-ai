@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/voxel-lesion-mask`
+## Current batch: `chore/ai-kit-update`
+Goal (owner, 2026-12-23): use the latest Starter Kit in VetMind.
+- 0.3.0 to commit `06f126a`; `/autopilot` is now `/improve`, new: `/dashboard`. Limits in `.ai-kit/config.json` unchanged. VetMind's fixes in three kit files are kept.
+- `pending()` of the kit lost an argument; `.claude/hooks/ai-kit.mjs` follows, and a test now fails when lessons stop reaching a session.
+- Open: a live run of the hooks in a new session.
+
+## Before it: `feat/voxel-lesion-mask`
 Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
 - A specialist paints a lesion slice by slice (`LesionLayer.tsx`, `useLesionMasks.ts`); it is kept as runs per slice on the case (`case_lesion_masks.py`), volume only from DICOM geometry (`voxel_geometry.py`). Format, limits and reasons for no volume: `docs/VOKSEL_LEZYON.md`.
 - Open: the company's answers; showing a lesion on another series (needs `FrameOfReferenceUID`, not stored yet); DICOM SEG / NIfTI export; the comparison view does not show lesions of the earlier study. Tried only on synthetic images.
