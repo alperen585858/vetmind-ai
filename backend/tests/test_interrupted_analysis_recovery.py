@@ -124,6 +124,20 @@ def _exited_pid() -> int:
     return child.pid
 
 
+def test_asking_whether_a_process_lives_sends_no_signal_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """There signal 0 is Ctrl+C: the question used to interrupt the process it asked about."""
+    import os
+    import sys
+
+    from app.services.instance_registry import InstanceRegistry
+
+    gone = _exited_pid()
+    if sys.platform == "win32":
+        monkeypatch.setattr(os, "kill", lambda *_: pytest.fail("a signal was sent"))
+    assert InstanceRegistry._pid_exists(os.getppid())  # noqa: SLF001
+    assert not InstanceRegistry._pid_exists(gone)  # noqa: SLF001
+
+
 def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
     job = container.repo.get_job(job_id)
     job.runner_id = runner

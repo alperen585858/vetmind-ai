@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from io import BytesIO
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from app.imaging.decoder import AuthorizedDicomDecoder
 from app.imaging.display_png import dicom_bytes_to_png
 from app.imaging.profiles import mri_volume_profile
 from tests.jpeg_lossless_fixture import jpeg_lossless_dicom, sample_image
+
+
+@pytest.fixture(autouse=True)
+def _decoder_may_load() -> None:
+    """Windows application control can refuse the decoder's DLL on a developer's machine. The app
+    runs on Linux, and CI always runs these tests: there a decoder that does not load fails."""
+    if sys.platform != "win32" or os.getenv("CI"):
+        return
+    try:
+        import libjpeg  # noqa: F401
+    except ImportError as exc:
+        pytest.skip(f"the JPEG decoder cannot load on this machine: {type(exc).__name__}")
 
 
 def test_jpeg_lossless_pixels_match_the_original() -> None:
