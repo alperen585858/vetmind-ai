@@ -270,7 +270,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|artefakt|deviasyon|deviye|sapma|itil|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|uyuşmaz|kısm|kısım|bölüm|artefakt|deviasyon|deviye|sapma|itil|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 

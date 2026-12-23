@@ -120,6 +120,7 @@ CERTAIN = [
     ("lateral_ventricle_wider_side", "sağ daha geniş", [
         "Sağ lateral ventrikül daha geniş.",
         "Sağ lateral ventrikül sol tarafa göre hafifçe daha geniş.",
+        "Sağ lateral ventrikül sola göre hafif daha geniş.",
         "Lateral ventriküllerde asimetri izleniyor; sol taraf daha dar.",
         "Sağ lateral ventrikül daha geniştir, kitle etkisi yoktur.",
         "Sağ lateral ventrikül soluna göre daha geniş görünüm gösterir.",
@@ -212,6 +213,14 @@ def test_the_place_a_finding_is_filed_under_counts_too() -> None:
         text = "Lateral ventriküllerde genişleme yok."
         assert certain_reading(_f("x", text, location=place), size) == "normal boyutta", place
     assert certain_reading(_f("x", "Genişlemiş.", location="Sağ lateral ventrikül"), size) == "genişlemiş"
+
+
+def test_the_status_of_a_finding() -> None:
+    finding = _f("x", "Lateral ventriküller asimetrik.")
+    key = "lateral_ventricle_symmetry"
+    unsure = finding.model_copy(update={"uncertainty_note": "Kesit eğik olabilir."})  # status: uncertain
+    assert certain_reading(unsure, key) == "asimetrik"
+    assert certain_reading(finding.model_copy(update={"finding_status": FindingStatus.NOT_ASSESSED}), key) is None
 
 
 def test_an_alternative_is_not_a_reading() -> None:

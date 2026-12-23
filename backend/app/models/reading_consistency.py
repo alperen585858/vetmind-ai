@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.schemas.enums import FindingStatus
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor …" but not "izlenmektedir".
@@ -227,7 +228,7 @@ def _certain_clause(clause: str, key: str) -> str | None:
 
 _COMPARES = re.compile(
     rf"(?:lateral ventriküllerde )?(?P<side>sağ|sol)(?:da| taraf| tarafta| (?:lateral |yan )?ventrikül)?"
-    r"(?: (?:sol tarafa|sağ tarafa|soluna|sağına) göre)?(?: (?:hafif|hafifçe|belirgin|minimal))?"
+    r"(?: (?:sol tarafa|sağ tarafa|sola|sağa|soluna|sağına) göre)?(?: (?:hafif|hafifçe|belirgin|minimal))?"
     rf" daha (?:(?P<wide>geniş|büyük)|dar|küçük)(?:tir|tür|dır)?(?: (?:{_SAYS_SO}))?"
 )
 
@@ -258,7 +259,11 @@ def certain_reading(finding: Finding, key: str) -> str | None:
     """The reading (``readings`` name) a finding gives beyond doubt, else None.
 
     The whole finding has to be understood, not only the part about the aspect: any other sentence may
-    take the reading back ("Bu kesin değildir."). All parts about the aspect have to agree."""
+    take the reading back ("Bu kesin değildir."). All parts about the aspect have to agree.
+    ``uncertain`` with its note does not count against a finding: it is the default of the pipeline, and
+    the sentence says how slices were read, not that a reading holds."""
+    if finding.finding_status is FindingStatus.NOT_ASSESSED:
+        return None
     text = _fold(f"{finding.anatomical_location} . {finding.description}")
     midline = key == "midline_shift"
     if not midline and (not _LATERAL_VENTRICLES.search(text) or _OTHER_VENTRICLES.search(text)):
