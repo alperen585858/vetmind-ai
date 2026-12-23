@@ -127,6 +127,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- Aylık rapor ve faturalama ayı Türkiye saatiyle keser. Ayın 1'inde 00:00–03:00 arasında onaylanan rapor artık önceki aya yazılmaz; bu saatlerdeki raporlar için geçmiş ayların toplamı da değişebilir.
+- Yapay zekâya giden metinde büyük harfle yazılmış sahip adı, mikroçip numarası, yurt dışı telefonu ve hasta adının ekli biçimleri de maskelenir; kaynak aramasına giden metin de artık maskelenir.
+- Uzmanın inceleme yorumu eğitim kaydına yazılırken hasta, sahip ve klinik adı maskelenir.
+- Küçük telefonlarda (360 piksel) sayfalar yana kaymaz: kullanıcılar, ücret takibi, iş listesi ve ekip sayfaları ekrana sığar; vaka başlığı ve "Dosyadan doldur" metni dar sütuna sıkışmaz.
+- Rapor bölümleri, uzmana yazma kutusu ve bilgi tabanı araması ekran okuyucuda adıyla okunur.
+- AI Mimarisi sayfası İngilizce arayüzde İngilizcedir.
 - Otomatik atamada, vaka kendisine bildirilen uzmanda kalır ve yanıt süresi analiz biter bitmez işler. Önceden atama, bir sonraki taramaya kadar (en çok bir dakika) kaydedilmiyor ve vaka başka bir uzmana geçebiliyordu.
 - Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır; ilk onaydan önce uzmanın taslağı yapay zekâya yeniden yazdırması süreyi baştan başlatmaz.
 - Klinik tarafından geri çekilen vakada yanıt süresi durur ve bu vakaya artık uzman atanamaz.

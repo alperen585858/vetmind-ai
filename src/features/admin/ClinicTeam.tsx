@@ -118,7 +118,7 @@ export default function ClinicTeam() {
         })}
       </div>
 
-      <div role="tablist" aria-label={t('team.title')} className="inline-flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+      <div role="tablist" aria-label={t('team.title')} className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
         <TabButton active={tab === 'radyolog'} onClick={() => setTab('radyolog')} icon={<Stethoscope className="h-4 w-4" aria-hidden />}>
           {t('team.tabRadiologists')} <span className="tabular-nums opacity-70">({rad.rows.length})</span>
         </TabButton>
@@ -130,7 +130,7 @@ export default function ClinicTeam() {
       {tab === 'radyolog' ? (
         <>
         {myRole === 'clinic_owner' ? <div className="mb-4"><PeerReviewPolicyCard /></div> : null}
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {rad.rows.map((r) => (
             <PersonCard
               key={r.id}
@@ -178,7 +178,7 @@ export default function ClinicTeam() {
         </div>
         </>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {vets.map((v) => (
             <PersonCard
               key={v.email}

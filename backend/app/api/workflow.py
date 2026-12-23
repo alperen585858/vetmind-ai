@@ -18,6 +18,7 @@ from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_ADMIN, CAP_CLINIC_MANAGE, CAP_REVIEW, CAP_USERS_ADMIN
 from app.auth.security import DEMO_USERS
+from app.clock import clinic_time
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.workflow import (
@@ -252,7 +253,7 @@ def clinic_monthly_report(
     except ValueError:
         raise HTTPException(status_code=422, detail=api_error("invalid_month", "Use YYYY-MM.")) from None
     now = datetime.now(timezone.utc)
-    if first > now.date():
+    if first > clinic_time(now).date():
         raise HTTPException(status_code=422, detail=api_error("future_month", "That month has not started yet."))
     report = build_monthly_report(
         container.repo.query_cases(CaseQuery(clinic_ids=frozenset({clinic}))), clinic_id=clinic, month=first, display_name=service.staff_display_name, now=now
@@ -282,7 +283,7 @@ def _billing_month(month: str) -> date:
         first = parse_month(month)
     except ValueError:
         raise HTTPException(status_code=422, detail=api_error("invalid_month", "Use YYYY-MM.")) from None
-    if first > datetime.now(timezone.utc).date():
+    if first > clinic_time().date():
         raise HTTPException(status_code=422, detail=api_error("future_month", "That month has not started yet."))
     return first
 

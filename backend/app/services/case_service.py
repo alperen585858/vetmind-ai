@@ -14,6 +14,7 @@ from app.clock import utcnow as _now
 from app.feedback.store import FeedbackStore
 from app.http_errors import api_error
 from app.llm.comparison import build_comparison, comparison_warnings
+from app.llm.privacy import case_known_values, redact_personal_data
 from app.models.evidence_store import EvidenceArtifactStore
 from app.models.model_input_builder import build_imaging_model_input
 from app.orchestration.orchestrator import AIOrchestrator
@@ -310,7 +311,8 @@ class CaseService(
             clinic_id=case.clinic_id,
             report_version_id=report_version,
             reason_codes=feedback.reason_codes,
-            free_text=feedback.comment,
+            # Kept for training, also after the case is erased: no patient, owner or clinic name.
+            free_text=redact_personal_data(feedback.comment or "", known=case_known_values(case)).text or None,
             model_ids=model_ids,
             finding_ids=finding_ids,
             source_kind=source_kind,

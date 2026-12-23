@@ -32,7 +32,7 @@ export function CardHeader({
     <div className="vm-card-head flex items-start justify-between gap-3 border-b border-slate-100/90 bg-gradient-to-r from-slate-50/80 to-transparent px-5 py-4">
       <div className="flex items-start gap-3">
         {icon && (
-          <div className="vm-card-icon mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent ring-1 ring-inset ring-teal-200/50">
+          <div className="vm-card-icon mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent ring-1 ring-inset ring-teal-200/50">
             {icon}
           </div>
         )}

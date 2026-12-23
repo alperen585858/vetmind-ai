@@ -15,6 +15,7 @@ from typing import Callable, Iterable, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.clock import CLINIC_TZ, clinic_time
 from app.review_sla import sla_hours_for
 from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
@@ -70,9 +71,10 @@ def parse_month(value: str) -> date:
 
 
 def _bounds(first: date) -> tuple[datetime, datetime]:
+    """The month as the clinic's calendar has it, not as UTC has it."""
     nxt = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
-    start = datetime(first.year, first.month, 1, tzinfo=timezone.utc)
-    return start, datetime(nxt.year, nxt.month, 1, tzinfo=timezone.utc)
+    start = datetime(first.year, first.month, 1, tzinfo=CLINIC_TZ)
+    return start, datetime(nxt.year, nxt.month, 1, tzinfo=CLINIC_TZ)
 
 
 def _median(values: list[float]) -> Optional[float]:
@@ -189,7 +191,7 @@ def monthly_report_csv(report: MonthlyReport) -> str:
     w = csv.writer(out, delimiter=";")
     t = report.totals
     w.writerow(["VetMind AI aylık kalite raporu", report.month])
-    w.writerow(["Oluşturulma", report.generated_at.strftime("%Y-%m-%d %H:%M UTC")])
+    w.writerow(["Oluşturulma", clinic_time(report.generated_at).strftime("%Y-%m-%d %H:%M")])
     w.writerow([])
     w.writerow(["Bölüm", "Ölçüt", "Değer"])
     rows: list[tuple[str, str, str]] = [

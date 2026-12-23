@@ -130,6 +130,8 @@ export function VetDashboard() {
         </LocalizedLink>
       ) : null}
 
+      <h1 className="sr-only">{t('nav.dashboard')}</h1>
+
       {/* Critical results to confirm and follow-up studies that are due */}
       <CareBoard />
 

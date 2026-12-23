@@ -263,7 +263,7 @@ export default function CaseDetail() {
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </LocalizedLink>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[11rem] flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl font-bold tracking-tight text-navy-900">{c.patient.name}</h1>
               <StatusBadge status={c.status} />

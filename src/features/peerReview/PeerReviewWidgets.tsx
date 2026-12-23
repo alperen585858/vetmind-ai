@@ -102,7 +102,7 @@ export function PeerReviewPolicyCard() {
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100">
         <ScanEye className="h-5 w-5" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[11rem] flex-1">
         <p className="text-sm font-semibold text-navy-900">{t('peerReview.policyTitle')}</p>
         <p className="text-xs text-slate-500">{t('peerReview.policyHint')}</p>
       </div>

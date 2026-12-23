@@ -251,7 +251,7 @@ export default function KnowledgeBase() {
               ref={bulkInputRef}
               type="file"
               accept=".jsonl,application/json"
-              className="sr-only"
+              className="hidden"
               disabled={bulkLoading}
               onChange={(e) => {
                   const file = e.target.files?.[0]
@@ -334,7 +334,7 @@ export default function KnowledgeBase() {
           >
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-600/70" />
-              <input className="input pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.searchPlaceholder')} />
+              <input className="input pl-10" aria-label={t('admin.lexicalSearch')} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.searchPlaceholder')} />
             </div>
             <Button type="submit" disabled={!q.trim() || loading}>{t('common.search')}</Button>
           </form>

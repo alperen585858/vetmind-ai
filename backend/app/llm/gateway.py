@@ -18,7 +18,7 @@ from app.llm.interfaces import (
 )
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
-from app.llm.privacy import case_known_values, redact_personal_data
+from app.llm.privacy import case_known_values, redact_for_search, redact_personal_data
 from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
 from app.models.ontology import is_technique_code
@@ -52,13 +52,14 @@ def build_rag_query(case: CaseRecord, findings: StructuredFindings) -> str:
     document_text = None
     if case.document_context and case.document_context.combined_text_preview:
         document_text = case.document_context.combined_text_preview
+    known = case_known_values(case)
     return build_retrieval_query(
         species=case.species.value,
         modality=case.modality.value,
         region=case.anatomical_region.value,
-        history=history,
-        findings=[(f.description, f.anatomical_location) for f in findings.findings],
-        document_text=document_text,
+        history=redact_for_search(history, known=known),
+        findings=[(redact_for_search(f.description, known=known), f.anatomical_location) for f in findings.findings],
+        document_text=redact_for_search(document_text, known=known),
     )
 
 

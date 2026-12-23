@@ -102,8 +102,8 @@ export type ArchitectureResponse = {
   summary: { real: number; mock: number; fallback: number; off: number; recent_jobs: number }
 }
 
-export async function fetchArchitecture(): Promise<ArchitectureResponse> {
-  return request('/admin/architecture')
+export async function fetchArchitecture(lang: 'tr' | 'en'): Promise<ArchitectureResponse> {
+  return request(`/admin/architecture?lang=${lang}`)
 }
 
 export type LlmUsageTotals = { calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null }

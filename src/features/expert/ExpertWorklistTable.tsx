@@ -113,7 +113,7 @@ export function ExpertWorklistTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="min-w-full text-left text-sm">
         <thead>
           <tr className="bg-[color:var(--vm-sidebar,#102a43)] text-xs font-medium text-slate-200">

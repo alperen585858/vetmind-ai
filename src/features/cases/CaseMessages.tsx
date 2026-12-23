@@ -136,6 +136,7 @@ export function CaseMessages({ c }: { c: VetCase }) {
           <textarea
             className="input min-h-[72px] text-sm"
             data-testid="case-message-input"
+            aria-label={isExpert ? t('summaryTab.msgTitleExpert') : t('summaryTab.msgTitleVet')}
             value={msg}
             onChange={(e) => setMsg(e.target.value)}
             placeholder={isExpert ? t('summaryTab.msgPlaceholderExpert') : t('summaryTab.msgPlaceholderVet')}

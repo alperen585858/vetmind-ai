@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.clock import utcnow
+from app.clock import clinic_time, utcnow
 from app.schemas.enums import AnatomicalRegion, Modality, Species
 
 
@@ -49,7 +49,7 @@ class PatientRecord(BaseModel):
 
 
 def _validate_birth_date(value: date | None) -> date | None:
-    if value is not None and value > utcnow().date():
+    if value is not None and value > clinic_time().date():
         raise ValueError("Birth date cannot be in the future")
     return value
 

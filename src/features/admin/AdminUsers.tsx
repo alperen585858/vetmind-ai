@@ -200,7 +200,7 @@ export default function AdminUsers() {
           <p className="mt-2 text-xs text-navy-600">{t('admin.resetLinkHint', { minutes: resetLink.minutes })}</p>
         </div>
       )}
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-1">
           <Card className="p-5">
             <CardHeader title={t('admin.newUser')} icon={<ShieldCheck className="h-5 w-5" />} />

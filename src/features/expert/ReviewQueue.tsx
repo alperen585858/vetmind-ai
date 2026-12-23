@@ -250,7 +250,7 @@ export default function ReviewQueue() {
   return (
     <>
       <div className="vm-fade-up text-slate-800">
-        <div className="vm-queue grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="vm-queue grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -387,7 +387,7 @@ export default function ReviewQueue() {
                   ) : null}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
                     <thead>
                       <tr className="bg-slate-50 text-xs font-medium text-slate-500">

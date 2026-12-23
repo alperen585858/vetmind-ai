@@ -616,7 +616,7 @@ Job alanları (özet): `status`, `outcome`, `cancel_requested`, `idempotency_key
 
 ## 7. Uçtan uca veri akışı
 
-Akış diyagramı koddan otomatik üretilir ve elle güncellenmez: **[docs/AI_MIMARISI.md](docs/AI_MIMARISI.md)** (varsayılan kurulum; GitHub Action her `main` push'unda yeniler). Çalışan sistemin canlı hâli — hangi kutu gerçek, hangisi mock, hangi model çalışıyor — admin panelinde **AI Mimarisi** sayfasındadır (`GET /api/v1/admin/architecture`).
+Akış diyagramı koddan otomatik üretilir ve elle güncellenmez: **[docs/AI_MIMARISI.md](docs/AI_MIMARISI.md)** (varsayılan kurulum; GitHub Action her `main` push'unda yeniler). Çalışan sistemin canlı hâli — hangi kutu gerçek, hangisi mock, hangi model çalışıyor — admin panelinde **AI Mimarisi** sayfasındadır (`GET /api/v1/admin/architecture`; İngilizce metinler için `?lang=en`).
 
 Özet: yükleme → karantina → DICOM/doküman okuma → tür/modalite/bölge sınıflandırma → kullanıcı onayı → model girdisi → router → görüntü modeli/VLM → yapılandırılmış bulgular → LLM gateway (+ RAG) → rapor doğrulama → radyolog incelemesi → onaylı rapor.
 
