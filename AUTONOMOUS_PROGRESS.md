@@ -25,8 +25,6 @@ Goal (owner, 2026-12-22): when the models disagree, the radiologist records whic
 - Open question for the owner: one reviewer's decision resolves a row even if another reviewer decided otherwise.
 - Not done: the draft writer still never sees radiologist decisions (it hedges both sides, as before). Not tried with real models or real cases.
 
-## Before it: `feat/voxel-lesion-mask` (PR #503, merged)
-
 ## Before it: `chore/ai-kit-update`
 Goal (owner, 2026-12-23): use the latest Starter Kit in VetMind.
 - 0.3.0 to commit `06f126a`; `/autopilot` is now `/improve`, new: `/dashboard`. Limits in `.ai-kit/config.json` unchanged. VetMind's fixes in three kit files are kept.
