@@ -28,6 +28,8 @@ export function displayAnalysisProgress(input: {
   }
 
   const backend = Math.max(0, Math.min(100, input.backendPct ?? 0))
+  // Waiting in line: nothing runs yet, so the bar does not move.
+  if (status === 'queued') return backend
   const started = input.startedAtMs ?? null
   const eta =
     input.estimatedMs && input.estimatedMs > 0
@@ -49,7 +51,7 @@ export function displayAnalysisProgress(input: {
   // first checkpoint.
   const lead = backend > 0 ? backend : MAX_BEFORE_FIRST_CHECKPOINT
   const blended = Math.max(backend, Math.min(timeBased, lead))
-  if (status === 'queued' || status === 'running' || status === 'cancel_requested') {
+  if (status === 'running' || status === 'cancel_requested') {
     return Math.min(97, Math.max(backend, blended))
   }
   return Math.min(97, blended)

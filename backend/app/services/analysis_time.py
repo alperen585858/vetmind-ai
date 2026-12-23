@@ -26,9 +26,10 @@ _CLOSING_STAGES = frozenset({"normalize_findings", "llm_draft", "validate_report
 class AnalysisTimeLeft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    state: Literal["estimated", "finishing", "longer_than_usual", "unknown"]
+    state: Literal["queued", "estimated", "finishing", "longer_than_usual", "unknown"]
     low_s: Optional[int] = None
     high_s: Optional[int] = None
+    ahead: Optional[int] = None  # queued only: analyses that start before this one
 
 
 _UNKNOWN = AnalysisTimeLeft(state="unknown")
@@ -41,17 +42,30 @@ def _seconds_per_batch(job: AnalysisJob) -> Optional[float]:
     return seconds / job.vision_batch_total if seconds > 0 else None
 
 
+def queued_ahead(job: AnalysisJob, open_jobs: Sequence[AnalysisJob]) -> int:
+    """Waiting jobs that were queued before this one."""
+
+    def place(j: AnalysisJob) -> tuple[float, str]:
+        return (j.queued_at.timestamp() if j.queued_at else 0.0, j.job_id)
+
+    return sum(1 for j in open_jobs if j.status == JobStatus.QUEUED and place(j) < place(job))
+
+
 def time_left(job: AnalysisJob, past: Sequence[AnalysisJob], *, now: datetime) -> AnalysisTimeLeft:
     if job.status != JobStatus.RUNNING or job.started_at is None:
         return _UNKNOWN
     if job.pipeline_stage in _CLOSING_STAGES:
         return AnalysisTimeLeft(state="finishing")
     total = job.vision_batch_total or 0
-    if total < 1 or (job.vision_adapter_total or 1) > 1:
+    if total < 1:
         return _UNKNOWN
     elapsed = max(0.0, (now - job.started_at).total_seconds())
     # The first checkpoint also has index 0; only analysed images show that a batch is finished.
     done = (job.vision_batch_index or 0) + 1 if job.vision_frames_analyzed else 0
+    if (job.vision_adapter_total or 1) > 1:
+        # The pace of one model says nothing about the next one, and the batch counters start again
+        # with each model: only whole past runs of the same models count.
+        done = 0
     if done >= total:
         return _UNKNOWN  # unanswered batches may still be sent again
     if done:

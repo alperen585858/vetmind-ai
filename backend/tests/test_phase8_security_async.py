@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -20,7 +22,7 @@ from app.container import AppContainer
 from app.main import create_app
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
-from app.workers.analyze_gate import AnalyzeGate
+from app.workers.analyze_gate import AnalyzeGate, StartQueue
 from tests.conftest import HeldJobs, make_payload
 from tests.test_phase5_security import _auth, _client, _settings, _token
 
@@ -146,7 +148,8 @@ def test_legitimate_roles_still_login(tmp_path: Path) -> None:
         assert me["role"] == expected
 
 
-def test_async_analyze_respects_concurrency_gate(tmp_path: Path, held_jobs: HeldJobs) -> None:
+def test_one_analysis_too_many_waits_for_its_turn(tmp_path: Path, held_jobs: HeldJobs) -> None:
+    """It was refused with 429. Now it waits, says how many are before it, and runs."""
     settings = _settings(tmp_path, max_concurrent_analyze=1)
     container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
     client = TestClient(create_app(container))
@@ -160,13 +163,53 @@ def test_async_analyze_respects_concurrency_gate(tmp_path: Path, held_jobs: Held
     first = client.post(f"/api/v1/cases/{a}/analyze/async", headers=_auth(vet))
     assert first.status_code == 202, first.text
     second = client.post(f"/api/v1/cases/{b}/analyze/async", headers=_auth(vet))
-    assert second.status_code == 429, second.text
-    # Allow first job to finish and release slot
+    assert second.status_code == 202, second.text
+    ids = [first.json()["job_id"], second.json()["job_id"]]
+    places = [client.get(f"/api/v1/jobs/{i}/time-left", headers=_auth(vet)).json() for i in ids]
+    assert [(p["state"], p["ahead"]) for p in places] == [("queued", 0), ("queued", 1)]
     held_jobs.release()
-    job = client.get(f"/api/v1/jobs/{first.json()['job_id']}", headers=_auth(vet)).json()
-    assert job["status"] == "completed"
-    retry = client.post(f"/api/v1/cases/{b}/analyze/async", headers=_auth(vet))
-    assert retry.status_code == 202, retry.text
+    for i in ids:
+        assert client.get(f"/api/v1/jobs/{i}", headers=_auth(vet)).json()["status"] == "completed"
+
+
+def test_a_waiting_analysis_can_be_cancelled_and_takes_no_slot(tmp_path: Path, held_jobs: HeldJobs) -> None:
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=_settings(tmp_path, max_concurrent_analyze=1))
+    client = TestClient(create_app(container))
+    vet = _auth(_token(client, "vet@demo.local"))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json"), headers=vet).json()["case_id"]
+    gate = container.cases._analyze_gate  # noqa: SLF001
+    assert gate.try_acquire()  # another analysis runs
+    job_id = client.post(f"/api/v1/cases/{case_id}/analyze/async", headers=vet).json()["job_id"]
+    held_jobs._go.set()  # noqa: SLF001 - the worker now stands in line
+    assert client.post(f"/api/v1/jobs/{job_id}/cancel", headers=vet).json()["status"] == "cancelled"
+    held_jobs.release()  # the worker gave up its place
+    assert container.repo.get_job(job_id).status.value == "cancelled"
+    assert not gate.try_acquire()  # the running analysis still holds the only slot
+    gate.release()
+
+
+def test_the_line_keeps_its_order(tmp_path: Path) -> None:
+    gate = AnalyzeGate(max_concurrent=1, path=tmp_path / "line.count")
+    line = StartQueue(gate, poll_s=0.01)
+    assert gate.try_acquire()
+    started: list[str] = []
+
+    def work(name: str) -> None:
+        assert line.wait_turn(name, still_wanted=lambda: True)
+        started.append(name)
+        gate.release()
+
+    threads = []
+    for n, name in enumerate("abc", start=1):
+        threads.append(threading.Thread(target=work, args=(name,)))
+        threads[-1].start()
+        while len(line._waiting) < n:  # noqa: SLF001
+            time.sleep(0.001)
+    assert started == []
+    gate.release()
+    for t in threads:
+        t.join(timeout=10)
+    assert started == ["a", "b", "c"]
 
 
 def test_analyze_gate_file_lock_shared(tmp_path: Path) -> None:

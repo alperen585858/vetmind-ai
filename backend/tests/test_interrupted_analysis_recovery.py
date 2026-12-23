@@ -171,6 +171,16 @@ def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path:
     assert not gate.try_acquire()
 
 
+def test_a_dead_process_job_that_only_waited_gives_no_slot_back(tmp_path: Path) -> None:
+    from app.services.instance_registry import _HOST
+
+    container = AppContainer(settings=_settings(tmp_path))
+    _, job_id = _leave_analysis_running(container, JobStatus.QUEUED)
+    _stamp_runner(container, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    assert container.analysis.recover_stale_jobs() == 1
+    assert not container.cases._analyze_gate.try_acquire()  # both slots belong to others
+
+
 def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path) -> None:
     """Live here (a stalled beat is not death), another host, this process, no runner id."""
     import os

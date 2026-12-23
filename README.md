@@ -1226,7 +1226,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_AUDIT_LOG_PATH` | `./data/audit/security.jsonl` | Audit JSONL |
 | `VETMIND_ENCRYPTION_AT_REST` / `VETMIND_BLOB_KEY` | `none` / — | `aes-gcm` → karantina dosyaları AES-256-GCM ile şifreli (anahtar: 32 bayt, url-safe base64; üretmek için `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`). Geçersiz anahtarla uygulama açılmaz |
 | `VETMIND_DICOM_MAX_FILES` / `VETMIND_DICOM_MAX_FILE_MB` / `VETMIND_DICOM_MAX_TOTAL_MB` | `1000` / `64` / `512` | Bir DICOM yüklemesinin sınırları (#125). Büyütürseniz nginx `client_max_body_size` ve `src/shared/lib/dicomFolder.ts` sabitlerini de eşitleyin; dosyalar karantinaya yazılana kadar bellekte tutulur |
-| `VETMIND_MAX_CONCURRENT_ANALYZE` | `8` | Eşzamanlı analiz limiti |
+| `VETMIND_MAX_CONCURRENT_ANALYZE` | `2` | Aynı anda çalışan analiz sayısı; fazlası sırada bekler. Yerel modeller tek ekran kartını paylaşır: büyük sayı analizleri hızlandırmaz, birbirini bekletir |
 
 ---
 

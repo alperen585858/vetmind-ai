@@ -67,6 +67,16 @@ def test_before_the_first_batch_only_enough_runs_of_the_same_model_count() -> No
     assert time_left(_running(500), runs, now=NOW).state == "longer_than_usual"
 
 
+def test_two_models_are_timed_by_whole_past_runs() -> None:
+    # The batch counters start again with the second model, so the own pace is not used.
+    runs = [_past(1, 240), _past(2, 260), _past(3, 250)]
+    for index, frames in ((0, 0), (0, 12), (2, 33)):
+        left = time_left(_running(100, index=index, frames=frames, vision_adapter_total=2), runs, now=NOW)
+        assert left.state == "estimated"
+        assert left.low_s <= 150 <= left.high_s
+    assert time_left(_running(400, frames=12, vision_adapter_total=2), runs, now=NOW).state == "longer_than_usual"
+
+
 @pytest.mark.parametrize(
     ("job", "state"),
     [
@@ -76,6 +86,7 @@ def test_before_the_first_batch_only_enough_runs_of_the_same_model_count() -> No
         (_running(50, vision_batch_total=None), "unknown"),
         (_running(50, frames=12, status=JobStatus.CANCEL_REQUESTED), "unknown"),
         (_running(50, status=JobStatus.QUEUED, started_at=None), "unknown"),
+        (_running(50, index=1, frames=24, vision_adapter_total=2), "unknown"),
     ],
 )
 def test_no_number_where_it_would_be_a_guess(job: AnalysisJob, state: str) -> None:
