@@ -13,7 +13,19 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/modules-real-registry`
+## Current batch: `fix/485-reading-contradictions-fixed-wording`
+Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
+- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. `reading_consistency.reading_parts` cuts a sentence at `, ; /` and `olup/ancak/fakat/ama` (not inside `[F1, F2]`, not at `ve`) and gives each part's reading (Turkish only). In findings, impression and recommendations only the parts stating a reading go; the rest stays with its citations. Findings get one fixed hedged sentence (both readings, [F#]); the impression always gets a fixed hedge; another finding cited only in a sentence removed whole comes back as its own line. Never on markers alone. Idempotent.
+- Audit 1 REJECT: uncited one-sided sentences stayed. Audit 2 REJECT: whole sentences citing conflict findings were removed with unrelated content (mass, cyst). Both fixed as above, with tests from the audit scenarios. Detector also fixed: "yoktur"/"değildir" are denials ("Orta hat kayması yoktur" was read as a shift and could make a false conflict).
+- Audit 3 REJECT: other wordings ("simetriktir", "yer değiştirmiş", "deviasyon") and English one-sided sentences stayed. Fixed: wider word list, and `mentions_structure` (structure or reading words, Turkish/English) + one side's citations removes the parts about the structure.
+- Audit 4 REJECT: uncited unknown wordings ("Ventrikül sistemi doğaldır.") stayed in the impression; before/after had no repo evidence. Owner chose the strict impression (2026-12-24): every part naming the structure or the aspect's own words goes there (`_without_topic`), the hedge stays; other findings come back. Before/after: `tests/test_reading_conflict_before_after.py` replays the two drafts gemma4:12b wrote.
+- Known limit, findings only: an uncited one-sided sentence in wording the rules do not know can stay next to the fixed sentence; the grounding warning and the specialist's approval remain.
+- `LLMGenerationInput.reading_conflicts` (key, label parsed from the conflict reason, readings) and `GenerationMetadata.fixed_reading_conflicts`.
+- Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
+- Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
+- Open: the wording needs a specialist's look (issue item); not tried on real cases.
+
+## Before it: `feat/modules-real-registry`
 Goal (owner 2026-12-23): the "Uzmanlık Modülleri" admin page shows the real model registry instead of `demoModules.ts`.
 Criteria: every model registered on the server is listed (the school VLMs when `VETMIND_VLM_MODELS` sets them), real vs mock, on/off with blockers, modality/region, runs per model and conflict decisions held/not held; a failed load says so with a retry; no invented specialty cards; counts say they are not clinical evidence.
 - Frontend only: `/models/readiness` + `/models/review-summary` (both existed; the summary is admin-only, like the page). `src/features/rag-admin/lib/modelInventory.ts` joins them (versions added up per model), tests next to it; `e2e/model-inventory.spec.ts`.

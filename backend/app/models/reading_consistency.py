@@ -21,7 +21,7 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor …" but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
@@ -53,7 +53,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=_LATERAL_VENTRICLES,
         normal_label="simetrik",
         abnormal_label="asimetrik",
-        normal=re.compile(r"\bsimetri(k|si)?\b(?!\s*(değil|bozuk))"),
+        normal=re.compile(r"\bsimetri(k\w*|si)?\b(?!\s*(değil|bozuk))"),  # simetrik, simetriktir, simetrisi
         abnormal=re.compile(
             r"asimetri|simetri(si)?\s+bozu|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
         ),
@@ -76,7 +76,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         normal_label="kayma yok",
         abnormal_label="kayma var",
         normal=re.compile(r"orta\s*hat\w*\s+(korun|normal|yerinde)"),
-        abnormal=re.compile(r"orta\s*hat\w*\s+(\w+\s+)?kay(ma|mış)"),
+        abnormal=re.compile(r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"),
     ),
 )
 
@@ -135,8 +135,13 @@ def wider_side(finding: Finding) -> str | None:
     """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
     if not _about(finding, ASPECTS[0]):
         return None
+    sides = _wider_sides(_clauses(finding.description))
+    return sides.pop() if len(sides) == 1 else None
+
+
+def _wider_sides(clauses: list[str]) -> set[str]:
     sides: set[str] = set()
-    for clause in _clauses(finding.description):
+    for clause in clauses:
         if not _SIDE_CUE.search(clause) or _UNREADABLE.search(clause):
             continue
         named = {
@@ -150,7 +155,83 @@ def wider_side(finding: Finding) -> str | None:
         if _NARROW_CUE.search(clause):  # "sol taraf daha dar" → the right one is wider
             side = "sol" if side == "sağ" else "sağ"
         sides.add(side)
-    return sides.pop() if len(sides) == 1 else None
+    return sides
+
+
+def _text_about(text: str, aspect: _Aspect) -> bool:
+    folded = _fold(text)
+    if aspect.structure.search(folded):
+        return True
+    # "Ventriküller asimetrik": the lateral ventricles unless 3rd / 4th are named.
+    return aspect.structure is _LATERAL_VENTRICLES and "ventrik" in folded and not _OTHER_VENTRICLES.search(folded)
+
+
+# Where a report sentence turns to another reading or another subject. Not "ve"/"veya":
+# "genişleme veya asimetri yok" denies both, and splitting it would lose the denial.
+_PART_SPLIT = re.compile(r"\s*(?:[;/]|,(?![^\[\]]*\]))\s*|\s+(?:olup|ancak|fakat|ama)\s+")  # not inside [F1, F2]
+
+
+# A draft in English names the structure in English; its readings are not read (Turkish only).
+# Words that name an aspect without naming the structure ("asimetri ile uyumlu",
+# "consistent with asymmetry"). Not generic words like "daha büyük", "geniş" or "shift":
+# "lezyon daha büyük" is not about the ventricles.
+_TOPIC_WORDS = {
+    "lateral_ventricle_symmetry": re.compile(r"simetri|symmetr"),
+    "lateral_ventricle_size": re.compile(r"ventrikülomegali|hidrosefal|ventriculomegaly|hydroceph"),
+    "lateral_ventricle_wider_side": re.compile(r"(?!)"),
+    "midline_shift": re.compile(r"orta\s*hat|midline"),
+}
+_ENGLISH_VENTRICLES = re.compile(r"ventric")
+_ENGLISH_OTHER_VENTRICLES = re.compile(r"\b(third|fourth|3rd|4th)\b")
+
+
+def mentions_structure(text: str, key: str) -> bool:
+    """Whether a report sentence (Turkish or English) names an aspect's structure or one of its
+    readings: "lateral ventriküller …", "asimetri ile uyumlu", "consistent with asymmetry" (#485)."""
+    wider = key == "lateral_ventricle_wider_side"
+    aspect = ASPECTS[0] if wider else next((a for a in ASPECTS if a.key == key), None)
+    if aspect is None:
+        return False
+    folded = _fold(text)
+    if _OTHER_VENTRICLES.search(folded) or _ENGLISH_OTHER_VENTRICLES.search(folded):
+        return False
+    if _text_about(text, aspect) or _TOPIC_WORDS[key].search(folded):
+        return True
+    return key != "midline_shift" and bool(_ENGLISH_VENTRICLES.search(folded))
+
+
+def split_parts(text: str) -> list[str]:
+    """A report sentence cut where it turns to another reading or subject (see _PART_SPLIT)."""
+    return [p for p in _PART_SPLIT.split(text) if p and p.strip()]
+
+
+def reading_parts(text: str, key: str) -> list[tuple[str, str | None]]:
+    """A report sentence cut into parts, each with the reading of one aspect it states (#485).
+
+    The reading is a name the conflict uses ("asimetrik", "kayma yok", "sağ daha geniş") or None.
+    Empty list: the sentence is not about the aspect. Turkish wording only, like the detector."""
+    wider = key == "lateral_ventricle_wider_side"
+    aspect = ASPECTS[0] if wider else next((a for a in ASPECTS if a.key == key), None)
+    if aspect is None or not _text_about(text, aspect):
+        return []
+    names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
+    out: list[tuple[str, str | None]] = []
+    for part in split_parts(text):
+        folded = _fold(part)
+        reading: str | None
+        if wider:
+            sides = _wider_sides([folded])
+            reading = f"{sides.pop()} daha geniş" if len(sides) == 1 else None
+        else:
+            found = _clause_reading(folded, aspect)
+            reading = names[found] if found else None
+        out.append((part, reading))
+    return out
+
+
+def sentence_readings(text: str, key: str) -> set[str]:
+    """The readings of one aspect a report sentence states. Two: it gives both (#485)."""
+    return {r for _, r in reading_parts(text, key) if r}
 
 
 def _conflict(

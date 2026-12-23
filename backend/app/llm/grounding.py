@@ -96,6 +96,11 @@ _LIST_MARK_RE = re.compile(r"^(?:[\s\-•*.)]+|\d{1,2}(?:\.\d{1,2})*(?:\)|\.(?=\
 )
 
 
+def report_sentences(text: str) -> list[str]:
+    """The sentences of a report section, list marks taken off (markers stay with their sentence)."""
+    return _sentences(text)
+
+
 def _sentences(text: str) -> list[str]:
     out: list[str] = []
     for raw in _SENTENCE_SPLIT_RE.split(text):
@@ -121,7 +126,11 @@ _NEEDS_NO_CITATION_RE = re.compile(
     # Negated in the same sentence ("olağan dışı", "olağan değildir", "olağan olmayan",
     # "olağan sınırların dışında", "korunmuş değil"), it is abnormal: a finding that keeps its [F#].
     r"|\b(?:olağan(?:dır)?|korunmuş(?:tur)?)\b(?![^.;\n]{0,40}?\b(?:dış|değil|olmay|olmadı))"
-    r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b",
+    r"|\b(?:not|no)\b[^.]{0,60}\b(?:seen|identified|observed|detected)\b"
+    # The code's own hedges for opposite readings (app/llm/opposing_readings.py, #485): their
+    # markers sit in the sentence before, and they state no finding.
+    r"|^Hangi okumanın doğru olduğu görüntülerin uzman|^Which reading is correct must be determined"
+    r"|kesitler arasında tutarsız okuma vardır; bu konuda kesin bir yargı|inconsistent across slices; no firm conclusion",
     re.IGNORECASE,
 )
 
