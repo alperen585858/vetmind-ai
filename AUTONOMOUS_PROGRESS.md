@@ -21,6 +21,13 @@ Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is
 - Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
 - Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
 - Open: the wording needs a specialist's look (issue item); not tried on real cases.
+## Before it: `feat/conflict-decisions-in-draft`
+Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
+- `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
+- `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
+- First analysis: unchanged (no decision can exist yet). The grounding check needs no change: a decided conflict is no conflict in the writer's view.
+- Tried with gemma4:12b on the school workstation, synthetic case only: before the decision both readings; after "A held" only A's, nothing invented.
+- Open: the rule when two reviewers decide differently (newest counts for now; the owner to choose).
 
 ## Before it: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
 Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.

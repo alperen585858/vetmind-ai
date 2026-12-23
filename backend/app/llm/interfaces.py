@@ -172,6 +172,9 @@ class RevisionContext(BaseModel):
 
     previous_sections: dict[str, str] = Field(default_factory=dict)
     expert_note: str
+    # Radiologist decisions on model conflicts (app/services/model_decisions.py), kept apart from
+    # the radiologist's own words: which readings were ruled out and must not stay in the draft.
+    conflict_decisions: str = ""
     # "automatic": the gateway's own self-check (app/llm/self_check.py), not a radiologist.
     source: Literal["expert", "automatic"] = "expert"
 
