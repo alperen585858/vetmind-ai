@@ -193,7 +193,9 @@ _HARMLESS = re.compile(
 
 def _certain_clause(clause: str, key: str) -> str | None:
     """'normal' / 'abnormal' when the clause has one of the known forms, else None."""
-    text = " ".join(_ALSO_DENIED.sub("", clause).split())
+    text = " ".join(clause.split())
+    if (end := _END.search(text)) and end["denies"]:
+        text = _ALSO_DENIED.sub("", text)
     if _RELATIVE.search(text):
         # "daha geniş" is an asymmetry only when one side is named: "her iki ventrikül daha geniş" is not.
         return "abnormal" if key == "lateral_ventricle_symmetry" and _certain_side(text) else None
@@ -238,6 +240,13 @@ def _certain_side(clause: str) -> str | None:
     return f"{m['side'] if m['wide'] else other[m['side']]} daha geniş"
 
 
+# The place a finding is filed under; any other one may limit or change what the description says.
+_PLACE = re.compile(
+    r"(?:beyin|braın|brain)?[\s/,-]*(?:(?:sağ|sol|her iki) )?(?:(?:lateral |yan )?ventrikül(?:ler)?|orta hat(?: yapıları)?)?"
+    r"(?: \((?:boyut, simetri|şift)\))?:?"
+)
+
+
 def _understood(part: str) -> bool:
     text = " ".join(part.split())
     return bool(
@@ -258,6 +267,11 @@ def certain_reading(finding: Finding, key: str) -> str | None:
         return None
     aspect = next((a for a in ASPECTS if a.key == key), None)
     found: set[str | None] = set()
+    label = _CHECKLIST_LABEL.match(_fold(finding.description))
+    places = [_fold(finding.anatomical_location).strip(), label.group(0).strip() if label else ""]
+    if not all(_PLACE.fullmatch(p) for p in places):
+        return None
+    filed_under_a_side = any(_SIDE_TOKEN.search(p) for p in places)
     one_side = False
     for clause in _clauses(finding.description):
         parts = [p.strip() for p in clause.split(",")]
@@ -277,8 +291,10 @@ def certain_reading(finding: Finding, key: str) -> str | None:
                 names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
                 found.add(names[reading] if reading else None)
     reading_name = found.pop() if len(found) == 1 else None
-    # "simetrik. Sağ taraf hafif geniş." qualifies itself.
-    return None if one_side and reading_name == "simetrik" else reading_name
+    # "simetrik. Sağ taraf hafif geniş." qualifies itself, and one side does not make both normal.
+    if aspect and reading_name == aspect.normal_label and (filed_under_a_side or (one_side and reading_name == "simetrik")):
+        return None
+    return reading_name
 
 
 def _about(finding: Finding, aspect: _Aspect) -> bool:

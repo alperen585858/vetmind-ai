@@ -100,6 +100,7 @@ Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, if
 Uzmana sorulacaklar:
 1. Bu cümle klinik olarak uygun mu?
 2. Tek tarafı yazan cümle taslaktan çıkarılsın mı? Şimdiki davranış: cümle yalnızca bu okumayı söylüyorsa yerine yukarıdaki cümle geçer ve eskisi uyarılarda gösterilir; başka bilgi de taşıyorsa olduğu gibi kalır, iki okuma yanına yazılır.
+3. Sabit cümle yalnızca iki taraftaki bulgular da açık ve sade yazılmışsa çıkıyor. Bulgu çekinceli, alışılmadık ya da başka bilgilerle karışık yazılmışsa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun revizyon notu bu konudaysa da cümle eklenmez. Bu sınır uygun mu?
 
 ## 7. Yapılması gerekenler
 

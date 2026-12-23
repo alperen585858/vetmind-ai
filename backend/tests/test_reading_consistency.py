@@ -202,6 +202,22 @@ def test_a_doubtful_finding_gives_no_certain_reading() -> None:
             assert certain_reading(_f("x", text), key) is None, (key, text)
 
 
+def test_the_place_a_finding_is_filed_under_counts_too() -> None:
+    size = "lateral_ventricle_size"
+    for place in ("Sol lateral ventrikül", "Sol frontal lob, lateral ventrikül komşuluğu", "Lateral ventriküller, olası"):
+        assert certain_reading(_f("x", "Genişleme yok.", location=place), size) is None, place
+    assert certain_reading(_f("x", "Sol lateral ventrikül (boyut, simetri): genişleme yok."), size) is None
+    for place in ("Beyin", "Lateral ventriküller", "Lateral ventriküller (boyut, simetri)", "brain"):
+        text = "Lateral ventriküllerde genişleme yok."
+        assert certain_reading(_f("x", text, location=place), size) == "normal boyutta", place
+    assert certain_reading(_f("x", "Genişlemiş.", location="Sağ lateral ventrikül"), size) == "genişlemiş"
+
+
+def test_an_alternative_is_not_a_reading() -> None:
+    text = "Lateral ventriküllerde asimetri veya herniasyon izleniyor."
+    assert certain_reading(_f("x", text), "lateral_ventricle_symmetry") is None
+
+
 def test_the_warnings_keep_their_wide_detection() -> None:
     assert finding_reading(_f("a", "Lateral ventriküllerde hafif asimetri, kitle etkisi mevcut."), SYMMETRY) == "abnormal"
     assert wider_side(_f("b", "Sağ lateral ventrikülde hafif genişleme ile asimetri.")) == "sağ"

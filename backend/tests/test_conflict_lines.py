@@ -184,6 +184,14 @@ def test_a_conflict_that_rests_on_a_doubtful_finding_only_warns() -> None:
     assert any("opposite readings" in w for w in check_grounding(report))
 
 
+def test_the_two_sides_of_the_brain_are_no_conflict_for_code() -> None:
+    left = _f("f1", "Genişleme yok.").model_copy(update={"anatomical_location": "Sol lateral ventrikül"})
+    right = _f("f2", "Genişlemiş.").model_copy(update={"anatomical_location": "Sağ lateral ventrikül"})
+    text = "Sağ lateral ventrikül genişlemiştir [F2]."
+    report = _generate(text, text, left, right, SIGNAL)
+    assert report.findings.text == report.impression.text == text
+
+
 def test_half_a_sentence_is_not_replaced() -> None:
     text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
     assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
