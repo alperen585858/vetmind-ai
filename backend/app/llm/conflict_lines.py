@@ -69,6 +69,9 @@ _ASKS_SPECIALIST_RE = re.compile(
     r"[;,]\s*uzman(?: radyolog)? (?:kontrolü|değerlendirmesi) (?:önerilir|gerekir|gereklidir)", re.I
 )
 _WORD_RE = re.compile(r"[^\W_]+")
+# "3. ventrikül": the number is part of the name, not a list mark or the end of a sentence. Nothing in such
+# a line is replaced.
+_OTHER_VENTRICLE_RE = re.compile(r"\b(?:3|4|iii|iv|üçüncü|dördüncü|third|fourth)\b\W*(?:ve\s+\S+\s+)?ventri", re.I)
 _BULLET_RE = re.compile(r"^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?")
 
 
@@ -164,6 +167,7 @@ def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> t
             if (
                 language == "tr"
                 and (in_findings or not admits)
+                and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
                 and not _LEANS_BACK_RE.match(following)
             ):
@@ -223,6 +227,15 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
     return [c for c in findings.potential_conflicts or [] if c.readings]
 
 
+# Any word that can be about one of these readings, or about readings at all ("F2 doğru", "kayma yok").
+# Wide on purpose: a note taken for one costs a warning, a missed one overwrites the radiologist.
+_NOTE_WORDS = "|".join([
+    *_OF_ASPECT.values(), r"f\d+|\w*ventri\w*|hidrosef\w*|şift\w*|simetr\w*|asimetr\w*|dar\w*|çeliş\w*|tutarsız\w*",
+    r"oku(?:ma|n)\w*|kesit\w*|yer|çizgi\w*|a?symmetr\w*|midline|shift\w*|enlarg\w*|dilat\w*|wid\w*|narrow\w*",
+    r"size\w*|left|right|side\w*|slices?|readings?|conflict\w*|inconsisten\w*",
+])
+
+
 def still_open(
     conflicts: list[PotentialConflict], previous: DraftReport, expert_note: str, language: str
 ) -> list[PotentialConflict]:
@@ -232,7 +245,7 @@ def still_open(
     Every AI draft went through ``write_conflicts``, which changes nothing the second time. If it would
     change the previous draft, somebody wrote there since, in this revision or an earlier one."""
     note = expert_note.replace("I", "ı").replace("İ", "i").lower()
-    if re.search(r"ventri|hidrosef|simetri|symmet|orta\s*(?:hat|çizgi)|midline|çeliş|tutarsız|conflict|inconsisten", note):
+    if any(re.fullmatch(_NOTE_WORDS, w) for w in _WORD_RE.findall(note)):
         return []
     disputes = _disputes(previous, conflicts)
     for name in _SECTIONS:

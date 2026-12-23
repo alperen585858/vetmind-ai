@@ -311,6 +311,47 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
     assert report.generation.replaced_readings == []
 
 
+@pytest.mark.parametrize(
+    ("note", "answer"),
+    [
+        ("Genişleme yok, normal yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("Sağ daha geniş, öyle yaz.", "Lateral ventriküller asimetriktir [F2]."),
+        ("Kayma yok, bunu yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("Şift yok olarak yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("F2 doğru.", "Lateral ventriküller asimetriktir [F2]."),
+        ("İlk okuma yanlış.", "Lateral ventriküller asimetriktir [F2]."),
+        ("The right one is wider.", "Lateral ventriküller asimetriktir [F2]."),
+    ],
+)
+def test_a_note_about_the_reading_is_followed(note: str, answer: str) -> None:
+    gateway = LLMGateway(ScriptedProvider(_draft(f"- {answer}", answer)), auto_revise=False)
+    report = gateway.revise_draft(
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", OTHER), note
+    )
+    assert (report.findings.text, report.impression.text) == (f"- {answer}", answer)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "3. ventrikül genişlemiştir.",
+        "3. Ventrikül genişlemiştir [F2].",
+        "- 4. ventrikül hafif dilate olup belirgindir.",
+        "III. ventrikül genişlemiştir.",
+        "3. ve 4. ventrikül normal boyuttadır [F1].",
+    ],
+)
+def test_the_other_ventricles_are_never_taken_for_the_lateral_ones(line: str) -> None:
+    size = (
+        _f("f1", "Lateral ventriküllerin boyutları normal sınırlar içinde."),
+        _f("f2", "Lateral ventriküller genişlemiş izleniyor."),
+        SIGNAL,
+    )
+    report = _generate(f"Beyin sapı olağan.\n{line}", line, *size)
+    assert line in report.findings.text and line in report.impression.text
+    assert report.generation.replaced_readings == []
+
+
 def test_the_automatic_round_keeps_the_note_of_the_first_draft() -> None:
     first = _draft("- Lateral ventriküller simetriktir [F1].", OTHER)
     first.recommendations.text = "Kesin tanı gliomdur [F3]."
