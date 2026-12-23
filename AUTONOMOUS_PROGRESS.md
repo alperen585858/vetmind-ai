@@ -24,6 +24,14 @@ Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is
 - Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
 - Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
 - Open: the wording needs a specialist's look (issue item); not tried on real cases.
+
+## Before it: `feat/modules-real-registry`
+Goal (owner 2026-12-23): the "Uzmanlık Modülleri" admin page shows the real model registry instead of `demoModules.ts`.
+Criteria: every model registered on the server is listed (the school VLMs when `VETMIND_VLM_MODELS` sets them), real vs mock, on/off with blockers, modality/region, runs per model and conflict decisions held/not held; a failed load says so with a retry; no invented specialty cards; counts say they are not clinical evidence.
+- Frontend only: `/models/readiness` + `/models/review-summary` (both existed; the summary is admin-only, like the page). `src/features/rag-admin/lib/modelInventory.ts` joins them (versions added up per model), tests next to it; `e2e/model-inventory.spec.ts`.
+- `demoModules.ts` and its texts removed; README route table and `docs/modularization.md` updated.
+- Not done: runs count every analysis a model took part in (re-analyses too), as the summary does; no per-specialty view, since the backend has no specialty concept.
+
 ## Before it: `feat/conflict-decisions-in-draft`
 Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
 - `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.

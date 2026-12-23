@@ -1,84 +1,133 @@
-import { Brain, Database, FileStack, HeartPulse, Microscope, Bone, ScanFace } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useApp } from '../../shared/shell/AppContext'
-import { useCaseListCounts } from '../../shared/hooks/useCaseListCounts'
+import { BrainCircuit } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { localizePath } from '../../i18n/paths'
+import { fetchModelReadiness, fetchModelReviewSummary } from '../../shared/api'
+import type { BackendModelReadiness } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
-import { Card } from '../../shared/ui/Card'
+import type { ModelReviewSummary } from '../../shared/types'
+import { Card, CardHeader } from '../../shared/ui/Card'
 import { PageHeader } from '../../shared/ui/PageHeader'
-import { MODULES } from './demoModules'
+import { modelInventory, type InventoryRow } from './lib/modelInventory'
 
-const ICONS: Record<string, ReactNode> = {
-  noroloji: <Brain className="h-6 w-6" />,
-  kardiyoloji: <HeartPulse className="h-6 w-6" />,
-  onkoloji: <Microscope className="h-6 w-6" />,
-  ortopedi: <Bone className="h-6 w-6" />,
-  dermatoloji: <ScanFace className="h-6 w-6" />,
+const KIND_STYLE: Record<InventoryRow['kind'], string> = {
+  real: 'bg-emerald-100 text-emerald-800',
+  mock: 'bg-amber-100 text-amber-900',
+  other: 'bg-slate-200 text-slate-600',
 }
 
-function moduleStatusKey(status: string): 'admin.active' | 'admin.planned' {
-  return status === 'Aktif' ? 'admin.active' : 'admin.planned'
-}
-
+/** The models registered on this server: real or mock, on or off, and what was recorded for each. */
 export default function Modules() {
-  const { kbSources } = useApp()
-  const { counts } = useCaseListCounts()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const [readiness, setReadiness] = useState<BackendModelReadiness | null>(null)
+  const [summary, setSummary] = useState<ModelReviewSummary | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [countsFailed, setCountsFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+
+  useEffect(() => {
+    const ac = new AbortController()
+    setFailed(false)
+    setCountsFailed(false)
+    fetchModelReadiness()
+      .then((d) => !ac.signal.aborted && setReadiness(d))
+      .catch(() => {
+        if (ac.signal.aborted) return
+        setReadiness(null) // an earlier list is not shown as if it were current
+        setFailed(true)
+      })
+    fetchModelReviewSummary(ac.signal)
+      .then((d) => !ac.signal.aborted && setSummary(d))
+      .catch(() => !ac.signal.aborted && setCountsFailed(true))
+    return () => ac.abort()
+  }, [attempt])
+
+  const inv = readiness ? modelInventory(readiness, summary) : null
+  const num = (v: number | null) => (v === null ? t('common.dash') : String(v))
   return (
     <>
       <PageHeader title={t('admin.modulesTitle')} subtitle={t('admin.modulesSubtitle')} />
-      <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-        <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-300">
-          {t('admin.demoFiction')}
-        </span>
-        {t('admin.modulesDemoNote')}
-      </div>
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {MODULES.map((m) => {
-          const active = m.status === 'Aktif'
-          return (
-            <Card
-              key={m.key}
-              className={`flex flex-col p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-                active ? 'ring-2 ring-teal-500/80' : 'opacity-95'
-              }`}
-            >
-              <div className="flex items-start justify-between">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ${active ? 'bg-gradient-to-br from-teal-400 to-teal-700 text-white' : 'bg-slate-200 text-slate-400'}`}>{ICONS[m.key]}</div>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>
-                  {t(moduleStatusKey(m.status))}
-                </span>
-              </div>
-              <p className={`mt-4 text-lg font-semibold ${active ? 'text-navy-900' : 'text-slate-500'}`}>{t(`modules.${m.key}`)}</p>
-              <p className={`mt-1 text-sm ${active ? 'text-slate-600' : 'text-slate-400'}`}>{t(`modules.${m.key}Desc`)}</p>
-              {active ? (
-                <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4 text-center">
-                  <div>
-                    <dt className="flex items-center justify-center gap-1 text-[11px] text-slate-500">
-                      <FileStack className="h-3 w-3" /> {t('admin.documents')}
-                    </dt>
-                    <dd className="mt-0.5 text-lg font-semibold text-navy-900">{kbSources.length}</dd>
-                  </div>
-                  <div>
-                    <dt className="flex items-center justify-center gap-1 text-[11px] text-slate-500">
-                      <Database className="h-3 w-3" /> {t('admin.cases')}
-                    </dt>
-                    <dd className="mt-0.5 text-lg font-semibold text-navy-900">{counts ? counts.all : t('common.dash')}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] text-slate-500">{t('admin.model')}</dt>
-                    <dd className="mt-1 font-mono text-[11px] font-semibold text-navy-900">{m.model}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-400">{t('admin.plannedPrep')}</p>
-              )}
-            </Card>
-          )
-        })}
-      </div>
-      <Card className="mt-6 p-5">
-        <p className="text-sm font-semibold text-navy-900">{t('admin.modularArchTitle')}</p>
-        <p className="mt-1 text-sm text-slate-600">{t('admin.modularArchBody')}</p>
+      <Card>
+        <CardHeader
+          title={t('admin.invTitle')}
+          subtitle={inv ? t('admin.invSummary', { total: inv.total, real: inv.real, enabled: inv.enabled }) : undefined}
+          icon={<BrainCircuit className="h-5 w-5" />}
+        />
+        <div className="space-y-3 px-5 pb-5">
+          {failed && (
+            <p role="alert" className="text-sm text-rose-800">
+              {t('admin.invLoadFail')}{' '}
+              <button type="button" className="font-semibold underline" onClick={retry}>
+                {t('common.retry')}
+              </button>
+            </p>
+          )}
+          {countsFailed && inv && (
+            <p role="status" className="text-sm text-amber-800">
+              {t('admin.invCountsFail')}{' '}
+              <button type="button" className="font-semibold underline" onClick={retry}>
+                {t('common.retry')}
+              </button>
+            </p>
+          )}
+          {inv && !inv.rows.length && <p className="text-sm text-slate-500">{t('admin.invEmpty')}</p>}
+          {inv && inv.rows.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm" aria-label={t('admin.invTitle')}>
+                <thead className="bg-slate-50 text-left text-xs text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">{t('admin.invColModel')}</th>
+                    <th className="px-3 py-2">{t('admin.invColKind')}</th>
+                    <th className="px-3 py-2">{t('admin.invColScope')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.invColRuns')}</th>
+                    <th className="px-3 py-2 text-right">{t('admin.invColConflicts')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {inv.rows.map((r) => (
+                    <tr key={`${r.modelId}@${r.version}`} className={r.enabled ? '' : 'opacity-60'}>
+                      <td className="px-3 py-2">
+                        <p className="font-mono text-xs font-medium text-navy-900">{r.modelId}</p>
+                        <p className="text-[11px] text-slate-500">
+                          v{r.version} · {r.enabled ? t('admin.invOn') : t('admin.invOff')}
+                          {r.blockers.length > 0 && ` · ${r.blockers.join(', ')}`}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_STYLE[r.kind]}`}>
+                          {t(`admin.invKind.${r.kind}`)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-slate-600">
+                        {(r.modalities.join(', ') || t('common.dash')) + ' / ' + (r.regions.join(', ') || t('common.dash'))}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <p className="font-semibold text-navy-900">{num(r.runs)}</p>
+                        {!!r.runs && (
+                          <p className="text-[11px] text-slate-500">
+                            {t('admin.invRunsDetail', { answered: num(r.answered), failed: num(r.failed) })}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right text-xs text-slate-600">
+                        {r.conflictsHeld === null
+                          ? t('common.dash')
+                          : t('admin.invConflicts', { held: r.conflictsHeld, notHeld: num(r.conflictsNotHeld) })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-xs text-slate-500">
+            {t('admin.invNote')}{' '}
+            <Link className="font-semibold text-teal-700 underline" to={localizePath('/model-performansi', locale)}>
+              {t('admin.invPerfLink')}
+            </Link>
+          </p>
+        </div>
       </Card>
     </>
   )
