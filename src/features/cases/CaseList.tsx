@@ -16,13 +16,15 @@ import { useLocale } from '../../shared/shell/LocaleContext'
 import { Button } from '../../shared/ui/Button'
 import { CaseTable } from '../../shared/ui/CaseTable'
 import { CardWave } from '../../shared/ui/CardWave'
-import { ModalityFilter, type ModalityFilterValue } from '../../shared/ui/ModalityFilter'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { STATUS_META, STATUS_ORDER } from '../../shared/ui/StatusBadge'
 import type { CaseStatus } from '../../shared/types'
 import { AWAITING_REPORT_FILTER, OVERDUE_FILTER } from '../../shared/lib/caseStatusMap'
 import { downloadCaseListCsv } from './lib/caseListApi'
 import { toCaseListFilters, useCaseListCounts, useServerCaseList } from './lib/serverCaseList'
+
+type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
+const MODALITIES: ModalityFilter[] = ['', 'MR', 'CT', 'XR']
 
 /** Light pastel cards with a soft wave, same as the radiologist worklist (ReviewQueue). */
 const CARD_STYLE = {
@@ -84,7 +86,7 @@ export default function CaseList() {
     return ''
   })
   const [species, setSpecies] = useState('')
-  const [modality, setModality] = useState<ModalityFilterValue>('')
+  const [modality, setModality] = useState<ModalityFilter>('')
   // Clinic dashboard's radiologist rows link here with ?uzman=<reviewer id>.
   const [expert, setExpert] = useState(() => searchParams.get('uzman') ?? '')
   // Clinic team page links here with ?veteriner=<e-mail> (cases that vet sent).
@@ -279,7 +281,27 @@ export default function CaseList() {
               />
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              <ModalityFilter value={modality} onChange={setModality} />
+              <div role="radiogroup" aria-label={t('review.filterModalityLabel')} className="inline-flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+                {MODALITIES.map((m) => {
+                  const active = modality === m
+                  return (
+                    <button
+                      key={m || 'all'}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setModality(m)}
+                      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                        active
+                          ? 'bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)]'
+                          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      {m ? t(`review.modality${m}`) : t('review.allModalities')}
+                    </button>
+                  )
+                })}
+              </div>
               {sender ? (
                 <button
                   type="button"
