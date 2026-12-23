@@ -2,8 +2,10 @@
 // SessionStart: remembers the code as it was and tells the agent where the work stands. PreCompact: what
 // the summary must keep. Stop: if this session changed code and no check
 // result exists for it, sends the agent back once. SubagentStop: files the auditor's verdict.
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { execFile } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { changedFiles, checkoutOf, classify, countChangedLines, fingerprint, git, isCode, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
 import { worktrees } from '../../scripts/quality/parallel.mjs'
 
@@ -45,26 +47,36 @@ export function readVerdict(message, id) {
   return { verdict }
 }
 
-/** When git last wrote to this checkout; 0 when it cannot be told. */
-function lastUsed(path) {
-  try {
-    const dot = join(path, '.git')
-    const dir = statSync(dot).isDirectory() ? dot : resolve(path, readFileSync(dot, 'utf8').replace(/^gitdir:\s*/, '').trim())
-    return statSync(join(dir, 'index')).mtimeMs
-  } catch { return 0 }
+/** The fingerprint of another checkout, worked out in a process of its own so that several run at once. */
+const idInChild = (path, signal) => new Promise((done, fail) => {
+  execFile(process.execPath, [fileURLToPath(import.meta.url), 'id', path], { signal }, (error, out) => (error ? fail(error) : done(out.trim())))
+})
+/** Checkouts the auditor's own commands and reads name come first: that is where the review ran. */
+export function namedFirst(paths, transcript) {
+  const text = transcript.replaceAll('\\\\', '/')
+  const named = (path) => text.split(path.replaceAll('\\', '/')).slice(1).some((after) => !/^[\w.-]/.test(after))
+  return [...paths.filter(named), ...paths.filter((p) => !named(p))]
 }
 /**
- * Whether another checkout holds exactly the content the auditor named. The one used last comes first:
- * that is where the review ran. A checkout that cannot be read is skipped, it must not cost the verdict.
- * `late` means the hook's own time limit was near, so the answer is unknown (issue 486).
+ * Whether another checkout holds exactly the content the auditor named. Several are asked at once: one
+ * after the other took longer than the hook may run (issue 486). One that cannot be read or hangs does
+ * not cost the verdict. `late` means time ran out first, so the answer is unknown.
  */
-export function heldElsewhere(named, paths, { idOf = (path) => fingerprint(changedFiles({ cwd: path })), limitMs = 14_000, now = Date.now } = {}) {
-  const end = now() + limitMs
-  for (const path of [...paths].sort((a, b) => lastUsed(b) - lastUsed(a))) {
-    if (now() > end) return { found: false, late: true }
-    try { if (idOf(path) === named) return { found: true, late: false } } catch { /* unreadable checkout */ }
+export async function heldElsewhere(named, paths, { idOf = idInChild, limitMs = 14_000, width = 8 } = {}) {
+  const queue = [...paths]
+  const stop = new AbortController()
+  let timer
+  const late = new Promise((done) => { timer = setTimeout(() => done({ found: false, late: true }), limitMs) })
+  const ask = async (found) => {
+    while (queue.length && !stop.signal.aborted) {
+      const id = await idOf(queue.shift(), stop.signal).catch(() => null)
+      if (id === named) found({ found: true, late: false })
+    }
   }
-  return { found: false, late: false }
+  const search = new Promise((found) => {
+    Promise.all(Array.from({ length: width }, () => ask(found))).then(() => found({ found: false, late: false }))
+  })
+  try { return await Promise.race([search, late]) } finally { clearTimeout(timer); stop.abort() }
 }
 /** The part of the progress record that belongs to this branch; another branch's notes would mislead. */
 export function batchNotes(progress, branch) {
@@ -97,8 +109,9 @@ export const KEEP = `Keep in the summary, in this order:
 5. The next concrete step.
 Leave out: file contents and command output that can be read again, finished back-and-forth, and what AUTONOMOUS_PROGRESS.md already says.`
 
-function main(event) {
+async function main(event) {
   if (event === 'compact') { console.log(KEEP); return }
+  if (event === 'id') { console.log(fingerprint(changedFiles({ cwd: process.argv[3] })) ?? ''); return }
   const input = JSON.parse(readFileSync(0, 'utf8'))
   const cwd = checkoutOf(input.cwd)
   const files = changedFiles({ cwd })
@@ -122,15 +135,15 @@ function main(event) {
   }
   if (event === 'audit') {
     const path = input.agent_transcript_path
-    const report = finalReport(input.last_assistant_message, path && existsSync(path) ? readFileSync(path, 'utf8') : '')
+    const transcript = path && existsSync(path) ? readFileSync(path, 'utf8') : ''
+    const report = finalReport(input.last_assistant_message, transcript)
     // The review may be of another checkout: what counts is that some checkout holds exactly that content now.
     const named = report.match(/^\W*FINGERPRINT:\W*([0-9a-f]{16})\b/m)?.[1]
-    const held = named && named !== id ? heldElsewhere(named, worktrees(cwd).map((w) => w.path).filter((p) => p !== cwd)) : { found: false, late: false }
+    const held = named && named !== id ? await heldElsewhere(named, namedFirst(worktrees(cwd).map((w) => w.path).filter((p) => p !== cwd), transcript)) : { found: false, late: false }
     const reviewed = held.found ? named : id
-    if (!reviewed && !named) return
     const { verdict, error } = held.late
-      ? { error: `The checkout that holds ${named} was not found in time. Run "git status" in the reviewed checkout and end with the same two lines again.` }
-      : reviewed ? readVerdict(report, reviewed) : { error: `No checkout holds ${named} now. Review the current content, then report its fingerprint.` }
+      ? { error: `The checkout that holds ${named} was not found in time. End with the same two lines again; if that fails too, the main session has to enter the reviewed checkout and start the audit there.` }
+      : reviewed || !named ? readVerdict(report, reviewed) : { error: `No checkout holds ${named} now. Review the current content, then report its fingerprint.` }
     if (error) {
       console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
       return
@@ -149,5 +162,5 @@ function main(event) {
 }
 if (isMain(import.meta.url)) {
   // A broken helper must not trap the user in a session; the merge guard and CI still hold.
-  try { main(process.argv[2]) } catch (error) { console.error(`quality hook: ${error.message}`); process.exit(1) }
+  try { await main(process.argv[2]) } catch (error) { console.error(`quality hook: ${error.message}`); process.exit(1) }
 }

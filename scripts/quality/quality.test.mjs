@@ -1,12 +1,12 @@
 // Self-tests of the gates: each one must refuse what it exists to refuse.  node --test
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { batchNotes, brief, heldElsewhere, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { batchNotes, brief, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
@@ -339,6 +339,7 @@ test('session hook, as a process: unverified work returns once, then the verdict
         assert.equal(readState(`audit-${second}`, r.dir).verdict, 'APPROVE')
         assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE\nFINGERPRINT: 0123456789abcdef' }), 'block', 'said, not dropped')
         assert.equal(readState('audit-0123456789abcdef', r.dir), null)
+        assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE' }), 'block', 'no fingerprint named: said as well')
       } finally { rmSync(broken, { recursive: true, force: true }); r.write('src/features/expert/a.ts', 'two\n') }
       writeFileSync(join(tree, 'src/features/expert/a.ts'), 'edited after the review\n')
       assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
@@ -353,23 +354,20 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(stored('audit').verdict, 'REJECT')
   } finally { r.done() }
 })
-test('audit verdict: the checkout used last is asked first, and running out of time is said', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'held-'))
-  try {
-    const paths = Array.from({ length: 30 }, (_, i) => join(dir, `w${i}`))
-    paths.forEach((p, i) => {
-      mkdirSync(join(p, '.git'), { recursive: true })
-      writeFileSync(join(p, '.git/index'), '')
-      utimesSync(join(p, '.git/index'), 1000 + i, 1000 + i)
-    })
-    const asked = []
-    const slow = { idOf: (p) => { asked.push(p); if (p === paths[28]) throw new Error('unreadable'); return p === paths[27] ? 'wanted' : 'other' }, now: () => asked.length * 800, limitMs: 14_000 }
-    assert.deepEqual(heldElsewhere('wanted', paths, slow), { found: true, late: false })
-    assert.deepEqual(asked, [paths[29], paths[28], paths[27]])
-    asked.length = 0
-    assert.deepEqual(heldElsewhere('nobody', paths, slow), { found: false, late: true })
-    assert.ok(asked.length < 30)
-  } finally { rmSync(dir, { recursive: true, force: true }) }
+test('audit verdict: 30 slow checkouts are searched in time, wherever the reviewed one stands', async () => {
+  const paths = Array.from({ length: 30 }, (_, i) => `/w/tree-${i}`)
+  const slow = (path) => new Promise((done, fail) => {
+    if (path === paths[3]) return // hangs
+    setTimeout(() => (path === paths[4] ? fail(new Error('unreadable')) : done(path === paths[29] ? 'wanted' : 'other')), 40)
+  })
+  // One after the other: 30 x 40 ms, and never past the one that hangs.
+  assert.deepEqual(await heldElsewhere('wanted', paths, { idOf: slow, limitMs: 900 }), { found: true, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths.slice(5), { idOf: slow, limitMs: 900 }), { found: false, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths, { idOf: slow, limitMs: 400 }), { found: false, late: true })
+})
+test('audit verdict: the checkout the auditor worked in is asked first', () => {
+  assert.deepEqual(namedFirst(['/w/a', '/w/tree', '/w/tree-2'], '{"command":"cd /w/tree-2 && git diff"}'), ['/w/tree-2', '/w/a', '/w/tree'])
+  assert.deepEqual(namedFirst(['C:/w/a', 'C:/w/b'], JSON.stringify({ command: 'cd C:\\w\\b' })), ['C:/w/b', 'C:/w/a'])
 })
 test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {
   const r = repo({ 'src/a.ts': 'one\n' })
