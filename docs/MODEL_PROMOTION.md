@@ -17,7 +17,7 @@ export JSONL (verified_only)
   → checkpoint clinically_approved=false
   → ml/runs/<id>/manifest.json
   → (optional) copy under artifacts/ for LocalTorch demo
-  → readiness API shows blockers while the weights file or CT window is missing
+  → readiness API shows blockers while the weights file, or the window of a CT-only model, is missing
     (no blockers ≠ ready to run: it does not check pixel opt-in, the SHA pin or that the checkpoint loads)
   → external clinical validation required before clinically_approved=true
 ```
