@@ -242,3 +242,32 @@ def test_another_finding_in_a_removed_impression_sentence_comes_back() -> None:
     report = _write(f"{OTHER}", "Ventrikül sistemi doğaldır ve beyin sapında T2 sinyal artışı vardır [F3].")
     assert "doğaldır" not in report.impression.text
     assert "[F3]" in report.impression.text and HEDGE in report.impression.text
+
+
+def test_two_conflicts_on_the_same_structure_keep_both_fixed_wordings() -> None:
+    """Final audit: the size conflict's pass cut the symmetry hedge in the impression."""
+    out = MockBrainMriModel().analyze(_case()).model_copy(update={"findings": [
+        _f("f1", "Lateral ventriküller simetrik, normal boyutta.", series="s1"),
+        _f("f2", "Lateral ventriküllerde hafif asimetri; sağ taraf daha geniş ve genişlemiş.", series="s2"),
+        _f("f3", "Beyin sapında T2 hiperintensite.", code="BRAINSTEM-SIGNAL", series="s3"),
+    ]})
+    merged = normalize_outputs([out])
+    keys = {c.group_key for c in merged.potential_conflicts}
+    assert {"reading:lateral_ventricle_symmetry", "reading:lateral_ventricle_size"} <= keys
+    draft = _report(f"Ventriküller asimetrik ve genişlemiştir [F2].\n{OTHER}", "Beyin sapı lezyonu [F3].", ALIASES)
+    report = LLMGateway(ScriptedProvider(draft), auto_revise=False).generate_draft(_case(), merged)
+    hedges = [
+        "Lateral ventrikül simetrisi için kesitler arasında tutarsız okuma vardır; bu konuda kesin bir yargı verilmemiştir.",
+        "Lateral ventrikül boyutu için kesitler arasında tutarsız okuma vardır; bu konuda kesin bir yargı verilmemiştir.",
+    ]
+    for hedge in hedges:
+        assert report.impression.text.count(hedge) == 1
+    assert "\nBu konuda" not in report.impression.text and not report.impression.text.startswith("Bu konuda")
+    assert "Beyin sapı lezyonu [F3]." in report.impression.text
+    assert report.findings.text.count("kesitler arasında farklı okunmuştur") == 2
+    assert set(report.generation.fixed_reading_conflicts) >= {"lateral_ventricle_symmetry", "lateral_ventricle_size"}
+
+
+def test_the_codes_own_wording_raises_no_uncited_warning() -> None:
+    report = _write(f"Lateral ventriküllerde asimetri vardır [F2].\n{OTHER}", "Beyin sapı sinyali değerlendirilmelidir [F3].")
+    assert not [w for w in check_grounding(report) if "uncited" in w]

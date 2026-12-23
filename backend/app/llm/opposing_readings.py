@@ -186,15 +186,20 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
     lang = "en" if generation.language == "en" else "tr"
     alias_of = {fid: alias for alias, fid in report.citation_map.items()}
     fixed: list[str] = []
+    plans = []
     for conflict in conflicts:
         sides = [{alias_of[i] for i in ids if i in alias_of} for ids in conflict.readings.values()]
         if sum(bool(s) for s in sides) < 2:
             continue  # the draft cannot cite both readings: nothing to word
-        members = set().union(*sides)
         label = _label(conflict, lang)
         sentence = _FINDINGS_TEXT[lang].format(label=label, sides=_sides(conflict, alias_of, lang))
         hedge = _IMPRESSION_TEXT[lang].format(label=label, label_lower=label[:1].lower() + label[1:])
-        own = (sentence, hedge)
+        plans.append((conflict, sides, sentence, hedge))
+    # Every conflict's fixed wording is the code's own: one conflict's pass must not cut another's
+    # (two conflicts on the lateral ventricles, e.g. symmetry and size).
+    own = tuple(text for _, _, sentence, hedge in plans for text in (sentence, hedge))
+    for conflict, sides, sentence, hedge in plans:
+        members = set().union(*sides)
         before = (report.findings.text, report.impression.text, report.recommendations.text)
 
         findings = report.findings
