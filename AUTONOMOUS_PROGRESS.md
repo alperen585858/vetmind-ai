@@ -15,7 +15,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `feat/485-conflicting-readings`
 Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#]; no section states one side as a fact.
-- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings and the impression (unless that reports the disagreement itself), in recommendations that cite or name the matter. A sentence is replaced only when it is about one structure and every word is on the closed list of the dispute; any other stays word for word. The fixed sentence stands exactly where the replaced one stood, or at the end; nothing is moved, or a following "Boyutu 12 mm" would speak of another structure.
+- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings and the impression, in recommendations that cite or name the matter. A sentence is replaced only when it is about one structure and every word is on the closed list of the dispute; any other stays word for word. The fixed sentence stands exactly where the replaced one stood, or at the end; nothing is moved, or a following "Boyutu 12 mm" would speak of another structure.
 - Versions that failed the audit: rewording what the model said turned "yoktur" round, and guessing whether a text is one-sided always left gaps. Hence the wide test, and code must change nothing when it reads its own draft again.
 - A requested revision replaces nothing, it only adds; and not when the note or an edit of the previous draft is about the matter.
 - The prompt is unchanged. English drafts get the sentence beside the model's own words, nothing is replaced there.

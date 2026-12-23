@@ -66,6 +66,7 @@ _VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet|geniş|d
 _STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift", re.I)}
 # "kesitler arasında", with both readings cited: the model reports the disagreement itself.
 _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
+_DIFFER_RE = re.compile(r"\b(?:farklı|tutarsız|çelişkili)\b|bazı kesit.*diğer kesit", re.I)
 # "Bu durum …" leans on the sentence before it, so that one stays.
 _LEANS_BACK_RE = re.compile(r"\s*(?:[-•*]\s+)?(?:bu(?:nun|na|ndan|nlar)?|söz konusu|dolayısıyla|this|these)\b", re.I)
 _DISAGREEING = (
@@ -114,7 +115,8 @@ class _Dispute:
     def reported_by(self, sentence: str) -> bool:
         """The sentence itself says that slices differ, and cites both readings."""
         markers = set(extract_markers(sentence))
-        return bool(_SOME_SLICES_RE.search(sentence)) and all(markers & a for _, a in self.sides)
+        differ = _SOME_SLICES_RE.search(sentence) and _DIFFER_RE.search(sentence)
+        return bool(differ) and all(markers & a for _, a in self.sides)
 
     def one_side_cited(self, markers: set[str]) -> bool:
         return sum(bool(markers & a) for _, a in self.sides) == 1
@@ -159,7 +161,6 @@ def _rewrite(
     in_findings = name == "findings"
     present = {k for k, v in fixed.items() if v in text}
     wanted = {d.key for d in disputes if in_findings}
-    reported: set[str] = set()
     replaced: list[str] = []
     lines: list[str] = []
     source = text.split("\n")
@@ -186,6 +187,8 @@ def _rewrite(
                 and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
                 and not _LEANS_BACK_RE.match(following)
+                # Not the first half of a sentence that goes on in the next line.
+                and MARKER_GROUP_RE.sub("", sentence).rstrip().endswith((".", "!", "?"))
             ):
                 out += [fixed[d.key] for d in about]
                 present |= {d.key for d in about}
@@ -194,20 +197,16 @@ def _rewrite(
                     replaced.append(sentence.strip())
                 continue
             out.append(sentence)
-            if admits:
-                reported |= {d.key for d in about}
-            else:
-                wanted |= {d.key for d in about}
+            wanted |= {d.key for d in about}
         lines.append(f"{lead}{' '.join(out)}" if changed else line)
     # Without the fixed sentences: one of them may cite a finding of another dispute, and the answer has
     # to be the same when code reads its own draft again (``still_open``).
     own_words = text
     for v in fixed.values():
         own_words = own_words.replace(v, "")
-    # An impression is where a one-sided conclusion does harm, so it does not depend on recognising one.
-    wanted |= {
-        d.key for d in disputes if d.key not in reported and (name == "impression" or d.spoken_of_in(own_words))
-    }
+    # An impression is where a one-sided conclusion does harm, so it does not depend on recognising one,
+    # nor on a sentence that seems to report the disagreement ("… kesitler arasında tutarlı [F1, F2]").
+    wanted |= {d.key for d in disputes if name == "impression" or d.spoken_of_in(own_words)}
     bullet = "- " if re.search(r"^\s*[-•*]\s", text, re.M) else ""
     lines += [f"{bullet}{v}" for k, v in fixed.items() if k in wanted - present]
     return "\n".join(lines).strip("\n"), replaced
@@ -216,8 +215,8 @@ def _rewrite(
 def write_conflicts(
     report: DraftReport, conflicts: list[PotentialConflict], language: str, *, replace: bool = True
 ) -> None:
-    """Put the fixed sentence for each disagreement in ``report``: always in the findings and, unless it
-    reports the disagreement itself, in the impression; in recommendations that speak about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
+    """Put the fixed sentence for each disagreement in ``report``: always in the findings and the
+    impression, and in recommendations that speak about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
     sentence there may be the one they wanted."""
     disputes = _disputes(report, conflicts)
     if not disputes:
@@ -253,7 +252,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 

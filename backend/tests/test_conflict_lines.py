@@ -79,7 +79,7 @@ def test_a_draft_that_admits_the_disagreement_does_not_say_it_twice() -> None:
     )
     report = _generate(f"{own} {OTHER}", impression)
     assert report.findings.text == f"{BOTH} {OTHER}"
-    assert report.impression.text == impression
+    assert report.impression.text == f"{impression}\n{BOTH}"
     assert report.generation.replaced_readings == []
 
 
@@ -148,6 +148,29 @@ def test_an_impression_that_speaks_about_it_always_gives_both(impression: str) -
     text = _generate(f"- {OTHER}", impression).impression.text
     assert BOTH in text
     assert all(line in text for line in impression.split("\n"))
+
+
+@pytest.mark.parametrize(
+    ("language", "sentence"),
+    [
+        ("tr", "Lateral ventrikül asimetrisi kesitler arasında tutarlı olarak izlenmektedir [F1, F2]."),
+        ("tr", "Kesitler arasında izlenen lateral ventrikül asimetrisi belirgindir [F1, F2]."),
+        ("tr", "Bazı kesitlerde daha belirgin lateral ventrikül asimetrisi izlenmektedir [F1, F2]."),
+        ("en", "Asymmetry of the lateral ventricles is consistent across slices [F1, F2]."),
+    ],
+)
+def test_naming_slices_and_citing_both_is_no_exemption(language: str, sentence: str) -> None:
+    draft = _draft(f"- {OTHER}", sentence)
+    draft.recommendations.text = sentence
+    gateway = LLMGateway(ScriptedProvider(draft), auto_revise=False)
+    report = gateway.generate_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), language=language)
+    for text in (report.impression.text, report.recommendations.text):
+        assert text.startswith(sentence) and ("tutarsız okunmuştur" in text or "inconsistently across slices" in text)
+
+
+def test_half_a_sentence_is_not_replaced() -> None:
+    text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
+    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
 
 
 @pytest.mark.parametrize("impression", [
