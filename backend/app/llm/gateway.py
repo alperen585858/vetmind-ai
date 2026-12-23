@@ -22,6 +22,7 @@ from app.llm.privacy import case_known_values, redact_personal_data
 from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
 from app.models.ontology import is_technique_code
+from app.rag.ollama_embeddings import OllamaEmbeddingError
 from app.rag.relevance import RagFilter, build_retrieval_query
 from app.rag.retriever import RagRetriever
 from app.schemas.case import CaseRecord
@@ -306,9 +307,18 @@ class LLMGateway:
         self._provider = provider
 
     def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> tuple[list, bool | None]:
-        """Passages and whether the search was limited (None: this retriever cannot tell)."""
+        """Passages and whether the search was limited (None: this retriever cannot tell).
+
+        A search the embedding server failed gives no passages and counts as limited: sources
+        support a draft, and losing them must not lose the finished image reading."""
+        try:
+            return self._search(build_rag_query(case, findings), build_rag_filter(case))
+        except OllamaEmbeddingError as exc:
+            _log.warning("knowledge-base search failed; the draft gets no sources: %s", exc)
+            return [], True
+
+    def _search(self, query: str, filters: RagFilter) -> tuple[list, bool | None]:
         assert self._rag is not None
-        query, filters = build_rag_query(case, findings), build_rag_filter(case)
         if hasattr(self._rag, "retrieve_with_mode"):
             passages, limited = self._rag.retrieve_with_mode(query, top_k=self._rag_top_k, filters=filters)
             return list(passages), bool(limited)

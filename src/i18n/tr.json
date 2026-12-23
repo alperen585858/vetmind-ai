@@ -3491,7 +3491,7 @@
       "title": "Kullanılan kaynaklar",
       "aiNote": "AI taslağının dayandığı bilgi bankası parçaları; klinik kanıt değildir.",
       "none": "Bu taslakta bilgi bankasından kaynak kullanılmadı.",
-      "limited": "Bilgi bankası araması sınırlı çalıştı (model sunucusu kapalıydı); başvuru kitabı aranamadı.",
+      "limited": "Bilgi bankası araması tam çalışmadı (model sunucusundan sonuç alınamadı); başvuru kitabı ve belki diğer kaynaklar aranamadı.",
       "retrievedNote": "Eski taslak: hangi parçaların kullanıldığı kayıtlı değil, bulunanların hepsi listeleniyor.",
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."

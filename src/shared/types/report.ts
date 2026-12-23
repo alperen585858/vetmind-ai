@@ -58,7 +58,7 @@ export interface BackendDraftReport {
     /** Hash of the prompt text that wrote this draft (the name above was kept across edits). */
     prompt_fingerprint?: string | null
     /** True: the reference book was in the knowledge base but the search could not read it
-     *  (model server down). Missing or null on older drafts: not recorded. */
+     *  (model server down), or the whole search failed. Missing or null on older drafts: not recorded. */
     rag_search_limited?: boolean | null
     /** Expert revision lessons that were in this draft's prompt. */
     applied_lesson_ids?: string[]

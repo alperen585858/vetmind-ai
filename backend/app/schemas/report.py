@@ -67,7 +67,8 @@ class GenerationMetadata(BaseModel):
     # Calls made for this draft, e.g. ["draft", "repair", "differentials"] (two-step prompt v4).
     pipeline_steps: list[str] = Field(default_factory=list)
     # True: the knowledge base holds the reference book, but the search that answered could not
-    # read it (bge-m3 server down, hash fallback); the screen says the search was limited.
+    # read it (bge-m3 server down, hash fallback), or the search failed and the draft got no
+    # sources; the screen says so.
     # None: not recorded (older drafts, lexical search, no retrieval).
     rag_search_limited: Optional[bool] = None
     # Expert revision lessons that were put in this draft's prompt (app/llm/lessons.py).
