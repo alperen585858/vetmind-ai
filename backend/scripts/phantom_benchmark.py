@@ -5,7 +5,8 @@ Each phantom (app/evaluation/phantoms.py) is drawn by code with its answer writt
 right ventricle wider, both enlarged, a left mass shifting the midline, a small left focus. Its
 slices go in batches through the slice-reading step itself (prompt, privacy check, request,
 parser), one model at a time; the model is unloaded before the next one so each gets the card.
-Every answer is kept, and scored with the app's own reading rules (app/evaluation/phantom_benchmark.py).
+Every frame first passes the app's pixel screen for burned-in text. Every answer is kept, and
+scored with the app's own reading rules (app/evaluation/phantom_benchmark.py).
 
   cd backend && python scripts/phantom_benchmark.py --models gemma4:12b,qwen3.5:9b \
       --base-url http://<workstation>:11434/v1 --label "school workstation"
@@ -44,6 +45,7 @@ from app.evaluation.phantom_benchmark import (  # noqa: E402
     score_model,
 )
 from app.evaluation.phantoms import PHANTOMS, PHANTOMS_BY_ID, Phantom, draw_slice  # noqa: E402
+from app.imaging.burned_in_text import assess_frame  # noqa: E402
 from app.models import vlm_vision  # noqa: E402
 from app.models.errors import ImagingAdapterError  # noqa: E402
 from app.models.vlm_grounding import SentFrame  # noqa: E402
@@ -93,6 +95,13 @@ def read_phantom(
     plan = batches_of(slices, images)
     for index, numbers in enumerate(plan):
         sent = phantom_frames(phantom, numbers, slices=slices, edge=edge, seed=seed)
+        # The pixel screen for burned-in text the app runs before a frame leaves the machine.
+        risky = [v.reason or "unknown" for v in (assess_frame(f.png) for f in sent) if v.risky]
+        if risky:
+            out.append(BatchAnswer(
+                batch=index, slices=numbers, outcome="failed", error=f"held back: burned-in text check ({risky[0]})",
+            ))
+            continue
         started = time.monotonic()
         answer: dict[str, Any] = {}
         try:
@@ -120,7 +129,7 @@ def run_model(
         try:
             vlm_bench.unload(base_url, model)
         except httpx.HTTPError as exc:  # not installed or no server: every batch counts as failed
-            error = f"not run: {exc}"[:200]
+            error = f"not run: {type(exc).__name__}"  # the message names the server's address
             return score_model(model, {
                 p.case_id: [BatchAnswer(batch=i, slices=n, outcome="failed", error=error) for i, n in enumerate(batches_of(slices, images))]
                 for p in phantoms

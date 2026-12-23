@@ -308,3 +308,27 @@ def test_latest_run_is_for_admins_without_texts_and_empty_is_not_an_error(tmp_pa
         p.unlink()
     bad = client.get(url, headers=admin)
     assert bad.status_code == 500 and bad.json()["detail"]["code"] == "phantom_benchmark_unreadable"
+
+
+def test_every_phantom_slice_passes_the_burned_in_text_screen() -> None:
+    """The runner refuses frames the screen flags; a drawing change must not start flagging them."""
+    from app.imaging.burned_in_text import assess_frame
+
+    for p in PHANTOMS:
+        for n in range(1, 9):
+            assert not assess_frame(draw_slice(p, n, edge=512)).risky, (p.case_id, n)
+
+
+def test_a_server_address_never_stays_in_a_run() -> None:
+    error = "Client error '404 Not Found' for url 'http://100.68.141.98:11434/api/generate' via [fe80::1]:8080"
+    b = BatchAnswer(batch=0, slices=[1], outcome="failed", error=error, notes=["see https://host.example/x"])
+    assert "100.68" not in b.error and "fe80" not in b.error and "<model server>" in b.error
+    assert b.notes == ["see <model server>"]
+    # An older file read back is cleaned too.
+    raw = b.model_dump() | {"error": error}
+    assert "100.68" not in BatchAnswer.model_validate(raw).error
+    run = PhantomBenchmarkRun(
+        created_at="t", provider="ollama", label="http://10.0.0.5:11434", prompt_version="v", slices=8,
+        images_per_batch=4, edge=512, seed=0, cases=[], models=[],
+    )
+    assert run.label == "<model server>"

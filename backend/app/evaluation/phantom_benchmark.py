@@ -23,7 +23,7 @@ import re
 import statistics
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.evaluation.phantoms import ASPECT_KEYS, MIDLINE, PHANTOMS_BY_ID, WIDER_SIDE, Phantom
 from app.models.reading_consistency import reading_parts
@@ -69,6 +69,20 @@ _OPPOSITE = {"sağ": "sol", "sol": "sağ"}
 _BOX_MARGIN = 60  # on the 0-1000 scale: a box centre this close to the drawn lesion counts as on it
 
 
+# A model server's address never goes into a result file (they are committed): URLs, IPv4 and
+# bracketed IPv6 addresses in error texts and notes are replaced. An HTTP error message carries
+# the URL it failed on ("... for url 'http://<host>:11434/api/generate'").
+_ADDRESS = re.compile(
+    r"[a-z][a-z0-9+.-]*://[^\s'\"<>]+|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b|\[[0-9a-f:]+\](?::\d+)?",
+    re.IGNORECASE,
+)
+MODEL_SERVER = "<model server>"
+
+
+def scrub(text: str) -> str:
+    return _ADDRESS.sub(MODEL_SERVER, text)
+
+
 def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
@@ -110,6 +124,16 @@ class BatchAnswer(BaseModel):
     findings: list[AnswerFinding] = Field(default_factory=list)
     review: list[AnswerReview] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)  # warnings and technical notes
+
+    @field_validator("error")
+    @classmethod
+    def _no_address_in_error(cls, value: str) -> str:
+        return scrub(value)[:_MAX_TEXT]
+
+    @field_validator("notes")
+    @classmethod
+    def _no_address_in_notes(cls, value: list[str]) -> list[str]:
+        return [scrub(n) for n in value]
 
     @classmethod
     def from_answer(cls, batch: int, slices: list[int], seconds: float, answer: dict[str, Any]) -> BatchAnswer:
@@ -233,6 +257,11 @@ class PhantomBenchmarkRun(BaseModel):
     created_at: str
     provider: str
     label: str = ""  # where it ran, in words ("school workstation"); never an address
+
+    @field_validator("label")
+    @classmethod
+    def _label_is_not_an_address(cls, value: str) -> str:
+        return scrub(value)[:80]
     prompt_version: str
     slices: int
     images_per_batch: int

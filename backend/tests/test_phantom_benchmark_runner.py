@@ -106,6 +106,7 @@ def test_a_missing_model_is_all_failures_and_does_not_stop_the_next(
     run = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
     missing, good = run.models
     assert code == 0
+    assert "127.0.0.1" not in path.read_text(encoding="utf-8")  # the 404 message names the URL
     assert missing.summary.failed == 2 and missing.summary.accuracy == 0.0
     assert good.summary.accuracy == 1.0
 
@@ -134,3 +135,15 @@ def test_bad_arguments_are_refused(runner: Any, monkeypatch: pytest.MonkeyPatch,
         monkeypatch.setattr(sys, "argv", ["phantom_benchmark.py", "--out", str(tmp_path), *argv])
         with pytest.raises(SystemExit):
             runner.main()
+
+
+def test_a_frame_the_text_screen_flags_is_not_sent(runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from app.imaging.burned_in_text import TextVerdict
+
+    monkeypatch.setattr(runner, "assess_frame", lambda _png: TextVerdict(True, "pixel_text"))
+    state = OllamaState(models=[local_model("good:1")], chat_content=ANSWER)
+    _code, path = _run(runner, monkeypatch, tmp_path, state, "--models", "good:1", "--cases", "normal")
+    run = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
+    assert run.models[0].summary.failed == 2
+    assert "burned-in text" in run.models[0].cases[0].batches[0].error
+    assert not any(p.endswith("/chat/completions") for _m, p, _b in state.requests)
