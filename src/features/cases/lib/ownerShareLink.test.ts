@@ -20,6 +20,14 @@ describe('owner share link', () => {
     expect(decodeURIComponent(mailto.split('body=')[1])).toContain(url)
   })
 
+  it('addresses the mail to the owner when the case has a valid address', () => {
+    const url = 'https://app.example.com/rapor-baglanti#token=x'
+    expect(shareTargets(url, 'm', 'Rapor', ' sahip@example.com ').mailto.startsWith('mailto:sahip@example.com?subject=Rapor')).toBe(true)
+    expect(shareTargets(url, 'm', 'Rapor', 'not an address').mailto.startsWith('mailto:?subject=')).toBe(true)
+    expect(shareTargets(url, 'm', 'Rapor', 'a@b.com?cc=evil@x.com').mailto.startsWith('mailto:?subject=')).toBe(true)
+    expect(shareTargets(url, 'm', 'Rapor').mailto.startsWith('mailto:?subject=')).toBe(true)
+  })
+
   it('turns unix seconds into an ISO time', () => {
     expect(shareExpiryIso(1_700_000_000)).toBe('2023-11-14T22:13:20.000Z')
   })

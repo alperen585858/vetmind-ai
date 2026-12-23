@@ -33,6 +33,7 @@ Effects:
 export VETMIND_DEPLOYMENT_MODE=protected
 export VETMIND_AUTH_ENABLED=1
 export VETMIND_JWT_SECRET='replace-with-a-long-random-secret-at-least-32-chars'
+export VETMIND_MALWARE_SCANNER=clamav   # daemon: VETMIND_CLAMD_HOST / _PORT / _SOCKET
 # Defaults when mode=protected:
 #   VETMIND_MALWARE_SCAN_REQUIRED=1
 #   VETMIND_DICOM_IDENTITY_SCRUB=1
@@ -42,10 +43,10 @@ Startup fail-closed (`validate_security_settings`):
 
 - Auth must be on  
 - Non-default JWT secret  
-- Malware scan required (currently **UnavailableScanner** — uploads fail closed until a real scanner is wired)  
+- Malware scan required, with `VETMIND_MALWARE_SCANNER=clamav`; uploads fail closed while the ClamAV daemon is unreachable  
 - DICOM identity scrub on  
 
-Honest consequence today: Tier B is for **security posture testing**, not for a smooth DICOM upload demo, until a real AV integration exists (Goal B). Prefer Tier A for product demos.
+Tier B needs a running ClamAV daemon (the protected compose overlay starts one). Prefer Tier A for product demos.
 
 ## Playwright
 
@@ -63,7 +64,7 @@ E2E_PROTECTED=1 npm run e2e -- e2e/protected.spec.ts
 
 ## Goal B still deferred
 
-OIDC, KMS encryption at rest, real malware signatures, institutional PHI policy, clinical validation — see [P2_HARDENING_BACKLOG.md](arsiv/P2_HARDENING_BACKLOG.md).
+OIDC, KMS key management, institutional PHI policy, clinical validation — see [P2_HARDENING_BACKLOG.md](arsiv/P2_HARDENING_BACKLOG.md).
 
 ## Related
 

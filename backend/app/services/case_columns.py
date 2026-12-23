@@ -202,6 +202,7 @@ def summary_projection(c: CaseRecord) -> dict[str, Any]:
         assigned_reviewer_id=c.assigned_reviewer_id,
         awaiting_review_since=c.awaiting_review_since,
         review_due_at=c.review_due_at,
+        first_report_since=c.first_report_since,
         scenario=c.scenario,
         created_at=c.created_at,
         latest_job_id=c.latest_job_id,

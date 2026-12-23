@@ -4,7 +4,9 @@ import { getUsualReportTime, type UsualReportTime } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import type { TranslateFn } from '../../i18n'
 import type { VetCase } from '../../shared/types'
+import { priorityToBackend } from '../../shared/lib/caseMapper'
 import { formatSlaRemaining, slaHoursForCase, slaLabelsFromT, slaTone } from '../../shared/lib/reviewSla'
+import { statusSentenceKey } from './lib/reviewProgress'
 
 /** Where the case is on the 4-step path (1-based) and whether that step went wrong. */
 export function caseProgress(status: VetCase['status']): { step: number; bad: boolean } {
@@ -29,12 +31,12 @@ const STEP_KEYS = ['sent', 'ai', 'expert', 'ready'] as const
  * One plain card instead of a stepper plus a timer box: a thin 4-part bar, one sentence on
  * what is happening now, and (while a specialist has it) how long the answer may take.
  */
-export function CaseStatusCard({ c }: { c: VetCase }) {
+export function CaseStatusCard({ c, onAsk }: { c: VetCase; onAsk?: () => void }) {
   const { t } = useLocale()
   const { step, bad } = caseProgress(c.status)
   const waiting = Boolean(c.reviewDueAt) && (c.status === 'uzman_incelemesinde' || c.status === 'manuel_inceleme')
   const tone = waiting ? slaTone(c.reviewDueAt) : null
-  const late = tone === 'overdue' || tone === 'critical'
+  const late = tone === 'overdue'
   const [usual, setUsual] = useState<UsualReportTime | null>(null)
   // Past figures say nothing helpful once this case itself is late.
   const askUsual = waiting && !late && Boolean(c.backendCaseId)
@@ -43,7 +45,7 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
     setUsual(null)
     if (!askUsual) return
     const ctrl = new AbortController()
-    getUsualReportTime(c.priority, ctrl.signal)
+    getUsualReportTime(priorityToBackend(c.priority), ctrl.signal)
       .then((u) => {
         if (!ctrl.signal.aborted) setUsual(u)
       })
@@ -70,11 +72,11 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
         })}
       </ol>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-sm text-navy-900">{t(`caseStatusCard.now.${c.status}`)}</p>
+        <p className="text-sm text-navy-900">{t(`caseStatusCard.now.${statusSentenceKey(c)}`)}</p>
         {waiting ? (
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-              late ? 'bg-rose-50 text-rose-700' : tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'
+              late || tone === 'critical' ? 'bg-rose-50 text-rose-700' : tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'
             }`}
           >
             <Clock className="h-3.5 w-3.5" aria-hidden />
@@ -84,6 +86,14 @@ export function CaseStatusCard({ c }: { c: VetCase }) {
           </span>
         ) : null}
       </div>
+      {late && onAsk ? (
+        <p className="mt-2 text-sm text-slate-600">
+          {t('caseStatusCard.lateAskHint')}{' '}
+          <button type="button" onClick={onAsk} className="font-medium text-vet-turquoise underline-offset-2 hover:underline">
+            {t('caseStatusCard.lateAsk')}
+          </button>
+        </p>
+      ) : null}
       {usual && askUsual ? (
         <p className="mt-1.5 text-xs text-slate-500" title={t('caseStatusCard.usualHint', { n: usual.reports })}>
           {usualTimeText(usual, t)}

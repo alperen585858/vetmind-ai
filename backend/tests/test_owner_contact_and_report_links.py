@@ -179,7 +179,7 @@ def _approved_case(client: TestClient, vet: str, expert: str) -> str:
             "action": "approve",
             "edited_technique": "Teknik",
             "edited_findings": "Bulgular",
-            "edited_impression": "Yorum",
+            "edited_impression": "Yorum [F1, S2].",
             "edited_recommendations": "Öneri",
         },
         headers=_hdr(expert),
@@ -207,6 +207,7 @@ def test_vet_issues_share_link_for_approved_report(tmp_path: Path) -> None:
         ok = client.post("/api/v1/public/report-view", json={"token": body["token"]})
         assert ok.status_code == 200, ok.text
         assert ok.json()["findings"] == "Bulgular"
+        assert ok.json()["impression"] == "Yorum."  # source tags stay in the stored version only
     container = client.app.state.container  # type: ignore[attr-defined]
     issued = [e for e in container.audit.list_events(limit=200) if e["event_type"] == "report_link.issue"]
     assert len(issued) == 1
@@ -306,3 +307,9 @@ def test_shared_page_carries_the_approved_owner_note_of_that_version_only(tmp_pa
     assert res.status_code == 200, res.text
     assert res.json()["owner_note"] is None
     assert res.json()["owner_note_disclaimer"] is None
+
+
+def test_the_shared_link_has_no_field_for_the_urgent_note() -> None:
+    from app.api.report_links import PublicReportView
+
+    assert not [f for f in PublicReportView.model_fields if "critical" in f or "urgent" in f]

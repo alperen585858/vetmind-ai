@@ -83,13 +83,23 @@ def _add_with_retry(store, rows: list[dict], tagger, attempts: int = 4) -> list:
 
 
 def main() -> int:
+    from app.rag.vector_store import IndexReadOnlyError
+
+    try:
+        return _run()
+    except IndexReadOnlyError as exc:  # embedding server down: the stored index is kept
+        print(f"Stopped, nothing was changed. {exc}", file=sys.stderr)
+        return 1
+
+
+def _run() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pdf", nargs="?", type=Path, help="the atlas PDF")
     parser.add_argument("--chapters", nargs="*", default=None, help='sections or chapters, e.g. "2 3 4.1"')
     parser.add_argument("--dry-run", action="store_true", help="parse and report only, do not import")
     parser.add_argument("--out", type=Path, help="also write the sources as JSON (keep it under data/)")
     parser.add_argument("--remove", action="store_true", help="remove the imported atlas sources and exit")
-    parser.add_argument("--allow-hash", action="store_true", help="import even if bge-m3 is not reachable")
+    parser.add_argument("--allow-hash", action="store_true", help="import even if bge-m3 is not reachable (not into an index bge-m3 built)")
     args = parser.parse_args()
 
     if args.remove:

@@ -42,11 +42,15 @@ import { GroundingWarnings, openSeriousWarnings } from '../../shared/ui/Groundin
 import { useWarningVerdict } from '../../shared/hooks/useWarningVerdict'
 import { useMinorChecks } from '../../shared/hooks/useMinorChecks'
 import { useCaseMarks } from '../../shared/hooks/useCaseMarks'
+import { useLesionMasks } from '../../shared/hooks/useLesionMasks'
+import { LesionList } from '../../shared/dicom/viewer/LesionList'
+import { canPaint, largestSlice } from '../../shared/lib/lesionMask'
 import { KeyImagesList } from '../../shared/dicom/viewer/KeyImagesList'
 import { ViewerMarksList } from '../../shared/dicom/viewer/ViewerMarksList'
 import { isKeyImage, keyMark, ownKeyImage } from '../../shared/lib/viewerMarks'
 import { viewStore as viewStoreFor } from '../../shared/lib/viewerView'
 import type { ViewerMark } from '../../shared/api/marks'
+import type { LesionMask } from '../../shared/api/lesionMasks'
 import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelAgreementLine } from './ModelAgreementLine'
@@ -125,6 +129,10 @@ export default function RadiologistWorkspace() {
   const [approvedNext, setApprovedNext] = useState<ReturnType<typeof afterApproval> | null>(null)
   const { frames, loadingFrames, error, setError, totalFiles, loadedFiles, hasMore, loadMore } = useCaseFrames(c)
   const caseMarks = useCaseMarks(c?.backendCaseId)
+  const lesions = useLesionMasks(c?.backendCaseId, session?.email, {
+    enabled: canPaint(c?.modality),
+    locked: Boolean(c?.backendDraft?.immutable) || c?.status === 'onaylandi',
+  })
   const viewStore = useMemo(() => viewStoreFor(session?.email, c?.backendCaseId), [session?.email, c?.backendCaseId])
   const { versions, refresh: refreshVersions } = useReportVersions(c)
   const worklist = useWorklist(id)
@@ -794,6 +802,11 @@ export default function RadiologistWorkspace() {
   const showMark = (m: ViewerMark) =>
     showInViewer({ evidenceId: `mark-${m.mark_id}`, sop: m.sop_instance_uid, frameIndex: m.frame_index })
 
+  const showLesion = (m: LesionMask) => {
+    const slice = largestSlice(m)
+    showInViewer({ evidenceId: `lesion-${m.mask_id}`, sop: slice.sop_instance_uid, frameIndex: slice.frame_index })
+  }
+
   const viewer = (
     <WorkspaceViewer
       viewStore={viewStore}
@@ -837,6 +850,8 @@ export default function RadiologistWorkspace() {
       marks={caseMarks.marks}
       markAuthor={session?.email}
       onMarkFinish={immutable || !c.backendCaseId ? undefined : (mark) => void caseMarks.add(mark)}
+      lesions={c.backendCaseId && canPaint(c.modality) ? lesions : undefined}
+      lesionsLocked={immutable}
       footer={
         c.backendCaseId ? (
           <div className={wide ? 'flex max-h-[30%] shrink-0 border-t border-white/10 bg-[#0b1727]' : 'space-y-3'}>
@@ -856,6 +871,9 @@ export default function RadiologistWorkspace() {
               onShow={showMark}
               onDelete={(m) => void caseMarks.remove(m.mark_id)}
             />
+            {canPaint(c.modality) ? (
+              <LesionList painter={lesions} mySubject={session?.email} locked={immutable} flush={wide} onShow={showLesion} />
+            ) : null}
             <KeyImagesList
               images={caseMarks.marks.filter(isKeyImage)}
               mySubject={session?.email}
@@ -1063,8 +1081,9 @@ export default function RadiologistWorkspace() {
           imagesShown,
         })}
         checkWarning={
-          checkCounts.conflict || checkCounts.check || openSerious
+          lesions.dirty || checkCounts.conflict || checkCounts.check || openSerious
             ? [
+                lesions.dirty ? t('lesions.approveUnsaved') : '',
                 openSerious ? t('readingRoom.approveWarnSerious', { n: openSerious }) : '',
                 checkCounts.conflict ? t('readingRoom.approveWarnConflict', { n: checkCounts.conflict }) : '',
                 checkCounts.check ? t('readingRoom.approveWarnCheck', { n: checkCounts.check }) : '',

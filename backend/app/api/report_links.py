@@ -19,6 +19,7 @@ from app.llm.owner_summary import DISCLAIMER as OWNER_NOTE_DISCLAIMER
 from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus, ReportStatus
 from app.security.audit import AuditOutcome
+from app.services.pdf_report import strip_citation_marks
 from app.services.report_view_tokens import ReportViewRecord, ReportViewTokenError
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
@@ -136,10 +137,10 @@ def view_report_by_token(
         case_id=case.case_id,
         patient_name=case.patient_name,
         report_version=version,
-        technique=content.technique.text if content.technique else None,
-        findings=content.findings.text if content.findings else None,
-        impression=content.impression.text if content.impression else None,
-        recommendations=content.recommendations.text if content.recommendations else None,
+        technique=strip_citation_marks(content.technique.text) if content.technique else None,
+        findings=strip_citation_marks(content.findings.text) if content.findings else None,
+        impression=strip_citation_marks(content.impression.text) if content.impression else None,
+        recommendations=strip_citation_marks(content.recommendations.text) if content.recommendations else None,
         **_owner_note(case, version),
     )
 

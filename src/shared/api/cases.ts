@@ -1,6 +1,7 @@
 import { canonicalizeCaseId } from '../lib/caseId'
-import type { Priority, Species } from '../types'
+import type { Species } from '../types'
 import type {
+  BackendCasePriority,
   BackendAnatomicalRegion,
   BackendCaseModelRuns,
   BackendCaseRecord,
@@ -423,14 +424,6 @@ export interface UsualReportTime {
   most_hours: number
 }
 
-/** The server's names for the urgencies a case carries on screen. */
-const PRIORITY_CODE: Record<Priority, 'normal' | 'high' | 'urgent' | 'stat'> = {
-  Normal: 'normal',
-  Yüksek: 'high',
-  Acil: 'urgent',
-  STAT: 'stat',
-}
-
-export async function getUsualReportTime(priority: Priority, signal?: AbortSignal): Promise<UsualReportTime | null> {
-  return request(`/cases/usual-report-time?priority=${PRIORITY_CODE[priority]}`, { signal })
+export async function getUsualReportTime(priority: BackendCasePriority, signal?: AbortSignal): Promise<UsualReportTime | null> {
+  return request(`/cases/usual-report-time?priority=${encodeURIComponent(priority)}`, { signal })
 }

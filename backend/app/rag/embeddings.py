@@ -44,6 +44,9 @@ class HashEmbeddingBackend:
         # suffixes don't split otherwise identical words. 0 keeps the legacy features.
         self.stem_prefix = max(0, stem_prefix)
         self.stopwords = stopwords
+        # True when it only stands in for an embedding server that does not answer: the vector
+        # store then keeps what is stored instead of re-embedding it (VectorStore.read_only).
+        self.is_fallback = False
 
     @property
     def signature(self) -> str:

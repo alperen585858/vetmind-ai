@@ -6,10 +6,12 @@
 
 | Belge | Ne anlatır |
 |-------|------------|
+| [PROJE_ANALIZI.md](PROJE_ANALIZI.md) | Projenin 2026-12-22 tarihli analizi: durum, bulunan sorunlar, yapılması gerekenler |
 | [modularization.md](modularization.md) | Frontend (`src/features`, `src/shared`) ve backend modül sınırları, import kuralları |
 | [ARCHITECTURE_MAP.md](ARCHITECTURE_MAP.md) | Paket → API → arayüz haritası |
 | [ARCHITECTURE_AND_LLM.md](ARCHITECTURE_AND_LLM.md) | AI/LLM hattı, mock ↔ gerçek geçişi, eksikler |
 | [LLM_KATMANI.md](LLM_KATMANI.md) | LLM sağlayıcıları, prompt sürümleri, doğrulama/hakem, KVKK maskeleme, değerlendirme |
+| [VOKSEL_LEZYON.md](VOKSEL_LEZYON.md) | MR/BT serisinde voksel tabanlı lezyon işaretleme: saklama biçimi, hacim hesabı ve hesaplanamadığı durumlar |
 | [VRM_TEST_SETI.md](VRM_TEST_SETI.md) | VRM referans raporlu test seti: veri biçimi, anonimleştirme kontrolü, GREEN tarzı değerlendirme (#130) |
 | [ACIK_KAYNAK_ARASTIRMA.md](ACIK_KAYNAK_ARASTIRMA.md) | Açık modeller, doğrulayıcılar, değerlendirme araçları ve veri setleri araştırması |
 | [VLM_FULL_STUDY_ANALYSIS.md](VLM_FULL_STUDY_ANALYSIS.md) | Bütün çalışmayı (tüm seriler) VLM'e gönderme ve kapsam raporu |

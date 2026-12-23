@@ -19,6 +19,7 @@ from app.schemas.enums import (
     Species,
 )
 from app.schemas.findings import StructuredFindings, StudyInfo
+from app.schemas.lesion_mask import LesionMask
 from app.schemas.model_input import ImagingModelInput
 from app.schemas.model_runs import ModelConflictMark
 from app.schemas.report import DraftReport, ReportVersionSnapshot
@@ -252,6 +253,11 @@ class CriticalFinding(BaseModel):
     report_version: Optional[int] = None
     acknowledged_by: Optional[str] = None
     acknowledged_at: Optional[datetime] = None
+    # Taken back by a specialist. Reports up to ``withdrawn_after_version`` keep the note and say so.
+    withdrawn_by: Optional[str] = None
+    withdrawn_at: Optional[datetime] = None
+    withdrawn_reason: Optional[str] = None
+    withdrawn_after_version: Optional[int] = None
 
 
 class FollowUpPlan(BaseModel):
@@ -458,6 +464,10 @@ class CaseRecord(BaseModel):
     # Expert response SLA clock (urgent/STAT=24h, else=48h from awaiting_review_since).
     awaiting_review_since: Optional[datetime] = None
     review_due_at: Optional[datetime] = None
+    # The expert answered (reject/revision); the next wait for review gets its own clock.
+    review_answered_at: Optional[datetime] = None
+    # Start of the wait that ended with the first approval, once a later wait has begun.
+    first_report_since: Optional[datetime] = None
     scenario: Optional[MockScenario] = None
     study: StudyInfo = Field(default_factory=StudyInfo)
     referring_clinic: Optional[str] = None
@@ -534,6 +544,8 @@ class CaseRecord(BaseModel):
     training_marked_by: Optional[str] = None
     training_marked_at: Optional[datetime] = None
     critical_finding: Optional[CriticalFinding] = None
+    # Urgent flags that were replaced or withdrawn, oldest first: older reports keep showing theirs.
+    earlier_critical_findings: list[CriticalFinding] = Field(default_factory=list)
     follow_up: Optional[FollowUpPlan] = None
     outcome: Optional[CaseOutcome] = None
     peer_review: Optional[PeerReview] = None
@@ -542,6 +554,9 @@ class CaseRecord(BaseModel):
     # #347: finished measurements and arrows readers kept on slices. Radiologists only; frozen
     # once a report is approved.
     viewer_marks: list[ViewerMark] = Field(default_factory=list)
+    # Lesions painted voxel by voxel (app.services.case_lesion_masks), under the same rules. Never
+    # part of a case response: they have their own endpoint.
+    lesion_masks: list[LesionMask] = Field(default_factory=list)
 
 
 class CaseSummary(BaseModel):
@@ -566,6 +581,7 @@ class CaseSummary(BaseModel):
     submitted_by_name: Optional[str] = None
     awaiting_review_since: Optional[datetime] = None
     review_due_at: Optional[datetime] = None
+    first_report_since: Optional[datetime] = None
     scenario: Optional[MockScenario] = None
     created_at: datetime
     latest_job_id: Optional[str] = None

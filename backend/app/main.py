@@ -24,6 +24,7 @@ from app.api.documents import router as documents_router
 from app.api.evidence import labels_router
 from app.api.evidence import router as evidence_router
 from app.api.feedback import router as feedback_router
+from app.api.lesion_masks import router as lesion_masks_router
 from app.api.lessons import router as lessons_router
 from app.api.llm_feedback import router as llm_feedback_router
 from app.api.marks import router as marks_router
@@ -62,6 +63,7 @@ from app.observability import (
     metrics_allowed,
     render_metrics,
 )
+from app.rag.vector_store import IndexReadOnlyError
 from app.security.body_limit import BodySizeLimitMiddleware
 from app.services.case_errors import ConcurrentCaseUpdate
 from app.storage.quarantine import DamagedManifestError
@@ -200,6 +202,11 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             },
         )
 
+    @app.exception_handler(IndexReadOnlyError)
+    async def _rag_index_read_only(_request: Request, exc: IndexReadOnlyError) -> JSONResponse:
+        # Started without the embedding server: the stored index is kept, so nothing can be added.
+        return JSONResponse(status_code=503, content={"detail": api_error("rag_index_read_only", str(exc))})
+
     @app.exception_handler(Exception)
     async def _unhandled_error(_request: Request, exc: Exception) -> JSONResponse:
         # Same error shape as the rest of the API, plus the request ID the user can report.
@@ -279,6 +286,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(care_router)
     app.include_router(questions_router)
     app.include_router(marks_router)
+    app.include_router(lesion_masks_router)
     app.include_router(peer_review_router)
 
     if metrics_allowed(

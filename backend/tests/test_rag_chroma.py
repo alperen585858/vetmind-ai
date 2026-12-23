@@ -20,7 +20,7 @@ from app.rag.embedding_retriever import EmbeddingRagRetriever  # noqa: E402
 from app.rag.embeddings import HashEmbeddingBackend  # noqa: E402
 from app.rag.relevance import RagFilter  # noqa: E402
 from app.rag.stores import build_vector_store  # noqa: E402
-from app.rag.vector_store import JsonVectorStore  # noqa: E402
+from app.rag.vector_store import IndexReadOnlyError, JsonVectorStore  # noqa: E402
 from app.settings import Settings  # noqa: E402
 from tests.test_rag_chunking import LONG_TEXT  # noqa: E402
 
@@ -221,3 +221,24 @@ def test_settings_pick_the_store(tmp_path: Path):
     assert isinstance(build_vector_store(Settings(**base, rag_store="json"), backend), JsonVectorStore)
     mem = build_vector_store(Settings(**base), backend, in_memory=True)
     assert isinstance(mem, JsonVectorStore) and mem.path is None
+
+
+def test_a_start_without_the_embedding_server_keeps_the_collection(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    class Dense(HashEmbeddingBackend):
+        signature = "ollama-bge-m3"  # type: ignore[assignment]
+
+    monkeypatch.setattr(chroma_store, "EXACT_SEARCH_MAX_DOCS", 0)  # large collections ask Chroma
+    first = ChromaVectorStore(path=tmp_path / "chroma", backend=Dense(dim=32))
+    first.load()
+    _add_long(first)
+    before = first._col.get(include=["metadatas"])
+
+    fallback = HashEmbeddingBackend(dim=64)
+    fallback.is_fallback = True
+    store = ChromaVectorStore(path=tmp_path / "chroma", backend=fallback)
+    store.load()
+    assert store.read_only
+    assert store.search(fallback.embed("toraks radyografisi"), filters=THORAX_DOG, limit=5)
+    with pytest.raises(IndexReadOnlyError):
+        _add_long(store, "custom-other")
+    assert store._col.get(include=["metadatas"]) == before

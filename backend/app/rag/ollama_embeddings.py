@@ -181,6 +181,7 @@ def build_embedding_backend_with_status() -> tuple[EmbeddingBackend, EmbeddingSt
         log.warning(msg)
         print(f"WARNING: {msg}", file=sys.stderr)
         hashed = default_embedding_backend()
+        hashed.is_fallback = True
         return hashed, EmbeddingStatus(
             kind, "hash", str(getattr(hashed, "signature", "hash")), url=url, warning=str(exc)
         )

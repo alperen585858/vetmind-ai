@@ -11,8 +11,37 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- Veteriner, gönderdiği vakanın uzmanda sırada mı beklediğini yoksa uzmanın başladığını mı vaka sayfasında görür.
+- Söz verilen süre geçince vaka sayfası uzmana soru sormaya tek tıkla götürür.
+- Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
+- "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
+- **3B lezyon boyama (MR ve BT):** uzman lezyonu kesit kesit boyar; voksel sayısı ve cm³ hacmi görüntünün kendi ölçülerinden hesaplanır. Ölçü eksikse, kesit atlanmışsa ya da aralık düzensizse hacim yazılmaz, nedeni söylenir. Lezyonlar vakada saklanır, sonradan düzeltilebilir ve rapor onaylanınca kilitlenir. Röntgen ve mevcut ölçümler değişmedi.
+- **Yönetici ana sayfası yenilendi:** sistemin çalışıp çalışmadığı, vakaların hangi aşamada olduğu ve yöneticiyi bekleyen işler ilk bakışta görünür; teknik ayrıntılar Sistem Durumu sayfasında kaldı, açılmayan vaka bağlantıları kalktı.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
+- Korumalı kurulumda yüklenen dosyalar şifrelenmiyorsa Sistem Durumu sayfası ve sunucu günlüğü bunu uyarı olarak yazar.
+
+### Değişenler
+
+- **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
+- **Omurga MR taslağı kısaldı:** her bulgu bir kez yazılır, boş başlık kalmaz, ırk yatkınlığı sonuçta değerlendirilir. Değerlendirilmemiş yapıya "olağan" denirse ya da şüpheli bulgu kesin yazılırsa taslak düzelttirilir; kalırsa radyolog uyarılır.
+- PDF'te ve ekrandaki raporda "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Rapor sayfasında ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.
+- Uzman bir sonucu acil işaretlediyse raporun ve PDF'in sonunda "Acil bildirim" yazar: not, işaretlenme zamanı ve okunduğunun onaylanıp onaylanmadığı. Sonraki ek raporlarda da görünür.
+- Uzman yanlışlıkla verdiği acil işaretini vaka sayfasından gerekçe yazarak geri çekebilir. Gönderen hekime bildirilir; eski raporun altında geri çekildiği yazar, yeni sürümlerde uyarı çıkmaz.
+
+### Düzeltilenler
+
+- **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
+- Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
+- **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.
+- Vaka sayfasındaki "bu tür raporlar genelde ne kadar sürer" bilgisi, yeterli onaylı rapor olduğunda artık görünür; öncelik sunucuya yanlış adla gidiyordu.
+- Ollama kapalıyken açılan sunucu, bilgi tabanının bge-m3 ile kurulmuş indeksini artık daha zayıf yöntemle yeniden yazmaz. Bu durumda kaynaklar yalnız aranır; değiştirmek için Ollama'yı açıp sunucuyu yeniden başlatmak gerekir.
+- Bilgi Tabanı araması ve taslak kaynakları artık kitapta olup Türkçe adı tanınmayan konuları da bulur (ör. tükürük bezi, hipofiz, böbrek üstü bezi, dirsek).
+
+## [0.3.0] - 2026-12-21
+
+### Eklenenler
+
 - Yeni vakada onay kutusu işaretlenmeden "Gönder" basılamaz ve eksik olan söylenir.
 - Takip kalitesi kartında uyarı olan kutudaki "Vakaları göster", sayfadaki takip listesine götürür.
 - Uzman yanıt süresi her yerde sunucudaki ayarla aynı gösterilir (24/48 saat sabit değil).
@@ -99,10 +128,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Aylık rapor ve faturalama ayı Türkiye saatiyle keser. Ayın 1'inde 00:00–03:00 arasında onaylanan rapor artık önceki aya yazılmaz; bu saatlerdeki raporlar için geçmiş ayların toplamı da değişebilir.
 - Yapay zekâya giden metinde büyük harfle yazılmış sahip adı, mikroçip numarası, yurt dışı telefonu ve hasta adının ekli biçimleri de maskelenir; kaynak aramasına giden metin de artık maskelenir.
 - Uzmanın inceleme yorumu eğitim kaydına yazılırken hasta, sahip ve klinik adı maskelenir.
-- Vaka uzmandayken "rapor genelde ne zaman gelir" satırı yeniden görünür; öncelik sunucuya yanlış sözcükle gittiği için hiç çıkmıyordu.
-- Küçük telefonlarda (360 piksel) sayfalar yana kaymaz: üst çubuk, kullanıcılar, ücret takibi, iş listesi ve ekip sayfaları ekrana sığar; vaka başlığı ve "Dosyadan doldur" metni dar sütuna sıkışmaz.
+- Küçük telefonlarda (360 piksel) sayfalar yana kaymaz: kullanıcılar, ücret takibi, iş listesi ve ekip sayfaları ekrana sığar; vaka başlığı ve "Dosyadan doldur" metni dar sütuna sıkışmaz.
 - Rapor bölümleri, uzmana yazma kutusu ve bilgi tabanı araması ekran okuyucuda adıyla okunur.
 - AI Mimarisi sayfası İngilizce arayüzde İngilizcedir.
+- Otomatik atamada, vaka kendisine bildirilen uzmanda kalır ve yanıt süresi analiz biter bitmez işler. Önceden atama, bir sonraki taramaya kadar (en çok bir dakika) kaydedilmiyor ve vaka başka bir uzmana geçebiliyordu.
+- Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır; ilk onaydan önce uzmanın taslağı yapay zekâya yeniden yazdırması süreyi baştan başlatmaz.
+- Klinik tarafından geri çekilen vakada yanıt süresi durur ve bu vakaya artık uzman atanamaz.
 - **Taraf, seviye ve boyut kontrolleri daha çok yazımı tanır:** "solundan", "sağlı sollu", "Th13-L1", "L4'te", "4. lomber vertebra", "12 milimetrelik", "12-14 mm" artık okunur; aralığın iki ucu da bulgularla karşılaştırılır; cümle başındaki ölçü liste numarası sanılıp silinmez. Çekim yönü ("sağ lateral grafide"), orta hattın kaydığı yön ("sola kaymış") ve "T1-T2 ağırlıklı" çelişki sayılmaz. Bekleyen vakaların model çelişkileri açılışta yeni kuralla yeniden sayılır.
 - **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.
 - **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.
@@ -159,5 +190,6 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Hiçbir model veteriner verisiyle klinik olarak doğrulanmadı; klinik üretim kullanımı yoktur.
   Ayrıntı: [docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md](docs/HEDEF_MIMARI_GAP_ISSUE_LISTESI.md).
 
-[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...HEAD
+[Yayımlanmadı]: https://github.com/alperen585858/vetmind-ai/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/alperen585858/vetmind-ai/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/alperen585858/vetmind-ai/releases/tag/v0.2.0

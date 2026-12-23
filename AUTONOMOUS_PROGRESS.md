@@ -13,10 +13,82 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/v-logo` (on top of `claude/visual-direction-1c34de`)
+## Current batch: `feat/voxel-lesion-mask`
+Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
+- A specialist paints a lesion slice by slice (`LesionLayer.tsx`, `useLesionMasks.ts`); it is kept as runs per slice on the case (`case_lesion_masks.py`), volume only from DICOM geometry (`voxel_geometry.py`). Format, limits and reasons for no volume: `docs/VOKSEL_LEZYON.md`.
+- Open: the company's answers; showing a lesion on another series (needs `FrameOfReferenceUID`, not stored yet); DICOM SEG / NIfTI export; the comparison view does not show lesions of the earlier study. Tried only on synthetic images.
+
+## Before it: `feat/trd-report-standard`
+Goal (owner, 2026-12-22): drafts follow the report-writing guide of the Turkish Society of Radiology (TRD, Belge No 001) and carry no unnecessary technical detail.
+- Rules 3, 7, 16 and 17 and the section list in `app/llm/prompts.py`; `viewer_details` sends a draft that still names series / instance / bbox back once for repair. Partial-study and safety notes stay.
+- PDF and screen: comparison before the conclusion, no source tags in the finished report; both have a clinical-information heading (the shared link does not).
+- Tried on two synthetic cases with gemini-3.5-flash-lite (prompts v3 and v5, 2026-12-22). That showed "olağan" for structures nobody reviewed, raised certainty, repeats and empty labels: shorter spine layout, `unsupported_normals`, `certainty_upgrades`, `drop_empty_labels`; acquisition settings no longer reach the writer.
+- Known: the automatic revision can hit its 45 s limit and keep the first draft (the warnings stay); a scoped "anormallik izlenmedi" is still flagged as an absence statement. Not measured on real cases or by a specialist.
+
+## Before it: `fix/rag-search-odeme-breed`
+Goal (owner, 2026-12-22): "ödeme" (payment) must not return edema, and "syringomyelia cavalier king charles" must not come back empty.
+- The breed name was not the cause: "syringomyelia" and "siringomiyeli" alone were empty too. The atlas writes "syringohydromyelia"; the terms now map to it (`app/rag/query_terms.py`).
+- "ödeme" is also the dative of "ödem": only clear payment wording ("fatura", "ödeme yöntemi", the word alone) is taken out, so an unlisted phrase costs a wrong source, never a missing one.
+
+## Before it: `chore/async-tests-without-timing`
+Goal: tests that act while an analysis runs must not fail on a slow machine (two did in CI on 2026-12-22).
+- `held_jobs` (`backend/tests/conftest.py`) keeps the background analysis waiting until the test releases it; ten tests use it instead of a delay or a polling deadline, and an error in the analysis fails the test. No app code changed.
+
+## Before it: `fix/usual-report-time-priority`
+Goal: the usual report time on the case page never showed; the page sent the Turkish priority label and got a 422.
+- `priorityToBackend` (`src/shared/lib/caseMapper.ts`) is the one place that turns the label back; `getUsualReportTime` only takes an API priority, so a label no longer compiles.
+
+## Before it: `fix/rag-keep-dense-index`
+Goal (owner, 2026-12-22): a start without Ollama must not overwrite the stored bge-m3 index.
+- The hash backend that stands in for a silent server is marked (`is_fallback`); `VectorStore.load` then keeps the stored index (`read_only`), searches in memory and refuses changes (503 `rag_index_read_only`).
+- Unchanged: `VETMIND_RAG_EMBEDDING=hash` converts the index, and an index that never was dense stays writable.
+- Not done: the backend does not notice by itself that Ollama is back; it needs a restart.
+
+## Before it: `fix/rag-atlas-turkish-terms`
+Goal (owner, 2026-12-22): measure the knowledge-base search with written queries and see whether the bge-m3 thresholds return nothing.
+- The thresholds are right and unchanged (swept on 135 queries and 58 cases). Empty and wrong results came from Turkish terms without an English one: `_EXTRA_TERMS` in `app/rag/query_terms.py`. Numbers: README, RAG section.
+- `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
+- Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
+
+## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
+Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.
+
+## Before it: `feat/vet-sees-review-started` (PR #481)
+Goal: the vet knows where a sent case stands (in the queue or started), can ask when it is late, and retypes less (owner's address in the share mail, earlier case number and note in a follow-up study).
+- "Started" is the same `reviewStartedAt` that decides whether a case can be withdrawn.
+- Holds `fix/protected-mode-plaintext-files` too, so both are checked and reviewed once.
+
+## Before it: `fix/protected-mode-plaintext-files`
+Goal: a protected installation that stores uploaded files unencrypted says so, in the server log and on the system status page.
+- A warning, not a refusal: the disk itself may be encrypted, and running installations must keep starting.
+- Test: `test_encryption_at_rest.py`, `e2e/files-not-encrypted.spec.ts`.
+
+## Before it: `perf/first-load-room` (on top of `chore/release-0.3.0`)
+Goal: room under the 160 KB first-load limit. The entry carried the text sections `cases`, `review` and `settings` for three sentences; these moved to `nav` and `analysisTasks`, and the sections load with the rest.
+- Before adding a section to `coreSections.json`, look whether the entry needs more than a sentence of it.
+
+## Before it: `chore/release-0.3.0` (PR #487)
+Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
+- The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
+- Documents that denied encryption, ClamAV, PACS receiving and CI were corrected from the code.
+- First load is 159.1 KB of 160 KB: make room before the next shared import.
+
+## Before it: `fix/assignment-kept-after-analysis`
+Goal: a finished analysis stores the assignment and the review clock with the result, and a case that comes back after a reject or revision gets a new wait.
+- The pipeline worked on a copy: it picked and notified a radiologist, but the stored case stayed unassigned until the next sweep (60 s), which could pick somebody else.
+- `apply_review_sla(restart=…)` existed and nobody passed it. Now `answer_review` marks the case and the next wait starts afresh; `first_report_since` keeps the report time of the first approval for the statistics.
+- Analysing again without an answer of the specialist does not win time.
+
+## Before it: `feat/admin-home`
+Goal (owner, 2026-12-22): the admin's home must never look machine-made and must be easier to understand.
+- One question per part: does the system run, where are the cases, what waits for the admin, how are the clinics. Rules in `adminHome.ts`. The first version had the vet's photo and pastel tiles; the owner found it too playful for an admin, and a plain white one too cold. Now: a work screen with colour (blue band with the logo's V, one colour per place), no photo or animals.
+- Left out on purpose: storage, model and job details (System Status page has them), quick links (the menu has them), knowledge base numbers, the 7-day chart (now one sentence). Cases are not links: the admin role may not open `/vakalar`.
+- Applies to every admin, in both designs. The owner asked for the merge on 2026-12-23; it goes in with #481 and #495.
+
+## Before it: `feat/v-logo`
 Goal (owner, 2026-12-22): the logo is only the letter V with its shadow falling behind it, flat, no gradient or gloss.
 - One component, `src/shared/ui/BrandMark.tsx`; `index.html` draws the same shape for the tab icon. Seen by every account, in both designs.
-- Merge #488 first. Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
+- Merged (#490). Not checked: likeness to other brands' logos. Seen, not changed: the landing page header is too wide at 320 px.
 
 ## Before it: `claude/visual-direction-1c34de`
 Goal (owner, 2026-12-22): try a new design (direction A) without touching the current one, by signing in as a "Dr. Tasarım"; then: its colours match the sign-in page (sky blue, white, navy).
@@ -213,7 +285,7 @@ PACS P3 done (2026-12-20, d2481f0c): "already in a case" now also links after th
 Others:
 1. #44 closed (2026-12-19): no visible Turkish left in `.tsx`; the rest are stored values and developer errors.
 2. React 19 is on main (2026-12-20, redone from draft PR #325, closed 2026-12-20; its branch `chore/react-19` deleted 2026-12-21): first load 157.4 KB gzip, under the 160 KB budget with little room.
-3. Debt with a ratchet: mypy baseline (4 on 2026-12-20, all in `api/auth.py`: `auth.users` typed `dict | None`, `container.cases` typed `object`; sign-in, so a change of its own), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
+3. Debt with a ratchet: mypy baseline (empty since 2026-12-22), cross-feature imports (`scripts/quality/architecture-baseline.json`, empty since #351: page parts through `usePageParts()`).
 4. #130 / #183: evaluation on the VRM reference set. Real cases: local only, no model runs on the 8 GB Mac.
 5. Spine model on the GPU workstation: download SPIDER into `C:\vetmind-train\data` and run the full training (`ml/remote/README.md`). Needs the workstation online.
 

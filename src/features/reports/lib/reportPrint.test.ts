@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canExportApprovedReport,
   printSectionsForCase,
+  urgentNoteFor,
 } from './reportPrint'
 import { recordToVetCase } from '../../../shared/lib/caseMapper'
 import type { BackendCaseRecord } from '../../../shared/types'
@@ -96,6 +97,7 @@ describe('reportPrint / PDF data binding', () => {
 
     const sections = printSectionsForCase(c)
     expect(sections.map((s) => s.key)).toEqual([
+      'clinical',
       'technique',
       'findings',
       'impression',
@@ -103,6 +105,45 @@ describe('reportPrint / PDF data binding', () => {
     ])
     expect(sections.some((s) => s.text.includes('ğüşıöç'))).toBe(true)
     expect(sections.some((s) => s.key === 'ayiriciTanilar')).toBe(false)
+  })
+
+  it('prints the comparison before the conclusion and drops source tags', () => {
+    const c = recordToVetCase(approvedRecord())
+    const d = c.backendDraft!
+    const sections = printSectionsForCase({
+      ...c,
+      backendDraft: {
+        ...d,
+        impression: { ...d.impression, text: 'Ventrikülomegali ile uyumlu olabilir [F1, S2].' },
+        comparison: { prior_case_id: 'case-old', text: 'Değişiklik yok [P1].' } as typeof d.comparison,
+      },
+    })
+    expect(sections.map((s) => s.key)).toEqual(['clinical', 'technique', 'findings', 'comparison', 'impression', 'recommendations'])
+    expect(sections[3].text).toBe('Değişiklik yok.')
+    expect(sections[4].text).toBe('Ventrikülomegali ile uyumlu olabilir.')
+  })
+
+  it('shows the whole history, and no clinical information without a report body', () => {
+    const c = recordToVetCase({ ...approvedRecord(), clinical_history: 'Nöbet.\nİki haftadır sürüyor.' })
+    expect(printSectionsForCase(c)[0].text).toBe('Nöbet.\nİki haftadır sürüyor.')
+    const d = c.backendDraft!
+    const empty = { text: '', cited_finding_ids: [] }
+    expect(
+      printSectionsForCase({
+        ...c,
+        backendDraft: { ...d, technique: empty, findings: empty, impression: empty, recommendations: empty },
+      }),
+    ).toEqual([])
+  })
+
+  it('keeps an urgent note on its version and later ones, until a new flag replaces it', () => {
+    const flag = (note: string, report_version: number) => ({ note, flagged_by: 'expert-demo', flagged_at: '2026-10-22T12:00:00Z', report_version })
+    const c = recordToVetCase({ ...approvedRecord(), critical_finding: flag('yeni', 4), earlier_critical_findings: [flag('eski', 2)] })
+    expect([1, 2, 3, 4].map((v) => urgentNoteFor(c, v)?.note ?? null)).toEqual([null, 'eski', 'eski', 'yeni'])
+    expect(urgentNoteFor(recordToVetCase(approvedRecord()), 1)).toBeNull()
+    const withdrawn = { ...flag('yanlış', 2), withdrawn_at: '2026-10-23T12:00:00Z', withdrawn_after_version: 3 }
+    const w = recordToVetCase({ ...approvedRecord(), critical_finding: null, earlier_critical_findings: [flag('eski', 1), withdrawn] })
+    expect([1, 2, 3, 4].map((v) => urgentNoteFor(w, v)?.note ?? null)).toEqual(['eski', 'yanlış', 'yanlış', null])
   })
 
   it('refuses export when not approved or missing body', () => {

@@ -392,7 +392,7 @@ export default function CaseDetail() {
 
       {finished ? null : (
         <div className="mb-5">
-          <CaseStatusCard c={c} />
+          <CaseStatusCard c={c} onAsk={role === 'vet' && tab === 'genel' ? () => goTo('case-ask') : undefined} />
         </div>
       )}
 

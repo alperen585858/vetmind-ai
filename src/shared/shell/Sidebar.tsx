@@ -245,7 +245,7 @@ export function Sidebar({
                 nav('/giris')
                 signOut()
               })
-              pushToast({ tone: 'info', title: t('settings.signOut'), body: t('settings.accountHint') })
+              pushToast({ tone: 'info', title: t('nav.signOut'), body: t('nav.accountHint') })
             }}
             className={`flex w-full min-h-11 items-center rounded-lg text-sm font-medium text-navy-200 transition hover:bg-vet-red hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vet-red ${
               collapsed ? 'lg:justify-center lg:px-0 lg:py-2.5' : 'gap-3 px-3 py-2.5'

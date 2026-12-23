@@ -1,6 +1,6 @@
 # VetMind AI — Sistem Mimarisı, LLM/AI Pipeline ve Eksikler
 
-> **Sürüm:** Backend `0.2.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
+> **Sürüm:** Backend `0.3.0` · Bitirme projesi prototipi (CSE 401/402 · VRM Teknoloji)  
 > **Tarih:** 2026-10-22  
 > **Uyarı:** Bu sistem klinik üretim değildir. Varsayılan Vision/LLM çıktıları `MOCK` / `SYNTHETIC` etiketlidir; otonom tanı koymaz. Uzman veteriner radyolog onayı zorunludur.
 
@@ -428,7 +428,7 @@ Health: `GET /api/v1/health` → `rag`, `job_backend`, `vision_endpoint`, `visio
 | Vektör veritabanı | ✅ | pgvector (PostgreSQL); JSON ve Chroma isteğe bağlı |
 | Multi-tenant izolasyon | ✅ | Klinik bazında (`backend/app/auth/tenancy.py`), auth açıkken veya protected modda varsayılan olarak açık (`VETMIND_TENANT_ISOLATION`) |
 | OAuth / SSO | ❌ | Demo auth |
-| Quarantine AV / encryption-at-rest | ❌ | Yerel disk |
+| Quarantine virüs taraması / şifreleme | Kısmi | ClamAV ve AES-256-GCM var; demo varsayılanında kapalı, KMS yok |
 | Observability | ❌ | Tracing, drift, model version prod monitor yok |
 | Tam manuel rapor ürün yolu | ⚠️ | Unsupported’ta draft yok; UI’da tam manuel yazar akışı sınırlı |
 | Frontend local vs backend AI | ✅ | `pipeline.ts` DEMO FICTION etiketli; backend mode fiction yok (ISS-FE-01) |
@@ -463,7 +463,7 @@ Health: `GET /api/v1/health` → `rag`, `job_backend`, `vision_endpoint`, `visio
 
 1. Validate edilmiş görüntü modelleri + piksel pipeline + de-ID  
 2. Gerçek embeddings + vector DB + citation policy  
-3. PACS, SSO, encryption, observability, multi-tenant  
+3. PACS'ta sorgulama / çekme, SSO, anahtar yönetimi (KMS), observability  
 4. Klinik validasyon süreci ve `clinically_validated` yaşam döngüsü  
 
 ---
@@ -522,7 +522,7 @@ src/
 
 ## 12. Tek cümlelik özet
 
-VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, gerçek klinik Vision/LLM/PACS/piksel yolu henüz yoktur ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
+VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, klinik olarak doğrulanmış bir görüntü modeli yoktur, PACS yalnızca tetkik gönderebilir ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
 
 ---
 

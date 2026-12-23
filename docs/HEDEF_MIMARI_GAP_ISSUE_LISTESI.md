@@ -1,8 +1,8 @@
 # VetMind AI — Hedef Mimari Gap & Issue Listesi
 
 > **Kaynak diyagram:** Hedef pipeline (DICOM/Document Upload → Secure Ingestion → Classifier / Document Processing → Model Router → Vision modelleri → Normalizer / Fusion → Structured Findings → LLM + RAG → Validator → Radiologist Review → Approved Report / Feedback·Audit)  
-> **Tarih:** 2026-10-24 · **Senkron:** 2026-10-25  
-> **Kod gerçeği:** Backend `0.2.0` · modular monolith · varsayılan çıktılar `MOCK` / `SYNTHETIC`  
+> **Tarih:** 2026-10-24 · **Senkron:** 2026-10-25 · PACS, virüs taraması ve şifreleme satırları 2026-12-22'de koda göre düzeltildi  
+> **Kod gerçeği (senkron tarihinde):** Backend `0.2.0` · modular monolith · varsayılan çıktılar `MOCK` / `SYNTHETIC`  
 > **Verdict:** Diyagramdaki **iskelet** büyük ölçüde mevcut · diyagramdaki **klinik/gerçek AI** katmanları **yok veya stub** · Demo **GO** · Klinik üretim **NO-GO**
 
 Bu belge, fotoğraftaki hedef mimariyi **bileşen bileşen** mevcut kodla karşılaştırır ve tüm açık issue’ları tek listede toplar. Davranış çelişkisinde kaynak kod (`container.py`, `orchestrator.py`, adapter’lar) esas alınır.
@@ -78,8 +78,8 @@ Vision Vision Vision     VLM           │
 
 | # | Hedef bileşen | Mevcut konum | Durum | Özet |
 |---|---------------|--------------|-------|------|
-| 1 | DICOM / Document Upload | `api/dicom.py`, `api/documents.py`, FE `DicomUpload` | ✅ Kısmi | Upload var; PACS/DICOMweb yok |
-| 2 | Secure Ingestion & Storage | `storage/quarantine.py` | ⚠️ Stub güvenli | SHA256+manifest var; AV / encryption-at-rest yok |
+| 1 | DICOM / Document Upload | `api/dicom.py`, `api/documents.py`, FE `DicomUpload` | ✅ Kısmi | Upload ve PACS'tan DICOMweb STOW-RS ile alma var; PACS'ta sorgulama / çekme yok |
+| 2 | Secure Ingestion & Storage | `storage/quarantine.py` | ✅ Kısmi | SHA256+manifest, ClamAV taraması ve isteğe bağlı AES-256-GCM var; ikisi de demo varsayılanında kapalı, KMS yok |
 | 3 | DICOM Metadata / Series Parser | `dicom/parser.py`, `imaging/series_selection.py` | ✅ Kısmi | Metadata parse + series seçimi; piksel decode üretim yolu kapalı |
 | 4 | Hybrid Classification | `dicom/classifier.py` | ✅ İskelet | Metadata + series_hint hibrit sinyal; eğitilmiş vision sınıflandırıcı BOUNDARY |
 | 5 | Document Processing | `ingest/documents.py`, `document_service.py` | ⚠️ Stub | PDF/text + optional OCR HTTP stub; tanı yok |
@@ -112,9 +112,9 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 
 | ID | Sev | Issue | Kanıt / konum | Etki |
 |----|-----|-------|---------------|------|
-| **ISS-ING-01** | BOUNDARY | PACS / DICOMweb entegrasyonu yok | Quarantine notu: “Not clinical PACS” | Klinik ingest akışı eksik |
-| **ISS-ING-02** | BOUNDARY | Encryption-at-rest yok | `storage/encryption.py` → `NullEncryptor` | Quarantine blob’lar plaintext |
-| **ISS-ING-03** | BOUNDARY | Malware / AV taraması yok (demo noop) | `storage/malware_scan.py` → `NoopScanner` | Korumalı deploy’da fail-closed; gerçek AV yok |
+| **ISS-ING-01** | KISMEN KAPANDI | PACS / cihaz DICOMweb STOW-RS ile gönderebiliyor; sorgulama / çekme (QIDO, WADO) yok | `api/pacs.py`, `docs/PACS_BAGLANTISI.md` | PACS’tan geçmiş tetkik çekilemez |
+| **ISS-ING-02** | KISMEN KAPANDI (#126) | Karantina AES-256-GCM ile şifrelenebiliyor; varsayılan kapalı, korumalı modda zorunlu değil, KMS yok | `storage/encryption.py` → `AesGcmEncryptor` | Ayar açılmazsa dosyalar şifresiz |
+| **ISS-ING-03** | KAPANDI | ClamAV taraması var; korumalı mod onsuz açılmaz (demo varsayılanı kapalı) | `storage/malware_scan.py` → `ClamdScanner` | — |
 | **ISS-ING-04** | P2 | Quarantine yalnızca yerel disk; object storage (S3 vb.) yok | `data/quarantine/` | Ölçek / HA / yedekleme zayıf |
 | **ISS-ING-05** | ✅/P2 | Document OCR HTTP adapter yüzeyi (stub); varsayılan caption stub | `ingest/documents.py`, fixtures | Gerçek OCR motoru BOUNDARY |
 | **ISS-ING-06** | P3 | PDF extract `pypdf` opsiyonel; yoksa stub mesaj | `ingest/documents.py` | Bazı ortamlarda metin çıkmaz |
@@ -197,7 +197,7 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 
 | ID | Sev | Issue | Kanıt / konum | Etki |
 |----|-----|-------|---------------|------|
-| **ISS-SEC-01** | ✅/P3 | Protected → auth zorunlu; encryption no-op fail-fast; readiness auth | settings + models API | Varsayılan demo hâlâ auth kapalı (bilinçli) |
+| **ISS-SEC-01** | ✅/P3 | Protected → auth ve virüs taraması zorunlu; şifreleme zorunlu değil; readiness auth | settings + models API | Varsayılan demo hâlâ auth kapalı (bilinçli) |
 | **ISS-SEC-02** | BOUNDARY | OAuth / SSO / IdP yok | auth paketi JWT+API key | Kurumsal auth yok |
 | **ISS-SEC-03** | P2 | Multi-tenant kısmi; tam SaaS izolasyonu değil | tenancy | Cross-clinic risk (auth açıkken bile sınırlı) |
 | **ISS-SEC-04** | P2 | Analyze gate multi-node / Redis cluster değil | **P8-R1** | Yatay ölçekte race |
@@ -231,8 +231,8 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 
 | Pipeline aşaması | Skor | Tek cümle |
 |------------------|------|-----------|
-| Upload | 7/10 | Çalışır; PACS yok |
-| Secure ingestion | 4/10 | Quarantine var; AV/encryption yok |
+| Upload | 7/10 | Çalışır; PACS'tan alma var, sorgulama / çekme yok |
+| Secure ingestion | 4/10 | Quarantine ve ClamAV var; şifreleme isteğe bağlı, KMS yok |
 | DICOM parse / series | 7/10 | Metadata + selection iyi; piksel kapalı |
 | Hybrid classification | 3/10 | Rule-based; hybrid değil |
 | Document processing | 4/10 | Text/PDF + OCR HTTP stub; motor yok |
@@ -255,7 +255,7 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 ## 5. Öncelikli kapatma sırası (öneri)
 
 ### P0 / P1 — güven ve dürüstlük / plug-in hazırlığı
-1. Korumalı deploy’da auth + tenant + audit zorunlu (**ISS-SEC-01**; encryption no-op fail-fast).  
+1. Korumalı deploy’da auth + tenant + audit zorunlu (**ISS-SEC-01**; şifreleme zorunlu değil).  
 2. ~~FE pipeline fiction~~ → **ISS-FE-01 DONE**.  
 3. ~~Feedback Store~~ → **ISS-AUD-01 DONE**.  
 4. Entegrasyon playbook + wire fixture + fail-closed Vision/LLM → [INTEGRATION_PLAYBOOK.md](INTEGRATION_PLAYBOOK.md).
@@ -273,7 +273,7 @@ Severity: **P0** kritik güvenlik/bütünlük · **P1** yüksek · **P2** orta �
 10. Eğitilmiş / valide MRI·CT·XR·VLM + piksel pipeline.  
 11. Domain Veterinary LLM + privacy.  
 12. Gerçek embeddings + vector DB + approved KB governance.  
-13. PACS, AV, encryption-at-rest, SSO, observability, HL7/FHIR.
+13. PACS'ta sorgulama / çekme, anahtar yönetimi (KMS), SSO, observability, HL7/FHIR.
 
 ---
 

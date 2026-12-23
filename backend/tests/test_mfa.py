@@ -224,6 +224,25 @@ def test_sign_in_needs_the_code_when_enabled(tmp_path: Path) -> None:
     assert _verify(client, _start(client), _code(secret, 1)).status_code == 401
 
 
+def test_an_account_closed_while_its_code_is_checked_gets_no_token(tmp_path: Path, monkeypatch) -> None:
+    client, container = _app(tmp_path)
+    secret, _codes, _h = _enable(client, _make_user(client))
+    ticket = _start(client)
+    real = container.mfa.verify_sign_in
+
+    def racing(email: str, code: str):
+        method = real(email, code)
+        store = container.workflow_store
+        store.save_user(store.get_user(email).model_copy(update={"active": False}))
+        container.workflow.sync_auth_directory()
+        return method
+
+    monkeypatch.setattr(container.mfa, "verify_sign_in", racing)
+    res = _verify(client, ticket, _code(secret, 1))
+    assert res.status_code == 401 and res.json()["detail"]["code"] == "mfa_ticket_invalid"
+    assert "access_token" not in res.text
+
+
 def test_backup_code_works_once(tmp_path: Path) -> None:
     client, container = _app(tmp_path)
     _secret, codes, _h = _enable(client, _make_user(client))

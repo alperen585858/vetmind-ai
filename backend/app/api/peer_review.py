@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
 from app.auth.rbac import CAP_CASE_READ, CAP_CLINIC_MANAGE, CAP_REVIEW
-from app.auth.visibility import case_for_principal
+from app.auth.visibility import case_for_principal, without_lesion_masks
 from app.container import AppContainer
 from app.http_errors import api_error
 from app.schemas.case import CaseRecord
@@ -105,4 +105,4 @@ def submit_peer_review(
     principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
 ) -> CaseRecord:
     case = container.cases.get_case(case_id, principal=principal)
-    return container.peer_review.submit(case, payload, principal=principal)
+    return without_lesion_masks(container.peer_review.submit(case, payload, principal=principal))

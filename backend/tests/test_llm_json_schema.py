@@ -41,8 +41,8 @@ EXPECTED_REPORT = {
     "additionalProperties": False,
     "required": ["technique", "findings", "impression", "recommendations", "differentials"],
     "properties": {
-        "technique": {"type": "string", "description": "Species, modality, region, analysis status."},
-        "findings": {"type": "string", "description": "One line per imaging finding, each cited [F#]."},
+        "technique": {"type": "string", "description": "Species, modality, region, sequences; limitations only if any."},
+        "findings": {"type": "string", "description": "One line per imaging finding, no diagnosis, each cited [F#]."},
         "impression": {"type": "string", "description": "Ranked interpretation and differentials, cited."},
         "recommendations": {"type": "string", "description": "Next steps; ends with radiologist review."},
         "differentials": DIFFERENTIALS_FIELD,

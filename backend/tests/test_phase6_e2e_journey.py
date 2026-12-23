@@ -14,7 +14,7 @@ from app.security.retention import RetentionPolicy, plan_case_retention
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings, validate_security_settings
 from app.storage.quarantine import QuarantineStore, validate_ingest_id
-from tests.conftest import make_payload
+from tests.conftest import HeldJobs, make_payload
 
 
 def _mem_settings(tmp_path: Path, **kwargs) -> Settings:
@@ -163,8 +163,8 @@ def test_e2e_reject_and_revision_and_history(tmp_path: Path) -> None:
     assert any(v["immutable"] for v in versions)
 
 
-def test_e2e_async_analyze_and_cancel(tmp_path: Path) -> None:
-    client = _client(tmp_path, async_analyze_delay_ms=500)
+def test_e2e_async_analyze_and_cancel(tmp_path: Path, held_jobs: HeldJobs) -> None:
+    client = _client(tmp_path)
     up = client.post(
         "/api/v1/dicom/demo/brain_mri",
         data={"patient_name": "AsyncPax", "species": "canine"},
