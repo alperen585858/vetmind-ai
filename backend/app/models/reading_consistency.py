@@ -166,23 +166,40 @@ def _text_about(text: str, aspect: _Aspect) -> bool:
     return aspect.structure is _LATERAL_VENTRICLES and "ventrik" in folded and not _OTHER_VENTRICLES.search(folded)
 
 
-def sentence_readings(text: str, key: str) -> set[str]:
-    """The readings of one aspect a report sentence states, by the names its conflict uses (#485).
+# Where a report sentence turns to another reading or another subject. Not "ve"/"veya":
+# "genişleme veya asimetri yok" denies both, and splitting it would lose the denial.
+_PART_SPLIT = re.compile(r"\s*(?:[;/]|,(?![^\[\]]*\]))\s*|\s+(?:olup|ancak|fakat|ama)\s+")  # not inside [F1, F2]
 
-    Two names: the sentence gives both readings. Empty: it says neither (or is not about it).
-    Turkish wording only, like the detector."""
-    if key == "lateral_ventricle_wider_side":
-        if not _text_about(text, ASPECTS[0]):
-            return set()
-        return {f"{side} daha geniş" for side in _wider_sides(_clauses(text))}
-    aspect = next((a for a in ASPECTS if a.key == key), None)
+
+def reading_parts(text: str, key: str) -> list[tuple[str, str | None]]:
+    """A report sentence cut into parts, each with the reading of one aspect it states (#485).
+
+    The reading is a name the conflict uses ("asimetrik", "kayma yok", "sağ daha geniş") or None.
+    Empty list: the sentence is not about the aspect. Turkish wording only, like the detector."""
+    wider = key == "lateral_ventricle_wider_side"
+    aspect = ASPECTS[0] if wider else next((a for a in ASPECTS if a.key == key), None)
     if aspect is None or not _text_about(text, aspect):
-        return set()
+        return []
     names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
-    # A report sentence gives two readings in one go: "bazı kesitlerde simetrik, bazılarında asimetrik"
-    # or "asimetrik [F2] / simetrik [F1]".
-    parts = [p for c in _clauses(text) for p in re.split(r"[,/]", c) if p.strip()]
-    return {names[r] for r in (_clause_reading(c, aspect) for c in parts) if r}
+    out: list[tuple[str, str | None]] = []
+    for part in _PART_SPLIT.split(text):
+        if not part.strip():
+            continue
+        folded = _fold(part)
+        reading: str | None
+        if wider:
+            sides = _wider_sides([folded])
+            reading = f"{sides.pop()} daha geniş" if len(sides) == 1 else None
+        else:
+            found = _clause_reading(folded, aspect)
+            reading = names[found] if found else None
+        out.append((part, reading))
+    return out
+
+
+def sentence_readings(text: str, key: str) -> set[str]:
+    """The readings of one aspect a report sentence states. Two: it gives both (#485)."""
+    return {r for _, r in reading_parts(text, key) if r}
 
 
 def _conflict(

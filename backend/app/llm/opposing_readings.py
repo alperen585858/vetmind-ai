@@ -4,15 +4,16 @@ The image-reading model reads slices in groups; one group may call a structure s
 another asymmetric (``app/models/reading_consistency.py`` finds this). The writer was asked to
 give both readings, yet could still state one of them alone. After every draft, per conflict:
 
-- findings: sentences stating one reading (by their words, or by citing one side's findings
-  only) and sentences citing nothing but the conflict's findings give way to one fixed, hedged
-  sentence with both readings and their [F#] markers. A finding that only a removed sentence
-  cited comes back as its own plain line, so nothing is lost;
-- impression: the same sentences go and a fixed hedge is always added;
-- recommendations: sentences stating one reading go.
+- in findings, impression and recommendations, the parts of sentences that state a reading
+  (by their words) are taken out; the rest of each sentence stays with its citations, so
+  other content is never lost. A sentence is never touched for its markers alone;
+- findings get one fixed, hedged sentence with both readings and their [F#] markers; another
+  finding cited only in a sentence removed whole comes back as its own plain line;
+- the impression always gets a fixed hedge, and gets back other findings the same way.
 
 It never says which reading is right and does not change a draft without such a conflict.
-Reading a sentence's words works for Turkish only; English drafts are checked by markers.
+Reading a sentence's words works for Turkish only: an English draft gets the fixed sentences,
+but its own one-sided sentences stay (the grounding check still warns about them).
 """
 
 from __future__ import annotations
@@ -24,11 +25,12 @@ from app.llm.interfaces import LLMGenerationInput, ReadingConflictRef
 from app.llm.prompts import CitationAliases
 from app.llm.structured_output import (
     HAS_FINDINGS_EMPTY_SECTION,
+    MARKER_GROUP_RE,
     auto_findings_text,
     extract_markers,
     is_placeholder_text,
 )
-from app.models.reading_consistency import sentence_readings
+from app.models.reading_consistency import reading_parts
 from app.schemas.report import DraftReport
 
 # English names for the aspects of reading_consistency (Turkish is the source wording).
@@ -76,40 +78,48 @@ def _sides(conflict: ReadingConflictRef, alias_of: dict[str, str], lang: str) ->
     return " / ".join(parts)
 
 
-def _drop(text: str, sentences: list[str]) -> str:
-    for s in sentences:
-        text = text.replace(s, "", 1)
-    lines = [re.sub(r"[ \t]{2,}", " ", ln).rstrip() for ln in text.splitlines()]
-    # A list line left with only its bullet goes too.
-    return "\n".join(ln for ln in lines if ln.strip(" -•*").strip()).strip()
-
-
 def _cited(sentence: str) -> set[str]:
     return {m for m in extract_markers(sentence) if m.startswith("F")}
 
 
-def _one_sided(sentence: str, conflict: ReadingConflictRef, sides: list[set[str]]) -> bool:
-    """States one reading of the conflict: by its words (Turkish), or else by its markers."""
-    said = sentence_readings(sentence, conflict.key)
-    if said:
-        return len(said) == 1
-    cited = _cited(sentence)
-    return sum(bool(cited & side) for side in sides) == 1
+def _capital(text: str) -> str:
+    head = {"i": "İ", "ı": "I"}.get(text[:1], text[:1].upper())
+    return head + text[1:]
 
 
-def _to_remove(
-    text: str, conflict: ReadingConflictRef, sides: list[set[str]], own: tuple[str, ...], *, conflict_only: bool
-) -> list[str]:
-    """Sentences stating one reading; with ``conflict_only`` also those citing nothing but its findings."""
-    members = set().union(*sides)
-    out = []
+def _without_readings(sentence: str, key: str) -> str | None:
+    """The sentence without its parts that state a reading of ``key``; None if it states none.
+
+    "Lateral ventriküller simetrik olup sağ frontalde kitle izlenmektedir [F1]." keeps
+    "Sağ frontalde kitle izlenmektedir [F1]." Only what states a reading goes; the rest stays."""
+    parts = reading_parts(sentence, key)
+    if not any(reading for _, reading in parts):
+        return None
+    keep = [p.strip().rstrip(".").strip() for p, reading in parts if not reading]
+    keep = [k for k in keep if MARKER_GROUP_RE.sub("", k).strip(" .;,")]
+    if not keep:
+        return ""
+    text = _capital(", ".join(keep))
+    if not extract_markers(text) and (markers := extract_markers(sentence)):
+        text = f"{text} [{', '.join(dict.fromkeys(markers))}]"  # its citations stay with it
+    return f"{text}."
+
+
+def _remove_readings(text: str, key: str, own: tuple[str, ...]) -> tuple[str, list[str]]:
+    """``text`` without what states a reading of ``key``, and the sentences removed whole."""
+    gone: list[str] = []
     for sentence in report_sentences(text):
         if any(sentence in o for o in own):
             continue  # the code's own wording from an earlier pass
-        cited = _cited(sentence)
-        if _one_sided(sentence, conflict, sides) or (conflict_only and cited and cited <= members):
-            out.append(sentence)
-    return out
+        new = _without_readings(sentence, key)
+        if new is None:
+            continue
+        text = text.replace(sentence, new, 1)
+        if not new:
+            gone.append(sentence)
+    lines = [re.sub(r"[ \t]{2,}", " ", ln).rstrip() for ln in text.splitlines()]
+    # A list line left with only its bullet goes too.
+    return "\n".join(ln for ln in lines if ln.strip(" -•*").strip()).strip(), gone
 
 
 def _bullet(text: str) -> str:
@@ -118,7 +128,7 @@ def _bullet(text: str) -> str:
 
 def _recover(gone: list[str], text: str, members: set[str], report: DraftReport, gen: LLMGenerationInput,
              lang: str) -> str:
-    """Findings that only a removed sentence cited come back as their own plain line."""
+    """Other findings that only a removed sentence cited come back as their own plain line."""
     still = set(extract_markers(text))
     lost = sorted({a for s in gone for a in _cited(s)} - members - still, key=lambda a: int(a[1:]))
     known = {f.finding_id for f in gen.findings}
@@ -150,26 +160,24 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
 
         findings = report.findings
         if not is_placeholder_text(findings.text):
-            # The code is the only author on this topic in the findings.
-            gone = _to_remove(findings.text, conflict, sides, own, conflict_only=True)
-            text = _recover(gone, _drop(findings.text, gone), members, report, generation, lang)
+            text, gone = _remove_readings(findings.text, conflict.key, own)
+            text = _recover(gone, text, members, report, generation, lang)
             if sentence not in text:
                 text = f"{text}\n{_bullet(text)}{sentence}".strip()
             findings.text = text
 
         impression = report.impression
         if not is_placeholder_text(impression.text):
-            gone = _to_remove(impression.text, conflict, sides, own, conflict_only=True)
-            text = _drop(impression.text, gone)
+            text, gone = _remove_readings(impression.text, conflict.key, own)
+            text = _recover(gone, text, members, report, generation, lang)
             if hedge not in text:
                 text = f"{text}\n{_bullet(text)}{hedge}".strip()
             impression.text = text
 
         recommendations = report.recommendations
         if not is_placeholder_text(recommendations.text):
-            gone = _to_remove(recommendations.text, conflict, sides, own, conflict_only=False)
-            if gone:
-                text = _drop(recommendations.text, gone)
+            text, _ = _remove_readings(recommendations.text, conflict.key, own)
+            if text != recommendations.text:
                 recommendations.text = text or HAS_FINDINGS_EMPTY_SECTION[lang]["recommendations"]
 
         if (report.findings.text, report.impression.text, report.recommendations.text) != before:
