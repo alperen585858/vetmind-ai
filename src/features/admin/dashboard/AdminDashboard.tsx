@@ -1,471 +1,269 @@
-import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
-import { useLocalizedNavigate } from '../../../shared/hooks/useLocalizedNavigate'
+import { useCallback, useEffect, useState } from 'react'
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import {
-  Activity,
+  AlertTriangle,
   BookOpen,
+  CheckCircle2,
   ChevronRight,
-  Cpu,
-  Database,
-  Layers,
+  Clock,
+  FileCheck2,
+  ImageOff,
+  Loader,
   RefreshCw,
-  Server,
-  ShieldCheck,
+  Stethoscope,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../../shared/shell/AppContext'
+import { useLocale } from '../../../shared/shell/LocaleContext'
+import { LocalizedLink } from '../../../shared/shell/LocalizedLink'
 import { useCaseListCounts } from '../../../shared/hooks/useCaseListCounts'
 import { useRecentCases } from '../../../shared/hooks/useRecentCases'
-import { useLocale } from '../../../shared/shell/LocaleContext'
-import type { TranslateFn } from '../../../i18n'
-import { Card } from '../../../shared/ui/Card'
-import { AdminCircuitAccent, AdminWaveAccent } from '../../../shared/ui/ExpertBrandMark'
-import { Button } from '../../../shared/ui/Button'
-import { StatusBadge } from '../../../shared/ui/StatusBadge'
-import { EmptyState } from '../../../shared/ui/EmptyState'
-import {
-  BackendUnavailableError,
-  fetchBackendHealth,
-  fetchModelReadiness,
-  fetchRadiologistPayoutLedger,
-  listManagedUsers,
-  type BackendHealth,
-  type BackendModelReadiness,
-} from '../../../shared/api'
+import { fetchBackendHealth, fetchRadiologistPayoutLedger, listClinicActivity, type BackendHealth } from '../../../shared/api'
+import { fetchCaseTrend } from '../../../shared/api/cases'
 import { fmtDate } from '../../../shared/lib/format'
-import type { BackendManagedUser, BackendRadiologistPayoutLedger, CaseStatus } from '../../../shared/types'
+import type { BackendRadiologistPayoutLedger, ClinicActivity } from '../../../shared/types'
+import { Card } from '../../../shared/ui/Card'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { adminSteps, adminTodos, dayPart, weekTotals, type AdminStep, type AdminTodo } from './adminHome'
+import { ClinicActivityList } from './ClinicActivityList'
 
-import { useCaseTrend } from '../../../shared/hooks/useCaseTrend'
-import { ClinicActivityCard } from './ClinicActivityCard'
+/** One colour per place, the same as elsewhere: lilac prepared, yellow radiologist, green approved, rose needs help. */
+const STEPS: { id: AdminStep; tile: string; icon: LucideIcon }[] = [
+  { id: 'preparing', tile: 'bg-violet-100 text-violet-900', icon: Loader },
+  { id: 'review', tile: 'bg-amber-100 text-amber-900', icon: Stethoscope },
+  { id: 'approved', tile: 'bg-emerald-100 text-emerald-900', icon: FileCheck2 },
+  { id: 'problem', tile: 'bg-rose-100 text-rose-900', icon: AlertTriangle },
+]
 
-function adminGreeting(name: string, t: TranslateFn) {
-  const h = new Date().getHours()
-  const key =
-    h < 12 ? 'dashboard.adminGoodMorning' : h < 18 ? 'dashboard.adminGoodAfternoon' : 'dashboard.adminGoodEvening'
-  return t(key, { name })
+const TODO_LOOK: Record<AdminTodo['kind'], { tone: string; icon: LucideIcon }> = {
+  overdue: { tone: 'bg-rose-600', icon: Clock },
+  failed: { tone: 'bg-orange-700', icon: ImageOff },
+  payout: { tone: 'bg-emerald-700', icon: Wallet },
+  search: { tone: 'bg-violet-600', icon: BookOpen },
 }
 
-function AdminMetric({
-  label,
-  value,
-  hint,
-  to,
-  delayMs = 0,
-  emphasize,
-}: {
-  label: string
-  value: number | string
-  hint?: string
-  to: string
-  delayMs?: number
-  emphasize?: boolean
-}) {
-  return (
-    <LocalizedLink
-      to={to}
-      aria-label={`${label}: ${value}`}
-      className={`vm-admin-card vm-fade-up block px-4 py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
-        emphasize ? 'border-amber-300/70 ring-1 ring-amber-100' : ''
-      }`}
-      style={{ animationDelay: `${delayMs}ms` }}
-    >
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-      <p
-        className={`mt-1 font-display text-3xl font-semibold tabular-nums tracking-tight ${
-          emphasize ? 'text-amber-700' : 'text-[color:var(--vm-text,#172b4d)]'
-        }`}
-      >
-        {value}
-      </p>
-      {hint ? <p className="mt-1 text-[11px] text-slate-400">{hint}</p> : null}
-    </LocalizedLink>
-  )
+type Live = {
+  health: BackendHealth | null
+  payouts: BackendRadiologistPayoutLedger | null
+  week: { created: number; approved: number } | null
+  clinics: ClinicActivity[] | null
+  clinicsFailed: boolean
+  failed: boolean
 }
 
+/** The last value that loaded, so a failed refresh does not take away what was shown. */
+function useLastLoaded<T>(value: T | null): T | null {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  return value ?? last
+}
 
-const STORAGE_LABELS: Record<string, string> = { postgres: 'PostgreSQL', sqlite: 'SQLite', memory: 'In-memory' }
+/**
+ * Admin home: does the system run, where are the cases, what needs the admin. A work screen on
+ * purpose, but a warm one: colour, no photo or animals (owner, 2026-12-22). Technical details
+ * are on the system page. Cases are not links: the admin may not open them.
+ */
 export function AdminDashboard() {
-  const { kbSources, user } = useApp()
-  const caseCounts = useCaseListCounts()
-  const recent = useRecentCases(6)
+  const { user } = useApp()
   const { t, locale, intlLocale } = useLocale()
-  const nav = useLocalizedNavigate()
-  const [health, setHealth] = useState<BackendHealth | null>(null)
-  const [healthError, setHealthError] = useState<string | null>(null)
-  const [readiness, setReadiness] = useState<BackendModelReadiness | null>(null)
-  const [users, setUsers] = useState<BackendManagedUser[]>([])
-  const [payouts, setPayouts] = useState<BackendRadiologistPayoutLedger | null>(null)
-  const [loadingLive, setLoadingLive] = useState(true)
+  const { counts: freshCounts, error: countsError, reload: reloadCounts } = useCaseListCounts()
+  const { rows: freshRecent, error: recentError, reload: reloadRecent } = useRecentCases(5)
+  const counts = useLastLoaded(freshCounts)
+  const recent = useLastLoaded(freshRecent)
+  const [live, setLive] = useState<Live | null>(null)
+  const [busy, setBusy] = useState(true)
 
-  const chunks = kbSources.reduce((s, k) => s + k.chunks, 0)
-  const backendOk = health?.status === 'ok'
-  const unpaid = payouts?.total_unpaid_cases ?? 0
-  const owed = payouts?.total_amount_owed ?? 0
-  const activeUsers = users.filter((u) => u.active).length
+  const loadLive = useCallback(async () => {
+    setBusy(true)
+    const [health, payouts, days, clinics] = await Promise.all([
+      fetchBackendHealth().catch(() => null),
+      fetchRadiologistPayoutLedger().catch(() => null),
+      fetchCaseTrend(7).catch(() => null),
+      listClinicActivity().catch(() => null),
+    ])
+    // The state of the system is only worth showing fresh; the rest keeps its last value.
+    setLive((before) => ({
+      health,
+      payouts: payouts ?? before?.payouts ?? null,
+      week: days ? weekTotals(days) : (before?.week ?? null),
+      clinics: clinics ?? before?.clinics ?? null,
+      clinicsFailed: !clinics,
+      failed: !health || !payouts || !days || !clinics,
+    }))
+    setBusy(false)
+  }, [])
+  useEffect(() => {
+    void loadLive()
+  }, [loadLive])
 
-  const loadLive = () => {
-    setLoadingLive(true)
-    setHealthError(null)
-    caseCounts.reload()
-    recent.reload()
-    void Promise.all([
-      fetchBackendHealth()
-        .then((h) => {
-          setHealth(h)
-          setHealthError(null)
-        })
-        .catch((err) => {
-          setHealth(null)
-          setHealthError(
-            err instanceof BackendUnavailableError
-              ? t('auth.backendUnreachable')
-              : err instanceof Error
-                ? err.message
-                : t('admin.healthFetchFail'),
-          )
-        }),
-      fetchModelReadiness()
-        .then(setReadiness)
-        .catch(() => setReadiness(null)),
-      listManagedUsers()
-        .then(setUsers)
-        .catch(() => setUsers([])),
-      fetchRadiologistPayoutLedger()
-        .then(setPayouts)
-        .catch(() => setPayouts(null)),
-    ]).finally(() => setLoadingLive(false))
+  const reload = () => {
+    reloadCounts()
+    reloadRecent()
+    void loadLive()
   }
 
-  useEffect(() => {
-    loadLive()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount refresh only
-  }, [])
+  const loading = !live || (!counts && !countsError)
+  const incomplete = !loading && Boolean(countsError || recentError || live.failed)
+  const steps = counts ? adminSteps(counts) : null
+  const todos = loading ? [] : adminTodos(counts, live.payouts, live.health)
+  // The health answer does not look at the database; the counts do.
+  const systemOk = live?.health?.status === 'ok' && !countsError
+  const n = (value: number) => value.toLocaleString(intlLocale)
 
-  const trend = useCaseTrend(t)
-  const byScreen = caseCounts.byScreen
-  const statusDist = useMemo(() => {
-    const n = (...statuses: CaseStatus[]) => statuses.reduce((sum, st) => sum + (byScreen?.[st] ?? 0), 0)
-    const rows = [
-      { key: 'approved', name: t('dashboard.adminChartApproved'), value: n('onaylandi'), color: '#059669' },
-      { key: 'review', name: t('dashboard.adminChartReview'), value: n('uzman_incelemesinde', 'revizyon'), color: '#D99A32' },
-      { key: 'process', name: t('dashboard.adminChartProcess'), value: n('isleniyor', 'ai_analizi', 'taslak'), color: '#64748B' },
-      { key: 'other', name: t('dashboard.adminChartOther'), value: n('reddedildi', 'manuel_inceleme'), color: '#E5484D' },
-    ]
-    return rows.filter((r) => r.value > 0)
-  }, [byScreen, t])
-
-  const recentCases = recent.rows ?? []
-  // Every visible case on the server, not the browser's copy (#368); a dash until it is known.
-  const totalCases = caseCounts.counts ? caseCounts.counts.all : null
-
-  const name = user?.name ?? ''
-  const dash = t('common.dash')
+  const running = systemOk ? 'dashboard.adminSystemOk' : live?.health ? 'dashboard.adminSystemTrouble' : 'dashboard.adminSystemUnknown'
+  const cell = 'px-5 py-3 align-middle'
 
   return (
-    <div className="space-y-6">
-      <section className="vm-fade-up relative overflow-hidden rounded-2xl border border-slate-200/60 bg-[color:var(--vm-midnight,#020617)] text-white shadow-soft">
-        <AdminWaveAccent className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-80" />
-        <AdminCircuitAccent className="pointer-events-none absolute -left-4 top-4 h-36 w-36 opacity-45" />
-        <div className="relative grid gap-0 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="flex flex-col justify-center px-6 py-7 sm:px-8 sm:py-9">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/90">
-              {t('dashboard.adminBrandTag')}
-            </p>
-            <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl lg:text-[2rem]">
-              {adminGreeting(name, t)}
-            </h1>
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300">{t('dashboard.adminSubtitlePremium')}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${
-                  healthError
-                    ? 'bg-rose-500/15 text-rose-200 ring-rose-400/30'
-                    : backendOk
-                      ? 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30'
-                      : loadingLive
-                        ? 'bg-slate-500/20 text-slate-200 ring-slate-400/30'
-                        : 'bg-amber-500/15 text-amber-200 ring-amber-400/30'
-                }`}
-              >
-                <Server className="h-3.5 w-3.5" aria-hidden />
-                {healthError
-                  ? t('dashboard.adminHealthDown')
-                  : backendOk
-                    ? t('dashboard.adminHealthOk')
-                    : loadingLive
-                      ? t('dashboard.adminHealthLoading')
-                      : t('dashboard.adminHealthDegraded')}
-                {health?.version ? ` · v${health.version}` : ''}
-              </span>
-              {health?.mode ? (
-                <span className="rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-300 ring-1 ring-inset ring-white/10">
-                  {health.mode}
+    <div className="space-y-5">
+      <header className="relative overflow-hidden rounded-2xl bg-teal-700 px-6 py-7 text-white sm:px-8">
+        {/* The V of the logo and its shadow, large and cut off by the edge. */}
+        <svg viewBox="8 16 114 70" className="pointer-events-none absolute -bottom-6 -right-6 hidden h-[125%] sm:block" aria-hidden>
+          <path className="fill-teal-800" d="M37.75 31.4L61.75 31.4L61.9 64.16L97.75 31.4L121.75 31.4L61 86L39 86Z" />
+          <path className="fill-teal-400" d="M8 16h24l18 42 18-42h24L61 86H39Z" />
+        </svg>
+        <div className="relative sm:max-w-[65%]">
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {t(`dashboard.adminGreeting.${dayPart(new Date().getHours())}`, { name: user?.name ?? '' })}
+          </h1>
+          <p className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-base text-white">
+            {loading ? (
+              t('common.loading')
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  {systemOk ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : <AlertTriangle className="h-5 w-5" aria-hidden />}
+                  {t(running)}
                 </span>
-              ) : null}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => nav('/sistem')} icon={<Activity className="h-4 w-4" />}>
-                {t('admin.system')}
-              </Button>
-              <Button
-                size="sm"
-                variant="onDark"
-                onClick={loadLive}
-                icon={<RefreshCw className={`h-4 w-4 ${loadingLive ? 'animate-spin' : ''}`} />}
-              >
-                {t('dashboard.adminRefreshLive')}
-              </Button>
-            </div>
-          </div>
-          <div className="relative min-h-[200px] overflow-hidden lg:min-h-[260px]">
-            <img
-              src="/dashboard-hero-dog.jpg"
-              alt=""
-              width={720}
-              height={520}
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover object-[50%_18%] opacity-90"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[color:var(--vm-midnight,#020617)] via-[color:var(--vm-midnight,#020617)]/65 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--vm-midnight,#020617)]/80 via-transparent to-[color:var(--vm-midnight,#020617)]/30" />
-          </div>
+                {todos.length ? <strong className="font-bold">{t('dashboard.adminTodoCount', { count: todos.length })}</strong> : null}
+                {live.health?.mode === 'mock' ? <span>{t('dashboard.adminAiTrial')}</span> : null}
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={reload}
+            disabled={busy}
+            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-white px-4 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <RefreshCw className={`h-4 w-4 ${busy ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
+            {t('common.refresh')}
+          </button>
         </div>
-      </section>
+      </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <AdminMetric
-          label={t('dashboard.adminSessionCases')}
-          value={totalCases ?? t('common.dash')}
-          hint={t('dashboard.adminSessionHint')}
-          to="/sistem"
-          delayMs={40}
-        />
-        <AdminMetric
-          label={t('dashboard.adminKb')}
-          value={kbSources.length}
-          hint={t('dashboard.adminKbHint', { chunks: chunks.toLocaleString(intlLocale) })}
-          to="/bilgi-tabani"
-          delayMs={80}
-        />
-        <AdminMetric
-          label={t('dashboard.adminUsersMetric')}
-          value={users.length ? activeUsers : dash}
-          hint={users.length ? t('dashboard.adminUsersHint', { total: users.length }) : t('dashboard.adminUsersUnavailable')}
-          to="/kullanicilar"
-          delayMs={120}
-        />
-        <AdminMetric
-          label={t('dashboard.adminPayoutsMetric')}
-          value={payouts ? unpaid : dash}
-          hint={
-            payouts
-              ? t('dashboard.adminPayoutsHint', { amount: owed.toLocaleString(intlLocale), currency: payouts.currency })
-              : t('dashboard.adminPayoutsUnavailable')
-          }
-          to="/radyologlarim"
-          delayMs={160}
-          emphasize={unpaid > 0}
-        />
-      </div>
+      {incomplete ? (
+        <p role="alert" className="rounded-vm border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+          {t('dashboard.adminLoadFailed')}
+        </p>
+      ) : null}
 
-      <ClinicActivityCard />
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '180ms' }}>
-          <div className="mb-3 flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{t('dashboard.adminLivePlatform')}</h2>
-              <p className="text-[11px] text-slate-400">{t('dashboard.adminLivePlatformHint')}</p>
-            </div>
-            <LocalizedLink to="/sistem" className="text-xs font-semibold text-emerald-700 transition hover:text-emerald-800">
-              {t('admin.system')}
-            </LocalizedLink>
-          </div>
-          <dl className="grid gap-2 sm:grid-cols-2">
-            {[
-              { label: t('dashboard.adminHealthStatus'), value: health?.status ? (health.status === 'ok' ? t('dashboard.adminHealthRunning') : health.status) : healthError ? t('dashboard.adminHealthDown') : dash },
-              { label: t('dashboard.adminHealthStorage'), value: health?.storage ? (STORAGE_LABELS[health.storage] ?? health.storage) : dash },
-              { label: t('dashboard.adminHealthRag'), value: health ? (health.rag ? t('dashboard.adminRagOn') : t('dashboard.adminRagOff')) : dash },
-              { label: t('dashboard.adminHealthJobs'), value: health?.job_backend ? (health.job_backend === 'thread' ? t('dashboard.adminJobsInProcess') : t('dashboard.adminJobsQueue')) : dash },
-              {
-                label: t('dashboard.adminModelsReady'),
-                value: readiness
-                  ? `${readiness.enabled_count}/${readiness.model_count}`
-                  : dash,
-              },
-              {
-                label: t('dashboard.adminVisionEndpoint'),
-                value: health ? (health.vision_endpoint ? t('common.yes') : t('common.no')) : dash,
-              },
-            ].map((row) => (
-              <div key={row.label} className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{row.label}</dt>
-                <dd className="mt-1 truncate text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{row.value}</dd>
+      <section aria-labelledby="admin-cases-title">
+        <h2 id="admin-cases-title" className="sr-only">
+          {t('dashboard.adminCasesTitle')}
+        </h2>
+        <div className="overflow-hidden rounded-2xl">
+          <dl className="grid grid-cols-2 gap-0.5 lg:grid-cols-4">
+            {STEPS.map(({ id, tile, icon: Icon }) => (
+              <div key={id} className={`flex flex-col px-5 py-4 ${tile}`}>
+                <dt className="flex items-center justify-between gap-2 text-sm font-semibold">
+                  {t(`dashboard.adminStep.${id}`)}
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                </dt>
+                <dd className="mt-1 font-display text-4xl font-bold tabular-nums">{steps ? n(steps[id]) : t('common.dash')}</dd>
+                <dd className={`mt-1 text-sm ${id === 'review' && counts?.overdue ? 'font-bold' : ''}`}>
+                  {id === 'review' && counts?.overdue
+                    ? t('dashboard.adminLate', { count: n(counts.overdue) })
+                    : t(`dashboard.adminStepHint.${id}`)}
+                </dd>
               </div>
             ))}
           </dl>
-          {healthError ? <p className="mt-3 text-xs text-rose-600">{healthError}</p> : null}
-        </Card>
+        </div>
+      </section>
 
-        <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '220ms' }}>
-          <div className="mb-3">
-            <h2 className="text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{t('dashboard.adminChartStatus')}</h2>
-            <p className="text-[11px] text-slate-400">{t('dashboard.adminChartStatusHint')}</p>
-          </div>
-          {statusDist.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">{t('dashboard.adminNoCases')}</p>
-          ) : (
-            <div className="flex h-44 items-center gap-4">
-              <div className="h-40 w-40 shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={statusDist} dataKey="value" nameKey="name" innerRadius={42} outerRadius={68} paddingAngle={2}>
-                      {statusDist.map((row) => (
-                        <Cell key={row.key} fill={row.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <ul className="min-w-0 flex-1 space-y-2">
-                {statusDist.map((row) => (
-                  <li key={row.key} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="flex items-center gap-2 text-slate-600">
-                      <span className="h-2 w-2 rounded-full" style={{ background: row.color }} />
-                      {row.name}
+      <Card className="overflow-hidden">
+        <h2 className="border-b border-slate-200 px-5 py-4 font-display text-lg font-bold text-navy-900">{t('dashboard.todoTitle')}</h2>
+        {todos.length ? (
+          <ul className="divide-y divide-slate-200">
+            {todos.map((todo) => {
+              const { tone, icon: Icon } = TODO_LOOK[todo.kind]
+              return (
+                <li key={todo.kind} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-navy-900">
+                      {t(`dashboard.adminTodo.${todo.kind}.title`, { count: n(todo.count) })}
                     </span>
-                    <span className="font-semibold tabular-nums text-[color:var(--vm-text,#172b4d)]">{row.value}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Card className="vm-fade-up overflow-hidden border-slate-200/70 p-4 shadow-soft" style={{ animationDelay: '260ms' }}>
-          <div className="mb-3">
-            <h2 className="text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{t('dashboard.adminChartWorkload')}</h2>
-            <p className="text-[11px] text-slate-400">{t('dashboard.adminChartWorkloadHint')}</p>
-          </div>
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trend} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="adminTrendFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10B981" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 6" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }} />
-                <Area type="monotone" dataKey="yeni" name={t('dashboard.trendNew')} stroke="#10B981" fill="url(#adminTrendFill)" strokeWidth={2} />
-                <Area
-                  type="monotone"
-                  dataKey="tamamlanan"
-                  name={t('dashboard.trendCompleted')}
-                  stroke="#0F172A"
-                  fill="transparent"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="vm-fade-up overflow-hidden border-slate-200/70 shadow-soft" style={{ animationDelay: '300ms' }}>
-          <div className="border-b border-slate-100 px-4 py-3.5">
-            <h2 className="font-display text-base font-semibold text-[color:var(--vm-text,#172b4d)]">
-              {t('dashboard.adminQuickLinks')}
-            </h2>
-            <p className="text-xs text-slate-500">{t('dashboard.adminQuickLinksHint')}</p>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {[
-              { to: '/kullanicilar', label: t('nav.users'), icon: <ShieldCheck className="h-4 w-4" />, hint: t('dashboard.adminLinkUsers') },
-              { to: '/radyologlarim', label: t('nav.myRadiologists'), icon: <Wallet className="h-4 w-4" />, hint: t('dashboard.adminLinkPayouts') },
-              { to: '/bilgi-tabani', label: t('nav.knowledgeBase'), icon: <BookOpen className="h-4 w-4" />, hint: t('dashboard.adminLinkKb') },
-              { to: '/model-performansi', label: t('nav.modelPerformance'), icon: <Cpu className="h-4 w-4" />, hint: t('dashboard.adminLinkModels') },
-              { to: '/moduller', label: t('nav.modules'), icon: <Layers className="h-4 w-4" />, hint: t('dashboard.adminModulesHint') },
-            ].map((item) => (
-              <li key={item.to}>
-                <LocalizedLink
-                  to={item.to}
-                  className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-emerald-50/50"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-emerald-700">
-                      {item.icon}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-[color:var(--vm-text,#172b4d)]">{item.label}</span>
-                      <span className="block truncate text-[11px] text-slate-400">{item.hint}</span>
+                    <span className="mt-0.5 block text-sm text-slate-600">
+                      {t(`dashboard.adminTodo.${todo.kind}.text`, {
+                        amount: n(todo.amount ?? 0),
+                        currency: live?.payouts?.currency ?? '',
+                        people: todo.people ?? 0,
+                      })}
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden />
-                </LocalizedLink>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-
-      <div className="grid gap-4">
-        <Card className="vm-fade-up overflow-hidden border-slate-200/70 shadow-soft" style={{ animationDelay: '320ms' }}>
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
-            <div>
-              <h2 className="font-display text-base font-semibold text-[color:var(--vm-text,#172b4d)]">
-                {t('dashboard.adminRecentCases')}
-              </h2>
-              <p className="text-xs text-slate-500">{t('dashboard.adminRecentCasesHint')}</p>
-            </div>
-            <span className="text-xs tabular-nums text-slate-400">{totalCases ?? t('common.dash')}</span>
-          </div>
-          {recentCases.length === 0 ? (
-            <EmptyState compact icon={<Database className="h-5 w-5" />} title={t('dashboard.adminNoCases')} />
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {recentCases.map((c) => (
-                <li key={c.id}>
                   <LocalizedLink
-                    to={`/vakalar/${c.id}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-emerald-50/40"
+                    to={todo.to}
+                    className="ml-14 inline-flex min-h-[44px] shrink-0 basis-full items-center gap-1 text-sm font-semibold text-teal-700 hover:underline sm:ml-0 sm:basis-auto"
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-[color:var(--vm-text,#172b4d)]">{c.patient.name}</p>
-                        <StatusBadge status={c.status === 'revizyon' ? 'uzman_incelemesinde' : c.status} />
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {c.no} · {fmtDate(c.createdAt, locale)}
-                        {c.clinic ? ` · ${c.clinic}` : ''}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden />
+                    {t(`dashboard.adminTodo.${todo.kind}.button`)}
+                    <ChevronRight className="h-4 w-4" aria-hidden />
                   </LocalizedLink>
                 </li>
-              ))}
-            </ul>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="px-5 py-4 text-sm text-slate-600">
+            {t(loading ? 'common.loading' : incomplete ? 'dashboard.adminTodoUnknown' : 'dashboard.todoEmpty')}
+          </p>
+        )}
+      </Card>
+
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        {live ? <ClinicActivityList rows={live.clinics} failed={live.clinicsFailed} /> : null}
+        <Card className="overflow-hidden">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="font-display text-lg font-bold text-navy-900">{t('dashboard.adminRecentCases')}</h2>
+            {live?.week ? (
+              <p className="mt-0.5 text-sm text-slate-600">
+                {t('dashboard.adminWeek', { created: n(live.week.created), approved: n(live.week.approved) })}
+              </p>
+            ) : null}
+          </div>
+          {recent?.length ? (
+            <table className="w-full text-left text-sm">
+              <thead className="sr-only sm:not-sr-only sm:table-header-group">
+                <tr className="border-b border-slate-200 text-slate-600">
+                  <th className={`${cell} font-medium`}>{t('dashboard.adminColCase')}</th>
+                  <th className={`${cell} hidden font-medium sm:table-cell`}>{t('dashboard.adminColDate')}</th>
+                  <th className={`${cell} font-medium`}>{t('dashboard.adminColStatus')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {recent.map((c) => (
+                  <tr key={c.id}>
+                    <td className={`${cell} max-w-[8rem] sm:max-w-[10rem]`}>
+                      <span className="block truncate font-medium text-navy-900">{c.patient.name}</span>
+                      <span className="block text-slate-600 sm:hidden">{fmtDate(c.createdAt, locale)}</span>
+                      {c.clinic ? <span className="block truncate text-slate-600">{c.clinic}</span> : null}
+                    </td>
+                    <td className="hidden whitespace-nowrap px-5 py-3 text-slate-600 sm:table-cell">{fmtDate(c.createdAt, locale)}</td>
+                    <td className={`${cell} text-right sm:text-left`}>
+                      <StatusBadge status={c.status === 'revizyon' ? 'uzman_incelemesinde' : c.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="px-5 py-4 text-sm text-slate-600">
+              {t(recent ? 'dashboard.adminNoCases' : recentError ? 'dashboard.adminRecentFailed' : 'common.loading')}
+            </p>
           )}
         </Card>
-
       </div>
     </div>
   )

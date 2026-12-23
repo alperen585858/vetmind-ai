@@ -1,4 +1,0 @@
-app/api/auth.py: "object" not callable  [operator]
-app/api/auth.py: Item "None" of "dict[str, DemoUserRecord] | None" has no attribute "get"  [union-attr]
-app/api/auth.py: Value of type "dict[str, DemoUserRecord] | None" is not indexable  [index]
-app/api/auth.py: Value of type "dict[str, DemoUserRecord] | None" is not indexable  [index]

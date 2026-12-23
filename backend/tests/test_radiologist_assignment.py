@@ -429,3 +429,64 @@ def test_assignment_patch_only_accepts_radiologists_who_can_see_the_case(box: Ap
     assert res.status_code == 200 and res.json()["assigned_reviewer_id"] == "expert@demo.local"
     res = client.patch("/api/v1/cases/case-patch1/assignment", json={"assigned_reviewer_id": ""}, headers=vet)
     assert res.status_code == 200 and res.json()["assigned_reviewer_id"] is None
+
+
+def test_a_finished_analysis_keeps_the_assignment_and_starts_the_clock(box: AppContainer) -> None:
+    """The radiologist who is told about a case is the one the stored case names, from the first second."""
+    from app.schemas.case import CaseCreate
+    from app.schemas.workflow import ManagedUser
+
+    box.workflow_store.save_user(ManagedUser(email="expert-a2@demo.local", role="expert", clinic_id=CLINIC_A))
+    _policy(box, balance_rest=True)
+    experts = ("expert@demo.local", "expert-a2@demo.local")
+    chosen = []
+    for name in ("Pax", "Luna"):
+        case = box.cases.create_case(
+            CaseCreate(
+                patient_name=name,
+                species=Species.CANINE,
+                modality=Modality.MR,
+                anatomical_region=AnatomicalRegion.BRAIN,
+                clinical_history="Nöbet öyküsü.",
+            )
+        )
+        case.clinic_id = CLINIC_A
+        box.repo.save_case(case)
+        box.cases.analyze(case.case_id)
+        stored = box.repo.get_case(case.case_id)
+        assert stored is not None and stored.status == CaseLifecycleStatus.AWAITING_REVIEW
+        assert stored.review_due_at is not None and stored.awaiting_review_since is not None
+        told = [e for e in experts for n in box.notification_store.list_for(e) if n.case_id == case.case_id]
+        assert told == [stored.assigned_reviewer_id]
+        chosen.append(stored.assigned_reviewer_id)
+    # The first case already counts as load when the second one is assigned.
+    assert set(chosen) == set(experts)
+
+
+def test_a_second_wait_that_runs_late_is_reported_again(box: AppContainer) -> None:
+    from datetime import timedelta
+
+    from app.clock import utcnow
+    from app.review_sla import answer_review
+    from app.schemas.case import ReviewFeedback
+    from app.schemas.enums import ReviewAction
+
+    def overdue_notices() -> int:
+        return sum(n.kind == "sla_overdue" for n in box.notification_store.list_for("expert@demo.local"))
+
+    case = _case("late-twice")
+    case.assigned_reviewer_id = "expert@demo.local"
+    case.awaiting_review_since = utcnow() - timedelta(days=9)
+    box.repo.save_case(case)
+    box.cases.backfill_and_emit_sla_warnings()
+    box.cases.backfill_and_emit_sla_warnings()
+    assert overdue_notices() == 1
+
+    case = box.repo.get_case("late-twice")
+    case.review_history.append(ReviewFeedback(reviewer_id="expert@demo.local", action=ReviewAction.REQUEST_REVISION))
+    answer_review(case)
+    apply_review_sla(case, now=utcnow() - timedelta(days=3))
+    box.repo.save_case(case)
+    box.cases.backfill_and_emit_sla_warnings()
+    box.cases.backfill_and_emit_sla_warnings()
+    assert overdue_notices() == 2

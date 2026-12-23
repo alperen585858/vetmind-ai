@@ -123,7 +123,7 @@ Upload (DICOM / PDF-JPG-PNG-Text / synthetic demo)
 | 9 | Fuse | `models/normalizer.py` |
 | 10 | LLM + RAG | `llm/gateway.py` + `rag/*` |
 | 11 | Validate | `validation/report_validator.py` |
-| 12 | Review | `POST /api/v1/cases/{id}/review` (onay: son bakış notları işaretlenmeden 409) |
+| 12 | Review | `POST /api/v1/cases/{id}/review` (onay: son bakış notları işaretlenmeden 409; karar verilmemiş model çelişkisi `acknowledged_model_conflicts` olmadan 409) |
 
 **Analyze modları:**
 
@@ -522,7 +522,7 @@ src/
 
 ## 12. Tek cümlelik özet
 
-VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, gerçek klinik Vision/LLM/PACS/piksel yolu henüz yoktur ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
+VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, klinik olarak doğrulanmış bir görüntü modeli yoktur, PACS yalnızca tetkik gönderebilir ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
 
 ---
 

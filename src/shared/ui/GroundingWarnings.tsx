@@ -168,7 +168,7 @@ export function GroundingWarnings({
   minorChecks?: Set<string>
 }) {
   const { t } = useLocale()
-  const items = parseWarnings(warnings).filter((w) => !isDisclaimerNote(w))
+  const items = parseWarnings(warnings, t).filter((w) => !isDisclaimerNote(w))
   const issues = items.filter((w) => w.kind !== 'system')
   const system = items.filter((w) => w.kind === 'system')
   const verdictOf = new Map((verdicts ?? []).map((v) => [v.warning, v.verdict]))

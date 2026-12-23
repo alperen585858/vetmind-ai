@@ -240,6 +240,11 @@ class ReviewFeedback(BaseModel):
     # recorded as the client showed them (the server does not classify those).
     acknowledged_notes: list[AcknowledgedNote] = Field(default_factory=list, max_length=12)
     acknowledged_warnings: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=40)
+    # Approval only: keys of conflict rows between models (latest analysis) the specialist saw and
+    # approved without deciding. A row neither decided nor listed here refuses the approval.
+    acknowledged_model_conflicts: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=100
+    )
 
 
 class CriticalFinding(BaseModel):
@@ -464,6 +469,10 @@ class CaseRecord(BaseModel):
     # Expert response SLA clock (urgent/STAT=24h, else=48h from awaiting_review_since).
     awaiting_review_since: Optional[datetime] = None
     review_due_at: Optional[datetime] = None
+    # The expert answered (reject/revision); the next wait for review gets its own clock.
+    review_answered_at: Optional[datetime] = None
+    # Start of the wait that ended with the first approval, once a later wait has begun.
+    first_report_since: Optional[datetime] = None
     scenario: Optional[MockScenario] = None
     study: StudyInfo = Field(default_factory=StudyInfo)
     referring_clinic: Optional[str] = None
@@ -577,6 +586,7 @@ class CaseSummary(BaseModel):
     submitted_by_name: Optional[str] = None
     awaiting_review_since: Optional[datetime] = None
     review_due_at: Optional[datetime] = None
+    first_report_since: Optional[datetime] = None
     scenario: Optional[MockScenario] = None
     created_at: datetime
     latest_job_id: Optional[str] = None

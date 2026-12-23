@@ -14,8 +14,10 @@ from app.clock import utcnow as _now
 from app.http_errors import api_error
 from app.llm.interfaces import LLMProviderError
 from app.review_sla import (
+    answer_review,
     apply_review_sla,
     clear_review_sla,
+    resume_wait,
 )
 from app.schemas.case import (
     CaseActivityEvent,
@@ -44,6 +46,7 @@ from app.services.care_alerts import apply_approval_care, critical_recipients
 from app.services.case_recipients import submitting_vet
 from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
+from app.services.model_decisions import open_conflicts_for_approval
 from app.services.report_email import deliver_critical_email, deliver_vet_report_email, wants_report_notice
 from app.services.report_versioning import (
     apply_reject_or_revision,
@@ -76,6 +79,8 @@ def _acknowledged_detail(feedback: ReviewFeedback) -> str | None:
         parts.append("notes=" + ",".join(sorted({n.kind for n in feedback.acknowledged_notes})))
     if feedback.acknowledged_warnings:
         parts.append(f"open_warnings={len(feedback.acknowledged_warnings)}")
+    if feedback.acknowledged_model_conflicts:
+        parts.append(f"model_conflicts={len(set(feedback.acknowledged_model_conflicts))}")
     return "; ".join(parts) or None
 
 
@@ -658,7 +663,8 @@ class ReportApplication(_HostBase):
                     actor_subject=feedback.reviewer_id,
                     detail=feedback.comment,
                 )
-            clear_review_sla(case)
+            start_review(case)
+            answer_review(case)
 
             case.review_history.append(feedback)
             case.updated_at = _now()
@@ -741,6 +747,7 @@ class ReportApplication(_HostBase):
             report.comparison = latest.draft_report.comparison
             attach_pipeline_draft(latest, report, notes=f"Uzman revizyon talebiyle yeniden üretildi: {expert_note}")
             latest.status = CaseLifecycleStatus.AWAITING_REVIEW
+            resume_wait(latest)
             apply_review_sla(latest)
             append_activity(latest, kind="ai_regenerated", actor_subject=reviewer_id, detail=expert_note)
             latest.updated_at = _now()
@@ -830,6 +837,25 @@ class ReportApplication(_HostBase):
                     "final_look_unacknowledged",
                     "Cannot approve: the report has notes that were not acknowledged.",
                     notes=[n.model_dump() for n in missing],
+                ),
+            )
+
+        # Models that disagree: each conflict row of the analysis behind the draft is decided in the Models
+        # tab, or approved knowingly. The AI never picks a side.
+        open_conflicts = [
+            row
+            for row in open_conflicts_for_approval(self._repo, case)
+            if row.key not in set(feedback.acknowledged_model_conflicts)
+        ]
+        if open_conflicts:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=api_error(
+                    "model_conflicts_unresolved",
+                    "Cannot approve: models disagree on findings that were not decided or acknowledged.",
+                    conflicts=[
+                        {"key": r.key, "models": sorted({m.model_id for m in r.members})} for r in open_conflicts
+                    ],
                 ),
             )
 

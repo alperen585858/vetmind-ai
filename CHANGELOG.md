@@ -11,9 +11,18 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Model çelişkisine radyolog karar verir:** Modeller sekmesinde iki model bir bulguda çeliştiğinde "Hangi okuma doğru?" sorulur (bir model / hiçbiri / karar verilemiyor, not ile); karar değiştirilebilir, eskisi saklanır. Yapay zekâ taraf seçmez, rapor metni değişmez. Karar verilmemiş çelişki varsa onay penceresi bunu gösterir ve rapor ancak çelişkiler karara bağlanınca ya da uzman "gördüm" diye işaretleyince onaylanır. İş listesindeki çelişki işareti artık yalnızca karar bekleyenleri sayar; Model Performansı sayfası her modelin çelişkilerde kaç kez haklı çıktığını gösterir.
+- **Taslak uyarıları İngilizce arayüzde İngilizce:** uzmanın gördüğü kontrol uyarıları artık seçilen dilde yazılır; "tek taraflı okuma" uyarısı da ham metin yerine açıklamasıyla görünür.
+- **Uydurma güvenlik uyarısı taslakta kalmaz:** hiçbir DICOM kontrolü uyarı vermediyse yapay zekânın yazdığı "Güvenlik uyarısı" satırı taslaktan çıkarılır; çıkarılan metin radyoloğa uyarılar kutusunda gösterilir. Radyoloğun kendi yazdığı ya da istediği uyarıya dokunulmaz.
+- Veteriner, gönderdiği vakanın uzmanda sırada mı beklediğini yoksa uzmanın başladığını mı vaka sayfasında görür.
+- Söz verilen süre geçince vaka sayfası uzmana soru sormaya tek tıkla götürür.
+- Sahiple paylaşım e-postası, vakada kayıtlı sahip adresine hazır gelir.
+- "Kontrol çekimi gönder" yeni vakayı önceki vaka numarası ve uzmanın notuyla doldurulmuş açar.
 - **3B lezyon boyama (MR ve BT):** uzman lezyonu kesit kesit boyar; voksel sayısı ve cm³ hacmi görüntünün kendi ölçülerinden hesaplanır. Ölçü eksikse, kesit atlanmışsa ya da aralık düzensizse hacim yazılmaz, nedeni söylenir. Lezyonlar vakada saklanır, sonradan düzeltilebilir ve rapor onaylanınca kilitlenir. Röntgen ve mevcut ölçümler değişmedi.
+- **Yönetici ana sayfası yenilendi:** sistemin çalışıp çalışmadığı, vakaların hangi aşamada olduğu ve yöneticiyi bekleyen işler ilk bakışta görünür; teknik ayrıntılar Sistem Durumu sayfasında kaldı, açılmayan vaka bağlantıları kalktı.
 - **Yeni tasarım denemesi:** demo hesaplardaki `tasarim@demo.local` (Dr. Tasarım) ekranları giriş sayfasının renkleriyle, daha sade bir görünümle açar; diğer hesapların görünümü değişmez.
 - **Yeni logo:** gölgesi arkasına düşen V harfi; menüde, tanıtım ve giriş sayfalarında, rapor başlığında ve tarayıcı sekmesinde eski işaretlerin yerini aldı.
+- Korumalı kurulumda yüklenen dosyalar şifrelenmiyorsa Sistem Durumu sayfası ve sunucu günlüğü bunu uyarı olarak yazar.
 
 ### Değişenler
 
@@ -119,6 +128,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - **Şifremi unuttum, şifre sıfırlama, e-posta doğrulama ve paylaşılan rapor sayfaları:** eski koyu kart yerine giriş sayfasının açık görünümüne geçti.
 
 ### Düzeltilenler
+- Otomatik atamada, vaka kendisine bildirilen uzmanda kalır ve yanıt süresi analiz biter bitmez işler. Önceden atama, bir sonraki taramaya kadar (en çok bir dakika) kaydedilmiyor ve vaka başka bir uzmana geçebiliyordu.
+- Uzmanın geri çevirdiği vaka yeniden incelemeye dönünce yanıt süresi baştan başlar; vaka artık döndüğü anda "gecikti" görünmez. Raporun ilk onay süresi istatistiklerde aynı kalır; ilk onaydan önce uzmanın taslağı yapay zekâya yeniden yazdırması süreyi baştan başlatmaz.
+- Klinik tarafından geri çekilen vakada yanıt süresi durur ve bu vakaya artık uzman atanamaz.
 - **Taraf, seviye ve boyut kontrolleri daha çok yazımı tanır:** "solundan", "sağlı sollu", "Th13-L1", "L4'te", "4. lomber vertebra", "12 milimetrelik", "12-14 mm" artık okunur; aralığın iki ucu da bulgularla karşılaştırılır; cümle başındaki ölçü liste numarası sanılıp silinmez. Çekim yönü ("sağ lateral grafide"), orta hattın kaydığı yön ("sola kaymış") ve "T1-T2 ağırlıklı" çelişki sayılmaz. Bekleyen vakaların model çelişkileri açılışta yeni kuralla yeniden sayılır.
 - **Kaynak alıntısı hasta sanılmaz:** yalnızca bir kaynağa atıf yapan cümle ("yaşlı kedilerde en sık…" [S1]) köpek vakasında tür çelişkisi sayılmaz; bulguya atıf yapan cümleler kontrol edilmeye devam eder.
 - **Sol ve sağ yer adında da yakalanır:** bir model "Sol frontal lob", diğeri "Sağ frontal lob" yazınca Modeller sekmesinde iki ayrı satır yerine tek "Olası çelişki" satırı çıkar; iş listesindeki çelişki sayısı da bunu sayar. Tarafı yazmayan bulgu sol ile sağı birleştirmez; bulgu türü farklıysa satırlar ayrı kalır. Karar bekleyen vakaların çelişki sayısı sunucunun bir sonraki açılışında yeni kurala göre yeniden sayılır; onaylı vakalar değişmez.

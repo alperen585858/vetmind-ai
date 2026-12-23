@@ -8,6 +8,7 @@
 //   node .ai-kit/experiment.mjs jobs [--json]              what has to be worked on, in any order or at the same time
 //   node .ai-kit/experiment.mjs task <n>                   the words for the worker of job n, and nothing else for them
 //   node .ai-kit/experiment.mjs enter <n> --dir <folder> [--minutes --tokens --tries --corrections --asked <number>]
+//        who does the work or a workflow: also --coordination --integration --verification --manual, in minutes; 0 is an answer
 //   node .ai-kit/experiment.mjs review <n> [<file>]        what a reader gets to judge, and their judgement
 //   node .ai-kit/experiment.mjs show | refine <file> | decide [--why "..."]
 //   node .ai-kit/experiment.mjs methods [--json]           which way of working went well for which kind of task
@@ -25,6 +26,8 @@ import { cli, load, log, options, readLog, runCheck, save, shortId } from './sta
 export const KINDS = ['skill', 'prompt', 'strategy', 'retrieval', 'specification', 'agent', 'workflow']
 /** Where a difference may come from. Named before, so that the next round changes one thing. */
 export const LENSES = ['clearer requirements', 'better context', 'better decomposition', 'more useful criteria', 'fewer instructions', 'fitting depth of thinking', 'better choice of skill or agent', 'better use of tools']
+/** What working together costs beside the work. Left out, it always looks cheaper than it was. */
+const BESIDE = ['coordination', 'integration', 'verification', 'manual']
 const text = (v) => typeof v === 'string' && v.trim().length > 0
 const short = (t, n = 160) => { const s = redact(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 3)}...` : s }
 const hash = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16)
@@ -38,7 +41,7 @@ const FORM = `{
   "priorities": {"correct": 5, "minutes": 2},
   "rounds": 2, "minutes": 60, "repeats": 1,
   "cases": [
-    {"id": "a", "task": "the whole task as a worker gets it, with the files it needs", "checks": ["command that passes in their folder when it was done right"], "base": "folder before any work, where the checks have to fail"},
+    {"id": "a", "task": "the whole task as a worker gets it, with the files it needs", "checks": ["command that passes in their folder when it was done right"], "base": "folder before any work, where the checks have to fail", "wrong": ["folder with a result that looks right and is not"]},
     {"id": "b", "task": "...", "checks": ["..."], "held": true}
   ]
 }
@@ -48,8 +51,12 @@ shown as feedback: an improvement that does not show there was learned by heart.
 
 const open = (cwd) => load('experiment', null, cwd)
 const keep = (x, cwd) => save('experiment', x, cwd)
+/** Every word of a check that could name a file, the command itself too, and what stands behind "--config=". */
+const wordsIn = (cases) => [...new Set(cases.flatMap((k) => k.checks.flatMap((c) => commandsIn(c).flat())).flatMap((w) => [w, w.slice(w.indexOf('=') + 1)]))]
 /** Files that a check names, with their content now: who is measured must not change the measure. */
-const sealOf = (cases) => Object.fromEntries([...new Set(cases.flatMap((k) => k.checks.flatMap((c) => commandsIn(c).flatMap((w) => w.slice(1)))).filter((a) => isAbsolute(a) && existsSync(a) && statSync(a).isFile()))].map((f) => [f, hash(readFileSync(f))]))
+const sealOf = (cases) => Object.fromEntries(wordsIn(cases).filter((a) => isAbsolute(a) && existsSync(a) && statSync(a).isFile()).map((f) => [f, hash(readFileSync(f))]))
+/** What a check reads from the folder of the worker, who can change it. */
+const loosely = (cases) => wordsIn(cases).filter((a) => !isAbsolute(a) && /\.\w{1,5}$/.test(a) && /\//.test(a))
 function textsOf(subject, cwd) {
   if (!subject.evolve) return { kind: subject.kind, name: subject.name, baseline: subject.baseline ?? '', candidate: subject.candidate }
   const e = JSON.parse(evolve(['export', subject.evolve], cwd))
@@ -70,16 +77,20 @@ export function plan(d, cwd = ROOT, c = config()) {
   if (!s.evolve && (!KINDS.includes(s.kind) || !text(s.name) || !text(s.candidate))) throw new Error('"subject" is {"evolve": id} or {"kind", "name", "baseline", "candidate"}')
   const t = textsOf(s, cwd)
   if (t.baseline === t.candidate) throw new Error('both sides are the same')
-  const cases = (d.cases ?? []).map((k, i) => ({ id: String(k.id ?? i + 1), task: k.task, checks: (k.checks ?? []).filter(text), held: !!k.held, base: k.base }))
+  const cases = (d.cases ?? []).map((k, i) => ({ id: String(k.id ?? i + 1), task: k.task, checks: (k.checks ?? []).filter(text), held: !!k.held, base: k.base, wrong: [k.wrong ?? []].flat() }))
   if (cases.length < 2 || cases.some((k) => !text(k.task) || !k.checks.length) || new Set(cases.map((k) => k.id)).size !== cases.length) throw new Error('at least two cases, each with its own id, a task and a check')
   const number = (name, top, or) => { const v = d[name] ?? or; if (!(Number.isInteger(v) && v >= 1 && v <= top)) throw new Error(`"${name}" is a whole number up to ${top}`); return v }
-  const x = { version: 1, started: new Date().toISOString(), objective: short(d.objective, 300), lens: d.lens, subject: { ...(s.evolve ? { evolve: s.evolve } : {}), kind: t.kind, name: t.name }, protected: (d.protected ?? []).filter(text), cases, priorities: { ...limits.priorities, ...d.priorities }, rounds: number('rounds', limits.maxRounds, 1), minutes: number('minutes', limits.maxMinutes, limits.maxMinutes), repeats: number('repeats', 5, 1), round: 1, versions: [] }
+  const x = { version: 1, fixed: { maxChance: limits.maxChance, minPairs: limits.minPairs }, started: new Date().toISOString(), objective: short(d.objective, 300), lens: d.lens, subject: { ...(s.evolve ? { evolve: s.evolve } : {}), kind: t.kind, name: t.name }, protected: (d.protected ?? []).filter(text), cases, priorities: { ...limits.priorities, ...d.priorities }, rounds: number('rounds', limits.maxRounds, 1), minutes: number('minutes', limits.maxMinutes, limits.maxMinutes), repeats: number('repeats', 5, 1), round: 1, versions: [] }
   for (const [k, w] of Object.entries(x.priorities)) if (!METRICS[k] || !(w >= 0 && w <= 10)) throw new Error(`"priorities": a number from 0 to 10 for ${Object.keys(METRICS).join(', ')}`)
   x.id = shortId(`${x.started}${x.objective}`)
   propose(x, t, d.hypothesis, cwd, c, d.different)
   if (cases.length * x.repeats * 2 > limits.maxRuns) throw new Error(`${cases.length * x.repeats * 2} jobs; experiments.maxRuns allows ${limits.maxRuns}`)
+  const outside = wordsIn(cases).filter((a) => /^\.\.?\/(.*\/)?\.\.\/|^\.\.\//.test(a))
+  if (outside.length) throw new Error(`name files outside of the worker's folder by their whole path, or nobody sees when they change: ${outside.join(', ')}`)
   x.seal = sealOf(cases)
   for (const k of cases.filter((y) => y.base)) if (measure(x, k, resolve(cwd, k.base)).correct === 1) throw new Error(`case ${k.id}: its checks pass before any work, so they say nothing`)
+  // A check that lets a known wrong result through would call the worse side as good.
+  for (const k of cases) for (const dir of k.wrong) if (measure(x, k, resolve(cwd, dir)).correct === 1) throw new Error(`case ${k.id}: its checks accept ${dir}, which is wrong. Repair the checks first`)
   x.baseline = t.baseline
   x.jobs = jobsOf(x, ['with', 'without'])
   keep(x, cwd)
@@ -106,29 +117,37 @@ function measure(x, k, dir) {
   }
   return { correct: 1 - failed.length / k.checks.length, accepted: failed.length ? 0 : 1, failed }
 }
-const changed = (dir) => {
-  const rows = git(['diff', '--numstat', 'HEAD'], { cwd: dir, allowFail: true }).split('\n').filter(Boolean)
+/** Changed lines since the work began, committed or not; undefined where git does not know the folder. */
+const changed = (dir, since) => {
+  if (!git(['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: dir, allowFail: true }).trim()) return undefined
+  // The state it began with: the last commit before the experiment, or the first one of a folder made for it.
+  const from = git(['rev-list', '-1', `--before=${new Date(Date.parse(since) - 1000).toISOString()}`, 'HEAD'], { cwd: dir, allowFail: true }).trim() || git(['rev-list', '--max-parents=0', 'HEAD'], { cwd: dir, allowFail: true }).trim().split('\n').at(-1)
+  const rows = git(['diff', '--numstat', from], { cwd: dir, allowFail: true }).split('\n').filter(Boolean)
   const added = git(['ls-files', '-o', '--exclude-standard', '-z'], { cwd: dir, allowFail: true }).split('\0').filter(Boolean)
   return rows.reduce((n, l) => { const [a, b] = l.split('\t'); return n + (Number(a) || 0) + (Number(b) || 0) }, 0) + added.reduce((n, f) => n + readFileSync(join(dir, f), 'utf8').split('\n').length - 1, 0)
 }
 const wordsFor = (x, job) => (job.side === 'with' ? x.versions[job.round - 1].candidate : x.baseline)
 
-/** Both sides of every task that is finished on both, for this round. */
-function pairs(x, only = () => true) {
+const average = (list) => Object.fromEntries(Object.keys(list[0]).filter((k) => list.every((r) => Number.isFinite(r[k]))).map((k) => [k, list.reduce((n, r) => n + r[k], 0) / list.length]))
+/** Both sides of every task that is finished on both, for this round. One task is one witness, however often it was repeated. */
+function pairs(x) {
   const of = (side, k, i) => x.jobs.filter((j) => j.side === side && j.case === k.id && j.repeat === i && j.result && (side === 'without' || j.round === x.round)).at(-1)
-  return x.cases.filter(only).flatMap((k) => Array.from({ length: x.repeats }, (_, i) => [of('with', k, i), of('without', k, i)])).filter(([a, b]) => a && b)
+  return x.cases.flatMap((k) => { const both = Array.from({ length: x.repeats }, (_, i) => [of('with', k, i), of('without', k, i)]).filter(([a, b]) => a && b); return both.length ? [{ held: k.held, whole: both.length === x.repeats, with: average(both.map(([a]) => numbers(x, a))), without: average(both.map(([, b]) => numbers(x, b))) }] : [] })
 }
 const numbers = (x, j) => ({ ...j.result, context: wordsFor(x, j).length, ...(j.judged ? { quality: j.judged.quality, ...j.judged.ratings } : {}) })
 export function judge(x, c = config()) {
   const all = pairs(x)
-  const o = { paired: true, priorities: x.priorities, maxChance: c.experiments.maxChance, minPairs: c.experiments.minPairs }
-  const r = weigh(all.map(([a]) => numbers(x, a)), all.map(([, b]) => numbers(x, b)), o)
+  const o = { paired: true, priorities: x.priorities, maxChance: x.fixed?.maxChance ?? c.experiments.maxChance, minPairs: x.fixed?.minPairs ?? c.experiments.minPairs }
+  const r = weigh(all.map((p) => p.with), all.map((p) => p.without), o)
+  // Whoever leaves results out chooses which tasks count.
+  const missing = x.cases.length - all.filter((p) => p.whole).length
+  if (missing && r.verdict !== 'worse') return { ...r, verdict: 'inconclusive', why: `${missing} of ${x.cases.length} tasks have no complete result, and what was left out could say the opposite` }
   // Better only where somebody could have looked at the answers is not better.
-  const held = pairs(x, (k) => k.held)
+  const held = all.filter((p) => p.held)
   if (r.verdict === 'improved' && held.length) {
-    const sum = (i) => held.reduce((n, p) => n + p[i].result.correct, 0)
-    const was = (i) => all.filter((p) => !held.includes(p)).reduce((n, p) => n + p[i].result.correct, 0)
-    if (sum(0) < sum(1) || (sum(0) === sum(1) && was(0) > was(1) && sum(1) < held.length)) return { ...r, verdict: 'inconclusive', why: `${r.why}, but not in the ${held.length} held task(s)` }
+    const sum = (side, list = held) => list.reduce((n, p) => n + p[side].correct, 0)
+    const seen = all.filter((p) => !p.held)
+    if (sum('with') < sum('without') || (sum('with') === sum('without') && sum('with', seen) > sum('without', seen) && sum('without') < held.length)) return { ...r, verdict: 'inconclusive', why: `${r.why}, but not in the ${held.length} held task(s)` }
   }
   return r
 }
@@ -171,8 +190,8 @@ export function methods(attempts = readLog('attempts'), c = config()) {
   const out = []
   for (const kind of new Set(done.map((a) => a.kind))) {
     const mine = done.filter((a) => a.kind === kind)
-    const ways = new Set(mine.flatMap((a) => [...(a.skills ?? []).map((s) => `skill ${s}`), ...(a.level ? [`thinking ${a.level}`] : []), ...(a.lessons?.length ? ['with lessons'] : [])]))
-    const has = (a, w) => a.skills?.includes(w.slice(6)) || `thinking ${a.level}` === w || (w === 'with lessons' && !!a.lessons?.length)
+    const ways = new Set(mine.flatMap((a) => [...(a.skills ?? []).map((s) => `skill ${s}`), ...(a.level ? [`thinking ${a.level}`] : []), ...(a.lessons?.length ? ['with lessons'] : []), ...(a.team?.handed ? ['together with agents'] : [])]))
+    const has = (a, w) => a.skills?.includes(w.slice(6)) || `thinking ${a.level}` === w || (w === 'with lessons' && !!a.lessons?.length) || (w === 'together with agents' && !!a.team?.handed)
     for (const way of ways) {
       const [a, b] = [mine.filter((y) => has(y, way)), mine.filter((y) => !has(y, way))]
       const r = weigh(a.map(tested), b.map(tested), { priorities: c.experiments.priorities, maxChance: c.experiments.maxChance, minPairs: c.experiments.minPairs })
@@ -192,7 +211,7 @@ export function main(argv, cwd = ROOT, c = config()) {
     return `${e.name}, version ${e.candidateVersion}: ${e.expects}\nIt was written from ${e.evidence.join(', ')}; a task made of these shows only that it knows them.\n"subject": {"evolve": "${o.for}"}\n\n${FORM}`
   }
   if (command === 'methods') { const all = methods(readLog('attempts', cwd), c); return o.json ? JSON.stringify({ version: 1, methods: all }, null, 1) : all.map((m) => `${m.kind}, ${m.way}: ${m.first} of ${m.tasks} at the first try, ${m.accepted} accepted; against ${m.others} others: ${m.compared}`).join('\n') || 'no finished tasks are recorded yet' }
-  if (command === 'plan') { const x = plan(json(o._[0]), cwd, c); return `${show(x, c)}\nFixed now: tasks, checks, priorities, limits. Give each job to its own worker, in its own folder, with the words of "task <n>" and nothing about the comparison.` }
+  if (command === 'plan') { const x = plan(json(o._[0]), cwd, c); return `${show(x, c)}\nFixed now: tasks, checks, priorities, limits. Give each job to its own worker, in its own folder, with the words of "task <n>" and nothing about the comparison.${loosely(x.cases).length ? ` A worker can change what lies in their own folder: ${loosely(x.cases).join(', ')}. Better a copy elsewhere, by its whole path.` : ''}${x.cases.some((k) => !k.base && !k.wrong?.length) ? ` Nobody saw these checks fail yet: case ${x.cases.filter((k) => !k.base && !k.wrong?.length).map((k) => k.id).join(', ')}. "base" or "wrong" in the plan shows that they can.` : ''}` }
   const x = open(cwd)
   if (!x) { const last = readLog('experiments', cwd).slice(-5); if (!command || command === 'show') return last.length ? `no experiment is open. Last:\n${last.map((e) => `${e.at.slice(0, 10)} ${e.name}: ${e.verdict}, ${e.decision}. ${e.why}`).join('\n')}` : 'no experiment is open, and none was done'; throw new Error('no experiment is open') }
   const job = () => { const j = x.jobs[Number(o._[0]) - 1]; if (!j) throw new Error(`jobs are 1 to ${x.jobs.length}`); return j }
@@ -214,8 +233,17 @@ export function main(argv, cwd = ROOT, c = config()) {
     if (!o.dir || !existsSync(resolve(cwd, o.dir))) throw new Error('--dir: the folder in which this job was done')
     const dir = resolve(cwd, o.dir)
     if (x.jobs.some((y) => y !== j && y.dir === dir)) throw new Error('another job was done in this folder')
-    const said = Object.fromEntries(['minutes', 'tokens', 'tries', 'corrections', 'asked'].flatMap((k) => { if (o[k] === undefined) return []; const v = Number(o[k]); if (!(v >= 0)) throw new Error(`--${k} is a number`); return [[k, v]] }))
-    Object.assign(j, { dir, result: { ...measure(x, caseOf(j), dir), lines: changed(dir), ...said }, at: new Date().toISOString() })
+    const said = Object.fromEntries(['minutes', 'tokens', 'tries', 'corrections', 'asked', ...BESIDE].flatMap((k) => { if (o[k] === undefined) return []; const v = Number(o[k]); if (!(v >= 0)) throw new Error(`--${k} is a number`); return [[k, v]] }))
+    const beside = BESIDE.filter((k) => said[k] !== undefined)
+    if (['workflow', 'agent'].includes(x.subject.kind)) {
+      const missing = ['minutes', 'tokens', ...BESIDE].filter((k) => said[k] === undefined)
+      if (missing.length) throw new Error(`who does the work is compared, so every cost belongs to it, on both sides: --${missing.join(', --')}. Minutes; tokens of everybody, the coordinator too. 0 only where there was none`)
+    }
+    if (beside.length && said.minutes === undefined) throw new Error('--minutes: the work itself, without what is named beside it')
+    // One number to compare, and its parts to see where it came from.
+    if (beside.length) Object.assign(said, { work: said.minutes, minutes: Math.round((said.minutes + beside.reduce((n, k) => n + said[k], 0)) * 100) / 100 })
+    const lines = changed(dir, x.started)
+    Object.assign(j, { dir, result: { ...measure(x, caseOf(j), dir), ...(lines === undefined ? {} : { lines }), ...said }, at: new Date().toISOString() })
     keep(x, cwd)
     return `job ${o._[0]}: ${j.result.accepted ? 'all checks pass' : `${j.result.failed.length} of ${caseOf(j).checks.length} checks fail`}. ${advice(x, c).what}`
   }

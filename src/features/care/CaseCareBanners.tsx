@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FollowUpPrefill } from '../../shared/lib/followUpPrefill'
 import { AlertOctagon, CalendarClock, CalendarPlus, CheckCircle2, FilePlus2, Loader2 } from 'lucide-react'
 import { acknowledgeCritical, dismissFollowUp, reopenFollowUp, withdrawCritical } from '../../shared/api'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
@@ -192,7 +193,11 @@ export function CaseCareBanners({ c, onChanged }: { c: VetCase; onChanged: () =>
             {canAct && !dismissing ? (
               <div className="flex flex-wrap gap-2">
                 {role === 'vet' ? (
-                  <Button size="sm" icon={<FilePlus2 className="h-4 w-4" />} onClick={() => nav(followUpStudyPath(c.patientId))}>
+                  <Button size="sm" icon={<FilePlus2 className="h-4 w-4" />} onClick={() =>
+                      nav(followUpStudyPath(c.patientId), {
+                        state: { followUpOf: c.no, followUpReason: plan.reason ?? undefined } satisfies FollowUpPrefill,
+                      })
+                    }>
                     {t('care.followUp.send')}
                   </Button>
                 ) : null}

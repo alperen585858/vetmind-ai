@@ -102,6 +102,8 @@
     "Düşük": "Düşük"
   },
   "nav": {
+    "signOut": "Çıkış yap",
+    "accountHint": "Tercihler hesabınıza bağlıdır ve sunucuda saklanır. Çıkış yapmak oturumu kapatır; ayarlar silinmez.",
     "patients": "Hastalar",
     "menuAria": "Ana menü",
     "dashboard": "Kontrol Paneli",
@@ -314,7 +316,8 @@
     "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
     "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
     "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın.",
-    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin."
+    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin.",
+    "model_conflicts_unresolved": "Karar bekleyen model çelişkisi var."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -444,14 +447,12 @@
     "language": "Dil",
     "lastUpdated": "Son güncelleme: {date}",
     "account": "Hesap",
-    "accountHint": "Tercihler hesabınıza bağlıdır ve sunucuda saklanır. Çıkış yapmak oturumu kapatır; ayarlar silinmez.",
     "saved": "Ayarlar kaydedildi",
     "savedBody": "Tercihler sunucuya yazıldı.",
     "saveFailed": "Kaydedilemedi",
     "loadFailed": "Ayarlar yüklenemedi",
     "backendDown": "Sunucuya ulaşılamıyor — ayarlar kaydedilemez.",
     "saveChanges": "Değişiklikleri kaydet",
-    "signOut": "Çıkış yap",
     "changePassword": "Şifre değiştir",
     "changePasswordHint": "Kaydedince diğer cihazlardaki oturumlar kapanır, bu cihazda oturumunuz devam eder.",
     "currentPassword": "Mevcut şifre",
@@ -565,55 +566,8 @@
     "clinicViewAllCases": "Tüm vakalar",
     "clinicSearchPlaceholder": "Hasta, vaka no, modalite ara…",
     "clinicNoCases": "Henüz klinik vakası yok",
-    "adminSubtitle": "Platform durumu · kullanıcı / rol yönetimi",
-    "adminBrandTag": "VetMind AI · Control Plane",
-    "adminSubtitlePremium": "Canlı platform sağlığı, kullanıcılar, ödemeler ve bilgi operasyonları",
-    "adminGoodMorning": "Günaydın, {name}",
-    "adminGoodAfternoon": "İyi günler, {name}",
-    "adminGoodEvening": "İyi akşamlar, {name}",
     "gpuTelemetryUnavailable": "Canlı GPU telemetrisi yok",
     "gpuTelemetryHint": "Sahte kullanım eğrisi kaldırıldı. Gerçek ölçüm bağlanana kadar burada veri gösterilmez.",
-    "adminModulesHint": "DEMO · katalog",
-    "adminKb": "Bilgi tabanı",
-    "adminKbHint": "{chunks} parça (seed + özel)",
-    "adminSessionCases": "Vakalar",
-    "adminSessionHint": "Sistemdeki tüm vakalar",
-    "adminHealthOk": "Backend sağlıklı",
-    "adminHealthDown": "Backend erişilemiyor",
-    "adminHealthDegraded": "Backend bozulmuş",
-    "adminHealthLoading": "Backend kontrol ediliyor…",
-    "adminRefreshLive": "Canlı veriyi yenile",
-    "adminUsersMetric": "Aktif kullanıcı",
-    "adminUsersHint": "{total} yönetilen hesap",
-    "adminUsersUnavailable": "Kullanıcı listesi yok",
-    "adminPayoutsMetric": "Ödenmemiş vaka",
-    "adminPayoutsHint": "{amount} {currency} borç",
-    "adminPayoutsUnavailable": "Ödeme defteri yok",
-    "adminLivePlatform": "Canlı platform",
-    "adminLivePlatformHint": "Sunucu ve model durumu",
-    "adminHealthStatus": "Sağlık",
-    "adminHealthStorage": "Depolama",
-    "adminHealthRag": "RAG",
-    "adminHealthJobs": "İşler",
-    "adminModelsReady": "Açık modeller",
-    "adminVisionEndpoint": "Vision endpoint",
-    "adminChartStatus": "Vaka durumu",
-    "adminChartStatusHint": "Oturumdaki vakalar",
-    "adminChartApproved": "Onaylı",
-    "adminChartReview": "İncelemede",
-    "adminChartProcess": "İşleniyor",
-    "adminChartOther": "Diğer",
-    "adminChartWorkload": "7 günlük platform yükü",
-    "adminChartWorkloadHint": "Oturum vaka kayıtlarından",
-    "adminQuickLinks": "Yönetim araçları",
-    "adminQuickLinksHint": "Kullanıcı, ödeme, bilgi, model",
-    "adminLinkUsers": "Rol ve klinik atamaları",
-    "adminLinkPayouts": "Radyolog ücret defteri",
-    "adminLinkKb": "RAG kaynakları ve parçalar",
-    "adminLinkModels": "Model performans kanıtı",
-    "adminRecentCases": "Son vakalar",
-    "adminRecentCasesHint": "Platform genelindeki son vakalar",
-    "adminNoCases": "Bu oturumda vaka yok",
     "quickAwaitingReport": "Rapor Bekleyen Vakalar",
     "clinicStatAwaitingReportHint": "Raporu henüz onaylanmamış",
     "expertUrgentHintNone": "Bekleyen acil vaka yok",
@@ -644,11 +598,6 @@
     "weekSame": "geçen haftayla aynı",
     "weekNoCompare": "Karşılaştırma için veri yok",
     "weekPoints": "puan",
-    "adminRagOn": "Etkin",
-    "adminRagOff": "Kapalı",
-    "adminJobsInProcess": "Uygulama içi",
-    "adminJobsQueue": "İş kuyruğu",
-    "adminHealthRunning": "Çalışıyor",
     "heroNewCase": "Yeni vaka gönder",
     "heroMyCases": "Vakalarım",
     "recentCasesTitle": "Son vakalar",
@@ -680,7 +629,63 @@
     "todoContinue": "Devam et",
     "todoLook": "Bak",
     "todoRead": "Oku",
-    "weeksLine": "Son 8 haftada {n} vaka gönderdiniz."
+    "weeksLine": "Son 8 haftada {n} vaka gönderdiniz.",
+    "adminSystemOk": "Sistem çalışıyor.",
+    "adminSystemTrouble": "Sistemde bir sorun var.",
+    "adminSystemUnknown": "Sistemin durumu öğrenilemedi.",
+    "adminAiTrial": "Yapay zekâ deneme modunda.",
+    "adminLoadFailed": "Bazı bilgiler yüklenemedi. Bu sayfa eksik ya da eski olabilir.",
+    "adminCasesTitle": "Vakaların durumu",
+    "adminWeek": "Son 7 günde {created} yeni vaka geldi, {approved} tanesi onaylandı",
+    "adminRecentCases": "Son gelen vakalar",
+    "adminNoCases": "Henüz vaka yok.",
+    "adminStep": {
+      "preparing": "Hazırlanıyor",
+      "review": "Radyologda",
+      "approved": "Onaylandı",
+      "problem": "Sorunlu"
+    },
+    "adminStepHint": {
+      "preparing": "Taslak ve yapay zekâ analizi",
+      "review": "Uzman incelemesinde",
+      "approved": "Raporu uzman onayladı",
+      "problem": "Analizi yapılamadı ya da reddedildi"
+    },
+    "adminTodo": {
+      "overdue": {
+        "title": "{count} raporun süresi geçti",
+        "text": "Yeni vakaların hangi radyoloğa gideceğini ayarlayabilirsiniz.",
+        "button": "Atamayı düzenle"
+      },
+      "failed": {
+        "title": "{count} vakanın analizi yapılamadı",
+        "text": "Sistemde bir sorun olup olmadığına bakın.",
+        "button": "Sistemi kontrol et"
+      },
+      "payout": {
+        "title": "{count} raporun ücreti ödenmedi",
+        "text": "{people} radyoloğa toplam {amount} {currency} ödenecek.",
+        "button": "Ödemelere git"
+      },
+      "search": {
+        "title": "Bilgi araması yedek yöntemle çalışıyor",
+        "text": "Kaynak bulma sonuçları daha zayıf olabilir.",
+        "button": "Ayrıntıya bak"
+      }
+    },
+    "adminTodoUnknown": "Sizi bekleyen bir iş olup olmadığı şu an bilinmiyor.",
+    "adminLate": "{count} tanesinin süresi geçti",
+    "adminColCase": "Hasta",
+    "adminColDate": "Tarih",
+    "adminColStatus": "Durum",
+    "adminRecentFailed": "Son vakalar yüklenemedi.",
+    "adminGreeting": {
+      "night": "İyi geceler, {name}",
+      "morning": "Günaydın, {name}",
+      "day": "İyi günler, {name}",
+      "evening": "İyi akşamlar, {name}"
+    },
+    "adminTodoCount": "{count} konu sizi bekliyor."
   },
   "cases": {
     "csv": {
@@ -986,7 +991,6 @@
       "studyMetadata": "Çalışma metadatası",
       "models": "Modeller",
       "loadingTitle": "AI analiz ediyor",
-      "sentToAi": "AI'ya gönderildi",
       "progressOf100": "%{pct}",
       "preparingUpload": "Görüntüler yükleniyor…",
       "preparingQueue": "Analiz kuyruğa alınıyor…",
@@ -1308,8 +1312,8 @@
     "cardUrgentNone": "Acil vaka bulunmuyor",
     "cardSlaHint": "≤ 12 saat kaldı",
     "cardMineHint": "Kişisel iş listeniz",
-    "modelConflictFilter": "Modeller çelişiyor",
-    "modelConflictRow": "Modeller {n} bulguda çelişiyor"
+    "modelConflictFilter": "Çelişki kararı bekliyor",
+    "modelConflictRow": "{n} çelişki karar bekliyor"
   },
   "analysis": {
     "pending": "Bekliyor",
@@ -1696,6 +1700,7 @@
     "ragEmbeddingHash": "hash (kelime benzerliği)",
     "ragEmbeddingFallback": "bge-m3 istendi ama Ollama'ya ulaşılamadı; kelime benzerliğiyle (hash) çalışıyor. Kayıtlı indeks bge-m3 ile kurulmuşsa korunur ve o sırada kaynaklar değiştirilemez. Ollama'yı başlatın, «ollama pull bge-m3» komutunu çalıştırıp sunucuyu yeniden başlatın.",
     "ragStoreLabel": "Vektör deposu",
+    "filesNotEncrypted": "Yüklenen dosyalar diskte şifresiz duruyor. Sunucuyu kuran kişi VETMIND_ENCRYPTION_AT_REST=aes-gcm ayarını ve VETMIND_BLOB_KEY anahtarını eklemeli.",
     "apiDown": "Sunucuya ulaşılamıyor",
     "healthPending": "Health bekleniyor",
     "healthFetchFail": "Health alınamadı",
@@ -2293,6 +2298,8 @@
     "series": "seri {done}/{total}"
   },
   "newCase": {
+    "followUpComplaint": "Kontrol çekimi ({no} vakasının devamı).",
+    "followUpComplaintReason": "Kontrol çekimi ({no} vakasının devamı). Uzmanın notu: {reason}",
     "fillFromDicom": "Dosyadan doldur",
     "fillFromDicomFolder": "Klasörden doldur",
     "fillFromDicomHint": "Görüntüleri şimdi seçerseniz boş alanlar dosyadaki hasta bilgileriyle doldurulur. Dosyalar yükleme adımında hazır bekler.",
@@ -2514,6 +2521,7 @@
     "skipped": "E-posta gönderilmedi (alıcı yok)"
   },
   "analysisTasks": {
+    "sentToAi": "AI'ya gönderildi",
     "title": "AI analizleri",
     "uploading": "Görüntüler yükleniyor",
     "queuing": "AI kuyruğuna alınıyor",
@@ -2987,7 +2995,6 @@
   "clinicActivity": {
     "title": "Klinikler",
     "attention": "{count} klinikten gelen vaka azaldı ya da durdu",
-    "allFine": "Kliniklerin hiçbirinde düşüş görünmüyor",
     "failed": "Klinik listesi alınamadı.",
     "lastCase": "Son vaka {date}",
     "cases": "Son 30 gün {now} vaka · önceki {before}",
@@ -3135,7 +3142,19 @@
     "missedWho": "Hangi modeller bildirmedi?",
     "missedBy": "Bildirmeyen: {models}",
     "saveFailed": "Karar kaydedilemedi. Tekrar deneyin.",
-    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır."
+    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır.",
+    "conflict": {
+      "title": "Hangi okuma doğru?",
+      "help": "Kararı siz verirsiniz; yapay zekâ taraf seçmez. Rapor metnini değiştirmez.",
+      "modelRight": "{model} doğru",
+      "none": "Hiçbiri doğru değil",
+      "cannot_tell": "Karar verilemiyor",
+      "decided": "Karar verildi",
+      "open": "Karar bekliyor",
+      "byOther": "{who}: {choice}",
+      "outdatedTitle": "Artık geçerli olmayan kararlar ({n})",
+      "outdatedHelp": "Çelişki kuralı değiştiği için bu kararların ait olduğu satır artık yok. Kararlar saklanır ama onayda, iş listesinde ve model performansında sayılmaz."
+    }
   },
   "warningFeedback": {
     "title": "Uyarıların isabeti",
@@ -3205,7 +3224,11 @@
       "not_assessable": "Değerlendirilemez",
       "disputed": "Uzmanlar ayrıldı",
       "undecided": "Karar yok"
-    }
+    },
+    "conflicts": "Çelişkilerde",
+    "conflictsShort": "{held} haklı · {notHeld} haksız",
+    "conflictsFull": "Radyoloğun karar verdiği model çelişkilerinde: {held} kez bu model haklı, {notHeld} kez diğeri haklı, {neither} kez hiçbiri, {cannotTell} kez karar verilemedi.",
+    "conflictsNone": "Bu modelin yer aldığı bir çelişkiye henüz karar verilmedi."
   },
   "modelAreas": {
     "title": "Modeller nerede yanılıyor?",
@@ -3371,7 +3394,8 @@
       "LEFT": "sol",
       "RIGHT": "sağ",
       "MIDLINE": "orta hat"
-    }
+    },
+    "resolvedCount": "{n} karar verildi"
   },
   "modelAgreement": {
     "compared": "{n} model karşılaştırıldı",
@@ -3384,7 +3408,8 @@
     "noAnswer": "{n} model yanıt vermedi",
     "open": "Modeller sekmesini aç",
     "failed": "Model karşılaştırması alınamadı.",
-    "unsupported": "{n} model bu tür çekimi okumuyor"
+    "unsupported": "{n} model bu tür çekimi okumuyor",
+    "resolved": "{n} tanesine karar verildi"
   },
   "readingRoom": {
     "aiDraftStrip": "AI taslağı. Uzman onayı yok.",
@@ -3462,7 +3487,10 @@
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
     },
-    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum."
+    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum.",
+    "approveConflicts": "{n} bulguda modeller çelişiyor ve henüz karar verilmedi.",
+    "approveConflictsOpen": "Modeller sekmesinde karar verin",
+    "approveConflictsAck": "Çelişkileri gördüm; kendi değerlendirmemi rapora yazdım, bu haliyle onaylıyorum."
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",
@@ -3504,8 +3532,12 @@
       "isleniyor": "AI görüntülere bakıyor. Birkaç dakika sürebilir.",
       "ai_analizi": "AI görüntülere bakıyor. Birkaç dakika sürebilir.",
       "uzman_incelemesinde": "Rapor uzmanda. Hazır olunca size haber vereceğiz.",
+      "uzman_incelemesinde_queued": "Vaka uzman sırasında, henüz başlanmadı. İsterseniz geri çekebilirsiniz.",
+      "uzman_incelemesinde_started": "Uzman raporunuz üzerinde çalışıyor. Hazır olunca size haber vereceğiz.",
       "revizyon": "Uzman raporu düzeltiyor.",
       "manuel_inceleme": "AI bu çekimi okuyamıyor, uzman kendisi bakıyor.",
+      "manuel_inceleme_queued": "AI bu çekimi okuyamıyor. Vaka uzman sırasında, henüz başlanmadı; isterseniz geri çekebilirsiniz.",
+      "manuel_inceleme_started": "AI bu çekimi okuyamıyor; uzman kendisi bakıyor.",
       "analiz_basarisiz": "AI görüntüleri okuyamadı. Uzman kendisi bakacak.",
       "reddedildi": "Uzman vakayı geri çevirdi. Nedeni aşağıda.",
       "onaylandi": "Rapor hazır.",
@@ -3515,6 +3547,8 @@
     "usualSame": "Benzer raporların çoğu {most} saat içinde hazır oldu.",
     "usualHint": "Son 90 gündeki {n} rapora göre; söz değildir.",
     "late": "Söz verilen {hours} saat geçti",
+    "lateAskHint": "Uzmana durumu sorabilirsiniz.",
+    "lateAsk": "Uzmana sorun",
     "left": "Yanıt için {left}"
   },
   "summaryTab": {
@@ -3970,5 +4004,93 @@
     "speciesFixed": "Analiz bu türe göre yapıldı; değiştirilemez.",
     "saved": "Bilgiler düzeltildi",
     "failed": "Bilgiler kaydedilemedi"
+  },
+  "draftWarnings": {
+    "uncitedTitle": "{count} kaynaksız ifade",
+    "unknownRefTitle": "Geçersiz atıf",
+    "unknownRef": "{refs} modele verilen bulgu/kaynak listesinde yok.",
+    "overclaim": "“{quote}” — taslak bulguları temkinli dille ifade etmeli.",
+    "guidanceTitle": "Kaynak olmayan metne dayanıyor",
+    "guidance": "“{quote}” — uzman dersleri ve örnek raporlar kaynak değildir; bu bölümü çıkarın.",
+    "baselessNormalTitle": "Değerlendirilmemiş yapıya \"olağan\" denmiş",
+    "baselessNormal": "“{quote}” — görüntü okuması bu yapıyı değerlendirmedi; görüntülerde kontrol edin.",
+    "raisedCertaintyTitle": "Şüpheli bulgu kesin yazılmış",
+    "raisedCertainty": "“{quote}” — dayandığı bulgu yalnızca şüpheli ya da olası.",
+    "compressionTitle": "Bulgularda olmayan disk basısı",
+    "compression": "“{quote}” — görüntü modelinin bulgularında disk hernisi ya da bası yok; görüntülerde kontrol edin.",
+    "imageSideTitle": "Görüntüde taraf uyuşmuyor",
+    "imageSide": "{finding} bulgusu {said} tarafta deniyor, ama işaretlediği bölge görüntüde hastanın {shown} tarafında. Görüntülerde kontrol edin.",
+    "sideTitle": "Taraf karışıklığı",
+    "sideMixup": "“{quote}” — cümlede {said} yazıyor, dayandığı bulgu {known} tarafta. Görüntülerde kontrol edin.",
+    "levelTitle": "Bulgularda olmayan seviye",
+    "level": "“{quote}” — {level} seviyesi bulgularda yok (bulgular: {known}). Görüntülerde kontrol edin.",
+    "sizeTitle": "Bulgularda olmayan ölçü",
+    "size": "“{quote}” — {size} ölçüsü bulgularda yok (bulgular: {known}). Görüntülerde kontrol edin.",
+    "speciesTitle": "Yanlış tür",
+    "speciesCat": "“{quote}” — hasta bir kedi; cümlede başka bir tür geçiyor.",
+    "speciesDog": "“{quote}” — hasta bir köpek; cümlede başka bir tür geçiyor.",
+    "sexTitle": "Yanlış cinsiyet",
+    "sexFemale": "“{quote}” — vaka kaydında hasta dişi.",
+    "sexMale": "“{quote}” — vaka kaydında hasta erkek.",
+    "englishTitle": "İngilizce kalmış cümle",
+    "english": "“{quote}” — rapor Türkçe; bu cümleyi Türkçe yazın.",
+    "predictionTitle": "Görüntüden çıkarılamayacak klinik iddia",
+    "prediction": "“{quote}” — muayene sonucu ya da prognoz görüntüden bilinemez; öyküde yoksa çıkarın.",
+    "contradictionTitle": "Taslak kendisiyle çelişiyor",
+    "contradiction": "{structure} bir yerde asimetrik (“{asymmetric}”), başka bir yerde simetrik (“{symmetric}”) deniyor.",
+    "differentialTitle": "{count} dayanaksız ayırıcı tanı",
+    "emptyTitle": "Model bölümü boş bıraktı",
+    "empty": "{sections} — yer tutucu metin ya da otomatik bulgu listesi eklendi; bu bölümleri elle yazın.",
+    "removedAlertTitle": "Uydurma güvenlik uyarısı çıkarıldı",
+    "removedAlert": "DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. AI yazmıştı, taslaktan çıkarıldı; doğruysa siz ekleyin. Çıkarılan metin: {removed}",
+    "unfoundedAlertTitle": "Dayanağı olmayan güvenlik uyarısı",
+    "unfoundedAlert": "DICOM kontrollerinin hiçbiri bu uyarıyı vermedi. Doğruluğunu kontrol edin ya da satırı silin.",
+    "omittedTitle": "Raporda atlanan bulgu",
+    "systemTitle": "Sistem notu",
+    "oneSidedTitle": "Tek taraflı okuma",
+    "oneSided": "“{quote}” — başka kesitler tersini gösteriyor ({others}); cümle iki okumayı da vermeli.",
+    "section": {
+      "technique": "Teknik",
+      "findings": "Bulgular",
+      "impression": "Değerlendirme",
+      "recommendations": "Öneriler",
+      "differentials": "Ayırıcı tanılar"
+    },
+    "side": {
+      "left": "sol",
+      "right": "sağ"
+    },
+    "overclaimTitle": {
+      "definitive diagnosis": "Kesin tanı ifadesi",
+      "certainty": "Kesinlik ifadesi",
+      "confirmed diagnosis": "Doğrulanmış tanı ifadesi",
+      "excluded diagnosis": "Tanı dışlama ifadesi",
+      "absence of disease": "Hastalık yokluğu ifadesi"
+    },
+    "structure": {
+      "ventricles": "ventriküller",
+      "hemispheres": "hemisferler",
+      "cerebellum": "serebellum",
+      "thalamus": "talamus",
+      "caudate nuclei": "kaudat çekirdekler",
+      "hippocampus": "hipokampus",
+      "olfactory bulbs": "olfaktör bulbuslar",
+      "brainstem": "beyin sapı",
+      "tympanic bullae": "timpanik bullalar",
+      "frontal sinuses": "sinüsler",
+      "temporal muscles": "temporal kaslar",
+      "spinal cord": "omurilik"
+    },
+    "verdict": {
+      "contradicted": "Kanıtla çelişen ifade",
+      "unsupported": "Kanıtla desteklenmeyen ifade",
+      "partially_supported": "Kısmen desteklenen ifade"
+    },
+    "verdictError": {
+      "invented_finding": "uydurma bulgu",
+      "overstated_certainty": "abartılmış kesinlik",
+      "wrong_location": "yanlış konum",
+      "irrelevant_source": "alakasız kaynak"
+    }
   }
 }

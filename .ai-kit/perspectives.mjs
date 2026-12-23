@@ -9,8 +9,8 @@ import { daysSince } from './state.mjs'
 const KIT = ['.ai-kit/**', '.claude/**']
 const MARKUP = /\.(tsx|jsx|vue|svelte|html|erb|hbs|ejs|twig)$|\.blade\.php$/
 export const SIDES = {
-  product: ['What does the documentation promise, and what does the code do only halfway?', 'Follow one real task of a user from start to end: where does it stop, or continue outside the product?', 'What can be created but not corrected, found, exported or taken back?', 'Which limit in the code (length, count, role, language) would a real user run into first?', 'Which steps of the main task exist only because of how it was built, and could be decided, remembered or done for the user?'],
-  experience: ['What does somebody see while it loads, when it fails, when there is nothing yet, and after it worked?', 'Which message says that something failed, but not what to do next?', 'Can the main task be done with the keyboard alone, and is it readable to a screen reader?', 'Where must somebody type, remember or repeat what the system already knows?'],
+  product: ['What does the documentation promise, and what does the code do only halfway?', 'Follow one real task of a user from start to end: where does it stop, or continue outside the product?', 'What can be created but not corrected, found, exported or taken back?', 'What can it do already that hardly anybody will find, because nothing leads there or its name hides it?', 'Which limit in the code (length, count, role, language) would a real user run into first?', 'Which steps of the main task exist only because of how it was built, and could be decided, remembered or done for the user?'],
+  experience: ['Open it running, at the width of a phone and of a desk: what does the eye meet first, and is that why people came?', 'What does somebody see while it loads, when it fails, when there is nothing yet, and after it worked?', 'Which message says that something failed, but not what to do next?', 'Can the main task be done with the keyboard alone, and is it readable to a screen reader?', 'Where must somebody type, remember or repeat what the system already knows?'],
   innovation: ['What does the product already store or compute that would answer a question its users ask elsewhere?', 'Which step that people repeat by hand could it do, or prepare for them to confirm?', 'What do good products for a similar job offer, and does it fit this one or only look impressive?', 'Which two existing parts would be worth more if they knew of each other?', 'What does the product take for granted about its users, their number, devices or habits? Which of that would not be decided so today?', 'What can this one do because of its data or its place that a general tool cannot?'],
   architecture: ['Which planned or frequent kind of change touches many places, and what would make it touch one?', 'Where does a lower layer know about a higher one, or two modules write the same data?', 'Which boundary exists only by agreement and has already been crossed?'],
   performance: ['Which operation grows with the number of users or records, and is it on a path people wait for?', 'What is fetched, computed or sent and then not used?', 'What is done one after the other although nothing depends on the order? Measure before proposing.'],
@@ -27,12 +27,14 @@ const TRAITS = {
   outside: { text: /\b(fetch|axios(\.\w+)?|requests\.(get|post|put|delete)|httpx\.\w+|http\.Get|urlopen)\(/ },
 }
 const CALL = TRAITS.outside.text
+/** Code without its patterns: what looks for "CREATE TABLE" stores nothing. Lines stay where they are. */
+const withoutPatterns = (path, text) => (/\.[cm]?[jt]s$/.test(path) ? text.split('\n').map((l) => (l.length > 1000 || !l.includes('/') ? l : l.replace(/([=(,:[!&|?{};]\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/g, '$1/ /'))).join('\n') : text)
 /** re: on one line. then: must follow within a few lines. unless: must not stand nearby. file: must not stand in the file. */
 const LEADS = [
   ['product', 'says itself that it is not finished', { re: /not implemented|coming soon|NotImplementedError|\bunimplemented!|\btodo!\(/i }],
   ['experience', 'image without a text for those who do not see it', { on: MARKUP, re: /<(img|Image)\b/, unless: /\balt=/ }],
   ['experience', 'reacts to a click and not to the keyboard', { on: MARKUP, re: /<(div|span|li|td|tr)\b[^>]*(onClick|@click|onclick|on:click)=/, unless: /role=|tabindex|onKey/i }],
-  ['experience', 'the focus is made invisible', { re: /outline:\s*(none|0)\b|outline-none/, unless: /focus-visible|ring/ }],
+  ['experience', 'the focus is made invisible', { re: /outline:\s*(none|0)\b|outline-none/, unless: /focus-visible|ring/, file: /:focus-visible\s*[{,]/ }],
   ['experience', 'loads data and never mentions an error', { on: MARKUP, re: /\b(fetch|useQuery|axios(\.\w+)?)\(/, file: /error|catch/i }],
   ['experience', 'stops everything with a browser dialog', { on: MARKUP, re: /(^|[^.\w])(window\.)?(alert|confirm|prompt)\(/ }],
   ['innovation', 'the documentation asks people to do this by hand', { docs: true, re: /\b(manually|by hand|copy and paste)\b/i }],
@@ -45,7 +47,7 @@ const LEADS = [
 
 export function profile(repo, { c = config() } = {}) {
   const readable = repo.paths.filter((p) => !isPrivate(p, c) && !matches(p, KIT))
-  const product = readable.filter((p) => (SOURCE.test(p) || /\.(html|css|scss|sql|prisma)$/.test(p)) && isCode(p, c) && !isTest(p, c) && !/(^|\/)(vendor|node_modules|third_party|generated)\/|\.min\./.test(p) && !matches(p, c.hygiene.ignore)).map((p) => [p, repo.text(p)]).filter(([, t]) => t.length < 300_000)
+  const product = readable.filter((p) => (SOURCE.test(p) || /\.(html|css|scss|sql|prisma)$/.test(p)) && isCode(p, c) && !isTest(p, c) && !/(^|\/)(vendor|node_modules|third_party|generated)\/|\.min\./.test(p) && !matches(p, c.hygiene.ignore)).map((p) => [p, repo.text(p)]).filter(([, t]) => t.length < 300_000).map(([p, t]) => [p, withoutPatterns(p, t)])
   const beside = /(^|\/)(scripts?|tools|examples?|docs)\//
   const traits = {}
   for (const [name, { path, text }] of Object.entries(TRAITS)) {
@@ -59,7 +61,7 @@ export function profile(repo, { c = config() } = {}) {
   else if (traits.cli && (traits.ui || traits.server) && traits.cli.length < 3) delete traits.cli
   const docs = readable.filter((p) => isLivingDoc(p, c) && !matches(p, KIT))
   const readme = docs.find((p) => /^readme\.md$/i.test(p)) ?? docs.find((p) => !/(^|\/)(CLAUDE|AGENTS)\.md$/.test(p))
-  const said = readme ? repo.text(readme).split(/\n\s*\n/).map((s) => s.trim()).find((s) => /^[\p{L}*_]/u.test(s) && s.length > 40)?.replace(/\s+/g, ' ').slice(0, 400) : null
+  const said = readme ? repo.text(readme).replace(/^#{1,6} .*$/gm, '\n').split(/\n\s*\n/).map((s) => s.trim()).find((s) => /^[\p{L}*_]/u.test(s) && s.length > 40)?.replace(/\s+/g, ' ').slice(0, 400) : null
   const purpose = [pkg.description, said].filter(Boolean).join(' / ') || null
   // Files near the top speak for the project; a roadmap deep inside belongs to an example.
   const depth = (x) => x.split('/').length
@@ -76,6 +78,11 @@ function halfDone(p) {
     x.verbs.add(m[1])
   }
   return [...verbs].filter(([, x]) => x.verbs.has('post') && !['put', 'patch', 'delete'].some((v) => x.verbs.has(v))).map(([name, x]) => `${x.path}: "${name}" has ${[...x.verbs].join(', ')} and nothing to change or remove it`)
+}
+/** Pages by their place in the folders whose address stands in no other file. */
+function unreached(p) {
+  const pages = p.product.flatMap(([path]) => { const m = /(?:^|\/)(?:app|pages|routes)\/(.*?)(?:\/(?:page|index|\+page))?\.(?:tsx|jsx|vue|svelte|astro|html)$/.exec(path); if (!m || /(^|\/)(_|\+?layout|error|loading|not-found|\d{3}$)|\/api\/|\[/.test(m[1])) return []; const route = m[1].split('/').filter((s) => !/^\(.*\)$/.test(s)).join('/'); return route && !/^(index|page|home)$/.test(route) ? [[path, route]] : [] })
+  return pages.filter(([path, route]) => !p.product.some(([q, t]) => q !== path && (t.includes(`/${route}`) || t.includes(`'${route}'`) || t.includes(`"${route}"`)))).map(([path, route]) => `${path} (/${route})`).slice(0, 8)
 }
 export function leads(repo, p, { q, findings = [] }) {
   const out = Object.fromEntries(Object.keys(SIDES).map((s) => [s, new Map()]))
@@ -94,9 +101,11 @@ export function leads(repo, p, { q, findings = [] }) {
   }
   const surfaces = p.product.map(([f]) => f).filter((f) => /(^|\/)(pages|routes|routers|controllers|commands|views|screens)\/|(^|\/)(page|route)\.\w+$/.test(f))
   if (surfaces.length) out.product.set('what users can reach', surfaces)
+  for (const x of unreached(p)) add('product', 'exists, and no other file leads there', x)
   for (const x of halfDone(p)) add('product', 'can be created only', x)
   for (const [path, text] of p.product) for (const m of text.matchAll(/\bCREATE TABLE (?:IF NOT EXISTS )?["`]?(\w+)|^model (\w+) \{|^class (\w+)\((?:Base|db\.Model|models\.Model)\)/gim)) add('innovation', 'is stored', `${m[1] ?? m[2] ?? m[3]} (${path})`)
-  for (const x of q.coupled.slice(0, 4)) add('architecture', 'change together although far apart', `${x.a} + ${x.b} (${x.together} times)`)
+  for (const x of q.coupled.filter((p) => p.hidden).slice(0, 4)) add('architecture', 'change together although far apart', `${x.a} + ${x.b} (${x.together} times)`)
+  for (const x of q.hot.filter((y) => y.repairs >= 3).sort((a, b) => b.repairs - a.repairs).slice(0, 3)) add('reliability', 'repaired most: is there one cause behind it?', `${x.path} (${x.repairs} repairs)`)
   for (const x of q.hot.slice(0, 4)) add('architecture', 'changes most', `${x.path} (${x.changes} changes, ${x.repairs} repairs)`)
   for (const x of q.hot.slice(0, 15).filter((y) => !y.tests.length).slice(0, 4)) add('reliability', 'changes often and no test names it', x.path)
   for (const f of findings) {
@@ -129,7 +138,8 @@ export function select({ p, q, findings = [], looked = {}, trust = () => 1, chan
   because('innovation', t.data, 0.8, 'it stores data that could be used for more')
   because('innovation', (t.ui || t.cli || t.server) && repairs < 0.35, 0.6, 'it is stable enough to grow')
   because('architecture', p.product.length > 80, 1, `${p.product.length} product files`)
-  because('architecture', q.coupled.length > 0, Math.min(1.5, 0.5 + q.coupled.length * 0.25), `${q.coupled.length} pairs of distant files change together`)
+  const n = q.coupled.filter((x) => x.hidden).length
+  because('architecture', n > 0, Math.min(1.5, 0.5 + n * 0.25), `${n} pairs of distant files change together, and neither loads the other`)
   because('performance', t.data && (t.server || face), 1.5, 'people wait for its data')
   because('performance', face && p.product.length > 80, 0.5, 'a large interface has to be loaded')
   because('reliability', t.data || t.outside, 1.2, t.data ? 'it keeps data' : 'it depends on other services')

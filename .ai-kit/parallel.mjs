@@ -2,6 +2,7 @@
 // Which checkouts of this repository are in work, and do they get in each other's way?
 //   node .ai-kit/parallel.mjs                 every pair: shared files and whether they merge
 //   node .ai-kit/parallel.mjs src/orders      is somebody already changing these paths?
+//   --json with either of them                the same for programs: one JSON value
 import { spawnSync } from 'node:child_process'
 import { ROOT, config, git, isMain } from './lib.mjs'
 
@@ -41,15 +42,25 @@ export function overview(cwd = ROOT, base = config().base) {
 export function claimed(paths, trees) {
   return trees.map((t) => ({ branch: t.branch, files: t.files.filter((f) => paths.some((p) => f === p || f.startsWith(`${p.replace(/\/$/, '')}/`))) })).filter((t) => t.files.length)
 }
-function main(paths) {
+function main(args) {
+  const json = args.includes('--json')
+  const paths = args.filter((a) => a !== '--json')
   const { trees, pairs } = overview()
+  const print = (value) => console.log(JSON.stringify({ version: 1, ...value }, null, 1))
   const name = (t) => t.branch ?? `(detached ${t.commit?.slice(0, 7)})`
   const some = (list) => `${list.slice(0, 6).join(', ')}${list.length > 6 ? `, ... ${list.length - 6} more` : ''}`
   if (paths.length) {
     const here = git(['rev-parse', '--show-toplevel']).trim()
     const hit = claimed(paths, trees.filter((t) => t.path !== here))
+    if (json) return print({ claimed: hit })
     console.log(hit.length ? hit.map((t) => `${t.branch ?? '(detached)'} already changes ${some(t.files)}`).join('\n') : 'free: no other checkout changes these paths')
     return
+  }
+  if (json) {
+    return print({
+      checkouts: trees.map((t) => ({ branch: t.branch, path: t.path, files: t.files, uncommitted: t.dirty })),
+      pairs: pairs.filter((p) => p.shared.length).map((p) => ({ a: p.a.path, b: p.b.path, shared: p.shared, conflicts: p.conflicts })),
+    })
   }
   for (const t of trees) console.log(`${name(t)}  ${t.files.length} files${t.dirty.length ? `, ${t.dirty.length} not committed` : ''}  ${t.path}`)
   for (const p of pairs.filter((x) => x.shared.length)) console.log(`${name(p.a)} + ${name(p.b)}: ${p.conflicts.length ? `CONFLICT in ${some(p.conflicts)}` : `both change ${some(p.shared)}; the commits merge cleanly`}`)

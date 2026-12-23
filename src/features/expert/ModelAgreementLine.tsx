@@ -41,6 +41,7 @@ export function ModelAgreementLine({ caseId, onOpen }: { caseId: string; onOpen:
     ...(sum.models > 1 ? (['conflicts', 'differs', 'agree', 'single'] as const) : [])
       .filter((k) => sum[k])
       .map((k) => t(`modelAgreement.${k}`, { n: sum[k] })),
+    ...(sum.models > 1 && sum.resolved ? [t('modelAgreement.resolved', { n: sum.resolved })] : []),
     ...(found || !sum.models ? [] : [t('modelAgreement.noFindings')]),
     ...(sum.noAnswer ? [t('modelAgreement.noAnswer', { n: sum.noAnswer })] : []),
     ...(sum.unsupported ? [t('modelAgreement.unsupported', { n: sum.unsupported })] : []),
