@@ -5,7 +5,7 @@ argument-hint: "[what should go better, or nothing]"
 ---
 Wish: $ARGUMENTS
 
-`node .ai-kit/evolve.mjs` lists what came back often enough, and the candidates. A candidate is loaded nowhere until the owner agrees.
+`node .ai-kit/evolve.mjs` lists what came back often enough, and the candidates; `backlog` shows each with cause, test and result, `engine` whether improving pays, `ways` the whole, `history` earlier changes. It says it rests: stop. A candidate is loaded nowhere until the owner agrees.
 
 1. **Choose one.** The best proved, or the one asked for. Nothing in the list and nothing asked: stop, that is a good result. Seen only in the history: `note "<what comes back>" --kind "..." --from <commits or tasks>`, after reading each of them.
 2. **Read the evidence**, not only its title. What did these have in common that somebody could have noticed in time? No common cause: say so and stop. A command can notice it: write that check or test, and no text.

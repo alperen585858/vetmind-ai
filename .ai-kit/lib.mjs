@@ -18,7 +18,7 @@ export const DEFAULTS = {
   tests: [],
   risk: { high: ['**/migrations/**', '**/Dockerfile*', '**/docker-compose*'], medium: [], access: [], gate: [], smallChangeLines: 80 },
   audit: { required: true },
-  // {name, run, when: [globs], cwd, quick, minRisk: "medium"}
+  // {name, run, when: [globs], cwd, quick, minRisk: "medium", alone, reuse}
   checks: [],
   // {match: [globs], run: "npx vitest run {files}", cwd}
   changedTests: [],
@@ -41,17 +41,41 @@ export const DEFAULTS = {
   // file: lessons shared by commit; everything else stays in this clone. limit, maxChars: what one task is given.
   // max: records kept. never: regular expressions for what is not remembered, such as names of people or cases.
   memory: { file: 'LESSONS.md', days: 180, limit: 5, maxChars: 1600, max: 200, never: ['\\b(patient|diagnosis|medical record|hasta)\\b.{0,40}\\d'] },
+  // debt.mjs. read: may it read what a person wrote in the session records of this machine; only numbers are kept.
+  // times: how often something is said before it counts as repeated. days: how far back it reads.
+  prompting: { read: true, times: 3, days: 60 },
   // goals: what the owner wants, in sentences. web: may discovery look at other products on the internet?
   discovery: { perspectives: 3, always: [], never: [], goals: [], web: false, weights: { value: 0.35, impact: 0.3, technical: 0.2, innovation: 0.15 } },
   // reason.mjs: rounds of criticism for one decision, and how many advisor agents it may suggest (0 to 3).
   // maxSkills, maxSkillChars: skills named for one task, and the room they may take together.
   reasoning: { maxRounds: 2, maxAdvisers: 2, maxSkills: 3, maxSkillChars: 7000 },
+  // team.mjs. maxAgents: at the same time, beside the session that coordinates; 0 is always alone. maxCalls: agents
+  // started for one plan or run. minGain: share of the time that has to be saved. worth: percent more tokens that one
+  // percent less time may cost, by the urgency of the plan; 0 is never for speed. maxTokens: 0 is no limit, and only
+  // what is reported counts. models.light: named for small, checked steps; null leaves every agent the session's model.
+  team: { maxAgents: 2, maxCalls: 8, maxRetries: 1, maxMinutes: 30, minGain: 0.25, worth: { low: 0, normal: 1, high: 2 }, maxTokens: 0, maxBriefChars: 7000, models: { light: 'haiku' } },
   // experiment.mjs and compare.mjs: weights of single measures (0 to 10), how often a difference may be chance, tasks
   // on both sides before "no difference" is said, and what one experiment may cost.
   experiments: { priorities: {}, maxChance: 0.1, minPairs: 5, maxRuns: 24, maxRounds: 3, maxMinutes: 120 },
+  // verify.mjs. parallel: checks at the same time; one with "alone": true always runs by itself. reuseMinutes: how long a
+  // passed check counts for content that is identical in every file; 0 never, and never for high risk or "reuse": false.
+  verify: { parallel: 1, reuseMinutes: 120 },
+  // exchange.mjs: may experience leave for, or come in from, other projects? names: more words that would say whose
+  // project this is, such as customers and products.
+  exchange: { out: false, in: false, names: [] },
+  // roadmap.mjs: what one objective may use before the owner is asked. failures: in a row.
+  roadmap: { tasks: 20, days: 30, failures: 3 },
+  // context.mjs: characters and files of one reading list, and answers kept for later.
+  context: { maxChars: 40000, maxFiles: 8, maxAnswers: 100 },
+  // interface.mjs. browser: path of a Chrome, Chromium or Edge; null looks for an installed one. widths in pixels.
+  interface: { browser: null, widths: [375, 1280] },
+  // evaluate.mjs: deliberate mistakes tried by one probe, and how long it may take.
+  evaluation: { maxMistakes: 12, maxMinutes: 3 },
   // evolve.mjs: separate tasks before something is proposed, proposals per run, tasks under trial before a
-  // version counts as evaluated, characters of a skill, proposals kept.
-  evolution: { minTasks: 3, perRun: 2, minTrials: 3, maxChars: 3000, max: 60 },
+  // version counts as evaluated, characters of a skill, proposals kept. open: candidates that wait or are tried at the
+  // same time. rest: tasks without a new attempt after three in a row brought nothing. allow: what may be tried, kept and
+  // taken back without asking, once it is merged: {"context.maxFiles": [4, 14], "memory.limit": [2, 8], "lessons": true}.
+  evolution: { minTasks: 3, perRun: 2, minTrials: 3, maxChars: 3000, max: 60, open: 3, rest: 10, allow: {} },
   // What a run of autopilot.mjs may do. mode: discovery (changes nothing), assisted (entries the owner
   // accepted) or autonomous. kinds: types of discover.mjs, "*" for all; the ones that add functions are not
   // in the default. scope and protect are patterns; gates, private files and high risk are closed in any case.
@@ -61,6 +85,9 @@ export const DEFAULTS = {
     maxRisk: 'low', maxEffort: 3, maxTasks: 5, maxAttempts: 2, maxFailures: 3, maxMinutes: 90, maxLines: 400, maxLooks: 2, minScore: 8,
     // Commands and edits of the sessions that work on the run, counted by the guard.
     maxSteps: 500,
+    // The longest run that may be asked for by its duration ("for 5 hours"). Tasks, lines and commands then grow in
+    // proportion to maxMinutes, and the question before the start names them.
+    maxSessionMinutes: 360,
   },
 }
 const plainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -70,7 +97,8 @@ export function merge(defaults, own, path = '') {
     const name = path ? `${path}.${key}` : key
     if (!(key in defaults)) { if (key.startsWith('$')) continue; throw new Error(`${CONFIG_PATH}: unknown setting "${name}"`) }
     if (defaults[key] !== null && value !== null && (plainObject(defaults[key]) !== plainObject(value) || Array.isArray(defaults[key]) !== Array.isArray(value))) throw new Error(`${CONFIG_PATH}: "${name}" has the wrong type`)
-    out[key] = plainObject(defaults[key]) ? merge(defaults[key], value, name) : value
+    // An empty one has names that the project chooses.
+    out[key] = plainObject(defaults[key]) && Object.keys(defaults[key]).length ? merge(defaults[key], value, name) : value
   }
   return out
 }
@@ -103,9 +131,9 @@ export function isMain(url) {
   return !!process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url))
 }
 
-export function git(args, { cwd = ROOT, input, allowFail = false } = {}) {
+export function git(args, { cwd = ROOT, input, allowFail = false, timeout = 20_000 } = {}) {
   try {
-    return execFileSync('git', args, { cwd, input, encoding: 'utf8', timeout: 20_000, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] })
+    return execFileSync('git', args, { cwd, input, encoding: 'utf8', timeout, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] })
   } catch (error) {
     if (allowFail) return ''
     throw new Error(`git ${args.join(' ')}: ${String(error.stderr || error.message).trim()}`)
@@ -150,7 +178,7 @@ export function changedFiles({ base = config().base, head = null, cwd = ROOT } =
   }
   return files.sort((a, b) => (a.path < b.path ? -1 : 1))
 }
-const untracked = (cwd) => git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd }).split('\0').filter(Boolean)
+export const untracked = (cwd) => git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd }).split('\0').filter(Boolean)
 
 /** One id for the exact content of every changed code file. Any edit gives another id. */
 export function fingerprint(files) {
@@ -195,19 +223,25 @@ export function snapshot(options = {}) {
 }
 export const needsAudit = (risk, c = config()) => c.audit.required && (risk.level === 'medium' || risk.level === 'high')
 
+const commons = new Map()
+/** The .git folder that all checkouts share. It does not move while a script runs, and a session start asks two dozen times. */
+export function commonDir(cwd = ROOT) {
+  if (!commons.has(cwd)) commons.set(cwd, resolve(cwd, git(['rev-parse', '--git-common-dir'], { cwd }).trim()))
+  return commons.get(cwd)
+}
 /**
  * The checkout a hook is asked about. Hook commands stay with the folder the session started in, also
  * after it moved into a worktree; the input's cwd says where the work is. Another repository is not ours.
  */
 export function checkoutOf(cwd, root = ROOT) {
   if (!cwd || !existsSync(cwd)) return root
-  const common = (dir) => realpathSync(resolve(dir, git(['rev-parse', '--git-common-dir'], { cwd: dir }).trim()))
+  const common = (dir) => realpathSync(commonDir(dir))
   try { return common(cwd) === common(root) ? git(['rev-parse', '--show-toplevel'], { cwd }).trim() : root } catch { return root }
 }
 /** Receipts live inside .git: never committed, and closed to agent edits by the guard. */
 export const RECEIPTS = 'ai-kit-receipts'
 export function stateDir(cwd = ROOT) {
-  const dir = resolve(cwd, git(['rev-parse', '--git-common-dir'], { cwd }).trim(), RECEIPTS)
+  const dir = join(commonDir(cwd), RECEIPTS)
   mkdirSync(dir, { recursive: true })
   return dir
 }

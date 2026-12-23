@@ -14,7 +14,7 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
 | Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |
 
-Product discovery, bounded autonomous batches, reasoning, learning and experiments come from the Starter Kit: skills `improve-codebase`, `autopilot`, `hard-question`, `weigh-options`, `plan-work`, `optimize`, `remember`, `evolve-skills` and the agent `advisor`. `.claude/hooks/ai-kit.mjs` connects its hooks to these: [AI_KIT.md](AI_KIT.md).
+Product discovery, bounded autonomous batches, reasoning, learning and experiments come from the Starter Kit: skills `improve-codebase`, `improve`, `design-interface`, `dashboard`, `hard-question`, `weigh-options`, `plan-work`, `optimize`, `remember`, `evolve-skills` and the agent `advisor`. `.claude/hooks/ai-kit.mjs` connects its hooks to these: [AI_KIT.md](AI_KIT.md).
 
 Visible changes go through the `visual-design` skill: screenshots of the demo cases before and after (`e2e/visual/`), a proposal the owner approves, then the build. It adds no gate, hook or package. Its guides are copies from two public projects; `.claude/skills/visual-design/SOURCES.md` names them and what was left out. `.mcp.json` offers the MCP server of the installed Playwright, for checkouts without a browser pane. Its list of local addresses is a default against mistakes, not a security boundary: Playwright does not apply it to redirects.
 
