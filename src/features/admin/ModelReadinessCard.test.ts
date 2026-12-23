@@ -21,7 +21,7 @@ const readiness: BackendModelReadiness = {
   schema_version: '1', model_count: 5, enabled_count: 4, models_with_blockers: 1, pixel_analysis_default: false, note: 'server note',
   models: [
     model('available'), model('configured'), model('synthetic'),
-    model('not_configured', { enabled: false, blockers: ['weights_path_missing'] }),
+    model('not_configured', { enabled: false, blockers: ['weights_path_missing', 'brand_new_code'] }),
     model('constructor', { source_kind: 'toString' }),
   ],
 }
@@ -45,7 +45,7 @@ describe('ModelReadinessCard', () => {
 
   it.each(['tr', 'en'] as const)('%s: keeps what is missing, shows an unknown state as it came, and no key names', (l) => {
     const out = html(l)
-    expect(out).toContain('weights_path_missing')
+    expect(out).toContain(l === 'tr' ? 'model dosyası yok, brand_new_code' : 'no model file, brand_new_code')
     expect(out).toContain('<span class="text-amber-800">constructor</span>')
     expect(out).not.toContain('modelCard')
   })

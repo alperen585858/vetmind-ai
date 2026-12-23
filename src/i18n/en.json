@@ -1881,6 +1881,22 @@
     "sysQuerying": "Checking…",
     "sysModelsQuerying": "Checking the models…",
     "modelCard": {
+      "lacks": {
+        "disabled": "turned off",
+        "adapter_missing": "no connection software",
+        "not_configured": "not set up",
+        "synthetic_probe_only": "for tests only",
+        "tiny_contract_model_not_trained": "untrained test model",
+        "pixel_analysis_denied_by_capability": "not allowed to read images",
+        "pixel_analysis_not_allowed": "image reading is not allowed",
+        "preprocessing_contract_missing": "no image preparation setting",
+        "model_id_missing": "no model name",
+        "model_version_missing": "no model version",
+        "weights_path_missing": "no model file",
+        "endpoint_url_missing": "no server address",
+        "ct_window_unset": "no CT window setting",
+        "input_contract_mismatch": "input format does not match"
+      },
       "title": "AI models",
       "sub": "Which models are registered, which can run and what they lack",
       "counts": "{enabled} of {total} models are on, {missing} with something missing.",

@@ -22,6 +22,13 @@ function sourceLabel(source: string, t: TranslateFn) {
   return key ? t(`admin.modelCard.${key}`) : source
 }
 
+/** What a model lacks, in words; a code without words stays visible. */
+function lackLabel(code: string, t: TranslateFn) {
+  const key = `admin.modelCard.lacks.${code}`
+  const text = t(key)
+  return text === key ? code : text
+}
+
 const list = (values: string[]) => values.join(', ') || '—'
 
 /** Admin: which AI models are registered, whether each can run and what it still lacks. */
@@ -78,7 +85,7 @@ export function ModelReadinessCard({
                           {state ? t(`admin.modelCard.${state.key}`) : m.availability}
                         </span>
                       </td>
-                      <td className="td text-[11px] text-amber-900">{list(m.blockers ?? [])}</td>
+                      <td className="td text-[11px] text-amber-900">{list((m.blockers ?? []).map((code) => lackLabel(code, t)))}</td>
                       <td className="td text-xs text-slate-600">{`${list(m.modalities)} / ${list(m.body_regions)}`}</td>
                       <td className="td text-xs text-slate-600">
                         {list(m.task_capabilities)}
