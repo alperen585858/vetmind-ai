@@ -172,20 +172,17 @@ _PART_SPLIT = re.compile(r"\s*(?:[;/]|,(?![^\[\]]*\]))\s*|\s+(?:olup|ancak|fakat
 
 
 # A draft in English names the structure in English; its readings are not read (Turkish only).
-# English words for an aspect's structure or readings (the readings themselves are not read).
-_ENGLISH_WORDS = {
-    "lateral_ventricle_symmetry": re.compile(r"ventric|symmetr"),
-    "lateral_ventricle_size": re.compile(r"ventric|dilat|enlarg|hydroceph"),
-    "lateral_ventricle_wider_side": re.compile(r"ventric|wider|larger"),
-    "midline_shift": re.compile(r"midline|shift|deviat"),
+# Words that name an aspect without naming the structure ("asimetri ile uyumlu",
+# "consistent with asymmetry"). Not generic words like "daha büyük", "geniş" or "shift":
+# "lezyon daha büyük" is not about the ventricles.
+_TOPIC_WORDS = {
+    "lateral_ventricle_symmetry": re.compile(r"simetri|symmetr"),
+    "lateral_ventricle_size": re.compile(r"ventrikülomegali|hidrosefal|ventriculomegaly|hydroceph"),
+    "lateral_ventricle_wider_side": re.compile(r"(?!)"),
+    "midline_shift": re.compile(r"orta\s*hat|midline"),
 }
+_ENGLISH_VENTRICLES = re.compile(r"ventric")
 _ENGLISH_OTHER_VENTRICLES = re.compile(r"\b(third|fourth|3rd|4th)\b")
-
-
-def _english_about(text: str, key: str) -> bool:
-    folded = _fold(text)
-    words = _ENGLISH_WORDS.get(key)
-    return bool(words and words.search(folded)) and not _ENGLISH_OTHER_VENTRICLES.search(folded)
 
 
 def mentions_structure(text: str, key: str) -> bool:
@@ -196,10 +193,11 @@ def mentions_structure(text: str, key: str) -> bool:
     if aspect is None:
         return False
     folded = _fold(text)
-    if _OTHER_VENTRICLES.search(folded):
+    if _OTHER_VENTRICLES.search(folded) or _ENGLISH_OTHER_VENTRICLES.search(folded):
         return False
-    named = aspect.normal.search(folded) or aspect.abnormal.search(folded)
-    return _text_about(text, aspect) or bool(named) or _english_about(text, key)
+    if _text_about(text, aspect) or _TOPIC_WORDS[key].search(folded):
+        return True
+    return key != "midline_shift" and bool(_ENGLISH_VENTRICLES.search(folded))
 
 
 def split_parts(text: str) -> list[str]:

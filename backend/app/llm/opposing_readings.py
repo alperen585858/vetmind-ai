@@ -11,7 +11,10 @@ give both readings, yet could still state one of them alone. After every draft, 
   the structure. A sentence not about the structure is never touched;
 - findings get one fixed, hedged sentence with both readings and their [F#] markers; another
   finding cited only in a sentence removed whole comes back as its own plain line;
-- the impression always gets a fixed hedge, and gets back other findings the same way.
+- the impression (the summary a reader looks at first) is stricter: every part that names the
+  structure or one of its readings goes, whatever its wording or citation, and the fixed hedge
+  always comes in; other findings cited only there come back as their own line (owner's choice,
+  2026-12-24: a note on the same structure, e.g. no haemorrhage, stays in the findings).
 
 It never says which reading is right and does not change a draft without such a conflict.
 Reading a sentence's words works for Turkish only; in English only the citations show the side,
@@ -95,6 +98,30 @@ def _one_side(sentence: str, sides: list[set[str]]) -> bool:
     return sum(bool(cited & side) for side in sides) == 1
 
 
+def _without_topic(sentence: str, key: str) -> str | None:
+    """The sentence without every part that names the structure or one of its readings; None if
+    no part does. The impression's rule: whatever the wording or citation, it does not speak on
+    the topic of a conflict, the fixed hedge does."""
+    pieces = split_parts(sentence)
+    keep = [p for p in pieces if not mentions_structure(p, key)]
+    if len(keep) == len(pieces):
+        if not mentions_structure(sentence, key):
+            return None
+        keep = []  # the structure is named across parts: the whole sentence is about it
+    return _rebuild(keep, sentence)
+
+
+def _rebuild(keep: list[str], sentence: str) -> str:
+    keep = [k.strip().rstrip(".").strip() for k in keep]
+    keep = [k for k in keep if MARKER_GROUP_RE.sub("", k).strip(" .;,")]
+    if not keep:
+        return ""
+    text = _capital(", ".join(keep))
+    if not extract_markers(text) and (markers := extract_markers(sentence)):
+        text = f"{text} [{', '.join(dict.fromkeys(markers))}]"  # its citations stay with it
+    return f"{text}."
+
+
 def _without_readings(sentence: str, key: str, sides: list[set[str]]) -> str | None:
     """The sentence without its parts that state a reading of ``key``; None if it states none.
 
@@ -112,25 +139,18 @@ def _without_readings(sentence: str, key: str, sides: list[set[str]]) -> str | N
             keep = []  # the structure is named across parts: the whole sentence is about it
     else:
         return None
-    keep = [k.strip().rstrip(".").strip() for k in keep]
-    keep = [k for k in keep if MARKER_GROUP_RE.sub("", k).strip(" .;,")]
-    if not keep:
-        return ""
-    text = _capital(", ".join(keep))
-    if not extract_markers(text) and (markers := extract_markers(sentence)):
-        text = f"{text} [{', '.join(dict.fromkeys(markers))}]"  # its citations stay with it
-    return f"{text}."
+    return _rebuild(keep, sentence)
 
 
 def _remove_readings(
-    text: str, key: str, sides: list[set[str]], own: tuple[str, ...]
+    text: str, key: str, sides: list[set[str]], own: tuple[str, ...], *, whole_topic: bool = False
 ) -> tuple[str, list[str]]:
     """``text`` without what states a reading of ``key``, and the sentences removed whole."""
     gone: list[str] = []
     for sentence in report_sentences(text):
         if any(sentence in o for o in own):
             continue  # the code's own wording from an earlier pass
-        new = _without_readings(sentence, key, sides)
+        new = _without_topic(sentence, key) if whole_topic else _without_readings(sentence, key, sides)
         if new is None:
             continue
         text = text.replace(sentence, new, 1)
@@ -187,7 +207,7 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
 
         impression = report.impression
         if not is_placeholder_text(impression.text):
-            text, gone = _remove_readings(impression.text, conflict.key, sides, own)
+            text, gone = _remove_readings(impression.text, conflict.key, sides, own, whole_topic=True)
             text = _recover(gone, text, members, report, generation, lang)
             if hedge not in text:
                 text = f"{text}\n{_bullet(text)}{hedge}".strip()

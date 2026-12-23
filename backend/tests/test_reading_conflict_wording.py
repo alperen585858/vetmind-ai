@@ -215,3 +215,30 @@ def test_midline_shift_in_other_words() -> None:
     report = LLMGateway(ScriptedProvider(draft), auto_revise=False).generate_draft(_case(), merged)
     assert "yer değiştirmiştir" not in report.findings.text and "deviasyon" not in report.findings.text
     assert "deviasyon" not in report.impression.text
+
+
+def test_the_impression_says_nothing_on_the_topic_but_the_hedge() -> None:
+    """Fourth audit + owner's choice (2026-12-24): in any wording, cited or not, the impression
+    leaves the topic of a conflict to the fixed hedge."""
+    report = _write(
+        f"Ventriküllerde kanama izlenmedi.\n{OTHER}",
+        "Ventrikül sistemi doğaldır. Lezyon önceki tetkike göre daha büyük [F3].",
+    )
+    assert "doğaldır" not in report.impression.text
+    assert "Lezyon önceki tetkike göre daha büyük [F3]." in report.impression.text  # not about the ventricles
+    assert HEDGE in report.impression.text
+    # A note on the same structure that states no reading stays in the findings.
+    assert "Ventriküllerde kanama izlenmedi." in report.findings.text
+
+
+def test_an_english_impression_on_the_topic_goes_too() -> None:
+    report = _write("A 2 cm mass in the right frontal lobe [F1].", "Normal ventricles. Right frontal mass [F1].", language="en")
+    assert "Normal ventricles" not in report.impression.text
+    assert "Right frontal mass [F1]." in report.impression.text
+    assert "inconsistent across slices" in report.impression.text
+
+
+def test_another_finding_in_a_removed_impression_sentence_comes_back() -> None:
+    report = _write(f"{OTHER}", "Ventrikül sistemi doğaldır ve beyin sapında T2 sinyal artışı vardır [F3].")
+    assert "doğaldır" not in report.impression.text
+    assert "[F3]" in report.impression.text and HEDGE in report.impression.text
