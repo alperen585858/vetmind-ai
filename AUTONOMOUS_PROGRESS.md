@@ -13,10 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/vlm-candidates`
+## Current batch: `fix/rag-outage-keeps-analysis`
+Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole analysis (it did, after both models had read the study).
+- `OllamaEmbeddingBackend._request` asks once more after a 5xx; if the search still fails, `LLMGateway._retrieve` gives no passages and `rag_search_limited`, which the sources box already shows (its text now covers both cases). Same for a revision.
+- Unchanged: the knowledge-base page itself still shows an error when the server fails.
+- The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
+
+## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
-- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Not known: which model reads better (needs labelled cases).
 - Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
 
 ## Before it: `feat/model-conflict-resolution`
