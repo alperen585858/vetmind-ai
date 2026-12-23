@@ -27,6 +27,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
+- **Uzmanlık Modülleri sayfası gerçek model kaydını gösterir:** uydurma uzmanlık kartları yerine sunucuda kayıtlı modeller listelenir: gerçek mi mock mu, açık mı, hangi modalite ve bölge, kaç kez çalıştı, model çelişkilerinde radyolog kararları. Yüklenemezse sayfa bunu söyler ve yeniden denemeyi sunar.
 - **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
 - **Omurga MR taslağı kısaldı:** her bulgu bir kez yazılır, boş başlık kalmaz, ırk yatkınlığı sonuçta değerlendirilir. Değerlendirilmemiş yapıya "olağan" denirse ya da şüpheli bulgu kesin yazılırsa taslak düzelttirilir; kalırsa radyolog uyarılır.
 - PDF'te ve ekrandaki raporda "Klinik Bilgi" başlığı var; önceki tetkikle karşılaştırma sonuçtan önce gelir. Rapor sayfasında ve paylaşılan raporda `[F1]` gibi kaynak işaretleri artık görünmez.

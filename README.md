@@ -1018,7 +1018,8 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 | `/sorular` | `questions/QuestionsPage.tsx` | vet, expert | bütün vakalardaki sorular ve yanıtlar: menüde "Uzmana Sor" / "Veteriner Soruları" |
 | `/mesajlar`, `/mesajlar/:threadId` | `messaging/Messages.tsx` | vet, expert, clinic_owner, admin | mesajlaşma |
 | `/ai-dersleri` | `rag-admin/AiLessons.tsx` | expert, admin | `/lessons` |
-| `/moduller`, `/bilgi-tabani` | `rag-admin/Modules.tsx`, `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
+| `/moduller` | `rag-admin/Modules.tsx` | admin | `/models/readiness`, `/models/review-summary`: sunucuda kayıtlı modeller (gerçek/mock, açık/kapalı), çalıştırma ve çelişki kararı sayıları |
+| `/bilgi-tabani` | `rag-admin/KnowledgeBase.tsx` | admin | `rag/*` |
 | `/kullanicilar`, `/radyologlarim` | `admin/AdminUsers.tsx`, `admin/AdminRadiologists.tsx` | admin | kullanıcı yönetimi |
 | `/faturalama` | `admin/AdminBilling.tsx` | admin | fiyat listesi ve kliniklerin aylık hesap dökümü |
 | `/guvenlik` | `admin/SecurityAudit.tsx` | admin, clinic_owner (kendi kliniği) | `GET /admin/audit`, `/summary`, `/export.csv` |
