@@ -66,9 +66,15 @@ _VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet|geniş|d
 _STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift|deviasyon|deviye|sapma", re.I)}
 # "kesitler arasında", with both readings cited: the model reports the disagreement itself.
 _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
+_NOT_RE = re.compile(r"\b(?:değil|yok)", re.I)  # "farklı değildir" reports no disagreement
 _DIFFER_RE = re.compile(r"\b(?:farklı|tutarsız|çelişkili)\b|bazı kesit.*diğer kesit", re.I)
-# "Bu durum …" leans on the sentence before it, so that one stays.
-_LEANS_BACK_RE = re.compile(r"\s*(?:[-•*]\s+)?(?:bu(?:nun|na|ndan|nlar)?|söz konusu|dolayısıyla|this|these)\b", re.I)
+# What follows a replaced sentence has to start with a structure of its own. "Bu durum …", "Görünüm …" or
+# "Boyutu 12 mm" lean on the sentence before them; so may anything that is not on this list.
+_OWN_SUBJECT_RE = re.compile(
+    r"\s*(?:[-•*]\s+)?(?:beyin|serebell|serebr|orta\s+hat|lateral\s+ventrik|yan\s+ventrik|üçüncü\s+ventrik|dördüncü\s+ventrik"
+    r"|hipofiz|hipokamp|korteks|kortikal|talam|bazal|olfakt|optik|omurilik|sulkus|periventriküler)",
+    re.I,
+)
 _DISAGREEING = (
     r"bazı|diğer|diğerlerinde|kesitler|kesitlerde|arasında|farklı|tutarsız|çelişkili|ise|olduğu|olabileceği|izlenebileceği"
     r"|(?:değerlendirilmiş|bildirilmiş)(?:tir)?|okunmuş(?:tur)?"
@@ -115,7 +121,7 @@ class _Dispute:
     def reported_by(self, sentence: str) -> bool:
         """The sentence itself says that slices differ, and cites both readings."""
         markers = set(extract_markers(sentence))
-        differ = _SOME_SLICES_RE.search(sentence) and _DIFFER_RE.search(sentence)
+        differ = _SOME_SLICES_RE.search(sentence) and _DIFFER_RE.search(sentence) and not _NOT_RE.search(sentence)
         return bool(differ) and all(markers & a for _, a in self.sides)
 
     def one_side_cited(self, markers: set[str]) -> bool:
@@ -194,7 +200,7 @@ def _rewrite(
                 and not present & {d.key for d in about}
                 and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
-                and not _LEANS_BACK_RE.match(following)
+                and (not following.strip() or _OWN_SUBJECT_RE.match(following))
                 # Not one half of a sentence that is broken over two lines.
                 and _ended(sentence)
                 and (i > 0 or lead.strip() or n == 0 or _ended(source[n - 1]))

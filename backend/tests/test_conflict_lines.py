@@ -364,16 +364,31 @@ def test_a_structure_or_aspect_not_in_dispute_is_never_lost(sentence: str) -> No
         ("Sağ frontal lobda kitle izlenmektedir [F3]. ", " Boyutu 12 mm olarak ölçülmüştür."),
         ("Sağ frontal lobda kitle izlenmektedir [F3].\nBuna bağlı ödem vardır. ", " Yaklaşık 3 mm olup sola doğrudur."),
         ("- Kitle izlenmektedir [F3].\n- ", "\n- Boyutu 12 mm olarak ölçülmüştür."),
+        ("", " Görünüm sağdaki kitlenin basısına bağlı olabilir [F3]."),
+        ("", " Bulgu konjenital varyant olabilir [F3]."),
     ],
 )
-def test_the_fixed_sentence_stands_where_the_replaced_one_stood(before: str, after: str) -> None:
+def test_a_sentence_the_next_one_may_lean_on_stays(before: str, after: str) -> None:
+    text = f"{before}Lateral ventriküller asimetriktir [F2].{after}"
+    report = _generate(text, text)
+    bullet = "- " if text.startswith("- ") else ""
+    assert report.findings.text == report.impression.text == f"{text}\n{bullet}{BOTH}"
+
+
+def test_the_fixed_sentence_stands_where_the_replaced_one_stood() -> None:
+    before, after = "Sağ frontal lobda kitle izlenmektedir [F3]. ", " Beyin sapında 3 mm lezyon vardır [F3]. Boyutu artmıştır."
     text = f"{before}Lateral ventriküller asimetriktir [F2].{after}"
     report = _generate(text, text)
     assert report.findings.text == report.impression.text == f"{before}{BOTH}{after}"
 
 
+def test_a_denied_difference_is_not_a_report_of_one() -> None:
+    text = "Lateral ventriküller kesitler arasında farklı değildir, simetriktir [F1, F2]."
+    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
+
+
 def test_a_second_one_sided_sentence_and_a_degree_stay() -> None:
-    text = "Lateral ventriküller asimetriktir [F2]. Kitle izlenmektedir [F3]. Lateral ventriküller simetriktir [F1]. Boyutu 12 mm."
+    text = "Lateral ventriküller asimetriktir [F2]. Beyin sapı olağan [F3]. Lateral ventriküller simetriktir [F1]. Boyutu 12 mm."
     assert _generate(text, text).findings.text == text.replace("Lateral ventriküller asimetriktir [F2].", BOTH)
     degree = "Lateral ventriküllerde belirgin asimetri izlenmektedir [F2]."
     assert _generate(degree, degree).findings.text == f"{degree}\n{BOTH}"
