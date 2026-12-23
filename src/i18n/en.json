@@ -1905,7 +1905,7 @@
       "notValidated": "The status only describes the setup; it does not mean clinical validation.",
       "model": "Model",
       "state": "Status",
-      "missing": "Missing",
+      "missing": "Missing: {list}",
       "scope": "Modality / region",
       "tasks": "What it can do",
       "kind": "Connection",

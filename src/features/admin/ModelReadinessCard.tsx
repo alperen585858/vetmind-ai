@@ -63,7 +63,7 @@ export function ModelReadinessCard({
             <table className="min-w-full divide-y divide-slate-100">
               <thead className="bg-slate-50/70">
                 <tr>
-                  {['model', 'state', 'missing', 'scope', 'tasks', 'kind'].map((col) => (
+                  {['model', 'state', 'scope', 'tasks', 'kind'].map((col) => (
                     <th key={col} className="th">{t(`admin.modelCard.${col}`)}</th>
                   ))}
                 </tr>
@@ -71,6 +71,7 @@ export function ModelReadinessCard({
               <tbody className="divide-y divide-slate-100">
                 {readiness.models.map((m) => {
                   const state = STATES.get(m.availability)
+                  const lacks = (m.blockers ?? []).map((code) => lackLabel(code, t))
                   return (
                     <tr key={m.model_id}>
                       <td className="td">
@@ -79,13 +80,17 @@ export function ModelReadinessCard({
                           v{m.version} · {sourceLabel(m.source_kind, t)}
                           {m.enabled ? '' : ` · ${t('admin.modelCard.disabled')}`}
                         </p>
+                        {lacks.length > 0 && (
+                          <p className="mt-0.5 max-w-[12rem] whitespace-normal text-[11px] text-amber-900">
+                            {t('admin.modelCard.missing', { list: lacks.join(', ') })}
+                          </p>
+                        )}
                       </td>
                       <td className="td">
                         <span className={state?.tone ?? 'text-amber-800'}>
                           {state ? t(`admin.modelCard.${state.key}`) : m.availability}
                         </span>
                       </td>
-                      <td className="td text-[11px] text-amber-900">{list((m.blockers ?? []).map((code) => lackLabel(code, t)))}</td>
                       <td className="td text-xs text-slate-600">{`${list(m.modalities)} / ${list(m.body_regions)}`}</td>
                       <td className="td text-xs text-slate-600">
                         {list(m.task_capabilities)}

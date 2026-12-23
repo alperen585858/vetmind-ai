@@ -1905,7 +1905,7 @@
       "notValidated": "Buradaki durum yalnızca kurulumu gösterir; klinik doğrulama anlamına gelmez.",
       "model": "Model",
       "state": "Durum",
-      "missing": "Eksikler",
+      "missing": "Eksik: {list}",
       "scope": "Çekim türü / bölge",
       "tasks": "Yapabildikleri",
       "kind": "Bağlantı",
