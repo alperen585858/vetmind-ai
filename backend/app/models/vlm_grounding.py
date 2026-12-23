@@ -357,8 +357,8 @@ def evidence_for_frame(
         return EvidenceReference(
             evidence_id=f"{finding_id}-ev-ungrounded",
             description=(
-                f"VLM {image_count} kareye baktı ancak bu bulguya geçerli "
-                f"source_image_index bağlamadı — radyolog doğrulaması zorunlu."
+                f"Model {image_count} kesite baktı ama bu bulgunun hangi kesitte olduğunu "
+                "göstermedi; radyolog doğrulaması zorunlu."
             ),
             evidence_type="overlay",
             note="Ungrounded VLM claim: no verified IMG index.",

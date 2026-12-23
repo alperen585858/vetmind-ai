@@ -154,6 +154,8 @@ export async function backendAuthStatus(): Promise<{
   tenant_isolation?: boolean
   encryption_at_rest?: string
   malware_scan_required?: boolean
+  /** False: this installation has no mail server. */
+  email_delivery?: boolean
 }> {
   return request('/auth/status')
 }

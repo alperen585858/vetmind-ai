@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.dicom.classifier import MODALITY_TR, REGION_TR
 from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
 from app.models.reading_trace import SliceLink
@@ -77,19 +78,17 @@ class VlmFindingsMapperMixin:
         image_count = len(sent)
         warnings = list(base.warnings)
         warnings.append(
-            "VLM boş findings[] döndürdü; yalnızca teknik/görünürlük notları yerelde üretildi "
-            "(lezyon envanteri değil)."
+            "Görüntü modeli bulgu listesi vermedi; yalnızca teknik notlar eklendi, bunlar lezyon değildir."
         )
         model_warnings = [str(w).strip() for w in (parsed.get("warnings") or []) if str(w).strip()]
         quality_note = model_warnings[0] if model_warnings else (
-            f"{case.modality.value} / {case.anatomical_region.value} için {image_count} kare "
-            "gönderildi; model yapılandırılmış bulgu üretmedi. Teknik kalite veya örnekleme "
-            "sınırlı olabilir."
+            f"{MODALITY_TR[case.modality]}, {REGION_TR[case.anatomical_region]} bölgesi: {image_count} kesit "
+            "modele gönderildi, model bulgu yazmadı. Görüntü kalitesi ya da kesit sayısı yetersiz olabilir."
         )
         loc_n = sum(1 for s in sent if s.is_localizer)
         anatomy_note = (
-            f"Gönderilen {image_count} karede ({loc_n} lokalizer) {case.anatomical_region.value} "
-            f"bölgesi görsel olarak incelendi; VLM yapılandırılmış anatomi/lezyon maddesi yazmadı. "
+            f"Görüntü modeli {image_count} kesite baktı ({loc_n} tanesi lokalizer), "
+            f"{REGION_TR[case.anatomical_region]} bölgesi için bulgu yazmadı. "
             "Bu, patoloji yokluğu veya varlığı anlamına gelmez — tüm serilerin uzman radyolog "
             "tarafından incelenmesi gerekir."
         )
@@ -119,7 +118,7 @@ class VlmFindingsMapperMixin:
                 source_model_version=self.version,
                 requires_review=True,
                 evidence_references=ev,
-                uncertainty_note="Boş VLM yanıtından türetilmiş teknik görünürlük notu; lezyon iddiası değildir.",
+                uncertainty_note="Model bulgu yazmadığı için eklenen teknik not; lezyon iddiası değildir.",
                 synthetic=False,
                 model_confidence=None,
             ),
@@ -202,13 +201,13 @@ class VlmFindingsMapperMixin:
                 st_raw = FindingStatus.UNCERTAIN.value
             unc = str(
                 item.get("uncertainty_note")
-                or "Genel VLM tahmini; veteriner radyolog onayı zorunlu."
+                or "Genel amaçlı görüntü modelinin tahmini; veteriner radyolog onayı zorunlu."
             )
             if code_unknown:
                 st_raw = FindingStatus.UNCERTAIN.value
                 unc = (
                     (unc + " " if unc else "")
-                    + f"Serbest bulgu kodu ({raw_code}) allowlist dışında; VLM-UNSPECIFIED."
+                    + f"Modelin verdiği bulgu kodu ({raw_code}) tanınmıyor."
                 ).strip()
             conf = item.get("model_confidence")
             confidence: float | None = None

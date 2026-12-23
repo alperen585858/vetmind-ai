@@ -52,7 +52,7 @@ _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 EMPTY_SECTION_TEXT = {
     "tr": {
         "technique": "Teknik bilgi model tarafından üretilmedi.",
-        "findings": "Otomatik görüntü analizi raporlanabilir yapılandırılmış bulgu sunmadı. "
+        "findings": "Otomatik görüntü analizi raporlanabilir bulgu sunmadı. "
         "Bu, çalışmanın normal olduğu anlamına gelmez.",
         "impression": "Otomatik yorum üretilmedi; tüm çalışmanın uzman radyolog tarafından manuel incelenmesi gerekir.",
         "recommendations": "Görüntülerin uzman veteriner radyolog tarafından tam olarak incelenmesi gereklidir.",
@@ -77,19 +77,29 @@ _LIKELIHOOD = {
 # When there are no findings to report and the model leaves "findings" blank, this is the
 # correct section content — written by code, not a placeholder for missing model work.
 NO_FINDINGS_TEXT = {
-    "tr": "Görüntü modeli raporlanabilir yapılandırılmış bulgu döndürmedi (analiz durumu: {status}). "
+    "tr": "Görüntü modeli raporlanabilir bulgu yazmadı (analiz durumu: {status}). "
     "Bu, çalışmanın normal olduğu anlamına gelmez; görüntülerin tamamı uzman radyolog tarafından incelenmelidir.",
     "en": "The imaging model returned no reportable structured findings (analysis status: {status}). "
     "This does not mean the study is normal; the full study must be reviewed by a radiologist.",
 }
+
+_STATUS_TR = {"success": "tamamlandı", "partial": "kısmen tamamlandı", "failed": "başarısız", "unsupported": "desteklenmiyor"}
+
+
+def no_findings_text(language: str, status: ModelExecutionStatus) -> str:
+    """The findings section when the image model reported nothing, in the report's language."""
+    if language == "tr":
+        return NO_FINDINGS_TEXT["tr"].format(status=_STATUS_TR[status.value])
+    return NO_FINDINGS_TEXT["en"].format(status=status.value)
+
 
 # Softened filler when the model left a section blank but structured findings exist —
 # used only as a last resort after auto_findings_text for the findings section.
 HAS_FINDINGS_EMPTY_SECTION = {
     "tr": {
         "technique": "Teknik ayrıntılar model tarafından yazılmadı; görüntü modeli bulguları mevcut — uzman incelemesi gerekir.",
-        "impression": "Model yorum bölümünü yazmadı. Aşağıdaki yapılandırılmış bulgulara dayanarak uzman radyolog değerlendirmesi gerekir.",
-        "recommendations": "Yapılandırılmış bulgular mevcut; ek kesit/test ihtiyacı ve kesin yorum uzman radyolog tarafından belirlenmelidir.",
+        "impression": "Model yorum bölümünü yazmadı. Bulgulara dayanarak uzman radyolog değerlendirmesi gerekir.",
+        "recommendations": "Bulgular mevcut; ek kesit/test ihtiyacı ve kesin yorum uzman radyolog tarafından belirlenmelidir.",
     },
     "en": {
         "technique": "The model did not write technique details; structured imaging findings are available — radiologist review is required.",
@@ -402,7 +412,7 @@ def build_draft_report(
         if not text and key == "findings" and gen.findings and not no_findings:
             text = auto_findings_text(gen, aliases, language)
         if not text and key == "findings" and no_findings:
-            text = NO_FINDINGS_TEXT.get(language, NO_FINDINGS_TEXT["en"]).format(status=gen.execution_status.value)
+            text = no_findings_text(language, gen.execution_status)
         # Soften canned EMPTY_SECTION_TEXT when structured findings exist: avoid
         # "no automated findings" style copy leaking into technique/impression/recommendations.
         if not text and gen.findings and not no_findings and key != "findings":
