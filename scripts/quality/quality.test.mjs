@@ -2,12 +2,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
 import { batchNotes, brief, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { choosePorts, isFree } from '../e2e-ports.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
@@ -687,6 +689,25 @@ test('compaction: the hook prints what the summary must keep, also without input
   assert.equal(out.status, 0, out.stderr)
   for (const part of [/approval/, /failed/, /file:line/, /verified/, /next/]) assert.match(out.stdout, part)
   assert.ok(out.stdout.length < 2000)
+})
+test('browser tests: a running development server keeps its ports and the tests take others', async () => {
+  const without = (...taken) => choosePorts(async (port) => !taken.includes(port))
+  assert.deepEqual(await without(), { api: 8000, web: 5173, moved: false })
+  for (const taken of [8000, 5173]) assert.deepEqual(await without(taken), { api: 8040, web: 5240, moved: true })
+  assert.deepEqual(await without(8000, 5240), { api: 8041, web: 5241, moved: true })
+  await assert.rejects(choosePorts(async () => false), /No free ports/)
+})
+test('browser tests: a port is taken, however its server listens', async () => {
+  for (const host of ['127.0.0.1', '0.0.0.0', '::']) {
+    const server = createServer()
+    const port = await new Promise((resolve, reject) => server.once('error', reject).listen(0, host, () => resolve(server.address().port)))
+    try {
+      assert.equal(await isFree(port), false, host)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+    assert.equal(await isFree(port), true, `${host}, closed`)
+  }
 })
 test('verify: the auth-on browser run never uses the auth-off servers passed in', () => {
   assert.deepEqual(protectedE2eEnv({}), { E2E_PROTECTED: '1' }) // Playwright starts its own auth-on pair
