@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/llm-serve-script-path`
+## Current batch: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
+Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.
+- Settings: what is changed while a save runs, also the language in the top bar, stays and can be saved (`e2e/settings-save.spec.ts`). The lost change also made `design-preview.spec.ts` fail now and then.
+- Browser tests (af06ad49): ports 8000 and 5173 were fixed, so nothing started beside a development server. `scripts/e2e-ports.mjs` takes a free pair and a build is served.
+- `src/shared/api/dicom.ts` (669f8305): the confirm fields are one type.
+- Of the 52: 2 built, 4 false alarms, 45 not begun. The shared modality filter (d6657ac8, commit 5e1c89e2) was taken back because of the unstable settings test; it can come back once Settings is merged.
+- Left as it is: after a name change the settings form loads again and a half-typed password is lost; a language picked while the English texts still download, or on another page while a save runs, can be stored as the old one; a development server only on `::1` is not noticed.
+
+## Before it: `fix/llm-serve-script-path`
 Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
 - Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.
 - Installed and running on port 8081; `check_embedding_server` passes from the Mac (lowest cosine 0.999999). Only `embed` is configured: `chat` (Qwen3-8B, port 8080) is downloaded, not set up.
