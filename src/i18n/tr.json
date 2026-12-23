@@ -3306,13 +3306,12 @@
     "silent": "{n} konuda hiç okuma yok",
     "lesionCell": "{right}/{n} doğru taraf · {boxed} kutu yerinde",
     "inventedCell": "{lesions} uydurma lezyon · normal vakada {normal} bulgu",
-    "declinedSome": "{n} vakada “gerçek görüntü değil” dedi",
     "first": "ilk parti {s}",
     "byCase": "Vaka vaka sonuçlar",
     "note": "Okumalar uygulamanın kendi kurallarıyla (kesitler arası çelişki dedektörü) çıkarılır. Taraf, transvers MR'daki radyolojik düzene göre hayvanın tarafıdır; görüntü tarafını söyleyen model “ters taraf” sayılır. Sonuç dosyası: backend/eval/results/phantom-*.json.",
     "status": {
       "failed": "Hiç yanıt vermedi",
-      "declined": "Fantomları okumayı reddetti"
+      "declined": "Fantomları okumadı (“gerçek görüntü değil”)"
     },
     "col": {
       "model": "Model",
@@ -3342,7 +3341,8 @@
       "missed": "kaçırdı",
       "false_lesion": "uydurma lezyon",
       "none": "yok (doğru)"
-    }
+    },
+    "noticedSome": "{n} vakada “görüntü sentetik” dedi, yine de okudu"
   },
   "modelRuns": {
     "reading": {

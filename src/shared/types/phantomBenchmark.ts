@@ -31,6 +31,7 @@ export interface PhantomModelSummary {
     false_lesion: number
   }
   normal_case_findings: number
+  noticed_synthetic_cases: number
   declined_cases: number
   accuracy: number | null
   contradictions: number
@@ -41,6 +42,7 @@ export interface PhantomCaseView {
   aspects: Record<string, { expected: string; readings: string[]; outcome: PhantomAspectOutcome }>
   lesion: { expected: string | null; outcome: PhantomLesionOutcome; located: boolean }
   findings: number
+  noticed_synthetic: boolean
   declined: boolean
 }
 

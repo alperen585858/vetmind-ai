@@ -9,8 +9,8 @@ answers into counts per model:
   (the image side named instead of the animal's) or silent;
 - the lesion: found on the right side, mirrored, found without a side, missed, boxed on the
   right spot; a lesion reported where none was drawn;
-- findings on the normal phantom, cases the model declined as "not real anatomy", failures and
-  timings.
+- findings on the normal phantom; cases where the model said the picture is synthetic (most
+  still read it) and cases it declined to read at all; failures and timings.
 
 The readings are taken with the same rules the app uses to find contradictory slice readings
 (app.models.reading_consistency), so the numbers say what the app itself would read from each
@@ -192,7 +192,8 @@ class CaseScore(BaseModel):
     aspects: dict[str, AspectScore]
     lesion: LesionScore
     findings: int  # not counting technique notes
-    declined: bool
+    noticed_synthetic: bool  # said the picture is not real anatomy
+    declined: bool  # ... and gave no reading and no lesion at all
     batches: list[BatchAnswer]
 
 
@@ -230,6 +231,7 @@ class ModelSummary(BaseModel):
     total: AspectTally = Field(default_factory=AspectTally)
     lesions: LesionTally = Field(default_factory=LesionTally)
     normal_case_findings: int = 0
+    noticed_synthetic_cases: int = 0
     declined_cases: int = 0
     accuracy: float | None = None  # right readings / graded readings, silent ones included
     contradictions: int = 0  # graded aspects where the model gave both readings in one case
@@ -373,8 +375,8 @@ def score_lesion(phantom: Phantom, batches: list[BatchAnswer]) -> LesionScore:
     return LesionScore(expected=phantom.lesion_side, outcome=outcome, located=located)
 
 
-def declined(batches: list[BatchAnswer]) -> bool:
-    """The model said the picture is not real anatomy (and so did not read it)."""
+def noticed_synthetic(batches: list[BatchAnswer]) -> bool:
+    """The model said the picture is not real anatomy. Most models say so and read it anyway."""
     texts = [n for b in batches for n in b.notes] + [
         t for b in batches for t in [*(f.description for f in b.findings), *(r.note for r in b.review)]
     ]
@@ -392,12 +394,16 @@ def score_case(phantom: Phantom, batches: list[BatchAnswer]) -> CaseScore:
         )
         for key, expected in phantom.truth.items()
     }
+    lesion = score_lesion(phantom, answered)
+    noticed = noticed_synthetic(answered)
+    read_nothing = all(a.outcome == "silent" for a in aspects.values()) and lesion.outcome in {"missed", "none"}
     return CaseScore(
         case_id=phantom.case_id,
         aspects=aspects,
-        lesion=score_lesion(phantom, answered),
+        lesion=lesion,
         findings=sum(1 for b in answered for f in b.findings if not is_technique_finding_code(f.finding_code)),
-        declined=declined(answered),
+        noticed_synthetic=noticed,
+        declined=noticed and read_nothing,
         batches=batches,
     )
 
@@ -426,6 +432,7 @@ def summarize(cases: list[CaseScore]) -> ModelSummary:
             s.lesions.false_lesion += 1
         if case.case_id == "normal":
             s.normal_case_findings = case.findings
+        s.noticed_synthetic_cases += int(case.noticed_synthetic)
         s.declined_cases += int(case.declined)
     if timings:
         s.first_batch_s = timings[0][1]
@@ -456,6 +463,7 @@ class CaseView(BaseModel):
     aspects: dict[str, AspectScore]
     lesion: LesionScore
     findings: int
+    noticed_synthetic: bool
     declined: bool
 
 

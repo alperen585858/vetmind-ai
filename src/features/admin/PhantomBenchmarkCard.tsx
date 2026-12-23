@@ -15,8 +15,10 @@ const TONE: Record<CellTone, string> = {
 };
 
 function when(iso: string, locale: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale === 'en' ? 'en-GB' : 'tr-TR')
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleString(locale === "en" ? "en-GB" : "tr-TR");
 }
 
 const seconds = (s: number | null) => (s == null ? "–" : `${Math.round(s)} s`);
@@ -168,10 +170,10 @@ export function PhantomBenchmarkCard() {
                         </td>
                         <td className="px-2 py-2 tabular-nums">
                           {r.failures} / {r.timedOut}
-                          {r.declined && r.status !== "declined" ? (
+                          {r.noticedSynthetic ? (
                             <span className="block text-[11px] text-slate-500">
-                              {t("phantomBench.declinedSome", {
-                                n: r.declined,
+                              {t("phantomBench.noticedSome", {
+                                n: r.noticedSynthetic,
                               })}
                             </span>
                           ) : null}

@@ -175,7 +175,7 @@ def render(run: PhantomBenchmarkRun) -> str:
         f"{run.slices} kesit, partide {run.images_per_batch} görüntü, {run.edge}px, tohum {run.seed}",
         "",
         "| Model | Doğru okuma | Kendi kendisiyle çelişme | Ters taraf | Sessiz | Lezyon doğru taraf | Lezyon kutusu | "
-        "Uydurma lezyon | Normal vakada bulgu | Reddetti | Hata / zaman aşımı | İlk parti s | Parti medyan s |",
+        "Uydurma lezyon | Normal vakada bulgu | Sentetik dedi / hiç okumadı | Hata / zaman aşımı | İlk parti s | Parti medyan s |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for m in run.models:
@@ -184,7 +184,7 @@ def render(run: PhantomBenchmarkRun) -> str:
             f"| {m.model} | {s.total.correct}/{s.total.graded} ({_pct(s.accuracy)}) | {s.contradictions} | "
             f"{s.total.mirrored + s.lesions.mirrored} | {s.total.silent} | {s.lesions.correct_side}/{s.lesions.expected} | "
             f"{s.lesions.located}/{s.lesions.expected} | {s.lesions.false_lesion} | {s.normal_case_findings} | "
-            f"{s.declined_cases} | {s.failed + s.empty} / {s.timed_out} | {_num(s.first_batch_s)} | {_num(s.batch_median_s)} |"
+            f"{s.noticed_synthetic_cases} / {s.declined_cases} | {s.failed + s.empty} / {s.timed_out} | {_num(s.first_batch_s)} | {_num(s.batch_median_s)} |"
         )
     lines += ["", "## Vaka vaka", ""]
     for info in run.cases:

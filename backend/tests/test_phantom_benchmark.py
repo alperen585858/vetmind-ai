@@ -200,10 +200,22 @@ def test_technique_notes_are_not_findings() -> None:
     assert score.findings == 0 and score.lesion.outcome == "none"
 
 
-def test_a_model_that_calls_the_picture_not_real_is_counted_as_declined() -> None:
-    b = _batch(_answer(review=[_review(VENTRICLES, "Görüntü sentetik bir çizim, değerlendirilemez", "not_assessable")]))
-    assert score_case(PHANTOMS_BY_ID["normal"], [b]).declined
-    assert not score_case(PHANTOMS_BY_ID["normal"], [_batch(_answer(review=[_review(VENTRICLES, "simetrik")]))]).declined
+def test_saying_the_picture_is_synthetic_is_not_declining_unless_nothing_is_read() -> None:
+    """The school run: gemma4:26b wrote "sentetik/placeholder" on every phantom and still read them."""
+    said_and_read = _batch(_answer(review=[
+        _review(VENTRICLES, "Görüntüler sentetik görünüyor; lateral ventriküller simetrik"),
+    ]))
+    score = score_case(PHANTOMS_BY_ID["normal"], [said_and_read])
+    assert (score.noticed_synthetic, score.declined) == (True, False)
+    said_only = _batch(_answer(review=[_review(VENTRICLES, "Görüntü sentetik bir çizim, değerlendirilemez", "not_assessable")]))
+    score = score_case(PHANTOMS_BY_ID["normal"], [said_only])
+    assert (score.noticed_synthetic, score.declined) == (True, True)
+    plain = score_case(PHANTOMS_BY_ID["normal"], [_batch(_answer(review=[_review(VENTRICLES, "simetrik")]))])
+    assert (plain.noticed_synthetic, plain.declined) == (False, False)
+    # A lesion found counts as reading, even with every aspect silent.
+    p = PHANTOMS_BY_ID["left_focal_lesion"]
+    lesion_only = _batch(_answer(findings=[{"description": "Sentetik görüntüde solda hiperintens odak", "laterality": "LEFT"}]))
+    assert not score_case(p, [lesion_only]).declined
 
 
 def test_not_assessable_notes_give_no_reading() -> None:

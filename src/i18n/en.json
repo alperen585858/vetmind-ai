@@ -3306,13 +3306,12 @@
     "silent": "no reading on {n} points",
     "lesionCell": "{right}/{n} right side · {boxed} box on it",
     "inventedCell": "{lesions} invented lesions · {normal} findings on the normal case",
-    "declinedSome": "called the picture not real in {n} cases",
     "first": "first batch {s}",
     "byCase": "Results case by case",
     "note": "Readings are taken with the app's own rules (the slice-contradiction detector). Sides are the animal's, in the radiological convention of transverse MR; a model naming the image side counts as “mirrored”. Result file: backend/eval/results/phantom-*.json.",
     "status": {
       "failed": "No answer at all",
-      "declined": "Declined to read the phantoms"
+      "declined": "Did not read the phantoms (“not a real image”)"
     },
     "col": {
       "model": "Model",
@@ -3342,7 +3341,8 @@
       "missed": "missed",
       "false_lesion": "invented lesion",
       "none": "none (right)"
-    }
+    },
+    "noticedSome": "said “the picture is synthetic” in {n} cases, and read it anyway"
   },
   "modelRuns": {
     "reading": {

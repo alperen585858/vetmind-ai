@@ -18,6 +18,7 @@ function summary(over: Partial<PhantomModelSummary> & { correct?: number; graded
     total: tally(correct, graded - correct),
     lesions: { expected: 2, correct_side: 1, mirrored: 0, no_side: 0, missed: 1, located: 0, false_lesion: 0 },
     normal_case_findings: 0,
+    noticed_synthetic_cases: 0,
     declined_cases: 0,
     accuracy: graded ? correct / graded : null,
     contradictions: 0,
@@ -95,6 +96,7 @@ describe('caseOutcomes', () => {
     aspects: { sym: { expected: 'simetrik', readings: ['simetrik'], outcome: 'correct' as const } },
     lesion: { expected: null, outcome: 'none' as const, located: false },
     findings: 0,
+    noticed_synthetic: false,
     declined: false,
   }
 

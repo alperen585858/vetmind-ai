@@ -15,6 +15,7 @@ export interface PhantomRow {
   located: number
   falseLesions: number
   normalFindings: number
+  noticedSynthetic: number
   declined: number
   failures: number
   timedOut: number
@@ -47,6 +48,7 @@ function row(model: string, s: PhantomModelSummary, cases: number): PhantomRow {
     located: s.lesions.located,
     falseLesions: s.lesions.false_lesion,
     normalFindings: s.normal_case_findings,
+    noticedSynthetic: s.noticed_synthetic_cases,
     declined: s.declined_cases,
     failures: s.failed + s.empty,
     timedOut: s.timed_out,
