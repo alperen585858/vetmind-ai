@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from io import BytesIO
 
 import numpy as np
@@ -270,3 +271,40 @@ def test_a_run_round_trips_and_the_view_has_no_model_texts() -> None:
     shown = view(again, "phantom-x.json").model_dump_json()
     assert "modelin metni" not in shown and "simetrik, normal boyutta\"" not in shown
     assert view(again, "phantom-x.json").models[0].summary.accuracy == 1.0
+
+
+# --- the admin endpoint -----------------------------------------------------------------------
+
+
+def test_latest_run_is_for_admins_without_texts_and_empty_is_not_an_error(tmp_path, monkeypatch) -> None:
+    import app.api.model_decisions as api
+    from tests.test_phase5_security import _auth, _client, _token
+
+    monkeypatch.setattr(api, "PHANTOM_RUNS_DIR", tmp_path / "results")
+    client = _client(tmp_path)
+    url = "/api/v1/models/phantom-benchmark/latest"
+    admin = _auth(_token(client, "admin@demo.local"))
+    assert client.get(url).status_code in {401, 403}
+    for who in ("vet@demo.local", "expert@demo.local"):
+        assert client.get(url, headers=_auth(_token(client, who))).status_code == 403
+    assert client.get(url, headers=admin).status_code == 204
+    results = tmp_path / "results"
+    results.mkdir()
+    for stamp, label in (("20261223-100000", "old"), ("20261224-100000", "new")):
+        run = PhantomBenchmarkRun(
+            created_at=stamp, provider="ollama", label=label, prompt_version="v", slices=8, images_per_batch=4,
+            edge=512, seed=0, cases=[case_info(p) for p in PHANTOMS], models=[score_model("m", _perfect_answers())],
+        )
+        (results / f"phantom-{stamp}.json").write_text(run.model_dump_json())
+    (results / "cls-20261230-000000.json").write_text("{}")  # another kind of result is not read
+    got = client.get(url, headers=admin).json()
+    assert (got["label"], got["file"]) == ("new", "phantom-20261224-100000.json")
+    assert got["models"][0]["summary"]["accuracy"] == 1.0
+    assert "modelin metni" not in json.dumps(got) and "batches" not in got["models"][0]["cases"][0]
+    # A damaged newest file does not hide the older result.
+    (results / "phantom-20261225-100000.json").write_text('{"kind": "phantom-benchmark"')
+    assert client.get(url, headers=admin).json()["label"] == "new"
+    for p in results.glob("phantom-2026122[34]-*.json"):
+        p.unlink()
+    bad = client.get(url, headers=admin)
+    assert bad.status_code == 500 and bad.json()["detail"]["code"] == "phantom_benchmark_unreadable"
