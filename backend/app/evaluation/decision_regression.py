@@ -199,6 +199,8 @@ def _case_labels(
 
     threads: dict[str, list[ModelDecision]] = {}
     for d in current_decisions(decisions):
+        if d.kind == "conflict":  # which model held is no label of what the image shows
+            continue
         threads.setdefault(d.thread_id, []).append(d)
 
     labels: list[RegressionLabel] = []

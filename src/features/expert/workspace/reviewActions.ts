@@ -22,7 +22,7 @@ import type { ReviewModal } from './ReviewModals'
 
 type App = ReturnType<typeof useApp>
 
-export type ApprovalAcks = { notes: FinalLookNote[]; warnings: string[] }
+export type ApprovalAcks = { notes: FinalLookNote[]; warnings: string[]; modelConflicts: string[] }
 
 export interface ReviewActionContext {
   caseRow: VetCase
@@ -154,6 +154,7 @@ export function createReviewActions(ctx: ReviewActionContext) {
           ...approvalCarePayload(approvalCare),
           acknowledged_notes: approvalAcks.notes.map(({ kind, section, sentence }) => ({ kind, section, sentence })),
           acknowledged_warnings: approvalAcks.warnings,
+          acknowledged_model_conflicts: approvalAcks.modelConflicts,
         })
         await hydrateBackendCase(caseKey)
         setModal(null)

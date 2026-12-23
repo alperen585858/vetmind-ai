@@ -12,6 +12,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Eklenenler
 
 - **Sistem Durumu'ndaki yapay zekâ modelleri kartı seçilen dilde:** hangi modelin kullanılabilir olduğu ve neyin eksik olduğu düz sözcüklerle yazar; eksikler model adının altındadır ve telefonda da yana kaydırmadan okunur.
+- **Model çelişkisine radyolog karar verir:** Modeller sekmesinde iki model bir bulguda çeliştiğinde "Hangi okuma doğru?" sorulur (bir model / hiçbiri / karar verilemiyor, not ile); karar değiştirilebilir, eskisi saklanır. Yapay zekâ taraf seçmez, rapor metni değişmez. Karar verilmemiş çelişki varsa onay penceresi bunu gösterir ve rapor ancak çelişkiler karara bağlanınca ya da uzman "gördüm" diye işaretleyince onaylanır. İş listesindeki çelişki işareti artık yalnızca karar bekleyenleri sayar; Model Performansı sayfası her modelin çelişkilerde kaç kez haklı çıktığını gösterir.
 - **Taslak uyarıları İngilizce arayüzde İngilizce:** uzmanın gördüğü kontrol uyarıları artık seçilen dilde yazılır; "tek taraflı okuma" uyarısı da ham metin yerine açıklamasıyla görünür.
 - **Uydurma güvenlik uyarısı taslakta kalmaz:** hiçbir DICOM kontrolü uyarı vermediyse yapay zekânın yazdığı "Güvenlik uyarısı" satırı taslaktan çıkarılır; çıkarılan metin radyoloğa uyarılar kutusunda gösterilir. Radyoloğun kendi yazdığı ya da istediği uyarıya dokunulmaz.
 - Veteriner, gönderdiği vakanın uzmanda sırada mı beklediğini yoksa uzmanın başladığını mı vaka sayfasında görür.

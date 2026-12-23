@@ -6,10 +6,10 @@ import { displayFindingDescription } from '../../shared/lib/displayClean'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { ProvenanceBanner } from '../../shared/ui/ProvenanceBanner'
 import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, ModelRunOutcome } from '../../shared/types'
-import { FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
+import { ConflictDecision, conflictChoiceText, FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
 import { ReadingTraceDetails } from './ReadingTraceDetails'
-import { findingThread } from './lib/modelDecisions'
-import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
+import { conflictThread, currentDecisions, findingThread, outdatedConflictDecisions } from './lib/modelDecisions'
+import { comparableRuns, compareRows, overallSource, reportSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
 const OUTCOME_CLS: Record<ModelRunOutcome, string> = {
   findings: 'bg-sky-50 text-sky-800 ring-sky-200',
@@ -73,7 +73,7 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
     return () => ac.abort()
   }, [caseId, attempt])
 
-  const entry = entries?.find((e) => e.job_id === jobId) ?? entries?.[0] ?? null
+  const entry = entries?.find((e) => e.job_id === jobId) ?? reportSource(entries) ?? entries?.[0] ?? null
   const rows = useMemo(() => (entry ? compareRows(entry) : []), [entry])
   const columns = useMemo(() => (entry ? comparableRuns(entry) : []), [entry])
 
@@ -107,6 +107,10 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
     }
   }
   const conflicts = rows.filter((r) => r.kind === 'conflict').length
+  // Counted from the decisions on screen, so a new decision shows at once.
+  const decided = rows.filter(
+    (r) => r.conflictKey && currentDecisions(decisions.filter((d) => d.thread_id === conflictThread(entry.job_id, r.conflictKey!))).length,
+  ).length
   return (
     <div className="space-y-4">
       {source !== 'real' ? <ProvenanceBanner kind={source} compact /> : null}
@@ -140,6 +144,7 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                 {t('modelRuns.conflictCount', { n: conflicts })}
+                {decided ? <span className="text-emerald-700"> · {t('modelRuns.resolvedCount', { n: decided })}</span> : null}
               </span>
             ) : null}
           </h3>
@@ -198,6 +203,15 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
                     </div>
                   ))}
                 </dl>
+                {row.conflictKey ? (
+                  <ConflictDecision
+                    key={row.conflictKey}
+                    models={columns.map((r) => r.model_id).filter((m) => row.cells[m]?.length)}
+                    conflictKey={row.conflictKey}
+                    history={decisions.filter((d) => d.thread_id === conflictThread(entry.job_id, row.conflictKey!))}
+                    save={save}
+                  />
+                ) : null}
               </li>
             ))}
           </ol>
@@ -205,6 +219,26 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
         </section>
       ) : null}
 
+      {(() => {
+        const outdated = outdatedConflictDecisions(entry, decisions)
+        if (!outdated.length) return null
+        return (
+          <section aria-labelledby="outdated-decisions-title" className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-outdated-decisions={outdated.length}>
+            <h3 id="outdated-decisions-title" className="text-xs font-semibold text-slate-700">
+              {t('modelDecisions.conflict.outdatedTitle', { n: outdated.length })}
+            </h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">{t('modelDecisions.conflict.outdatedHelp')}</p>
+            <ul className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+              {outdated.map((d) => (
+                <li key={d.decision_id}>
+                  {new Date(d.created_at).toLocaleString(locale === 'en' ? 'en-GB' : 'tr-TR')} · {d.reviewer_id} · {conflictChoiceText(d, t)}
+                  {d.note ? ` · ${d.note}` : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })()}
       <MissedFindings
         key={entry.job_id}
         runs={columns}

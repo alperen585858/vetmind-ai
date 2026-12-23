@@ -55,10 +55,12 @@ import { userErrorMessage } from '../../shared/lib/apiErrors'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ModelAgreementLine } from './ModelAgreementLine'
 import { ModelRunsPanel } from './ModelRunsPanel'
+import { openConflictKeys } from './lib/modelRuns'
 import { ProvenanceBanner, provenanceKindFromSource } from '../../shared/ui/ProvenanceBanner'
 import { ReportDocumentEditor } from '../../shared/ui/ReportDocumentEditor'
 import {
   hideBackendCase,
+  fetchCaseModelRuns,
   draftToSections,
   initManualReport,
   saveBackendDraftReport,
@@ -145,12 +147,25 @@ export default function RadiologistWorkspace() {
   const [finalNotes, setFinalNotes] = useState<FinalLookNote[] | null>(null)
   const [ackedNotes, setAckedNotes] = useState<Set<string>>(() => new Set())
   const [ackedSerious, setAckedSerious] = useState(false)
+  // Conflicts between models nobody decided (analysis behind the draft); the server checks them again.
+  const [openConflicts, setOpenConflicts] = useState<string[]>([])
+  const [ackedConflicts, setAckedConflicts] = useState(false)
   // Every opening of the approve dialog asks again: ticks never carry over to another look.
   useEffect(() => {
     if (modal !== 'approve') return
     setAckedNotes(new Set())
     setAckedSerious(false)
-  }, [modal])
+    setAckedConflicts(false)
+    setOpenConflicts([])
+    const id = c?.backendCaseId
+    if (!id) return
+    const ac = new AbortController()
+    // A failed load hides the box; the server still refuses with model_conflicts_unresolved.
+    fetchCaseModelRuns(id, ac.signal)
+      .then((list) => !ac.signal.aborted && setOpenConflicts(openConflictKeys(list)))
+      .catch(() => undefined)
+    return () => ac.abort()
+  }, [modal, c?.backendCaseId])
   const [regenerating, setRegenerating] = useState(false)
   const [resendingAi, setResendingAi] = useState(false)
   const [evidenceFocus, setEvidenceFocus] = useState<EvidenceFocus | null>(null)
@@ -614,6 +629,7 @@ export default function RadiologistWorkspace() {
       warnings: ackedSerious
         ? openSeriousWarnings(c.backendDraft?.validation_warnings, c.backendDraft?.warning_verdicts, minorChecks)
         : [],
+      modelConflicts: ackedConflicts ? openConflicts : [],
     },
     setReason,
     setReasonCodes,
@@ -1142,6 +1158,15 @@ export default function RadiologistWorkspace() {
           (finalNotes === null || finalNotes.some((n) => !ackedNotes.has(noteKey(n))))
         }
         seriousAck={{ count: openSerious, checked: ackedSerious, onChange: setAckedSerious }}
+        conflictAck={{
+          count: openConflicts.length,
+          checked: ackedConflicts,
+          onChange: setAckedConflicts,
+          onOpenModels: () => {
+            setModal(null)
+            openSection('models')
+          },
+        }}
         recheck={modal === 'approve' && text ? (recheckInText(text.oneriler ?? '', true) ?? recheckInText(text.degerlendirme ?? '')) : null}
       />
 

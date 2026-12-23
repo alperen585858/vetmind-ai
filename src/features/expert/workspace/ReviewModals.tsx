@@ -91,6 +91,7 @@ export function DecisionModal({
   approvalChecks,
   notesPending = false,
   seriousAck,
+  conflictAck,
 }: {
   modal: ReviewModal
   immutable: boolean
@@ -121,6 +122,8 @@ export function DecisionModal({
   notesPending?: boolean
   /** Serious check warnings still open: approved only with this box ticked. */
   seriousAck?: { count: number; checked: boolean; onChange: (on: boolean) => void }
+  /** Undecided conflicts between models: decide them in the Models tab, or approve knowingly. */
+  conflictAck?: { count: number; checked: boolean; onChange: (on: boolean) => void; onOpenModels: () => void }
 }) {
   const { t } = useLocale()
   const mustAcknowledge = modal === 'approve' && Boolean(approvalChecks && needsAcknowledgement(approvalChecks))
@@ -170,6 +173,28 @@ export function DecisionModal({
               />
               {t('readingRoom.approveAckSerious', { n: seriousAck.count })}
             </label>
+          ) : null}
+          {conflictAck && conflictAck.count > 0 ? (
+            <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-950" data-approve-conflicts={conflictAck.count}>
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden />
+                <span>
+                  {t('readingRoom.approveConflicts', { n: conflictAck.count })}{' '}
+                  <button type="button" className="font-semibold underline" onClick={conflictAck.onOpenModels}>
+                    {t('readingRoom.approveConflictsOpen')}
+                  </button>
+                </span>
+              </p>
+              <label className="flex items-start gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-rose-300 accent-teal-600"
+                  checked={conflictAck.checked}
+                  onChange={(e) => conflictAck.onChange(e.target.checked)}
+                />
+                {t('readingRoom.approveConflictsAck')}
+              </label>
+            </div>
           ) : null}
           {finalLook}
           {mustAcknowledge && approvalChecks ? (
@@ -290,7 +315,8 @@ export function DecisionModal({
               ? Boolean(care && !approvalCareReady(care)) ||
                 (mustAcknowledge && !acknowledged) ||
                 Boolean(notesPending) ||
-                Boolean(seriousAck && seriousAck.count > 0 && !seriousAck.checked)
+                Boolean(seriousAck && seriousAck.count > 0 && !seriousAck.checked) ||
+                Boolean(conflictAck && conflictAck.count > 0 && !conflictAck.checked)
               : modal !== null && !reasonOk)
           }
           onClick={() => onDecide(modal === 'approve' ? 'approve' : modal === 'revizyon' ? 'request_revision' : 'reject')}
