@@ -110,7 +110,7 @@ CERTAIN = [
     ("lateral_ventricle_size", "normal boyutta", [
         "Lateral ventriküllerin boyutları normal sınırlar içinde.",
         "Lateral ventriküller simetrik; boyutları normal sınırlar içinde.",
-        "Lateral ventriküllerde belirgin genişleme izlenmedi.",
+        "Lateral ventriküllerde genişleme izlenmedi.",
     ]),
     ("midline_shift", "kayma var", ["Orta hatta minimal kayma izlenmektedir.", "Orta hat sola kaymış."]),
     ("midline_shift", "kayma yok", [
@@ -148,6 +148,11 @@ def test_a_doubtful_finding_gives_no_certain_reading() -> None:
             "Lateral ventriküllerde asimetri?",
             "Lateral ventriküllerde asimetri olabilir.",
             "Lateral ventriküllerde asimetrik görünüm yok.",
+            "Her iki lateral ventrikül daha geniş görünümdedir.",
+            "Lateral ventriküllerde belirgin asimetri yok.",
+            "Lateral ventriküller belirgin asimetrik değildir.",
+            "Lateral ventriküller daha simetrik izleniyor.",
+            "Lateral ventriküllerde asimetri var. Artefakt ile uyumludur.",
             "Lateral ventriküllerin simetrisi değerlendirilemiyor; hafif asimetrik görünüm.",
             "Lateral ventriküller bazı kesitlerde asimetrik, diğerlerinde simetrik.",
             "Lateral ventriküller simetrik. Lateral ventriküllerde asimetri var.",
@@ -167,6 +172,8 @@ def test_a_doubtful_finding_gives_no_certain_reading() -> None:
             "Lateral ventriküller izlendi, üçüncü ventrikül genişlemiş.",
             "Sağ lateral ventrikül normal boyutta.",
             "Sol lateral ventrikülde genişleme yok.",
+            "Lateral ventriküllerde belirgin genişleme izlenmemektedir.",
+            "Sağ lateral ventrikül soluna göre geniş.",
         ],
         "midline_shift": [
             "Orta hat kayması olmaksızın lateral ventriküller simetriktir.",
@@ -174,6 +181,7 @@ def test_a_doubtful_finding_gives_no_certain_reading() -> None:
             "Orta hatta sola kayma yok.",
             "Orta hat yapıları değerlendirilemedi.",
             "Orta hatta kayma ekarte edilemez.",
+            "Orta hatta belirgin kayma yok.",
         ],
         "lateral_ventricle_wider_side": [
             "Sağ lateral ventrikül daha geniş değildir.",

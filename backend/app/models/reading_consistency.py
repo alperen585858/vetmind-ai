@@ -180,9 +180,19 @@ def _has(terms: str, text: str) -> bool:
     return re.search(rf"(?<![\w-])(?:{terms})(?![\w-])", text) is not None
 
 
+_RELATIVE = re.compile(r"\b(?:daha|göre)\b")
+# "belirgin asimetri yok" leaves a mild one open.
+_DEGREES = re.compile(r"\b(?:belirgin|hafif|hafifçe|minimal|derecede)\b")
+# The finding itself doubts what it says, wherever that stands.
+_HEDGED = re.compile(r"artefakt|artifakt|pozisyon|rotasyon|\baçı|şüphe|\bolası|olabil|muhtemel|teknik")
+
+
 def _certain_clause(clause: str, key: str) -> str | None:
     """'normal' / 'abnormal' when the clause has one of the known forms, else None."""
     text = " ".join(_ALSO_DENIED.sub("", clause).split())
+    if _RELATIVE.search(text):
+        # "daha geniş" is an asymmetry only when one side is named: "her iki ventrikül daha geniş" is not.
+        return "abnormal" if key == "lateral_ventricle_symmetry" and _certain_side(text) else None
     end = _END.search(text)
     body = text[: end.start()].strip() if end else text
     sided = _SIDE_TOKEN.search(body) is not None
@@ -192,8 +202,8 @@ def _certain_clause(clause: str, key: str) -> str | None:
         items = re.split(r"\s+(?:veya|ya da|ve)\s+", body)
         nouns = "|".join(_ABNORMAL_NOUN.values())
         listed = all(re.search(rf"(?:^|\s)(?:{nouns})$", i) for i in items)
-        rest = re.sub(rf"(?<!\w)(?:{nouns}|veya|ya da|ve|belirgin)(?!\w)", " ", body)
-        plain = all(_PLAIN.fullmatch(w) for w in rest.split()) and not re.search(r"hafif|minimal|derece|daha", rest)
+        rest = re.sub(rf"(?<!\w)(?:{nouns}|veya|ya da|ve)(?!\w)", " ", body)
+        plain = all(_PLAIN.fullmatch(w) for w in rest.split()) and not _DEGREES.search(rest)
         return "normal" if noun and listed and plain and not sided else None
     if end and end["not"]:
         # "simetrik değil" / "asimetrik değildir": the only statement of the clause.
@@ -201,7 +211,7 @@ def _certain_clause(clause: str, key: str) -> str | None:
         *before, last = body.split() or [""]
         if key != "lateral_ventricle_symmetry" or last not in opposite or sided:
             return None
-        return opposite[last] if all(_PLAIN.fullmatch(w) for w in before) and "daha" not in before else None
+        return opposite[last] if all(_PLAIN.fullmatch(w) for w in before) and not _DEGREES.search(body) else None
     if not _all_known(body):
         return None
     if normal and not (noun or word):
@@ -233,6 +243,8 @@ def certain_reading(finding: Finding, key: str) -> str | None:
     if not midline and (not _LATERAL_VENTRICLES.search(text) or _OTHER_VENTRICLES.search(text)):
         return None
     if not midline and re.search(r"\b(?:[iı]{3}|[iı]v)\b", text):
+        return None
+    if _HEDGED.search(text):
         return None
     aspect = next((a for a in ASPECTS if a.key == key), None)
     found: set[str | None] = set()
