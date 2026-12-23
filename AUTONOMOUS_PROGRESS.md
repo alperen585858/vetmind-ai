@@ -13,7 +13,17 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/conflict-decisions-in-draft`
+## Current batch: `feat/485-conflicting-readings`
+Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#].
+- `app/llm/conflict_lines.py` runs on fresh AI text and only adds, at the end of a section: always in the findings and a filled impression, in recommendations that cite or name the matter. A one-sided sentence of the model stays beside it and is flagged as before.
+- Replacing the one-sided sentence was built and taken out again. Every version failed the audit: rewording turned "yoktur" round, and a removed sentence took a side, an advice or the meaning of the next sentence with it. Do not try it again with word lists.
+- A requested revision does not get the sentence when the note is about the matter, or when the previous draft lacks a sentence that code would write (the radiologist took it out, or the draft is from before this batch).
+- After a conflict decision (`decided_findings_view`) fewer findings are left and they are renumbered: the fixed sentence is recognised whatever it cites, and a copied one gets today's numbers.
+- Detection for the warnings stays as wide as before. Code writes the sentence only from `certain_reading` (`reading_consistency.py`): closed words and sentence forms, and the whole finding has to be understood; one unknown word anywhere and it is not used. Excluding known traps instead (negations of another word, other structures) failed the audit twice.
+- The prompt is unchanged; differentials are not touched.
+- Not to be merged before a specialist radiologist approved the wording and the behaviour (`docs/PROJE_ANALIZI.md` §6).
+
+## Before it: `feat/conflict-decisions-in-draft`
 Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
 - `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
 - `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
@@ -110,7 +120,7 @@ Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in
 - `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
 - The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
 - Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` and `radiologist_alert` from stored drafts and report versions first.
-- #485 is not started: its sentence needs a specialist's approval first (issue text).
+- #485 has its own batch; its sentence needs a specialist's approval (issue text).
 
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
 Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.

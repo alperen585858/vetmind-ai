@@ -10,6 +10,10 @@ This module reads the finding descriptions (Turkish, as the VLM writes them) for
 of one structure, sorts each finding into one reading per aspect, and flags an aspect that has
 two opposite readings anywhere in the study. Findings are never dropped or resolved: the
 conflict names which findings say what, and the draft must report the disagreement.
+
+Two levels of trust. The patterns are wide and may misread a sentence: good enough for a warning. What
+code writes into a report (#485) rests on ``certain_reading`` only: a closed set of words and sentence
+forms, where one unknown word means that the finding is not used.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.schemas.enums import FindingStatus
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor …" but not "izlenmektedir".
@@ -80,6 +85,9 @@ ASPECTS: tuple[_Aspect, ...] = (
     ),
 )
 
+READING_KEY = "reading:"  # prefix of a reading conflict's group_key
+WIDER_SIDE = "lateral_ventricle_wider_side"
+
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
 _REFERENCE_SIDE = re.compile(r"\s*(\w+\s+)?göre\b")  # "sol tarafa göre", "soluna göre"
 _SIDE_CUE = re.compile(r"geniş|asimetri|\bdar\b|daral|büyük|küçük")
@@ -110,6 +118,192 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     return None
 
 
+# --- Certain readings -------------------------------------------------------------------------------
+# Nothing here is guessed from what is missing: a clause that touches the aspect has to consist of these
+# words, in one of the forms below. "genişlememiştir", "olmaksızın", "kanama yoktur" are not in it.
+_VENTRICLE = r"ventrikül(?:ler)?(?:in|ün|de|i|ü)?"
+_PLAIN = re.compile(
+    rf"lateral|yan|{_VENTRICLE}|her|iki|orta|hat|hatta|t1|t2|fla[iı]r(?:'de|'da)?|[iı]mg-\d+(?:'de|'da|'te|'ta)?"
+    r"|hafif|hafifçe|minimal|belirgin|derecede|sağ|sol|sağa|sola|sağda|solda|taraf|tarafa|tarafta|soluna|sağına|göre|daha"
+)
+_ABNORMAL_NOUN = {
+    "lateral_ventricle_symmetry": r"asimetri(?:si)?",
+    "lateral_ventricle_size": r"genişleme(?:si)?|dilatasyon(?:u)?",
+    "midline_shift": r"kayma(?:sı)?",
+}
+_ABNORMAL_WORD = {
+    "lateral_ventricle_symmetry": r"asimetrik(?:tir)?|daha (?:geniş|büyük|dar|küçük)(?:tir|tür|dır)?",
+    "lateral_ventricle_size": r"(?<!daha )(?:geniş(?:tir)?|genişlemiş(?:tir)?|dilate(?:dir)?)|boyut(?:u|ları) (?:hafifçe )?artmış(?:tır)?",
+    "midline_shift": r"kaymış(?:tır)?",
+}
+_NORMAL_WORD = {
+    "lateral_ventricle_symmetry": r"simetrik(?:tir)?|simetri(?:si)? korunmuş(?:tur)?",
+    "lateral_ventricle_size": (
+        r"(?:boyut(?:u|ları) )?normal sınırlar(?:da|dadır| içinde| içindedir)|boyut(?:u|ları) normal(?:dir)?"
+        r"|normal boyut(?:ta|tadır|larda|lardadır)"
+    ),
+    "midline_shift": r"(?<=hat )(?:korunmuş(?:tur)?|yerinde(?:dir)?|normal(?:dir)?)",
+}
+_SAYS_SO = (
+    r"var|vardır|mevcut|mevcuttur|izleniyor|izlenmekte|izlenmektedir|izlendi|izlenmiştir|görülüyor|görülmekte|görülmektedir"
+    r"|görüldü|saptandı|saptanmıştır|görünüyor|görünür|görünmekte|görünmektedir|görünümde|görünümdedir"
+    r"|görünüm (?:gösterir|var|vardır|mevcut|mevcuttur|izleniyor|izlenmektedir)"
+)
+_DENIES = (
+    r"yok|yoktur|mevcut değil|mevcut değildir|izlenmiyor|izlenmemekte|izlenmemektedir|izlenmedi|izlenmemiştir|görülmüyor"
+    r"|görülmemekte|görülmemektedir|görülmedi|görülmemiştir|saptanmadı|saptanmamıştır|saptanmamaktadır|gözlenmedi|gözlenmemiştir"
+)
+_END = re.compile(rf"(?:^|\s+)(?:(?P<denies>{_DENIES})|(?P<not>değil|değildir)|(?P<so>{_SAYS_SO}))$")
+# Named beside the reading in one denial: "asimetri veya kitle etkisi yok".
+_ALSO_DENIED = re.compile(r"\s+(?:veya|ya da)\s+(?:sulkus silinmesi|kitle etkisi|herniasyon)(?=\s)")
+# Anything that may be a statement about the aspect: such a clause has to be understood.
+_TOUCHES = {
+    "lateral_ventricle_symmetry": re.compile(r"simetri|\bdaha\b|\bfark|\beşit"),
+    "lateral_ventricle_size": re.compile(r"(?<!daha )(?:geniş|\bdar|büyü|küçü)|dilat|boyut|normal|hidrosef|megali"),
+    "midline_shift": re.compile(r"\bhat|midline|kay(?:ma|mış|dı|ık)|şift"),
+    WIDER_SIDE: re.compile(r"\bdaha\b|\bgöre\b|\bfark|\beşit"),
+}
+
+
+def _full(words: str, text: str) -> bool:
+    return re.fullmatch(words, text) is not None
+
+
+def _all_known(text: str) -> bool:
+    """Every word is a known one, once the terms of all aspects are taken out."""
+    for table in (_NORMAL_WORD, _ABNORMAL_WORD, _ABNORMAL_NOUN):
+        for terms in table.values():
+            text = re.sub(rf"(?<![\w-])(?:{terms})(?![\w-])", " ", text)
+    return all(w == "ve" or _PLAIN.fullmatch(w) for w in text.split())
+
+
+def _has(terms: str, text: str) -> bool:
+    return re.search(rf"(?<![\w-])(?:{terms})(?![\w-])", text) is not None
+
+
+_RELATIVE = re.compile(r"\b(?:daha|göre)\b")
+# "belirgin asimetri yok" leaves a mild one open.
+_DEGREES = re.compile(r"\b(?:belirgin|hafif|hafifçe|minimal|derecede)\b")
+# Statements beside the reading that change nothing about it.
+_ELSE = r"(?:(?:periventriküler|serebral) )?(?:kitle etkisi|kitle|ödem|kanama|herniasyon|sulkus silinmesi)"
+_HARMLESS = re.compile(
+    rf"{_ELSE}(?: (?:veya|ya da|ve) {_ELSE})* (?:{_DENIES})"
+    rf"|(?:her iki )?lateral ventriküller (?:{_SAYS_SO})"
+)
+
+
+def _certain_clause(clause: str, key: str) -> str | None:
+    """'normal' / 'abnormal' when the clause has one of the known forms, else None."""
+    text = " ".join(clause.split())
+    if (end := _END.search(text)) and end["denies"]:
+        text = _ALSO_DENIED.sub("", text)
+    if _RELATIVE.search(text):
+        # "daha geniş" is an asymmetry only when one side is named: "her iki ventrikül daha geniş" is not.
+        return "abnormal" if key == "lateral_ventricle_symmetry" and _certain_side(text) else None
+    end = _END.search(text)
+    body = text[: end.start()].strip() if end else text
+    sided = _SIDE_TOKEN.search(body) is not None
+    noun, word, normal = (_has(t[key], body) for t in (_ABNORMAL_NOUN, _ABNORMAL_WORD, _NORMAL_WORD))
+    if end and end["denies"]:
+        # "genişleme veya asimetri yok": nouns only. One side without it does not make both normal.
+        items = re.split(r"\s+(?:veya|ya da|ve)\s+", body)
+        nouns = "|".join(_ABNORMAL_NOUN.values())
+        listed = all(re.search(rf"(?:^|\s)(?:{nouns})$", i) for i in items)
+        rest = re.sub(rf"(?<!\w)(?:{nouns}|veya|ya da|ve)(?!\w)", " ", body)
+        plain = all(_PLAIN.fullmatch(w) for w in rest.split()) and not _DEGREES.search(rest)
+        return "normal" if noun and listed and plain and not sided else None
+    if end and end["not"]:
+        # "simetrik değil" / "asimetrik değildir": the only statement of the clause.
+        opposite = {"simetrik": "abnormal", "asimetrik": "normal"}
+        *before, last = body.split() or [""]
+        if key != "lateral_ventricle_symmetry" or last not in opposite or sided:
+            return None
+        return opposite[last] if all(_PLAIN.fullmatch(w) for w in before) and not _DEGREES.search(body) else None
+    if not _all_known(body):
+        return None
+    if normal and not (noun or word):
+        return None if sided else "normal"
+    return "abnormal" if (noun or word) and not normal else None
+
+
+_COMPARES = re.compile(
+    rf"(?:lateral ventriküllerde )?(?P<side>sağ|sol)(?:da| taraf| tarafta| (?:lateral |yan )?ventrikül)?"
+    r"(?: (?:sol tarafa|sağ tarafa|sola|sağa|soluna|sağına) göre)?(?: (?:hafif|hafifçe|belirgin|minimal))?"
+    rf" daha (?:(?P<wide>geniş|büyük)|dar|küçük)(?:tir|tür|dır)?(?: (?:{_SAYS_SO}))?"
+)
+
+
+def _certain_side(clause: str) -> str | None:
+    m = _COMPARES.fullmatch(" ".join(clause.split()))
+    if not m:
+        return None
+    other = {"sağ": "sol", "sol": "sağ"}
+    return f"{m['side'] if m['wide'] else other[m['side']]} daha geniş"
+
+
+# The place a finding is filed under; any other one may limit or change what the description says.
+_PLACE = re.compile(
+    r"(?:beyin|braın|brain)?[\s/,-]*(?:(?:sağ|sol|her iki) )?(?:(?:lateral |yan )?ventrikül(?:ler)?|orta hat(?: yapıları)?)?"
+    r"(?: \((?:boyut, simetri|şift)\))?:?"
+)
+
+
+def _understood(part: str) -> bool:
+    text = " ".join(part.split())
+    return bool(
+        _HARMLESS.fullmatch(text) or _certain_side(text) or any(_certain_clause(text, a.key) for a in ASPECTS)
+    )
+
+
+def certain_reading(finding: Finding, key: str) -> str | None:
+    """The reading (``readings`` name) a finding gives beyond doubt, else None.
+
+    The whole finding has to be understood, not only the part about the aspect: any other sentence may
+    take the reading back ("Bu kesin değildir."). All parts about the aspect have to agree.
+    ``uncertain`` with its note does not count against a finding: it is the default of the pipeline, and
+    the sentence says how slices were read, not that a reading holds."""
+    if finding.finding_status is FindingStatus.NOT_ASSESSED:
+        return None
+    text = _fold(f"{finding.anatomical_location} . {finding.description}")
+    midline = key == "midline_shift"
+    if not midline and (not _LATERAL_VENTRICLES.search(text) or _OTHER_VENTRICLES.search(text)):
+        return None
+    if re.search(r"\b(?:[iı]{3}|[iı]v)\b", text):
+        return None
+    aspect = next((a for a in ASPECTS if a.key == key), None)
+    found: set[str | None] = set()
+    label = _CHECKLIST_LABEL.match(_fold(finding.description))
+    places = [_fold(finding.anatomical_location).strip(), label.group(0).strip() if label else ""]
+    if not all(_PLACE.fullmatch(p) for p in places):
+        return None
+    filed_under_a_side = any(_SIDE_TOKEN.search(p) for p in places)
+    one_side = False
+    for clause in _clauses(finding.description):
+        parts = [p.strip() for p in clause.split(",")]
+        for i, part in enumerate(parts):
+            if not _understood(part):
+                return None
+            one_side = one_side or _SIDE_TOKEN.search(part) is not None
+            if not _TOUCHES[key].search(part):
+                continue
+            # Without a verb of its own, what follows a comma may still decide it.
+            if not (i == len(parts) - 1 or _END.search(part) or re.search(r"[td][iıuü]r$", part)):
+                return None
+            if aspect is None:
+                found.add(_certain_side(part))
+            else:
+                reading = _certain_clause(part, key)
+                names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
+                found.add(names[reading] if reading else None)
+    reading_name = found.pop() if len(found) == 1 else None
+    # "simetrik. Sağ taraf hafif geniş." qualifies itself, and one side does not make both normal.
+    if aspect is None and reading_name and _has(_NORMAL_WORD["lateral_ventricle_symmetry"], text):
+        return None
+    if aspect and reading_name == aspect.normal_label and (filed_under_a_side or (one_side and reading_name == "simetrik")):
+        return None
+    return reading_name
+
+
 def _about(finding: Finding, aspect: _Aspect) -> bool:
     text = _fold(f"{finding.anatomical_location} {finding.description}")
     if aspect.structure.search(text):
@@ -127,6 +321,8 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
     """One reading per finding; a finding that says both ways (or neither) gives none."""
     if not _about(finding, aspect):
         return None
+    if certain := certain_reading(finding, aspect.key):
+        return "abnormal" if certain == aspect.abnormal_label else "normal"
     readings = {r for r in (_clause_reading(c, aspect) for c in _clauses(finding.description)) if r}
     return readings.pop() if len(readings) == 1 else None
 
@@ -135,6 +331,8 @@ def wider_side(finding: Finding) -> str | None:
     """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
     if not _about(finding, ASPECTS[0]):
         return None
+    if certain := certain_reading(finding, WIDER_SIDE):
+        return certain.split()[0]
     sides: set[str] = set()
     for clause in _clauses(finding.description):
         if not _SIDE_CUE.search(clause) or _UNREADABLE.search(clause):
@@ -173,7 +371,7 @@ def _conflict(
             (ConflictReasonCode.MULTI_MODEL if len(models) > 1 else ConflictReasonCode.SINGLE_MODEL).value,
             ConflictReasonCode.OPPOSING_READINGS.value,
         ],
-        group_key=f"reading:{key}",
+        group_key=f"{READING_KEY}{key}",
         readings={name: [f.finding_id for f in group] for name, group in readings.items()},
     )
 
@@ -209,7 +407,7 @@ def detect_reading_conflicts(findings: list[Finding]) -> list[PotentialConflict]
         conflicts.append(
             _conflict(
                 len(conflicts) + 1,
-                key="lateral_ventricle_wider_side",
+                key=WIDER_SIDE,
                 label="hangi lateral ventrikül daha geniş",
                 readings={"sağ daha geniş": by_side["sağ"], "sol daha geniş": by_side["sol"]},
                 location="lateral ventrikül",

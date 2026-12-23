@@ -60,7 +60,7 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 | 2 | v0.3.0 yayımlandı ama kod hâlâ `0.2.0` diyordu. Bekleyen sürüm PR'ı, etiketten sonra eklenen iki yeniliği de 0.3.0'a yazacaktı (#487) | Sürüm geçmişi yanlış olurdu | Bu dalda düzeltildi |
 | 3 | Belgeler "şifreleme ve virüs taraması yok", "CI açık iş" diyordu; oysa üçü de var | Yanlış karar, yanlış sunum | Bu dalda düzeltildi (`RELEASE_READINESS`, `TECHNICAL_DEBT`, gap listesi) |
 | 4 | İngilizce arayüzde uzmanın gördüğü taslak uyarıları Türkçe kalıyor (`src/shared/lib/grounding.ts`) | İngilizce çalışan uzman güvenlik uyarısını okuyamaz | Yazıldı (#493) |
-| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Uzman ifadeyi onaylamalı, §6 |
+| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Yazıldı; birleşmesi için uzman onayı bekleniyor, §6 |
 | 6 | Denetçi kararı, çok sayıda çalışma kopyası varken kaydedilmeyebiliyor (#486) | Geliştirme yavaşlar; ürünü etkilemez | Yapılacak, §7 madde 6 |
 | 7 | #481 hazır ama tam denetim ve bağımsız inceleme yapılmamış | Veterinere yararlı dört iyileştirme bekliyor | Yapılacak, §7 madde 2 |
 
@@ -93,13 +93,18 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 
 ## 6. Uzman kararı bekleyen ifade (#485)
 
-Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, ifadenin klinik gözle kontrol edilmesini şart koşuyor. Öneri:
+Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, ifadenin klinik gözle kontrol edilmesini şart koşuyor. Kod yazıldı, onay gelmeden birleştirilmez. Yazdığı cümle:
 
-> Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: bazı kesitlerde asimetrik [F1, F4], diğerlerinde simetrik [F2, F3]. Hangi okumanın doğru olduğu görüntülerden uzman tarafından değerlendirilmelidir.
+> Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: bazı kesitlerde asimetrik [F1, F4], bazı kesitlerde simetrik [F2, F3]; uzman radyolog değerlendirmesi gerekir.
 
 Uzmana sorulacaklar:
 1. Bu cümle klinik olarak uygun mu?
-2. Tek tarafı yazan cümle taslaktan çıkarılsın mı, yoksa işaretlenip yerinde mi kalsın? Çıkarılırsa aynı cümledeki başka bir bilgi de kaybolabilir.
+2. Sabit cümle bölümün sonuna eklenir; modelin yazdığı hiçbir cümle çıkarılmaz ve değiştirilmez. Model "Lateral ventriküller asimetriktir" yazdıysa bu cümle kalır, uyarılarda gösterilir ve sabit cümle aynı bölümde ayrıca yer alır. Çıkarmayı denedik: çıkan cümle bazen bir yönü ya da öneriyi götürüyor, bazen de sonraki cümlenin anlamını bozuyordu. İki cümlenin yan yana durması uygun mu?
+3. Sabit cümle yalnızca her iki tarafta da en az bir açık ve sade yazılmış bulgu varsa çıkıyor ve yalnızca bu bulguları gösteriyor; çekinceli yazılmış olanlar cümlede sayılmaz. Bir tarafta hiç açık bulgu yoksa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun istediği revizyonda cümle iki durumda eklenmez: notunda bu konu tanınırsa (tanıma bir kelime listesine dayanır, alışılmadık bir not kaçabilir) ya da önceki taslakta olması gereken sabit cümlelerden biri yoksa (radyolog silmiştir ya da taslak bu değişiklikten eskidir). Model çelişkisi için verdiği karar bir okumayı tamamen elerse cümle eklenmez; ama model onu önceki taslaktan aynen taşırsa kod silmez. Radyolog cümleyi bırakıp yanına kendi kararını yazdıysa ve notunda bundan söz etmediyse, sabit cümle revizyonda yeniden eklenebilir. Sistem onun yazdığını silmez, ama revizyonda taslağı model baştan yazar ve radyoloğun satırını düşürebilir (bugün de böyle); önceki sürüm geçmişte durur. Bu sınır uygun mu?
+4. Ayırıcı tanılar bölümüne dokunulmuyor; orada tek okumaya dayanan bir tanı kalabilir. Bu kabul edilebilir mi?
+5. Cümle yazıldığında bulgularda ve dolu bir izlenimde birlikte yer alıyor. Model farklılığı kendi cümlesiyle anlattıysa aynı bilgi aynı bölümde iki kez geçebiliyor. Bu tekrar kabul edilebilir mi?
+6. Görüntü modeli bir bulguyu "belirsiz" diye işaretleyip nedenini ayrı bir nota yazabiliyor. Bu işaret çoğu bulguda bulunduğu için cümleyi engellemiyor ve cümlede görünmüyor; yalnızca "değerlendirilmedi" işaretli bulgular sayılmıyor. Belirsiz işaretli bulgular da sayılmasın mı?
+7. Bir bulgu yalnızca bir tarafın genişlediğini söylüyorsa ("sağ lateral ventrikül genişlemiş") sabit cümlede taraf yazılmıyor, yalnızca "genişlemiş" yazıyor. Taraf da yazılsın mı?
 
 ## 7. Yapılması gerekenler
 

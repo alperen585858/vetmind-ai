@@ -244,6 +244,12 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
     return stats
 
 
+# How code reports a disagreement (app/llm/conflict_lines.py). Two disputes can share a finding, so such a
+# sentence may cite only one side of the other one.
+INCONSISTENT_TR = "kesitler arasında tutarsız okunmuştur:"
+INCONSISTENT_EN = "was read inconsistently across slices:"
+
+
 def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[str, str, list[str]]]:
     """Sentences citing findings of only one of two opposite readings (#183): slices disagree,
     so a sentence must give both readings, not one of them as a plain fact."""
@@ -260,6 +266,10 @@ def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[st
             continue
         for sentence, markers in cited_claims(getattr(report, name).text):
             cited = set(markers)
+            # Code's own sentence gives both sides of its reading; it may share a finding with another one.
+            fixed = INCONSISTENT_TR in sentence or INCONSISTENT_EN in sentence
+            if fixed and any(all(cited & side for side in sides) for sides in sides_by_conflict):
+                continue
             for sides in sides_by_conflict:
                 hit = [bool(cited & side) for side in sides]
                 if sum(hit) == 1:
