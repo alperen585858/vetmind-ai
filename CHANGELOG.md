@@ -32,6 +32,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Düzeltilenler
 
 - **Sahibe sade açıklama yalnızca onaylı rapora dayanır:** yapay zekânın bulamadığı ama uzmanın yazdığı bir bulgu varken metin artık "belirgin bir sorun bildirilmedi" demez; uzmanın rapora almadığı yapay zekâ bulguları da metne girmez.
+- Yapay zekâ bir bulguyu bazı görüntülerde gördüyse, onu gösteremeyen başka görüntüler yüzünden bulgu "değerlendirilemedi"ye düşüp ayırıcı tanıdan çıkmaz.
 - Sahibe sade açıklamada "nazal pasaj" gibi klinik sözcük geçen cümleler sistem metni sanılıp atılmaz; şablon metninde ilaç dozu varsa veteriner uyarılır.
 - **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.

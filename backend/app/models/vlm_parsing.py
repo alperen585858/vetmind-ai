@@ -66,7 +66,8 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     """Merge duplicate code+location+side across batches; keep evidence refs.
 
     Technique codes (e.g. IMAGE-QUALITY) collapse to a single entry regardless of
-    location. Status merge never upgrades certainty.
+    location. Status merge never upgrades certainty, but "not assessed" is no weaker view of a
+    finding: images that could not show it say nothing against the images that did.
     """
     by_key: dict[tuple[str, str, str], Finding] = {}
     order: list[tuple[str, str, str]] = []
@@ -87,6 +88,11 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
         note = prev.uncertainty_note or f.uncertainty_note
         if new_rank > prev_rank and f.uncertainty_note:
             note = f.uncertainty_note
+        unseen = [x.finding_status == FindingStatus.NOT_ASSESSED for x in (prev, f)]
+        if unseen[0] != unseen[1] and not is_technique_code(f.finding_code):
+            seen, other = (f, prev) if unseen[0] else (prev, f)
+            desc, status = seen.description, seen.finding_status
+            note = seen.uncertainty_note or other.uncertainty_note
         by_key[key] = prev.model_copy(
             update={
                 "description": desc,
