@@ -15,7 +15,9 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `feat/485-conflicting-readings`
 Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#]; no section states one side as a fact.
-- `app/llm/conflict_lines.py` runs on fresh AI text. A sentence about nothing but the dispute is replaced; one that says more (a measurement, another structure) stays beside the fixed sentence and keeps its warning. In a revision, a conflict the radiologist reworded or speaks about in the note is left to them.
+- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings, in an impression that cites or names the matter, in recommendations that state a side. A sentence is replaced only when every word is about the dispute; any other stays word for word beside the fixed one.
+- Two versions failed the audit: rewording what the model said turned "yoktur" round, and guessing whether a text is one-sided always left gaps. Hence the wide test for the impression.
+- Revision: if `write_conflicts` would still change the previous draft, the radiologist wrote there and it is left to them.
 - The prompt is unchanged. English drafts get the sentence beside the model's own words, nothing is replaced there.
 - Open: a specialist has not checked the wording. Differentials are not touched.
 - Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `replaced_readings` from stored drafts and report versions first.

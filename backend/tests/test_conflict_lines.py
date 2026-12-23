@@ -114,6 +114,8 @@ def test_the_models_own_both_sided_sentence_is_replaced_without_a_note() -> None
         "Bazı kesitlerde lateral ventriküllerde belirgin asimetri izlenmektedir [F2].",
         "Kesitler arasında izlenen lateral ventrikül asimetrisi belirgindir [F2].",
         "Çelişkili olsa da lateral ventriküllerde asimetri izlenmektedir [F2].",
+        # The sentence after it would point at the wrong thing.
+        "Lateral ventrikülde asimetri izlenmektedir [F2]. Bu durum hidrosefali ile uyumlu olabilir [F2].",
     ],
 )
 def test_a_sentence_that_says_more_stays_beside_both_readings(sentence: str) -> None:
@@ -122,6 +124,45 @@ def test_a_sentence_that_says_more_stays_beside_both_readings(sentence: str) -> 
     assert sentence in report.impression.text and BOTH in report.impression.text
     assert any("opposite readings alone" in w for w in check_grounding(report))
     assert report.generation.replaced_readings == []
+
+
+@pytest.mark.parametrize(
+    "impression",
+    [
+        "Lateral ventriküller asimetriktir; bu durum klinik bulgularla çelişmemektedir.",
+        "Çelişkili okumalara rağmen lateral ventriküller belirgin asimetriktir.",
+        "Lateral ventriküllerde kesin asimetri vardır, klinikle çelişki yoktur [F1, F2].",
+        # Wording no pattern knows as a reading.
+        "Lateral ventriküller eşit genişliktedir [F1].",
+        "Sağ lateral ventrikül soldan geniştir [F2].",
+        "Lateral ventriküller:\n- Simetrik [F1].",
+    ],
+)
+def test_an_impression_that_speaks_about_it_always_gives_both(impression: str) -> None:
+    text = _generate(f"- {OTHER}", impression).impression.text
+    assert BOTH in text
+    assert all(line in text for line in impression.split("\n"))
+
+
+@pytest.mark.parametrize("impression", ["Orta hat yapıları sola yer değiştirmiştir [F2].", "Orta hat şifti yoktur [F1]."])
+def test_the_same_for_the_midline(impression: str) -> None:
+    shift = (
+        _f("f1", "Orta hat kayması izlenmedi.", code="MIDLINE"),
+        _f("f2", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"),
+        SIGNAL,
+    )
+    text = _generate(f"- {OTHER}", impression, *shift).impression.text
+    assert impression in text and "Orta hat kayması kesitler arasında tutarsız okunmuştur" in text
+
+
+def test_two_disputes_lose_nothing_of_a_sentence_about_both() -> None:
+    items = (
+        _f("f1", "Lateral ventriküller simetrik; boyutları normal sınırlar içinde."),
+        _f("f2", "Lateral ventriküllerde asimetri izleniyor; ventriküller geniş."),
+        SIGNAL,
+    )
+    text = _generate(f"- {OTHER}", "Lateral ventriküller simetrik ve normaldir [F1].", *items).impression.text
+    assert "simetrisi kesitler arasında" in text and "boyutu kesitler arasında" in text
 
 
 def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:
@@ -173,7 +214,7 @@ def test_a_passage_only_a_replaced_sentence_cited_is_no_longer_used() -> None:
 
 
 def test_an_english_draft_gets_both_readings_beside_its_own_words() -> None:
-    own = "The lateral ventricles are symmetric [F1]."
+    own = "The lateral ventricles are asymmetric."
     report = _generate(f"- {own}", own, language="en")
     for text in (report.findings.text, report.impression.text):
         assert own in text and "asymmetric on some slices [F2], symmetric on some slices [F1]" in text
@@ -197,11 +238,14 @@ def test_a_revision_keeps_what_the_radiologist_decided(before: str, note: str, e
 
 
 @pytest.mark.parametrize("section", ["findings", "impression"])
-def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str) -> None:
+@pytest.mark.parametrize("known_to_ai", [False, True])  # True: an earlier revision took the sentence over
+def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str, known_to_ai: bool) -> None:
     decided = "Lateral ventriküller asimetriktir [F2]."
     previous = _draft(f"- {BOTH}\n- {OTHER}", OTHER)
     previous.ai_sections = {"findings": previous.findings.text, "impression": previous.impression.text}
     getattr(previous, section).text += f"\n{decided}"
+    if known_to_ai:
+        previous.ai_sections = {}
     gateway = LLMGateway(ScriptedProvider(previous.model_copy(deep=True)), auto_revise=False)
     report = gateway.revise_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), previous, "Öneriyi kısalt.")
     assert getattr(report, section).text == getattr(previous, section).text
