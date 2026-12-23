@@ -110,7 +110,7 @@ switch ($Cmd) {
         @(
             'param([string]$Role)',
             '$ErrorActionPreference = "Continue"',
-            '$root = "' + $Root + '"',
+            ('$root = "' + $Root + '"'),  # parentheses: a comma binds tighter than + and would split the line
             '$c = @{}; Get-Content "$root\server\$Role.conf" | ForEach-Object { $k, $v = $_ -split "=", 2; $c[$k] = $v }',
             '$log = "$root\server\$Role.log"',
             'while ($true) {',
