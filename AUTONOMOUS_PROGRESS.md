@@ -13,7 +13,11 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/voxel-lesion-mask`
+## Current batch: `perf/first-load-room` (#506)
+- The first load was made smaller by `48bb0465` and `4898a375`, merged after the issue was measured. `main` at `7999d826`: 153 633 of 163 840 bytes, 10 207 left. No screen code changed here.
+- `npm run check:bundle` prints the total, the budget and the room left in bytes. The limit is the same.
+
+## Before it: `feat/voxel-lesion-mask`
 Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
 - A specialist paints a lesion slice by slice (`LesionLayer.tsx`, `useLesionMasks.ts`); it is kept as runs per slice on the case (`case_lesion_masks.py`), volume only from DICOM geometry (`voxel_geometry.py`). Format, limits and reasons for no volume: `docs/VOKSEL_LEZYON.md`.
 - Open: the company's answers; showing a lesion on another series (needs `FrameOfReferenceUID`, not stored yet); DICOM SEG / NIfTI export; the comparison view does not show lesions of the earlier study. Tried only on synthetic images.
