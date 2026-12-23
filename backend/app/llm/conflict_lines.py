@@ -111,8 +111,7 @@ def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], lan
         section = getattr(report, name)
         text = section.text
         for d in disputes:
-            sentence = d.sentence(language)
-            text = d.written(language).sub(lambda _, s=sentence: s, text)
+            text = d.written(language).sub(d.sentence(language), text)
         bullet = "- " if re.search(r"^\s*[-•*]\s", text, re.M) else ""
         text = "\n".join([text, *(f"{bullet}{x}" for x in _missing(report, disputes, language, name))])
         if text == section.text:
