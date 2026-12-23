@@ -60,10 +60,11 @@ def test_without_a_conflict_the_draft_is_untouched() -> None:
     assert report.generation.replaced_readings == []
 
 
-def test_a_conflict_the_model_left_out_is_added_to_the_findings_only() -> None:
+def test_a_conflict_the_model_left_out_is_added() -> None:
     report = _generate(f"- {OTHER}", OTHER)
     assert report.findings.text == f"- {OTHER}\n- {BOTH}"
-    assert report.impression.text == OTHER
+    assert report.impression.text == f"{OTHER}\n{BOTH}"
+    assert "tutarsız" not in report.recommendations.text
 
 
 def test_a_draft_that_admits_the_disagreement_does_not_say_it_twice() -> None:
@@ -149,7 +150,10 @@ def test_an_impression_that_speaks_about_it_always_gives_both(impression: str) -
     assert all(line in text for line in impression.split("\n"))
 
 
-@pytest.mark.parametrize("impression", ["Orta hat yapıları sola yer değiştirmiştir [F2].", "Orta hat şifti yoktur [F1]."])
+@pytest.mark.parametrize("impression", [
+    "Orta hat yapıları sola yer değiştirmiştir [F2].", "Orta hat şifti yoktur [F1].",
+    "Sola kayma mevcuttur.", "Kayma izlenmemektedir.",
+])
 def test_the_same_for_the_midline(impression: str) -> None:
     shift = (
         _f("f1", "Orta hat kayması izlenmedi.", code="MIDLINE"),
@@ -157,7 +161,7 @@ def test_the_same_for_the_midline(impression: str) -> None:
         SIGNAL,
     )
     text = _generate(f"- {OTHER}", impression, *shift).impression.text
-    assert impression in text and "Orta hat kayması kesitler arasında tutarsız okunmuştur" in text
+    assert (impression in text or impression == "Kayma izlenmemektedir.") and "Orta hat kayması kesitler arasında tutarsız okunmuştur" in text
 
 
 def test_two_disputes_lose_nothing_of_a_sentence_about_both() -> None:
@@ -252,10 +256,38 @@ def test_a_requested_revision_only_adds() -> None:
     answer = "Lateral ventriküllerde asimetri mevcuttur [F2]."
     gateway = LLMGateway(ScriptedProvider(_draft(f"- {answer}", OTHER)), auto_revise=False)
     report = gateway.revise_draft(
-        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", OTHER), "Öneriyi kısalt."
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", f"{OTHER}\n{BOTH}"), "Öneriyi kısalt."
     )
     assert report.findings.text == f"- {answer}\n- {BOTH}"
     assert report.generation.replaced_readings == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Yan ventriküller normal olup orta hat kayması kesitler arasında farklı değerlendirilmiştir [F1, F2].",
+        "Kesitler arasında yan ventriküller normal, orta hat kayması ise tutarsız okunmuştur [F1, F2].",
+        "Yan ventriküller ve orta hat yapıları normaldir [F1].",
+        "Yan ventriküller simetrik ve normaldir, orta hatta kayma yoktur [F1].",
+        "Lateral ventriküller geniş olup sağ daha geniştir [F1].",
+    ],
+)
+def test_a_structure_or_aspect_not_in_dispute_is_never_lost(sentence: str) -> None:
+    midline = (
+        _f("f1", "Orta hat kayması izlenmedi.", code="MIDLINE"),
+        _f("f2", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"),
+        SIGNAL,
+    )
+    # Midline and symmetry in dispute, the size is not.
+    both = (
+        _f("f1", "Orta hat kayması izlenmedi. Lateral ventriküller simetrik."),
+        _f("f2", "Orta hatta minimal kayma izlenmektedir. Lateral ventriküllerde asimetri izleniyor."),
+        SIGNAL,
+    )
+    side = (_f("f1", "Sağ lateral ventrikül daha geniş."), _f("f2", "Sol lateral ventrikül daha geniş."), SIGNAL)
+    for items in (midline, both, side):
+        report = _generate(f"- {sentence}", sentence, *items)
+        assert sentence in report.findings.text and sentence in report.impression.text
 
 
 def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:
@@ -325,7 +357,7 @@ def test_a_revision_keeps_what_the_radiologist_decided(before: str, note: str, e
     answer = _draft("- Lateral ventriküller asimetriktir [F2].", OTHER)
     gateway = LLMGateway(ScriptedProvider(answer), auto_revise=False)
     report = gateway.revise_draft(
-        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {before}", OTHER), note
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {before}", f"{OTHER}\n{BOTH}"), note
     )
     assert (BOTH in report.findings.text) is expected
 
@@ -334,7 +366,7 @@ def test_a_revision_keeps_what_the_radiologist_decided(before: str, note: str, e
 @pytest.mark.parametrize("known_to_ai", [False, True])  # True: an earlier revision took the sentence over
 def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str, known_to_ai: bool) -> None:
     decided = "Lateral ventriküller asimetriktir [F2]."
-    previous = _draft(f"- {BOTH}\n- {OTHER}", OTHER)
+    previous = _draft(f"- {BOTH}\n- {OTHER}", f"{OTHER}\n{BOTH}")
     previous.ai_sections = {"findings": previous.findings.text, "impression": previous.impression.text}
     getattr(previous, section).text += f"\n{decided}"
     if known_to_ai:
@@ -352,6 +384,7 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
         ("Sağ daha geniş, öyle yaz.", "Lateral ventriküller asimetriktir [F2]."),
         ("Kayma yok, bunu yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("Şift yok olarak yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("Son cümleyi sil.", "Lateral ventriküller asimetriktir [F2]."),
         ("F2 doğru.", "Lateral ventriküller asimetriktir [F2]."),
         ("Fark yok, öyle yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("İlk bulguyu esas al.", "Lateral ventriküller simetriktir [F1]."),
@@ -362,7 +395,7 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
 def test_a_note_about_the_reading_is_followed(note: str, answer: str) -> None:
     gateway = LLMGateway(ScriptedProvider(_draft(f"- {answer}", answer)), auto_revise=False)
     report = gateway.revise_draft(
-        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", OTHER), note
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", f"{OTHER}\n{BOTH}"), note
     )
     assert (report.findings.text, report.impression.text) == (f"- {answer}", answer)
 

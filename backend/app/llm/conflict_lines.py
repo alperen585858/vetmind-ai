@@ -41,24 +41,30 @@ _READING_EN = {
 # dispute. Whole words only, no stems: "izlenmelidir" is an advice, "sola" a direction, "artış" a course.
 # A word that is missing here costs a repetition; one too many loses what the model said.
 _COMMON = (
-    r"lateral|yan|ventrikül(?:ler)?(?:in|ün|de|i|ü)?|(?:izlen|gözlen|görül)(?:mektedir|iyor|üyor|miştir|müştür|memektedir"
+    r"(?:izlen|gözlen|görül)(?:mektedir|iyor|üyor|miştir|müştür|memektedir"
     r"|memiştir|medi|miyor)|saptan(?:mıştır|maktadır|mamıştır|mamaktadır|madı)|görün(?:mektedir|üyor|ümdedir)"
     r"|mevcut(?:tur)?|var|vardır|yok|yoktur|değil|değildir|ve|olup|olabilir|olası|olasıdır|şüphesi|şüpheli|şüphelidir"
 )
+_VENTRICLES = r"lateral|yan|ventrikül(?:ler)?(?:in|ün|de|i|ü)?"
 _DEGREE = r"hafif|minimal|belirgin|belirgindir"
 _OF_ASPECT = {
-    "lateral_ventricle_symmetry": r"a?simetri(?:k|ktir|si)?|korunmuş(?:tur)?|bozulmuş(?:tur)?",
+    "lateral_ventricle_symmetry": _VENTRICLES + r"|a?simetri(?:k|ktir|si)?",
     "lateral_ventricle_size": (
-        r"geniş(?:tir|lemiş|lemiştir|leme|lemesi)?|dilate(?:dir)?|dilatasyon|normal(?:dir)?|boyut(?:u|ta|tadır|ları|larda|lardadır)?"
+        _VENTRICLES + r"|geniş(?:tir|lemiş|lemiştir|leme|lemesi)?|dilate(?:dir)?|dilatasyon|normal(?:dir)?|boyut(?:u|ta|tadır|ları|larda|lardadır)?"
         r"|sınırlar(?:da|dadır)?|içinde(?:dir)?"
     ),
     "midline_shift": r"orta|hat(?:ta)?|yapıları?|kayma(?:sı)?|kaymış(?:tır)?|korunmuş(?:tur)?|yerinde(?:dir)?|normal(?:dir)?",
-    _WIDER_SIDE: r"sağ|sol|sağda|solda|taraf|daha|geniş(?:tir)?|dar(?:dır)?",
+    _WIDER_SIDE: _VENTRICLES + r"|sağ|sol|sağda|solda|taraf",
+}
+# Set phrases of one aspect whose words alone could be about another ("geniş" is the size).
+_PHRASE_OF_ASPECT = {
+    "lateral_ventricle_symmetry": re.compile(r"\bsimetri(?:si)? (?:korunmuş|bozulmuş)(?:tur)?\b"),
+    _WIDER_SIDE: re.compile(r"\bdaha (?:geniştir|geniş|dardır|dar)\b"),
 }
 # A section speaks about the matter when it cites one of these findings or holds one of these stems. On
 # purpose wide: wording that no pattern knows still gets both readings beside it.
-_VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet", re.I)
-_STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift", re.I)}
+_VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|enlarg", re.I)
+_STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift", re.I)}
 # "kesitler arasında", with both readings cited: the model reports the disagreement itself.
 _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
 # "Bu durum …" leans on the sentence before it, so that one stays.
@@ -132,11 +138,15 @@ def _disputes(report: DraftReport, conflicts: list[PotentialConflict]) -> list[_
 
 def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     cited = {m for m in extract_markers(sentence) if m.startswith("F")}
-    if not about or not cited <= frozenset().union(*(d.aliases for d in about)):
+    if len({d.key == "midline_shift" for d in about}) != 1 or not cited <= frozenset().union(*(d.aliases for d in about)):
         return False
     bare = MARKER_GROUP_RE.sub(" ", _ASKS_SPECIALIST_RE.sub(" ", sentence) if admits else sentence)
     words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), _DISAGREEING if admits else _DEGREE])
-    return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare.replace("I", "ı").replace("İ", "i").lower()))
+    bare = bare.replace("I", "ı").replace("İ", "i").lower()
+    for d in about:
+        if phrase := _PHRASE_OF_ASPECT.get(d.key):
+            bare = phrase.sub(" ", bare)
+    return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare))
 
 
 def _rewrite(
@@ -191,7 +201,10 @@ def _rewrite(
     own_words = text
     for v in fixed.values():
         own_words = own_words.replace(v, "")
-    wanted |= {d.key for d in disputes if d.key not in reported and d.spoken_of_in(own_words)}
+    # An impression is where a one-sided conclusion does harm, so it does not depend on recognising one.
+    wanted |= {
+        d.key for d in disputes if d.key not in reported and (name == "impression" or d.spoken_of_in(own_words))
+    }
     new = [v for k, v in fixed.items() if k in wanted]
     if not new:
         return text, []
@@ -203,8 +216,8 @@ def _rewrite(
 def write_conflicts(
     report: DraftReport, conflicts: list[PotentialConflict], language: str, *, replace: bool = True
 ) -> None:
-    """Put the fixed sentence for each disagreement in ``report``: always in the findings, and in any other
-    section that speaks about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
+    """Put the fixed sentence for each disagreement in ``report``: always in the findings and, unless it
+    reports the disagreement itself, in the impression; in recommendations that speak about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
     sentence there may be the one they wanted."""
     disputes = _disputes(report, conflicts)
     if not disputes:
@@ -240,7 +253,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 
