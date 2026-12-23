@@ -206,7 +206,7 @@ Docker yoksa `VETMIND_STORAGE=sqlite` ile aynı tablolar tek dosyada (`backend/d
 |--------|----------|
 | `npm run dev` | Vite UI (`--open`) |
 | `npm run build` | `tsc` + üretim build |
-| `npm run check:bundle` | `build` sonrası ilk yükleme JS bütçesi (gzip ≤ 160 KB, grafik parçası ilk açılışta yüklenemez). CI her PR'da çalıştırır |
+| `npm run check:bundle` | `build` sonrası ilk yükleme JS bütçesi (gzip ≤ 160 KB, grafik parçası ilk açılışta yüklenemez); kalan yeri bayt olarak yazar. CI her PR'da çalıştırır |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest |
 | `npm run verify` | Değişikliğin gerektirdiği kontroller (`-- --quick`: birkaç saniyelik kısa hali) |
