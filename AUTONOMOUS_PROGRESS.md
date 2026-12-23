@@ -19,6 +19,12 @@ Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole
 - Unchanged: the knowledge-base page itself still shows an error when the server fails.
 - The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
 
+## Before it: `fix/llm-serve-script-path`
+Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
+- Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.
+- Installed and running on port 8081; `check_embedding_server` passes from the Mac (lowest cosine 0.999999). Only `embed` is configured: `chat` (Qwen3-8B, port 8080) is downloaded, not set up.
+- Not verified: the start after a reboot, and a running backend that uses the server.
+
 ## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
@@ -42,6 +48,10 @@ Goal (owner, 2026-12-23): use the latest Starter Kit in VetMind.
 - 0.3.0 to commit `06f126a`; `/autopilot` is now `/improve`, new: `/dashboard`. Limits in `.ai-kit/config.json` unchanged. VetMind's fixes in three kit files are kept.
 - `pending()` of the kit lost an argument; `.claude/hooks/ai-kit.mjs` follows, and a test now fails when lessons stop reaching a session.
 - Open: a live run of the hooks in a new session.
+
+## Before it: `perf/first-load-room` (#506)
+- The first load was made smaller by `48bb0465` and `4898a375`, merged after the issue was measured. `main` at `7999d826`: 153 633 of 163 840 bytes, 10 207 left. No screen code changed here.
+- `npm run check:bundle` prints the total, the budget and the room left in bytes. The limit is the same.
 
 ## Before it: `feat/voxel-lesion-mask`
 Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.
