@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.llm.conflict_lines import reading_conflicts, write_conflicts
 from app.llm.gateway import LLMGateway
 from app.llm.grounding import check_grounding
 from app.llm.self_check import draft_issues
@@ -163,6 +164,64 @@ def test_two_disputes_lose_nothing_of_a_sentence_about_both() -> None:
     )
     text = _generate(f"- {OTHER}", "Lateral ventriküller simetrik ve normaldir [F1].", *items).impression.text
     assert "simetrisi kesitler arasında" in text and "boyutu kesitler arasında" in text
+
+
+SHARED = (  # one ordinary finding speaks about both structures in dispute
+    _f("f1", "Orta hat kayması izlenmedi. Lateral ventriküller simetrik."),
+    _f("f2", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"),
+    _f("f3", "Lateral ventriküllerde asimetri izleniyor."),
+)
+
+
+@pytest.mark.parametrize("items", [SHARED, (SYMMETRIC, ASYMMETRIC, SIGNAL)])
+@pytest.mark.parametrize("language", ["tr", "en"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Orta hat kayması vardır [F2].",
+        "- Lateral ventriküller simetriktir [F1].\n- Orta hat korunmuştur [F1].",
+        "Lateral ventriküller asimetriktir [F3]. Bu durum izlenmelidir.",
+        "Lateral ventriküller kesitler arasında simetrik [F1] ve asimetrik [F2, F3] izlenmektedir.\n\nBeyin sapı olağan.",
+        "Beyin sapı olağan.",
+    ],
+)
+def test_code_changes_nothing_when_it_reads_its_own_draft(items: tuple, language: str, text: str) -> None:
+    """A revision takes a difference for the radiologist's own writing, so there must be none."""
+    once = _generate(text, text, *items, language=language)
+    again = once.model_copy(deep=True)
+    write_conflicts(again, reading_conflicts(_findings(*items)), language)
+    assert (again.findings.text, again.impression.text) == (once.findings.text, once.impression.text)
+    assert not [w for w in check_grounding(once) if "alone" in w and "tutarsız okunmuştur" in w]
+
+
+def test_a_revision_keeps_two_disputes_that_share_a_finding() -> None:
+    first = _generate(f"- {OTHER}", "Orta hat kayması vardır [F2].", *SHARED)
+    answer = _draft("Lateral ventriküller simetriktir.", "Orta hat kayması vardır.")
+    gateway = LLMGateway(ScriptedProvider(answer), auto_revise=False)
+    report = gateway.revise_draft(CASE, _findings(*SHARED), first, "Öneriyi kısalt.")
+    assert report.findings.text.count("tutarsız okunmuştur") == 2
+    assert "Orta hat kayması kesitler arasında tutarsız okunmuştur" in report.impression.text
+
+
+@pytest.mark.parametrize(
+    ("language", "advice"),
+    [
+        ("tr", "Lateral ventriküllerdeki eşitsizlik nedeniyle takip önerilir [F2]."),
+        ("tr", "Sağ lateral ventrikül soldan geniş olduğu için takip önerilir [F2]."),
+        ("en", "Follow-up MRI for the asymmetric lateral ventricles."),
+    ],
+)
+def test_recommendations_that_speak_about_it_give_both(language: str, advice: str) -> None:
+    draft = _draft(f"- {OTHER}", OTHER)
+    draft.recommendations.text = advice
+    gateway = LLMGateway(ScriptedProvider(draft), auto_revise=False)
+    text = gateway.generate_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), language=language).recommendations.text
+    assert advice in text and "[F1]" in text and "[F2]" in text
+
+
+def test_a_degree_in_the_models_own_report_is_not_lost() -> None:
+    own = "Lateral ventriküllerde bazı kesitlerde hafif asimetri [F2], diğer kesitlerde simetri [F1] izlenmektedir."
+    assert own in _generate(f"- {own}", OTHER).findings.text
 
 
 def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:

@@ -60,7 +60,7 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 | 2 | v0.3.0 yayımlandı ama kod hâlâ `0.2.0` diyordu. Bekleyen sürüm PR'ı, etiketten sonra eklenen iki yeniliği de 0.3.0'a yazacaktı (#487) | Sürüm geçmişi yanlış olurdu | Bu dalda düzeltildi |
 | 3 | Belgeler "şifreleme ve virüs taraması yok", "CI açık iş" diyordu; oysa üçü de var | Yanlış karar, yanlış sunum | Bu dalda düzeltildi (`RELEASE_READINESS`, `TECHNICAL_DEBT`, gap listesi) |
 | 4 | İngilizce arayüzde uzmanın gördüğü taslak uyarıları Türkçe kalıyor (`src/shared/lib/grounding.ts`) | İngilizce çalışan uzman güvenlik uyarısını okuyamaz | Yazıldı (#493) |
-| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Uzman ifadeyi onaylamalı, §6 |
+| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Yazıldı; birleşmesi için uzman onayı bekleniyor, §6 |
 | 6 | Denetçi kararı, çok sayıda çalışma kopyası varken kaydedilmeyebiliyor (#486) | Geliştirme yavaşlar; ürünü etkilemez | Yapılacak, §7 madde 6 |
 | 7 | #481 hazır ama tam denetim ve bağımsız inceleme yapılmamış | Veterinere yararlı dört iyileştirme bekliyor | Yapılacak, §7 madde 2 |
 
@@ -93,13 +93,13 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 
 ## 6. Uzman kararı bekleyen ifade (#485)
 
-Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, ifadenin klinik gözle kontrol edilmesini şart koşuyor. Öneri:
+Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, ifadenin klinik gözle kontrol edilmesini şart koşuyor. Kod yazıldı, onay gelmeden birleştirilmez. Yazdığı cümle:
 
-> Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: bazı kesitlerde asimetrik [F1, F4], diğerlerinde simetrik [F2, F3]. Hangi okumanın doğru olduğu görüntülerden uzman tarafından değerlendirilmelidir.
+> Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: bazı kesitlerde asimetrik [F1, F4], bazı kesitlerde simetrik [F2, F3]; uzman radyolog değerlendirmesi gerekir.
 
 Uzmana sorulacaklar:
 1. Bu cümle klinik olarak uygun mu?
-2. Tek tarafı yazan cümle taslaktan çıkarılsın mı, yoksa işaretlenip yerinde mi kalsın? Çıkarılırsa aynı cümledeki başka bir bilgi de kaybolabilir.
+2. Tek tarafı yazan cümle taslaktan çıkarılsın mı? Şimdiki davranış: cümle yalnızca bu okumayı söylüyorsa yerine yukarıdaki cümle geçer ve eskisi uyarılarda gösterilir; başka bilgi de taşıyorsa olduğu gibi kalır, iki okuma yanına yazılır.
 
 ## 7. Yapılması gerekenler
 

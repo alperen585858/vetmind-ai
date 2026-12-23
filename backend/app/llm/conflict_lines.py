@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.llm.grounding import INCONSISTENT_EN, INCONSISTENT_TR
 from app.llm.safety_lines import split_sentences
 from app.llm.structured_output import MARKER_GROUP_RE, extract_markers, is_placeholder_text
 from app.models.reading_consistency import READING_KEY, says_wider_side, text_reading
@@ -41,9 +42,10 @@ _READING_EN = {
 # advice) means the sentence says more, and it stays.
 _COMMON = (
     r"lateral|yan|ventrik[üu]l(?!omegali)\w*|izlen\w*|görül\w*|görün(?:üm|mekte|üyor)\w*|saptan\w*|gözlen\w*|mevcut\w*"
-    r"|var|vardır|yok|yoktur|değil\w*|olarak|olup|ile|ve|veya|her|iki|bulgu\w*|hafif\w*|minimal|belirgin\w*"
+    r"|var|vardır|yok|yoktur|değil\w*|olarak|olup|ile|ve|veya|her|iki|bulgu\w*"
     r"|olabilir|olası\w*|şüphe\w*|uyumlu\w*|muhtemel\w*"
 )
+_DEGREE = r"hafif\w*|minimal|belirgin\w*"
 _OF_ASPECT = {
     "lateral_ventricle_symmetry": r"a?simetri\w*|bozuk\w*|korun\w*",
     "lateral_ventricle_size": r"geniş\w*|dilat\w*|ventrikülomegali\w*|boyut\w*|normal\w*|sınır\w*|içinde\w*|art(?:mış|ış)\w*",
@@ -57,7 +59,7 @@ _STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift", r
 # "kesitler arasında", with both readings cited: the model reports the disagreement itself.
 _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
 # "Bu durum …" leans on the sentence before it, so that one stays.
-_LEANS_BACK_RE = re.compile(r"\s*(?:[-•*]\s+)?(?:bu(?:nun|na|nlar)?|söz konusu|this|these)\b", re.I)
+_LEANS_BACK_RE = re.compile(r"\s*(?:[-•*]\s+)?(?:bu(?:nun|na|ndan|nlar)?|söz konusu|dolayısıyla|this|these)\b", re.I)
 _DISAGREEING = (
     r"bazı|diğer\w*|kesit\w*|arasında|farklı|tutarsız\w*|çelişki\w*|değerlendirilmi\w*|bildirilmi\w*|okunmu\w*|ise"
     r"|oldu\w*|olabilece\w*|izlenebilece\w*"
@@ -86,9 +88,9 @@ class _Dispute:
         tr, en = _TOPIC[self.key]
         if language == "en":
             sides = ", ".join(f"{_READING_EN[name]} on some slices {cited(a)}" for name, a in self.sides)
-            return f"{en} was read inconsistently across slices: {sides}; assessment by a specialist is required."
+            return f"{en} {INCONSISTENT_EN} {sides}; assessment by a specialist is required."
         sides = ", ".join(f"bazı kesitlerde {name} {cited(a)}" for name, a in self.sides)
-        return f"{tr} kesitler arasında tutarsız okunmuştur: {sides}; uzman radyolog değerlendirmesi gerekir."
+        return f"{tr} {INCONSISTENT_TR} {sides}; uzman radyolog değerlendirmesi gerekir."
 
     def stated_in(self, text: str) -> bool:
         if self.key == _WIDER_SIDE:
@@ -127,7 +129,7 @@ def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     if not about or not cited <= frozenset().union(*(d.aliases for d in about)):
         return False
     bare = MARKER_GROUP_RE.sub(" ", _ASKS_SPECIALIST_RE.sub(" ", sentence) if admits else sentence)
-    words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), *([_DISAGREEING] if admits else [])])
+    words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), _DISAGREEING if admits else _DEGREE])
     return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare.replace("I", "ı").replace("İ", "i").lower()))
 
 
@@ -174,8 +176,12 @@ def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> t
             place = len(lines)
         if out or not touched:
             lines.append(f"{lead}{' '.join(out)}" if touched else line)
-    if name == "impression":
-        wanted |= {d.key for d in disputes if d.key not in reported and d.spoken_of_in(text)}
+    # Without the fixed sentences: one of them may cite a finding of another dispute, and the answer has
+    # to be the same when code reads its own draft again (``still_open``).
+    own_words = text
+    for v in fixed.values():
+        own_words = own_words.replace(v, "")
+    wanted |= {d.key for d in disputes if d.key not in reported and d.spoken_of_in(own_words)}
     new = [v for k, v in fixed.items() if k in wanted]
     if not new:
         return text, []
@@ -185,8 +191,8 @@ def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> t
 
 
 def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], language: str) -> None:
-    """Put the fixed sentence for each disagreement in ``report``: always in the findings, in an impression
-    that speaks about it, and in recommendations that state one side."""
+    """Put the fixed sentence for each disagreement in ``report``: always in the findings, and in any other
+    section that speaks about it."""
     disputes = _disputes(report, conflicts)
     if not disputes:
         return

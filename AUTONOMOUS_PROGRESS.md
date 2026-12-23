@@ -15,11 +15,11 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `feat/485-conflicting-readings`
 Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#]; no section states one side as a fact.
-- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings, in an impression that cites or names the matter, in recommendations that state a side. A sentence is replaced only when every word is about the dispute; any other stays word for word beside the fixed one.
-- Two versions failed the audit: rewording what the model said turned "yoktur" round, and guessing whether a text is one-sided always left gaps. Hence the wide test for the impression.
+- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings, in an impression or recommendations that cite or name the matter. A sentence is replaced only when every word is about the dispute; any other stays word for word beside the fixed one.
+- Versions that failed the audit: rewording what the model said turned "yoktur" round, and guessing whether a text is one-sided always left gaps. Hence the wide test, and code must change nothing when it reads its own draft again.
 - Revision: if `write_conflicts` would still change the previous draft, the radiologist wrote there and it is left to them.
 - The prompt is unchanged. English drafts get the sentence beside the model's own words, nothing is replaced there.
-- Open: a specialist has not checked the wording. Differentials are not touched.
+- Not to be merged before a specialist radiologist approved the wording and the behaviour (`docs/PROJE_ANALIZI.md` §6). Differentials are not touched.
 - Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `replaced_readings` from stored drafts and report versions first.
 
 ## Before it: `fix/llm-serve-script-path`
@@ -103,7 +103,7 @@ Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in
 - `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
 - The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
 - Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` and `radiologist_alert` from stored drafts and report versions first.
-- #485 is not started: its sentence needs a specialist's approval first (issue text).
+- #485 has its own batch; its sentence needs a specialist's approval (issue text).
 
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
 Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.
