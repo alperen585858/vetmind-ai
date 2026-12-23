@@ -37,20 +37,23 @@ _READING_EN = {
     "kayma var": "shifted", "kayma yok": "not shifted",
     "sağ daha geniş": "right wider", "sol daha geniş": "left wider",
 }
-# Words a sentence may hold and still be about nothing but the disputed reading: these, and those of the
-# aspects in dispute. Any other word (another structure or aspect, a side, a measurement, a cause, an
-# advice) means the sentence says more, and it stays.
+# The words of a sentence that says nothing but the disputed reading: these and those of the aspects in
+# dispute. Whole words only, no stems: "izlenmelidir" is an advice, "sola" a direction, "artış" a course.
+# A word that is missing here costs a repetition; one too many loses what the model said.
 _COMMON = (
-    r"lateral|yan|ventrik[üu]l(?!omegali)\w*|izlen\w*|görül\w*|görün(?:üm|mekte|üyor)\w*|saptan\w*|gözlen\w*|mevcut\w*"
-    r"|var|vardır|yok|yoktur|değil\w*|olarak|olup|ile|ve|veya|her|iki|bulgu\w*"
-    r"|olabilir|olası\w*|şüphe\w*|uyumlu\w*|muhtemel\w*"
+    r"lateral|yan|ventrikül(?:ler)?(?:in|ün|de|i|ü)?|(?:izlen|gözlen|görül)(?:mektedir|iyor|üyor|miştir|müştür|memektedir"
+    r"|memiştir|medi|miyor)|saptan(?:mıştır|maktadır|mamıştır|mamaktadır|madı)|görün(?:mektedir|üyor|ümdedir)"
+    r"|mevcut(?:tur)?|var|vardır|yok|yoktur|değil|değildir|ve|olup|olabilir|olası|olasıdır|şüphesi|şüpheli|şüphelidir"
 )
-_DEGREE = r"hafif\w*|minimal|belirgin\w*"
+_DEGREE = r"hafif|minimal|belirgin|belirgindir"
 _OF_ASPECT = {
-    "lateral_ventricle_symmetry": r"a?simetri\w*|bozuk\w*|korun\w*",
-    "lateral_ventricle_size": r"geniş\w*|dilat\w*|ventrikülomegali\w*|boyut\w*|normal\w*|sınır\w*|içinde\w*|art(?:mış|ış)\w*",
-    "midline_shift": r"orta|hat\w*|yapı\w*|kay(?:ma|mış)\w*|korun\w*|yerinde\w*|normal\w*",
-    _WIDER_SIDE: r"sağ\w*|sol\w*|taraf\w*|göre|daha|geniş(?:tir)?|dar(?:dır)?|büyük(?:tür)?|küçük(?:tür)?",
+    "lateral_ventricle_symmetry": r"a?simetri(?:k|ktir|si)?|korunmuş(?:tur)?|bozulmuş(?:tur)?",
+    "lateral_ventricle_size": (
+        r"geniş(?:tir|lemiş|lemiştir|leme|lemesi)?|dilate(?:dir)?|dilatasyon|normal(?:dir)?|boyut(?:u|ta|tadır|ları|larda|lardadır)?"
+        r"|sınırlar(?:da|dadır)?|içinde(?:dir)?"
+    ),
+    "midline_shift": r"orta|hat(?:ta)?|yapıları?|kayma(?:sı)?|kaymış(?:tır)?|korunmuş(?:tur)?|yerinde(?:dir)?|normal(?:dir)?",
+    _WIDER_SIDE: r"sağ|sol|sağda|solda|taraf|daha|geniş(?:tir)?|dar(?:dır)?",
 }
 # A section speaks about the matter when it cites one of these findings or holds one of these stems. On
 # purpose wide: wording that no pattern knows still gets both readings beside it.
@@ -61,8 +64,8 @@ _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across 
 # "Bu durum …" leans on the sentence before it, so that one stays.
 _LEANS_BACK_RE = re.compile(r"\s*(?:[-•*]\s+)?(?:bu(?:nun|na|ndan|nlar)?|söz konusu|dolayısıyla|this|these)\b", re.I)
 _DISAGREEING = (
-    r"bazı|diğer\w*|kesit\w*|arasında|farklı|tutarsız\w*|çelişki\w*|değerlendirilmi\w*|bildirilmi\w*|okunmu\w*|ise"
-    r"|oldu\w*|olabilece\w*|izlenebilece\w*"
+    r"bazı|diğer|diğerlerinde|kesitler|kesitlerde|arasında|farklı|tutarsız|çelişkili|ise|olduğu|olabileceği|izlenebileceği"
+    r"|(?:değerlendirilmiş|bildirilmiş)(?:tir)?|okunmuş(?:tur)?"
 )
 # The fixed sentence asks for this too.
 _ASKS_SPECIALIST_RE = re.compile(
@@ -136,7 +139,9 @@ def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare.replace("I", "ı").replace("İ", "i").lower()))
 
 
-def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> tuple[str, list[str]]:
+def _rewrite(
+    text: str, disputes: list[_Dispute], language: str, name: str, *, replace: bool
+) -> tuple[str, list[str]]:
     """``text`` with the fixed sentences it needs, and the one-sided sentences they replace."""
     fixed = {d.key: d.sentence(language) for d in disputes}
     in_findings = name == "findings"
@@ -165,7 +170,8 @@ def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> t
             following = sentences[i + 1] if i + 1 < len(sentences) else next((x for x in source[n + 1:] if x.strip()), "")
             # The model's own report of the disagreement gives way only in the findings.
             if (
-                language == "tr"
+                replace
+                and language == "tr"
                 and (in_findings or not admits)
                 and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
@@ -194,9 +200,12 @@ def _rewrite(text: str, disputes: list[_Dispute], language: str, name: str) -> t
     return "\n".join([*lines[:at], *(f"{bullet}{v}" for v in new), *lines[at:]]).strip("\n"), replaced
 
 
-def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], language: str) -> None:
+def write_conflicts(
+    report: DraftReport, conflicts: list[PotentialConflict], language: str, *, replace: bool = True
+) -> None:
     """Put the fixed sentence for each disagreement in ``report``: always in the findings, and in any other
-    section that speaks about it."""
+    section that speaks about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
+    sentence there may be the one they wanted."""
     disputes = _disputes(report, conflicts)
     if not disputes:
         return
@@ -204,7 +213,7 @@ def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], lan
         section = getattr(report, name)
         if name != "findings" and is_placeholder_text(section.text):
             continue
-        text, replaced = _rewrite(section.text, disputes, language, name)
+        text, replaced = _rewrite(section.text, disputes, language, name, replace=replace)
         if text == section.text:
             continue
         section.text = text
@@ -228,12 +237,12 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 
 
 # Any word that can be about one of these readings, or about readings at all ("F2 doğru", "kayma yok").
-# Wide on purpose: a note taken for one costs a warning, a missed one overwrites the radiologist.
-_NOTE_WORDS = "|".join([
-    *_OF_ASPECT.values(), r"f\d+|\w*ventri\w*|hidrosef\w*|şift\w*|simetr\w*|asimetr\w*|dar\w*|çeliş\w*|tutarsız\w*",
-    r"oku(?:ma|n)\w*|kesit\w*|yer|çizgi\w*|a?symmetr\w*|midline|shift\w*|enlarg\w*|dilat\w*|wid\w*|narrow\w*",
-    r"size\w*|left|right|side\w*|slices?|readings?|conflict\w*|inconsisten\w*",
-])
+# Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
+_NOTE_RE = re.compile(
+    r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış"
+    r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
+)
 
 
 def still_open(
@@ -242,16 +251,17 @@ def still_open(
     """In a revision the radiologist asks for: the conflicts, if they left the draft as code wrote it and
     do not speak about the matter in their note; otherwise none, the wording is theirs.
 
-    Every AI draft went through ``write_conflicts``, which changes nothing the second time. If it would
-    change the previous draft, somebody wrote there since, in this revision or an earlier one."""
+    Every AI draft went through ``write_conflicts``, which changes nothing the second time. If a fixed
+    sentence would have to be added to the previous draft, somebody took it out or wrote about the matter
+    in a section that has none."""
     note = expert_note.replace("I", "ı").replace("İ", "i").lower()
-    if any(re.fullmatch(_NOTE_WORDS, w) for w in _WORD_RE.findall(note)):
+    if _NOTE_RE.search(note):
         return []
     disputes = _disputes(previous, conflicts)
     for name in _SECTIONS:
         text = getattr(previous, name).text
         if name != "findings" and is_placeholder_text(text):
             continue
-        if _rewrite(text, disputes, language, name)[0].split() != text.split():
+        if _rewrite(text, disputes, language, name, replace=False)[0].split() != text.split():
             return []
     return conflicts

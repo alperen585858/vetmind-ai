@@ -115,6 +115,10 @@ def test_the_models_own_both_sided_sentence_is_replaced_without_a_note() -> None
         "Bazı kesitlerde lateral ventriküllerde belirgin asimetri izlenmektedir [F2].",
         "Kesitler arasında izlenen lateral ventrikül asimetrisi belirgindir [F2].",
         "Çelişkili olsa da lateral ventriküllerde asimetri izlenmektedir [F2].",
+        # An advice in the verb, a course over time.
+        "Lateral ventrikül asimetrisi izlenmelidir [F2].",
+        "Lateral ventriküllerdeki asimetri gözlenmeli [F2].",
+        "Lateral ventrikül asimetrisinde artış izlenmektedir [F2].",
         # The sentence after it would point at the wrong thing.
         "Lateral ventrikülde asimetri izlenmektedir [F2]. Bu durum hidrosefali ile uyumlu olabilir [F2].",
     ],
@@ -224,6 +228,36 @@ def test_a_degree_in_the_models_own_report_is_not_lost() -> None:
     assert own in _generate(f"- {own}", OTHER).findings.text
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Lateral ventrikül genişlemesi izlenmelidir.",
+        "Lateral ventrikül genişlemesinde artış izlenmektedir.",
+        "Lateral ventrikül boyutu normalleşmiştir.",
+        "Sağ lateral ventrikül daha geniş olup orta hat sola kaymıştır.",
+    ],
+)
+def test_with_every_dispute_at_once_nothing_more_is_lost(sentence: str) -> None:
+    items = (
+        _f("f1", "Sağ lateral ventrikül daha geniş; boyutları normal sınırlar içinde. Orta hat kayması izlenmedi."),
+        _f("f2", "Sol lateral ventrikül daha geniş; ventriküller genişlemiş. Orta hatta minimal kayma izlenmektedir."),
+        SIGNAL,
+    )
+    report = _generate(sentence, sentence, *items)
+    assert report.findings.text.count("tutarsız okunmuştur") >= 3
+    assert sentence in report.findings.text and sentence in report.impression.text
+
+
+def test_a_requested_revision_only_adds() -> None:
+    answer = "Lateral ventriküllerde asimetri mevcuttur [F2]."
+    gateway = LLMGateway(ScriptedProvider(_draft(f"- {answer}", OTHER)), auto_revise=False)
+    report = gateway.revise_draft(
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {BOTH}\n- {OTHER}", OTHER), "Öneriyi kısalt."
+    )
+    assert report.findings.text == f"- {answer}\n- {BOTH}"
+    assert report.generation.replaced_readings == []
+
+
 def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:
     own = "Kesitler arasında lateral ventrikül simetrisi çelişkili olup kontrol MR inceleme önerilir [F1, F2]."
     assert own in _generate(f"- {own}", OTHER).findings.text
@@ -319,6 +353,8 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
         ("Kayma yok, bunu yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("Şift yok olarak yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("F2 doğru.", "Lateral ventriküller asimetriktir [F2]."),
+        ("Fark yok, öyle yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("İlk bulguyu esas al.", "Lateral ventriküller simetriktir [F1]."),
         ("İlk okuma yanlış.", "Lateral ventriküller asimetriktir [F2]."),
         ("The right one is wider.", "Lateral ventriküller asimetriktir [F2]."),
     ],

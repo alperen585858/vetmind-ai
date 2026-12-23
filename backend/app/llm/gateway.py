@@ -340,7 +340,7 @@ class LLMGateway:
 
     def _record_generation_metadata(
         self, report: DraftReport, lesson_ids: list[str], generation: LLMGenerationInput,
-        *, conflicts: list[PotentialConflict], keep_alerts: bool = False,
+        *, conflicts: list[PotentialConflict], keep_alerts: bool = False, asked_for: bool = False,
     ) -> DraftReport:
         # Template providers (mock/stub) never read the prompt, so they did not "apply" anything.
         if report.generation.prompt_version is not None:
@@ -350,7 +350,7 @@ class LLMGateway:
                 report.generation.radiologist_alert = has_alert(report)
             else:
                 remove_invented_safety(report, generation)
-            write_conflicts(report, conflicts, generation.language)
+            write_conflicts(report, conflicts, generation.language, replace=not asked_for)
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
@@ -437,6 +437,7 @@ class LLMGateway:
         *,
         conflicts: list[PotentialConflict],
         keep_alerts: bool = False,
+        asked_for: bool = False,
     ) -> DraftReport:
         """One automatic revision round for fixable self-check issues (app/llm/self_check.py).
 
@@ -464,7 +465,7 @@ class LLMGateway:
             return report
         # Lessons were already counted for the first draft; copy them instead of counting twice.
         revised = self._record_generation_metadata(
-            response.report, [], generation, conflicts=conflicts, keep_alerts=keep_alerts
+            response.report, [], generation, conflicts=conflicts, keep_alerts=keep_alerts, asked_for=asked_for
         )
         revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
         # The writer saw the cleaned text, so what was taken out of the first draft is only known there.
@@ -524,7 +525,9 @@ class LLMGateway:
         keep = radiologist_wants_alert(previous, expert_note)
         conflicts = still_open(reading_conflicts(findings), previous, expert_note, generation.language)
         report = self._record_generation_metadata(
-            response.report, lesson_ids, generation, conflicts=conflicts, keep_alerts=keep
+            response.report, lesson_ids, generation, conflicts=conflicts, keep_alerts=keep, asked_for=True
         )
-        revised = self._self_revise(case, findings, report, generation, conflicts=conflicts, keep_alerts=keep)
+        revised = self._self_revise(
+            case, findings, report, generation, conflicts=conflicts, keep_alerts=keep, asked_for=True
+        )
         return self._with_search_mode(revised, limited)
