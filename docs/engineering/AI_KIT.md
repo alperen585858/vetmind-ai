@@ -19,7 +19,9 @@ Finds product ideas, builds low-risk ones in bounded batches, and learns from th
 Entries and their ids exist only in the clone that found them. A finished run is a branch; `finish-batch` takes it to `main` as any other batch.
 
 ## Limits of a run
-`autonomy` in `.ai-kit/config.json`: places of low risk in `src/` and `e2e/`, at most 3 tasks, 90 minutes and 400 changed lines; a run asked for by its duration grows these in proportion, up to 6 hours. Sign-in, the server, gates, dependencies, pushing and GitHub are closed. VetMind calls most clinical screens (cases, reports, expert, patients, care, DICOM) medium risk, so a run does not change them; that work is done in a normal batch with the auditor, or a run in the mode `assisted` after you accepted the entry.
+`autonomy` in `.ai-kit/config.json`: places of low risk in `src/` and `e2e/`, at most 3 tasks, 90 minutes and 400 changed lines; a run asked for by its duration grows these in proportion, up to 6 hours. Sign-in, the server, gates, dependencies, pushing and GitHub are closed. VetMind calls most clinical screens (cases, reports, expert, patients, care, DICOM) medium risk, so a run does not change them; that work is done in a normal batch with the auditor, or a run in the mode `assisted` after you accepted the entry. A redesign waits for your yes to a proposal, also in a run: `visual-design` comes before the kit's `design-interface` (an instruction in `.claude/rules/frontend.md`, not a lock).
+
+Defaults of the kit that apply here: a run may give steps of a plan to at most 2 agents at a time in their own checkouts, small ones to `haiku` (`team`), and its `verify.mjs` does not repeat a check that passed on identical content in the last 120 minutes (`verify.reuseMinutes`). VetMind's own `npm run verify` and merge guard do not use that.
 
 ## How it fits together
 - `.claude/hooks/ai-kit.mjs` passes each command, edit and start of an agent to the kit's guard, and the end of a turn to its session hook while a run is open. VetMind's own hooks judge everything as before; the stricter answer counts.
@@ -28,7 +30,7 @@ Entries and their ids exist only in the clone that found them. A finished run is
 - The kit's independent review covers its run hooks, not the rest. The hooks stop mistakes and shortcuts, not a script written to get around them.
 
 ## Data
-Ideas, decisions and lessons are in `.git/ai-kit-learning/` on this machine and are not committed. `privatePaths` in `.ai-kit/config.json` keeps clinical folders, DICOM files and local reports out of discovery; `memory.never` refuses records with patient, case or study identifiers. `debt.mjs` reads what was typed in this machine's Claude Code sessions and keeps numbers and digests, no text; `"prompting": {"read": false}` turns that off. These are patterns, not understanding: never write case content into an entry. Web access is an instruction that is off, not a lock.
+Ideas, decisions and lessons are in `.git/ai-kit-learning/` on this machine and are not committed. `privatePaths` in `.ai-kit/config.json` keeps clinical folders, DICOM files and local reports out of discovery; `memory.never` refuses records with patient, case or study identifiers. `debt.mjs` reads what was typed in this machine's Claude Code sessions and keeps numbers and digests, no text; `"prompting": {"read": false}` turns that off. `efficiency.mjs` and the dashboard read the same records for time and reading, whatever that setting says; all of it stays on this machine. These are patterns, not understanding: never write case content into an entry. Web access is an instruction that is off, not a lock.
 
 ## Update and roll back
 From a clone of the Starter Kit at the wanted commit; `update` keeps the chosen components and VetMind's `config.json`:
