@@ -16,9 +16,9 @@ from app.llm.prompts import build_aliases
 from app.llm.structured_output import (
     HAS_FINDINGS_EMPTY_SECTION,
     MARKER_GROUP_RE,
-    no_findings_text,
     auto_findings_text,
     is_placeholder_text,
+    no_findings_text,
 )
 from app.schemas.report import DraftReport, RemovedSafetyLine
 

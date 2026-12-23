@@ -1053,7 +1053,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 |--------|------|------|
 | GET | `/health` | Canlılık + storage / rag / jobs / auth / vision bayrakları |
 | GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
-| GET | `/auth/status` | Auth zorunlu mu? |
+| GET | `/auth/status` | Auth zorunlu mu, kurulum e-posta gönderebiliyor mu (`email_delivery`)? |
 | POST | `/auth/login` | Access + refresh token |
 | POST | `/auth/register` | Veteriner kaydı veya yeni klinik kaydı (`role: clinic_owner` + `clinic_name`; klinik numarasını sunucu üretir). İkisi de doğrulama e-postası + admin onayı ister |
 | POST | `/auth/verify-email` | E-postadaki link ile adresi doğrula |
@@ -1109,7 +1109,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/cases/{id}/analyze` | Sync pipeline |
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
-| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`) |
+| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`); bekleyen analizde `queued` ve önündeki bekleyen sayısı (`ahead`) |
 | POST | `/jobs/{id}/cancel` | Cooperative iptal |
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |

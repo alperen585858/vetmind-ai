@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/vlm-candidates`
+## Current batch: `feat/analysis-queue`
+Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
+- Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
+- `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).
+- After a restart waiting analyses are closed as before ("the server restarted"), not started again.
+- Two models: time left only from three or more finished runs of the same models, never from the pace of the first model.
+- `/auth/status` has `email_delivery`; an admin can verify an address and set a password without mail (existing screens).
+- Not done: the warnings about coverage and metadata still use technical words; the notes are Turkish in English reports too, as before.
+
+## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
 - Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
