@@ -153,6 +153,11 @@ def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare))
 
 
+def _ended(text: str) -> bool:
+    bare = MARKER_GROUP_RE.sub("", text).rstrip()
+    return not bare or bare.endswith((".", "!", "?", ":"))
+
+
 def _rewrite(
     text: str, disputes: list[_Dispute], language: str, name: str, *, replace: bool
 ) -> tuple[str, list[str]]:
@@ -190,8 +195,9 @@ def _rewrite(
                 and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
                 and not _LEANS_BACK_RE.match(following)
-                # Not the first half of a sentence that goes on in the next line.
-                and MARKER_GROUP_RE.sub("", sentence).rstrip().endswith((".", "!", "?"))
+                # Not one half of a sentence that is broken over two lines.
+                and _ended(sentence)
+                and (i > 0 or lead.strip() or n == 0 or _ended(source[n - 1]))
             ):
                 out += [fixed[d.key] for d in about]
                 present |= {d.key for d in about}

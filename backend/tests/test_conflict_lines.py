@@ -201,6 +201,17 @@ def test_the_list_of_the_findings_themselves_is_not_changed() -> None:
     assert _generate(text, OTHER).findings.text == f"{text}\n- {BOTH}"
 
 
+def test_the_fixed_phrase_with_one_side_is_still_flagged() -> None:
+    report = _generate(f"- {OTHER}", OTHER)
+    report.impression.text = "Lateral ventrikül simetrisi kesitler arasında tutarsız okunmuştur: asimetri belirgindir [F2]."
+    assert any("opposite readings alone" in w for w in check_grounding(report))
+
+
+def test_the_second_half_of_a_sentence_is_not_replaced() -> None:
+    text = "Sağ frontal lobdaki kitle etkisine bağlı olarak\nlateral ventriküllerde asimetri izlenmektedir [F2]."
+    assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
+
+
 def test_half_a_sentence_is_not_replaced() -> None:
     text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
     assert _generate(text, text).findings.text == f"{text}\n{BOTH}"

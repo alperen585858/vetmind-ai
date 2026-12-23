@@ -265,9 +265,11 @@ def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[st
         if name in skip:
             continue
         for sentence, markers in cited_claims(getattr(report, name).text):
-            if INCONSISTENT_TR in sentence or INCONSISTENT_EN in sentence:
-                continue
             cited = set(markers)
+            # Code's own sentence gives both sides of its reading; it may share a finding with another one.
+            fixed = INCONSISTENT_TR in sentence or INCONSISTENT_EN in sentence
+            if fixed and any(all(cited & side for side in sides) for sides in sides_by_conflict):
+                continue
             for sides in sides_by_conflict:
                 hit = [bool(cited & side) for side in sides]
                 if sum(hit) == 1:
