@@ -203,7 +203,7 @@ export default function AdminRadiologists() {
               text={t('admin.radiologistsEmptyText')}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-100">
                 <thead className="bg-slate-50/80">
                   <tr>

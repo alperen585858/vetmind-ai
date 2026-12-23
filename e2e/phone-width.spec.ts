@@ -1,11 +1,31 @@
 import { expect, test } from '@playwright/test'
 import { loginAs } from './helpers/auth'
 
+const API = process.env.E2E_API_URL || 'http://127.0.0.1:8000/api/v1'
+
+// Lists only grow too wide when they hold something: an empty database hid two faults.
+test.beforeAll(async ({ request }) => {
+  for (const n of [1, 2, 3]) {
+    const res = await request.post(`${API}/cases`, {
+      data: {
+        patient_name: `Uzun İsimli Hasta ${n} ${Date.now().toString(36)}`,
+        species: 'canine',
+        modality: 'MR',
+        anatomical_region: 'BRAIN',
+        clinical_history: 'Synthetic layout E2E.',
+        scenario: 'brain_mri_suspected',
+      },
+    })
+    expect(res.ok(), await res.text()).toBeTruthy()
+    expect((await request.post(`${API}/cases/${(await res.json()).case_id}/analyze`)).ok()).toBeTruthy()
+  }
+})
+
 /** Nobody should have to push a page sideways on a small phone to reach its buttons. */
 const PAGES: Record<string, string[]> = {
   'vet@demo.local': ['/', '/vakalar', '/vakalar/yeni', '/ayarlar'],
-  'expert@demo.local': ['/', '/kuyruk', '/ai-tekrar'],
-  'clinic-owner@demo.local': ['/', '/ekibim', '/radyologlarim'],
+  'expert@demo.local': ['/', '/kuyruk', '/ai-tekrar', '/vakalar'],
+  'clinic-owner@demo.local': ['/', '/ekibim', '/radyologlarim', '/vakalar'],
   'admin@demo.local': ['/', '/kullanicilar', '/faturalama', '/sistem', '/model-performansi', '/bilgi-tabani'],
 }
 

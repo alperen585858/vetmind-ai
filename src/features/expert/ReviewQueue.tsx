@@ -387,7 +387,7 @@ export default function ReviewQueue() {
                   ) : null}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
                     <thead>
                       <tr className="bg-slate-50 text-xs font-medium text-slate-500">
