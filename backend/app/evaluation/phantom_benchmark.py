@@ -192,7 +192,8 @@ class CaseScore(BaseModel):
     aspects: dict[str, AspectScore]
     lesion: LesionScore
     findings: int  # not counting technique notes
-    noticed_synthetic: bool  # said the picture is not real anatomy
+    # Default: files written before the field existed still load; --rescore fills it in.
+    noticed_synthetic: bool = False  # said the picture is not real anatomy
     declined: bool  # ... and gave no reading and no lesion at all
     batches: list[BatchAnswer]
 

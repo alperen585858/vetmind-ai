@@ -344,3 +344,21 @@ def test_a_server_address_never_stays_in_a_run() -> None:
         images_per_batch=4, edge=512, seed=0, cases=[], models=[],
     )
     assert run.label == "<model server>"
+
+
+def test_a_run_saved_before_noticed_synthetic_existed_is_scored_again() -> None:
+    said = _batch(_answer(review=[_review(VENTRICLES, "Görüntüler sentetik görünüyor; lateral ventriküller simetrik")]))
+    run = PhantomBenchmarkRun(
+        created_at="t", provider="ollama", label="", prompt_version="v", slices=8, images_per_batch=4, edge=512,
+        seed=0, cases=[case_info(PHANTOMS_BY_ID["normal"])], models=[score_model("m", {"normal": [said]})],
+    )
+    raw = json.loads(run.model_dump_json())
+    for model in raw["models"]:
+        model["summary"].pop("noticed_synthetic_cases")
+        for case in model["cases"]:
+            case.pop("noticed_synthetic")
+            case["declined"] = True  # the old rule
+    again = rescore(PhantomBenchmarkRun.model_validate(raw))
+    case = again.models[0].cases[0]
+    assert (case.noticed_synthetic, case.declined) == (True, False)
+    assert again.models[0].summary.noticed_synthetic_cases == 1
