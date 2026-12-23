@@ -147,3 +147,17 @@ def test_a_frame_the_text_screen_flags_is_not_sent(runner: Any, monkeypatch: pyt
     assert run.models[0].summary.failed == 2
     assert "burned-in text" in run.models[0].cases[0].batches[0].error
     assert not any(p.endswith("/chat/completions") for _m, p, _b in state.requests)
+
+
+def test_an_address_cut_by_the_length_limit_is_still_removed(runner: Any) -> None:
+    """The error is cleaned before it is shortened: a cut address would slip past the pattern."""
+    from app.evaluation.phantoms import PHANTOMS_BY_ID
+    from app.models.errors import ImagingAdapterError
+
+    class Failing:
+        def _call_vlm(self, *_a: Any, **_kw: Any) -> dict[str, Any]:
+            # Cut at 200 characters, the old order left "100.68.141": three octets, no pattern match.
+            raise ImagingAdapterError("x" * 186 + " at 100.68.141.98:11434 refused")
+
+    (batch,) = runner.read_phantom(Failing(), PHANTOMS_BY_ID["normal"], slices=4, images=4, edge=64, seed=0)
+    assert batch.outcome == "failed" and "100." not in batch.error and "100.68" not in batch.error

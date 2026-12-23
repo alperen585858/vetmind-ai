@@ -43,6 +43,7 @@ from app.evaluation.phantom_benchmark import (  # noqa: E402
     case_info,
     rescore,
     score_model,
+    scrub,
 )
 from app.evaluation.phantoms import PHANTOMS, PHANTOMS_BY_ID, Phantom, draw_slice  # noqa: E402
 from app.imaging.burned_in_text import assess_frame  # noqa: E402
@@ -113,7 +114,7 @@ def read_phantom(
             timed_out = "timed out" in str(exc)
             out.append(BatchAnswer(
                 batch=index, slices=numbers, outcome="timed_out" if timed_out else "failed",
-                seconds=round(time.monotonic() - started, 2), error=str(exc)[:200],
+                seconds=round(time.monotonic() - started, 2), error=scrub(str(exc))[:200],
             ))
             continue
         out.append(BatchAnswer.from_answer(index, numbers, time.monotonic() - started, answer))
