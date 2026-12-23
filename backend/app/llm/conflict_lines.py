@@ -63,7 +63,7 @@ _PHRASE_OF_ASPECT = {
 # A section speaks about the matter when it cites one of these findings or holds one of these stems. On
 # purpose wide: wording that no pattern knows still gets both readings beside it.
 _VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|enlarg", re.I)
-_STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift", re.I)}
+_STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift|deviasyon|deviye|sapma", re.I)}
 # "kesitler arasında", with both readings cited: the model reports the disagreement itself.
 _SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
 _DIFFER_RE = re.compile(r"\b(?:farklı|tutarsız|çelişkili)\b|bazı kesit.*diğer kesit", re.I)
@@ -140,6 +140,9 @@ def _disputes(report: DraftReport, conflicts: list[PotentialConflict]) -> list[_
 def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     cited = {m for m in extract_markers(sentence) if m.startswith("F")}
     if len({d.key == "midline_shift" for d in about}) != 1 or not cited <= frozenset().union(*(d.aliases for d in about)):
+        return False
+    # "Ventriküller normal" speaks of the third and fourth too.
+    if about[0].key != "midline_shift" and not re.search(r"\b(?:lateral|yan)\b", sentence, re.I):
         return False
     bare = MARKER_GROUP_RE.sub(" ", _ASKS_SPECIALIST_RE.sub(" ", sentence) if admits else sentence)
     words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), *([_DISAGREEING] if admits else [])])
@@ -267,7 +270,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|artefakt|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|artefakt|deviasyon|deviye|sapma|itil|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 

@@ -183,8 +183,12 @@ def _has(terms: str, text: str) -> bool:
 _RELATIVE = re.compile(r"\b(?:daha|göre)\b")
 # "belirgin asimetri yok" leaves a mild one open.
 _DEGREES = re.compile(r"\b(?:belirgin|hafif|hafifçe|minimal|derecede)\b")
-# The finding itself doubts what it says, wherever that stands.
-_HEDGED = re.compile(r"artefakt|artifakt|pozisyon|rotasyon|\baçı|şüphe|\bolası|olabil|muhtemel|teknik")
+# Statements beside the reading that change nothing about it.
+_ELSE = r"(?:(?:periventriküler|serebral) )?(?:kitle etkisi|kitle|ödem|kanama|herniasyon|sulkus silinmesi)"
+_HARMLESS = re.compile(
+    rf"{_ELSE}(?: (?:veya|ya da|ve) {_ELSE})* (?:{_DENIES})"
+    rf"|(?:her iki )?lateral ventriküller (?:{_SAYS_SO})"
+)
 
 
 def _certain_clause(clause: str, key: str) -> str | None:
@@ -234,39 +238,47 @@ def _certain_side(clause: str) -> str | None:
     return f"{m['side'] if m['wide'] else other[m['side']]} daha geniş"
 
 
+def _understood(part: str) -> bool:
+    text = " ".join(part.split())
+    return bool(
+        _HARMLESS.fullmatch(text) or _certain_side(text) or any(_certain_clause(text, a.key) for a in ASPECTS)
+    )
+
+
 def certain_reading(finding: Finding, key: str) -> str | None:
     """The reading (``readings`` name) a finding gives beyond doubt, else None.
 
-    Every part of the finding that may be about the aspect has to be understood, and all have to agree."""
+    The whole finding has to be understood, not only the part about the aspect: any other sentence may
+    take the reading back ("Bu kesin değildir."). All parts about the aspect have to agree."""
     text = _fold(f"{finding.anatomical_location} . {finding.description}")
     midline = key == "midline_shift"
     if not midline and (not _LATERAL_VENTRICLES.search(text) or _OTHER_VENTRICLES.search(text)):
         return None
-    if not midline and re.search(r"\b(?:[iı]{3}|[iı]v)\b", text):
-        return None
-    if _HEDGED.search(text):
+    if re.search(r"\b(?:[iı]{3}|[iı]v)\b", text):
         return None
     aspect = next((a for a in ASPECTS if a.key == key), None)
     found: set[str | None] = set()
-    subject_known = True  # nothing else was named so far that a clause without a subject could be about
+    one_side = False
     for clause in _clauses(finding.description):
-        # Without a verb of its own, what follows a comma may still decide it.
         parts = [p.strip() for p in clause.split(",")]
         for i, part in enumerate(parts):
-            own_subject = bool(re.search(r"\bhat", part) if midline else re.search(r"\bventrik", part))
-            if _TOUCHES[key].search(part):
-                finished = i == len(parts) - 1 or _END.search(part) or re.search(r"(?:[td][iıuü]r)$", part)
-                if not finished or not (own_subject or (subject_known and not midline)):
-                    found.add(None)
-                elif aspect is None:
-                    found.add(_certain_side(part))
-                else:
-                    reading = _certain_clause(part, key)
-                    names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
-                    found.add(names[reading] if reading else None)
-            known = _all_known(_END.sub("", " ".join(part.split())))
-            subject_known = own_subject and known or subject_known and known
-    return found.pop() if len(found) == 1 else None
+            if not _understood(part):
+                return None
+            one_side = one_side or _SIDE_TOKEN.search(part) is not None
+            if not _TOUCHES[key].search(part):
+                continue
+            # Without a verb of its own, what follows a comma may still decide it.
+            if not (i == len(parts) - 1 or _END.search(part) or re.search(r"[td][iıuü]r$", part)):
+                return None
+            if aspect is None:
+                found.add(_certain_side(part))
+            else:
+                reading = _certain_clause(part, key)
+                names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
+                found.add(names[reading] if reading else None)
+    reading_name = found.pop() if len(found) == 1 else None
+    # "simetrik. Sağ taraf hafif geniş." qualifies itself.
+    return None if one_side and reading_name == "simetrik" else reading_name
 
 
 def _about(finding: Finding, aspect: _Aspect) -> bool:
