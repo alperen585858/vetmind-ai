@@ -43,10 +43,10 @@ def _generate(findings: str, impression: str, *items, language: str = "tr") -> D
 def test_one_reading_as_a_fact_becomes_both_in_every_section() -> None:
     report = _generate(
         f"- Lateral ventriküller simetriktir [F1].\n- {OTHER}",
-        f"Belirgin lateral ventrikül asimetrisi şüphesi vardır [F2]. {OTHER}",
+        f"Lateral ventrikül asimetrisi şüphesi vardır [F2]. {OTHER}",
     )
     assert report.findings.text == f"- {BOTH}\n- {OTHER}"
-    assert report.impression.text == f"{BOTH}\n{OTHER}"
+    assert report.impression.text == f"{BOTH} {OTHER}"
     assert set(report.impression.cited_finding_ids) == {"f1", "f2", "f3"}
     notes = [w for w in check_grounding(report) if "opposite readings" in w]
     assert len(notes) == 2 and {warning_kind(w) for w in notes} == {"one_sided_reading"}
@@ -78,7 +78,7 @@ def test_a_draft_that_admits_the_disagreement_does_not_say_it_twice() -> None:
         "arasında simetrik [F1] veya asimetrik [F2] görünümün bir arada değerlendirilmesi gerekir."
     )
     report = _generate(f"{own} {OTHER}", impression)
-    assert report.findings.text == f"{BOTH}\n{OTHER}"
+    assert report.findings.text == f"{BOTH} {OTHER}"
     assert report.impression.text == impression
     assert report.generation.replaced_readings == []
 
@@ -288,6 +288,27 @@ def test_a_structure_or_aspect_not_in_dispute_is_never_lost(sentence: str) -> No
     for items in (midline, both, side):
         report = _generate(f"- {sentence}", sentence, *items)
         assert sentence in report.findings.text and sentence in report.impression.text
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("Sağ frontal lobda kitle izlenmektedir [F3]. ", " Boyutu 12 mm olarak ölçülmüştür."),
+        ("Sağ frontal lobda kitle izlenmektedir [F3].\nBuna bağlı ödem vardır. ", " Yaklaşık 3 mm olup sola doğrudur."),
+        ("- Kitle izlenmektedir [F3].\n- ", "\n- Boyutu 12 mm olarak ölçülmüştür."),
+    ],
+)
+def test_the_fixed_sentence_stands_where_the_replaced_one_stood(before: str, after: str) -> None:
+    text = f"{before}Lateral ventriküller asimetriktir [F2].{after}"
+    report = _generate(text, text)
+    assert report.findings.text == report.impression.text == f"{before}{BOTH}{after}"
+
+
+def test_a_second_one_sided_sentence_and_a_degree_stay() -> None:
+    text = "Lateral ventriküller asimetriktir [F2]. Kitle izlenmektedir [F3]. Lateral ventriküller simetriktir [F1]. Boyutu 12 mm."
+    assert _generate(text, text).findings.text == text.replace("Lateral ventriküller asimetriktir [F2].", BOTH)
+    degree = "Lateral ventriküllerde belirgin asimetri izlenmektedir [F2]."
+    assert _generate(degree, degree).findings.text == f"{degree}\n{BOTH}"
 
 
 def test_an_advice_beside_the_admitted_disagreement_is_not_lost() -> None:

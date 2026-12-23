@@ -46,7 +46,6 @@ _COMMON = (
     r"|mevcut(?:tur)?|var|vardır|yok|yoktur|değil|değildir|ve|olup|olabilir|olası|olasıdır|şüphesi|şüpheli|şüphelidir"
 )
 _VENTRICLES = r"lateral|yan|ventrikül(?:ler)?(?:in|ün|de|i|ü)?"
-_DEGREE = r"hafif|minimal|belirgin|belirgindir"
 _OF_ASPECT = {
     "lateral_ventricle_symmetry": _VENTRICLES + r"|a?simetri(?:k|ktir|si)?",
     "lateral_ventricle_size": (
@@ -141,7 +140,7 @@ def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
     if len({d.key == "midline_shift" for d in about}) != 1 or not cited <= frozenset().union(*(d.aliases for d in about)):
         return False
     bare = MARKER_GROUP_RE.sub(" ", _ASKS_SPECIALIST_RE.sub(" ", sentence) if admits else sentence)
-    words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), _DISAGREEING if admits else _DEGREE])
+    words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in about), *([_DISAGREEING] if admits else [])])
     bare = bare.replace("I", "ı").replace("İ", "i").lower()
     for d in about:
         if phrase := _PHRASE_OF_ASPECT.get(d.key):
@@ -152,50 +151,54 @@ def _says_only_this(sentence: str, about: list[_Dispute], admits: bool) -> bool:
 def _rewrite(
     text: str, disputes: list[_Dispute], language: str, name: str, *, replace: bool
 ) -> tuple[str, list[str]]:
-    """``text`` with the fixed sentences it needs, and the one-sided sentences they replace."""
+    """``text`` with the fixed sentences it needs, and the one-sided sentences they replace.
+
+    Nothing is moved: a fixed sentence takes the very place of the one it replaces, else it goes to the
+    end. A sentence after it ("Boyutu 12 mm …") would otherwise speak about another structure."""
     fixed = {d.key: d.sentence(language) for d in disputes}
     in_findings = name == "findings"
+    present = {k for k, v in fixed.items() if v in text}
     wanted = {d.key for d in disputes if in_findings}
     reported: set[str] = set()
     replaced: list[str] = []
     lines: list[str] = []
-    place: int | None = None
     source = text.split("\n")
     for n, line in enumerate(source):
         bulleted = _BULLET_RE.match(line)
         lead = bulleted.group(0) if bulleted else ""
         sentences = split_sentences(line[len(lead):])
         out: list[str] = []
+        changed = False
         for i, sentence in enumerate(sentences):
             if sentence.strip() in fixed.values():
-                wanted |= {k for k, v in fixed.items() if v == sentence.strip()}
+                out.append(sentence)
                 continue
             about = [d for d in disputes if d.stated_in(sentence) or (language == "en" and d.one_side_cited(
                 set(extract_markers(sentence))))]
             admits = bool(about) and all(d.reported_by(sentence) for d in about)
-            if admits:
-                reported |= {d.key for d in about}
-            else:
-                wanted |= {d.key for d in about}
             following = sentences[i + 1] if i + 1 < len(sentences) else next((x for x in source[n + 1:] if x.strip()), "")
-            # The model's own report of the disagreement gives way only in the findings.
             if (
                 replace
                 and language == "tr"
+                # The model's own report of the disagreement gives way only in the findings.
                 and (in_findings or not admits)
+                and not present & {d.key for d in about}
                 and not _OTHER_VENTRICLE_RE.search(line)
                 and _says_only_this(sentence, about, admits)
                 and not _LEANS_BACK_RE.match(following)
             ):
+                out += [fixed[d.key] for d in about]
+                present |= {d.key for d in about}
+                changed = True
                 if not admits:
                     replaced.append(sentence.strip())
+                continue
+            out.append(sentence)
+            if admits:
+                reported |= {d.key for d in about}
             else:
-                out.append(sentence)
-        touched = len(out) < len(sentences)
-        if touched and place is None:
-            place = len(lines)
-        if out or not touched:
-            lines.append(f"{lead}{' '.join(out)}" if touched else line)
+                wanted |= {d.key for d in about}
+        lines.append(f"{lead}{' '.join(out)}" if changed else line)
     # Without the fixed sentences: one of them may cite a finding of another dispute, and the answer has
     # to be the same when code reads its own draft again (``still_open``).
     own_words = text
@@ -205,12 +208,9 @@ def _rewrite(
     wanted |= {
         d.key for d in disputes if d.key not in reported and (name == "impression" or d.spoken_of_in(own_words))
     }
-    new = [v for k, v in fixed.items() if k in wanted]
-    if not new:
-        return text, []
     bullet = "- " if re.search(r"^\s*[-•*]\s", text, re.M) else ""
-    at = len(lines) if place is None else place
-    return "\n".join([*lines[:at], *(f"{bullet}{v}" for v in new), *lines[at:]]).strip("\n"), replaced
+    lines += [f"{bullet}{v}" for k, v in fixed.items() if k in wanted - present]
+    return "\n".join(lines).strip("\n"), replaced
 
 
 def write_conflicts(
@@ -253,7 +253,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 
