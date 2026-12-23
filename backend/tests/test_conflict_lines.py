@@ -349,3 +349,17 @@ def test_a_note_about_the_reading_is_followed(note: str, answer: str) -> None:
     assert (report.findings.text, report.impression.text) == (f"- {answer}", answer)
 
 
+@pytest.mark.parametrize("copied", [True, False])  # the writer may copy the old sentence, with its old numbers
+def test_a_decision_on_one_finding_keeps_the_disagreement_that_is_left(copied: bool) -> None:
+    """A finding the radiologist ruled out is gone from the revision's findings, which renumbers the rest."""
+    ruled_out = _f("f0", "Lateral ventriküller simetrik.")
+    previous = _report(f"- {OTHER}", OTHER, citation_map={"F1": "f0", "F2": "f1", "F3": "f2", "F4": "f3"})
+    write_conflicts(previous, reading_conflicts(_findings(ruled_out, SYMMETRIC, ASYMMETRIC, SIGNAL)), "tr")
+    old = "bazı kesitlerde asimetrik [F3], bazı kesitlerde simetrik [F1, F2]"
+    assert old in previous.findings.text and old in previous.impression.text
+
+    answer = _draft(previous.findings.text if copied else f"- {OTHER}", OTHER)
+    gateway = LLMGateway(ScriptedProvider(answer), auto_revise=False)
+    report = gateway.revise_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), previous, "Öneriyi kısalt.")
+    assert report.findings.text == f"- {OTHER}\n- {BOTH}"
+    assert report.impression.text == f"{OTHER}\n{BOTH}"

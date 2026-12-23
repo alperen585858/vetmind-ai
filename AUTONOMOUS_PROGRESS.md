@@ -14,14 +14,30 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
 ## Current batch: `feat/485-conflicting-readings`
-Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#]; no section states one side as a fact.
-- `app/llm/conflict_lines.py` runs on fresh AI text: always in the findings and the impression, in recommendations that cite or name the matter. A sentence is replaced only when it is about one structure and every word is on the closed list of the dispute, and what follows starts with another structure; any other stays word for word. The fixed sentence stands exactly where the replaced one stood, or at the end; nothing is moved, or a following "Boyutu 12 mm" would speak of another structure.
-- Versions that failed the audit: rewording what the model said turned "yoktur" round, and guessing whether a text is one-sided always left gaps. Hence the wide test, and code must change nothing when it reads its own draft again.
-- A requested revision replaces nothing, it only adds; and not when the note is about the matter or the radiologist took a fixed sentence out or wrote about it where none stands.
+Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#].
+- `app/llm/conflict_lines.py` runs on fresh AI text and only adds, at the end of a section: always in the findings and a filled impression, in recommendations that cite or name the matter. A one-sided sentence of the model stays beside it and is flagged as before.
+- Replacing the one-sided sentence was built and taken out again. Every version failed the audit: rewording turned "yoktur" round, and a removed sentence took a side, an advice or the meaning of the next sentence with it. Do not try it again with word lists.
+- A requested revision does not get the sentence when the note is about the matter, or when the previous draft lacks a sentence that code would write (the radiologist took it out, or the draft is from before this batch).
+- After a conflict decision (`decided_findings_view`) fewer findings are left and they are renumbered: the fixed sentence is recognised whatever it cites, and a copied one gets today's numbers.
 - Detection for the warnings stays as wide as before. Code writes the sentence only from `certain_reading` (`reading_consistency.py`): closed words and sentence forms, and the whole finding has to be understood; one unknown word anywhere and it is not used. Excluding known traps instead (negations of another word, other structures) failed the audit twice.
-- The prompt is unchanged. English drafts get the sentence beside the model's own words, nothing is replaced there.
-- Not to be merged before a specialist radiologist approved the wording and the behaviour (`docs/PROJE_ANALIZI.md` §6). Differentials are not touched.
-- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `replaced_readings` from stored drafts and report versions first.
+- The prompt is unchanged; differentials are not touched.
+- Not to be merged before a specialist radiologist approved the wording and the behaviour (`docs/PROJE_ANALIZI.md` §6).
+
+## Before it: `feat/conflict-decisions-in-draft`
+Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
+- `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
+- `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
+- First analysis: unchanged (no decision can exist yet). The grounding check needs no change: a decided conflict is no conflict in the writer's view.
+- Tried with gemma4:12b on the school workstation, synthetic case only: before the decision both readings; after "A held" only A's, nothing invented.
+- Open: the rule when two reviewers decide differently (newest counts for now; the owner to choose).
+
+## Before it: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
+Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.
+- Settings: what is changed while a save runs, also the language in the top bar, stays and can be saved (`e2e/settings-save.spec.ts`). The lost change also made `design-preview.spec.ts` fail now and then.
+- Browser tests (af06ad49): ports 8000 and 5173 were fixed, so nothing started beside a development server. `scripts/e2e-ports.mjs` takes a free pair and a build is served.
+- `src/shared/api/dicom.ts` (669f8305): the confirm fields are one type.
+- Of the 52: 2 built, 4 false alarms, 45 not begun. The shared modality filter (d6657ac8, commit 5e1c89e2) was taken back because of the unstable settings test; it can come back once Settings is merged.
+- Left as it is: after a name change the settings form loads again and a half-typed password is lost; a language picked while the English texts still download, or on another page while a save runs, can be stored as the old one; a development server only on `::1` is not noticed.
 
 ## Before it: `fix/llm-serve-script-path`
 Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.

@@ -60,6 +60,11 @@ class _Dispute:
         sides = ", ".join(f"bazı kesitlerde {name} {cited(a)}" for name, a in self.sides)
         return f"{tr} {INCONSISTENT_TR} {sides}; uzman radyolog değerlendirmesi gerekir."
 
+    def written(self, language: str) -> re.Pattern[str]:
+        """The fixed sentence whatever findings it cites: once the radiologist rules a finding out, the
+        previous draft cites more findings, under other numbers."""
+        return re.compile(re.sub(r"\\\[.*?\\\]", lambda _: r"\[[^\]]*\]", re.escape(self.sentence(language))))
+
     def spoken_of_in(self, text: str) -> bool:
         return bool(self.aliases & set(extract_markers(text)) or _STEM.get(self.key, _VENTRICLE_STEM).search(text))
 
@@ -84,31 +89,35 @@ def _missing(report: DraftReport, disputes: list[_Dispute], language: str, name:
     text = getattr(report, name).text
     if name != "findings" and is_placeholder_text(text):
         return []
-    fixed = {d.key: d.sentence(language) for d in disputes}
     # Without the fixed sentences: one of them may cite a finding of another dispute, and the answer has
     # to be the same when code reads its own draft again (``still_open``).
     own_words = text
-    for sentence in fixed.values():
-        own_words = own_words.replace(sentence, "")
+    for d in disputes:
+        own_words = d.written(language).sub("", own_words)
     return [
-        fixed[d.key]
+        d.sentence(language)
         for d in disputes
         # An impression is where a one-sided conclusion does harm, so it does not depend on recognising one.
-        if fixed[d.key] not in text and (name != "recommendations" or d.spoken_of_in(own_words))
+        if not d.written(language).search(text) and (name != "recommendations" or d.spoken_of_in(own_words))
     ]
 
 
 def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], language: str) -> None:
     """Add the fixed sentence for each disagreement: always to the findings and the impression, and to
-    recommendations that speak about it."""
+    recommendations that speak about it. One the writer copied from the previous draft gets the numbers
+    of today's findings."""
     disputes = _disputes(report, conflicts)
     for name in _SECTIONS:
-        sentences = _missing(report, disputes, language, name)
-        if not sentences:
-            continue
         section = getattr(report, name)
-        bullet = "- " if re.search(r"^\s*[-•*]\s", section.text, re.M) else ""
-        section.text = "\n".join([section.text, *(f"{bullet}{x}" for x in sentences)]).strip("\n")
+        text = section.text
+        for d in disputes:
+            sentence = d.sentence(language)
+            text = d.written(language).sub(lambda _, s=sentence: s, text)
+        bullet = "- " if re.search(r"^\s*[-•*]\s", text, re.M) else ""
+        text = "\n".join([text, *(f"{bullet}{x}" for x in _missing(report, disputes, language, name))])
+        if text == section.text:
+            continue
+        section.text = text.strip("\n")
         section.cited_finding_ids = [
             report.citation_map[a]
             for a in extract_markers(section.text)

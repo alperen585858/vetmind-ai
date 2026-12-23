@@ -1307,7 +1307,8 @@ VETMIND_TEST_DATABASE_URL=postgresql://vetmind:vetmind@localhost:5432/vetmind_te
 
 Playwright izole sqlite kullanır (`e2e/.data/`); üretim `backend/data/` dokunulmaz. Backend'i
 `scripts/e2e-backend.mjs` başlatır (her işletim sisteminde; her çalıştırmada veri sıfırlanır, gerçek
-LLM çağrılmaz). CI'da (`.github/workflows/ci.yml` → **E2E** işi) her push ve PR'da çalışır; demo
+LLM çağrılmaz). 8000 ya da 5173 doluysa (örneğin `npm run dev` açıkken) testler kendiliğinden boş portlara
+geçer (`scripts/e2e-ports.mjs`), sitenin derlenmiş halini kullanır ve açık sunuculara dokunmaz. CI'da (`.github/workflows/ci.yml` → **E2E** işi) her push ve PR'da çalışır; demo
 testleri 3 paralel makineye bölünür (`--shard`, her makinenin kendi backend'i ve veritabanı vardır),
 korumalı mod birinci makinede çalışır. Hata olursa Playwright raporu ve trace'ler makine başına
 `playwright-report-1`, `-2`, `-3` artifact'i olarak indirilebilir.

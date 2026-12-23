@@ -506,8 +506,13 @@ class LLMGateway:
         expert_note: str,
         *,
         language: str = "tr",
+        conflict_decisions: str = "",
     ) -> DraftReport:
-        """Regenerate the draft with the expert's revision request; same findings, fresh retrieval."""
+        """Regenerate the draft with the expert's revision request; same findings, fresh retrieval.
+
+        ``conflict_decisions``: the radiologist's model-conflict decisions (readings ruled out);
+        ``findings`` is then already the view without them.
+        """
         generation, limited = self._draft_input(case, findings, language)
         generation, lesson_ids = self._with_lessons(case, findings, generation)
         generation = self._with_style(case, generation)
@@ -515,6 +520,7 @@ class LLMGateway:
         revision = RevisionContext(
             previous_sections=self._previous_sections(case, previous),
             expert_note=redact_personal_data(expert_note, known=known).text,
+            conflict_decisions=redact_personal_data(conflict_decisions, known=known).text,
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
         keep = radiologist_wants_alert(previous, expert_note)
