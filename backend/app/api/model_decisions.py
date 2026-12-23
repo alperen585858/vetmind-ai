@@ -53,6 +53,13 @@ def add_decision(
 ) -> ModelDecisionView:
     service.get_case(case_id, principal=principal)
     decision = record_decision(container.repo, case_id, body, principal)
+    if decision.kind == "conflict":
+        # The worklist mark counts conflicts awaiting a decision; the decision stands even if
+        # the recount fails (the next start counts again).
+        try:
+            service.analysis.refresh_model_conflict(case_id)
+        except Exception:
+            log.warning("model conflict mark of a case not counted again", exc_info=True)
     if container.audit is not None:
         container.audit.record(
             event_type="model.decision",

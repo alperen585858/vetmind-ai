@@ -9,8 +9,11 @@ from uuid import uuid4
 from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
+from app.orchestration.model_runs import conflict_rows
+from app.schemas.case import CaseRecord
+from app.schemas.enums import JobStatus
 from app.schemas.model_decisions import DecidedRun, DecisionInput, ModelDecision, current_decisions
-from app.schemas.model_runs import ModelRun, ModelRunOutcome
+from app.schemas.model_runs import ModelConflictRow, ModelRun, ModelRunOutcome
 from app.security.audit import new_event_id
 from app.services.repository import CaseRepository
 
@@ -56,6 +59,20 @@ def record_decision(
             "finding_id": finding.finding_id,
             "finding_code": finding.finding_code,
         }
+    elif body.kind == "conflict":
+        row = next((r for r in conflict_rows(list(runs.values())) if r.key == body.conflict_key), None)
+        if row is None:
+            _fail(status.HTTP_404_NOT_FOUND, "No such conflict in this analysis.")
+        models = {m.model_id for m in row.members}
+        if body.right_model_id and body.right_model_id not in models:
+            _fail(422, "The model chosen is not part of this conflict.")
+        thread_id = conflict_thread(body.job_id, row.key)
+        decided = tuple(_decided(r) for r in runs.values() if r.model_id in models)
+        fields = {
+            "conflict_key": row.key,
+            "conflict_choice": None if body.withdraw else body.conflict_choice,
+            "right_model_id": None if body.withdraw else body.right_model_id,
+        }
     else:
         thread_id = body.thread_id or f"missed-{uuid4().hex[:12]}"
         previous = current.get(thread_id)
@@ -77,7 +94,7 @@ def record_decision(
         job_id=body.job_id,
         kind=body.kind,
         runs=decided,
-        verdict=None if body.withdraw or body.kind == "missed" else body.verdict,
+        verdict=None if body.withdraw or body.kind != "finding" else body.verdict,
         note=body.note,
         withdrawn=body.withdraw,
         replaces=previous.decision_id if previous else None,
@@ -88,3 +105,51 @@ def record_decision(
     )
     repo.add_model_decision(decision)
     return decision
+
+
+def conflict_thread(job_id: str, key: str) -> str:
+    return f"{job_id}/{key}"
+
+
+def resolved_keys(job_id: str, decisions: list[ModelDecision]) -> set[str]:
+    """Conflict rows of this analysis that some reviewer has a current decision on."""
+    return {
+        d.conflict_key
+        for d in current_decisions(decisions)
+        if d.kind == "conflict" and d.job_id == job_id and d.conflict_key
+    }
+
+
+def unresolved_rows(
+    job_id: str, rows: list[ModelConflictRow], decisions: list[ModelDecision]
+) -> list[ModelConflictRow]:
+    done = resolved_keys(job_id, decisions)
+    return [r for r in rows if r.key not in done]
+
+
+def report_source_job_id(repo: CaseRepository, case: CaseRecord) -> str | None:
+    """The analysis the current draft rests on: the latest one, once it completed.
+
+    While a re-analysis is queued or running, and after it was cancelled or failed, the earlier
+    draft stays: the conflicts of the newest completed analysis still stand. None completed: the
+    latest one, as it is.
+    """
+    latest = case.latest_job_id
+    job = repo.get_job(latest) if latest else None
+    if job is not None and job.status == JobStatus.COMPLETED:
+        return latest
+    past = [repo.get_job(job_id) for job_id in repo.list_model_runs(case.case_id)]
+    done = [j for j in past if j is not None and j.status == JobStatus.COMPLETED]
+    newest = max(done, key=lambda j: (j.started_at.timestamp() if j.started_at else 0.0, j.job_id), default=None)
+    return newest.job_id if newest else latest
+
+
+def open_conflicts_for_approval(repo: CaseRepository, case: CaseRecord) -> list[ModelConflictRow]:
+    """Conflict rows of the analysis behind the draft that no reviewer has decided."""
+    case_id, job_id = case.case_id, report_source_job_id(repo, case)
+    if not job_id:
+        return []
+    runs = repo.list_model_runs(case_id).get(job_id, [])
+    if not runs:
+        return []
+    return unresolved_rows(job_id, conflict_rows(runs), repo.list_model_decisions(case_id))

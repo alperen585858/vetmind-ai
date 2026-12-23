@@ -316,7 +316,8 @@
     "mark_unknown_slice": "This slice is not among the case's images.",
     "clinic_name_required": "Enter the name of the clinic you are signing up.",
     "dicom_not_deidentifiable": "The file's identity data could not be removed, so it was not stored. Export it again from the device or PACS.",
-    "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note."
+    "final_look_unacknowledged": "The report has a contradiction that was not ticked; reopen the approval and tick each note.",
+    "model_conflicts_unresolved": "Undecided model conflicts remain."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -1311,8 +1312,8 @@
     "cardUrgentNone": "No urgent cases",
     "cardSlaHint": "≤ 12 hours left",
     "cardMineHint": "Your personal worklist",
-    "modelConflictFilter": "Models disagree",
-    "modelConflictRow": "Models disagree on findings: {n}"
+    "modelConflictFilter": "Conflict awaits decision",
+    "modelConflictRow": "{n} conflicts await a decision"
   },
   "analysis": {
     "pending": "Pending",
@@ -3141,7 +3142,19 @@
     "missedWho": "Which models did not report it?",
     "missedBy": "Not reported by: {models}",
     "saveFailed": "The decision was not saved. Try again.",
-    "noTraining": "Your decisions do not change the model output and are not added to training data. Earlier versions of a changed decision are kept."
+    "noTraining": "Your decisions do not change the model output and are not added to training data. Earlier versions of a changed decision are kept.",
+    "conflict": {
+      "title": "Which reading holds?",
+      "help": "You decide; the AI does not pick a side. The report text is not changed.",
+      "modelRight": "{model} is right",
+      "none": "Neither is right",
+      "cannot_tell": "Cannot tell",
+      "decided": "Decided",
+      "open": "Awaiting your decision",
+      "byOther": "{who}: {choice}",
+      "outdatedTitle": "Decisions no longer valid ({n})",
+      "outdatedHelp": "The conflict rule changed, so the row these decisions were about no longer exists. They are kept but count for nothing in approval, the worklist and model performance."
+    }
   },
   "warningFeedback": {
     "title": "How accurate the warnings are",
@@ -3211,7 +3224,11 @@
       "not_assessable": "Cannot assess",
       "disputed": "Reviewers differ",
       "undecided": "No decision"
-    }
+    },
+    "conflicts": "In conflicts",
+    "conflictsShort": "{held} right · {notHeld} not",
+    "conflictsFull": "In model conflicts a radiologist decided: this model right {held}, the other right {notHeld}, neither {neither}, cannot tell {cannotTell}.",
+    "conflictsNone": "No conflict with this model has been decided yet."
   },
   "modelAreas": {
     "title": "Where do the models go wrong?",
@@ -3377,7 +3394,8 @@
       "LEFT": "left",
       "RIGHT": "right",
       "MIDLINE": "midline"
-    }
+    },
+    "resolvedCount": "{n} decided"
   },
   "modelAgreement": {
     "compared": "{n} models compared",
@@ -3390,7 +3408,8 @@
     "noAnswer": "models without an answer: {n}",
     "open": "Open the Models tab",
     "failed": "Could not load the model comparison.",
-    "unsupported": "models that do not read this kind of study: {n}"
+    "unsupported": "models that do not read this kind of study: {n}",
+    "resolved": "{n} decided"
   },
   "readingRoom": {
     "aiDraftStrip": "AI draft. Not approved by a specialist.",
@@ -3468,7 +3487,10 @@
       "showPassage": "Show text",
       "unrecorded": "This draft holds no record of a source search."
     },
-    "approveAckSerious": "I read the {n} open serious check warnings; I approve it as it is."
+    "approveAckSerious": "I read the {n} open serious check warnings; I approve it as it is.",
+    "approveConflicts": "The models disagree on {n} findings with no decision yet.",
+    "approveConflictsOpen": "Decide them in the Models tab",
+    "approveConflictsAck": "I have seen the conflicts and written my own assessment into the report; approve as it is."
   },
   "historyTab": {
     "askTitle": "Ask the vet",

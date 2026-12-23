@@ -13,6 +13,7 @@ from statistics import median
 from typing import Any
 
 from app.models.ontology import code_family, is_known_finding_code
+from app.orchestration.model_runs import conflict_rows
 from app.schemas.enums import SourceKind
 from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelRun, ModelRunOutcome
@@ -89,6 +90,25 @@ def _run_tally(run: ModelRun, decisions: list[ModelDecision]) -> _Tally:
     return _Tally(counts, missed, counts["undecided"] == 0, areas)
 
 
+_CONFLICT_CALLS = ("held", "not_held", "neither", "cannot_tell")
+
+
+def _conflict_call(decision: ModelDecision, model_id: str) -> str:
+    """This model's side of one conflict decision."""
+    if decision.conflict_choice == "model":
+        return "held" if decision.right_model_id == model_id else "not_held"
+    return "neither" if decision.conflict_choice == "none" else "cannot_tell"
+
+
+def _newest_job(job_ids: set[str], runs_by_job: dict[str, list[ModelRun]]) -> str | None:
+    """The analysis among ``job_ids`` whose runs started last (ties: the larger id)."""
+    def started(job: str) -> float:
+        times = [r.started_at.timestamp() for r in runs_by_job.get(job, []) if r.started_at]
+        return max(times, default=0.0)
+
+    return max(job_ids, key=lambda job: (started(job), job), default=None)
+
+
 def summarize_reviews(
     reviews: list[CaseReview],
     *,
@@ -99,10 +119,27 @@ def summarize_reviews(
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
     paired: dict[tuple, dict[str, Any]] = {}
 
+    conflict_calls: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
     for review in reviews:
         current = current_decisions(review.decisions)
         by_run: dict[str, list[ModelDecision]] = defaultdict(list)
+        # Conflict rows as they are now: a decision whose key is no longer a row (the conflict rule
+        # changed) is outdated and counts for nothing.
+        live_rows = {job: {row.key for row in conflict_rows(runs)} for job, runs in review.runs_by_job.items()}
+        live = [d for d in current if d.kind == "conflict" and d.conflict_key in live_rows.get(d.job_id, set())]
+        # Like the finding tallies, a re-analysed case counts once: only the newest analysis with
+        # conflict decisions. Which reading held in a conflict is counted on its own, never as a
+        # review of a finding.
+        newest_job = _newest_job({d.job_id for d in live}, review.runs_by_job)
+        for d in live:
+            if d.job_id != newest_job:
+                continue
+            for r in d.runs:
+                key = (r.model_id, r.model_version or "", source_label(r.declared_source_kind, r.source_kind))
+                conflict_calls[key][_conflict_call(d, r.model_id)] += 1
         for d in current:
+            if d.kind == "conflict":
+                continue
             for r in d.runs:
                 by_run[r.run_id].append(d)
         # A re-analysed case counts once per model: the newest run that was reviewed.
@@ -147,6 +184,7 @@ def summarize_reviews(
 
     models = []
     for (model_id, version, label), g in sorted(groups.items()):
+        calls = conflict_calls[(model_id, version, label)]
         verdicts = g["verdicts"]
         rated = sum(verdicts[v.value] for v in _RATED)
         enough = label == "real" and rated >= min_decisions and len(g["cases"]) >= min_cases
@@ -162,6 +200,8 @@ def summarize_reviews(
             "reviewers": len(g["reviewers"]),
             "verdicts": {k: verdicts[k] for k in (*(v.value for v in DecisionVerdict), "disputed", "undecided")},
             "missed_records": g["missed"],
+            # Radiologist decisions on conflicts this model was part of. Counts only, no share.
+            "conflicts": {k: calls[k] for k in _CONFLICT_CALLS},
             # Share of rated findings called correct. Needs enough real data; says nothing about misses.
             "correct_share": round(correct / rated, 3) if enough else None,
             "correct_share_ci95": [round(x, 3) for x in wilson(correct, rated)] if enough else None,

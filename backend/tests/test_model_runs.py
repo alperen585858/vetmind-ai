@@ -302,3 +302,34 @@ def test_no_conflict_is_reported_for_a_model_that_failed(client, container) -> N
     _wrap(container, B, status=ModelExecutionStatus.FAILED)
     case_id, _ = _analyze(client)
     assert client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]["conflicts"] == []
+
+
+def test_conflict_row_key_is_fixed_and_order_free() -> None:
+    from app.orchestration.model_runs import conflict_key
+
+    a = conflict_key([(A, "f1"), (B, "f2")])
+    assert a == conflict_key([(B, "f2"), (A, "f1"), (A, "f1")])
+    assert a.startswith("mc-") and len(a) == 19
+    assert a != conflict_key([(A, "f1"), (B, "f3")])
+
+
+def test_conflict_rows_name_both_models_and_match_the_worklist_count(client) -> None:
+    from app.orchestration.model_runs import conflicting_findings
+    from app.schemas.model_runs import ModelRun
+
+    case_id, _ = _analyze(client)
+    entry = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]
+    (row,) = entry["conflict_rows"]
+    assert {m["model_id"] for m in row["members"]} == {A, B}
+    assert row["key"].startswith("mc-")
+    # Reading the same analysis again gives the same key.
+    again = client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]["conflict_rows"][0]["key"]
+    assert again == row["key"]
+    runs = [ModelRun.model_validate(r) for r in entry["runs"]]
+    assert conflicting_findings(runs) == len(entry["conflict_rows"])
+
+
+def test_no_conflict_row_for_a_model_that_failed(client, container) -> None:
+    _wrap(container, B, status=ModelExecutionStatus.FAILED)
+    case_id, _ = _analyze(client)
+    assert client.get(f"/api/v1/cases/{case_id}/model-runs").json()[0]["conflict_rows"] == []
