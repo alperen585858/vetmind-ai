@@ -126,7 +126,7 @@ Uzmana sorulacaklar:
 
 | Sıra | İş | Bitti sayılması için |
 |---|---|---|
-| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484), taslak uyarılarını İngilizceye çevir | **Yazıldı (#493).** Tam denetim, inceleme, birleşme |
+| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484), taslak uyarılarını İngilizceye çevir | **Birleşti (#493)** |
 | 2 | §4'teki ikinci tur düzeltmeleri | **Yazıldı (#496, #507).** Tam denetim, inceleme, birleşme |
 | 3 | Denetçi kararının kaydedilmemesini düzelt (#486) | **Yazıldı (#508).** Kapı değişikliğidir; tam denetim, inceleme, birleşme |
 | 4 | Sunucunun Türkçe sistem notlarını İngilizce arayüzde çevir (`validation/report_validator.py`) | İngilizce arayüzde Türkçe not kalmaz |

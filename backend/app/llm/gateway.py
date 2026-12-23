@@ -19,6 +19,7 @@ from app.llm.interfaces import (
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
 from app.llm.privacy import case_known_values, redact_for_search, redact_personal_data
+from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
 from app.models.ontology import is_technique_code
 from app.rag.relevance import RagFilter, build_retrieval_query
@@ -339,11 +340,16 @@ class LLMGateway:
 
     def _record_generation_metadata(
         self, report: DraftReport, lesson_ids: list[str], generation: LLMGenerationInput,
+        *, keep_alerts: bool = False,
     ) -> DraftReport:
         # Template providers (mock/stub) never read the prompt, so they did not "apply" anything.
         if report.generation.prompt_version is not None:
             report.generation.safety_alerts = list(generation.safety_notes)
             report.generation.opposing_readings = [list(sides) for sides in generation.opposing_readings]
+            if keep_alerts:
+                report.generation.radiologist_alert = has_alert(report)
+            else:
+                remove_invented_safety(report, generation)
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
@@ -424,6 +430,8 @@ class LLMGateway:
         findings: StructuredFindings,
         report: DraftReport,
         generation: LLMGenerationInput,
+        *,
+        keep_alerts: bool = False,
     ) -> DraftReport:
         """One automatic revision round for fixable self-check issues (app/llm/self_check.py).
 
@@ -432,7 +440,9 @@ class LLMGateway:
         ``generation.auto_revision`` and the validator still warns about what remains."""
         if not self._auto_revise:
             return report
-        before = draft_issues(report, findings, case)
+        # An alert the radiologist wants is not a problem to fix.
+        ignored = {"invented_safety"} if keep_alerts else set()
+        before = [i for i in draft_issues(report, findings, case) if i.kind not in ignored]
         if not before:
             return report
         kinds_before = [i.kind for i in before]
@@ -448,9 +458,13 @@ class LLMGateway:
             report.generation.auto_revision = AutoRevision(issues_before=kinds_before, error=str(exc)[:300])
             return report
         # Lessons were already counted for the first draft; copy them instead of counting twice.
-        revised = self._record_generation_metadata(response.report, [], generation)
+        revised = self._record_generation_metadata(response.report, [], generation, keep_alerts=keep_alerts)
         revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
-        after = draft_issues(revised, findings, case)
+        # The writer saw the cleaned text, so what was taken out of the first draft is only known there.
+        again = revised.generation.removed_safety_lines
+        first = report.generation.removed_safety_lines
+        revised.generation.removed_safety_lines = [*first, *(r for r in again if r not in first)]
+        after = [i for i in draft_issues(revised, findings, case) if i.kind not in ignored]
         kinds_after = [i.kind for i in after]
         if issue_score(after) < issue_score(before) and not drops_a_finding(report, revised):
             revised.generation.pipeline_steps = [*revised.generation.pipeline_steps, "auto_revision"]
@@ -496,5 +510,7 @@ class LLMGateway:
             expert_note=redact_personal_data(expert_note, known=known).text,
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
-        report = self._record_generation_metadata(response.report, lesson_ids, generation)
-        return self._with_search_mode(self._self_revise(case, findings, report, generation), limited)
+        keep = radiologist_wants_alert(previous, expert_note)
+        report = self._record_generation_metadata(response.report, lesson_ids, generation, keep_alerts=keep)
+        revised = self._self_revise(case, findings, report, generation, keep_alerts=keep)
+        return self._with_search_mode(revised, limited)

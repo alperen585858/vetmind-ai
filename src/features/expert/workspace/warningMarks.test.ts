@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadTranslations } from '../../../i18n'
 import { mergeMarks, quotedSentences, warningMarks } from './warningMarks'
 
 const findings = 'Sol akciğerde 12 mm nodül izlenir. Kalp silüeti olağandır. Sağda efüzyon vardır.'
+
+beforeAll(loadTranslations)
 
 describe('warningMarks', () => {
   it('underlines every sentence an uncited-statement warning quotes', () => {
