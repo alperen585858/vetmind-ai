@@ -128,7 +128,7 @@ Uzmana sorulacaklar:
 |---|---|---|
 | 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484), taslak uyarılarını İngilizceye çevir | **Yazıldı (#493).** Tam denetim, inceleme, birleşme |
 | 2 | §4'teki ikinci tur düzeltmeleri | **Yazıldı (#496, #507).** Tam denetim, inceleme, birleşme |
-| 3 | Denetçi kararının kaydedilmemesini düzelt (#486) | 30 çalışma kopyasıyla karar süre içinde kaydedilir. Kapı değişikliğidir, ayrı PR |
+| 3 | Denetçi kararının kaydedilmemesini düzelt (#486) | **Yazıldı (#508).** Kapı değişikliğidir; tam denetim, inceleme, birleşme |
 | 4 | Sunucunun Türkçe sistem notlarını İngilizce arayüzde çevir (`validation/report_validator.py`) | İngilizce arayüzde Türkçe not kalmaz |
 | 5 | `NewCase.tsx` ve `RadiologistWorkspace.tsx` dosyalarını, bir sonraki özellikte dokunulan parçadan başlayarak böl | Davranış aynı, mevcut testler geçer |
 
@@ -137,6 +137,7 @@ Uzmana sorulacaklar:
 | İş | Kim |
 |---|---|
 | #485 ifadesi ve davranışı (§6) | Uzman radyolog |
+| Önceki tetkikle karşılaştırma: "bu çalışmada izlenmeyen bulgu" cümlesi yalnızca yapay zekânın bulgu listelerini karşılaştırır. Yapay zekâ bulguyu bu kez kaçırdıysa cümle yine çıkar; uzman onaydan önce düzeltebilir. "Taslakta yer almayan, uzmanın kontrol etmesi gereken" gibi bir ifade daha mı doğru? (`backend/app/llm/comparison.py`) | Uzman radyolog |
 | Yeni tasarım ("Dr. Tasarım") herkes için mi olsun, kaldırılsın mı | Proje sahibi |
 | Veritabanındaki "deneme" ve "Pax" hasta kayıtları birleşecek mi | Proje sahibi |
 | `main` dalı için GitHub koruması | Depo yöneticisi |
