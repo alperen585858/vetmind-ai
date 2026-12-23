@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/llm-serve-script-path`
+## Current batch: `feat/conflict-decisions-in-draft`
+Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
+- `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
+- `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
+- First analysis: unchanged (no decision can exist yet). The grounding check needs no change: a decided conflict is no conflict in the writer's view.
+- Tried with gemma4:12b on the school workstation, synthetic case only: before the decision both readings; after "A held" only A's, nothing invented.
+- Open: the rule when two reviewers decide differently (newest counts for now; the owner to choose).
+
+## Before it: `fix/llm-serve-script-path`
 Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
 - Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.
 - Installed and running on port 8081; `check_embedding_server` passes from the Mac (lowest cosine 0.999999). Only `embed` is configured: `chat` (Qwen3-8B, port 8080) is downloaded, not set up.
