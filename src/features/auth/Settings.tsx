@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { Bell, Loader2, LogOut, Monitor, Save, Settings as SettingsIcon, UserRound } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
@@ -83,6 +83,12 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
+  // Changed since the last save was sent: an answer from the server must not replace it.
+  const unsent = useRef(false)
+  const markChanged = () => {
+    unsent.current = true
+    setDirty(true)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -90,7 +96,7 @@ export default function Settings() {
     setLoadError(null)
     void getUserSettings()
       .then((s) => {
-        if (cancelled) return
+        if (cancelled || unsent.current) return
         setSettings(s)
         setDisplayName((trialName ? '' : s.display_name) || user?.name || '')
         setOrg(s.org || user?.org || '')
@@ -118,12 +124,13 @@ export default function Settings() {
   const setBool = (key: keyof BackendUserSettings, value: boolean) => {
     if (!settings) return
     setSettings({ ...settings, [key]: value })
-    setDirty(true)
+    markChanged()
   }
 
   const save = async () => {
     if (!settings) return
     setSaving(true)
+    unsent.current = false
     try {
       const saved = await updateUserSettings({
         display_name: trialName ? settings.display_name : displayName.trim(),
@@ -135,20 +142,23 @@ export default function Settings() {
         compact_sidebar: settings.compact_sidebar,
         language: settings.language ?? locale,
       })
-      setSettings(saved)
-      if (!trialName) setDisplayName(saved.display_name)
-      setOrg(saved.org)
-      applyUserProfile({
-        displayName: (trialName ? '' : saved.display_name.trim()) || user?.name || '',
-        org: saved.org,
-      })
-      applySidebarPref(saved.compact_sidebar)
-      if (isLocale(saved.language)) {
-        setLocale(saved.language)
+      if (!unsent.current) {
+        setSettings(saved)
+        if (!trialName) setDisplayName(saved.display_name)
+        setOrg(saved.org)
+        applyUserProfile({
+          displayName: (trialName ? '' : saved.display_name.trim()) || user?.name || '',
+          org: saved.org,
+        })
+        applySidebarPref(saved.compact_sidebar)
+        if (isLocale(saved.language)) {
+          setLocale(saved.language)
+        }
+        setDirty(false)
       }
-      setDirty(false)
       pushToast({ tone: 'success', title: t('settings.saved'), body: t('settings.savedBody') })
     } catch (err) {
+      unsent.current = true
       pushToast({
         tone: 'error',
         title: t('settings.saveFailed'),
@@ -213,7 +223,7 @@ export default function Settings() {
                   readOnly={trialName}
                   onChange={(e) => {
                     setDisplayName(e.target.value)
-                    setDirty(true)
+                    markChanged()
                   }}
                 />
               </label>
@@ -225,7 +235,7 @@ export default function Settings() {
                   placeholder={t('common.optional')}
                   onChange={(e) => {
                     setOrg(e.target.value)
-                    setDirty(true)
+                    markChanged()
                   }}
                 />
               </label>
@@ -280,7 +290,7 @@ export default function Settings() {
                     if (!isLocale(lang)) return
                     setLocale(lang)
                     setSettings({ ...settings, language: lang })
-                    setDirty(true)
+                    markChanged()
                   }}
                 >
                   <option value="tr">{t('common.turkish')}</option>
