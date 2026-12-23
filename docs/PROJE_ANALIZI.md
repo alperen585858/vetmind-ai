@@ -49,7 +49,7 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 
 ### Zayıf yanlar
 - Bazı dosyalar büyük ve sık onarım görüyor: `RadiologistWorkspace.tsx` (1378 satır), `vlm_vision.py` (1041), `api/auth.py` (978), `settings.py` (930), `NewCase.tsx` (843 satır, geçmişinde 23 onarım).
-- İlk açılış boyutu sınıra dayandı: 159,1 KB, sınır 160 KB (2026-12-22'de ölçüldü; iki gün önce 157,4 KB). Yer açılmazsa sıradaki küçük eklemede derleme denetimi kırmızıya döner.
+- İlk açılış boyutu sınıra dayanmıştı (159,1 KB, sınır 160 KB). Kullanılmayan üç metin bölümü ilk yüklemeden çıkarılınca 149,9 KB oldu.
 - Belgeler koddan geri kalabiliyor (§4).
 
 ## 4. Bulunan sorunlar ve yapılanlar
@@ -59,7 +59,7 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 | 1 | Yapay zekâ, hiçbir DICOM kontrolünün vermediği bir "Güvenlik uyarısı" satırını taslağa yazabiliyor; sistem yalnızca uyarıyordu (#484) | Uzman olmayan bir uyarıyı gerçek sanabilir | Kod ve testler yazıldı: `fix/484-invented-safety-removed`. Satır çıkarılır, çıkarılan metin uzmana gösterilir |
 | 2 | v0.3.0 yayımlandı ama kod hâlâ `0.2.0` diyordu. Bekleyen sürüm PR'ı, etiketten sonra eklenen iki yeniliği de 0.3.0'a yazacaktı (#487) | Sürüm geçmişi yanlış olurdu | Bu dalda düzeltildi |
 | 3 | Belgeler "şifreleme ve virüs taraması yok", "CI açık iş" diyordu; oysa üçü de var | Yanlış karar, yanlış sunum | Bu dalda düzeltildi (`RELEASE_READINESS`, `TECHNICAL_DEBT`, gap listesi) |
-| 4 | İngilizce arayüzde uzmanın gördüğü taslak uyarıları Türkçe kalıyor (`src/shared/lib/grounding.ts`) | İngilizce çalışan uzman güvenlik uyarısını okuyamaz | Yapılacak, §7 madde 3 |
+| 4 | İngilizce arayüzde uzmanın gördüğü taslak uyarıları Türkçe kalıyor (`src/shared/lib/grounding.ts`) | İngilizce çalışan uzman güvenlik uyarısını okuyamaz | Yazıldı (#493) |
 | 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Uzman ifadeyi onaylamalı, §6 |
 | 6 | Denetçi kararı, çok sayıda çalışma kopyası varken kaydedilmeyebiliyor (#486) | Geliştirme yavaşlar; ürünü etkilemez | Yapılacak, §7 madde 6 |
 | 7 | #481 hazır ama tam denetim ve bağımsız inceleme yapılmamış | Veterinere yararlı dört iyileştirme bekliyor | Yapılacak, §7 madde 2 |
@@ -107,13 +107,13 @@ Uzmana sorulacaklar:
 
 | Sıra | İş | Bitti sayılması için |
 |---|---|---|
-| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484) | Tam denetim, bağımsız inceleme, yeşil CI, birleşme |
+| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484) | **Yazıldı (#493).** Tam denetim, bağımsız inceleme, yeşil CI, birleşme |
 | 2 | #481'i bitir: vakanın sırada mı başlanmış mı olduğu, geciken raporda "uzmana sor", hazır e-posta adresi, takip vakası | Güncel `main` ile denetim ve inceleme, birleşme |
-| 3 | Uzmanın gördüğü taslak uyarılarını İngilizceye çevir | İngilizce arayüzde uyarı kartında Türkçe metin kalmaması; test |
-| 4 | Korumalı modda dosya şifreleme kapalıysa açık bir uyarı ver | Uyarı günlükte ve Sistem Durumu sayfasında görünür |
+| 3 | Uzmanın gördüğü taslak uyarılarını İngilizceye çevir | **Yazıldı (#493).** Kontrol uyarıları seçilen dilde. Sunucunun kendi sistem notları hâlâ Türkçe |
+| 4 | Korumalı modda dosya şifreleme kapalıysa açık bir uyarı ver | **Yazıldı (#481 ile).** Uyarı günlükte ve Sistem Durumu sayfasında görünür |
 | 5 | `api/auth.py` içindeki 4 eski tip hatasını gider | `mypy` listesi boş. Giriş kodu olduğu için ayrı PR |
 | 6 | Denetçi kararının kaydedilmemesini düzelt (#486) | 30 çalışma kopyasıyla karar süre içinde kaydedilir. Kapı değişikliğidir, ayrı PR |
-| 7 | İlk açılış boyutunda yer aç (`npm run check:bundle`) | En az 5 KB boşluk; ekranlar aynı |
+| 7 | İlk açılış boyutunda yer aç (`npm run check:bundle`) | **Yazıldı (#481 ile).** 10 KB boşluk; ekranlar aynı |
 | 8 | `NewCase.tsx` ve `RadiologistWorkspace.tsx` dosyalarını, bir sonraki özellikte dokunulan parçadan başlayarak böl | Davranış aynı, mevcut testler geçer |
 
 ### Kişi kararı bekleyenler

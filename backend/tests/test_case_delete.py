@@ -138,6 +138,14 @@ def test_a_withdrawn_case_cannot_be_saved_or_approved_by_the_specialist(tmp_path
     assert review.status_code == 409 and review.json()["detail"]["code"] == "case_cancelled"
     container = client.app.state.container  # type: ignore[attr-defined]
     assert container.repo.get_case(case_id).status == CaseLifecycleStatus.CANCELLED
+    # Nobody waits for it any more, and nobody can be asked to read it.
+    assert container.repo.get_case(case_id).review_due_at is None
+    assigned = client.patch(
+        f"/api/v1/cases/{case_id}/assignment",
+        json={"assigned_reviewer_id": "expert@demo.local"},
+        headers=_hdr(_token(client, "admin@demo.local")),
+    )
+    assert assigned.status_code == 409 and assigned.json()["detail"]["code"] == "case_cancelled"
 
 
 def test_a_draft_save_that_read_the_case_before_the_withdrawal_does_not_undo_it(tmp_path: Path) -> None:

@@ -95,7 +95,7 @@ export function LiveReportEditor({
     const own = verdicts.filter((v) => VERDICT_SECTION[v.section] === key)
     const marks: EditorMark[] = mergeMarks(
       own.length ? sentenceMarks(value[key] ?? '', own) : [],
-      warningMarks(value[key] ?? '', key, draft?.validation_warnings, wrongWarnings),
+      warningMarks(value[key] ?? '', key, draft?.validation_warnings, wrongWarnings, t),
     )
     if (highlight?.key !== key) return marks
     const hl = { start: highlight.start, end: highlight.end }

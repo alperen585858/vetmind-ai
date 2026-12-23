@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import get_container
 from app.auth.deps import AuthPrincipal, require_auth, require_capability
-from app.auth.rbac import CAP_CASE_READ
+from app.auth.rbac import CAP_CASE_READ, CAP_REVIEW
 from app.auth.visibility import case_for_principal
 from app.container import AppContainer
 from app.schemas.case import CaseOutcomeUpdate, CaseRecord
-from app.services.care_alerts import CareOverview, FollowUpDismiss
+from app.services.care_alerts import CareOverview, CriticalWithdraw, FollowUpDismiss
 
 router = APIRouter(prefix="/api/v1/care", tags=["care"], dependencies=[Depends(require_auth)])
 
@@ -30,6 +30,16 @@ def acknowledge_critical(
     principal: AuthPrincipal = Depends(require_capability(CAP_CASE_READ)),
 ) -> CaseRecord:
     return case_for_principal(container.cases.acknowledge_critical(case_id, principal=principal), principal)
+
+
+@router.post("/cases/{case_id}/critical/withdraw", response_model=CaseRecord)
+def withdraw_critical(
+    case_id: str,
+    payload: CriticalWithdraw,
+    container: AppContainer = Depends(get_container),
+    principal: AuthPrincipal = Depends(require_capability(CAP_REVIEW)),
+) -> CaseRecord:
+    return case_for_principal(container.cases.withdraw_critical(case_id, payload, principal=principal), principal)
 
 
 @router.post("/cases/{case_id}/follow-up/dismiss", response_model=CaseRecord)

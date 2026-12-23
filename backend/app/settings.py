@@ -893,6 +893,12 @@ def validate_security_settings(settings: Settings) -> None:
                 "from VETMIND_JWT_SECRET, so rotating the JWT secret makes them unreadable. Set a "
                 "dedicated Fernet key before the first user enables 2FA."
             )
+        if enc in OFF_MODES:
+            # Not fatal: the disk itself may be encrypted, and running deployments must keep starting.
+            logging.getLogger(__name__).warning(
+                "Protected mode stores uploaded files unencrypted (VETMIND_ENCRYPTION_AT_REST=none). "
+                "Set it to aes-gcm with a VETMIND_BLOB_KEY, or keep the data on an encrypted disk."
+            )
         if not settings.malware_scan_required:
             raise RuntimeError(
                 "Protected deployment requires VETMIND_MALWARE_SCAN_REQUIRED=1 "

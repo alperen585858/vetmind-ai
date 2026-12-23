@@ -38,6 +38,7 @@ from app.services.activity import append_activity
 from app.services.case_columns import CaseQuery
 from app.services.case_recipients import submitting_vet
 from app.services.peer_review import approver_of
+from app.services.report_email import deliver_critical_withdrawn_email
 
 _log = logging.getLogger(__name__)
 
@@ -45,6 +46,8 @@ CRITICAL_ESCALATE_AFTER = timedelta(hours=1)
 DUE_SOON_DAYS = 7
 # Roles at the referring clinic who may confirm a critical result.
 ACK_ROLES = frozenset({"vet", "clinic_owner", "admin", "demo"})
+# Only a specialist says a result is urgent, so only a specialist takes that back.
+WITHDRAW_ROLES = frozenset({"expert", "demo"})
 # Only the referring clinic knows how a case ended (surgery, pathology, course): not the
 # platform admin, not the radiologist who would grade their own report.
 OUTCOME_ROLES = frozenset({"vet", "clinic_owner", "demo"})
@@ -74,6 +77,8 @@ def apply_approval_care(
     """
     note = _clean(feedback.critical_note)
     if note:
+        if case.critical_finding is not None:
+            case.earlier_critical_findings.append(case.critical_finding)
         case.critical_finding = CriticalFinding(
             note=note[:500],
             flagged_by=feedback.reviewer_id,
@@ -97,6 +102,18 @@ def apply_approval_care(
             actor_subject=feedback.reviewer_id,
             detail=f"{weeks} hafta" + (f" · {reason}" if reason else ""),
         )
+
+
+def urgent_note_for(case: CaseRecord, version: int) -> CriticalFinding | None:
+    """The urgent flag that stood when this report version was approved. A later version without a flag
+    of its own still carries it: an addendum does not make an urgent result disappear. A withdrawn flag
+    stays on the reports that were approved with it and is on none after that."""
+    flags = [*case.earlier_critical_findings, *([case.critical_finding] if case.critical_finding else [])]
+    known = [cf for cf in flags if cf.report_version is not None and cf.report_version <= version]
+    last = max(known, key=lambda cf: cf.report_version or 0, default=None)
+    if last is not None and last.withdrawn_at is not None and version > (last.withdrawn_after_version or 0):
+        return None
+    return last
 
 
 def critical_recipients(case: CaseRecord) -> list[str]:
@@ -287,6 +304,12 @@ class FollowUpDismiss(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=300)
 
 
+class CriticalWithdraw(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=10, max_length=300)
+
+
 class CareAlertsMixin:
     """Mixed into CaseService (needs ``_repo``, ``get_case``, ``_notify``, ``_emit_audit``)."""
 
@@ -383,6 +406,73 @@ class CareAlertsMixin:
                 case_id=saved.case_id,
                 clinic_id=saved.clinic_id,
             )
+        return saved
+
+    def withdraw_critical(self, case_id: str, payload: CriticalWithdraw, *, principal: AuthPrincipal) -> CaseRecord:
+        """A specialist takes back an urgent flag given by mistake. The case stops warning at once and
+        everyone who was told hears it; approved reports keep the note and say it was withdrawn."""
+        if principal.via != "disabled" and principal.role not in WITHDRAW_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=api_error("critical_withdraw_not_allowed", "Acil işaretini yalnız uzman geri çekebilir."),
+            )
+        reason = _clean(payload.reason)
+        if len(reason) < 10:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=api_error("critical_withdraw_reason", "Gerekçe en az 10 karakter olmalı."),
+            )
+        now = _now()
+
+        def apply(case: CaseRecord) -> CriticalFinding:
+            cf = case.critical_finding
+            if cf is None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=api_error("no_critical_finding", "Bu vakada kritik bulgu işareti yok."),
+                )
+            approved = [v.version for v in case.report_versions if v.immutable]
+            case.earlier_critical_findings.append(
+                cf.model_copy(
+                    update={
+                        "withdrawn_by": principal.subject,
+                        "withdrawn_at": now,
+                        "withdrawn_reason": reason,
+                        "withdrawn_after_version": max([cf.report_version or 0, *approved]),
+                    }
+                )
+            )
+            case.critical_finding = None
+            append_activity(case, kind="critical_withdrawn", actor_subject=principal.subject, detail=reason)
+            case.updated_at = now
+            return cf
+
+        saved, cf = self.mutate_case(case_id, apply, principal=principal)  # type: ignore[attr-defined]
+        self._emit_audit("case.critical_withdraw", principal=principal, resource=case_id)  # type: ignore[attr-defined]
+        told = set(critical_recipients(saved))
+        # The owners were warned if the flag stood unread that long, also when it was read later.
+        if (cf.acknowledged_at or now) - cf.flagged_at >= CRITICAL_ESCALATE_AFTER:
+            told.update(self._clinic_owner_subjects(saved.clinic_id))  # type: ignore[attr-defined]
+        if cf.acknowledged_by:
+            told.add(cf.acknowledged_by)
+        for recipient in sorted(told - {principal.subject}):
+            self._notify(  # type: ignore[attr-defined]
+                recipient_subject=recipient,
+                kind="critical_withdrawn",
+                title=f"Acil işareti geri çekildi: {saved.patient_name}",
+                body=f"Uzmanın gerekçesi: {reason}",
+                link_path=f"/vakalar/{saved.case_id}",
+                dedupe_key=f"critical_withdrawn:{saved.case_id}:{cf.flagged_at.isoformat()}:{recipient}",
+                case_id=saved.case_id,
+                clinic_id=saved.clinic_id,
+            )
+        # The flag went out by email as well; the withdrawal takes the same way (link only).
+        deliver_critical_withdrawn_email(
+            saved,
+            mailer=self._mailer,  # type: ignore[attr-defined]
+            smtp_configured=bool(self._smtp_configured),  # type: ignore[attr-defined]
+            public_base_url=str(self._public_base_url),  # type: ignore[attr-defined]
+        )
         return saved
 
     def dismiss_follow_up(

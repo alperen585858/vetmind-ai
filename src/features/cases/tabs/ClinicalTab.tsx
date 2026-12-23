@@ -150,7 +150,7 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
               </button>
             </div>
           ) : null}
-          {canEditOwner && c.status === 'onaylandi' ? <OwnerShareLinkCard key={caseKey} caseKey={caseKey} /> : null}
+          {canEditOwner && c.status === 'onaylandi' ? <OwnerShareLinkCard key={caseKey} caseKey={caseKey} ownerEmail={c.ownerContactEmail} /> : null}
             {canEditOwner && ownerOpen && (
               <div className="space-y-3 border-t border-slate-100 px-5 py-4">
                 <OwnerNameField value={ownerDraft} onChange={setOwnerDraft} disabled={ownerBusy} />
@@ -256,7 +256,12 @@ export function Overview({ c, withMessages = true }: { c: VetCase; withMessages?
         </Card>
       </div>
 
-      {withMessages ? <CaseMessages c={c} /> : null}
+      {withMessages ? (
+        // The status card's "ask the specialist" and the result's ask button scroll here.
+        <div id="case-ask" className="scroll-mt-24">
+          <CaseMessages c={c} />
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader title={t('summaryTab.imaging')} icon={<ImageIcon className="h-5 w-5" />} />

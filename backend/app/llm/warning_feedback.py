@@ -35,7 +35,7 @@ _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("one_sided_reading", re.compile(r"^Grounding: \w+ states one of two opposite readings")),
     ("uncited", re.compile(r"^Grounding: \d+ (?:uncited statement|differential\(s\) without citation)")),
     ("unknown_reference", re.compile(r"^Grounding: \w+ cites unknown reference")),
-    ("invented_safety", re.compile(r"^Grounding: \w+ has a safety alert line")),
+    ("invented_safety", re.compile(r"^Grounding: \w+ (?:has a safety alert line|had a safety alert)")),
     ("omitted_finding", re.compile(r"^Grounding: imaging finding\(s\) not mentioned")),
     ("empty_section", re.compile(r"^Grounding: model left section")),
     ("image_side", re.compile(r"^Image check: finding \S+ says (?:left|right) ")),

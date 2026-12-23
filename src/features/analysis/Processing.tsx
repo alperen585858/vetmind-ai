@@ -402,7 +402,7 @@ export default function Processing() {
                 ) : (
                   <Circle className="h-4 w-4" aria-hidden />
                 )}
-                {t('cases.processing.sentToAi')}
+                {t('analysisTasks.sentToAi')}
               </div>
 
               <div className="mt-6 w-full max-w-lg">

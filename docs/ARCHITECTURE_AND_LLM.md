@@ -522,7 +522,7 @@ src/
 
 ## 12. Tek cümlelik özet
 
-VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, gerçek klinik Vision/LLM/PACS/piksel yolu henüz yoktur ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
+VetMind AI bugün **üretim şekilli adapter’lar ve güvenli mock provenance** ile çalışan bir **teleradyoloji AI pipeline prototipidir**; varsayılan inference senaryolaştırılmış mock’tur, klinik olarak doğrulanmış bir görüntü modeli yoktur, PACS yalnızca tetkik gönderebilir ve açık sertleştirme maddeleri **F4, F9, F13, F14** ile dokümante ürün boşluklarıdır.
 
 ---
 

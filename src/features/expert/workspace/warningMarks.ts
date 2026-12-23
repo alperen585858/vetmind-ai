@@ -1,3 +1,4 @@
+import type { TranslateFn } from '../../../i18n'
 import { parseWarnings } from '../../../shared/lib/grounding'
 import { locateSentence, type SentenceMark } from '../../../shared/lib/reportCitations'
 import { warningSection } from '../../../shared/lib/warningFix'
@@ -26,9 +27,10 @@ export function warningMarks(
   key: SectionKey,
   warnings: readonly string[] | null | undefined,
   wrong: ReadonlySet<string> = new Set(),
+  t?: TranslateFn,
 ): SentenceMark[] {
   const out: SentenceMark[] = []
-  for (const w of parseWarnings(warnings)) {
+  for (const w of parseWarnings(warnings, t)) {
     if (w.kind === 'system' || wrong.has(w.raw)) continue
     const named = warningSection(w.raw)
     if (named && named !== key) continue

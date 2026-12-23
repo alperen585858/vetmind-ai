@@ -260,6 +260,8 @@ class AnalysisApplication(_HostBase):
                 attach_pipeline_draft(latest, result.report)
                 result.report = latest.draft_report
                 latest.status = working.status
+                # The clock and the assignment belong on the stored case, not on the pipeline's copy.
+                apply_review_sla(latest)
             elif terminal_fail:
                 # Preserve previous draft when pipeline produced no new report.
                 latest.draft_report = prior_draft

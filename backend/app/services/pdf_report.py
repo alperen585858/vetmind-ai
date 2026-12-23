@@ -38,6 +38,7 @@ from app.models.evidence_store import normalize_ref
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Species
 from app.schemas.report import DraftReport, ReportVersionSnapshot
+from app.services.care_alerts import urgent_note_for
 
 _log = logging.getLogger(__name__)
 
@@ -229,6 +230,28 @@ def field_of_view_line(content: Any) -> str:
         if cranial and caudal:
             return f"Görüntü alanının sınırları kranialde {cranial}, kaudalde {caudal} düzeyidir."
     return ""
+
+
+def urgent_note_lines(case: CaseRecord, version: int) -> list[str]:
+    """What is recorded about an urgent result, for the end of the report (TRD 2018 standard, 1.2.6.6).
+
+    Only recorded facts: when the specialist flagged it and whether reading it was confirmed. Neither a
+    delivery nor a reader is claimed: a clinic owner or an administrator can confirm as well.
+    """
+    cf = urgent_note_for(case, version)
+    if cf is None:
+        return []
+    origin = "" if cf.report_version == version else f" (rapor sürümü {cf.report_version})"
+    read = (
+        f"Bilginin okunduğu {_fmt_dt(cf.acknowledged_at)} tarihinde onaylandı."
+        if cf.acknowledged_at
+        else "Bilginin okunduğuna dair onay kayıtlı değil."
+    )
+    return [cf.note, f"Uzman bu sonucu {_fmt_dt(cf.flagged_at)} tarihinde acil olarak işaretledi{origin}. {read}"] + (
+        [f"Bu işaret {_fmt_dt(cf.withdrawn_at)} tarihinde geri çekildi. Gerekçe: {cf.withdrawn_reason}"]
+        if cf.withdrawn_at
+        else []
+    )
 
 
 def report_type_label(version: int) -> str:
@@ -875,6 +898,10 @@ def build_approved_report_pdf(
         )
     )
     story.append(sign)
+    urgent = [] if preview else urgent_note_lines(case, version)
+    if urgent:
+        story.append(Spacer(1, 6))
+        story.append(Paragraph("<b>Acil bildirim</b><br/>" + "<br/>".join(_esc(ln) for ln in urgent), body))
 
     footer = ParagraphStyle(
         "Footer",

@@ -27,6 +27,9 @@ WARN_WITHIN_HOURS = 6
 # in the frontend).
 ATTENTION_WITHIN_HOURS = 12
 
+# Longest time between the two steps of a rewrite (the writer model gives up well before it).
+REWRITE_WITHIN = timedelta(minutes=15)
+
 OPEN_REVIEW_STATUSES = frozenset(
     {
         CaseLifecycleStatus.AWAITING_REVIEW,
@@ -104,7 +107,6 @@ def apply_review_sla(
     case: CaseRecord,
     *,
     now: datetime | None = None,
-    restart: bool = False,
     auto_assign: bool = True,
 ) -> bool:
     """
@@ -121,8 +123,12 @@ def apply_review_sla(
             changed = True
         return changed
 
-    if restart or case.awaiting_review_since is None:
+    if case.review_answered_at is not None or case.awaiting_review_since is None:
+        if case.first_report_since is None:
+            # The report time counts from the first wait, also when no report was approved yet.
+            case.first_report_since = case.awaiting_review_since
         case.awaiting_review_since = now
+        case.review_answered_at = None
         changed = True
 
     if auto_assign and not case.assigned_reviewer_id and _auto_assigner is not None and _auto_assigner(case):
@@ -141,6 +147,33 @@ def clear_review_sla(case: CaseRecord) -> bool:
         return False
     case.review_due_at = None
     return True
+
+
+def answer_review(case: CaseRecord) -> None:
+    """The expert sent the case back (reject/revision): the wait is over. If the case comes back
+    for review later, a new wait starts then, instead of one that is overdue on arrival."""
+    clear_review_sla(case)
+    if case.review_answered_at is None:  # a second answer to the same wait does not move it
+        case.review_answered_at = _now()
+
+
+def resume_wait(case: CaseRecord, *, now: datetime | None = None) -> None:
+    """A rewrite in the workspace is a revision request and, right after it, the new draft: nobody else
+    had the case in between, so the clinic's wait goes on with the clock it had. A case that was sent
+    back earlier, or whose report was approved before, gets a new wait instead."""
+    answered = case.review_answered_at
+    if answered is None or case.report_available_at is not None:
+        return
+    if (now or _now()) - answered <= REWRITE_WITHIN:
+        case.review_answered_at = None
+
+
+def later_wait_key(case: CaseRecord) -> str:
+    """Makes "overdue" notices of a case that came back differ from those of its first wait,
+    which would otherwise count as already sent. Empty for the first wait."""
+    if case.first_report_since is None or case.awaiting_review_since is None:
+        return ""
+    return f":{case.awaiting_review_since.isoformat()}"
 
 
 def remaining_seconds(case: CaseRecord, *, now: datetime | None = None) -> float | None:

@@ -61,7 +61,7 @@ export function AnalysisTaskBridge() {
           if (!getCase(newCase.id)) addCase(newCase)
           clearAnalyzeHandoff(handoff.pendingId)
           removeCase(handoff.pendingId)
-          pushToast({ tone: 'info', title: t('cases.processing.sentToAi'), body: `${task.patientName} · ${t('analysisTasks.keepWorking')}` })
+          pushToast({ tone: 'info', title: t('analysisTasks.sentToAi'), body: `${task.patientName} · ${t('analysisTasks.keepWorking')}` })
         })()
       }
       if (!ACTIVE.has(task.phase) && !task.finishedHandled) {

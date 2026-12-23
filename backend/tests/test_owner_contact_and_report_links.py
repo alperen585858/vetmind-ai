@@ -307,3 +307,9 @@ def test_shared_page_carries_the_approved_owner_note_of_that_version_only(tmp_pa
     assert res.status_code == 200, res.text
     assert res.json()["owner_note"] is None
     assert res.json()["owner_note_disclaimer"] is None
+
+
+def test_the_shared_link_has_no_field_for_the_urgent_note() -> None:
+    from app.api.report_links import PublicReportView
+
+    assert not [f for f in PublicReportView.model_fields if "critical" in f or "urgent" in f]
