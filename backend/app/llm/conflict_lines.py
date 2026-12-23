@@ -19,12 +19,12 @@ from dataclasses import dataclass
 from app.llm.grounding import INCONSISTENT_EN, INCONSISTENT_TR
 from app.llm.safety_lines import split_sentences
 from app.llm.structured_output import MARKER_GROUP_RE, extract_markers, is_placeholder_text
-from app.models.reading_consistency import READING_KEY, says_wider_side, text_speaks_of
+from app.models.reading_consistency import READING_KEY, WIDER_SIDE, certain_reading, says_wider_side, text_speaks_of
 from app.schemas.findings import PotentialConflict, StructuredFindings
 from app.schemas.report import DraftReport, ReplacedReading
 
 _SECTIONS = ("findings", "impression", "recommendations")
-_WIDER_SIDE = "lateral_ventricle_wider_side"
+_WIDER_SIDE = WIDER_SIDE
 
 _TOPIC = {
     "lateral_ventricle_symmetry": ("Lateral ventrikül simetrisi", "Symmetry of the lateral ventricles"),
@@ -245,7 +245,22 @@ def write_conflicts(
 
 
 def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
-    return [c for c in findings.potential_conflicts or [] if c.readings]
+    """The disagreements code may write down: each side with the findings that give it beyond doubt.
+
+    One that rests on a doubtful finding only keeps the warnings it always had."""
+    by_id = {f.finding_id: f for f in findings.findings}
+    certain = []
+    for c in findings.potential_conflicts or []:
+        key = (c.group_key or "").removeprefix(READING_KEY)
+        if not c.readings or key not in _TOPIC:
+            continue
+        readings = {
+            name: [i for i in ids if i in by_id and certain_reading(by_id[i], key) == name]
+            for name, ids in c.readings.items()
+        }
+        if all(readings.values()):
+            certain.append(c.model_copy(update={"readings": readings}))
+    return certain
 
 
 # Any word that can be about one of these readings, or about readings at all ("F2 doğru", "kayma yok").

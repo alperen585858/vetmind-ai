@@ -175,6 +175,14 @@ def test_two_agreeing_findings_are_no_conflict_whatever_else_they_deny() -> None
     assert report.findings.text == report.impression.text == text
 
 
+def test_a_conflict_that_rests_on_a_doubtful_finding_only_warns() -> None:
+    text = "Lateral ventriküller asimetriktir [F2]."
+    items = (SYMMETRIC, _f("f2", "Lateral ventriküllerde hafif asimetri ile kitle etkisi mevcut."), SIGNAL)
+    report = _generate(text, text, *items)
+    assert report.findings.text == text
+    assert any("opposite readings" in w for w in check_grounding(report))
+
+
 def test_half_a_sentence_is_not_replaced() -> None:
     text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
     assert _generate(text, text).findings.text == f"{text}\n{BOTH}"

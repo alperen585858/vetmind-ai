@@ -9,7 +9,13 @@ from app.llm.gateway import build_generation_input, conflict_notes
 from app.llm.prompts import _conflicts_block
 from app.models.mock_vision import MockBrainMriModel
 from app.models.normalizer import normalize_outputs
-from app.models.reading_consistency import ASPECTS, detect_reading_conflicts, finding_reading, wider_side
+from app.models.reading_consistency import (
+    ASPECTS,
+    certain_reading,
+    detect_reading_conflicts,
+    finding_reading,
+    wider_side,
+)
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, FindingStatus, MockScenario, Modality, Species
 from app.schemas.findings import EvidenceReference, Finding
@@ -73,45 +79,117 @@ def test_size_and_midline_readings_respect_negation() -> None:
 
 def test_a_negation_with_its_ending_is_a_negation() -> None:
     assert finding_reading(_f("a", "Lateral ventriküllerde asimetri yoktur."), SYMMETRY) == "normal"
-    assert finding_reading(_f("b", "Lateral ventriküller genişlemiş değildir."), SIZE) == "normal"
+    assert finding_reading(_f("b", "Lateral ventriküllerde genişleme yoktur."), SIZE) == "normal"
     assert finding_reading(_f("c", "Orta hat kayması yoktur.", code="MIDLINE"), MIDLINE) == "normal"
 
 
-def test_a_negation_of_something_else_does_not_turn_a_reading_round() -> None:
-    for end in ("yok", "yoktur"):
-        for text in (
-            f"Lateral ventriküllerde asimetri izleniyor, kitle etkisi {end}.",
-            f"Sağ lateral ventrikülde asimetri mevcut olup periventriküler ödem {end}.",
-            f"Lateral ventriküllerdeki asimetri dışında patoloji {end}.",
-        ):
-            assert finding_reading(_f("x", text), SYMMETRY) == "abnormal", text
-        assert finding_reading(_f("x", f"Lateral ventriküller genişlemiş, orta hatta kayma {end}."), SIZE) == "abnormal"
-        assert finding_reading(_f("x", f"Lateral ventriküllerde genişleme, asimetri veya kayma {end}."), SIZE) == "normal"
-        assert finding_reading(_f("x", f"Lateral ventriküllerde genişleme ve asimetri {end}."), SIZE) == "normal"
+CERTAIN = [
+    ("lateral_ventricle_symmetry", "asimetrik", [
+        "Lateral ventriküllerde asimetri izleniyor.",
+        "Lateral ventriküllerde hafif asimetri izleniyor; sağ taraf daha geniş görünüyor.",
+        "Lateral ventriküllerde asimetri izleniyor, kitle etkisi yoktur.",
+        "Lateral ventriküller simetrik değildir.",
+        "Sağ lateral ventrikül daha geniş.",
+    ]),
+    ("lateral_ventricle_symmetry", "simetrik", [
+        "Lateral ventriküller simetrik.",
+        "Lateral ventriküller simetriktir.",
+        "Lateral ventriküllerde simetri korunmuş.",
+        "Lateral ventriküller simetrik ve normal boyutta görünür; orta hat kayması yok.",
+        "Lateral ventriküller simetrik ve normal boyuttadır; genişleme veya asimetri yok.",
+        "Lateral ventriküllerde asimetri yoktur.",
+        "Lateral ventriküllerde asimetri mevcut değildir.",
+        "Lateral ventriküllerde asimetri veya kitle etkisi yok.",
+    ]),
+    ("lateral_ventricle_size", "genişlemiş", [
+        "Lateral ventriküller genişlemiş.",
+        "Lateral ventriküller FLAIR'de orta derecede geniş görünür.",
+        "Lateral ventriküllerin boyutları hafifçe artmış.",
+        "Lateral ventriküller simetriktir. Lateral ventriküllerde hafif dilatasyon mevcuttur.",
+    ]),
+    ("lateral_ventricle_size", "normal boyutta", [
+        "Lateral ventriküllerin boyutları normal sınırlar içinde.",
+        "Lateral ventriküller simetrik; boyutları normal sınırlar içinde.",
+        "Lateral ventriküllerde belirgin genişleme izlenmedi.",
+    ]),
+    ("midline_shift", "kayma var", ["Orta hatta minimal kayma izlenmektedir.", "Orta hat sola kaymış."]),
+    ("midline_shift", "kayma yok", [
+        "Orta hat kayması veya sulkus silinmesi izlenmedi.", "Orta hat kayması yoktur.", "Orta hat korunmuştur.",
+        "Orta hatta kayma mevcut değildir.",
+    ]),
+    ("lateral_ventricle_wider_side", "sağ daha geniş", [
+        "Sağ lateral ventrikül daha geniş.",
+        "Sağ lateral ventrikül sol tarafa göre hafifçe daha geniş.",
+        "Lateral ventriküllerde asimetri izleniyor; sol taraf daha dar.",
+        "Sağ lateral ventrikül daha geniştir, kitle etkisi yoktur.",
+        "Sağ lateral ventrikül soluna göre daha geniş görünüm gösterir.",
+    ]),
+]
 
 
-def test_a_doubtful_reading_counts_for_neither_side() -> None:
-    for text, aspect in (
-        ("Lateral ventriküllerde hafif asimetri, kitle etkisi yok.", SYMMETRY),
-        ("Lateral ventriküller genişlemiş ve asimetrik değildir.", SIZE),
-        ("Lateral ventriküllerdeki asimetri belirgin değil.", SYMMETRY),
-        ("Lateral ventriküller simetrik izlenmemektedir.", SYMMETRY),
-        ("Lateral ventriküller bazı kesitlerde asimetrik, diğerlerinde simetrik.", SYMMETRY),
-        ("Lateral ventriküllerin boyutu normal sınırların üzerinde.", SIZE),
-        # Another structure in the same finding.
-        ("Lateral ventriküller simetrik; sulkuslar genişlemiş.", SIZE),
-        ("Lateral ventriküller izlendi. 3. ventrikül genişlemiş.", SIZE),
-        ("Lateral ventriküller izlendi, 3. ventrikül genişlemiş.", SIZE),
-    ):
-        assert finding_reading(_f("x", text), aspect) is None, text
-    assert finding_reading(_f("x", "Lateral ventriküllerde simetri kaybı var."), SYMMETRY) == "abnormal"
+def test_plain_findings_give_a_certain_reading() -> None:
+    for key, reading, texts in CERTAIN:
+        for text in texts:
+            assert certain_reading(_f("x", text), key) == reading, text
 
 
-def test_the_wider_side_needs_a_comparison_that_is_not_denied() -> None:
-    assert wider_side(_f("a", "Sağ lateral ventrikül daha geniş değildir.")) is None
-    assert wider_side(_f("b", "Sağ lateral ventrikülde asimetri izleniyor.")) is None
-    assert wider_side(_f("c", "Sol lateral ventrikül genişlemiş.")) is None
-    assert wider_side(_f("d", "Sağ lateral ventrikül daha geniş, kitle etkisi yoktur.")) == "sağ"
+def test_a_doubtful_finding_gives_no_certain_reading() -> None:
+    doubtful = {
+        "lateral_ventricle_symmetry": [
+            "Lateral ventriküller asimetrik olmakla birlikte kitle etkisi yoktur.",
+            "Lateral ventriküllerde asimetri olmasına karşın kitle etkisi yok.",
+            "Lateral ventriküllerde asimetri bulunurken kitle etkisi yoktur.",
+            "Lateral ventriküllerde hafif asimetri, kitle etkisi yok.",
+            "Lateral ventriküllerdeki asimetri dışında patoloji yok.",
+            "Lateral ventriküllerdeki asimetri belirgin değil.",
+            "Lateral ventriküller simetrik olmayan görünümdedir.",
+            "Lateral ventriküller simetrik izlenmemektedir.",
+            "Lateral ventriküllerde simetri kaybı var.",
+            "Lateral ventriküllerde asimetri?",
+            "Lateral ventriküllerde asimetri olabilir.",
+            "Lateral ventriküllerde asimetrik görünüm yok.",
+            "Lateral ventriküllerin simetrisi değerlendirilemiyor; hafif asimetrik görünüm.",
+            "Lateral ventriküller bazı kesitlerde asimetrik, diğerlerinde simetrik.",
+            "Lateral ventriküller simetrik. Lateral ventriküllerde asimetri var.",
+            "Lateral ventriküller izleniyor. Hipokampusta asimetri izleniyor. Asimetri belirgin.",
+            "Sağ lateral ventrikül daha geniş olmakla birlikte kayma yoktur.",
+        ],
+        "lateral_ventricle_size": [
+            "Lateral ventriküller geniş olmakla birlikte basınç bulgusu yoktur.",
+            "Dilate lateral ventriküllerde kanama yoktur.",
+            "Dilate lateral ventriküllerde asimetri veya genişleme yoktur.",
+            "Lateral ventriküller genişlememiştir.",
+            "Lateral ventriküller genişlemiş ve asimetrik değildir.",
+            "Lateral ventriküller genişlemiş, asimetrik değildir.",
+            "Lateral ventriküllerin boyutu normal sınırların üzerinde.",
+            "Lateral ventriküller simetrik; sulkuslar genişlemiş.",
+            "Lateral ventriküller izlendi. 3. ventrikül genişlemiş.",
+            "Lateral ventriküller izlendi, üçüncü ventrikül genişlemiş.",
+            "Sağ lateral ventrikül normal boyutta.",
+            "Sol lateral ventrikülde genişleme yok.",
+        ],
+        "midline_shift": [
+            "Orta hat kayması olmaksızın lateral ventriküller simetriktir.",
+            "Orta hat korunmamıştır.",
+            "Orta hatta sola kayma yok.",
+            "Orta hat yapıları değerlendirilemedi.",
+            "Orta hatta kayma ekarte edilemez.",
+        ],
+        "lateral_ventricle_wider_side": [
+            "Sağ lateral ventrikül daha geniş değildir.",
+            "Sağ lateral ventrikülde asimetri izleniyor.",
+            "Sol lateral ventrikül genişlemiş.",
+            "Lateral ventriküller izlendi. Sağ frontal lob daha geniş.",
+        ],
+    }
+    for key, texts in doubtful.items():
+        for text in texts:
+            assert certain_reading(_f("x", text), key) is None, (key, text)
+
+
+def test_the_warnings_keep_their_wide_detection() -> None:
+    assert finding_reading(_f("a", "Lateral ventriküllerde hafif asimetri, kitle etkisi mevcut."), SYMMETRY) == "abnormal"
+    assert wider_side(_f("b", "Sağ lateral ventrikülde hafif genişleme ile asimetri.")) == "sağ"
 
 
 def test_third_and_fourth_ventricles_are_not_the_lateral_ones() -> None:
