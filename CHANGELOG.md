@@ -35,6 +35,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Ayarlar:** kayıt sürerken ya da dil değiştirilirken yapılan başka bir değişiklik artık silinmez; "Kaydet" açık kalır ve değişiklik kaydedilebilir.
 - **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
 - **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.
