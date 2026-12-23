@@ -24,6 +24,13 @@ Criteria:
 - A card on Model Performance with the counts per model and the wording that this is a controlled test, not clinical accuracy.
 - CI runs drawing, scoring, runner (against a fake server), endpoint and card; the real run is on the school GPU and its result is committed.
 
+Done: phantoms, scorer, runner, endpoint, card, docs. Audit 1 REJECT (a missing model's HTTP error put the server address into the result; the runner skipped the burned-in text screen): both fixed with tests that fail on the old code.
+First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20261223-234443.json`, ~70 min): qwen3.5:9b 7/14 (2 self-contradictions, 3 mirrored sides, ~227 s/batch), gemma4:12b 7/14 (0 contradictions, both lesions on the right side, ~81 s/batch), gemma4:26b 5/14 (~106 s/batch), ministral-3:14b 0/14: all 10 batches failed with the workstation's llama-server crashing (`0xc0000409`), not a reading result. All boxed the lesions; none invented a lesion.
+Found while scoring:
+- Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
+- Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
+- ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+
 ## Before it: `fix/485-reading-contradictions-fixed-wording`
 Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
 - `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. `reading_consistency.reading_parts` cuts a sentence at `, ; /` and `olup/ancak/fakat/ama` (not inside `[F1, F2]`, not at `ve`) and gives each part's reading (Turkish only). In findings, impression and recommendations only the parts stating a reading go; the rest stays with its citations. Findings get one fixed hedged sentence (both readings, [F#]); the impression always gets a fixed hedge; another finding cited only in a sentence removed whole comes back as its own line. Never on markers alone. Idempotent.
