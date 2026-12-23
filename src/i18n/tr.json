@@ -1881,22 +1881,6 @@
     "sysQuerying": "Sorgulanıyor…",
     "sysModelsQuerying": "Modeller sorgulanıyor…",
     "modelCard": {
-      "lacks": {
-        "disabled": "kapalı",
-        "adapter_missing": "bağlantı yazılımı yok",
-        "not_configured": "kurulmadı",
-        "synthetic_probe_only": "yalnızca test için",
-        "tiny_contract_model_not_trained": "eğitilmemiş test modeli",
-        "pixel_analysis_denied_by_capability": "görüntü okuma izni yok",
-        "pixel_analysis_not_allowed": "görüntü okumaya izin verilmemiş",
-        "preprocessing_contract_missing": "görüntü hazırlama ayarı yok",
-        "model_id_missing": "model adı yok",
-        "model_version_missing": "model sürümü yok",
-        "weights_path_missing": "model dosyası yok",
-        "endpoint_url_missing": "sunucu adresi yok",
-        "ct_window_unset": "BT pencere ayarı yok",
-        "input_contract_mismatch": "girdi biçimi uyuşmuyor"
-      },
       "title": "Yapay zekâ modelleri",
       "sub": "Hangi modeller tanımlı, hangileri çalışabilir ve neleri eksik",
       "counts": "{enabled}/{total} model açık, {missing} modelde eksik var.",
