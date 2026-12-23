@@ -93,20 +93,24 @@ class LocalTorchVisionAdapter:
         )
 
     @property
+    def has_weights(self) -> bool:
+        """The weights file is there (an injected entrypoint brings its own)."""
+        if self._entrypoint_instance is not None:
+            return True
+        return bool(self._config.weights_path) and Path(self._config.weights_path or "").is_file()
+
+    @property
+    def has_ct_window(self) -> bool:
+        return self._config.window_center is not None and self._config.window_width is not None
+
+    @property
     def model_kind(self) -> str:
         """``tiny_contract`` for the CT/MR contract entrypoints, else ``trained_network``."""
         return entrypoint_model_kind(self._config.entrypoint)
 
     @property
     def availability(self) -> str:
-        if self._entrypoint_instance is not None:
-            return "configured"
-        if not self.configured:
-            return "not_configured"
-        path = Path(self._config.weights_path or "")
-        if not path.is_file():
-            return "not_configured"
-        return "configured"
+        return "configured" if self.configured and self.has_weights else "not_configured"
 
     def _resolve_entrypoint(self) -> VisionEntrypoint:
         if self._entrypoint_instance is not None:

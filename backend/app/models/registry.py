@@ -42,6 +42,10 @@ class ModelRegistryEntry:
     input_contract_id: str
     output_schema_version: str
     model_kind: str = ""  # local_torch only: tiny_contract | trained_network
+    # Whether the adapter has the value. Never the path or address itself.
+    has_weights: bool = False
+    has_endpoint: bool = False
+    has_ct_window: bool = False
 
     def blockers(self) -> list[str]:
         """Integration blockers for readiness UI (missing config / policy)."""
@@ -68,6 +72,11 @@ class ModelRegistryEntry:
             "requires_pixels": needs_pixels,
             "allows_pixel_analysis": self.allows_pixel_analysis,
             "input_contract_id": self.input_contract_id,
+            # The check only asks whether these are set, so it gets a flag, not the value.
+            "weights_path": self.has_weights or None,
+            "endpoint_url": self.has_endpoint or None,
+            "window_center": self.has_ct_window or None,
+            "window_width": self.has_ct_window or None,
         }
         if self.modalities == ("CT",):
             cfg["modality"] = "CT"
@@ -177,6 +186,9 @@ class ModelRegistry:
                     model_kind=str(getattr(adapter, "model_kind", "") or "")
                     if cap.adapter_kind == "local_torch"
                     else "",
+                    has_weights=bool(getattr(adapter, "has_weights", False)),
+                    has_endpoint=bool(getattr(adapter, "has_endpoint", False)),
+                    has_ct_window=bool(getattr(adapter, "has_ct_window", False)),
                 )
             )
         # Adapters without capability rows (e.g. manual-review) still surface.

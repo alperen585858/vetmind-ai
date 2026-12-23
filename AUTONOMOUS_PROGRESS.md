@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/model-conflict-resolution`
+## Current batch: `fix/readiness-false-blockers`
+Goal (review finding, 2026-12-23): the model inventory must not call a value missing when it is configured.
+- `ModelRegistryEntry` now carries `has_weights`, `has_endpoint`, `has_ct_window`, read from the adapter; only yes/no, so no path or address reaches the response. A weights path whose file is absent still counts as missing.
+- A fully configured real model now has no blockers, so `ready_for_real_integration` can be true for the first time. That means configuration only, not clinical validation.
+- Known: the CT window is asked only of CT-only models; a model for CT and another modality without a window is not reported (as before).
+
+## Before it: `feat/model-conflict-resolution`
 Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an undecided conflict without saying so.
 - Conflict rows: `conflict_rows` / `conflict_key` in `orchestration/model_runs.py` (rows = conflicts sharing a finding, between two or more answering models; key = hash of the (model, finding) pairs). `conflicting_findings` counts these rows; the frontend matches its rows to them by members (`compareRows` → `conflictKey`).
 - Decisions: `ModelDecision.kind = "conflict"` (`conflict_key`, `conflict_choice` model/none/cannot_tell, `right_model_id`), thread `job_id/key`, same append-only store and access as finding decisions; no migration. The regression set skips them; `model_review` counts them apart (`conflicts`: held/not_held/neither/cannot_tell) and never as a reviewed finding.
