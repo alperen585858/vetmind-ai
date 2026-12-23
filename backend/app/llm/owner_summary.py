@@ -154,11 +154,12 @@ def _capitalize_sentences(text: str, language: str) -> str:
 
 
 # System text that means nothing to an owner (mock/demo banners, RAG context, review
-# instructions meant for the radiologist). Matched per sentence / list item.
+# instructions meant for the radiologist). Matched per sentence / list item. Whole words only:
+# "nazal pasaj", "nasal passage" and "demodikoz" are clinical words.
 _BOILERPLATE = re.compile(
-    r"sentetik|synthetic|demo|mock|klinik olarak doğrulanmamış|not clinically validated|"
+    r"sentetik|synthetic|\bdemo\b|\bmock\b|klinik olarak doğrulanmamış|not clinically validated|"
     r"radyolog tarafından incelen|reviewed by a (?:veterinary )?radiologist|bulgu bildirilmemesi|"
-    r"absence of (?:a )?finding|\brag\b|benzerlik=|similarity=|\[kb-|pasaj|passage|kanıt değildir|not clinical evidence|"
+    r"absence of (?:a )?finding|\brag\b|benzerlik=|similarity=|\[kb-|kaynak pasaj|(?:retrieved|reference) passage|kanıt değildir|not clinical evidence|"
     r"nihai klinik rapor|final clinical report",
     re.IGNORECASE,
 )
@@ -215,13 +216,11 @@ def template_summary(case: CaseRecord, language: str) -> str:
     h_done, h_seen, h_mean, h_next = HEADINGS[lang]
     modality = MODALITY_PLAIN[lang].get(case.modality, "görüntüleme" if lang == "tr" else "imaging")
     region = REGION_PLAIN[lang].get(case.anatomical_region, "ilgili bölge" if lang == "tr" else "the area of concern")
-    findings = case.structured_findings.findings if case.structured_findings else []
-    seen = _first_sentences(_scrub(case, content.impression.text))
-    if not seen:
-        # Impression was only system text (mock reports): describe the findings instead.
-        seen = " ".join(_items(" ".join(f.description for f in findings[:MAX_SENTENCES])))
+    # Only the approved report speaks here. The AI findings may miss what the specialist saw, or hold
+    # what the specialist left out, so they neither fill a gap nor say whether there is a problem.
+    seen = _first_sentences(_scrub(case, content.impression.text)) or _first_sentences(_scrub(case, content.findings.text))
     seen = simplify(seen, lang) if seen else (
-        "Raporda özetlenecek bir bulgu yok." if lang == "tr" else "The report has no findings to summarise."
+        "Raporun sonucunu veteriner hekiminiz size anlatacak." if lang == "tr" else "Your veterinarian will tell you the result of the report."
     )
     steps = [simplify(item, lang) for item in _items(_scrub(case, content.recommendations.text))[:MAX_SENTENCES]]
     nxt = "\n".join(f"• {item}" for item in steps) if steps else (
@@ -230,18 +229,14 @@ def template_summary(case: CaseRecord, language: str) -> str:
     if lang == "tr":
         done = f"Hayvanınızın {region} bölgesine {modality} yapıldı ve görüntüler bir veteriner radyolog tarafından incelendi."
         mean = (
-            "Görüntülerde veteriner hekiminizin değerlendirmesi gereken değişiklikler var. "
-            "Bunların hayvanınız için ne anlama geldiğini, muayene bulgularıyla birlikte veteriner hekiminiz açıklayacak."
-            if findings
-            else "Görüntülerde belirgin bir sorun bildirilmedi. Yine de hayvanınızın şikâyetleri sürerse veteriner hekiminize haber verin."
+            "Bunların hayvanınız için ne anlama geldiğini, muayene bulgularıyla birlikte veteriner hekiminiz açıklayacak. "
+            "Hayvanınızın şikâyetleri sürerse ya da artarsa beklemeden veteriner hekiminize haber verin."
         )
     else:
         done = f"Your pet had {modality} of the {region}, and a veterinary radiologist reviewed the images."
         mean = (
-            "The images show changes your veterinarian needs to assess. Your veterinarian will explain what they mean for your pet, "
-            "together with the examination."
-            if findings
-            else "No clear problem was reported on the images. Still, tell your veterinarian if your pet's symptoms continue."
+            "Your veterinarian will explain what this means for your pet, together with the examination. "
+            "If your pet's symptoms continue or get worse, tell your veterinarian without waiting."
         )
     return f"{h_done}\n{done}\n\n{h_seen}\n{seen}\n\n{h_mean}\n{mean}\n\n{h_next}\n{nxt}"
 
@@ -331,6 +326,6 @@ def generate_owner_summary(case: CaseRecord, settings: Settings, *, language: st
             text=fallback,
             source="template",
             provider=kind,
-            warnings=[f"model_text_rejected:{p}" for p in (problems or ["empty"])],
+            warnings=[f"model_text_rejected:{p}" for p in (problems or ["empty"])] + unsafe_reasons(fallback),
         )
     return SummaryResult(text=text, source="llm", provider=kind)
