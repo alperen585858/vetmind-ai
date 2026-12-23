@@ -190,7 +190,7 @@ class MockLLMProvider:
                 if not en and f.anatomy_term is not None:
                     phrase = f.findings_phrase(lang)
                 else:
-                    details.append(f"{loc_l}: {f.anatomical_location}")
+                    details.append(f"{loc_l}: {f.location_label(lang)}")
                 if side := f.side_label(lang):
                     details.append(f"{side_l}: {side}")
                 lines.append(f"- {phrase} ({', '.join(details)})")

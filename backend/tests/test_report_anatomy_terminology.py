@@ -177,7 +177,7 @@ def _run(container, location, *, language="tr", source_kind="mock", region=Anato
         ("Sol frontal lob", "Sol frontal lob", None),
         ("brain / frontal lobe", "brain / frontal lobe", None),
         ("edema", "edema", None),
-        (None, "BRAIN", None),  # case-region fallback is not a model location
+        (None, "konum: Beyin", None),  # case-region fallback is not a model location
     ],
 )
 def test_vision_to_turkish_draft(application, dictionary_path, location, wording, term_id):

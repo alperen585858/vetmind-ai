@@ -20,6 +20,7 @@ Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine,
 - After a restart waiting analyses are closed as before ("the server restarted"), not started again.
 - Two models: time left only from three or more finished runs of the same models, never from the pace of the first model.
 - `/auth/status` has `email_delivery`; an admin can verify an address and set a password without mail (existing screens).
+- A finding without its own place is written as "Beyin" / "Brain" in drafts and prompts (`LLMFindingRef.location_label`); the stored finding keeps the region code.
 - Not done: the warnings about coverage and metadata still use technical words; the notes are Turkish in English reports too, as before.
 
 ## Before it: `fix/rag-outage-keeps-analysis`

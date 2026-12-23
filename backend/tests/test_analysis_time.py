@@ -8,7 +8,7 @@ import pytest
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, JobStatus, Modality, Species
 from app.schemas.jobs import AnalysisJob
-from app.services.analysis_time import time_left
+from app.services.analysis_time import queued_ahead, time_left
 from app.services.case_columns import CaseQuery
 from app.services.repository import InMemoryCaseRepository
 from app.services.sqlite_repository import SqliteCaseRepository
@@ -67,14 +67,27 @@ def test_before_the_first_batch_only_enough_runs_of_the_same_model_count() -> No
     assert time_left(_running(500), runs, now=NOW).state == "longer_than_usual"
 
 
+def _reads_frames(job: AnalysisJob, frames: int = 33) -> AnalysisJob:
+    return job.model_copy(update={"vision_frames_detected": frames})
+
+
+def test_a_waiting_job_from_before_the_line_is_not_counted() -> None:
+    old = AnalysisJob(job_id="job-old", case_id="c", status=JobStatus.QUEUED)
+    first = AnalysisJob(job_id="job-1", case_id="c1", status=JobStatus.QUEUED, queued_at=NOW)
+    mine = AnalysisJob(job_id="job-2", case_id="c2", status=JobStatus.QUEUED, queued_at=NOW + timedelta(seconds=1))
+    assert queued_ahead(mine, [old, first, mine]) == 1
+
+
 def test_two_models_are_timed_by_whole_past_runs() -> None:
     # The batch counters start again with the second model, so the own pace is not used.
-    runs = [_past(1, 240), _past(2, 260), _past(3, 250)]
+    runs = [_reads_frames(_past(i, s)) for i, s in ((1, 240), (2, 260), (3, 250))]
     for index, frames in ((0, 0), (0, 12), (2, 33)):
-        left = time_left(_running(100, index=index, frames=frames, vision_adapter_total=2), runs, now=NOW)
+        # The model that reads now may cut the study into another number of batches than the last one.
+        job = _reads_frames(_running(100, index=index, frames=frames, vision_adapter_total=2, vision_batch_total=6))
+        left = time_left(job, runs, now=NOW)
         assert left.state == "estimated"
         assert left.low_s <= 150 <= left.high_s
-    assert time_left(_running(400, frames=12, vision_adapter_total=2), runs, now=NOW).state == "longer_than_usual"
+    assert time_left(_reads_frames(_running(400, frames=12, vision_adapter_total=2)), runs, now=NOW).state == "longer_than_usual"
 
 
 @pytest.mark.parametrize(

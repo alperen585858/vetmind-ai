@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.dicom.classifier import MODALITY_TR, REGION_TR
+from app.dicom.classifier import MODALITY_TR
 from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
 from app.models.reading_trace import SliceLink
@@ -62,7 +62,7 @@ class VlmFindingsMapperMixin:
         return refs or [
             EvidenceReference(
                 evidence_id=f"{case.case_id}-vlm-obs-ev",
-                description=f"VLM inspected {len(sent)} image(s).",
+                description=f"Görüntü modeli {len(sent)} kesite baktı.",
             )
         ]
 
@@ -82,13 +82,12 @@ class VlmFindingsMapperMixin:
         )
         model_warnings = [str(w).strip() for w in (parsed.get("warnings") or []) if str(w).strip()]
         quality_note = model_warnings[0] if model_warnings else (
-            f"{MODALITY_TR[case.modality]}, {REGION_TR[case.anatomical_region]} bölgesi: {image_count} kesit "
-            "modele gönderildi, model bulgu yazmadı. Görüntü kalitesi ya da kesit sayısı yetersiz olabilir."
+            f"{MODALITY_TR[case.modality]} incelemesinden {image_count} kesit modele gönderildi, model bulgu yazmadı. "
+            "Görüntü kalitesi ya da kesit sayısı yetersiz olabilir."
         )
         loc_n = sum(1 for s in sent if s.is_localizer)
         anatomy_note = (
-            f"Görüntü modeli {image_count} kesite baktı ({loc_n} tanesi lokalizer), "
-            f"{REGION_TR[case.anatomical_region]} bölgesi için bulgu yazmadı. "
+            f"Görüntü modeli {image_count} kesite baktı ({loc_n} tanesi lokalizer), bulgu yazmadı. "
             "Bu, patoloji yokluğu veya varlığı anlamına gelmez — tüm serilerin uzman radyolog "
             "tarafından incelenmesi gerekir."
         )
@@ -152,7 +151,7 @@ class VlmFindingsMapperMixin:
         if isinstance(tech, list):
             warnings.extend(f"Teknik: {str(t).strip()}" for t in tech if str(t).strip())
         warnings.append(
-            "VLM çıktısı eğitilmemiş genel modelden gelir; klinik doğrulama yoktur. "
+            "Bulgular bu iş için eğitilmemiş genel bir görüntü modelinden gelir; klinik doğrulama yoktur. "
             "Her bulgunun IMG/SOP/kesit bağını radyolog doğrulamalıdır."
         )
         status_raw = str(parsed.get("execution_status") or "partial").strip().lower()

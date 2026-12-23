@@ -52,6 +52,16 @@ class LLMConfigError(LLMProviderError):
         super().__init__(message, kind=LLMErrorKind.CONFIG)
 
 
+_REGION_LABELS: dict[str, dict[str, str]] = {
+    AnatomicalRegion.BRAIN.value: {"tr": "Beyin", "en": "Brain"},
+    AnatomicalRegion.CERVICAL.value: {"tr": "Servikal", "en": "Cervical"},
+    AnatomicalRegion.THORAX.value: {"tr": "Toraks", "en": "Thorax"},
+    AnatomicalRegion.THORACOLUMBAR.value: {"tr": "Torakolomber", "en": "Thoracolumbar"},
+    AnatomicalRegion.OTHER.value: {"tr": "Diğer bölge", "en": "Other region"},
+    AnatomicalRegion.UNKNOWN.value: {"tr": "Bölge belirtilmedi", "en": "Region not given"},
+}
+
+
 class LLMFindingRef(BaseModel):
     """Minimal finding projection for outbound LLM generation."""
 
@@ -73,6 +83,11 @@ class LLMFindingRef(BaseModel):
 
     _sides_tr: ClassVar[dict[str, str]] = {"LEFT": "sol", "RIGHT": "sağ", "MIDLINE": "orta hat"}
 
+    def location_label(self, language: str) -> str:
+        """The place in words. A finding without a place of its own carries the study's region code."""
+        labels = _REGION_LABELS.get(self.anatomical_location)
+        return labels.get(language, labels["en"]) if labels else self.anatomical_location
+
     def side_label(self, language: str) -> str | None:
         if self.laterality in (None, "UNKNOWN"):
             return None
@@ -83,7 +98,7 @@ class LLMFindingRef(BaseModel):
     def findings_phrase(self, language: str) -> str:
         term = self.anatomy_term if language == "tr" else None
         if term is None:
-            return f"{self.anatomical_location}: {self.description}"
+            return f"{self.location_label(language)}: {self.description}"
         if term.turkish_locative:
             return f"{term.turkish_locative} {self.description}"
         return f"{term.turkish_label}: {self.description}"

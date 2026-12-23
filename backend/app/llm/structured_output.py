@@ -113,13 +113,25 @@ HAS_FINDINGS_EMPTY_SECTION = {
 # table must be added here (tests/test_llm_grounding.py checks the whole pipeline).
 PLACEHOLDER_TABLES: tuple[dict[str, dict[str, str]], ...] = (EMPTY_SECTION_TEXT, HAS_FINDINGS_EMPTY_SECTION)
 
+# Wording until 2026-12-23: stored drafts still carry it.
+_OLD_PLACEHOLDERS = {
+    "tr": {
+        "findings": "Otomatik görüntü analizi raporlanabilir yapılandırılmış bulgu sunmadı. "
+        "Bu, çalışmanın normal olduğu anlamına gelmez.",
+        "impression": "Model yorum bölümünü yazmadı. "
+        "Aşağıdaki yapılandırılmış bulgulara dayanarak uzman radyolog değerlendirmesi gerekir.",
+        "recommendations": "Yapılandırılmış bulgular mevcut; "
+        "ek kesit/test ihtiyacı ve kesin yorum uzman radyolog tarafından belirlenmelidir.",
+    }
+}
+
 
 def is_placeholder_text(text: str) -> bool:
     """True if ``text`` is one of our blank-section placeholders (after prose sanitizing)."""
     stripped = (text or "").strip()
     return any(
         stripped in (raw, sanitize_report_prose(raw))
-        for table in PLACEHOLDER_TABLES
+        for table in (*PLACEHOLDER_TABLES, _OLD_PLACEHOLDERS)
         for lang in table.values()
         for raw in lang.values()
     )
