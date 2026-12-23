@@ -15,9 +15,10 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `fix/485-reading-contradictions-fixed-wording`
 Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
-- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. Findings: the model's sentences citing nothing but the conflict's findings give way to one fixed hedged sentence (both readings, [F#]); impression: one-sided sentences go, a fixed hedge comes in. Sentences that also cite other findings stay (the grounding warning remains for them). Idempotent; Turkish and English (labels table for the 4 aspects of `reading_consistency.py`).
+- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. A sentence states a reading by its words (`reading_consistency.sentence_readings`, Turkish only) or else by citing one side's findings. Findings: such sentences and sentences citing nothing but the conflict's findings give way to one fixed hedged sentence (both readings, [F#]); a finding cited only in a removed sentence comes back as its own line. Impression: the same sentences go, a fixed hedge is always added. Recommendations: one-sided sentences go. Idempotent; Turkish and English (labels table for the 4 aspects).
+- Audit 1 REJECTed: uncited one-sided sentences stayed. Fixed as above. Also fixed in the detector: "yoktur"/"değildir" are denials now ("Orta hat kayması yoktur" was read as a shift and could make a false conflict).
 - `LLMGenerationInput.reading_conflicts` (key, label parsed from the conflict reason, readings) and `GenerationMetadata.fixed_reading_conflicts`.
-- Compared before/after on a synthetic case with gemma4:12b on the school workstation.
+- Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
 - Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
 - Open: the wording needs a specialist's look (issue item); not tried on real cases.
 
