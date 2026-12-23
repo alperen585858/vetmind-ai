@@ -25,9 +25,16 @@ def _findings(*, conflict: bool = True):
     return normalize_outputs([out])
 
 
-def _write(findings_text: str, impression_text: str, *, conflict: bool = True, language: str = "tr"):
+HEDGE = "Lateral ventrikül simetrisi için kesitler arasında tutarsız okuma vardır"
+
+
+def _write(
+    findings_text: str, impression_text: str, *, conflict: bool = True, language: str = "tr", recommendations: str = ""
+):
     merged = _findings(conflict=conflict)
     draft = _report(findings_text, impression_text, ALIASES)
+    if recommendations:
+        draft.recommendations.text = recommendations
     gateway = LLMGateway(ScriptedProvider(draft), auto_revise=False)
     return gateway.generate_draft(_case(), merged, language=language)
 
@@ -39,44 +46,80 @@ def test_the_conflict_reaches_the_writer_with_its_names() -> None:
     assert ref.readings == {"asimetrik": ["f2"], "simetrik": ["f1"]}
 
 
+def _no_side_stated(report) -> None:
+    """No sentence in any section states one reading alone (the issue's acceptance line)."""
+    from app.llm.grounding import report_sentences
+    from app.models.reading_consistency import sentence_readings
+
+    for name in ("findings", "impression", "recommendations"):
+        for s in report_sentences(getattr(report, name).text):
+            if s in FIXED or s.startswith(HEDGE) or s.startswith("Hangi okumanın"):
+                continue  # the code's own two-sided wording
+            assert len(sentence_readings(s, "lateral_ventricle_symmetry")) != 1, (name, s)
+    assert not [w for w in check_grounding(report) if "one of two opposite readings" in w]
+
+
 def test_a_one_sided_sentence_gives_way_to_the_fixed_sentence() -> None:
     report = _write(
         f"- Lateral ventriküllerde asimetri izlenmektedir [F2].\n- {OTHER}",
         "Asimetrik ventriküller ile uyumludur [F2]. Beyin sapı sinyali değerlendirilmelidir [F3].",
     )
-    assert "asimetri izlenmektedir [F2]" not in report.findings.text
-    assert FIXED in report.findings.text
-    assert OTHER in report.findings.text  # other findings stay
     assert f"- {FIXED}" in report.findings.text  # a list item, like the other findings
-    assert "Asimetrik ventriküller ile uyumludur" not in report.impression.text
-    assert "kesitler arasında tutarsız okuma vardır" in report.impression.text
+    assert OTHER in report.findings.text  # other findings stay
+    assert HEDGE in report.impression.text
     assert "Beyin sapı sinyali değerlendirilmelidir [F3]." in report.impression.text
     assert report.generation.fixed_reading_conflicts == ["lateral_ventricle_symmetry"]
-    # No sentence states one reading alone any more.
-    assert not [w for w in check_grounding(report) if "one of two opposite readings" in w]
+    _no_side_stated(report)
 
 
-def test_the_models_own_two_sided_sentence_is_not_repeated() -> None:
+def test_one_sided_sentences_without_markers_go_too() -> None:
+    """Audit finding: 'Ventriküller asimetriktir.' carries no [F#] and must not survive."""
+    report = _write(
+        f"Ventriküller asimetriktir.\n{OTHER}",
+        "Ventriküller asimetriktir. Beyin sapı sinyali değerlendirilmelidir [F3].",
+        recommendations="Simetrik ventriküller nedeniyle kontrol gerekmez. Uzman radyolog incelemesi gerekir.",
+    )
+    assert "asimetriktir" not in report.findings.text + report.impression.text
+    assert "Simetrik ventriküller" not in report.recommendations.text
+    assert "Uzman radyolog incelemesi gerekir." in report.recommendations.text
+    assert FIXED in report.findings.text and HEDGE in report.impression.text
+    _no_side_stated(report)
+
+
+def test_the_models_own_two_sided_wording_is_replaced_not_repeated() -> None:
     report = _write(
         f"Lateral ventriküller bazı kesitlerde simetrik [F1], bazılarında asimetrik [F2].\n{OTHER}",
         "Ventrikül simetrisi kesitler arasında farklıdır [F1, F2].",
     )
     assert report.findings.text.count("Lateral ventrikül") == 1 and FIXED in report.findings.text
-    # A hedged two-sided impression is not one-sided: it stays as written.
-    assert report.impression.text == "Ventrikül simetrisi kesitler arasında farklıdır [F1, F2]."
+    assert report.impression.text.startswith(HEDGE) and "farklıdır" not in report.impression.text
 
 
-def test_a_sentence_that_also_cites_another_finding_stays() -> None:
-    mixed = "Asimetrik ventriküller ve beyin sapı sinyali birlikte izlenmektedir [F2, F3]."
-    report = _write(f"{mixed}\n{OTHER}", "Bulgular uzman değerlendirmesi gerektirir [F3].")
-    assert mixed in report.findings.text and FIXED in report.findings.text
+def test_the_impression_is_always_hedged_when_a_conflict_exists() -> None:
+    report = _write(f"{OTHER}", "Beyin sapı sinyali değerlendirilmelidir [F3].")
+    assert HEDGE in report.impression.text
+    assert "Beyin sapı sinyali değerlendirilmelidir [F3]." in report.impression.text
+
+
+def test_a_one_sided_sentence_with_another_finding_goes_and_that_finding_comes_back() -> None:
+    report = _write(
+        "Asimetrik ventriküller ve beyin sapında T2 hiperintensite birlikte izlenmektedir [F2, F3].",
+        "Asimetri ve beyin sapı sinyali birlikte değerlendirilmelidir [F2, F3].",
+    )
+    assert "Asimetrik ventriküller" not in report.findings.text
+    # F3 was only cited in the removed sentence: it comes back as its own line, nothing is lost.
+    assert "[F3]" in report.findings.text and FIXED in report.findings.text
+    assert "Asimetri ve" not in report.impression.text and HEDGE in report.impression.text
+    _no_side_stated(report)
 
 
 def test_without_an_opposite_reading_the_draft_is_untouched() -> None:
-    findings = f"- Lateral ventriküller simetriktir [F1, F2].\n- {OTHER}"
-    impression = "Beyin sapı sinyali değerlendirilmelidir [F3]."
-    report = _write(findings, impression, conflict=False)
-    assert report.findings.text == findings and report.impression.text == impression
+    findings = f"- Lateral ventriküller simetriktir [F1, F2].\n- Ventriküller asimetriktir.\n- {OTHER}"
+    impression = "Ventriküller asimetriktir. Beyin sapı sinyali değerlendirilmelidir [F3]."
+    recommendations = "Simetrik ventriküller nedeniyle kontrol gerekmez."
+    report = _write(findings, impression, conflict=False, recommendations=recommendations)
+    assert (report.findings.text, report.impression.text) == (findings, impression)
+    assert report.recommendations.text == recommendations
     assert report.generation.fixed_reading_conflicts == []
 
 
@@ -85,9 +128,10 @@ def test_the_fixed_sentence_is_written_once_even_when_run_again() -> None:
 
     report = _write("Lateral ventriküllerde asimetri vardır [F2].", "Asimetri ile uyumlu [F2].")
     gen = build_generation_input(_case(), _findings())
-    before = (report.findings.text, report.impression.text)
+    before = (report.findings.text, report.impression.text, report.recommendations.text)
     enforce_reading_conflicts(report, gen)
-    assert (report.findings.text, report.impression.text) == before
+    assert (report.findings.text, report.impression.text, report.recommendations.text) == before
+    assert report.findings.text.count(FIXED) == 1 and report.impression.text.count(HEDGE) == 1
     assert report.generation.fixed_reading_conflicts == ["lateral_ventricle_symmetry"]
 
 
@@ -96,4 +140,5 @@ def test_english_drafts_get_the_english_wording() -> None:
     assert "Lateral ventricle symmetry was read differently across slices: asymmetric [F2] / symmetric [F1]." in (
         report.findings.text
     )
-    assert "inconsistent across slices" in report.impression.text
+    assert "Asymmetric lateral ventricles" not in report.findings.text
+    assert "inconsistent across slices" in report.impression.text and "Consistent with" not in report.impression.text

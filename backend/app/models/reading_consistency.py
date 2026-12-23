@@ -179,8 +179,9 @@ def sentence_readings(text: str, key: str) -> set[str]:
     if aspect is None or not _text_about(text, aspect):
         return set()
     names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
-    # A report sentence gives two readings in one go: "bazı kesitlerde simetrik, bazılarında asimetrik".
-    parts = [p for c in _clauses(text) for p in c.split(",") if p.strip()]
+    # A report sentence gives two readings in one go: "bazı kesitlerde simetrik, bazılarında asimetrik"
+    # or "asimetrik [F2] / simetrik [F1]".
+    parts = [p for c in _clauses(text) for p in re.split(r"[,/]", c) if p.strip()]
     return {names[r] for r in (_clause_reading(c, aspect) for c in parts) if r}
 
 

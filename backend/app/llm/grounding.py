@@ -96,6 +96,11 @@ _LIST_MARK_RE = re.compile(r"^(?:[\s\-•*.)]+|\d{1,2}(?:\.\d{1,2})*(?:\)|\.(?=\
 )
 
 
+def report_sentences(text: str) -> list[str]:
+    """The sentences of a report section, list marks taken off (markers stay with their sentence)."""
+    return _sentences(text)
+
+
 def _sentences(text: str) -> list[str]:
     out: list[str] = []
     for raw in _SENTENCE_SPLIT_RE.split(text):
