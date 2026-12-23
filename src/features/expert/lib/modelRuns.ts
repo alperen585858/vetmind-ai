@@ -165,7 +165,7 @@ export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement 
   return out
 }
 
-/** The analysis the draft rests on; not the latest one when that was cancelled or failed. */
+/** The analysis the draft rests on; not the latest one while that runs, or when it was cancelled or failed. */
 export function reportSource(entries: BackendCaseModelRuns[] | null | undefined): BackendCaseModelRuns | undefined {
   return entries?.find((e) => e.is_report_source) ?? entries?.find((e) => e.is_latest)
 }

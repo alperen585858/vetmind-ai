@@ -128,14 +128,15 @@ def unresolved_rows(
 
 
 def report_source_job_id(repo: CaseRepository, case: CaseRecord) -> str | None:
-    """The analysis the current draft rests on: the latest one, unless it did not finish.
+    """The analysis the current draft rests on: the latest one, once it completed.
 
-    A cancelled or failed re-analysis keeps the earlier draft, so the conflicts of the newest
-    completed analysis still stand. None completed: the latest one, as it is.
+    While a re-analysis is queued or running, and after it was cancelled or failed, the earlier
+    draft stays: the conflicts of the newest completed analysis still stand. None completed: the
+    latest one, as it is.
     """
     latest = case.latest_job_id
     job = repo.get_job(latest) if latest else None
-    if job is None or job.status not in {JobStatus.CANCELLED, JobStatus.FAILED, JobStatus.TIMED_OUT}:
+    if job is not None and job.status == JobStatus.COMPLETED:
         return latest
     past = [repo.get_job(job_id) for job_id in repo.list_model_runs(case.case_id)]
     done = [j for j in past if j is not None and j.status == JobStatus.COMPLETED]

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from app.models.interfaces import ImagingAdapterError
+from app.schemas.enums import JobStatus
 from tests.test_model_decisions import _post, _url
 from tests.test_model_runs import A, B, _analyze, _wrap
 
@@ -251,3 +254,15 @@ def test_a_completed_re_analysis_replaces_the_older_conflicts(client) -> None:
     assert source["is_latest"] and source["job_id"] != old["job_id"]
     _resolve(client, case_id, source, conflict_choice="none")  # only the newer analysis needs a decision
     assert _approve(client, case_id).status_code == 200
+
+
+@pytest.mark.parametrize("state", [JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.CANCEL_REQUESTED])
+def test_a_re_analysis_in_flight_does_not_lift_the_approval_gate(client, container, held_jobs, state) -> None:
+    case_id, _ = _analyze(client)
+    behind = _entry(client, case_id)
+    job_id = client.post(f"/api/v1/cases/{case_id}/analyze/async").json()["job_id"]
+    job = container.repo.get_job(job_id)
+    job.status = state
+    container.repo.save_job(job)
+    assert _approve(client, case_id).status_code == 409
+    assert _report_source(client, case_id)["job_id"] == behind["job_id"]
