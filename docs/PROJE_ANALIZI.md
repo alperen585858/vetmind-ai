@@ -100,9 +100,9 @@ Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, if
 Uzmana sorulacaklar:
 1. Bu cümle klinik olarak uygun mu?
 2. Tek tarafı yazan cümle taslaktan çıkarılsın mı? Şimdiki davranış: cümle yalnızca bu okumayı söylüyorsa yerine yukarıdaki cümle geçer ve eskisi uyarılarda gösterilir. Başka bilgi de taşıyorsa, "lateral" ya da "yan" demeden ventrikülden söz ediyorsa veya sonraki cümle ona dayanıyorsa olduğu gibi kalır, iki okuma da yazılır. İngilizce taslakta ve radyoloğun istediği revizyonda hiçbir cümle çıkarılmaz.
-3. Sabit cümle yalnızca her iki tarafta da en az bir açık ve sade yazılmış bulgu varsa çıkıyor ve yalnızca bu bulguları gösteriyor; çekinceli yazılmış olanlar cümlede sayılmaz. Bir tarafta hiç açık bulgu yoksa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun revizyon notu bu konudaysa ya da önceki taslakta bu konuda kendisi yazdıysa da cümle eklenmez. Bu sınır uygun mu?
+3. Sabit cümle yalnızca her iki tarafta da en az bir açık ve sade yazılmış bulgu varsa çıkıyor ve yalnızca bu bulguları gösteriyor; çekinceli yazılmış olanlar cümlede sayılmaz. Bir tarafta hiç açık bulgu yoksa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun istediği revizyonda cümle iki durumda eklenmez: notunda bu konu tanınırsa (tanıma bir kelime listesine dayanır, alışılmadık bir not kaçabilir) ya da sabit cümleyi önceki taslaktan sildiyse. Cümleyi bırakıp yanına kendi kararını yazdıysa ve notunda bundan söz etmediyse, sabit cümle revizyonda yeniden eklenebilir; yazdığı metin silinmez. Bu sınır uygun mu?
 4. Ayırıcı tanılar bölümüne dokunulmuyor; orada tek okumaya dayanan bir tanı kalabilir. Bu kabul edilebilir mi?
-5. Cümle bulgularda ve izlenimde her zaman yer alıyor. Model farklılığı kendisi yazdıysa aynı bilgi iki kez geçiyor. Bu tekrar kabul edilebilir mi?
+5. Cümle yazıldığında bulgularda ve dolu bir izlenimde birlikte yer alıyor. Model farklılığı kendi cümlesiyle anlattıysa aynı bilgi aynı bölümde iki kez geçebiliyor. Bu tekrar kabul edilebilir mi?
 6. Görüntü modeli bir bulguyu "belirsiz" diye işaretleyip nedenini ayrı bir nota yazabiliyor. Bu işaret çoğu bulguda bulunduğu için cümleyi engellemiyor ve cümlede görünmüyor; yalnızca "değerlendirilmedi" işaretli bulgular sayılmıyor. Belirsiz işaretli bulgular da sayılmasın mı?
 
 ## 7. Yapılması gerekenler

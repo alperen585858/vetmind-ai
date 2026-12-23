@@ -8,6 +8,7 @@ from app.llm.conflict_lines import reading_conflicts, write_conflicts
 from app.llm.gateway import LLMGateway
 from app.llm.grounding import check_grounding
 from app.llm.self_check import draft_issues
+from app.llm.structured_output import AUTO_FINDINGS_HEADER
 from app.llm.warning_feedback import warning_kind
 from app.models.reading_consistency import detect_reading_conflicts
 from app.schemas.findings import StructuredFindings
@@ -190,6 +191,14 @@ def test_the_two_sides_of_the_brain_are_no_conflict_for_code() -> None:
     text = "Sağ lateral ventrikül genişlemiştir [F2]."
     report = _generate(text, text, left, right, SIGNAL)
     assert report.findings.text == report.impression.text == text
+
+
+def test_the_list_of_the_findings_themselves_is_not_changed() -> None:
+    text = (
+        f"{AUTO_FINDINGS_HEADER['tr']}\n- Lateral ventriküller simetriktir. [F1]\n"
+        "- Lateral ventriküllerde asimetri izleniyor. [F2]"
+    )
+    assert _generate(text, OTHER).findings.text == f"{text}\n- {BOTH}"
 
 
 def test_half_a_sentence_is_not_replaced() -> None:
@@ -455,6 +464,8 @@ def test_a_revision_does_not_touch_a_reading_the_radiologist_wrote(section: str,
         ("Şift yok olarak yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("Deviasyon yok, öyle yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("Uyuşmazlık kısmını çıkar.", "Lateral ventriküller asimetriktir [F2]."),
+        ("Aynı görünüyorlar, ikisi de olağan yaz.", "Lateral ventriküller simetriktir [F1]."),
+        ("Yer değiştirme yok, öyle yaz.", "Lateral ventriküller simetriktir [F1]."),
         ("Son cümleyi sil.", "Lateral ventriküller asimetriktir [F2]."),
         ("F2 doğru.", "Lateral ventriküller asimetriktir [F2]."),
         ("Fark yok, öyle yaz.", "Lateral ventriküller simetriktir [F1]."),

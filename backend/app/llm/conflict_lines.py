@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from app.llm.grounding import INCONSISTENT_EN, INCONSISTENT_TR
 from app.llm.safety_lines import split_sentences
-from app.llm.structured_output import MARKER_GROUP_RE, extract_markers, is_placeholder_text
+from app.llm.structured_output import AUTO_FINDINGS_HEADER, MARKER_GROUP_RE, extract_markers, is_placeholder_text
 from app.models.reading_consistency import READING_KEY, WIDER_SIDE, certain_reading, says_wider_side, text_speaks_of
 from app.schemas.findings import PotentialConflict, StructuredFindings
 from app.schemas.report import DraftReport, ReplacedReading
@@ -219,8 +219,8 @@ def write_conflicts(
     report: DraftReport, conflicts: list[PotentialConflict], language: str, *, replace: bool = True
 ) -> None:
     """Put the fixed sentence for each disagreement in ``report``: always in the findings and the
-    impression, and in recommendations that speak about it. ``replace=False`` (a revision the radiologist asked for) only adds: a
-    sentence there may be the one they wanted."""
+    impression, and in recommendations that speak about it. ``replace=False`` (a revision the
+    radiologist asked for) only adds: a sentence there may be the one they wanted."""
     disputes = _disputes(report, conflicts)
     if not disputes:
         return
@@ -228,7 +228,9 @@ def write_conflicts(
         section = getattr(report, name)
         if name != "findings" and is_placeholder_text(section.text):
             continue
-        text, replaced = _rewrite(section.text, disputes, language, name, replace=replace)
+        # The list of the imaging model's own findings: each line is what a finding says, nothing to replace.
+        listed = section.text.startswith(tuple(AUTO_FINDINGS_HEADER.values()))
+        text, replaced = _rewrite(section.text, disputes, language, name, replace=replace and not listed)
         if text == section.text:
             continue
         section.text = text
@@ -270,7 +272,7 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
 # Stems, wide on purpose: a note taken for one leaves the wording to the radiologist, with the warnings.
 _NOTE_RE = re.compile(
     r"\bf\d+\b|ventri|hidrosef|hydroceph|simetri|symmet|geniş|dilat|\bdar|boyut|normal|sınır|\bhat|çizgi|kay(?:ma|mış|dı)|\bşift"
-    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|uyuşmaz|kısm|kısım|bölüm|artefakt|deviasyon|deviye|sapma|itil|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
+    r"|korun|yerinde|bozuk|bozul|\bsağ|\bsol|taraf|\bfark|eşit|çeliş|tutarsız|uyumsuz|uyuşmaz|yer değiştir|\baynı|olağan|kısm|kısım|bölüm|artefakt|deviasyon|deviye|sapma|itil|\boku(?:ma|n)|kesit|\bilk\b|ikinci|esas|doğru|yanlış|cümle|ifade|büyü|küçü"
     r"|midline|shift|enlarg|\bwid|narrow|\bsize|\bleft|\bright|\bside|slice|reading|conflict|inconsisten"
 )
 
