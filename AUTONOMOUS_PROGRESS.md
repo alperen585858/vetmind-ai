@@ -13,7 +13,18 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/485-reading-contradictions-fixed-wording`
+## Current batch: `feat/phantom-model-benchmark`
+Goal (owner 2026-12-24): compare the school workstation's vision models by measurement, on synthetic images whose answer is known.
+Criteria:
+- Drawn brain MR phantoms (no patient data, no text in the pixels), each with its answer in code: normal, right ventricle wider, both ventricles enlarged, left mass with midline shift, small left focal lesion. Same seed, same pixels.
+- A runner sends each phantom's slices in batches through the real slice-reading step (same prompt, privacy check, parser) to each model, one model at a time, and keeps every answer.
+- Scoring with the app's own reading rules (`reading_consistency`): per aspect right / wrong / both readings (self-contradiction) / mirrored side / silent; lesion side, mirrored, no side, missed, box on the lesion; lesions reported where none was drawn; findings on the normal phantom; "not real anatomy" refusals; failures, time-outs and timings.
+- Result file `backend/eval/results/phantom-<time>.json` (+ `.md`); old runs can be scored again with today's rules.
+- Admin-only `GET /models/phantom-benchmark/latest` without the models' own texts; 204 before the first run.
+- A card on Model Performance with the counts per model and the wording that this is a controlled test, not clinical accuracy.
+- CI runs drawing, scoring, runner (against a fake server), endpoint and card; the real run is on the school GPU and its result is committed.
+
+## Before it: `fix/485-reading-contradictions-fixed-wording`
 Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
 - `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. `reading_consistency.reading_parts` cuts a sentence at `, ; /` and `olup/ancak/fakat/ama` (not inside `[F1, F2]`, not at `ve`) and gives each part's reading (Turkish only). In findings, impression and recommendations only the parts stating a reading go; the rest stays with its citations. Findings get one fixed hedged sentence (both readings, [F#]); the impression always gets a fixed hedge; another finding cited only in a sentence removed whole comes back as its own line. Never on markers alone. Idempotent.
 - Audit 1 REJECT: uncited one-sided sentences stayed. Audit 2 REJECT: whole sentences citing conflict findings were removed with unrelated content (mass, cyst). Both fixed as above, with tests from the audit scenarios. Detector also fixed: "yoktur"/"değildir" are denials ("Orta hat kayması yoktur" was read as a shift and could make a false conflict).
