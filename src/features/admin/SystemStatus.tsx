@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Cpu, Gauge, Rocket, Timer, Zap, AlertTriangle, ListOrdered, Server, RefreshCw, BrainCircuit } from 'lucide-react'
+import { CheckCircle2, Cpu, Gauge, Rocket, Timer, Zap, AlertTriangle, ListOrdered, Server, RefreshCw } from 'lucide-react'
 import { Card, CardHeader, StatCard } from '../../shared/ui/Card'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { Button } from '../../shared/ui/Button'
 import { Modal } from '../../shared/ui/Modal'
+import { ModelReadinessCard } from './ModelReadinessCard'
 import { SERVICES } from './demoInfra'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import {
@@ -224,89 +225,7 @@ export default function SystemStatus() {
         )}
       </Card>
 
-      <Card className="mb-6">
-        <CardHeader
-          title="AI Model Readiness"
-          subtitle="Configured adapters · capabilities · availability (no real inference loaded)"
-          icon={<BrainCircuit className="h-5 w-5" />}
-        />
-        {loading && !readiness && !readinessError && (
-          <p className="px-5 pb-5 text-sm text-slate-500">{t('admin.sysModelsQuerying')}</p>
-        )}
-        {readinessError && <p className="px-5 pb-5 text-sm text-amber-800">{readinessError}</p>}
-        {readiness && (
-          <>
-            <p className="px-5 pb-3 text-xs text-slate-500">
-              {readiness.enabled_count}/{readiness.model_count} enabled · blockers=
-              {readiness.models_with_blockers ?? 0} · pixel_default=
-              {String(readiness.pixel_analysis_default)} · {readiness.note}
-            </p>
-            <div className="overflow-x-auto px-2 pb-4">
-              <table className="min-w-full divide-y divide-slate-100">
-                <thead className="bg-slate-50/70">
-                  <tr>
-                    <th className="th">Model</th>
-                    <th className="th">Kind</th>
-                    <th className="th">Modalities / Regions</th>
-                    <th className="th">Capabilities</th>
-                    <th className="th">Availability</th>
-                    <th className="th">Blockers</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {readiness.models.map((m) => (
-                    <tr key={m.model_id}>
-                      <td className="td">
-                        <p className="font-mono text-xs font-medium text-navy-900">{m.model_id}</p>
-                        <p className="text-[11px] text-slate-500">v{m.version} · {m.source_kind}{m.enabled ? '' : ' · disabled'}</p>
-                      </td>
-                      <td className="td font-mono text-xs">{m.adapter_kind}</td>
-                      <td className="td text-xs text-slate-600">
-                        {(m.modalities.length ? m.modalities.join(', ') : '—') +
-                          ' / ' +
-                          (m.body_regions.length ? m.body_regions.join(', ') : '—')}
-                      </td>
-                      <td className="td text-xs text-slate-600">
-                        {m.task_capabilities.join(', ') || '—'}
-                        <span className="mt-0.5 block text-[11px] text-slate-400">
-                          in: {m.input_requirements.join(', ') || '—'}
-                          {m.allows_pixel_analysis ? ' · pixels allowed' : ' · pixels deny'}
-                        </span>
-                      </td>
-                      <td className="td">
-                        <span
-                          className={
-                            m.availability === 'available' || m.availability === 'configured'
-                              ? 'text-emerald-700'
-                              : m.availability === 'synthetic'
-                                ? 'text-slate-600'
-                                : 'text-amber-800'
-                          }
-                        >
-                          {m.availability}
-                        </span>
-                      </td>
-                      <td className="td text-[11px] text-amber-900">
-                        {(m.blockers || []).length ? (m.blockers || []).join(', ') : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {(readiness.remaining_steps_to_first_real_model || []).length > 0 && (
-              <div className="border-t border-slate-100 px-5 py-3">
-                <p className="text-xs font-semibold text-navy-900">{t('admin.sysNextSteps')}</p>
-                <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[11px] text-slate-600">
-                  {readiness.remaining_steps_to_first_real_model!.slice(0, 6).map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
+      <ModelReadinessCard readiness={readiness} error={readinessError} loading={loading} />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-200">
