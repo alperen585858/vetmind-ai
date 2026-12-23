@@ -189,6 +189,17 @@ export function parseWarning(raw: string, t: TranslateFn = turkish): ReviewWarni
       raw,
     }
   }
+  m = raw.match(/^Grounding: (\w+) gave one of two opposite readings; .*?: "(.*)"$/s)
+  if (m) {
+    return {
+      kind: 'omitted',
+      title: text('replacedReadingTitle'),
+      section: word('section', m[1]),
+      // No quote marks: the sentence is no longer in the text, so there is nothing to jump to.
+      detail: text('replacedReading', { replaced: m[2] }),
+      raw,
+    }
+  }
   m = raw.match(/^Grounding: (\d+) differential\(s\) without citation: (.*?)\.?$/s)
   if (m) {
     return { kind: 'uncited', title: text('differentialTitle', { count: m[1] }), section: word('section', 'differentials'), detail: m[2], raw }
@@ -275,7 +286,7 @@ const CHECK_PATTERNS: [string, RegExp][] = [
   ['clinical_prediction', /^Consistency: \w+ predicts a clinical exam result/],
   ['contradiction', /^Consistency: the draft calls the /],
   ['overclaim', /^Grounding: \w+ contains a .+ statement/],
-  ['one_sided_reading', /^Grounding: \w+ states one of two opposite readings/],
+  ['one_sided_reading', /^Grounding: \w+ (?:states|gave) one of two opposite readings/],
   ['uncited', /^Grounding: \d+ (?:uncited statement|differential\(s\) without citation)/],
   ['unknown_reference', /^Grounding: \w+ cites unknown reference/],
   ['invented_safety', /^Grounding: \w+ (?:has a safety alert line|had a safety alert)/],

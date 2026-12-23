@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/vlm-candidates`
+## Current batch: `feat/485-conflicting-readings`
+Goal (#485): slices read two opposite ways reach the draft as one fixed sentence with both readings and their [F#]; no section states one side as a fact.
+- `app/llm/conflict_lines.py` runs on fresh AI text. A sentence about nothing but the dispute is replaced; one that says more (a measurement, another structure) stays beside the fixed sentence and keeps its warning. In a revision, a conflict the radiologist reworded or speaks about in the note is left to them.
+- The prompt is unchanged. English drafts get the sentence beside the model's own words, nothing is replaced there.
+- Open: a specialist has not checked the wording. Differentials are not touched.
+- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `replaced_readings` from stored drafts and report versions first.
+
+## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
 - Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.

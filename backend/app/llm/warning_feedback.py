@@ -32,7 +32,7 @@ _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("clinical_prediction", re.compile(r"^Consistency: \w+ predicts a clinical exam result")),
     ("contradiction", re.compile(r"^Consistency: the draft calls the ")),
     ("overclaim", re.compile(r"^Grounding: \w+ contains a .+ statement")),
-    ("one_sided_reading", re.compile(r"^Grounding: \w+ states one of two opposite readings")),
+    ("one_sided_reading", re.compile(r"^Grounding: \w+ (?:states|gave) one of two opposite readings")),
     ("uncited", re.compile(r"^Grounding: \d+ (?:uncited statement|differential\(s\) without citation)")),
     ("unknown_reference", re.compile(r"^Grounding: \w+ cites unknown reference")),
     ("invented_safety", re.compile(r"^Grounding: \w+ (?:has a safety alert line|had a safety alert)")),

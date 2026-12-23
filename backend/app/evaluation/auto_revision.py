@@ -61,9 +61,9 @@ class _RecordingGateway(LLMGateway):
 
     first = None
 
-    def _self_revise(self, case, findings, report, generation):  # noqa: ANN001
+    def _self_revise(self, case, findings, report, generation, **kwargs):  # noqa: ANN001, ANN003
         self.first = report.model_copy(deep=True)
-        return super()._self_revise(case, findings, report, generation)
+        return super()._self_revise(case, findings, report, generation, **kwargs)
 
 
 def run_pairs(

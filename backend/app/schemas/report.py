@@ -49,6 +49,15 @@ class RemovedSafetyLine(BaseModel):
     text: str
 
 
+class ReplacedReading(BaseModel):
+    """A sentence giving one of two opposite readings, replaced by both (app/llm/conflict_lines.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    section: str
+    text: str
+
+
 class GenerationMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -82,6 +91,7 @@ class GenerationMetadata(BaseModel):
     # #183: finding ids behind each of two opposite readings, per conflict, so grounding can flag
     # a sentence that states one reading alone.
     opposing_readings: Optional[list[list[list[str]]]] = None
+    replaced_readings: list[ReplacedReading] = Field(default_factory=list)
     # Automatic self-check revision round (app/llm/self_check.py); None = not run.
     auto_revision: Optional["AutoRevision"] = None
 

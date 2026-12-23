@@ -43,7 +43,7 @@ def _is_reading(sentence: str) -> bool:
     return needs_no_citation(sentence) and not _RECORD_CHECK_RE.search(sentence)
 
 
-def _split(body: str) -> list[str]:
+def split_sentences(body: str) -> list[str]:
     """Sentences, each with the citation the model put after its full stop ("… geniştir. [F1]")."""
     out: list[str] = []
     for s in _SENTENCE_RE.split(body) if body else []:
@@ -76,7 +76,7 @@ def strip_safety_lines(text: str) -> tuple[str, list[str]]:
             continue
         body = line[label.end():].strip(" *")
         under_heading = not body
-        sentences = _split(body)
+        sentences = split_sentences(body)
         stays = [s for s in sentences if _is_reading(s)]
         gone = " ".join(s for s in sentences if s not in stays)
         if gone:

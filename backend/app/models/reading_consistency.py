@@ -80,6 +80,24 @@ ASPECTS: tuple[_Aspect, ...] = (
     ),
 )
 
+# Fixed words for what a replaced draft sentence also said about an aspect nobody disputes (#485).
+REST = {
+    ("lateral_ventricle_symmetry", "normal"): "Lateral ventriküller simetrik okunmuştur",
+    ("lateral_ventricle_symmetry", "abnormal"): "Lateral ventriküller asimetrik okunmuştur",
+    ("lateral_ventricle_size", "normal"): "Lateral ventriküller normal boyutta okunmuştur",
+    ("lateral_ventricle_size", "abnormal"): "Lateral ventriküller genişlemiş okunmuştur",
+    ("midline_shift", "normal"): "Orta hatta kayma okunmamıştır",
+    ("midline_shift", "abnormal"): "Orta hatta kayma okunmuştur",
+}
+# The same for a sentence that was hedged; only what is abnormal needs it.
+REST_HEDGED = {
+    ("lateral_ventricle_symmetry", "abnormal"): "Lateral ventriküllerde asimetri olasıdır",
+    ("lateral_ventricle_size", "abnormal"): "Lateral ventriküllerde genişleme olasıdır",
+    ("midline_shift", "abnormal"): "Orta hat kayması olasıdır",
+}
+
+READING_KEY = "reading:"  # prefix of a reading conflict's group_key
+
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
 _REFERENCE_SIDE = re.compile(r"\s*(\w+\s+)?göre\b")  # "sol tarafa göre", "soluna göre"
 _SIDE_CUE = re.compile(r"geniş|asimetri|\bdar\b|daral|büyük|küçük")
@@ -153,6 +171,39 @@ def wider_side(finding: Finding) -> str | None:
     return sides.pop() if len(sides) == 1 else None
 
 
+def _in_text(text: str, aspect: _Aspect) -> bool:
+    folded = _fold(text)
+    if aspect.structure.search(folded):
+        return True
+    # A draft also writes "asimetrik ventrikülomegali" or "hidrosefali" without naming the ventricles.
+    return (
+        aspect.structure is _LATERAL_VENTRICLES
+        and bool(re.search(r"ventrik|hidrosefal", folded))
+        and not _OTHER_VENTRICLES.search(folded)
+    )
+
+
+# A draft writes "simetriktir" and "orta hat yapıları korunmuştur"; the patterns know the bare forms.
+_COPULA = re.compile(r"\b(a?simetrik|normal)(?:t[iı]r|d[iı]r)\b")
+_MIDLINE_PARTS = re.compile(r"orta\s*hat\w*\s+yapı\w*")
+
+
+def text_reading(text: str, key: str) -> str | None:
+    """The reading a draft sentence gives of an aspect: 'normal', 'abnormal', or None for neither."""
+    aspect = next(a for a in ASPECTS if a.key == key)
+    if not _in_text(text, aspect):
+        return None
+    clauses = (_MIDLINE_PARTS.sub("orta hat", _COPULA.sub(r"\1", c)) for c in _clauses(text))
+    return next((r for c in clauses if (r := _clause_reading(c, aspect))), None)
+
+
+def says_wider_side(text: str) -> bool:
+    """A draft sentence that calls one lateral ventricle the wider or narrower one."""
+    return _in_text(text, ASPECTS[0]) and any(
+        _SIDE_CUE.search(c) and _SIDE_TOKEN.search(c) and not _UNREADABLE.search(c) for c in _clauses(text)
+    )
+
+
 def _conflict(
     n: int,
     *,
@@ -173,7 +224,7 @@ def _conflict(
             (ConflictReasonCode.MULTI_MODEL if len(models) > 1 else ConflictReasonCode.SINGLE_MODEL).value,
             ConflictReasonCode.OPPOSING_READINGS.value,
         ],
-        group_key=f"reading:{key}",
+        group_key=f"{READING_KEY}{key}",
         readings={name: [f.finding_id for f in group] for name, group in readings.items()},
     )
 

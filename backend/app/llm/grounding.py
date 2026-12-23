@@ -16,6 +16,7 @@ from app.llm.structured_output import (
     extract_markers,
     is_placeholder_text,
 )
+from app.models.reading_consistency import REST, REST_HEDGED
 from app.schemas.report import DraftReport
 
 SECTIONS = ("technique", "findings", "impression", "recommendations")
@@ -244,6 +245,9 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
     return stats
 
 
+_UNDISPUTED = (*REST.values(), *REST_HEDGED.values())
+
+
 def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[str, str, list[str]]]:
     """Sentences citing findings of only one of two opposite readings (#183): slices disagree,
     so a sentence must give both readings, not one of them as a plain fact."""
@@ -259,6 +263,8 @@ def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[st
         if name in skip:
             continue
         for sentence, markers in cited_claims(getattr(report, name).text):
+            if sentence.startswith(_UNDISPUTED):
+                continue  # code wrote it about an aspect the slices agree on
             cited = set(markers)
             for sides in sides_by_conflict:
                 hit = [bool(cited & side) for side in sides]
@@ -342,6 +348,11 @@ def check_grounding(report: DraftReport) -> list[str]:
         warnings.append(
             f"Grounding: {name} states one of two opposite readings alone: \"{_short(sentence)}\" — "
             f"other slices read it the other way ({', '.join(other)}); give both readings."
+        )
+    for r in report.generation.replaced_readings:
+        warnings.append(
+            f"Grounding: {r.section} gave one of two opposite readings; the draft now gives both instead of: "
+            f"\"{r.text}\""
         )
     warnings.extend(_verification_warnings(report))
     if stats.omitted_findings:

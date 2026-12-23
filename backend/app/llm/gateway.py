@@ -7,6 +7,7 @@ from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX, 
 from app.imaging.systematic_checklist import STATUS_LABEL_TR as REVIEW_STATUS_LABEL_TR
 from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.clinical_notes import clinical_notes_text, history_with_notes, strip_note_stamps
+from app.llm.conflict_lines import reading_conflicts, still_open, write_conflicts
 from app.llm.interfaces import (
     LLMFindingRef,
     LLMGenerationInput,
@@ -33,7 +34,7 @@ from app.schemas.enums import (
     SourceKind,
     Species,
 )
-from app.schemas.findings import StructuredFindings, SystematicReviewItem
+from app.schemas.findings import PotentialConflict, StructuredFindings, SystematicReviewItem
 from app.schemas.report import AutoRevision, DraftReport, ReportAnatomyTerminology
 
 
@@ -339,7 +340,7 @@ class LLMGateway:
 
     def _record_generation_metadata(
         self, report: DraftReport, lesson_ids: list[str], generation: LLMGenerationInput,
-        *, keep_alerts: bool = False,
+        *, conflicts: list[PotentialConflict], keep_alerts: bool = False,
     ) -> DraftReport:
         # Template providers (mock/stub) never read the prompt, so they did not "apply" anything.
         if report.generation.prompt_version is not None:
@@ -349,6 +350,7 @@ class LLMGateway:
                 report.generation.radiologist_alert = has_alert(report)
             else:
                 remove_invented_safety(report, generation)
+            write_conflicts(report, conflicts, generation.language)
         if lesson_ids and report.generation.prompt_version is not None:
             report.generation.applied_lesson_ids = list(lesson_ids)
             if self._lessons is not None:
@@ -412,8 +414,11 @@ class LLMGateway:
         except LLMProviderError:
             # Do not fall back to a mock draft after a real provider failure.
             raise
-        report = self._record_generation_metadata(response.report, lesson_ids, generation)
-        return self._with_search_mode(self._self_revise(case, findings, report, generation), limited)
+        conflicts = reading_conflicts(findings)
+        report = self._record_generation_metadata(response.report, lesson_ids, generation, conflicts=conflicts)
+        return self._with_search_mode(
+            self._self_revise(case, findings, report, generation, conflicts=conflicts), limited
+        )
 
     @staticmethod
     def _previous_sections(case: CaseRecord, report: DraftReport) -> dict[str, str]:
@@ -430,6 +435,7 @@ class LLMGateway:
         report: DraftReport,
         generation: LLMGenerationInput,
         *,
+        conflicts: list[PotentialConflict],
         keep_alerts: bool = False,
     ) -> DraftReport:
         """One automatic revision round for fixable self-check issues (app/llm/self_check.py).
@@ -457,12 +463,18 @@ class LLMGateway:
             report.generation.auto_revision = AutoRevision(issues_before=kinds_before, error=str(exc)[:300])
             return report
         # Lessons were already counted for the first draft; copy them instead of counting twice.
-        revised = self._record_generation_metadata(response.report, [], generation, keep_alerts=keep_alerts)
+        revised = self._record_generation_metadata(
+            response.report, [], generation, conflicts=conflicts, keep_alerts=keep_alerts
+        )
         revised.generation.applied_lesson_ids = list(report.generation.applied_lesson_ids)
         # The writer saw the cleaned text, so what was taken out of the first draft is only known there.
         again = revised.generation.removed_safety_lines
         first = report.generation.removed_safety_lines
         revised.generation.removed_safety_lines = [*first, *(r for r in again if r not in first)]
+        seen = report.generation.replaced_readings
+        revised.generation.replaced_readings = [
+            *seen, *(r for r in revised.generation.replaced_readings if r not in seen)
+        ]
         after = [i for i in draft_issues(revised, findings, case) if i.kind not in ignored]
         kinds_after = [i.kind for i in after]
         if issue_score(after) < issue_score(before) and not drops_a_finding(report, revised):
@@ -510,6 +522,9 @@ class LLMGateway:
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
         keep = radiologist_wants_alert(previous, expert_note)
-        report = self._record_generation_metadata(response.report, lesson_ids, generation, keep_alerts=keep)
-        revised = self._self_revise(case, findings, report, generation, keep_alerts=keep)
+        conflicts = still_open(reading_conflicts(findings), previous, expert_note, generation.language)
+        report = self._record_generation_metadata(
+            response.report, lesson_ids, generation, conflicts=conflicts, keep_alerts=keep
+        )
+        revised = self._self_revise(case, findings, report, generation, conflicts=conflicts, keep_alerts=keep)
         return self._with_search_mode(revised, limited)
