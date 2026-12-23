@@ -32,7 +32,11 @@ export default function Modules() {
     setCountsFailed(false)
     fetchModelReadiness()
       .then((d) => !ac.signal.aborted && setReadiness(d))
-      .catch(() => !ac.signal.aborted && setFailed(true))
+      .catch(() => {
+        if (ac.signal.aborted) return
+        setReadiness(null) // an earlier list is not shown as if it were current
+        setFailed(true)
+      })
     fetchModelReviewSummary(ac.signal)
       .then((d) => !ac.signal.aborted && setSummary(d))
       .catch(() => !ac.signal.aborted && setCountsFailed(true))
@@ -82,7 +86,7 @@ export default function Modules() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {inv.rows.map((r) => (
-                    <tr key={r.modelId} className={r.enabled ? '' : 'opacity-60'}>
+                    <tr key={`${r.modelId}@${r.version}`} className={r.enabled ? '' : 'opacity-60'}>
                       <td className="px-3 py-2">
                         <p className="font-mono text-xs font-medium text-navy-900">{r.modelId}</p>
                         <p className="text-[11px] text-slate-500">

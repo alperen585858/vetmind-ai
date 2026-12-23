@@ -35,3 +35,16 @@ test('when the model list cannot be loaded the page says so and offers a retry',
   await page.getByRole('button', { name: 'Yeniden dene' }).click()
   await expect(page.getByRole('table', { name: 'Kayıtlı modeller' })).toBeVisible({ timeout: 20_000 })
 })
+
+test('a list that fails on retry is not left on screen as if it were current', async ({ page }) => {
+  await page.route('**/models/review-summary', (route) => route.fulfill({ status: 503, body: '{}' }))
+  await loginAs(page, 'admin@demo.local')
+  await page.goto('/moduller')
+  const table = page.getByRole('table', { name: 'Kayıtlı modeller' })
+  await expect(table).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('status').filter({ hasText: 'Çalıştırma sayıları yüklenemedi' })).toBeVisible()
+  await page.route('**/models/readiness', (route) => route.fulfill({ status: 503, body: '{}' }))
+  await page.getByRole('button', { name: 'Yeniden dene' }).click()
+  await expect(page.getByRole('alert')).toContainText('Model listesi yüklenemedi.')
+  await expect(table).toHaveCount(0)
+})
