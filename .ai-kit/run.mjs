@@ -7,6 +7,7 @@ import { closeSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, 
 import { constants, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isMain } from './lib.mjs'
+import { worked } from './limits.mjs'
 
 const SHORT = { lines: 60, chars: 6000 }
 const FAILURE = /\b(fail(ed|ure|ures|ing|s)?|error(s|ed)?|\w*(Error|Exception)|panic(ked)?|not ok|traceback|fatal|unresolved|undefined reference)\b|[✖✗✘×]|^E\s{2,}/i
@@ -87,6 +88,7 @@ async function main([command, ...args]) {
     child.on('close', (status, signal) => done({ status, signal }))
   })
   closeSync(fd)
+  worked(started)
   const { output, huge } = readBack(path)
   const { text, lines, shown, complete } = condense(output, r.status === 0)
   const how = r.error ? `could not run: ${r.error.message}` : r.signal ? `stopped by ${r.signal}` : `exit ${r.status}`

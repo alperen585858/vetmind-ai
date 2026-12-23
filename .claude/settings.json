@@ -17,6 +17,10 @@
         "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ai-kit.mjs", "guard"], "timeout": 120, "onFailure": "block" }]
       },
       {
+        "matcher": "Agent|Task",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ai-kit.mjs", "guard"], "timeout": 20 }]
+      },
+      {
         "matcher": "Read|Grep|Glob",
         "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"], "timeout": 10 }]
       }

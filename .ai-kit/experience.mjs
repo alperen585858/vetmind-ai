@@ -10,9 +10,10 @@ import { backlog } from './backlog.mjs'
 import { ROOT, config, git, isMain } from './lib.mjs'
 import { proposals, repeated } from './learn.mjs'
 import { confidence, lessons, put, replace } from './memory.mjs'
+import { depth } from './improve.mjs'
 import { alike, chosenOf, doubts } from './reason.mjs'
 import { wording } from './skills.mjs'
-import { cli, load, options, readLog, save } from './state.mjs'
+import { cli, load, locked, options, readLog, save } from './state.mjs'
 
 const MOST = 25
 const short = (t, n = 110) => { const s = (t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 3)}...` : s }
@@ -69,7 +70,8 @@ export function experienceWith(x, attempts = readLog('attempts')) {
   const recurring = patterns(attempts).filter((p) => p.word === 'recurring' && (p.kind === x.kind || places.includes(p.place)))
   const same = attempts.filter((a) => a.kind === x.kind && ['done', 'blocked'].includes(a.state)).slice(-10)
   const easy = same.filter((a) => a.state === 'done' && a.tries?.length === 1 && a.level && a.level !== 'direct' && a.lines <= 20)
-  return { recurring: recurring.map((p) => p.type).filter((t, i, all) => all.indexOf(t) === i), calm: easy.length >= 3 && easy.length === same.length }
+  const d = depth(x.kind, attempts)
+  return { recurring: recurring.map((p) => p.type).filter((t, i, all) => all.indexOf(t) === i), calm: (easy.length >= 3 && easy.length === same.length) || d?.say === 'less', ...(d?.say === 'more' ? { deeper: d.why } : {}) }
 }
 
 /** Records out of one finished task. Success at the first try and a plain refusal leave none. */
@@ -162,7 +164,7 @@ export function absorb({ cwd = ROOT, c = config(), now = new Date().toISOString(
   }
   for (const { a, sha, why } of takenBack(attempts, until, cwd)) {
     out.push({ auto: true, kind: 'experience', when: placesOf(a.files), source: `task ${a.id}`, lesson: `${short(a.title, 120)}: passed every check and was taken back afterwards, so ask what the checks did not see`, why: `${sha.slice(0, 8)} reverts it${why ? `: ${short(why, 180)}` : '; no reason is written'}` })
-    if (kept.decisions[a.id]?.state === 'done') { kept.decisions[a.id] = { ...kept.decisions[a.id], state: 'dismissed', by: undefined, why: short(why || 'was built and taken back afterwards', 200), at: now }; save('opportunities', kept, cwd) }
+    if (kept.decisions[a.id]?.state === 'done') locked('opportunities', cwd, () => { const last = backlog(cwd); last.decisions[a.id] = { ...last.decisions[a.id], state: 'dismissed', by: undefined, why: short(why || 'was built and taken back afterwards', 200), at: now }; save('opportunities', last, cwd) })
   }
   const used = new Map()
   for (const a of attempts.filter((x) => x.state === 'done')) for (const s of a.skills ?? []) { const key = `${s}\0${a.kind}`; used.set(key, [...(used.get(key) ?? []), a]) }

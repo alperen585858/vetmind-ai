@@ -11,12 +11,12 @@
 // All of it is fixed at the start. A change outside of --scope, or of what measures, does not count.
 // Every round is kept as a commit outside all branches, so the best one can be taken back.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { judgement, median } from './compare.mjs'
 import { commandsIn } from './hooks/guard.mjs'
-import { ROOT, git, isMain, matches } from './lib.mjs'
+import { ROOT, git, isMain, isPrivate, matches } from './lib.mjs'
 import { run as integrity } from './integrity.mjs'
 import { alike } from './reason.mjs'
 import { condense } from './run.mjs'
@@ -30,14 +30,17 @@ export function keepState(ref, cwd = ROOT) {
     const env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }
     const run = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
     run('read-tree', 'HEAD')
+    // Keys and private files that nobody ignored stay out, also of a commit that no branch knows.
+    const secret = run('ls-files', '--others', '--exclude-standard', '-z').split('\0').filter((f) => f && isPrivate(f))
     run('add', '-A')
+    if (secret.length) run('rm', '--cached', '-q', '--', ...secret)
     const commit = run('commit-tree', run('write-tree'), '-p', 'HEAD', '-m', ref)
     run('update-ref', ref, commit)
     return commit
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
-/** "1,234.5" is one number: a comma before exactly three digits separates thousands. */
-export const lastNumber = (text) => { const all = text.match(/-?(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?(?:e[+-]?\d+)?/gi); return all ? Number(all.at(-1).replaceAll(',', '')) : null }
+/** "1,234.5" is one number: a comma before exactly three digits separates thousands. In "10-20" the line is no sign. */
+export const lastNumber = (text) => { const all = text.match(/(?:(?<![\w.)])-)?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|(?<!\d)\.\d+)(?:e[+-]?\d+)?/gi); return all ? Number(all.at(-1).replaceAll(',', '')) : null }
 const better = (a, b, how) => (b === null ? a !== null : a !== null && (how === 'lower' ? a < b : a > b))
 
 /** Better by more than the noise: the fixed gain, or what the state before any change varied by. */
@@ -58,7 +61,7 @@ export function verdict(loop) {
   const now = loop.rounds.at(-1)
   const top = best(loop)
   const unread = loop.review && now.n > 0 && !now.findings
-  const reached = !unread && !(loop.review && !now.n) && counts(now) && (!loop.score || (loop.target !== null && now.score !== null && (loop.better === 'lower' ? now.score <= loop.target : now.score >= loop.target)))
+  const reached = !unread && !(loop.review && !now.n) && counts(now) && (!loop.score || (top === now && loop.target !== null && now.score !== null && (loop.better === 'lower' ? now.score <= loop.target : now.score >= loop.target)))
   if (reached) return { stop: true, why: 'the criteria are met' }
   if (unread && counts(now)) return { stop: false, why: 'somebody who did not write it has to look at this round first (findings)' }
   if (loop.minutes && Date.now() - Date.parse(loop.rounds[0].at) >= loop.minutes * 60_000) return { stop: true, why: `the ${loop.minutes} minutes are used` }
@@ -69,8 +72,20 @@ export function verdict(loop) {
 }
 /** The scripts that measure. What is improved can be measured by itself: then it has to be in the scope. */
 function measures(loop, cwd) {
-  const all = [...loop.checks, loop.score, ...(loop.watch ?? []).map((w) => w.command)].filter(Boolean).flatMap((c) => commandsIn(c))
-  return [...new Set(all.filter(([name]) => /^(node|bun|deno|python\d?|ruby|sh|bash|zsh)$/.test(name)).flatMap(([, ...args]) => args.filter((a) => !a.startsWith('-') && existsSync(join(cwd, a))).slice(0, 1)))]
+  const here = (f) => existsSync(join(cwd, f)) && statSync(join(cwd, f)).isFile()
+  const scripts = () => { try { return JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')).scripts ?? {} } catch { return {} } }
+  const of = (command, depth = 0) => commandsIn(command).flatMap(([name = '', ...args]) => {
+    const files = args.filter((a) => !a.startsWith('-') && here(a))
+    if (/^(npm|pnpm|yarn|bun)$/.test(name)) {
+      const words = args.filter((a) => !a.startsWith('-') && !['run', 'run-script'].includes(a))
+      const said = scripts()[words[0] === 't' ? 'test' : words[0]]
+      if (said !== undefined) return depth > 3 ? [] : ['package.json', ...of(said, depth + 1)]
+    }
+    if (name === 'make') return ['Makefile', 'makefile', 'GNUmakefile'].filter(here)
+    if (/(^|\/)(node|bun|deno|python[\d.]*|ruby|perl|php|sh|bash|zsh)$/.test(name)) return files.slice(0, 1)
+    return here(name) ? [name] : []
+  })
+  return [...new Set([...loop.checks, loop.score, ...(loop.watch ?? []).map((w) => w.command)].filter(Boolean).flatMap((c) => of(c)).map((f) => f.replace(/^\.\//, '')))]
 }
 function number(command, loop, cwd, failures) {
   const all = []
@@ -91,8 +106,10 @@ function judge(loop, note, cwd, because) {
   let spread = 0
   if (loop.score && !failures.length) ({ value: score, spread = 0 } = number(loop.score, loop, cwd, failures))
   const watched = []
-  if (!failures.length) for (const w of loop.watch ?? []) {
+  // Without its first number nothing could be watched, so that one is taken also when a check fails.
+  if (!n || !failures.length) for (const w of loop.watch ?? []) {
     const { value } = number(w.command, loop, cwd, failures)
+    if (!n && value === null) throw new Error(`--watch cannot be measured now: ${w.command}`)
     const was = loop.rounds[0]?.watched?.[watched.length]
     watched.push(value)
     if (n && value !== null && Number.isFinite(was) && (w.better === 'lower' ? value - was : was - value) > Math.abs(was) * w.percent / 100) failures.push(`${w.command}\n${was} became ${value}; at most ${w.percent} percent worse was agreed`)
@@ -162,13 +179,14 @@ export function main(argv, cwd = ROOT) {
     const now = loop.rounds.at(-1)
     if (!now.n) throw new Error('there is no round to judge yet')
     const d = judgement(JSON.parse(readFileSync(o._[0], 'utf8')))
-    Object.assign(now, { findings: d.findings, judged: d.by })
+    // A second look adds to the first. What was serious goes away by a new round, not by a new reader.
+    Object.assign(now, { findings: [...(now.findings ?? []), ...d.findings], judged: [now.judged, d.by].filter(Boolean).join(', ') })
     save(name, loop, cwd)
     return show(loop)
   }
   if (command === 'end') {
     const top = best(loop)
-    log('loops', { goal: loop.goal, rounds: loop.rounds.length - 1, from: loop.rounds[0].score, to: top?.score ?? null, met: verdict(loop).why === 'the criteria are met', ...(loop.score && top?.n ? { helped: top.note, because: top.because, useless: loop.rounds.filter((r) => r.n && r !== top && !(r.score !== null && gained(r.score, loop.rounds[0].score, loop))).map((r) => r.note).slice(0, 5) } : { useless: loop.rounds.filter((r) => r.n && r !== top).map((r) => r.note).slice(0, 5) }), ...(loop.scope?.length ? { scope: loop.scope } : {}), minutes: Math.round((Date.now() - Date.parse(loop.rounds[0].at)) / 60_000) }, cwd)
+    log('loops', { goal: loop.goal, branch, rounds: loop.rounds.length - 1, from: loop.rounds[0].score, to: top?.score ?? null, met: verdict(loop).why === 'the criteria are met', ...(loop.score && top?.n ? { score: loop.score, better: loop.better, repeat: loop.repeat, margin: Math.max(Math.abs(top.score) * (loop.gain ?? 0) / 100, loop.rounds[0].spread ?? 0, top.spread ?? 0) } : {}), ...(loop.score && top?.n ? { helped: top.note, because: top.because, useless: loop.rounds.filter((r) => r.n && r !== top && !(r.score !== null && gained(r.score, loop.rounds[0].score, loop))).map((r) => r.note).slice(0, 5) } : { useless: loop.rounds.filter((r) => r.n && r !== top).map((r) => r.note).slice(0, 5) }), ...(loop.scope?.length ? { scope: loop.scope } : {}), minutes: Math.round((Date.now() - Date.parse(loop.rounds[0].at)) / 60_000) }, cwd)
     for (const r of loop.rounds) if (r !== top) git(['update-ref', '-d', `refs/ai-kit/loop/${slug(loop.branch)}/${r.n}`], { cwd, allowFail: true })
     save(name, null, cwd)
     return `${show(loop)}\nended`

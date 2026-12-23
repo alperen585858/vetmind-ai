@@ -6,6 +6,7 @@
 // decide:   something a document describes changed. Update one of the named documents, or write
 //           "Docs-impact: none - <why>" in a commit message.
 // This script never edits a document.
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { ROOT, changedFiles, config, git, globPattern, isCode, isGate, isMain, isTest, matches, mergeBase } from './lib.mjs'
@@ -31,6 +32,32 @@ export function tree(cwd = ROOT, files = null, base = null) {
     if (!cache.has(`old ${path}`)) cache.set(`old ${path}`, changed.get(path).status === 'A' ? '' : git(['show', `${base}:${path}`], { cwd }))
     return cache.get(`old ${path}`)
   } }
+}
+/** Not in the tree and still no false statement: what git ignores, and the name of a branch, unless it is a link. */
+export function elsewhere(cwd = ROOT) {
+  let refs = null
+  return (path, how) => {
+    refs ??= new Set(git(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'], { cwd, allowFail: true }).split('\n').map((r) => r.replace(/^refs\/(heads|remotes\/[^/]+)\//, '')))
+    return (how !== 'link' && refs.has(path)) || (!/^\.\./.test(path) && !!git(['check-ignore', '--', path, `${path}/x`], { cwd, allowFail: true }).trim())
+  }
+}
+/**
+ * What the installer wrote is nobody's repetition: its files and its block in CLAUDE.md, while they are as it left them.
+ * Whoever copies from them repeats all the same. Only in the repository of the kit is template/ where they come from.
+ */
+function written(t) {
+  let manifest = {}
+  try { manifest = JSON.parse(t.text('.ai-kit/manifest.json') || '{}') ?? {} } catch { /* damaged: kit.mjs says so */ }
+  const files = manifest.files ?? {}
+  const sha = (text) => createHash('sha256').update(text).digest('hex')
+  const origin = t.paths.includes('bin/ai-kit.mjs') && t.paths.includes('template/.ai-kit/lib.mjs')
+  const block = (path) => (path === 'CLAUDE.md' ? t.text(path).match(/<!-- ai-kit:start[\s\S]*?ai-kit:end -->/)?.[0] ?? '' : '')
+  return {
+    from: (path) => origin && path.startsWith('template/'),
+    file: (path) => !!files[path] && sha(t.text(path)) === files[path],
+    // A line that stands outside of the block as well was written by somebody else too.
+    line: (path, line) => { const own = block(path); return !!own && sha(own) === manifest.block && own.includes(line) && !t.text(path).replace(own, '').includes(line) },
+  }
 }
 const npmScripts = (t) => { try { return Object.keys(JSON.parse(t.text('package.json') || '{}').scripts ?? {}) } catch { return [] } }
 /** Name of every setting -> is it read by product code (not only by tests)? */
@@ -67,7 +94,7 @@ export function wrong(now, ignored = () => false, c = config()) {
       let target = m[1]
       try { target = decodeURI(target) } catch { /* not an encoded address */ }
       const path = posix.normalize(posix.join(posix.dirname(doc), target))
-      if (!path.startsWith('..') && !exists(path)) missing.push([at(m.index), path])
+      if (!path.startsWith('..') && !exists(path)) missing.push([at(m.index), path, 'link'])
     }
     for (const m of text.matchAll(/`([^`\s]+)`/g)) {
       if (!isPath(m[1]) || found(doc, m[1])) continue
@@ -77,7 +104,7 @@ export function wrong(now, ignored = () => false, c = config()) {
       if (!GONE.test(line) && !GONE.test(heading)) missing.push([at(m.index), m[1]])
     }
   }
-  for (const [where, path] of missing) if (!ignored(path)) out.push(`${where}: ${path} does not exist`)
+  for (const [where, path, how] of missing) if (!ignored(path, how)) out.push(`${where}: ${path} does not exist`)
 
   const known = settings(now, c)
   if (c.docs.settings) {
@@ -118,9 +145,10 @@ export function impact({ before, now, files, feature = false, diff = {}, c = con
   const product = files.some((f) => isCode(f.path, c) && !isTest(f.path, c) && !isGate(f.path, c))
   if (c.docs.changelog && feature && product && !diff[c.docs.changelog]?.added.some((l) => /^\s*[-*]\s+\S/.test(l))) out.decide.push(`new feature without a line -> ${c.docs.changelog}`)
   // Only new copies count; a long sentence that already exists elsewhere will drift apart from it.
-  for (const [path, { added, removed }] of Object.entries(diff).filter(([p]) => isLivingDoc(p, c))) {
-    for (const line of new Set(added.map((l) => l.trim()).filter((l) => l.length > 120 && !/^[|\s:-]+$/.test(l)))) {
-      const other = docs.find((d) => d !== path && now.text(d).includes(line))
+  const kit = written(now)
+  for (const [path, { added, removed }] of Object.entries(diff).filter(([p]) => isLivingDoc(p, c) && !kit.file(p))) {
+    for (const line of new Set(added.map((l) => l.trim()).filter((l) => l.length > 120 && !/^[|\s:-]+$/.test(l) && !kit.line(path, l)))) {
+      const other = docs.find((d) => d !== path && now.text(d).includes(line) && !(kit.from(path) && (kit.file(d) || kit.line(d, line))))
       if (other && !removed.some((l) => l.trim() === line)) out.wrong.push(`${path}: repeats a passage of ${other}; link to it instead: "${line.slice(0, 60)}…"`)
     }
   }
@@ -139,7 +167,7 @@ export function run({ base = config().base, cwd = ROOT, branch = git(['branch', 
   const subjects = git(['log', '--no-merges', '--format=%s', `${from}..HEAD`], { cwd })
   const feature = /^feat[(:!]/m.test(subjects) || /^feat\//.test(branch)
   const found = impact({ before, now, files, feature, diff })
-  const ignored = (path) => !/^\.\./.test(path) && !!git(['check-ignore', '--', path, `${path}/x`], { cwd, allowFail: true }).trim()
+  const ignored = elsewhere(cwd)
   const reason = git(['log', '--format=%B', `${from}..HEAD`], { cwd }).match(/^Docs-impact:\s*none\s*[-–—:]\s*(\S.{9,})$/im)?.[1] ?? null
   const was = new Set(wrong(before, ignored).map(key))
   const all = wrong(now, ignored)
