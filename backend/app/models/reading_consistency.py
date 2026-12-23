@@ -21,7 +21,7 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor …" but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
@@ -135,8 +135,13 @@ def wider_side(finding: Finding) -> str | None:
     """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
     if not _about(finding, ASPECTS[0]):
         return None
+    sides = _wider_sides(_clauses(finding.description))
+    return sides.pop() if len(sides) == 1 else None
+
+
+def _wider_sides(clauses: list[str]) -> set[str]:
     sides: set[str] = set()
-    for clause in _clauses(finding.description):
+    for clause in clauses:
         if not _SIDE_CUE.search(clause) or _UNREADABLE.search(clause):
             continue
         named = {
@@ -150,7 +155,33 @@ def wider_side(finding: Finding) -> str | None:
         if _NARROW_CUE.search(clause):  # "sol taraf daha dar" → the right one is wider
             side = "sol" if side == "sağ" else "sağ"
         sides.add(side)
-    return sides.pop() if len(sides) == 1 else None
+    return sides
+
+
+def _text_about(text: str, aspect: _Aspect) -> bool:
+    folded = _fold(text)
+    if aspect.structure.search(folded):
+        return True
+    # "Ventriküller asimetrik": the lateral ventricles unless 3rd / 4th are named.
+    return aspect.structure is _LATERAL_VENTRICLES and "ventrik" in folded and not _OTHER_VENTRICLES.search(folded)
+
+
+def sentence_readings(text: str, key: str) -> set[str]:
+    """The readings of one aspect a report sentence states, by the names its conflict uses (#485).
+
+    Two names: the sentence gives both readings. Empty: it says neither (or is not about it).
+    Turkish wording only, like the detector."""
+    if key == "lateral_ventricle_wider_side":
+        if not _text_about(text, ASPECTS[0]):
+            return set()
+        return {f"{side} daha geniş" for side in _wider_sides(_clauses(text))}
+    aspect = next((a for a in ASPECTS if a.key == key), None)
+    if aspect is None or not _text_about(text, aspect):
+        return set()
+    names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
+    # A report sentence gives two readings in one go: "bazı kesitlerde simetrik, bazılarında asimetrik".
+    parts = [p for c in _clauses(text) for p in c.split(",") if p.strip()]
+    return {names[r] for r in (_clause_reading(c, aspect) for c in parts) if r}
 
 
 def _conflict(

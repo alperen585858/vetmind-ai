@@ -195,3 +195,12 @@ def test_grounding_is_quiet_when_both_readings_are_given() -> None:
         "Ventrikül simetrisi kesitler arasında tutarsız okunmuştur; uzman kontrolü gerekir [F1, F2].",
     )
     assert not [w for w in check_grounding(r) if "opposite readings" in w]
+
+
+def test_a_denial_with_a_copula_suffix_reads_as_normal() -> None:
+    """#485: "yoktur" / "değildir" deny like "yok" / "değil" (was read as the abnormal reading)."""
+    midline = next(a for a in ASPECTS if a.key == "midline_shift")
+    symmetry = ASPECTS[0]
+    assert finding_reading(_f("f1", "Orta hat kayması yoktur.", code="MIDLINE"), midline) == "normal"
+    assert finding_reading(_f("f3", "Lateral ventriküller simetrik değildir."), symmetry) == "abnormal"
+    assert finding_reading(_f("f4", "Lateral ventriküllerde asimetri yoktur."), symmetry) == "normal"
