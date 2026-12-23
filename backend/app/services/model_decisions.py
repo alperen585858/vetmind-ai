@@ -13,7 +13,7 @@ from app.auth.principal import AuthPrincipal
 from app.orchestration.model_runs import conflict_rows
 from app.schemas.case import CaseRecord
 from app.schemas.enums import JobStatus
-from app.schemas.findings import StructuredFindings
+from app.schemas.findings import Finding, StructuredFindings
 from app.schemas.model_decisions import DecidedRun, DecisionInput, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelConflictRow, ModelRun, ModelRunOutcome
 from app.security.audit import new_event_id
@@ -164,6 +164,8 @@ class DecidedView:
     findings: StructuredFindings
     # Decisions that removed at least one reading (model chosen, or neither).
     applied: tuple[ModelDecision, ...] = ()
+    # The findings taken out: a rewrite must also drop them from the previous draft.
+    ruled_out: tuple[Finding, ...] = ()
 
 
 def decided_findings_view(
@@ -203,6 +205,7 @@ def decided_findings_view(
             applied.append(decision)
     if not drop:
         return DecidedView(findings)
+    ruled_out = tuple(f for f in findings.findings if f.finding_id in drop)
     conflicts = []
     for c in findings.potential_conflicts or []:
         ids = [i for i in c.finding_ids if i not in drop]
@@ -219,4 +222,22 @@ def decided_findings_view(
             "potential_conflicts": conflicts,
         }
     )
-    return DecidedView(view, tuple(applied))
+    return DecidedView(view, tuple(applied), ruled_out)
+
+
+def conflict_decision_note(view: DecidedView, limit: int = 8) -> str:
+    """Instruction for the draft writer once decisions were applied. Names no reviewer.
+
+    The previous draft was written before the decision and may still state a ruled-out reading,
+    so the ruled-out readings are listed for removal.
+    """
+    lines = [
+        f"Radyolog, modellerin çeliştiği {len(view.applied)} bulguda hangi okumanın geçerli olduğuna "
+        "karar verdi. Kararı radyolog verdi: taslakta yapay zekâ seçmiş gibi yazmayın ve bu konuda "
+        "başka bir olasılık uydurmayın. Radyoloğun reddettiği aşağıdaki okumalar önceki taslakta "
+        "geçiyorsa çıkarın; bulgu olarak yazmayın:"
+    ]
+    for f in view.ruled_out[:limit]:
+        place = f" ({f.anatomical_location})" if f.anatomical_location else ""
+        lines.append(f"- {f.description[:200]}{place}")
+    return "\n".join(lines)
