@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/vlm-candidates`
+## Current batch: `fix/llm-serve-script-path`
+Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
+- Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.
+- Installed and running on port 8081; `check_embedding_server` passes from the Mac (lowest cosine 0.999999). Only `embed` is configured: `chat` (Qwen3-8B, port 8080) is downloaded, not set up.
+- Not verified: the start after a reboot, and a running backend that uses the server.
+
+## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
 - Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
