@@ -177,5 +177,41 @@ def test_english_drafts_get_the_english_wording() -> None:
         report.findings.text
     )
     assert "inconsistent across slices" in report.impression.text
-    # Known limit: English sentences are not read by their words, so the model's own stay.
-    assert "Asymmetric lateral ventricles [F2]." in report.findings.text
+    # English words are not read, but the sentence is about the ventricles and cites one side only.
+    assert "Asymmetric lateral ventricles" not in report.findings.text
+    assert "Consistent with asymmetry" not in report.impression.text
+
+
+def test_an_english_sentence_about_something_else_stays() -> None:
+    report = _write("A 2 cm mass in the right frontal lobe [F1].", "Right frontal mass [F1].", language="en")
+    assert "A 2 cm mass in the right frontal lobe [F1]." in report.findings.text
+    assert report.impression.text.startswith("Right frontal mass [F1].")
+
+
+def test_other_wordings_of_one_reading_go_too() -> None:
+    """Third audit: 'Ventriküler sistem simetriktir [F1].' was outside the word list and stayed."""
+    report = _write(f"Ventriküler sistem simetriktir [F1].\n{OTHER}", "Ventriküler sistem simetrik görünümdedir [F1].")
+    assert "Ventriküler sistem" not in report.findings.text + report.impression.text
+    assert FIXED in report.findings.text and HEDGE in report.impression.text
+
+
+def test_unrecognised_words_about_the_structure_citing_one_side_go() -> None:
+    report = _write(f"Lateral ventriküller hafifçe farklı konfigürasyondadır [F2].\n{OTHER}", "Ventrikül konfigürasyonu dikkat çekicidir [F2].")
+    assert "konfigürasyon" not in report.findings.text + report.impression.text
+    assert OTHER in report.findings.text
+
+
+def test_midline_shift_in_other_words() -> None:
+    out = MockBrainMriModel().analyze(_case()).model_copy(update={"findings": [
+        _f("f1", "Orta hat korunmuştur.", code="MIDLINE", series="s1"),
+        _f("f2", "Orta hatta sağa kayma izlenmektedir.", code="MIDLINE", series="s2"),
+    ]})
+    merged = normalize_outputs([out])
+    draft = _report(
+        "Orta hat sağa doğru yer değiştirmiştir [F2]. Orta hatta 4 mm deviasyon mevcuttur [F2].",
+        "Orta hat deviasyonu ile uyumludur [F2].",
+        {"F1": "f1", "F2": "f2"},
+    )
+    report = LLMGateway(ScriptedProvider(draft), auto_revise=False).generate_draft(_case(), merged)
+    assert "yer değiştirmiştir" not in report.findings.text and "deviasyon" not in report.findings.text
+    assert "deviasyon" not in report.impression.text

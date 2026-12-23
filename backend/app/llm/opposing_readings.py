@@ -6,14 +6,17 @@ give both readings, yet could still state one of them alone. After every draft, 
 
 - in findings, impression and recommendations, the parts of sentences that state a reading
   (by their words) are taken out; the rest of each sentence stays with its citations, so
-  other content is never lost. A sentence is never touched for its markers alone;
+  other content is never lost. When the words are not recognised (other wording, English), a
+  sentence about the structure that cites only one side's findings loses the parts naming
+  the structure. A sentence not about the structure is never touched;
 - findings get one fixed, hedged sentence with both readings and their [F#] markers; another
   finding cited only in a sentence removed whole comes back as its own plain line;
 - the impression always gets a fixed hedge, and gets back other findings the same way.
 
 It never says which reading is right and does not change a draft without such a conflict.
-Reading a sentence's words works for Turkish only: an English draft gets the fixed sentences,
-but its own one-sided sentences stay (the grounding check still warns about them).
+Reading a sentence's words works for Turkish only; in English only the citations show the side,
+so an uncited one-sided English sentence stays (rules cannot know every wording: the grounding
+check and the specialist's approval remain the last line).
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ from app.llm.structured_output import (
     extract_markers,
     is_placeholder_text,
 )
-from app.models.reading_consistency import reading_parts
+from app.models.reading_consistency import mentions_structure, reading_parts, split_parts
 from app.schemas.report import DraftReport
 
 # English names for the aspects of reading_consistency (Turkish is the source wording).
@@ -87,15 +90,29 @@ def _capital(text: str) -> str:
     return head + text[1:]
 
 
-def _without_readings(sentence: str, key: str) -> str | None:
+def _one_side(sentence: str, sides: list[set[str]]) -> bool:
+    cited = _cited(sentence)
+    return sum(bool(cited & side) for side in sides) == 1
+
+
+def _without_readings(sentence: str, key: str, sides: list[set[str]]) -> str | None:
     """The sentence without its parts that state a reading of ``key``; None if it states none.
 
     "Lateral ventriküller simetrik olup sağ frontalde kitle izlenmektedir [F1]." keeps
-    "Sağ frontalde kitle izlenmektedir [F1]." Only what states a reading goes; the rest stays."""
+    "Sağ frontalde kitle izlenmektedir [F1]." Only what states a reading goes; the rest stays.
+    When the words are not recognised (other wording, or English), a sentence about the
+    structure that cites one side's findings only loses the parts naming the structure."""
     parts = reading_parts(sentence, key)
-    if not any(reading for _, reading in parts):
+    if any(reading for _, reading in parts):
+        keep = [p for p, reading in parts if not reading]
+    elif mentions_structure(sentence, key) and _one_side(sentence, sides):
+        pieces = split_parts(sentence)
+        keep = [p for p in pieces if not mentions_structure(p, key)]
+        if len(keep) == len(pieces):
+            keep = []  # the structure is named across parts: the whole sentence is about it
+    else:
         return None
-    keep = [p.strip().rstrip(".").strip() for p, reading in parts if not reading]
+    keep = [k.strip().rstrip(".").strip() for k in keep]
     keep = [k for k in keep if MARKER_GROUP_RE.sub("", k).strip(" .;,")]
     if not keep:
         return ""
@@ -105,13 +122,15 @@ def _without_readings(sentence: str, key: str) -> str | None:
     return f"{text}."
 
 
-def _remove_readings(text: str, key: str, own: tuple[str, ...]) -> tuple[str, list[str]]:
+def _remove_readings(
+    text: str, key: str, sides: list[set[str]], own: tuple[str, ...]
+) -> tuple[str, list[str]]:
     """``text`` without what states a reading of ``key``, and the sentences removed whole."""
     gone: list[str] = []
     for sentence in report_sentences(text):
         if any(sentence in o for o in own):
             continue  # the code's own wording from an earlier pass
-        new = _without_readings(sentence, key)
+        new = _without_readings(sentence, key, sides)
         if new is None:
             continue
         text = text.replace(sentence, new, 1)
@@ -160,7 +179,7 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
 
         findings = report.findings
         if not is_placeholder_text(findings.text):
-            text, gone = _remove_readings(findings.text, conflict.key, own)
+            text, gone = _remove_readings(findings.text, conflict.key, sides, own)
             text = _recover(gone, text, members, report, generation, lang)
             if sentence not in text:
                 text = f"{text}\n{_bullet(text)}{sentence}".strip()
@@ -168,7 +187,7 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
 
         impression = report.impression
         if not is_placeholder_text(impression.text):
-            text, gone = _remove_readings(impression.text, conflict.key, own)
+            text, gone = _remove_readings(impression.text, conflict.key, sides, own)
             text = _recover(gone, text, members, report, generation, lang)
             if hedge not in text:
                 text = f"{text}\n{_bullet(text)}{hedge}".strip()
@@ -176,7 +195,7 @@ def enforce_reading_conflicts(report: DraftReport, generation: LLMGenerationInpu
 
         recommendations = report.recommendations
         if not is_placeholder_text(recommendations.text):
-            text, _ = _remove_readings(recommendations.text, conflict.key, own)
+            text, _ = _remove_readings(recommendations.text, conflict.key, sides, own)
             if text != recommendations.text:
                 recommendations.text = text or HAS_FINDINGS_EMPTY_SECTION[lang]["recommendations"]
 

@@ -53,7 +53,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=_LATERAL_VENTRICLES,
         normal_label="simetrik",
         abnormal_label="asimetrik",
-        normal=re.compile(r"\bsimetri(k|si)?\b(?!\s*(değil|bozuk))"),
+        normal=re.compile(r"\bsimetri(k\w*|si)?\b(?!\s*(değil|bozuk))"),  # simetrik, simetriktir, simetrisi
         abnormal=re.compile(
             r"asimetri|simetri(si)?\s+bozu|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
         ),
@@ -76,7 +76,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         normal_label="kayma yok",
         abnormal_label="kayma var",
         normal=re.compile(r"orta\s*hat\w*\s+(korun|normal|yerinde)"),
-        abnormal=re.compile(r"orta\s*hat\w*\s+(\w+\s+)?kay(ma|mış)"),
+        abnormal=re.compile(r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"),
     ),
 )
 
@@ -171,6 +171,42 @@ def _text_about(text: str, aspect: _Aspect) -> bool:
 _PART_SPLIT = re.compile(r"\s*(?:[;/]|,(?![^\[\]]*\]))\s*|\s+(?:olup|ancak|fakat|ama)\s+")  # not inside [F1, F2]
 
 
+# A draft in English names the structure in English; its readings are not read (Turkish only).
+# English words for an aspect's structure or readings (the readings themselves are not read).
+_ENGLISH_WORDS = {
+    "lateral_ventricle_symmetry": re.compile(r"ventric|symmetr"),
+    "lateral_ventricle_size": re.compile(r"ventric|dilat|enlarg|hydroceph"),
+    "lateral_ventricle_wider_side": re.compile(r"ventric|wider|larger"),
+    "midline_shift": re.compile(r"midline|shift|deviat"),
+}
+_ENGLISH_OTHER_VENTRICLES = re.compile(r"\b(third|fourth|3rd|4th)\b")
+
+
+def _english_about(text: str, key: str) -> bool:
+    folded = _fold(text)
+    words = _ENGLISH_WORDS.get(key)
+    return bool(words and words.search(folded)) and not _ENGLISH_OTHER_VENTRICLES.search(folded)
+
+
+def mentions_structure(text: str, key: str) -> bool:
+    """Whether a report sentence (Turkish or English) names an aspect's structure or one of its
+    readings: "lateral ventriküller …", "asimetri ile uyumlu", "consistent with asymmetry" (#485)."""
+    wider = key == "lateral_ventricle_wider_side"
+    aspect = ASPECTS[0] if wider else next((a for a in ASPECTS if a.key == key), None)
+    if aspect is None:
+        return False
+    folded = _fold(text)
+    if _OTHER_VENTRICLES.search(folded):
+        return False
+    named = aspect.normal.search(folded) or aspect.abnormal.search(folded)
+    return _text_about(text, aspect) or bool(named) or _english_about(text, key)
+
+
+def split_parts(text: str) -> list[str]:
+    """A report sentence cut where it turns to another reading or subject (see _PART_SPLIT)."""
+    return [p for p in _PART_SPLIT.split(text) if p and p.strip()]
+
+
 def reading_parts(text: str, key: str) -> list[tuple[str, str | None]]:
     """A report sentence cut into parts, each with the reading of one aspect it states (#485).
 
@@ -182,9 +218,7 @@ def reading_parts(text: str, key: str) -> list[tuple[str, str | None]]:
         return []
     names = {"normal": aspect.normal_label, "abnormal": aspect.abnormal_label}
     out: list[tuple[str, str | None]] = []
-    for part in _PART_SPLIT.split(text):
-        if not part.strip():
-            continue
+    for part in split_parts(text):
         folded = _fold(part)
         reading: str | None
         if wider:
