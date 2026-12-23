@@ -2,8 +2,8 @@
 // SessionStart: remembers the code as it was and tells the agent where the work stands. PreCompact: what
 // the summary must keep. Stop: if this session changed code and no check
 // result exists for it, sends the agent back once. SubagentStop: files the auditor's verdict.
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { changedFiles, checkoutOf, classify, countChangedLines, fingerprint, git, isCode, needsAudit, readState, writeState, isMain } from '../../scripts/quality/lib.mjs'
 import { worktrees } from '../../scripts/quality/parallel.mjs'
 
@@ -45,6 +45,27 @@ export function readVerdict(message, id) {
   return { verdict }
 }
 
+/** When git last wrote to this checkout; 0 when it cannot be told. */
+function lastUsed(path) {
+  try {
+    const dot = join(path, '.git')
+    const dir = statSync(dot).isDirectory() ? dot : resolve(path, readFileSync(dot, 'utf8').replace(/^gitdir:\s*/, '').trim())
+    return statSync(join(dir, 'index')).mtimeMs
+  } catch { return 0 }
+}
+/**
+ * Whether another checkout holds exactly the content the auditor named. The one used last comes first:
+ * that is where the review ran. A checkout that cannot be read is skipped, it must not cost the verdict.
+ * `late` means the hook's own time limit was near, so the answer is unknown (issue 486).
+ */
+export function heldElsewhere(named, paths, { idOf = (path) => fingerprint(changedFiles({ cwd: path })), limitMs = 14_000, now = Date.now } = {}) {
+  const end = now() + limitMs
+  for (const path of [...paths].sort((a, b) => lastUsed(b) - lastUsed(a))) {
+    if (now() > end) return { found: false, late: true }
+    try { if (idOf(path) === named) return { found: true, late: false } } catch { /* unreadable checkout */ }
+  }
+  return { found: false, late: false }
+}
 /** The part of the progress record that belongs to this branch; another branch's notes would mislead. */
 export function batchNotes(progress, branch) {
   const part = progress.split(/^## /m).find((s) => s.startsWith('Current batch'))
@@ -104,9 +125,12 @@ function main(event) {
     const report = finalReport(input.last_assistant_message, path && existsSync(path) ? readFileSync(path, 'utf8') : '')
     // The review may be of another checkout: what counts is that some checkout holds exactly that content now.
     const named = report.match(/^\W*FINGERPRINT:\W*([0-9a-f]{16})\b/m)?.[1]
-    const reviewed = named && named !== id && worktrees(cwd).some((w) => w.path !== cwd && fingerprint(changedFiles({ cwd: w.path })) === named) ? named : id
-    if (!reviewed) return
-    const { verdict, error } = readVerdict(report, reviewed)
+    const held = named && named !== id ? heldElsewhere(named, worktrees(cwd).map((w) => w.path).filter((p) => p !== cwd)) : { found: false, late: false }
+    const reviewed = held.found ? named : id
+    if (!reviewed && !named) return
+    const { verdict, error } = held.late
+      ? { error: `The checkout that holds ${named} was not found in time. Run "git status" in the reviewed checkout and end with the same two lines again.` }
+      : reviewed ? readVerdict(report, reviewed) : { error: `No checkout holds ${named} now. Review the current content, then report its fingerprint.` }
     if (error) {
       console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
       return
