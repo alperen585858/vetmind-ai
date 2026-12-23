@@ -77,6 +77,43 @@ def test_a_negation_with_its_ending_is_a_negation() -> None:
     assert finding_reading(_f("c", "Orta hat kayması yoktur.", code="MIDLINE"), MIDLINE) == "normal"
 
 
+def test_a_negation_of_something_else_does_not_turn_a_reading_round() -> None:
+    for end in ("yok", "yoktur"):
+        for text in (
+            f"Lateral ventriküllerde asimetri izleniyor, kitle etkisi {end}.",
+            f"Sağ lateral ventrikülde asimetri mevcut olup periventriküler ödem {end}.",
+            f"Lateral ventriküllerdeki asimetri dışında patoloji {end}.",
+        ):
+            assert finding_reading(_f("x", text), SYMMETRY) == "abnormal", text
+        assert finding_reading(_f("x", f"Lateral ventriküller genişlemiş, orta hatta kayma {end}."), SIZE) == "abnormal"
+        assert finding_reading(_f("x", f"Lateral ventriküllerde genişleme, asimetri veya kayma {end}."), SIZE) == "normal"
+        assert finding_reading(_f("x", f"Lateral ventriküllerde genişleme ve asimetri {end}."), SIZE) == "normal"
+
+
+def test_a_doubtful_reading_counts_for_neither_side() -> None:
+    for text, aspect in (
+        ("Lateral ventriküllerde hafif asimetri, kitle etkisi yok.", SYMMETRY),
+        ("Lateral ventriküller genişlemiş ve asimetrik değildir.", SIZE),
+        ("Lateral ventriküllerdeki asimetri belirgin değil.", SYMMETRY),
+        ("Lateral ventriküller simetrik izlenmemektedir.", SYMMETRY),
+        ("Lateral ventriküller bazı kesitlerde asimetrik, diğerlerinde simetrik.", SYMMETRY),
+        ("Lateral ventriküllerin boyutu normal sınırların üzerinde.", SIZE),
+        # Another structure in the same finding.
+        ("Lateral ventriküller simetrik; sulkuslar genişlemiş.", SIZE),
+        ("Lateral ventriküller izlendi. 3. ventrikül genişlemiş.", SIZE),
+        ("Lateral ventriküller izlendi, 3. ventrikül genişlemiş.", SIZE),
+    ):
+        assert finding_reading(_f("x", text), aspect) is None, text
+    assert finding_reading(_f("x", "Lateral ventriküllerde simetri kaybı var."), SYMMETRY) == "abnormal"
+
+
+def test_the_wider_side_needs_a_comparison_that_is_not_denied() -> None:
+    assert wider_side(_f("a", "Sağ lateral ventrikül daha geniş değildir.")) is None
+    assert wider_side(_f("b", "Sağ lateral ventrikülde asimetri izleniyor.")) is None
+    assert wider_side(_f("c", "Sol lateral ventrikül genişlemiş.")) is None
+    assert wider_side(_f("d", "Sağ lateral ventrikül daha geniş, kitle etkisi yoktur.")) == "sağ"
+
+
 def test_third_and_fourth_ventricles_are_not_the_lateral_ones() -> None:
     f = _f("x", "3. ve 4. ventrikül normal boyut ve simetrik.", code="VENTRICLE-SIZE")
     assert finding_reading(f, SYMMETRY) is None

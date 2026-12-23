@@ -168,6 +168,13 @@ def test_naming_slices_and_citing_both_is_no_exemption(language: str, sentence: 
         assert text.startswith(sentence) and ("tutarsız okunmuştur" in text or "inconsistently across slices" in text)
 
 
+def test_two_agreeing_findings_are_no_conflict_whatever_else_they_deny() -> None:
+    text = "Lateral ventriküller asimetriktir [F1, F2]."
+    items = (_f("f1", "Lateral ventriküllerde asimetri izleniyor, kitle etkisi yoktur."), ASYMMETRIC, SIGNAL)
+    report = _generate(text, text, *items)
+    assert report.findings.text == report.impression.text == text
+
+
 def test_half_a_sentence_is_not_replaced() -> None:
     text = "Lateral ventriküller asimetriktir ve\nsağ frontal lobda kitle vardır [F3]."
     assert _generate(text, text).findings.text == f"{text}\n{BOTH}"
@@ -291,6 +298,7 @@ def test_a_requested_revision_only_adds() -> None:
         "Yan ventriküller normal olup orta hat kayması kesitler arasında farklı değerlendirilmiştir [F1, F2].",
         "Kesitler arasında yan ventriküller normal, orta hat kayması ise tutarsız okunmuştur [F1, F2].",
         "Yan ventriküller ve orta hat yapıları normaldir [F1].",
+        "Orta hat yapıları normaldir [F1].",
         "Yan ventriküller simetrik ve normaldir, orta hatta kayma yoktur [F1].",
         "Lateral ventriküller geniş olup sağ daha geniştir [F1].",
     ],
@@ -345,7 +353,7 @@ def test_the_midline_and_the_wider_side() -> None:
         _f("f2", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"),
         SIGNAL,
     )
-    report = _generate("- Orta hat yapıları korunmuştur [F1].", "Orta hat kayması izlenmemiştir [F1].", *shift)
+    report = _generate("- Orta hat korunmuştur [F1].", "Orta hat kayması izlenmemiştir [F1].", *shift)
     assert report.findings.text.startswith("- Orta hat kayması kesitler arasında tutarsız okunmuştur")
     assert "kayma var [F2]" in report.impression.text and "kayma yok [F1]" in report.impression.text
     assert "izlenmemiştir" not in report.impression.text

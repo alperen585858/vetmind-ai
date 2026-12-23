@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from app.llm.grounding import INCONSISTENT_EN, INCONSISTENT_TR
 from app.llm.safety_lines import split_sentences
 from app.llm.structured_output import MARKER_GROUP_RE, extract_markers, is_placeholder_text
-from app.models.reading_consistency import READING_KEY, says_wider_side, text_reading
+from app.models.reading_consistency import READING_KEY, says_wider_side, text_speaks_of
 from app.schemas.findings import PotentialConflict, StructuredFindings
 from app.schemas.report import DraftReport, ReplacedReading
 
@@ -52,7 +52,7 @@ _OF_ASPECT = {
         _VENTRICLES + r"|geniş(?:tir|lemiş|lemiştir|leme|lemesi)?|dilate(?:dir)?|dilatasyon|normal(?:dir)?|boyut(?:u|ta|tadır|ları|larda|lardadır)?"
         r"|sınırlar(?:da|dadır)?|içinde(?:dir)?"
     ),
-    "midline_shift": r"orta|hat(?:ta)?|yapıları?|kayma(?:sı)?|kaymış(?:tır)?|korunmuş(?:tur)?|yerinde(?:dir)?|normal(?:dir)?",
+    "midline_shift": r"orta|hat(?:ta)?|kayma(?:sı)?|kaymış(?:tır)?|korunmuş(?:tur)?|yerinde(?:dir)?",
     _WIDER_SIDE: _VENTRICLES + r"|sağ|sol|sağda|solda|taraf",
 }
 # Set phrases of one aspect whose words alone could be about another ("geniş" is the size).
@@ -107,7 +107,7 @@ class _Dispute:
     def stated_in(self, text: str) -> bool:
         if self.key == _WIDER_SIDE:
             return says_wider_side(text)
-        return text_reading(text, self.key) is not None
+        return text_speaks_of(text, self.key)
 
     def spoken_of_in(self, text: str) -> bool:
         return bool(self.aliases & set(extract_markers(text)) or _STEM.get(self.key, _VENTRICLE_STEM).search(text))
