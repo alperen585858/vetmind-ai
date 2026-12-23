@@ -3,7 +3,7 @@ import type { BackendCaseModelRuns, BackendFinding, BackendModelRun } from '../.
 import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
 import { durationText } from '../../../shared/lib/durationText'
-import { agreementOf, compareRows, openConflictKeys, overallSource, sourceBadge } from './modelRuns'
+import { agreementOf, compareRows, openConflictKeys, overallSource, reportSource, sourceBadge } from './modelRuns'
 
 const f = (model: string, id: string, code: string, over: Partial<BackendFinding> = {}): BackendFinding => ({
   finding_id: id, finding_code: code, description: code, anatomical_location: 'Beyin', finding_status: 'suspected',
@@ -160,6 +160,12 @@ describe('openConflictKeys', () => {
     const latest = { ...entry([]), conflict_rows: [row('mc-1', false), row('mc-2', true)] }
     const older = { ...entry([]), job_id: 'old', is_latest: false, conflict_rows: [row('mc-9', false)] }
     expect(openConflictKeys([older, latest])).toEqual(['mc-1'])
+  })
+  it('takes the analysis behind the draft when a later one was cancelled', () => {
+    const cancelled = { ...entry([]), job_id: 'new', job_status: 'cancelled', is_report_source: false }
+    const behind = { ...entry([]), job_id: 'old', is_latest: false, is_report_source: true, conflict_rows: [row('mc-9', false)] }
+    expect(openConflictKeys([cancelled, behind])).toEqual(['mc-9'])
+    expect(reportSource([cancelled, behind])?.job_id).toBe('old')
   })
   it('nothing to wait on without rows, an older backend, or no analysis', () => {
     expect(openConflictKeys([entry([])])).toEqual([])

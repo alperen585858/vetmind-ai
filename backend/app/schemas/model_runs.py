@@ -159,6 +159,8 @@ class CaseModelRuns(BaseModel):
     completed_at: Optional[datetime] = None
     job_status: str
     is_latest: bool = False
+    # The analysis the current draft rests on: approval waits on its conflict rows.
+    is_report_source: bool = False
     runs: list[ModelRun] = Field(default_factory=list)
     conflicts: list[ModelRunConflict] = Field(default_factory=list)
     conflict_rows: list[ModelConflictRow] = Field(default_factory=list)

@@ -165,8 +165,12 @@ export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement 
   return out
 }
 
-/** Keys of the latest analysis' conflict rows no reviewer has decided: approval waits on these. */
+/** The analysis the draft rests on; not the latest one when that was cancelled or failed. */
+export function reportSource(entries: BackendCaseModelRuns[] | null | undefined): BackendCaseModelRuns | undefined {
+  return entries?.find((e) => e.is_report_source) ?? entries?.find((e) => e.is_latest)
+}
+
+/** Keys of that analysis' conflict rows no reviewer has decided: approval waits on these. */
 export function openConflictKeys(entries: BackendCaseModelRuns[] | undefined): string[] {
-  const latest = entries?.find((e) => e.is_latest)
-  return (latest?.conflict_rows ?? []).filter((r) => !r.resolved).map((r) => r.key)
+  return (reportSource(entries)?.conflict_rows ?? []).filter((r) => !r.resolved).map((r) => r.key)
 }

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app.models.interfaces import ImagingAdapterError
 from tests.test_model_decisions import _post, _url
-from tests.test_model_runs import A, B, _analyze
+from tests.test_model_runs import A, B, _analyze, _wrap
 
 
 def _entry(client, case_id, **kw) -> dict:
@@ -205,3 +206,48 @@ def test_a_re_analysed_case_counts_once_on_model_performance(client) -> None:
     # One case, one count per model: the newer decision (B held), not both analyses added up.
     assert by_model[A] == {"held": 0, "not_held": 1, "neither": 0, "cannot_tell": 0}
     assert by_model[B] == {"held": 1, "not_held": 0, "neither": 0, "cannot_tell": 0}
+
+
+def _report_source(client, case_id) -> dict:
+    entries = client.get(f"/api/v1/cases/{case_id}/model-runs").json()
+    return next(e for e in entries if e["is_report_source"])
+
+
+def test_a_cancelled_re_analysis_does_not_lift_the_approval_gate(client, held_jobs) -> None:
+    """The earlier draft stays, so the conflicts of the analysis behind it still count."""
+    case_id, _ = _analyze(client)
+    behind = _entry(client, case_id)
+    job = client.post(f"/api/v1/cases/{case_id}/analyze/async").json()
+    assert client.post(f"/api/v1/jobs/{job['job_id']}/cancel").status_code == 200
+    held_jobs.release()
+    assert client.get(f"/api/v1/cases/{case_id}").json()["status"] == "awaiting_review"
+    res = _approve(client, case_id)
+    assert res.status_code == 409, res.text
+    assert [c["key"] for c in res.json()["detail"]["conflicts"]] == [behind["conflict_rows"][0]["key"]]
+    assert _report_source(client, case_id)["job_id"] == behind["job_id"]  # what the dialog and the tab show
+    _resolve(client, case_id, behind, conflict_choice="cannot_tell")
+    assert _approve(client, case_id).status_code == 200
+
+
+def test_a_failed_re_analysis_does_not_lift_the_approval_gate(client, container) -> None:
+    case_id, _ = _analyze(client)
+    behind = _entry(client, case_id)
+    for model in (A, B):
+        _wrap(container, model, exc=ImagingAdapterError("down"))
+    client.post(f"/api/v1/cases/{case_id}/analyze")
+    case = client.get(f"/api/v1/cases/{case_id}").json()
+    assert case["status"] == "awaiting_review" and case["latest_job_id"] != behind["job_id"]
+    assert _approve(client, case_id).status_code == 409
+    assert _report_source(client, case_id)["job_id"] == behind["job_id"]
+    key = behind["conflict_rows"][0]["key"]
+    assert _approve(client, case_id, acknowledged_model_conflicts=[key]).status_code == 200
+
+
+def test_a_completed_re_analysis_replaces_the_older_conflicts(client) -> None:
+    case_id, _ = _analyze(client)
+    old = _entry(client, case_id)
+    assert client.post(f"/api/v1/cases/{case_id}/analyze").status_code == 200
+    source = _report_source(client, case_id)
+    assert source["is_latest"] and source["job_id"] != old["job_id"]
+    _resolve(client, case_id, source, conflict_choice="none")  # only the newer analysis needs a decision
+    assert _approve(client, case_id).status_code == 200

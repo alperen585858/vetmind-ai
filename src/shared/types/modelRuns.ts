@@ -95,6 +95,8 @@ export interface BackendCaseModelRuns {
   completed_at?: string | null
   job_status: string
   is_latest: boolean
+  /** The analysis the draft rests on: approval waits on its conflicts. Older backends leave it out. */
+  is_report_source?: boolean
   runs: BackendModelRun[]
   conflicts: BackendModelRunConflict[]
   /** Older backends leave it out. */

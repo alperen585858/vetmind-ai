@@ -147,7 +147,7 @@ export default function RadiologistWorkspace() {
   const [finalNotes, setFinalNotes] = useState<FinalLookNote[] | null>(null)
   const [ackedNotes, setAckedNotes] = useState<Set<string>>(() => new Set())
   const [ackedSerious, setAckedSerious] = useState(false)
-  // Conflicts between models nobody decided (latest analysis); the server checks them again.
+  // Conflicts between models nobody decided (analysis behind the draft); the server checks them again.
   const [openConflicts, setOpenConflicts] = useState<string[]>([])
   const [ackedConflicts, setAckedConflicts] = useState(false)
   // Every opening of the approve dialog asks again: ticks never carry over to another look.

@@ -9,7 +9,7 @@ import type { BackendCaseModelRuns, BackendModelDecision, BackendModelRun, Model
 import { ConflictDecision, conflictChoiceText, FindingDecision, MissedFindings, type SaveDecision } from './ModelDecisionControls'
 import { ReadingTraceDetails } from './ReadingTraceDetails'
 import { conflictThread, currentDecisions, findingThread, outdatedConflictDecisions } from './lib/modelDecisions'
-import { comparableRuns, compareRows, overallSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
+import { comparableRuns, compareRows, overallSource, reportSource, sourceBadge, type RowKind, type SourceBadge } from './lib/modelRuns'
 
 const OUTCOME_CLS: Record<ModelRunOutcome, string> = {
   findings: 'bg-sky-50 text-sky-800 ring-sky-200',
@@ -73,7 +73,7 @@ export function ModelRunsPanel({ caseId }: { caseId: string }) {
     return () => ac.abort()
   }, [caseId, attempt])
 
-  const entry = entries?.find((e) => e.job_id === jobId) ?? entries?.[0] ?? null
+  const entry = entries?.find((e) => e.job_id === jobId) ?? reportSource(entries) ?? entries?.[0] ?? null
   const rows = useMemo(() => (entry ? compareRows(entry) : []), [entry])
   const columns = useMemo(() => (entry ? comparableRuns(entry) : []), [entry])
 

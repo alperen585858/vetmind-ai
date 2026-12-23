@@ -10,6 +10,8 @@ from fastapi import HTTPException, status
 
 from app.auth.principal import AuthPrincipal
 from app.orchestration.model_runs import conflict_rows
+from app.schemas.case import CaseRecord
+from app.schemas.enums import JobStatus
 from app.schemas.model_decisions import DecidedRun, DecisionInput, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelConflictRow, ModelRun, ModelRunOutcome
 from app.security.audit import new_event_id
@@ -125,8 +127,25 @@ def unresolved_rows(
     return [r for r in rows if r.key not in done]
 
 
-def open_conflicts_for_approval(repo: CaseRepository, case_id: str, job_id: str | None) -> list[ModelConflictRow]:
-    """Conflict rows of the case's latest analysis that no reviewer has decided."""
+def report_source_job_id(repo: CaseRepository, case: CaseRecord) -> str | None:
+    """The analysis the current draft rests on: the latest one, unless it did not finish.
+
+    A cancelled or failed re-analysis keeps the earlier draft, so the conflicts of the newest
+    completed analysis still stand. None completed: the latest one, as it is.
+    """
+    latest = case.latest_job_id
+    job = repo.get_job(latest) if latest else None
+    if job is None or job.status not in {JobStatus.CANCELLED, JobStatus.FAILED, JobStatus.TIMED_OUT}:
+        return latest
+    past = [repo.get_job(job_id) for job_id in repo.list_model_runs(case.case_id)]
+    done = [j for j in past if j is not None and j.status == JobStatus.COMPLETED]
+    newest = max(done, key=lambda j: (j.started_at.timestamp() if j.started_at else 0.0, j.job_id), default=None)
+    return newest.job_id if newest else latest
+
+
+def open_conflicts_for_approval(repo: CaseRepository, case: CaseRecord) -> list[ModelConflictRow]:
+    """Conflict rows of the analysis behind the draft that no reviewer has decided."""
+    case_id, job_id = case.case_id, report_source_job_id(repo, case)
     if not job_id:
         return []
     runs = repo.list_model_runs(case_id).get(job_id, [])

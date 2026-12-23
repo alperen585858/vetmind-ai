@@ -39,7 +39,7 @@ from app.services.analysis_time import AnalysisTimeLeft, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
-from app.services.model_decisions import resolved_keys, unresolved_rows
+from app.services.model_decisions import report_source_job_id, resolved_keys, unresolved_rows
 from app.services.report_versioning import (
     attach_pipeline_draft,
 )
@@ -648,6 +648,7 @@ class AnalysisApplication(_HostBase):
         case = self.get_case(case_id, principal=principal)
         entries: list[CaseModelRuns] = []
         decisions = self._repo.list_model_decisions(case_id)
+        source = report_source_job_id(self._repo, case)
         for job_id, runs in self._repo.list_model_runs(case_id).items():
             job = self._repo.get_job(job_id)
             conflicts = conflicts_between_runs(runs)
@@ -660,6 +661,7 @@ class AnalysisApplication(_HostBase):
                     completed_at=job.completed_at if job else None,
                     job_status=job.status.value if job else "unknown",
                     is_latest=job_id == case.latest_job_id,
+                    is_report_source=job_id == source,
                     runs=runs,
                     conflicts=conflicts,
                     conflict_rows=rows,

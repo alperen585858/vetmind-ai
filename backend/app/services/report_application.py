@@ -840,11 +840,11 @@ class ReportApplication(_HostBase):
                 ),
             )
 
-        # Models that disagree: each conflict row of the latest analysis is decided in the Models
+        # Models that disagree: each conflict row of the analysis behind the draft is decided in the Models
         # tab, or approved knowingly. The AI never picks a side.
         open_conflicts = [
             row
-            for row in open_conflicts_for_approval(self._repo, case.case_id, case.latest_job_id)
+            for row in open_conflicts_for_approval(self._repo, case)
             if row.key not in set(feedback.acknowledged_model_conflicts)
         ]
         if open_conflicts:
