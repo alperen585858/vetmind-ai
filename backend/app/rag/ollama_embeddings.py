@@ -117,7 +117,8 @@ class OllamaEmbeddingBackend:
         except httpx.HTTPError as exc:
             raise OllamaEmbeddingError(f"Ollama embedding unavailable: {type(exc).__name__}") from exc
         if res.status_code != 200:
-            raise OllamaEmbeddingError(f"Ollama embedding failed (HTTP {res.status_code}): {res.text[:200]}")
+            # Not the body: a load error can name a path on the server, and this text is logged.
+            raise OllamaEmbeddingError(f"Ollama embedding failed (HTTP {res.status_code})")
         try:
             vectors = self._vectors(res.json())
             if len(vectors) != len(texts):

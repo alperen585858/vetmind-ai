@@ -85,7 +85,8 @@ The `ministral-3:14b` row and the 99 s are from a first run the day before.
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed and does not start by itself. Start it on the workstation after a reboot (`ml/remote/ollama-serve.ps1`):
+installed and does not start by itself. Start it on the workstation after a
+reboot. The script is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes:
 
 ```powershell
 powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1

@@ -94,7 +94,7 @@ def test_a_search_that_fails_leaves_a_draft_without_sources(
 ) -> None:
     """2026-12-23: both models had read the study, then one failed embedding call lost the analysis."""
     monkeypatch.setattr("app.rag.ollama_embeddings.RETRY_WAIT_S", 0, raising=False)
-    broken = OllamaEmbeddingBackend(transport=httpx.MockTransport(lambda _r: httpx.Response(500, text="no memory")))
+    broken = OllamaEmbeddingBackend(transport=httpx.MockTransport(lambda _r: httpx.Response(500, text=r"cannot open C:\Users\someone\blob")))
     store = _store(with_book=True)
     store._backend = broken
     case = _case()
@@ -104,6 +104,6 @@ def test_a_search_that_fails_leaves_a_draft_without_sources(
         draft = gateway.generate_draft(case, findings)
     assert draft.findings.text and draft.rag_citations == [] and draft.used_passage_ids == []
     assert draft.generation.rag_search_limited is True  # the sources box says the search did not work
-    assert "knowledge-base search failed" in caplog.text and case.patient_name not in caplog.text
+    assert "knowledge-base search failed" in caplog.text and "someone" not in caplog.text
     revised = gateway.revise_draft(case, findings, draft, "Kısalt.")
     assert revised.generation.rag_search_limited is True and revised.rag_citations == []

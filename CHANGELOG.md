@@ -34,7 +34,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
-- **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu yanıt vermezse bir kez daha denenir; yine olmazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
+- **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu hata döndürürse bir kez daha denenir; arama yine de yapılamazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
 - **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
 - **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.
