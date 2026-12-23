@@ -4,10 +4,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, config, globPattern } from './lib.mjs'
 import { relation, wordsOf } from './memory.mjs'
-import { load } from './state.mjs'
+import { FACE, load } from './state.mjs'
 
 /** What each skill of the kit contributes. Two with the same part are alternatives, not a team. */
-const PART = { 'hard-question': 'cause', investigate: 'look', 'weigh-options': 'decide', 'plan-work': 'plan', optimize: 'measure', 'improve-codebase': 'find', autopilot: 'run', 'finish-batch': 'close', 'parallel-work': 'split', remember: 'learn', 'evolve-skills': 'evolve', 'engineering-auditor': 'audit' }
+const PART = { 'hard-question': 'cause', investigate: 'look', 'weigh-options': 'decide', 'plan-work': 'plan', optimize: 'measure', 'improve-codebase': 'find', improve: 'run', 'finish-batch': 'close', 'parallel-work': 'split', remember: 'learn', 'evolve-skills': 'evolve', 'design-interface': 'show', 'engineering-auditor': 'audit', dashboard: 'watch' }
 /** A measured loop looks for what limits the result in each round, so it needs no second method for the cause. */
 const COVERS = { optimize: ['cause'], 'plan-work': ['look'] }
 export const KIT_SKILLS = new Set(Object.keys(PART))
@@ -41,6 +41,7 @@ export function clashes(a, b, what = 'opposite') {
 
 /** Whether a skill with these conditions is for this task: its kind, its place, or what it speaks of. */
 export function applies(when, task) {
+  if (when.all) return 'every task'
   const about = wordsOf(`${task.title ?? ''} ${task.problem ?? ''}`)
   const kinds = when.kinds ?? []
   const globs = when.files ?? []
@@ -71,7 +72,7 @@ export function skillsFor(f, level, root = ROOT, c = config()) {
     const s = all.find((x) => x.name === name) ?? (more.trial ? { name, text: more.text } : null)
     if (s && !found.some((x) => x.name === name)) found.push({ name, why, weight, part: PART[name] ?? 'how', text: s.text, ...more })
   }
-  const puzzling = f.failures >= 2 || (['repeated failure', 'repaired again and again', 'unstable check'].includes(f.kind) && level !== 'direct')
+  const puzzling = f.failures >= 2 || (['repeated failure', 'unstable check'].includes(f.kind) && level !== 'direct')
   for (const x of evolved(root)) {
     const why = applies(x.applies, f)
     if (!why || /:/.test(x.name) || x.kind === 'improve agent') continue
@@ -80,6 +81,7 @@ export function skillsFor(f, level, root = ROOT, c = config()) {
     else if (x.state === 'active' && x.kind === 'new skill') add(name, why, 5)
   }
   if (f.kind === 'performance') add('optimize', 'only a measured gain is kept', 6)
+  if (['user experience', 'accessibility', 'new feature', 'missing functionality', 'incomplete workflow'].includes(f.kind) && (f.files ?? []).some((p) => FACE.test(p))) add('design-interface', 'people see the result, so it is looked at and not only read', f.kind === 'user experience' ? 5.5 : 3.5)
   if (puzzling) add('hard-question', 'the cause is not known yet, and more than one is plausible', 6)
   if (f.effort >= 4 || f.requirements > 4) add('plan-work', 'several steps, each with its own check', 4)
   if (level === 'advanced') add('weigh-options', 'the choice matters more than the typing', 4.5)
@@ -103,3 +105,5 @@ export function skillsFor(f, level, root = ROOT, c = config()) {
   }
   return out.map(({ name, why, trial }, i) => ({ name, why, ...(i ? { supports: out[0].name } : {}), ...(trial ? { trial } : {}) }))
 }
+/** The same, as sentences for whoever does the work. */
+export const skillLines = (f, level, root = ROOT, c = config()) => skillsFor(f, level, root, c).map((k) => (k.trial ? `Skill \`${k.name}\`, a version on trial: ${k.why}. Read it with \`node .ai-kit/evolve.mjs show ${k.trial} --text\`, instead of an installed one of that name, and name it in --skills if you followed it.` : `Skill \`${k.name}\`: ${k.why}. ${k.supports ? `Only if \`${k.supports}\` leaves that open` : 'Load it when you get there, not before'}.`))

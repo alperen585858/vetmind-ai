@@ -4,9 +4,14 @@
 // .git/ai-kit-learning, where no session loads them. A script can check the form of a candidate and count what
 // became of the tasks that had it; whether it is good, only those tasks and the owner can say.
 // candidate -> experimental -> evaluated -> active -> deprecated, or rejected. The owner is asked before a trial,
-// an activation and a rollback, and a run does none of them.
+// an activation and a rollback, and a run does none of them. One exception: a value or a lesson that they allowed
+// beforehand (evolution.allow) is tried, kept and taken back by the numbers alone.
 //   node .ai-kit/evolve.mjs                        what is worth improving, and where each candidate stands
 //   node .ai-kit/evolve.mjs review [<skill>]       the installed skills and agents: what a script can see in them
+//   node .ai-kit/evolve.mjs ways                   the way of working as a whole: getting better or not, what each advice did, what nobody uses
+//   node .ai-kit/evolve.mjs backlog                every weakness and change with evidence, cause, expectation, result, risk and way back
+//   node .ai-kit/evolve.mjs engine                 whether improving the way of working has paid so far, and when it stops
+//   node .ai-kit/evolve.mjs history                every change of it, and what became of the tasks since
 //   node .ai-kit/evolve.mjs note "<what comes back>" --kind "new skill" --from <commit|task|lesson>,... [--target <skill>]
 //   node .ai-kit/evolve.mjs form <opportunity>     all that is known about it, and what to write
 //   node .ai-kit/evolve.mjs draft <opportunity> <file> | refine <id> <file> --why "..." | check <id> | show <id> [--text]
@@ -14,33 +19,42 @@
 //   node .ai-kit/evolve.mjs export <id> | result <id> <file>    for a program that compares versions
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { weigh } from './compare.mjs'
+import { median, weigh } from './compare.mjs'
 import { METHOD, methodOf } from './discover.mjs'
 import { STRATEGY, absorb, patterns, skillCandidates } from './experience.mjs'
+import { sessions } from './efficiency.mjs'
 import { commandsIn, judgeCommand } from './hooks/guard.mjs'
+import { endedOf, agreed, allowed, holds, lostIn, outcomes, permitted, resting, settingOf, verdictOn, weaknesses, withSetting } from './improve.mjs'
+import { judged } from './judgement.mjs'
 import { ROOT, config, git, isMain } from './lib.mjs'
 import { barredCommand } from './limits.mjs'
 import { gather, proposals } from './learn.mjs'
-import { forbidden, lessons, wordsOf } from './memory.mjs'
+import { forbidden, lessons, replace, wordsOf } from './memory.mjs'
 import { alike } from './reason.mjs'
 import { applies, clashes, installed, read, sentences } from './skills.mjs'
-import { cli, load, options, ownersYes, readLog, save, shortId, today } from './state.mjs'
+import { cli, load, locked, options, ownersYes, readLog, save, shortId, today } from './state.mjs'
 
 export const KINDS = ['new skill', 'improve skill', 'combine skills', 'simplify skill', 'remove repetition', 'improve agent', 'improve prompt', 'replace strategy', 'simplify workflow', 'add check']
+/** Found and moved by the records alone; nobody writes a text for them. */
+const COUNTED = ['tune setting', 'drop lesson']
 const WORDING = ['improve prompt', 'replace strategy']
 const FILE = ['new skill', 'improve skill', 'combine skills', 'simplify skill', 'remove repetition', 'improve agent']
 const LESS = ['simplify skill', 'remove repetition']
 /** From where to where. Nothing becomes active that was not tried, and nothing tried that does not hold up in form. */
 const NEXT = { candidate: ['experimental', 'evaluated', 'rejected'], experimental: ['evaluated', 'candidate', 'rejected'], evaluated: ['active', 'candidate', 'rejected'], active: ['deprecated'], deprecated: [], rejected: [] }
 /** These hold the limits and the judgement of the work. What improves them is the owner's to write. */
-const PROTECTED = new Set(['finish-batch', 'autopilot', 'evolve-skills', 'engineering-auditor', 'auditor'])
+const PROTECTED = new Set(['finish-batch', 'improve', 'evolve-skills', 'engineering-auditor', 'auditor'])
 const SAFETY = /\b(verify|verif\w+|audit\w*|owner|push|merge|publish|deploy|secrets?|permission|tests?|guard|irreversible|never|do not|don't|not change|ask|approv\w+|confirm\w*|review\w*|checks?|delete\w*|stop|at most|limits?|private)\b/i
 const FIELDS = ['name', 'description', 'argument-hint']
 
 const short = (t, n = 110) => { const s = (t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 3)}...` : s }
 const text = (v) => typeof v === 'string' && v.trim().length > 0
 const list = (v) => (Array.isArray(v) ? v.filter(text) : [])
-const store = (cwd) => ({ items: {}, noted: [], ...load('evolution', {}, cwd) })
+const store = (cwd) => {
+  const s = { items: {}, noted: [], found: {}, sizes: [], habits: null, ...load('evolution', {}, cwd) }
+  for (const x of Object.values(s.items)) { x.trials ??= []; x.history ??= []; x.versions ??= [] }
+  return s
+}
 const closed = (name) => PROTECTED.has((name ?? '').toLowerCase())
 /** Only a name exactly as it is installed: "./x", "x/" or other letters lead to the same file. */
 const knows = (kind, target, root) => (WORDING.includes(kind) ? !!original(target) : installed(root, kind === 'improve agent' ? 'agents' : 'skills').some((s) => s.name === target))
@@ -88,6 +102,8 @@ export function usage(name, attempts) {
 
 /* ---------- What is worth improving ---------- */
 
+/** Tasks before "nobody uses it" means something. */
+const IDLE = 20
 /** Words that any description has. Sharing them says nothing. */
 const PLAIN = new Set('another one two more than something somebody already work works change changes how what which where only same other time later found needs new used using task tasks decides'.split(' '))
 /** Installed skills that speak of the same things, nearest first. */
@@ -101,7 +117,7 @@ const whenOf = (l) => ({ kinds: l.when.filter((w) => w.startsWith('kind:')).map(
  * One event is none. `data` is everything it looks at, so that it can be replayed on old records.
  */
 export function opportunities(data, root = ROOT, c = config()) {
-  const { attempts = [], known = [], noted = [], findings = [], items = {} } = data
+  const { attempts = [], known = [], noted = [], findings = [], items = {}, habits = {}, repeats = [] } = data
   const min = c.evolution.minTasks
   const out = []
   const add = (o) => {
@@ -137,15 +153,15 @@ export function opportunities(data, root = ROOT, c = config()) {
     for (const id of p.tasks) all.add(id)
     if (p.word !== 'recurring' || p.tasks.length < min) continue
     const evidence = p.tasks.map((id) => `task ${id}`)
-    if (p.place) add({ kind: 'add check', or: ['new skill'], key: `${p.type} ${p.place}`, what: `${p.type} failures come back at ${p.place}`, evidence, tasks: p.tasks.length, applies: { files: [p.place] }, why: p.tries.slice(-2).map((t) => `${short(t.did, 60)} -> ${short(t.failed, 60)}`).join(' | ') })
-    else add({ kind: methodOf(p.kind) ? 'improve prompt' : 'new skill', target: methodOf(p.kind) ? `method:${methodOf(p.kind)}` : null, key: `${p.type} ${p.kind}`, what: `${p.type} failures come back in work of the kind ${p.kind}`, evidence, tasks: p.tasks.length, applies: { kinds: [p.kind] }, why: p.tries.slice(-2).map((t) => `${short(t.did, 60)} -> ${short(t.failed, 60)}`).join(' | ') })
+    if (p.place) add({ kind: 'add check', or: ['new skill'], key: `${p.type} ${p.place}`, aims: { type: p.type, place: p.place }, what: `${p.type} failures come back at ${p.place}`, evidence, tasks: p.tasks.length, applies: { files: [p.place] }, why: p.tries.slice(-2).map((t) => `${short(t.did, 60)} -> ${short(t.failed, 60)}`).join(' | ') })
+    else add({ kind: methodOf(p.kind) ? 'improve prompt' : 'new skill', target: methodOf(p.kind) ? `method:${methodOf(p.kind)}` : null, key: `${p.type} ${p.kind}`, aims: { type: p.type, kind: p.kind }, what: `${p.type} failures come back in work of the kind ${p.kind}`, evidence, tasks: p.tasks.length, applies: { kinds: [p.kind] }, why: p.tries.slice(-2).map((t) => `${short(t.did, 60)} -> ${short(t.failed, 60)}`).join(' | ') })
   }
   // From the third task on the advice for this type of failure was read, and it failed all the same.
   for (const [type, ids] of tasks) if (STRATEGY[type] && ids.size >= min + 2) add({ kind: 'replace strategy', target: `strategy:${type}`, what: `the advice for ${type} failures was there in ${ids.size} tasks and they went on`, evidence: [...ids].map((id) => `task ${id}`), tasks: ids.size, applies: { kinds: [...new Set(attempts.filter((a) => ids.has(a.id)).map((a) => a.kind))] }, why: STRATEGY[type] })
   // Work that is turned down or given up says that the task was described wrongly or should not have been written.
   for (const kind of new Set(attempts.map((a) => a.kind))) {
     const of = (state) => attempts.filter((a) => a.kind === kind && a.state === state)
-    for (const [state, what] of [['rejected', 'were skipped: the evidence did not hold, after somebody had looked into it'], ['blocked', 'were given up']]) {
+    for (const [state, what] of [['rejected', 'were dropped before anything was built; the reasons say whether the task or the moment was wrong'], ['blocked', 'were given up']]) {
       const all = of(state)
       if (all.length >= min && all.length > of('done').length) add({ kind: 'improve prompt', target: methodOf(kind) ? `method:${methodOf(kind)}` : null, key: `${state} ${kind}`, what: `${all.length} tasks of the kind ${kind} ${what}`, evidence: all.map((a) => `task ${a.id}`), tasks: all.length, applies: { kinds: [kind] }, why: all.slice(-2).map((a) => short(a.why, 90)).join(' | '), ...(methodOf(kind) ? {} : { owner: 'this kind of task has no wording of its own; look at the rule that finds it' }) })
     }
@@ -153,7 +169,11 @@ export function opportunities(data, root = ROOT, c = config()) {
   // Skills that went well together, again and again, in work that was kept.
   const pairs = new Map()
   for (const a of attempts.filter((x) => x.state === 'done' && x.tries?.length === 1)) { const s = [...new Set(a.skills ?? [])].sort(); s.forEach((x, i) => s.slice(i + 1).forEach((y) => { const key = `${x}+${y}`; pairs.set(key, [...(pairs.get(key) ?? []), a]) })) }
-  for (const [pair, all] of pairs) if (all.length >= min + 2) add({ kind: 'combine skills', target: pair.split('+')[0], key: pair, what: `${pair.replace('+', ' and ')} were used together in ${all.length} tasks accepted at the first try`, evidence: all.map((a) => `task ${a.id}`), tasks: all.length, applies: { kinds: [...new Set(all.map((a) => a.kind))] }, why: `one sentence in ${pair.split('+')[0]} that hands over to the other may do; a third skill is rarely better` })
+  const alone = (pair) => { const [x, y] = pair.split('+'); return ended(attempts).filter((a) => a.skills?.includes(x) !== a.skills?.includes(y) && (a.skills?.includes(x) || a.skills?.includes(y))) }
+  const both = (pair) => ended(attempts).filter((a) => pair.split('+').every((s) => a.skills?.includes(s)))
+  const rate = (l) => resultOf(l).first / Math.max(1, l.length)
+  // Together only where it goes better than one of them by itself, as far as tasks with one of them are known.
+  for (const [pair, all] of pairs) if (all.length >= min + 2 && !(alone(pair).length >= min && rate(both(pair)) <= rate(alone(pair)))) add({ kind: 'combine skills', target: pair.split('+')[0], key: pair, what: `${pair.replace('+', ' and ')} were used together in ${all.length} tasks accepted at the first try${alone(pair).length >= min ? `, ${resultOf(both(pair)).first} of ${both(pair).length}; with only one of them ${resultOf(alone(pair)).first} of ${alone(pair).length}` : '; how it goes with only one of them is not known'}`, evidence: all.map((a) => `task ${a.id}`), tasks: all.length, applies: { kinds: [...new Set(all.map((a) => a.kind))] }, why: `one sentence in ${pair.split('+')[0]} that hands over to the other may do; a third skill is rarely better` })
   for (const p of findings.filter((x) => x.kind === 'repeated review finding' || (x.kind === 'repeated failure' && /a check that fails earlier/.test(x.proposal)))) add({ kind: 'add check', or: ['new skill'], key: p.id, what: p.what, evidence: [p.evidence], tasks: Number(/\d+/.exec(p.evidence)?.[0] ?? 0), applies: { files: p.files }, why: p.proposal, ...(p.kind === 'repeated failure' ? {} : { tasks: Number(/(\d+) times/.exec(p.what)?.[1] ?? 2) }) })
   // The text itself is the evidence. A skill that does well is left alone, whatever it looks like.
   const skills = installed(root)
@@ -165,14 +185,25 @@ export function opportunities(data, root = ROOT, c = config()) {
     const seen = review(s, s.agent ? [] : skills, root, c)
     if (seen.length) { const kind = s.agent ? 'improve agent' : seen[0].kind; add({ kind, target: s.name, key: 'text', what: `${s.name}: ${seen.map((r) => r.what).join('; ')}`, evidence: [pathOf({ kind, target: s.name })], tasks: 0, text: true, why: 'seen in its text; no task is known that went wrong because of it' }) }
   }
+  for (const w of weaknesses({ attempts, known, habits, repeats, skills: skills.map((s) => s.name) }, c)) add(w)
   for (const n of noted) add({ ...n, key: n.what, tasks: n.evidence.length })
-  // What was turned down needs clearly more evidence than it had then.
-  return out.filter((o) => { const x = items[o.id]; return !x || (['rejected', 'deprecated'].includes(x.state) && !o.text && o.tasks >= 2 * Math.max(1, x.tasks)) })
-    .map((o) => ({ ...o, score: o.tasks + (o.text ? 1 : 0) + (o.owner ? -1 : 0) })).sort((a, b) => b.score - a.score)
+  // What nobody opens is still announced in every session. Said only where the tasks do report what they used.
+  const last = lastOf(attempts)
+  if (last.length >= IDLE && last.filter((a) => a.skills?.length).length >= IDLE / 4) for (const s of skills.filter((x) => !x.manual && !closed(x.name) && !last.some((a) => a.skills?.includes(x.name)))) add({ kind: 'simplify workflow', target: s.name, key: `unused ${s.name}`, what: `none of ${last.length} tasks used ${s.name}, and its description of ${s.description.length} characters is in every session`, evidence: [pathOf({ kind: 'improve skill', target: s.name })], tasks: 0, text: true, owner: `is it for something rare? Keep it. Otherwise "disable-model-invocation: true" in ${s.path} takes it out of the sessions, or delete it`, why: 'rare is not useless; a script cannot tell them apart' })
+  // A third attempt at the same thing says that the text is not the trouble.
+  for (const o of out) { const failed = Object.values(items).filter((x) => o.target && x.target === o.target && x.state !== 'active').reduce((n, x) => n + (x.failedBefore ?? 0) + (['rejected', 'deprecated'].includes(x.state) && !x.replacedBy ? 1 : 0), 0); if (failed >= 3 && !o.owner) o.owner = `${failed} changes of ${o.target} were turned down or taken back. Another one needs an idea of yours, or it stays as it is` }
+  // What was turned down needs clearly more evidence than it had then. A value that was tried has had its answer.
+  return out.filter((o) => { const x = items[o.id]; return !x || (['rejected', 'deprecated'].includes(x.state) && !x.answered && !o.text && o.tasks >= 2 * Math.max(1, x.tasks)) })
+    .map((o) => {
+      // What it has cost so far, in minutes beyond the usual. Half an hour weighs as much as one more task.
+      const mine = new Set(o.evidence.map((e) => e.replace(/^task /, '')))
+      const lost = lastOf(attempts).filter((a) => mine.has(a.id)).reduce((n, a) => n + lostIn(a, attempts), 0)
+      return { ...o, lost, score: o.tasks + Math.min(10, Math.round(lost / 30)) + (o.text ? 1 : 0) + (o.owner ? -1 : 0) }
+    }).sort((a, b) => b.score - a.score)
 }
 export function look(cwd = ROOT, c = config()) {
   const s = store(cwd)
-  return opportunities({ attempts: readLog('attempts', cwd), known: lessons(cwd, c), noted: s.noted, findings: cwd === ROOT ? proposals(gather()) : [], items: s.items }, cwd, c)
+  return opportunities({ attempts: readLog('attempts', cwd), known: lessons(cwd, c), noted: s.noted, habits: s.habits?.seen ?? {}, repeats: load('prompting', {}, cwd).failing ?? [], findings: cwd === ROOT ? proposals(gather()) : [], items: s.items }, cwd, c)
 }
 
 /* ---------- Candidates ---------- */
@@ -341,13 +372,17 @@ const lastOf = (attempts) => [...new Map(attempts.map((a) => [a.id, a])).values(
 const ended = (attempts) => lastOf(attempts).filter((a) => ['done', 'blocked'].includes(a.state))
 const resultOf = (all) => ({ tasks: all.length, first: all.filter((a) => a.state === 'done' && a.tries?.length === 1).length, blocked: all.filter((a) => a.state === 'blocked').length })
 /** One finished task as numbers for compare.mjs. */
-export const tested = (a) => ({ accepted: a.state === 'done' ? 1 : 0, first: a.state === 'done' && a.tries?.length === 1 ? 1 : 0, ...(a.tries?.length ? { tries: a.tries.length } : {}), ...(a.minutes >= 0 ? { minutes: a.minutes } : {}), ...(a.lines >= 0 && a.state === 'done' ? { lines: a.lines } : {}) })
+export const tested = (a) => ({ accepted: a.state === 'done' ? 1 : 0, first: a.state === 'done' && a.tries?.length === 1 ? 1 : 0, ...(a.tries?.length ? { tries: a.tries.length } : {}), ...(a.minutes >= 0 ? { minutes: a.minutes } : {}), ...(a.lines >= 0 && a.state === 'done' ? { lines: a.lines } : {}), ...(a.reading ? { given: a.reading.listed + (a.lessons?.length ?? 0) } : {}) })
+/** What decides about a version is fixed when its trial begins. Settings that change later count for the next one. */
+const yardstick = (c) => ({ minTrials: c.evolution.minTrials, priorities: c.experiments.priorities, maxChance: c.experiments.maxChance, minPairs: c.experiments.minPairs })
+const fixed = (x, c) => { const y = x.yardstick; return y ? { ...c, evolution: { ...c.evolution, minTrials: y.minTrials }, experiments: { ...c.experiments, priorities: y.priorities, maxChance: y.maxChance, minPairs: y.minPairs } } : c }
 const compare = (a, b, c) => weigh(a.map(tested), b.map(tested), { priorities: c.experiments.priorities, maxChance: c.experiments.maxChance, minPairs: c.experiments.minPairs })
 /**
  * With it and without it, in tasks that it was meant for. Assigned in turns, so that both are tasks of the same
  * time; without enough of those, the earlier ones. Small numbers: a sign, never a proof.
  */
-export function behaviour(x, attempts, c = config()) {
+export function behaviour(x, attempts, given = config()) {
+  const c = fixed(x, given)
   const v = x.versions.length
   const mine = (x.trials ?? []).filter((t) => t.version === v)
   const of = (arm) => attempts.filter((a) => mine.some((t) => t.arm === arm && t.task === a.id && a.at >= t.at))
@@ -365,15 +400,21 @@ export function behaviour(x, attempts, c = config()) {
   // Without an answer it goes on, but not for ever.
   const enough = full && (w.verdict !== 'inconclusive' || tried.tasks >= 3 * c.evolution.minTrials)
   // What went wrong in real tasks counts more than what went well in a comparison.
-  const verdict = w && (w.verdict === 'worse' || !r) ? w.verdict : r ? r.verdict : 'not known'
-  return { tried, base, enough, verdict, ...(w ? { why: w.why, metrics: w.metrics } : {}), ...(r ? { measured: r } : {}), used: of('with').filter((a) => a.skills?.includes(x.name)).length }
+  const sum = w && (w.verdict === 'worse' || !r) ? w.verdict : r ? r.verdict : 'not known'
+  // Better on the whole can hide that it does harm in one kind of work.
+  const harmed = full ? [...new Set(helpedBy.map((a) => a.kind))].filter((k) => { const [p, q] = [helpedBy, others].map((l) => l.filter((a) => a.kind === k)); return p.length >= c.evolution.minTrials && q.length >= c.evolution.minTrials && compare(p, q, c).verdict === 'worse' }) : []
+  const verdict = harmed.length && ['improved', 'equivalent'].includes(sum) ? 'inconclusive' : sum
+  return { tried, base, enough, verdict, ...(harmed.length ? { harmed } : {}), ...(w ? { why: w.why, metrics: w.metrics } : {}), ...(r ? { measured: r } : {}), used: of('with').filter((a) => a.skills?.includes(x.name)).length }
 }
-export const told = (b) => `${b.verdict}${b.measured ? ` in ${b.measured.cases} cases compared by ${b.measured.by}: ${b.measured.candidate} passed with it, ${b.measured.baseline} without${b.measured.why ? ` (${b.measured.why})` : ''}` : ''}${b.tried.tasks || b.base.tasks ? `; with it ${b.tried.first} of ${b.tried.tasks} tasks accepted at the first try, without it ${b.base.first} of ${b.base.tasks} (${b.base.from})` : '; nobody has worked with it yet'}`
+export const told = (b) => `${b.verdict}${b.measured ? ` in ${b.measured.cases} cases compared by ${b.measured.by}: ${b.measured.candidate} passed with it, ${b.measured.baseline} without${b.measured.why ? ` (${b.measured.why})` : ''}` : ''}${b.tried.tasks || b.base.tasks ? `; with it ${b.tried.first} of ${b.tried.tasks} tasks accepted at the first try, without it ${b.base.first} of ${b.base.tasks} (${b.base.from})` : '; nobody has worked with it yet'}${b.harmed ? `; WORSE for work of the kind ${b.harmed.join(', ')}: take that out of "applies" with refine` : ''}`
 
 /** Which candidate this task tries, if any: one at most, and every other fitting task goes without. Kept for the task. */
-export function assign(task, cwd = ROOT, now = new Date().toISOString(), reaches = () => true) {
+export const assign = (task, cwd = ROOT, now = new Date().toISOString(), reaches = () => true) => locked('evolution', cwd, () => assigned(task, cwd, now, reaches))
+function assigned(task, cwd, now, reaches) {
   const s = store(cwd)
-  const open = Object.values(s.items).filter((x) => x.state === 'experimental')
+  const open = Object.values(s.items).filter((x) => x.state === 'experimental' && !settingOf(x))
+  // One thing at a time: a task that tries a setting tries nothing else.
+  if (Object.values(s.items).some((x) => settingOf(x) && x.state === 'experimental' && x.trials.some((t) => t.task === task.id && t.arm === 'with'))) return null
   const had = open.find((x) => x.trials.some((t) => t.task === task.id))
   if (had) return had.trials.find((t) => t.task === task.id).arm === 'with' ? had.id : null
   const x = open.filter((y) => applies(y.applies, task)).sort((a, b) => a.trials.length - b.trials.length)[0]
@@ -388,36 +429,160 @@ export function assign(task, cwd = ROOT, now = new Date().toISOString(), reaches
   return arm === 'with' ? x.id : null
 }
 
+/**
+ * The settings for one task: the owner's, with what was kept, or is tried on every other task. A fault in here must not
+ * stop the work. differs(name, a, b): whether these two settings would hand this task something different; only then
+ * does it say anything about them, and only then is it counted. @returns {c, tried}
+ */
+export function tuned(task, cwd = ROOT, c = config(), now = new Date().toISOString(), differs = () => false) {
+  try {
+    const allow = permitted(cwd, c)
+    if (!Object.keys(allow).length) return { c, tried: null }
+    return locked('evolution', cwd, () => {
+      const s = store(cwd)
+      const mine = Object.values(s.items).filter((x) => settingOf(x) && holds(x, allow, c))
+      let out = c
+      for (const x of mine) if (x.state === 'active') out = withSetting(x, out)
+      const x = mine.find((y) => y.state === 'experimental')
+      if (!x) return { c: out, tried: null }
+      const had = x.trials.find((t) => t.task === task.id)
+      if (!had && (Object.values(s.items).some((y) => y !== x && y.state === 'experimental' && y.trials.some((t) => t.task === task.id)) || !differs(settingOf(x), withSetting(x, out), out))) return { c: out, tried: null }
+      const n = (arm) => x.trials.filter((t) => t.arm === arm).length
+      const arm = had?.arm ?? (n('with') <= n('without') ? 'with' : 'without')
+      if (!had) { x.trials = [...x.trials, { task: task.id, arm, version: x.versions.length, at: now }].slice(-80); save('evolution', s, cwd) }
+      return { c: arm === 'with' ? withSetting(x, out) : out, tried: arm === 'with' ? x.id : null }
+    })
+  } catch { return { c, tried: null } }
+}
+
 /* ---------- The way of a candidate ---------- */
 
-function move(x, to, why) {
+function move(x, to, why, now = new Date().toISOString()) {
   if (!NEXT[x.state].includes(to)) throw new Error(`${x.id} is ${x.state}; from there it can become ${NEXT[x.state].join(' or ') || 'nothing else'}`)
-  x.history = [...x.history, { at: new Date().toISOString(), from: x.state, to, why }].slice(-30)
+  x.history = [...x.history, { at: now, from: x.state, to, why }].slice(-30)
   x.state = to
 }
 /** Candidates whose trial brought enough tasks are evaluated. That is a count, and opens nothing. */
-export function settle(cwd = ROOT, c = config()) {
+export const settle = (cwd = ROOT, c = config(), now = undefined) => locked('evolution', cwd, () => settled(cwd, c, now))
+function settled(cwd, c, now) {
+  let decided = false
   const s = store(cwd)
   const attempts = readLog('attempts', cwd)
   const news = Object.values(s.items).filter((x) => x.state === 'experimental').flatMap((x) => {
     const b = behaviour(x, attempts, c)
+    if (settingOf(x)) {
+      const v = verdictOn(x, b)
+      if (!v) return []
+      move(x, 'evaluated', told(b), now)
+      if (v === 'keep') move(x, 'active', `${told(b)}; allowed beforehand in evolution.allow`, now)
+      else { move(x, 'rejected', `not better: ${told(b)}`, now); x.answered = true }
+      decided = x.unsaid = true
+      return []
+    }
     if (!b.enough && (!b.measured || b.measured.verdict === 'inconclusive')) return []
-    move(x, 'evaluated', told(b))
+    move(x, 'evaluated', told(b), now)
     return [x]
   })
-  if (news.length) save('evolution', s, cwd)
+  if (news.length || decided) save('evolution', s, cwd)
   return news
+}
+/**
+ * What happens by itself after a task: weaknesses are entered, trials that are complete are evaluated, what does worse
+ * than before is taken back, and one allowed value is put on trial. Skills, agents and wordings are never touched.
+ * @returns what changed, in sentences.
+ */
+export function tend(cwd = ROOT, c = config(), now = new Date().toISOString()) {
+  return locked('evolution', cwd, () => {
+    settle(cwd, c, now)
+    // All branches share these records, so what begins or ends for everybody follows the merged settings, also its
+    // measure. A checkout that does not know them ends nothing and begins nothing.
+    const theirs = agreed(cwd, c)
+    const [s, attempts, allow, out] = [store(cwd), readLog('attempts', cwd), allowed(theirs), []]
+    c = theirs ?? c
+    const say = (x, what) => out.push(`${x.name} ${x.versions.at(-1).base} -> ${x.versions.at(-1).text}: ${what}`)
+    for (const x of Object.values(s.items).filter(settingOf)) {
+      if (x.unsaid) { say(x, `${x.state === 'active' ? 'kept' : 'dropped'}; ${x.history.at(-1).why}`); delete x.unsaid }
+      if (!theirs || !['active', 'experimental'].includes(x.state)) continue
+      const gone = !holds(x, allow, c)
+      const e = x.state === 'active' ? since(x, attempts, c) : null
+      if (!gone && e?.verdict !== 'worse') continue
+      move(x, x.state === 'active' ? 'deprecated' : 'rejected', gone ? 'no longer allowed, or the setting was changed by the owner' : `worse than before: ${e.why}`, now)
+      if (!gone) x.answered = true
+      say(x, `taken back; ${x.history.at(-1).why}`)
+    }
+    const worth = opportunities({ attempts, known: lessons(cwd, c), noted: s.noted, habits: s.habits?.seen ?? {}, repeats: load('prompting', {}, cwd).failing ?? [], items: s.items }, cwd, c)
+    for (const o of worth) s.found[o.id] = { first: s.found[o.id]?.first ?? now, last: now, kind: o.kind, target: o.target, what: short(o.what, 200), tasks: o.tasks }
+    s.found = Object.fromEntries(Object.entries(s.found).sort((a, b) => (a[1].last < b[1].last ? 1 : -1)).slice(0, c.evolution.max))
+    const size = weightOf(cwd)
+    if (s.sizes.at(-1)?.chars !== size.chars || s.sizes.at(-1)?.skills !== size.skills) s.sizes = [...s.sizes, { at: now, ...size }].slice(-50)
+    // Written by a script, contradicted by what happened: it may be learned again.
+    if (allow.lessons) for (const o of worth.filter((y) => y.kind === 'drop lesson' && !y.owner)) { replace(o.target, `${o.what}; ${o.why}`.slice(0, 300), cwd); out.push(`lesson ${o.target} is no longer handed out: ${o.what}`) }
+    const next = worth.find((o) => o.kind === 'tune setting' && allow[o.target.slice(8)] && o.value >= allow[o.target.slice(8)][0] && o.value <= allow[o.target.slice(8)][1])
+    const quiet = !Object.values(s.items).some((x) => x.state === 'experimental' || (settingOf(x) && x.state === 'active' && !(since(x, attempts, c)?.tasks >= c.evolution.minTrials)))
+    if (next && quiet && !restingNow(s, attempts, cwd, c)) {
+      const x = { id: next.id, kind: next.kind, target: next.target, name: next.target, what: next.what, evidence: next.evidence, tasks: next.tasks, applies: next.applies, versions: [{ text: String(next.value), base: String(next.now), expects: 'as many tasks accepted at the first try or more, with less to read or fewer attempts', unknown: [], cases: [], at: now }], trials: [], state: 'candidate', yardstick: yardstick(c), history: [...(s.items[next.id]?.history.slice(-10) ?? []), { at: now, from: null, to: 'candidate', why: short(next.why, 200) }] }
+      if (s.items[next.id]) x.failedBefore = (s.items[next.id].failedBefore ?? 0) + 1
+      s.items[x.id] = x
+      move(x, 'experimental', 'allowed beforehand in evolution.allow', now)
+      say(x, `on trial for every other task, because ${next.what}`)
+    }
+    trim(s, c)
+    save('evolution', s, cwd)
+    return out
+  })
+}
+/** What the way of working weighs in every session. */
+const weightOf = (cwd) => { const all = installed(cwd).filter((x) => !x.manual); return { skills: all.length, chars: all.reduce((n, x) => n + x.description.length, 0) } }
+const ends = (s, attempts, cwd, c) => outcomes(Object.values(s.items), readLog('experiments', cwd), (x) => since(x, attempts, c)?.verdict ?? 'not known')
+const restingNow = (s, attempts, cwd, c) => resting(ends(s, attempts, cwd, c), attempts, c)
+/** The fitting tasks since a change became active, against those before it. Other things changed in that time as well. */
+function since(x, attempts, given) {
+  const c = fixed(x, given)
+  const i = x.history.findLastIndex((h) => h.to === 'active')
+  if (i < 0) return null
+  const at = x.history[i].at
+  const until = x.history[i + 1]?.at ?? '9'
+  const fit = attempts.filter((a) => applies(x.applies, a))
+  const [after, before] = [ended(fit.filter((a) => a.at >= at && a.at < until)), ended(fit.filter((a) => a.at < at))]
+  const [now, then] = [resultOf(after), resultOf(before)]
+  const full = now.tasks >= c.evolution.minTrials && then.tasks >= c.evolution.minTrials
+  // The failure it was made for says more than the sum of all tasks.
+  const hit = (l) => l.filter((a) => a.tries?.some((t) => t.failed && t.type === x.aims.type)).length
+  const aim = !x.aims || !after.length ? null : { still: hit(after) > 0 && hit(after) / after.length >= hit(before) / Math.max(1, before.length), text: `the failure it was made for came back in ${hit(after)} of ${after.length}, before in ${hit(before)} of ${before.length}` }
+  return { tasks: now.tasks, full, ...(aim ? { aim } : {}), verdict: full ? compare(after, before, c).verdict : 'not known', why: `${aim ? `${aim.text}; ` : ''}since it is active ${now.first} of ${now.tasks} fitting tasks were accepted at the first try, before ${then.first} of ${then.tasks}` }
 }
 /** Active ones that do worse than what was there before. */
 export function fading(cwd = ROOT, c = config()) {
   const attempts = readLog('attempts', cwd)
-  return Object.values(store(cwd).items).filter((x) => x.state === 'active').flatMap((x) => {
-    const at = x.history.at(-1).at
-    const fit = attempts.filter((a) => applies(x.applies, a))
-    const [since, before] = [ended(fit.filter((a) => a.at >= at)), ended(fit.filter((a) => a.at < at))]
-    const [now, then] = [resultOf(since), resultOf(before)]
-    return now.tasks >= c.evolution.minTrials && then.tasks >= c.evolution.minTrials && compare(since, before, c).verdict === 'worse' ? [{ x, why: `since it is active ${now.first} of ${now.tasks} fitting tasks were accepted at the first try, before ${then.first} of ${then.tasks}` }] : []
-  })
+  return Object.values(store(cwd).items).filter((x) => x.state === 'active' && !settingOf(x)).flatMap((x) => { const e = since(x, attempts, c); return e?.verdict === 'worse' ? [{ x, why: e.why }] : [] })
+}
+/** Another change that meets the same tasks and has not been watched yet: with both at once nobody knows which one did it. */
+function beside(x, s, attempts, c) {
+  const meet = (y) => (x.target && y.target === x.target) || ['kinds', 'topics', 'files'].some((k) => (x.applies[k] ?? []).some((v) => (y.applies[k] ?? []).includes(v)))
+  // A wording takes the place of the one before it, so these two are never in force together.
+  const replaces = (y) => WORDING.includes(x.kind) && y.target === x.target && y.state === 'active'
+  return Object.values(s.items).find((y) => y !== x && !replaces(y) && meet(y) && (y.state === 'experimental' || (y.state === 'active' && !(since(y, attempts, c)?.tasks >= c.evolution.minTrials))))
+}
+/** The way of working as a whole, from the finished tasks. Tasks differ in difficulty, so all of this only says where to look. */
+export function ways(attempts, root = ROOT, c = config()) {
+  const all = ended(attempts).sort((a, b) => (a.at < b.at ? -1 : 1))
+  const ideas = judged(attempts)
+  if (all.length < 2 * c.evolution.minTrials) return [...ideas, `${all.length} finished task(s); ${2 * c.evolution.minTrials} are needed before anything can be said`]
+  const [old, recent] = [all.slice(0, all.length >> 1), all.slice(all.length >> 1)]
+  const [a, b] = [resultOf(recent), resultOf(old)]
+  const w = compare(recent, old, c)
+  const mix = (l) => [...new Set(l.map((x) => x.kind))].sort().join(', ')
+  const out = [`The newer half against the older: ${w.verdict}. ${a.first} of ${a.tasks} accepted at the first try, before ${b.first} of ${b.tasks}; given up ${a.blocked}, before ${b.blocked}${mix(recent) === mix(old) ? '' : `. Other kinds of work: ${mix(recent)}, before ${mix(old)}`}`]
+  out.push(...ideas)
+  // An advice is worth something when the next attempt gets past the failure it was given for.
+  for (const type of Object.keys(STRATEGY)) {
+    const met = all.flatMap((x) => (x.tries ?? []).flatMap((t, i) => (t.failed && t.type === type ? [x.tries[i + 1] ? (!x.tries[i + 1].failed && x.state === 'done' ? 'past' : x.tries[i + 1].type === type ? 'again' : 'other') : 'end'] : [])))
+    if (met.length >= c.evolution.minTasks) { const n = (k) => met.filter((m) => m === k).length; out.push(`After a failure of the type ${type} (${met.length}): next attempt accepted ${n('past')}, failed the same way ${n('again')}, failed otherwise ${n('other')}, no further attempt ${n('end')}`) }
+  }
+  const skills = installed(root)
+  out.push(`${skills.filter((x) => !x.manual).length} skills announce themselves in every session, with ${skills.filter((x) => !x.manual).reduce((n, x) => n + x.description.length, 0)} characters`)
+  out.push('Which way went well for which kind of work: node .ai-kit/experiment.mjs methods. None of this proves a cause; what looks promising needs an experiment.')
+  return out
 }
 function trim(s, c) {
   const all = Object.values(s.items)
@@ -431,15 +596,73 @@ const offer = (o) => `${o.id}  ${o.kind}${o.target ? ` (${o.target})` : ''}: ${s
 const canDraft = (o) => !o.owner && [o.kind, ...o.or].some((k) => FILE.includes(k) || WORDING.includes(k))
 
 /** For the end of a run: at most a few, and only what experience asks for. Never an activation. */
-export function report(cwd = ROOT, c = config()) {
+export const report = (cwd = ROOT, c = config()) => locked('evolution', cwd, () => reported(cwd, c))
+function reported(cwd, c) {
   const done = settle(cwd, c)
   const attempts = readLog('attempts', cwd)
+  const pause = restingNow(store(cwd), attempts, cwd, c)
   return [
     ...fading(cwd, c).map(({ x, why }) => `${x.name} does worse: ${why}. Take it back: node .ai-kit/evolve.mjs rollback ${x.id} --why "..."`),
     ...Object.values(store(cwd).items).filter((x) => x.state === 'candidate' && !x.results?.length).slice(0, 1).map((x) => `${x.name} waits for a comparison: node .ai-kit/experiment.mjs form --for ${x.id}`),
     ...done.map((x) => `${x.name} was tried enough: ${told(behaviour(x, attempts, c))}. For the owner: node .ai-kit/evolve.mjs activate ${x.id}, or reject`),
-    ...look(cwd, c).filter((o) => !o.text).slice(0, c.evolution.perRun).map((o) => `${o.kind}${o.target ? ` ${o.target}` : ''}: ${short(o.what, 150)} (${o.tasks} sources)${canDraft(o) ? `. Write a candidate: node .ai-kit/evolve.mjs form ${o.id}` : o.owner ? `. For the owner: ${o.owner}` : ''}`),
+    ...(pause ? [`the last three changes brought nothing, so none is proposed before ${pause} more finished task(s)`] : look(cwd, c)).filter((o) => typeof o === 'string' || !o.text).slice(0, c.evolution.perRun).map((o) => typeof o === 'string' ? o : `${o.kind}${o.target ? ` ${o.target}` : ''}: ${short(o.what, 150)} (${o.tasks} sources)${canDraft(o) ? `. Write a candidate: node .ai-kit/evolve.mjs form ${o.id}` : o.owner ? `. For the owner: ${o.owner}` : ''}`),
   ].slice(0, c.evolution.perRun + 2)
+}
+
+/** Where a change stands, in the words of the list. Watched: tasks came after it, too few to judge. */
+const stage = (x, attempts, c) => { if (x.state !== 'active') return x.state; const e = since(x, attempts, c); return !e?.tasks ? 'active' : e.tasks < c.evolution.minTrials ? `active, watched for ${e.tasks} task(s)` : `active, watched: ${e.verdict}` }
+const PLAN = { 'tune setting': 'every other task with the new value, the rest without', 'drop lesson': 'it is learned again if the failure goes on', 'add check': 'the check fails on the old mistake and passes now', 'simplify workflow': 'the same count after ten more tasks or sessions' }
+/** The one list of what could be better about the way of working, from the first sign to what became of it. */
+function backlogText(worth, s, attempts, cwd, c) {
+  const allow = permitted(cwd, c)
+  const part = (rows) => rows.filter(([, v]) => v).map(([k, v]) => `  ${k}: ${v}`).join('\n')
+  const mine = Object.values(s.items).sort((a, b) => (a.history.at(-1).at < b.history.at(-1).at ? 1 : -1)).map((x) => {
+    const [b, e, v] = [behaviour(x, attempts, c), x.history.some((h) => h.to === 'active') ? since(x, attempts, c) : null, x.versions.at(-1)]
+    return `${x.id}  ${stage(x, attempts, c).toUpperCase()}  ${x.kind}: ${x.name}${settingOf(x) ? ` ${v.base} -> ${v.text}` : ''}\n${part([
+      ['weakness', short(x.what, 220)], ['evidence', `${x.evidence.slice(0, 6).join(', ')}${x.evidence.length > 6 ? ` and ${x.evidence.length - 6} more` : ''}`], ['supposed cause', x.history.find((h) => h.to === 'candidate')?.why], ['expected', short(v.expects, 200)],
+      ['how it is tested', PLAN[x.kind] ?? 'a comparison (experiment.mjs), or a trial on every other fitting task'], ['result', b.verdict === 'not known' && !e?.tasks ? 'none yet' : `${told(b)}${e?.tasks ? `. ${e.why}` : ''}`],
+      ['confidence', b.verdict === 'not known' ? 'a guess: nobody has compared' : b.measured?.verdict === b.verdict || b.metrics ? `${b.verdict}, from ${b.measured?.cases ?? b.tried.tasks} tasks` : b.verdict],
+      ['risk', settingOf(x) ? 'low: only how much is read' : WORDING.includes(x.kind) ? 'low: a wording in this clone' : 'medium: a file that every session can open, and it goes through the review'], ['last step', `${x.history.at(-1).at.slice(0, 10)} ${short(x.history.at(-1).why, 160)}`],
+      ['back', x.state === 'active' ? `node .ai-kit/evolve.mjs rollback ${x.id} --why "..."` : ''],
+    ])}`
+  })
+  const open = worth.map((o) => {
+    const k = o.kind === 'tune setting' ? o.target.slice(8) : o.kind === 'drop lesson' ? 'lessons' : null
+    return `${o.id}  DISCOVERED${s.found[o.id] ? ` ${s.found[o.id].first.slice(0, 10)}` : ''}  ${o.kind}${o.target ? `: ${o.target}` : ''}${o.value === undefined ? '' : ` ${o.now} -> ${o.value}`}\n${part([
+      ['weakness', short(o.what, 220)], ['evidence', `${o.tasks} separate sources${o.lost ? `, about ${o.lost} minutes beyond the usual` : ''}: ${short(o.evidence.join(', '), 120)}`], ['supposed cause', short(o.why, 200)], ['how it is tested', PLAN[o.kind] ?? 'a comparison (experiment.mjs), or a trial on every other fitting task'],
+      ['confidence', o.text ? 'seen in the text, no harm known' : 'it comes back; the cause is not tested'],
+      ['next', o.owner ? `for the owner: ${o.owner}` : k ? (allow[k] ? 'tried by itself when nothing else is on trial' : allowed(c)[k] ? 'allowed in this checkout; it counts once the settings are merged' : `for the owner: "evolution": {"allow": {"${k}": ${k === 'lessons' ? 'true' : `[${Math.min(o.now, o.value)}, ${Math.max(o.now, o.value)}]`}}} in .ai-kit/config.json lets it be tried and taken back without asking`) : canDraft(o) ? `node .ai-kit/evolve.mjs form ${o.id}` : 'a test or check: node .ai-kit/discover.mjs'],
+    ])}`
+  })
+  return [...open, ...mine].join('\n\n') || 'Nothing is known that should be better, and nothing was changed.'
+}
+/** Whether the improving itself is worth it. */
+export function engine(s, attempts, cwd, c) {
+  const [all, tests, tasks] = [ends(s, attempts, cwd, c), readLog('experiments', cwd), endedOf(attempts)]
+  const good = all.filter((e) => e.word === 'better').length
+  const out = [all.length ? `${all.length} change(s) were tried to the end: ${good} did better. The latest: ${all.slice(-5).map((e) => `${e.name}, ${e.word}`).join('; ')}` : 'No change was tried to the end yet, so nobody can say whether improving pays here.']
+  const spent = (k) => tests.reduce((n, e) => { const m = e.metrics?.find((y) => y.name === k); return n + (m ? (m.with + m.without) * m.n : 0) }, 0)
+  if (tests.length) out.push(`${tests.length} experiment(s) cost ${Math.round(spent('tokens') / 1000)}k tokens and ${Math.round(spent('minutes'))} minutes of work; ${tests.filter((e) => e.verdict === 'improved').length} found something better, ${tests.filter((e) => e.verdict === 'inconclusive').length} gave no answer`)
+  const usual = median([0, ...tasks.filter((a) => a.minutes > 0).map((a) => a.minutes)])
+  if (tests.length && tasks.length && spent('minutes') > 0.2 * tasks.reduce((n, a) => n + (a.minutes ?? 0), 0)) out.push(`LOOK: experiments took more than a fifth of the time of all recorded tasks (half of those take ${usual} minutes). Trials in real tasks cost nothing extra`)
+  const open = tests.filter((e) => e.verdict === 'inconclusive').length
+  if (open >= 3 && open > tests.length / 2) out.push(`LOOK: most experiments gave no answer. Fewer of them with more tasks each. How many are needed is a measure of the engine itself, so experiments.minPairs and maxChance stay the owner's`)
+  for (const x of Object.values(s.items).filter((y) => y.state === 'active' && y.aims)) { const e = since(x, attempts, c); if (e.aim?.still && e.tasks >= c.evolution.minTrials) out.push(`LOOK: ${x.name} is active and did not stop what it was made for: ${e.aim.text}. Take it back: node .ai-kit/evolve.mjs rollback ${x.id} --why "..."`) }
+  const [was, now] = [s.sizes[0], weightOf(cwd)]
+  out.push(`${now.skills} skills, ${now.chars} characters in every session${was && was.chars !== now.chars ? `; on ${was.at.slice(0, 10)} it was ${was.skills} and ${was.chars}` : ''}${was && now.chars > 1.25 * was.chars && good === 0 ? '. LOOK: it grew by more than a quarter and no change is known to have helped: remove before you add' : ''}`)
+  const old = Object.entries(s.found).filter(([id, f]) => !s.items[id] && Date.parse(f.last) - Date.parse(f.first) > 30 * 86_400_000)
+  if (old.length) out.push(`${old.length} weakness(es) are known for more than a month and nobody took them up: ${old.slice(0, 3).map(([id, f]) => `${id} ${short(f.what, 70)}`).join('; ')}`)
+  const pause = restingNow(s, attempts, cwd, c)
+  out.push(pause ? `RESTING: the last three brought nothing. The next one after ${pause} more finished task(s)` : `At most ${c.evolution.open} candidates at a time; after three in a row without a gain it rests for ${c.evolution.rest} tasks`)
+  out.push('What decides here - how many tasks, which measures, what may be tried - are settings of the owner. The engine names them and changes none.')
+  return out
+}
+/** Counted when somebody asks for the list, because the records of sessions are large; good for a day. */
+function countHabits(cwd, c) {
+  if (!c.evolution.perRun || Date.now() - Date.parse(store(cwd).habits?.at ?? 0) < 86_400_000) return
+  let seen = {}
+  try { seen = sessions(cwd, 30)?.habits ?? {} } catch { /* another format: then nothing is known about them */ }
+  locked('evolution', cwd, () => save('evolution', { ...store(cwd), habits: { at: new Date().toISOString(), seen } }, cwd))
 }
 
 const json = (path) => { try { return JSON.parse(readFileSync(path, 'utf8')) } catch (e) { throw new Error(`${path}: ${e.message}`) } }
@@ -454,7 +677,9 @@ const source = (id, cwd, c) => {
   return `commit ${sha.slice(0, 10)}`
 }
 
-export function main(argv, cwd = ROOT, c = config()) {
+/** One command after the other: each reads the records, changes them and writes them back. */
+export const main = (argv, cwd = ROOT, c = config()) => locked('evolution', cwd, () => run(argv, cwd, c))
+function run(argv, cwd, c) {
   const [command, id, file] = argv
   const o = options(argv.slice(1), { flags: ['text', 'json'] })
   const s = store(cwd)
@@ -463,11 +688,14 @@ export function main(argv, cwd = ROOT, c = config()) {
   const keep = () => { trim(s, c); save('evolution', s, cwd) }
   const because = () => { if (!o.why || o.why.trim().split(/\s+/).length < 3) throw new Error('--why: the next one who proposes this reads it'); const no = forbidden(o.why, c); if (no.length) throw new Error(no.join('; ')); return o.why }
   if (!command || command === '--json') {
-    absorb({ cwd, c }); settle(cwd, c)
+    absorb({ cwd, c }); countHabits(cwd, c)
+    const news = tend(cwd, c)
+    Object.assign(s, store(cwd))
+    const pause = restingNow(s, attempts(), cwd, c)
     const all = Object.values(store(cwd).items)
     const worth = look(cwd, c)
     if (o.json || command === '--json') return JSON.stringify({ version: 1, opportunities: worth, candidates: all.map(({ id: i, kind, name, state, tasks }) => ({ id: i, kind, name, state, tasks })) }, null, 1)
-    return [all.length ? `Candidates\n${all.map((x) => row(x, attempts(), c)).join('\n')}` : '', worth.length ? `Worth improving, best proved first\n${worth.slice(0, 12).map(offer).join('\n')}` : 'Nothing comes back often enough to change the way of working.', ...fading(cwd, c).map(({ x, why }) => `WORSE: ${x.id} ${x.name}: ${why}`)].filter(Boolean).join('\n\n')
+    return [news.length ? `Changed by the numbers, as evolution.allow permits\n${news.join('\n')}` : '', all.length ? `Candidates\n${all.map((x) => row(x, attempts(), c)).join('\n')}` : '', worth.length ? `Worth improving, best proved first\n${worth.slice(0, 12).map(offer).join('\n')}` : 'Nothing comes back often enough to change the way of working.', ...fading(cwd, c).map(({ x, why }) => `WORSE: ${x.id} ${x.name}: ${why}`), pause ? `Resting: the last three changes brought nothing. ${pause} more finished task(s) before the next one` : ''].filter(Boolean).join('\n\n')
   }
   if (command === 'review') {
     const skills = installed(cwd)
@@ -475,8 +703,17 @@ export function main(argv, cwd = ROOT, c = config()) {
     if (!all.length) throw new Error(`no skill or agent ${id ?? ''}`)
     return all.map(([x, group]) => { const u = usage(x.name, attempts()); const seen = review(x, group, cwd, c); return `${x.name}: ${x.text.length} characters, ${x.description.length} of them in every session; ${u.tasks ? `${u.first} of ${u.tasks} tasks accepted at the first try` : 'no recorded task used it'}\n${seen.map((r) => `  ${r.kind}: ${r.what}`).join('\n') || '  nothing to see in its text'}` }).join('\n')
   }
+  if (command === 'backlog') { countHabits(cwd, c); s.habits = store(cwd).habits }
+  if (command === 'backlog') return backlogText(look(cwd, c), s, attempts(), cwd, c)
+  if (command === 'engine') return engine(s, attempts(), cwd, c).join('\n')
+  if (command === 'ways') return ways(attempts(), cwd, c).join('\n')
+  if (command === 'history') {
+    const all = Object.values(s.items).flatMap((x) => x.history.map((h) => ({ ...h, x }))).sort((a, b) => (a.at < b.at ? -1 : 1)).slice(-40)
+    const seen = Object.values(s.items).filter((x) => x.history.some((h) => h.to === 'active')).map((x) => { const e = since(x, attempts(), c); return `${x.name}, ${x.state}: ${e.verdict}; ${e.why}` })
+    return [...all.map((h) => `${h.at.slice(0, 10)}  ${h.x.id} ${h.x.name}: ${h.from ?? 'found'} -> ${h.to}. ${short(h.why, 140)}`), seen.length ? `What became of the changes\n${seen.join('\n')}` : ''].filter(Boolean).join('\n') || 'The way of working was not changed yet.'
+  }
   if (command === 'note') {
-    if (!KINDS.includes(o.kind)) throw new Error(`--kind is one of: ${KINDS.join(', ')}`)
+    if (!KINDS.includes(o.kind) || COUNTED.includes(o.kind)) throw new Error(`--kind is one of: ${KINDS.join(', ')}`)
     if (!text(id) || id.length > 300) throw new Error('note "<what comes back, at most 300 characters>" --kind ... --from ...')
     const no = forbidden(id, c); if (no.length) throw new Error(no.join('; '))
     const evidence = [...new Set((o.from ?? '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => source(x, cwd, c)))]
@@ -491,6 +728,12 @@ export function main(argv, cwd = ROOT, c = config()) {
     return `noted ${found.id}: ${evidence.join(', ')}${same ? `\n${same.name} speaks of ${same.common.slice(0, 5).join(', ')} already: improve it unless the work is another` : ''}\nnode .ai-kit/evolve.mjs form ${found.id}`
   }
   if (command === 'form' || command === 'draft') {
+    const pause = restingNow(s, attempts(), cwd, c)
+    const waiting = Object.values(s.items).filter((x) => ['candidate', 'experimental', 'evaluated'].includes(x.state) && !settingOf(x))
+    if (command === 'draft' && !o.despite) {
+      if (pause) throw new Error(`the last three changes brought nothing: ${pause} more finished task(s) first, or --despite "<what is different this time>"`)
+      if (waiting.length >= c.evolution.open) throw new Error(`${waiting.length} candidates wait already (${waiting.map((x) => `${x.id} ${x.name}`).join(', ')}): settle one first, or --despite "<why this one cannot wait>"`)
+    }
     const found = look(cwd, c).find((x) => x.id === id)
     if (!found) throw new Error(`no opportunity ${id ?? ''}${s.items[id] ? ': there is a candidate for it' : ''}`)
     if (!canDraft(found)) throw new Error(found.owner ? `for the owner: ${found.owner}` : 'this one is a task for a test or a check, not a text: node .ai-kit/discover.mjs')
@@ -510,6 +753,16 @@ export function main(argv, cwd = ROOT, c = config()) {
     const { name, version } = versionOf(base, d, cwd)
     if (kind === 'new skill' && Object.values(s.items).some((x) => x.name === name && !['rejected', 'deprecated'].includes(x.state))) throw new Error(`there is a candidate ${name} already`)
     const x = { id, kind, target: base.target, name, what: found.what, evidence: found.evidence, tasks: found.tasks, ...(found.text ? { text: true } : {}), applies: clean(d.applies ?? found.applies), state: 'candidate', versions: [version], trials: [], history: [{ at: version.at, from: null, to: 'candidate', why: short(found.why, 200) }] }
+    // The next attempt at the same thing takes the place of the last one, and inherits how often it failed.
+    if (o.despite) x.despite = short(o.despite, 200)
+    if (found.aims) x.aims = found.aims
+    const old = s.items[id]
+    const added = (v) => v.text.split('\n').filter((l) => !(v.base ?? '').split('\n').includes(l)).join('\n')
+    const failed = [...(old?.turned ?? []), ...Object.values(s.items).filter((y) => ['rejected', 'deprecated'].includes(y.state) && !y.replacedBy && !settingOf(y) && (y === old || (y.target && y.target === x.target))).map((y) => ({ name: y.name, text: added(y.versions.at(-1)), why: y.history.at(-1).why }))]
+    const again = failed.find((y) => y.text.trim() && alike(y.text, added(version), 0.85))
+    if (again) throw new Error(`nearly the same was turned down already (${again.name}: ${again.why}). Another idea, not other words`)
+    if (failed.length) x.turned = failed.slice(-5)
+    if (old) { x.failedBefore = (old.failedBefore ?? 0) + (old.replacedBy ? 0 : 1); x.history = [...old.history.slice(-10), ...x.history] }
     s.items[id] = x
     keep()
     return `CANDIDATE ${id}: ${name}. It is loaded nowhere.\n${said(judge(x, { root: cwd, c }))}`
@@ -530,12 +783,16 @@ export function main(argv, cwd = ROOT, c = config()) {
     return `version ${x.versions.length} of ${x.name}\n${said(judge(x, { root: cwd, c }))}`
   }
   if (command === 'check') { const r = judge(item(), { root: cwd, c }); return { text: `${said(r)}\nin use: ${told(behaviour(item(), attempts(), c))}`, code: r.blockers.length ? 1 : 0 } }
-  if (command === 'reject') { const x = item(); move(x, 'rejected', because()); keep(); return `rejected ${x.name}; the reason is shown to whoever proposes it again` }
+  if (command === 'reject') { const x = item(); move(x, 'rejected', because()); if (settingOf(x)) x.answered = true; keep(); return `rejected ${x.name}; the reason is shown to whoever proposes it again` }
+  if (['check', 'export', 'refine', 'trial', 'activate'].includes(command) && settingOf(item())) throw new Error('a setting is tried and kept by the numbers alone, as evolution.allow permits. To end it: rollback or reject, or take it out of evolution.allow')
   if (command === 'trial') {
     const x = item(); const r = judge(x, { root: cwd, c })
     if (r.blockers.length) return { text: said(r), code: 1 }
     if (x.kind === 'improve agent') throw new Error('a run hands out skills and wordings, no agents: compare this one with experiment.mjs')
+    const other = Object.values(s.items).find((y) => y !== x && y.state === 'experimental' && x.target && y.target === x.target)
+    if (other) throw new Error(`${other.id} changes ${x.target} as well and is on trial: one after the other`)
     ownersYes('evolve', 'trial', id, cwd)
+    x.yardstick = yardstick(c)
     move(x, 'experimental', 'the owner agreed to a trial'); keep()
     return `EXPERIMENTAL: ${x.name}. Runs give it to every other task it fits, until ${c.evolution.minTrials} were finished with it. Nothing was installed.`
   }
@@ -546,6 +803,8 @@ export function main(argv, cwd = ROOT, c = config()) {
     if (!NEXT[x.state].includes('active')) move(x, 'active')
     if (!['improved', 'equivalent'].includes(b.verdict)) throw new Error(`not activated: ${told(b)}`)
     if (b.verdict !== 'improved' && !LESS.includes(x.kind)) because()
+    const other = beside(x, s, attempts(), c)
+    if (other && !o.despite) throw new Error(`${other.name} (${other.id}) meets the same tasks and is ${other.state === 'active' ? 'active too shortly to be judged' : 'on trial'}: with both at once nobody knows which one did it. Wait, or --despite "<why not>"`)
     ownersYes('evolve', 'activate', id, cwd)
     if (!WORDING.includes(x.kind)) {
       const path = pathOf(x)
@@ -553,34 +812,35 @@ export function main(argv, cwd = ROOT, c = config()) {
       if (current(path, cwd) !== v.base) throw new Error(`${path} was changed since this was written. Refine it from what is there now`)
       mkdirSync(dirname(join(cwd, path)), { recursive: true })
       writeFileSync(join(cwd, path), v.text, v.base === null ? { flag: 'wx' } : {})
-    } else for (const y of Object.values(s.items)) if (y !== x && y.state === 'active' && y.target === x.target) { move(y, 'deprecated', `replaced by ${x.id}`); x.replaced = y.id }
-    move(x, 'active', `${told(b)}${o.why ? `; ${o.why}` : ''}`); keep()
+    } else for (const y of Object.values(s.items)) if (y !== x && y.state === 'active' && y.target === x.target) { move(y, 'deprecated', `replaced by ${x.id}`); y.replacedBy = x.id; x.replaced = y.id }
+    move(x, 'active', `${told(b)}${o.why ? `; ${o.why}` : ''}${other ? `; beside ${other.id}: ${short(o.despite, 100)}` : ''}`); keep()
     return `ACTIVE: ${x.name}${WORDING.includes(x.kind) ? ' in this clone' : `, written to ${pathOf(x)} and not committed. It is a gate file: the change goes through the review`}. Back: node .ai-kit/evolve.mjs rollback ${x.id} --why "..."`
   }
   if (command === 'rollback') {
     const x = item(); const why = because(); const v = x.versions.at(-1)
     if (x.state !== 'active') throw new Error(`${id} is not active`)
     ownersYes('evolve', 'rollback', id, cwd)
-    if (!WORDING.includes(x.kind)) {
+    if (!WORDING.includes(x.kind) && !settingOf(x)) {
       const path = pathOf(x)
       noLinks(path, cwd)
       if (![v.text, v.base, null].includes(current(path, cwd))) throw new Error(`${path} was changed after the activation; take it back by hand or with git`)
       if (v.base === null) { rmSync(join(cwd, path), { force: true }); const dir = dirname(join(cwd, path)); if (existsSync(dir) && !readdirSync(dir).length) rmdirSync(dir) } else writeFileSync(join(cwd, path), v.base)
     }
     move(x, 'deprecated', why)
+    if (settingOf(x)) x.answered = true
     const earlier = s.items[x.replaced]
-    if (earlier?.state === 'deprecated') { earlier.state = 'active'; earlier.history.push({ at: new Date().toISOString(), from: 'deprecated', to: 'active', why: `${x.id} was taken back` }) }
+    if (earlier?.state === 'deprecated') { earlier.state = 'active'; delete earlier.replacedBy; earlier.history.push({ at: new Date().toISOString(), from: 'deprecated', to: 'active', why: `${x.id} was taken back` }) }
     keep()
     return `DEPRECATED: ${x.name}. ${v.base === null ? 'Its file is gone' : 'What was there before is back'}; its versions stay in the record.`
   }
   if (command === 'export') { const x = item(); const v = x.versions.at(-1); return JSON.stringify({ version: 1, id: x.id, kind: x.kind, name: x.name, state: x.state, candidateVersion: x.versions.length, baseline: v.base, candidate: v.text, expects: v.expects, applies: x.applies, cases: v.cases, evidence: x.evidence, static: judge(x, { root: cwd, c }), behaviour: behaviour(x, attempts(), c), result: { version: 1, candidateVersion: x.versions.length, by: 'what compared them', cases: [{ id: '1', baseline: false, candidate: true }] } }, null, 1) }
   if (command === 'result') {
-    const x = item(); const d = json(file)
+    const x = item(); const d = json(file); const y = fixed(x, c)
     if (x.state !== 'experimental') throw new Error(`${id} is ${x.state}; results belong to a trial`)
     const cases = Array.isArray(d.cases) ? d.cases.filter((k) => typeof k?.baseline === 'boolean' && typeof k.candidate === 'boolean') : []
-    if (d.version !== 1 || !text(d.by) || d.candidateVersion !== x.versions.length || new Set(cases.map((k) => k.id)).size < c.evolution.minTrials || new Set(cases.map((k) => k.id)).size !== cases.length) throw new Error(`a result is {"version": 1, "candidateVersion": ${x.versions.length}, "by": "...", "cases": [{"id", "baseline": true|false, "candidate": true|false}, ...]}, with at least ${c.evolution.minTrials} different cases`)
+    if (d.version !== 1 || !text(d.by) || d.candidateVersion !== x.versions.length || new Set(cases.map((k) => k.id)).size < y.evolution.minTrials || new Set(cases.map((k) => k.id)).size !== cases.length) throw new Error(`a result is {"version": 1, "candidateVersion": ${x.versions.length}, "by": "...", "cases": [{"id", "baseline": true|false, "candidate": true|false}, ...]}, with at least ${y.evolution.minTrials} different cases`)
     const [a, b] = [cases.filter((k) => k.candidate).length, cases.filter((k) => k.baseline).length]
-    x.results = [...(x.results ?? []), { version: x.versions.length, by: short(d.by, 80), cases: cases.length, candidate: a, baseline: b, ...(({ verdict, why }) => ({ verdict, why }))(weigh(cases.map((k) => ({ correct: +k.candidate, accepted: +k.candidate })), cases.map((k) => ({ correct: +k.baseline, accepted: +k.baseline })), { paired: true, maxChance: c.experiments.maxChance, minPairs: c.experiments.minPairs })), at: today() }].slice(-10)
+    x.results = [...(x.results ?? []), { version: x.versions.length, by: short(d.by, 80), cases: cases.length, candidate: a, baseline: b, ...(({ verdict, why }) => ({ verdict, why }))(weigh(cases.map((k) => ({ correct: +k.candidate, accepted: +k.candidate })), cases.map((k) => ({ correct: +k.baseline, accepted: +k.baseline })), { paired: true, maxChance: y.experiments.maxChance, minPairs: y.experiments.minPairs })), at: today() }].slice(-10)
     keep(); settle(cwd, c)
     return row(store(cwd).items[id], attempts(), c)
   }
@@ -596,6 +856,6 @@ export function main(argv, cwd = ROOT, c = config()) {
     keep()
     return `${x.name} is ${x.state}${x.state === 'evaluated' ? '. Activating it is for the owner' : ': the comparison gave no answer that would change it'}`
   }
-  throw new Error('commands: (none), review, note, form, draft, refine, check, show, trial, activate, rollback, reject, export, result')
+  throw new Error('commands: (none), backlog, engine, review, ways, history, note, form, draft, refine, check, show, trial, activate, rollback, reject, export, result')
 }
 if (isMain(import.meta.url)) cli((argv) => main(argv))

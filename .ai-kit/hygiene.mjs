@@ -16,8 +16,30 @@ const SKIP = [...KIT, '**/{vendor,generated,third_party,node_modules,migrations,
 const ENTRY = /(^|\/)(index|main|app|server|cli|mod|lib|__init__|__main__|conftest|setup|manage|wsgi|asgi|page|layout|route|loading|error|not-found|middleware|[\w.-]+\.config|[\w.-]+rc)\.\w+$|(^|\/)(pages|routes|commands|scripts|bin|api)\//
 const MAGIC = new Set(['main', 'default', 'setup', 'teardown', 'handler', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'metadata', 'viewport', 'loader', 'action', 'config', 'up', 'down', 'upgrade', 'downgrade', 'revision', 'generateMetadata', 'generateStaticParams', 'getServerSideProps', 'getStaticProps', 'getStaticPaths', 'dynamic', 'revalidate', 'runtime', 'toString', 'init', 'Meta', 'Config'])
 const DEFINITION = /^(export\s+)?(?:default\s+)?(?:pub\s+)?(?:async\s+)?(?:def|class|function\*?|const|let|type|interface|enum|struct|trait|func|fn)\s+([A-Za-z_$][\w$]*)/
-const MARKER = /(?:#|\/\/|\/\*|\*|--|<!--)\s*(TODO|FIXME|HACK|XXX)\b[:(]?\s*(.*)/
-const SKIPPED = /^\s*(?:(?:it|test|describe)\.skip\(|x(?:it|describe)\(|@pytest\.mark\.skip\b|@unittest\.skip\b|t\.Skip\(|#\[ignore\]|@(?:Disabled|Ignore)\b)/
+const MARKER = /(#|\/\/|\/\*|\*|--|<!--)\s*(TODO|FIXME|HACK|XXX)\b[:(]?\s*(.*)/
+const SKIPPED = /^\s*(?:(?:it|test|describe)\.(?:skip|todo|fixme)\(|x(?:it|describe)\(|@pytest\.mark\.skip\b|@unittest\.skip\b|t\.Skip\(|#\[ignore\]|@(?:Disabled|Ignore)\b)/
+/** test('x', { skip: true }, ...): only the options of the call itself count, not its title or its body. */
+function skippedByOption(line) {
+  const call = /^\s*(?:await\s+)?(?:it|test|describe)\(/.exec(line)
+  if (!call) return false
+  const rest = line.slice(call[0].length).replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, (s) => (s.length > 2 ? '"text"' : '""'))
+  let open = ''
+  let own = ''
+  for (let i = 0; i < rest.length; i++) {
+    if (')]}'.includes(rest[i])) {
+      if (!open) break
+      if (open === '{') own += ','
+      open = open.slice(0, -1)
+    } else if ('([{'.includes(rest[i])) open += rest[i] === '{' && !open && /(^|,)\s*$/.test(rest.slice(0, i)) ? '{' : '('
+    else if (open === '{') own += rest[i]
+  }
+  return /(^|,)\s*skip\s*:\s*(true|"text")\s*(,|$)/.test(own)
+}
+/** A block comment ends at its own sign, a line comment with the line. */
+function markerText(opener, text) {
+  const end = opener === '<!--' ? text.indexOf('-->') : opener.endsWith('*') ? text.indexOf('*/') : -1
+  return (end < 0 ? text : text.slice(0, end)).trim()
+}
 const WINDOW = 10
 /** A decorator or attribute, also one over several lines, registers the definition somewhere. */
 function registered(lines, i) {
@@ -65,11 +87,11 @@ export function hygiene(repo, { c = config(), age = () => null } = {}) {
         else if (seen.files.size > 1 && usedBy(m[2], path).every((f) => isTest(f, c)) && (text.match(new RegExp(`(?<![\\w$])${m[2].replaceAll('$', '\\$')}(?![\\w$])`, 'g')) ?? []).length === 1) add('only tests use it', 'medium', path, i + 1, `only tests use ${m[2]}`, usedBy(m[2], path).slice(0, 3).join(', '))
       }
       const todo = MARKER.exec(line)
-      if (todo) add('marker', 'low', path, i + 1, `${todo[1]}: ${todo[2].replace(/\*\/|-->/g, '').trim().slice(0, 120) || '(no text)'}`, '')
+      if (todo) add('marker', 'low', path, i + 1, `${todo[2]}: ${markerText(todo[1], todo[3]).slice(0, 120) || '(no text)'}`, '')
     })
     if (lines.length > c.hygiene.largeFile) add('large file', 'low', path, 1, 'is hard to read and to change safely', `${lines.length} lines`)
   }
-  for (const [path, text] of source.filter(([p]) => isTest(p, c))) text.split('\n').forEach((line, i) => { if (SKIPPED.test(line)) add('skipped test', 'high', path, i + 1, line.trim().slice(0, 100), 'a test that does not run protects nothing') })
+  for (const [path, text] of source.filter(([p]) => isTest(p, c))) text.split('\n').forEach((line, i) => { if (SKIPPED.test(line) || skippedByOption(line)) add('skipped test', 'high', path, i + 1, line.trim().slice(0, 100), 'a test that does not run protects nothing') })
 
   for (const [path, text] of texts.filter(([p]) => /(^|\/)package\.json$/.test(p) && !matches(p, SKIP))) {
     let pkg

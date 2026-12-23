@@ -10,14 +10,17 @@ import { ROOT, changedFiles, config, git, isGate, isMain, isPrivate, isTest, mer
 export const SECRETS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key'], [/\bAKIA[0-9A-Z]{16}\b/, 'AWS key'], [/\bAIza[0-9A-Za-z_-]{35}\b/, 'Google API key'],
   [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'LLM API key'], [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'],
+  [/\bglpat-[\w-]{20,}/, 'GitLab token'], [/\bnpm_[A-Za-z0-9]{36}\b/, 'npm token'], [/\bxox[abeoprs]-[\w-]{10,}/, 'Slack token'],
 ]
 const SKIPS = /\b(it|test|describe)\.(skip|only|todo|fixme)\b|\bxfail\b|\bskipif\b|pytest\.skip\(|mark\.skip\b|\btest\.fixme\(/
 const SUPPRESSIONS = /#\s*noqa|#\s*type:\s*ignore|#\s*nosec|eslint-disable|@ts-(ignore|nocheck|expect-error)|pragma:\s*no cover/
 const TEST_CASE = /^\s*(?:async\s+)?def test_|\b(?:it|test)(?:\.each\([^)]*\))?\(\s*['"`]/
 const ASSERTION = /\bassert\b|\bexpect(?:\.\w+)?\(|pytest\.raises\(/
-const TIMEOUT = /\b(timeout\w*|retries)\b["']?\s*[:=]\s*([\d_]+)/i
-const FLOORS = [[/(?:cov-)?fail-under=(\d+)/, 'coverage floor', 'lower'], [/\b(?:branches|functions|lines|statements)['"]?\s*:\s*(\d+)/, 'coverage threshold', 'lower']]
+const TIMEOUT = /\b(\w*timeout\w*|retries)\b["']?\s*[:=]\s*([\d_]+)/i
+const FLOORS = [[/((?:cov-)?fail-under)=(\d+)/g, 'coverage floor'], [/\b(branches|functions|lines|statements)['"]?\s*:\s*(\d+)/g, 'coverage threshold']]
 
+/** Git quotes a name with a quote, a backslash or a control character in it, whatever core.quotePath says. */
+const unquoted = (s) => { if (!/^"/.test(s)) return s; try { return JSON.parse(s.trim().replace(/\\([0-7]{3})/g, (_, n) => `\\u${parseInt(n, 8).toString(16).padStart(4, '0')}`).replace(/\\([av])/g, (_, x) => (x === 'a' ? '\\u0007' : '\\u000b'))) } catch { return s } }
 /** Parses a unified diff into {path: {added: [], removed: []}}. */
 export function parseDiff(text) {
   const out = {}
@@ -28,9 +31,10 @@ export function parseDiff(text) {
     if (line.startsWith('diff --git ')) { inHunk = false; current = null; continue }
     if (line.startsWith('@@')) { inHunk = true; continue }
     if (!inHunk) {
-      if (line.startsWith('--- ')) oldPath = line.startsWith('--- a/') ? line.slice(6).trim() : null
+      const named = unquoted(line.slice(4))
+      if (line.startsWith('--- ')) oldPath = named.startsWith('a/') ? named.slice(2).trim() : null
       if (line.startsWith('+++ ')) {
-        const path = line.startsWith('+++ b/') ? line.slice(6).trim() : oldPath
+        const path = named.startsWith('b/') ? named.slice(2).trim() : oldPath
         current = out[path] = { added: [], removed: [] }
       }
       continue
@@ -45,15 +49,30 @@ export function parseDiff(text) {
 const count = (lines, re) => lines.filter((line) => re.test(line)).length
 const largest = (lines, re, group) => Math.max(-1, ...lines.map((line) => Number((line.match(re)?.[group] ?? '-1').replaceAll('_', ''))))
 
+/** Every value of every named limit, in their order. One name can stand in several scopes. */
+const floors = (lines, re) => { const out = new Map(); for (const line of lines) for (const [, name, n] of line.matchAll(re)) out.set(name, [...(out.get(name) ?? []), Number(n)]); return out }
+/** The first limit that sank or went, as [before, now], or null. A scope that stays high, or rises, hides none that sinks. */
+function sunk(was, now = []) {
+  const down = (list) => [...list].sort((a, b) => b - a)
+  // As many as before: each against the one in its place. Otherwise highest against highest, and none below the old lowest.
+  const [a, b] = was.length === now.length ? [was, now] : [down(was), down(now)]
+  const i = a.findIndex((v, n) => !(b[n] >= v))
+  if (i >= 0) return [a[i], b[i] ?? 'removed']
+  return Math.min(...now) < Math.min(...was) ? [Math.min(...was), Math.min(...now)] : null
+}
+
 /** Values that a program prints next to their names, and passwords inside an address. */
-export const PRINTED = /\b(\w*(?:password|passwd|pwd|secret|token|api[_ -]?key|şifre|parola)\w*)(\\?["']?\s*[:=]\s*)(?:\\"[^\n]*?(?:\\"|$)|"(?:\\.|[^"\\\n])*"?|'[^'\n]*'?|\S+)/gimu
+export const PRINTED = /(?<![\p{L}\p{N}_])([\p{L}\p{N}_]*(?:password|passwd|pwd|secret|token|api[_ -]?key|ş(?:i|İ)fre|parola)[\p{L}\p{N}_]*)(\\?["']?\s*[:=]\s*)(?:\\"[^\n]*?(?:\\"|$)|"(?:\\.|[^"\\\n])*"?|'[^'\n]*'?|\S+)/gimu
 /** After "Authorization:" the whole value; "bearer" and "basic" are also words, so there only what looks like a key. */
 const HEADER = /\b((?:proxy-)?authorization\\?["']?\s*[:=]\s*)(?:\\?"(?:\\[^"]|[^"\\\n])*\\?"?|'[^'\n]*'?|[^\n]+)/gi
 const BEARER = /\b((?:bearer|basic)\s+["']?)(?=[\w.~+/=-]*\d|[\w.~+/=-]{20})[\w.~+/=-]{6,}/gi
 const FLAG = /(--?(?:password|passwd|token|secret|api-?key)[ =])(?!\*)(?:"[^"\n]*"?|'[^'\n]*'?|[^\s-]\S*)/gi
-const LOGIN = /:\/\/[^\s/@]+@/g
+// Up to the last @ before the path: a password can contain one.
+const LOGIN = /:\/\/[^\s/]+@/g
+/** The whole key, not only the line that names it; of one that was cut off, the lines that look like it. */
+const KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?:\s|\\n)+(?:(?:Proc-Type|DEK-Info):[^\n\\]*|[A-Za-z0-9+/=]{16,}))*/g
 /** For every text of a program that is written down: what looks like a key does not get into a record. */
-export const redact = (text) => SECRETS.reduce((t, [re]) => t.replace(new RegExp(re.source, [...new Set(`${re.flags}g`)].join('')), '***'), text.replace(LOGIN, '://***@').replace(HEADER, '$1***').replace(BEARER, '$1***').replace(FLAG, '$1***').replace(PRINTED, '$1$2***'))
+export const redact = (text) => SECRETS.reduce((t, [re]) => t.replace(new RegExp(re.source, [...new Set(`${re.flags}g`)].join('')), '***'), text.replace(KEY_BLOCK, '***').replace(LOGIN, '://***@').replace(HEADER, '$1***').replace(BEARER, '$1***').replace(FLAG, '$1***').replace(PRINTED, '$1$2***'))
 export function inspect(files, diff) {
   const blockers = []
   const weakened = []
@@ -77,10 +96,9 @@ export function inspect(files, diff) {
       const before = largest(removed, TIMEOUT, 2)
       if (before >= 0 && largest(added, TIMEOUT, 2) > before) weakened.push(`${path}: raises a timeout or retry count`)
     }
-    for (const [re, what, direction] of FLOORS) {
-      const before = largest(removed, re, 1)
-      const after = largest(added, re, 1)
-      if (before >= 0 && (after < 0 || (direction === 'lower' ? after < before : after > before))) weakened.push(`${path}: ${what} ${before} -> ${after < 0 ? 'removed' : after}`)
+    for (const [re, what] of FLOORS) {
+      const [was, now] = [floors(removed, re), floors(added, re)]
+      for (const [name, before] of was) { const less = sunk(before, now.get(name)); if (less) weakened.push(`${path}: ${what} ${less[0]} -> ${less[1]}`) }
     }
     if (/baseline[^/]*\.(txt|json)$/.test(path) && added.length > removed.length) weakened.push(`${path}: baseline grows by ${added.length - removed.length}`)
   }

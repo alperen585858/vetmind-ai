@@ -6,6 +6,7 @@
 //   node .ai-kit/where.mjs src/orders.py       what is in a file, with line ranges
 //   node .ai-kit/where.mjs DATABASE_URL         anything else: the lines that mention it
 import { config, isCode, isMain, isPrivate, isTest, matches } from './lib.mjs'
+import { answers, knownText } from './context.mjs'
 import { isLivingDoc, tree } from './docs.mjs'
 
 const LIMIT = 8
@@ -23,7 +24,9 @@ export function keyLines(json) {
   const path = []
   json.split('\n').forEach((line, i) => {
     const m = line.match(/^\s*"((?:[^"\\]|\\.)+)":\s*(\{\s*$)?/)
-    if (m) { path.push(m[1]); out.set(path.join('.'), i + 1); if (!m[2]) path.pop() } else if (/^\s*\}/.test(line)) path.pop()
+    let key = m?.[1]
+    try { if (m) key = JSON.parse(`"${m[1]}"`) } catch { /* as it is written */ }
+    if (m) { path.push(key); out.set(path.join('.'), i + 1); if (!m[2]) path.pop() } else if (/^\s*\}/.test(line)) path.pop()
   })
   return out
 }
@@ -31,10 +34,11 @@ export function keyLines(json) {
 export function sections(text, has) {
   const lines = text.split('\n')
   const out = []
-  let code = false
+  let code = null
   let current = { title: '(top)', from: 1, hits: 0 }
   lines.forEach((line, i) => {
-    if (/^\s*```/.test(line)) code = !code
+    const marker = line.match(/^\s*(```|~~~)/)?.[1]
+    if (marker && (!code || code === marker)) code = code ? null : marker
     if (!code && /^#{1,4} /.test(line)) { out.push({ ...current, to: i }); current = { title: line.replace(/^#+ /, ''), from: i + 1, hits: 0 } }
     if (has(line)) current.hits++
   })
@@ -80,12 +84,14 @@ export function where(term, repo, c = config()) {
 }
 const SCRIPT_PART = /^(?:export )?(?:default )?(?:async )?(?:function\*?|class|const|let|type|interface|enum) [\w$]+|^ {2}(?:const|function) \w+(?= = (?:use\w+|async )?\(| = use(?:Callback|Memo)|\()/
 const PART = new RegExp(`^(?: {2}| {4}|\\t)?${MODIFIERS}(?:def|class|fun|func|fn|function|struct|enum|trait|impl|interface|type|module|object)\\b\\s*[\\w$(<]`)
+/** The first of the decorators directly above a definition in Python, or the definition itself. */
+const decorated = (lines, i) => { while (/^\s*@\w/.test(lines[i - 1] ?? '')) i--; return i }
 /** What is in a file, with line ranges, so that only the part that matters is read. */
 export function outline(path, text) {
   const lines = text.split('\n')
   const pattern = /\.([cm]?[jt]sx?|vue|svelte)$/.test(path) ? SCRIPT_PART : PART
   const starts = path.endsWith('.md') ? sections(text, () => true).map((s) => [s.from - 1, s.title])
-    : SOURCE.test(path) ? lines.flatMap((l, i) => (pattern.test(l) ? [[i, l.slice(0, 110).trimEnd()]] : [])) : []
+    : SOURCE.test(path) ? lines.flatMap((l, i) => (pattern.test(l) ? [[path.endsWith('.py') ? decorated(lines, i) : i, l.slice(0, 110).trimEnd()]] : [])) : []
   return [`${path}: ${lines.length} lines, ${text.length} characters`, ...starts.map(([i, name], n) => `  ${i + 1}-${starts[n + 1]?.[0] ?? lines.length}  ${name}`)].join('\n')
 }
 export function report(term, repo, c = config()) {
@@ -101,5 +107,5 @@ export function report(term, repo, c = config()) {
 if (isMain(import.meta.url)) {
   const term = process.argv.slice(2).join(' ').trim()
   if (term.length < 3) { console.error('usage: node .ai-kit/where.mjs <name | endpoint | setting | screen text | file path>'); process.exit(2) }
-  console.log(report(term, tree()))
+  console.log([report(term, tree()), knownText(answers(undefined, term).filter((a) => a.state !== 'outdated').slice(0, 2))].filter(Boolean).join('\n'))
 }

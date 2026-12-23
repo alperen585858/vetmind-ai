@@ -59,6 +59,12 @@ export function proposals({ runs, audits, commits, known }) {
   for (const [file, list] of [...repairs].filter(([, l]) => l.length >= 3).sort((a, b) => b[1].length - a[1].length).slice(0, 5)) add('repaired again and again', `${file}: ${list.length} repairs`, list.slice(0, 3).join(' | '), 'read these commits together: is there one cause behind them?', [file])
   return out
 }
+/** The same kind of failure in several handed-out steps lies in how they are handed out, not in one agent. */
+export function sharing(pieces) {
+  const failed = pieces.slice(-40).filter((x) => x.result === 'failed')
+  const word = { check: 'steps are larger than their words, or lack context', scope: 'the files of a step were not known when it was written', blocked: 'the words leave out what the agent needs', combination: 'steps that need each other were taken for independent', conflict: 'steps that need each other were taken for independent', answer: 'the question was too open', environment: 'a separate checkout lacks something this project needs', nothing: 'the words were not clear' }
+  return Object.entries(word).flatMap(([type, what]) => { const same = failed.filter((x) => x.type === type); const plans = new Set(same.map((x) => x.plan)).size; return plans > 1 ? [`${what}: ${same.length} handed-out steps in ${plans} plans failed by "${type}"`] : [] })
+}
 export const gather = (until) => ({ runs: readLog('runs'), audits: readLog('audits'), commits: history(undefined, undefined, until), known: lessons() })
 if (isMain(import.meta.url)) cli((argv) => {
   const o = options(argv, { flags: ['effect', 'json'] })
@@ -66,5 +72,6 @@ if (isMain(import.meta.url)) cli((argv) => {
   if (o.effect) return effect(data.known, data.runs).map((e) => `${e.id}: ${e.before} before, ${e.after} after (${e.runsAfter} states checked since): ${e.word}\n  ${e.lesson}`).join('\n') || 'no lesson names the failure it stops (--stops)'
   const list = proposals(data)
   if (o.json) return JSON.stringify(list, null, 1)
-  return list.map((p) => `${p.id}  ${p.kind}: ${p.what}\n  evidence: ${p.evidence}\n  proposal: ${p.proposal}`).join('\n') || `nothing repeats in ${data.runs.length} recorded runs and ${data.commits.length} commits`
+  const shared = sharing(readLog('pieces')).map((x) => `shared work: ${x}`)
+  return [...shared, ...list.map((p) => `${p.id}  ${p.kind}: ${p.what}\n  evidence: ${p.evidence}\n  proposal: ${p.proposal}`)].join('\n') || `nothing repeats in ${data.runs.length} recorded runs and ${data.commits.length} commits`
 })

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { CONFIG_PATH, RECEIPTS, ROOT, checkoutOf, config, git, isMain, isPrivate, matches, needsAudit, readState, snapshot } from '../lib.mjs'
-import { RUN_COMMANDS, barred, barredCommand, describe, ghWords, join as joinRun, limitsOf, overdue, runOf, step, subcommandAt } from '../limits.mjs'
+import { RUN_COMMANDS, barred, barredAgent, barredCommand, barredHelper, barredShare, START_FLAGS, describe, ghWords, join as joinRun, limitsOf, overdue, paused, runOf, sharing, step, subcommandAt } from '../limits.mjs'
 import { load, options, save, shortId } from '../state.mjs'
 
 /** Splits a shell line into commands of words. Quotes are removed; redirections are kept apart, as `redirects`. */
@@ -128,7 +128,7 @@ function judgeGit(args, branchOf, main, folders, elsewhere) {
   const has = (...flags) => rest.some((a) => flags.includes(a))
   const short = (letter) => rest.some((a) => /^-[a-zA-Z]+$/.test(a) && a.includes(letter))
   if ((sub === 'commit' || sub === 'push' || sub === 'merge') && (has('--no-verify') || (sub === 'commit' && short('n')))) return deny('Hooks must not be skipped. Fix what the hook reports.')
-  if (sub === 'config' && rest.some((a) => /core\.hookspath/i.test(a)) && !rest.includes('.ai-kit/githooks') && !has('--get')) return deny('The repository hooks stay on.')
+  if (sub === 'config' && rest.some((a) => /core\.hookspath/i.test(a)) && !rest.includes('.ai-kit/githooks') && !has('--get')) return deny('The repository hooks stay on. To read the setting: git config --get core.hooksPath')
   if (sub === 'push') {
     const refs = rest.filter((a) => !a.startsWith('-')).slice(1)
     if (refs.some((r) => main.includes(r.replace(/^\+/, '').split(':').pop().replace(/^refs\/heads\//, ''))) || has('--all', '--mirror')
@@ -216,7 +216,7 @@ export function judgeCommand(line, { agent = null, branch = branchIn, settings =
   const found = []
   for (const [rules, answer] of [[settings.guard.deny, deny], [settings.guard.ask, ask]]) for (const { pattern, reason } of rules) if (new RegExp(pattern).test(line)) found.push(answer(reason || `Project rule: ${pattern}`))
   const commands = parse(line)
-  if (UNSEEN.test(line) && /\b(autopilot|discover|memory|evolve)\b/.test(line)) found.push(deny('What only the owner decides is not run in a way that hides who runs it.'))
+  if (UNSEEN.test(line) && /\b(autopilot|discover|memory|evolve|debt)\b/.test(line)) found.push(deny('What only the owner decides is not run in a way that hides who runs it.'))
   // Text written into a file may name the receipts; a command word or an inline script may not.
   const scripts = [...line.matchAll(/^(.*)<<-?\s*(['"]?)(\w+)\2[^\n]*\n([\s\S]*?)\n\s*\3(?=\n|$)/gm)]
     .filter((m) => /(^|[\s;&|/])(python[\d.]*|node|perl|ruby|bash|sh|zsh)\s/.test(m[1])).map((m) => m[4])
@@ -260,21 +260,25 @@ export function judgeCommand(line, { agent = null, branch = branchIn, settings =
 const UNSEEN = /\bCLAUDECODE\b|\benv\s+(-\w*\s+)*(-i|-|--ignore-environment)(\s|$)/
 /** Where the owner gives a yes: that a run may work alone, that an entry is to be built, that instructions change. */
 function judgeStart(args, settings) {
-  const i = args.findIndex((a) => /(^|\/)(autopilot|discover|memory|evolve)\.mjs$/i.test(a))
+  const i = args.findIndex((a) => /(^|\/)(autopilot|discover|memory|evolve|roadmap|exchange|debt)\.mjs$/i.test(a))
   if (i < 0) return null
   const [command, ...rest] = args.slice(i + 1)
   if (/memory\.mjs$/i.test(args[i])) return command === 'forget-all' ? ask('Removes everything that was learned in this clone, for good.') : null
+  if (/debt\.mjs$/i.test(args[i])) return command === 'approve' ? ask('Keeps this sentence as your wish and shows it where it applies, from now on or until the day named. All that was said: node .ai-kit/debt.mjs show <id>') : command === 'scope' ? ask('Changes where, or for how long, a wish of yours holds.') : null
+  if (/exchange\.mjs$/i.test(args[i])) return command === 'give' ? ask('Writes lessons of this project into a file that is meant to leave it. Word for word what: node .ai-kit/exchange.mjs offer') : command === 'take' ? ask('Takes lessons of another project in, as guesses. Which: node .ai-kit/exchange.mjs weigh <file>') : null
+  if (/roadmap\.mjs$/i.test(args[i])) return command === 'agree' ? ask('Changes the objective itself, or how it is judged, or its budget. What exactly, the script says when it is run as "revise" with the same file.') : command === 'stop' ? ask('Ends the present objective before it is reached. Its budget and proof end with it.') : command === 'extend' ? ask('Gives the work on the present objective more tasks, days or failures than were agreed.') : null
   if (/evolve\.mjs$/i.test(args[i])) {
     if (command === 'trial') return ask('Puts learned instructions on trial: runs give them to every other task they fit. Nothing is installed. To read them first: node .ai-kit/evolve.mjs show <id>')
     if (command === 'activate') return ask('Makes learned instructions permanent: a skill or agent file is written, or the wording of a kind of task changes. To see the text and what is known about it: node .ai-kit/evolve.mjs show <id>')
     return command === 'rollback' ? ask('Takes learned instructions back and restores what was there before.') : null
   }
-  if (/discover/i.test(args[i])) return command === 'accept' ? ask('Records your yes to this entry: it may then be built, also by a run in the mode assisted.') : null
+  if (/discover/i.test(args[i])) return command === 'accept' ? ask('Records your yes to this entry: it may then be built, also by a run in the mode assisted.') : command === 'prefer' && rest.includes('high') ? ask('Puts this entry before everything else that is allowed. It permits nothing that is not.') : null
+  if (command === 'resume') return ask('Goes on with the paused run, with the limits it was started with.')
   if (command !== 'start') return null
   // Only this form can never change anything, whatever the settings of the checkout say that it runs in.
   if (rest.length >= 2 && rest.some((a, n) => a === '--mode' && rest[n + 1] === 'discovery') && rest.filter((a) => a === '--mode').length === 1) return null
   try {
-    const limits = limitsOf(settings.autonomy, options(rest))
+    const limits = limitsOf(settings.autonomy, options(rest, { flags: START_FLAGS }))
     if (limits.mode !== 'discovery') return ask(`Starts a run that goes from task to task without asking. ${describe(limits)}. It does not push, merge or publish.`)
   } catch { /* the script judges its options itself; the yes is asked for in any case */ }
   return ask('Starts a run with the settings of the checkout it is started in. If those allow it, it goes from task to task without asking. To only look around: start --mode discovery')
@@ -290,10 +294,13 @@ export function judgeRun(run, { line = null, path = null, verdict = null, root =
     const inside = relative(realPath(root), realPath(resolve(root, path))).split(sep).join('/')
     if (inside.startsWith('..')) return verdict
     if (run.halted) return deny('The owner halted this run. Finish it with: node .ai-kit/autopilot.mjs report')
+    if (paused(run)) return deny('The owner paused this run. Stop here; they go on with: node .ai-kit/autopilot.mjs resume')
     const why = barred(inside, run.limits, settings)
     if (!why && overdue(run)) return deny(`${overdue(run)}. Nothing more is built: "done" if the task is finished and committed, otherwise node .ai-kit/autopilot.mjs block ${run.open ?? '<id>'} --why "..."`)
     if (why) return deny(`This run must not change ${inside}: ${why}. If the task cannot do without it: node .ai-kit/autopilot.mjs block ${run.open ?? '<id>'} --why "..."`)
   }
+  // Whoever paused is there to be asked.
+  if (paused(run) && line !== null && verdict?.decision === 'ask' && /^\s*node \.ai-kit\/autopilot\.mjs resume\s*$/.test(line)) return verdict
   for (const words of line === null ? [] : commandsIn(line)) {
     const why = barredCommand(words, run.limits)
     if (why) return deny(`Not during this run: ${why}. If the task cannot do without it: node .ai-kit/autopilot.mjs block ${run.open ?? '<id>'} --why "..."`)
@@ -370,14 +377,54 @@ export function typed(said, transcript) {
 }
 /** What the owner is being asked about, for the script that does it: it runs only after this question. */
 const askedAbout = (line) => commandsIn(line).flatMap((words) => {
-  const i = words.findIndex((a) => /(^|\/)(autopilot|discover|memory|evolve)\.mjs$/i.test(a))
+  const i = words.findIndex((a) => /(^|\/)(autopilot|discover|memory|evolve|roadmap|exchange|debt)\.mjs$/i.test(a))
   const script = i < 0 ? null : /(\w+)\.mjs$/.exec(words[i])[1].toLowerCase()
   const [command, ...rest] = words.slice(i + 1)
   if (!script || !command) return []
-  return script === 'discover' ? rest.filter((a) => !a.startsWith('--')).map((a) => `${script} ${command} ${a}`) : [[script, command, ...(script === 'evolve' ? rest.slice(0, 1) : [])].join(' ')]
+  return script === 'discover' ? rest.filter((a) => !a.startsWith('--')).map((a) => `${script} ${command} ${a}`) : [[script, command, ...(script === 'evolve' || script === 'debt' || (script === 'roadmap' && command === 'agree') || script === 'exchange' ? rest.slice(0, 1) : [])].join(' ')]
 })
+const CHANGES = /^(add|commit|merge|reset|restore|checkout|rm|mv|revert|rebase|cherry-pick|clean|apply|am|pull)$/
+/** A folder of another repository, such as a throwaway one, is nobody's share. */
+const isOurs = (dir) => realPath(git(['rev-parse', '--show-toplevel'], { cwd: existsSync(dir) ? dir : ROOT, allowFail: true }).trim() || dir) === realPath(checkoutOf(dir))
+/**
+ * Work that was shared out: every file has one owner, and an agent stays inside its step. Holds with and without a run.
+ * helper: the id Claude Code gives a delegated agent; the session itself has none.
+ */
+export function judgeShare({ helper = null, line = null, path = null, root = ROOT, cwd = root, run = null, settings = config() }) {
+  if (path !== null) {
+    const inside = relative(realPath(root), realPath(resolve(root, path))).split(sep).join('/')
+    const why = inside.startsWith('..') ? null : barredShare(inside, realPath(root), helper, settings)
+    return why ? deny(`Not ${inside}: ${why}.`) : null
+  }
+  if (!helper) return null
+  // Agents begin in the folder of the session, whatever they were told, so both places count: that one and where they go.
+  const home = sharing(root)
+  let place = cwd
+  for (const words of commandsIn(line)) {
+    if (words[0] === 'cd') { if (words[1] && existsSync(resolve(place, words[1]))) place = resolve(place, words[1]); continue }
+    const isGit = words[0].split('/').pop() === 'git'
+    const sub = isGit ? words[1 + subcommandAt(words.slice(1))] : null
+    let at = place
+    if (isGit) words.slice(1, 1 + subcommandAt(words.slice(1))).forEach((w, i, all) => { if (all[i - 1] === '-C' && existsSync(resolve(at, w))) at = resolve(at, w) })
+    const there = sharing(checkoutOf(at))
+    if (!run && !home && !there) continue
+    const why = barredHelper(words, run?.limits ?? { ...settings.autonomy, mode: 'autonomous' })
+      ?? (sub === 'rebase' && there === 'team' ? 'the result is joined for you, stay on the commit you began with' : null)
+      ?? (sub === 'stash' ? 'the stash is shared by all checkouts: commit instead' : null)
+      ?? (CHANGES.test(sub ?? '') && there === 'main' && isOurs(at) ? 'an agent commits in the checkout it was given, not here' : null)
+    if (why) return deny(`Not for a delegated agent: ${why}.`)
+  }
+  return null
+}
 function main(input) {
   const agent = input.agent_type || null
+  const helper = input.agent_id || null
+  if (['Agent', 'Task'].includes(input.tool_name)) {
+    const here = checkoutOf(input.cwd)
+    const why = barredAgent(input.tool_input ?? {}, { agent: helper, run: runOf(input.session_id, here), root: here })
+    if (why) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `No agent: ${why}.` } }))
+    return
+  }
   // No input at all is an error and blocks, except for reading, which only the lookup agent is limited in.
   const given = input.tool_input ?? (['Read', 'Grep', 'Glob'].includes(input.tool_name) ? {} : null)
   const path = given.file_path || given.notebook_path || ''
@@ -391,7 +438,8 @@ function main(input) {
     : judgeFile(resolve(cwd, path), { agent, root: checkoutWith(path, cwd) })
   const edits = !bash && !['Read', 'Grep', 'Glob'].includes(input.tool_name)
   const run = bash || edits ? runOf(input.session_id, here) : null
-  const verdict = bash || edits ? judgeRun(run, { verdict: general, ...(bash ? { line: given.command || '' } : { path: resolve(cwd, path), root: checkoutWith(path, cwd) }) }) : general
+  const shared = bash || edits ? judgeShare({ helper, run, ...(bash ? { line: given.command || '', root: here, cwd } : { path: resolve(cwd, path), root: checkoutWith(path, cwd) }) }) : null
+  const verdict = shared ?? (bash || edits ? judgeRun(run, { verdict: general, ...(bash ? { line: given.command || '' } : { path: resolve(cwd, path), root: checkoutWith(path, cwd) }) }) : general)
   // Whoever works with the run is the one its limits and its continuation apply to.
   if (bash && verdict?.decision !== 'deny') {
     const asked = commandsIn(given.command || '').flatMap((w) => w.filter((a, n) => RUN_COMMANDS.includes(a) && /(^|\/)autopilot\.mjs$/i.test(w[n - 1] ?? '')))

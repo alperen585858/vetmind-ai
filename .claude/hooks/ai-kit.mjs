@@ -19,13 +19,13 @@ try {
   if (mode === 'guard') pass(kit('guard.mjs'))
   else {
     const input = JSON.parse(text)
-    const { checkoutOf, changedFiles, git } = await import('../../.ai-kit/lib.mjs')
+    const { checkoutOf, changedFiles } = await import('../../.ai-kit/lib.mjs')
     const cwd = checkoutOf(input.cwd)
     if (mode === 'start') {
       // The kit notes where the session began; its summary is left out, because VetMind's hook prints one.
       kit('session.mjs', 'start')
       const { pending } = await import('../../.ai-kit/hooks/session.mjs')
-      const lines = pending(git(['branch', '--show-current'], { cwd }).trim(), changedFiles({ cwd }).map((f) => f.path), cwd)
+      const lines = pending(changedFiles({ cwd }).map((f) => f.path), cwd)
       if (lines.length) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }))
     } else if (mode === 'stop') {
       // Only a session that works on a run is sent back here; unverified work is the matter of VetMind's hook.

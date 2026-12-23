@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Dashboard</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" id="skip" href="#content" >Skip to the content</a>
+<header>
+  <div class="bar"><select id="project" aria-label="Project"></select><button id="language" type="button" class="plain"></button></div>
+  <nav id="nav" aria-label="Pages"></nav>
+</header>
+<p id="live" class="live" role="status"></p>
+<main id="content" tabindex="-1"></main>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript>This page needs JavaScript. The same is available as commands: node .ai-kit/kit.mjs can</noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

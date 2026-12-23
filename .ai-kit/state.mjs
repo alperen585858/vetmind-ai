@@ -2,14 +2,14 @@
 // is shared by all worktrees and is never committed. Lessons worth sharing go into the lessons file.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { ROOT, git } from './lib.mjs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { ROOT, commonDir, git } from './lib.mjs'
 import { commandsIn, judgeCommand } from './hooks/guard.mjs'
 import { barredCommand } from './limits.mjs'
 
 const KEEP = 2000
-export const learningDir = (cwd = ROOT) => resolve(cwd, git(['rev-parse', '--git-common-dir'], { cwd }).trim(), 'ai-kit-learning')
+export const learningDir = (cwd = ROOT) => join(commonDir(cwd), 'ai-kit-learning')
 export const shortId = (text) => createHash('sha256').update(text).digest('hex').slice(0, 8)
 export const today = () => new Date().toISOString().slice(0, 10)
 export const daysSince = (date, now = Date.now()) => Math.floor((now - Date.parse(date)) / 86_400_000)
@@ -28,6 +28,40 @@ export function save(name, value, cwd = ROOT) {
   writeFileSync(`${path}.new`, JSON.stringify(value, null, 1))
   renameSync(`${path}.new`, path)
 }
+const held = new Set()
+/**
+ * Reading a record, changing it and writing it back, without another command doing the same in between. What takes
+ * long, such as a check, runs outside. A lock whose process is gone is removed.
+ */
+export function locked(name, cwd, work) {
+  const file = join(learningDir(cwd), `${name}.lock`)
+  if (held.has(file)) return work()
+  mkdirSync(dirname(file), { recursive: true })
+  for (const until = Date.now() + 20_000; ;) {
+    try { writeFileSync(file, String(process.pid), { flag: 'wx' }); break } catch (error) { if (error.code !== 'EEXIST') throw error }
+    let gone = false
+    let said = ''
+    try {
+      said = readFileSync(file, 'utf8')
+      const pid = Number(said)
+      if (pid) try { process.kill(pid, 0) } catch (error) { gone = error.code === 'ESRCH' } else gone = Date.now() - statSync(file).mtimeMs > 10_000
+      // The number may belong to another program by now. Nothing here takes this long.
+      gone ||= Date.now() - statSync(file).mtimeMs > 30 * 60_000
+    } catch { continue }
+    if (gone) {
+      // Only one of those who wait takes it away, after a second look; the others see the new one.
+      const turn = `${file}.turn`
+      try { writeFileSync(turn, '', { flag: 'wx' }) } catch { try { if (Date.now() - statSync(turn).mtimeMs > 10_000) rmSync(turn, { force: true }) } catch { /* gone already */ } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); continue }
+      try { if (readFileSync(file, 'utf8') === said) rmSync(file, { force: true }) } catch { /* gone already */ }
+      rmSync(turn, { force: true })
+      continue
+    }
+    if (Date.now() > until) throw new Error(`another command is changing the same record. Try again when it is done. If none runs: delete ${file}`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)
+  }
+  held.add(file)
+  try { return work() } finally { held.delete(file); rmSync(file, { force: true }) }
+}
 export function readLog(name, cwd = ROOT) {
   const path = join(learningDir(cwd), `${name}.jsonl`)
   if (!existsSync(path)) return []
@@ -44,18 +78,33 @@ export function log(name, entry, cwd = ROOT) {
   } catch { /* history is a help, not a gate */ }
 }
 
+/** Why a command cannot tell right from wrong, seen from its words alone. */
+export function hollow(check) {
+  const t = check.trim()
+  if (/^(true|:|exit 0|echo\b[^|&;]*|printf\b[^|&;]*)$/.test(t) || /(\|\||;)\s*(true|:|exit 0)\s*$/.test(t)) return 'it always passes'
+  if (/^(!\s*)?(test|\[)\s+-[efds]\s|^ls\b[^|&;]*$/.test(t)) return 'it only sees that a file is there'
+  if (/^(!\s*)?(git grep|grep|rg)\b[^|&;]*$/.test(t)) return 'it only finds words in a file, not what the code does'
+  return null
+}
 /**
  * Runs a check that an agent wrote down earlier. Nobody is asked at that moment, so a command the guard
  * would refuse or ask about does not run here at all.
+ * alone: in a group of its own, which ends with it. For code that may never end: the shell can be stopped, what it
+ * started would go on.
  */
-export function runCheck(command, { cwd = ROOT, minutes = 10 } = {}) {
+export function runCheck(command, { cwd = ROOT, minutes = 10, alone = false } = {}) {
   const verdict = judgeCommand(command, { root: cwd, cwd })
   if (verdict) return { ok: false, refused: true, output: `not run: ${verdict.reason}` }
   // No hook sees this command, so what a run may not do is refused here as well.
-  const run = load('autopilot', null, cwd)
+  let run = null
+  try { run = load('autopilot', null, cwd) } catch { run = load('autopilot') } // a folder outside of any repository
   const why = run && commandsIn(command).map((words) => barredCommand(words, run.limits)).find(Boolean)
   if (why) return { ok: false, refused: true, output: `not run: ${why}` }
-  const r = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 64 * 1024 * 1024 })
+  const group = alone && process.platform !== 'win32'
+  // Nobody else would end this group when this process is stopped from outside.
+  const watched = group ? `{ while kill -0 ${process.pid} 2>/dev/null; do sleep 1; done; kill -9 0; } </dev/null >/dev/null 2>&1 &\n${command}` : command
+  const r = spawnSync(watched, { cwd, shell: true, encoding: 'utf8', timeout: Math.ceil(minutes * 60_000), maxBuffer: 64 * 1024 * 1024, ...(group ? { detached: true } : {}) })
+  if (group && r.pid) try { process.kill(-r.pid, 'SIGKILL') } catch { /* all of it has ended */ }
   return { ok: r.status === 0, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}` }
 }
 
@@ -72,6 +121,11 @@ export function ownersYes(script, command, what = '', cwd = ROOT) {
   save('asked', asked.filter((k) => k !== key), cwd)
 }
 
+/** Files that decide what somebody sees. */
+export const FACE = /\.(tsx|jsx|vue|svelte|html?|css|scss|sass|less|erb|hbs|ejs|twig|astro)$|\.blade\.php$/
+/** What interface.mjs saw last of each view. */
+export const views = (cwd = ROOT) => load('views', {}, cwd).latest ?? {}
+
 /** "--name value" options, repeatable ones as lists, and the remaining words. */
 export function options(argv, { many = [], flags = [] } = {}) {
   const out = { _: [], ...Object.fromEntries(many.map((k) => [k, []])) }
@@ -86,9 +140,9 @@ export function options(argv, { many = [], flags = [] } = {}) {
   return out
 }
 /** Runs a script's main function: prints what it returns; a mistake in the use of it is exit code 2. */
-export function cli(main) {
+export async function cli(main) {
   try {
-    const result = main(process.argv.slice(2))
+    const result = await main(process.argv.slice(2))
     const { text, code = 0 } = typeof result === 'string' ? { text: result } : result
     if (text) console.log(text)
     process.exitCode = code

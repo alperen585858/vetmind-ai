@@ -14,11 +14,14 @@ import { cli, load, log, options, save, shortId } from './state.mjs'
 
 /** A cited line has to exist; anything that is not file:line is kept as a description of where it was seen. */
 export function badSource(source, root = ROOT) {
-  const m = /^([\w@./[\]-]+\.\w+):(\d+)(?:-\d+)?$/.exec(source ?? '')
+  const m = /^([\w@./[\]-]+\.\w+):(\d+)(?:-(\d+))?$/.exec(source ?? '')
   if (!source) return 'evidence needs --source: file:line, or the command that showed it'
   if (!m) return null
   if (!existsSync(join(root, m[1]))) return `${m[1]} does not exist`
-  return readFileSync(join(root, m[1]), 'utf8').split('\n').length < Number(m[2]) ? `${m[1]} has no line ${m[2]}` : null
+  const lines = readFileSync(join(root, m[1]), 'utf8').replace(/\n$/, '').split('\n').length
+  const [from, to] = [Number(m[2]), Number(m[3] ?? m[2])]
+  if (from < 1 || from > lines) return `${m[1]} has no line ${from}`
+  return to < from || to > lines ? `${m[1]} has no lines ${from}-${to}` : null
 }
 const of = (c, n, side) => c.evidence.filter((e) => e.claim === n && (!side || e.side === side))
 
@@ -66,8 +69,9 @@ export function main(argv, root = ROOT) {
     const id = shortId(`${question}${Date.now()}`)
     all.cases[id] = { id, question, at: new Date().toISOString(), claims: [], evidence: [], views: [] }
     all.current = id
-    const ids = Object.keys(all.cases)
-    for (const old of ids.slice(0, Math.max(0, ids.length - 50))) delete all.cases[old]
+    // By age, not by place: an id of digits only stands first in an object.
+    const others = Object.values(all.cases).filter((x) => x.id !== id).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+    for (const old of others.slice(0, Math.max(0, others.length - 49))) delete all.cases[old.id]
     return keep()
   }
   if (command === 'list') return Object.values(all.cases).map((x) => `${x.id}  ${x.decision ? 'decided' : 'open'}  ${x.question}`).join('\n') || 'no cases'
