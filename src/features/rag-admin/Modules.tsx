@@ -82,7 +82,7 @@ export default function Modules() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {inv.rows.map((r) => (
-                    <tr key={r.modelId} className={r.enabled ? '' : 'text-slate-400'}>
+                    <tr key={r.modelId} className={r.enabled ? '' : 'opacity-60'}>
                       <td className="px-3 py-2">
                         <p className="font-mono text-xs font-medium text-navy-900">{r.modelId}</p>
                         <p className="text-[11px] text-slate-500">
