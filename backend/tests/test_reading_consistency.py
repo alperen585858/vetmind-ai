@@ -194,6 +194,7 @@ def test_a_doubtful_finding_gives_no_certain_reading() -> None:
             "Sağ lateral ventrikül daha geniş değildir.",
             "Sağ lateral ventrikülde asimetri izleniyor.",
             "Sol lateral ventrikül genişlemiş.",
+            "Lateral ventriküller simetrik, sol taraf daha geniş.",
             "Lateral ventriküller izlendi. Sağ frontal lob daha geniş.",
         ],
     }

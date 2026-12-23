@@ -99,8 +99,10 @@ Kesitler çelişince cümleyi modelin değil kodun yazması isteniyor. Issue, if
 
 Uzmana sorulacaklar:
 1. Bu cümle klinik olarak uygun mu?
-2. Tek tarafı yazan cümle taslaktan çıkarılsın mı? Şimdiki davranış: cümle yalnızca bu okumayı söylüyorsa yerine yukarıdaki cümle geçer ve eskisi uyarılarda gösterilir; başka bilgi de taşıyorsa olduğu gibi kalır, iki okuma yanına yazılır.
-3. Sabit cümle yalnızca iki taraftaki bulgular da açık ve sade yazılmışsa çıkıyor. Bulgu çekinceli, alışılmadık ya da başka bilgilerle karışık yazılmışsa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun revizyon notu bu konudaysa da cümle eklenmez. Bu sınır uygun mu?
+2. Tek tarafı yazan cümle taslaktan çıkarılsın mı? Şimdiki davranış: cümle yalnızca bu okumayı söylüyorsa yerine yukarıdaki cümle geçer ve eskisi uyarılarda gösterilir. Başka bilgi de taşıyorsa, "lateral" ya da "yan" demeden ventrikülden söz ediyorsa veya sonraki cümle ona dayanıyorsa olduğu gibi kalır, iki okuma da yazılır. İngilizce taslakta ve radyoloğun istediği revizyonda hiçbir cümle çıkarılmaz.
+3. Sabit cümle yalnızca her iki tarafta da en az bir açık ve sade yazılmış bulgu varsa çıkıyor ve yalnızca bu bulguları gösteriyor; çekinceli yazılmış olanlar cümlede sayılmaz. Bir tarafta hiç açık bulgu yoksa taslak değişmez, tek taraflı kalabilir ve yalnızca uyarı görünür. Radyoloğun revizyon notu bu konudaysa da cümle eklenmez. Bu sınır uygun mu?
+4. Ayırıcı tanılar bölümüne dokunulmuyor; orada tek okumaya dayanan bir tanı kalabilir. Bu kabul edilebilir mi?
+5. Cümle bulgularda ve izlenimde her zaman yer alıyor. Model farklılığı kendisi yazdıysa aynı bilgi iki kez geçiyor. Bu tekrar kabul edilebilir mi?
 
 ## 7. Yapılması gerekenler
 

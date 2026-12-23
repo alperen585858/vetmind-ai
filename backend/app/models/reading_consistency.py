@@ -292,6 +292,8 @@ def certain_reading(finding: Finding, key: str) -> str | None:
                 found.add(names[reading] if reading else None)
     reading_name = found.pop() if len(found) == 1 else None
     # "simetrik. Sağ taraf hafif geniş." qualifies itself, and one side does not make both normal.
+    if aspect is None and reading_name and _has(_NORMAL_WORD["lateral_ventricle_symmetry"], text):
+        return None
     if aspect and reading_name == aspect.normal_label and (filed_under_a_side or (one_side and reading_name == "simetrik")):
         return None
     return reading_name
