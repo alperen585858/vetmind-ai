@@ -316,7 +316,8 @@
     "mark_unknown_slice": "Bu kesit, vakanın görüntüleri arasında yok.",
     "clinic_name_required": "Kaydettiğiniz kliniğin adını yazın.",
     "dicom_not_deidentifiable": "Dosyadaki kimlik bilgileri temizlenemedi, dosya kaydedilmedi. Cihazdan veya PACS'tan yeniden dışa aktarın.",
-    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin."
+    "final_look_unacknowledged": "Raporda işaretlenmemiş bir çelişki var; onay penceresini yeniden açıp her notu işaretleyin.",
+    "model_conflicts_unresolved": "Karar bekleyen model çelişkisi var."
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -1311,8 +1312,8 @@
     "cardUrgentNone": "Acil vaka bulunmuyor",
     "cardSlaHint": "≤ 12 saat kaldı",
     "cardMineHint": "Kişisel iş listeniz",
-    "modelConflictFilter": "Modeller çelişiyor",
-    "modelConflictRow": "Modeller {n} bulguda çelişiyor"
+    "modelConflictFilter": "Çelişki kararı bekliyor",
+    "modelConflictRow": "{n} çelişki karar bekliyor"
   },
   "analysis": {
     "pending": "Bekliyor",
@@ -3141,7 +3142,19 @@
     "missedWho": "Hangi modeller bildirmedi?",
     "missedBy": "Bildirmeyen: {models}",
     "saveFailed": "Karar kaydedilemedi. Tekrar deneyin.",
-    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır."
+    "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır.",
+    "conflict": {
+      "title": "Hangi okuma doğru?",
+      "help": "Kararı siz verirsiniz; yapay zekâ taraf seçmez. Rapor metnini değiştirmez.",
+      "modelRight": "{model} doğru",
+      "none": "Hiçbiri doğru değil",
+      "cannot_tell": "Karar verilemiyor",
+      "decided": "Karar verildi",
+      "open": "Karar bekliyor",
+      "byOther": "{who}: {choice}",
+      "outdatedTitle": "Artık geçerli olmayan kararlar ({n})",
+      "outdatedHelp": "Çelişki kuralı değiştiği için bu kararların ait olduğu satır artık yok. Kararlar saklanır ama onayda, iş listesinde ve model performansında sayılmaz."
+    }
   },
   "warningFeedback": {
     "title": "Uyarıların isabeti",
@@ -3211,7 +3224,11 @@
       "not_assessable": "Değerlendirilemez",
       "disputed": "Uzmanlar ayrıldı",
       "undecided": "Karar yok"
-    }
+    },
+    "conflicts": "Çelişkilerde",
+    "conflictsShort": "{held} haklı · {notHeld} haksız",
+    "conflictsFull": "Radyoloğun karar verdiği model çelişkilerinde: {held} kez bu model haklı, {notHeld} kez diğeri haklı, {neither} kez hiçbiri, {cannotTell} kez karar verilemedi.",
+    "conflictsNone": "Bu modelin yer aldığı bir çelişkiye henüz karar verilmedi."
   },
   "modelAreas": {
     "title": "Modeller nerede yanılıyor?",
@@ -3377,7 +3394,8 @@
       "LEFT": "sol",
       "RIGHT": "sağ",
       "MIDLINE": "orta hat"
-    }
+    },
+    "resolvedCount": "{n} karar verildi"
   },
   "modelAgreement": {
     "compared": "{n} model karşılaştırıldı",
@@ -3390,7 +3408,8 @@
     "noAnswer": "{n} model yanıt vermedi",
     "open": "Modeller sekmesini aç",
     "failed": "Model karşılaştırması alınamadı.",
-    "unsupported": "{n} model bu tür çekimi okumuyor"
+    "unsupported": "{n} model bu tür çekimi okumuyor",
+    "resolved": "{n} tanesine karar verildi"
   },
   "readingRoom": {
     "aiDraftStrip": "AI taslağı. Uzman onayı yok.",
@@ -3468,7 +3487,10 @@
       "showPassage": "Metni göster",
       "unrecorded": "Bu taslakta kaynak araması kayıtlı değil."
     },
-    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum."
+    "approveAckSerious": "Açık {n} ciddi kontrol uyarısını okudum; bu haliyle onaylıyorum.",
+    "approveConflicts": "{n} bulguda modeller çelişiyor ve henüz karar verilmedi.",
+    "approveConflictsOpen": "Modeller sekmesinde karar verin",
+    "approveConflictsAck": "Çelişkileri gördüm; kendi değerlendirmemi rapora yazdım, bu haliyle onaylıyorum."
   },
   "historyTab": {
     "askTitle": "Veterinere soru sor",

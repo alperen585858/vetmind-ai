@@ -69,6 +69,15 @@ export interface BackendModelRunConflict {
   reason_codes: string[]
 }
 
+/** One conflict row as the Models tab shows it; ``key`` is fixed for the same stored findings. */
+export interface BackendModelConflictRow {
+  key: string
+  members: { model_id: string; finding_id: string }[]
+  reason_codes: string[]
+  /** A reviewer has a current decision on this row. */
+  resolved: boolean
+}
+
 /** Findings of different models that seem to say the same in other words. */
 export interface BackendModelRunMatch {
   members: { model_id: string; finding_id: string }[]
@@ -86,8 +95,12 @@ export interface BackendCaseModelRuns {
   completed_at?: string | null
   job_status: string
   is_latest: boolean
+  /** The analysis the draft rests on: approval waits on its conflicts. Older backends leave it out. */
+  is_report_source?: boolean
   runs: BackendModelRun[]
   conflicts: BackendModelRunConflict[]
+  /** Older backends leave it out. */
+  conflict_rows?: BackendModelConflictRow[]
   matches?: BackendModelRunMatch[]
   doubts?: BackendModelRunDoubt[]
 }

@@ -183,6 +183,8 @@ export async function submitBackendReview(caseId: string, payload: {
   follow_up_weeks?: number
   follow_up_reason?: string
   acknowledged_notes?: { kind: FinalLookNote['kind']; section: FinalLookNote['section']; sentence: string }[]
+  /** Conflict rows between models approved without a decision (keys from the Models tab). */
+  acknowledged_model_conflicts?: string[]
   acknowledged_warnings?: string[]
 }): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/cases/${caseId}/review`, {

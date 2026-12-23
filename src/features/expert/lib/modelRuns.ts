@@ -30,6 +30,9 @@ export type CompareRow = {
   reasonCodes: string[]
   /** model_id → findings of that model in this row (empty: it reported none here). */
   cells: Record<string, BackendFinding[]>
+  /** Conflict rows: the backend row this is (its key takes a radiologist decision). */
+  conflictKey?: string
+  resolved?: boolean
 }
 
 const norm = (s: string) => s.trim().toLowerCase().split(/\s+/).join(' ')
@@ -113,6 +116,16 @@ export function compareRows(entry: BackendCaseModelRuns): CompareRow[] {
     row.reasonCodes = [...new Set(doubts)]
     row.kind = says.size === 1 && !doubts.length ? 'same' : 'differs'
   }
+  // The backend names each conflict row; a screen row is the backend row it shares a finding with.
+  for (const row of rows.values()) {
+    if (row.kind !== 'conflict') continue
+    const own = new Set(Object.entries(row.cells).flatMap(([model, cell]) => cell.map((f) => id(model, f.finding_id))))
+    const backend = entry.conflict_rows?.find((r) => r.members.some((m) => own.has(id(m.model_id, m.finding_id))))
+    if (backend) {
+      row.conflictKey = backend.key
+      row.resolved = backend.resolved
+    }
+  }
   return [...rows.values()].sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
 }
 
@@ -123,6 +136,8 @@ export type Agreement = {
   /** Do not read this kind of study (not a failure). */
   unsupported: number
   conflicts: number
+  /** Conflicts a radiologist has decided. */
+  resolved: number
   differs: number
   agree: number
   single: number
@@ -136,13 +151,26 @@ export function agreementOf(entry: BackendCaseModelRuns | undefined): Agreement 
   // Not a failure: the model does not read this kind of study.
   const unsupported = entry.runs.filter((r) => r.outcome === 'unsupported').length
   if (models + noAnswer + unsupported < 2) return null
-  const out: Agreement = { models, noAnswer, unsupported, conflicts: 0, differs: 0, agree: 0, single: 0 }
+  const out: Agreement = { models, noAnswer, unsupported, conflicts: 0, resolved: 0, differs: 0, agree: 0, single: 0 }
   for (const row of compareRows(entry)) {
     // A model that contradicts only itself is not a disagreement between models.
     if (Object.values(row.cells).filter((c) => c.length).length < 2) out.single += 1
-    else if (row.kind === 'conflict') out.conflicts += 1
+    else if (row.kind === 'conflict') {
+      out.conflicts += 1
+      if (row.resolved) out.resolved += 1
+    }
     else if (row.kind === 'differs') out.differs += 1
     else out.agree += 1
   }
   return out
+}
+
+/** The analysis the draft rests on; not the latest one while that runs, or when it was cancelled or failed. */
+export function reportSource(entries: BackendCaseModelRuns[] | null | undefined): BackendCaseModelRuns | undefined {
+  return entries?.find((e) => e.is_report_source) ?? entries?.find((e) => e.is_latest)
+}
+
+/** Keys of that analysis' conflict rows no reviewer has decided: approval waits on these. */
+export function openConflictKeys(entries: BackendCaseModelRuns[] | undefined): string[] {
+  return (reportSource(entries)?.conflict_rows ?? []).filter((r) => !r.resolved).map((r) => r.key)
 }

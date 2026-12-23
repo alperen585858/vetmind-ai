@@ -13,7 +13,19 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/ai-kit-update`
+## Current batch: `feat/model-conflict-resolution`
+Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an undecided conflict without saying so.
+- Conflict rows: `conflict_rows` / `conflict_key` in `orchestration/model_runs.py` (rows = conflicts sharing a finding, between two or more answering models; key = hash of the (model, finding) pairs). `conflicting_findings` counts these rows; the frontend matches its rows to them by members (`compareRows` → `conflictKey`).
+- Decisions: `ModelDecision.kind = "conflict"` (`conflict_key`, `conflict_choice` model/none/cannot_tell, `right_model_id`), thread `job_id/key`, same append-only store and access as finding decisions; no migration. The regression set skips them; `model_review` counts them apart (`conflicts`: held/not_held/neither/cannot_tell) and never as a reviewed finding.
+- Approve: undecided rows of the analysis behind the draft (`report_source_job_id`: the newest completed one; a re-analysis that runs, was cancelled or failed does not count) → 409 `model_conflicts_unresolved`, unless their keys are in `ReviewFeedback.acknowledged_model_conflicts` (audit detail `model_conflicts=N`). The dialog shows the count, links to the Models tab and approves only with its box ticked.
+- Worklist: `ModelConflictMark.findings` now counts rows awaiting a decision; a conflict decision counts the mark again without touching `updated_at`; `CONFLICT_RULE` 4 recounts waiting cases once at start-up.
+- Checked: backend and frontend tests, quick verify per step; in the browser on synthetic cases (decide, approve dialog, audit, Model Performance column).
+- Outdated decisions (key no longer a row after a rule change): kept, listed in the Models tab under "Artık geçerli olmayan kararlar" (`outdatedConflictDecisions`), and counted nowhere: approval and the worklist match current rows, Model Performance skips them (`live_rows` in `model_review.py`). First audit rejected the batch for this; fixed.
+- Model Performance counts a re-analysed case once: only the newest analysis with conflict decisions (`_newest_job`), like the finding tallies.
+- Open question for the owner: one reviewer's decision resolves a row even if another reviewer decided otherwise.
+- Not done: the draft writer still never sees radiologist decisions (it hedges both sides, as before). Not tried with real models or real cases.
+
+## Before it: `chore/ai-kit-update`
 Goal (owner, 2026-12-23): use the latest Starter Kit in VetMind.
 - 0.3.0 to commit `06f126a`; `/autopilot` is now `/improve`, new: `/dashboard`. Limits in `.ai-kit/config.json` unchanged. VetMind's fixes in three kit files are kept.
 - `pending()` of the kit lost an argument; `.claude/hooks/ai-kit.mjs` follows, and a test now fails when lessons stop reaching a session.

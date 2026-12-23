@@ -108,6 +108,19 @@ class ModelRunConflict(BaseModel):
     reason_codes: list[str] = Field(default_factory=list)
 
 
+class ModelConflictRow(BaseModel):
+    """One conflict as the Models tab shows it: conflicts that share a finding, between two or more
+    answering models. ``key`` is fixed for the same stored findings, so a decision can point at it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    members: list[ModelRunFindingRef]
+    reason_codes: list[str] = Field(default_factory=list)
+    # A reviewer has a current decision on this row (filled when the runs are read, never stored).
+    resolved: bool = False
+
+
 class ModelRunMatch(BaseModel):
     """Findings of different models that seem to say the same in other words. Not an agreement score."""
 
@@ -117,7 +130,7 @@ class ModelRunMatch(BaseModel):
 
 
 class ModelConflictMark(BaseModel):
-    """Findings on which the models of one analysis disagree, kept on the case for the worklist."""
+    """Conflict rows of one analysis still awaiting a radiologist decision, kept for the worklist."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -146,8 +159,11 @@ class CaseModelRuns(BaseModel):
     completed_at: Optional[datetime] = None
     job_status: str
     is_latest: bool = False
+    # The analysis the current draft rests on: approval waits on its conflict rows.
+    is_report_source: bool = False
     runs: list[ModelRun] = Field(default_factory=list)
     conflicts: list[ModelRunConflict] = Field(default_factory=list)
+    conflict_rows: list[ModelConflictRow] = Field(default_factory=list)
     matches: list[ModelRunMatch] = Field(default_factory=list)
     doubts: list[ModelRunDoubt] = Field(default_factory=list)
 
