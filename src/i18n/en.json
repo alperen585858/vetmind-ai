@@ -3295,6 +3295,55 @@
     "needsCode": "{n} missed findings were not scored because their code was not filled in by hand.",
     "note": "This is not a measure of clinical accuracy. The decisions come from outputs of earlier models; it only shows the difference between two versions."
   },
+  "phantomBench": {
+    "title": "How do the vision models read phantoms?",
+    "subtitle": "Models compared on brain MR phantoms drawn by code, with known answers",
+    "disclaimer": "A controlled test: the images are drawings and no patient data was used. Not a measure of clinical accuracy; it does not show that a model reads a patient right.",
+    "failed": "The phantom comparison could not be loaded.",
+    "empty": "No phantom comparison has been run yet.",
+    "meta": "{when} · {where} · {cases} phantoms, {slices} slices, {images} images per batch",
+    "best": "Reads best",
+    "silent": "no reading on {n} points",
+    "lesionCell": "{right}/{n} right side · {boxed} box on it",
+    "inventedCell": "{lesions} invented lesions · {normal} findings on the normal case",
+    "declinedSome": "called the picture not real in {n} cases",
+    "first": "first batch {s}",
+    "byCase": "Results case by case",
+    "note": "Readings are taken with the app's own rules (the slice-contradiction detector). Sides are the animal's, in the radiological convention of transverse MR; a model naming the image side counts as “mirrored”. Result file: backend/eval/results/phantom-*.json.",
+    "status": {
+      "failed": "No answer at all",
+      "declined": "Declined to read the phantoms"
+    },
+    "col": {
+      "model": "Model",
+      "right": "Right readings",
+      "contradictions": "Self-contradictions",
+      "mirrored": "Mirrored side",
+      "lesion": "Lesion",
+      "invented": "Invented",
+      "failures": "Errors / time-outs",
+      "speed": "Batch time (median)"
+    },
+    "aspect": {
+      "lateral_ventricle_symmetry": "Symmetry",
+      "lateral_ventricle_size": "Size",
+      "lateral_ventricle_wider_side": "Wider side",
+      "midline_shift": "Midline",
+      "lesion": "Lesion"
+    },
+    "outcome": {
+      "correct": "right",
+      "wrong": "wrong",
+      "mixed": "both readings",
+      "mirrored": "mirrored",
+      "silent": "no reading",
+      "correct_side": "right side",
+      "no_side": "no side",
+      "missed": "missed",
+      "false_lesion": "invented lesion",
+      "none": "none (right)"
+    }
+  },
   "modelRuns": {
     "reading": {
       "title": "Slices sent to the model: {sent} / {planned}",
