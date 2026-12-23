@@ -71,6 +71,12 @@ def test_size_and_midline_readings_respect_negation() -> None:
     assert finding_reading(_f("g", "Orta hatta minimal kayma izlenmektedir.", code="MIDLINE"), MIDLINE) == "abnormal"
 
 
+def test_a_negation_with_its_ending_is_a_negation() -> None:
+    assert finding_reading(_f("a", "Lateral ventriküllerde asimetri yoktur."), SYMMETRY) == "normal"
+    assert finding_reading(_f("b", "Lateral ventriküller genişlemiş değildir."), SIZE) == "normal"
+    assert finding_reading(_f("c", "Orta hat kayması yoktur.", code="MIDLINE"), MIDLINE) == "normal"
+
+
 def test_third_and_fourth_ventricles_are_not_the_lateral_ones() -> None:
     f = _f("x", "3. ve 4. ventrikül normal boyut ve simetrik.", code="VENTRICLE-SIZE")
     assert finding_reading(f, SYMMETRY) is None

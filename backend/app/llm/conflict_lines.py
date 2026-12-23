@@ -4,10 +4,11 @@
 side as a fact. Here the draft gets one fixed sentence per disagreement: both readings, the findings
 behind each, and that a specialist has to look. It does not say which reading is right.
 
-A sentence of the model is replaced only when it is about nothing but the disputed reading. One that
-also says something else stays, with the fixed sentence in the same section, and grounding still
-flags it. What was replaced is kept in ``GenerationMetadata.replaced_readings`` and shown to the
-radiologist. Only fresh AI text goes through here, never a radiologist's edit.
+A sentence of the model is replaced only when every word of it is about the disputed reading. Any other
+sentence stays word for word, with the fixed sentence in the same section, and grounding still flags
+it: code never rewords what the model said. A replaced sentence that gave one side is kept in
+``GenerationMetadata.replaced_readings`` and shown to the radiologist. Only fresh AI text goes through
+here, never a radiologist's edit.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 
 from app.llm.safety_lines import split_sentences
 from app.llm.structured_output import MARKER_GROUP_RE, extract_markers, is_placeholder_text
-from app.models.reading_consistency import ASPECTS, READING_KEY, REST, REST_HEDGED, says_wider_side, text_reading
+from app.models.reading_consistency import READING_KEY, says_wider_side, text_reading
 from app.schemas.findings import PotentialConflict, StructuredFindings
 from app.schemas.report import DraftReport, ReplacedReading
 
@@ -35,22 +36,32 @@ _READING_EN = {
     "kayma var": "shifted", "kayma yok": "not shifted",
     "sağ daha geniş": "right wider", "sol daha geniş": "left wider",
 }
-# Every word of a sentence that is about nothing but these readings. Any other word (another
-# structure, a measurement, a cause) means the sentence says more, and it stays.
-_DEGREE = r"hafif\w*|minimal|belirgin\w*|orta derece\w*"
-_HEDGE = r"olabilir|olası\w*|şüphe\w*|uyumlu\w*|muhtemel\w*|düşündür\w*"
-_ONLY_THIS_RE = re.compile(
-    r"(?:lateral|yan|ventrik[üu]l\w*|ventrikülomegali\w*|hidrosefali\w*|orta|hat\w*|yapı\w*|a?simetri\w*|bozuk\w*"
-    r"|geniş\w*|dilat\w*|dar|daral\w*|büyük\w*|küçük\w*|boyut\w*|normal\w*|sınır\w*|kay(?:ma|mış)\w*|sağ\w*|sol\w*"
-    r"|taraf\w*|göre|daha|fark\w*|korun\w*|yerinde\w*|görün(?:üm|mekte|üyor)\w*|izlen\w*|görül\w*|saptan\w*|gözlen\w*"
-    r"|mevcut\w*|var|vardır|yok|yoktur|değil\w*|olarak|olup|ile|ve|veya|her|iki|bazı|diğer\w*|kesit\w*|arasında"
-    r"|içinde\w*|bulgu\w*|derece\w*|" + _DEGREE + "|" + _HEDGE + r")"
+# Words a sentence may hold and still be about nothing but the disputed reading: these, and those of the
+# aspects in dispute. Any other word (another structure or aspect, a side, a measurement, a cause, an
+# advice) means the sentence says more, and it stays.
+_COMMON = (
+    r"lateral|yan|ventrik[üu]l(?!omegali)\w*|izlen\w*|görül\w*|görün(?:üm|mekte|üyor)\w*|saptan\w*|gözlen\w*|mevcut\w*"
+    r"|var|vardır|yok|yoktur|değil\w*|olarak|olup|ile|ve|veya|her|iki|bulgu\w*|hafif\w*|minimal|belirgin\w*"
+    r"|olabilir|olası\w*|şüphe\w*|uyumlu\w*|muhtemel\w*"
 )
-_DEGREE_RE = re.compile(rf"\b(?:{_DEGREE})\b")
-_HEDGE_RE = re.compile(rf"\b(?:{_HEDGE})\b")
+_OF_ASPECT = {
+    "lateral_ventricle_symmetry": r"a?simetri\w*|bozuk\w*|korun\w*",
+    "lateral_ventricle_size": r"geniş\w*|dilat\w*|ventrikülomegali\w*|boyut\w*|normal\w*|sınır\w*|içinde\w*|art(?:mış|ış)\w*",
+    "midline_shift": r"orta|hat\w*|yapı\w*|kay(?:ma|mış)\w*|korun\w*|yerinde\w*|normal\w*",
+    _WIDER_SIDE: r"sağ\w*|sol\w*|taraf\w*|göre|daha|geniş(?:tir)?|dar(?:dır)?|büyük(?:tür)?|küçük(?:tür)?",
+}
 # The model says itself that the slices disagree, as its prompt asks.
-_ADMITS_RE = re.compile(r"kesitler arasında|çeliş|tutarsız|(?:bazı|diğer) kesit|across slices|some slices|inconsisten|conflict", re.I)
-_ADMITTING_WORD_RE = re.compile(
+_DISAGREE_RE = re.compile(r"çeliş|tutarsız|farklı değerlendiril|inconsisten|conflict", re.I)
+_SOME_SLICES_RE = re.compile(r"kesitler arasında|(?:bazı|diğer) kesit|across slices|some slices", re.I)
+_DISAGREEING = (
+    r"bazı|diğer\w*|kesit\w*|arasında|farklı|tutarsız\w*|çelişki\w*|değerlendirilmi\w*|bildirilmi\w*|okunmu\w*|ise"
+    r"|oldu\w*|olabilece\w*|izlenebilece\w*"
+)
+# The fixed sentence asks for this too.
+_ASKS_SPECIALIST_RE = re.compile(
+    r"[;,]\s*uzman(?: radyolog)? (?:kontrolü|değerlendirmesi) (?:önerilir|gerekir|gereklidir)", re.I
+)
+_WORD_RE = re.compile(
     r"farklı\w*|tutarsız\w*|çeliş\w*|değerlendirilmi\w*|bildiril\w*|okun\w*|ise|oldu\w*|olabilece\w*|izlenebilece\w*|durum\w*"
     r"|beyin|mr|inceleme\w*|uzman\w*|radyolog\w*|kontrol\w*|öneril\w*|gerek\w*|değerlendirme\w*"
 )
@@ -102,65 +113,24 @@ def _disputes(report: DraftReport, conflicts: list[PotentialConflict]) -> list[_
     return [d for c in conflicts if (d := _dispute(c, alias_of))]
 
 
-def _bare(text: str) -> str:
-    return MARKER_GROUP_RE.sub(" ", text).replace("I", "ı").replace("İ", "i").lower()
+def _admits(sentence: str, about: list[_Dispute]) -> bool:
+    """The sentence reports the disagreement itself. Naming "some slices" is not enough: it has to cite
+    both readings; and one that cites a single reading never does."""
+    markers = set(extract_markers(sentence))
+    if any(d.one_side_cited(markers) for d in about):
+        return False
+    if _DISAGREE_RE.search(sentence):
+        return True
+    return bool(_SOME_SLICES_RE.search(sentence)) and all(markers & a for d in about for _, a in d.sides)
 
 
-def _rest(part: str, markers: list[str], disputes: list[_Dispute]) -> list[str] | None:
-    """None: ``part`` says more than the disputed readings and must stay. Otherwise what it also said
-    about undisputed aspects, in fixed words."""
-    said = [d for d in disputes if d.stated_in(part)]
-    found = {m for m in markers if m.startswith("F")}
-    if not said or not found <= frozenset().union(*(d.aliases for d in disputes)):
-        return None
-    bare = _bare(part)
-    admits = bool(_ADMITS_RE.search(bare))
-    if not all(
-        _ONLY_THIS_RE.fullmatch(w) or (admits and _ADMITTING_WORD_RE.fullmatch(w)) for w in _WORD_RE.findall(bare)
-    ):
-        return None
-    keys = {d.key for d in disputes}
-    if says_wider_side(part) and _WIDER_SIDE not in keys and "lateral_ventricle_symmetry" not in keys:
-        return None
-    others = [
-        (a.key, r) for a in ASPECTS
-        if a.key not in keys and (r := text_reading(part, a.key))
-        # "sağ daha geniş" is the disputed side itself, not a second statement about symmetry.
-        and not (a.key == "lateral_ventricle_symmetry" and _WIDER_SIDE in keys and "simetri" not in bare)
-    ]
-    words = REST_HEDGED if _HEDGE_RE.search(bare) else REST
-    if others and (_DEGREE_RE.search(bare) or any(o not in words for o in others)):
-        return None  # fixed words would lose what the sentence says about it
-    cite = f" [{', '.join(markers)}]" if markers else ""
-    return [f"{words[o]}{cite}." for o in others]
-
-
-def _without_disputed(sentence: str, disputes: list[_Dispute]) -> tuple[str, bool]:
-    """The sentence without its parts about a disputed reading, and whether anything was taken out."""
-    all_markers = extract_markers(sentence)
-    disputed = frozenset().union(*(d.aliases for d in disputes))
-    # A part without a marker of its own shares those at the end of the sentence.
-    shared = [m for m in all_markers if m in disputed]
-    parts = [p for p in sentence.split(";") if p.strip()]
-    kept: list[str] = []
-    rests: list[str] = []
-    for part in parts:
-        rest = _rest(part, extract_markers(part) or shared, disputes)
-        if rest is None:
-            kept.append(part.strip())
-        else:
-            rests += rest
-    if len(kept) == len(parts):
-        return sentence, False
-    # "…; uzman kontrolü önerilir": the fixed sentence says this too.
-    kept = [k for k in kept if not all(_ADMITTING_WORD_RE.fullmatch(w) for w in _WORD_RE.findall(_bare(k)))]
-    if kept:
-        text = "; ".join(kept).rstrip(" .")
-        if all_markers and not MARKER_GROUP_RE.search(text):
-            text += f" [{', '.join(all_markers)}]"
-        first = {"i": "İ", "ı": "I"}.get(text[0], text[0].upper())
-        rests.insert(0, f"{first}{text[1:]}.")
-    return " ".join(rests), True
+def _says_only_this(sentence: str, about: list[_Dispute], disputes: list[_Dispute], admits: bool) -> bool:
+    cited = {m for m in extract_markers(sentence) if m.startswith("F")}
+    if not about or not cited <= frozenset().union(*(d.aliases for d in about)):
+        return False
+    bare = MARKER_GROUP_RE.sub(" ", _ASKS_SPECIALIST_RE.sub(" ", sentence) if admits else sentence)
+    words = "|".join([_COMMON, *(_OF_ASPECT[d.key] for d in disputes), *([_DISAGREEING] if admits else [])])
+    return all(re.fullmatch(words, w) for w in _WORD_RE.findall(bare.replace("I", "ı").replace("İ", "i").lower()))
 
 
 def _rewrite(
@@ -185,18 +155,16 @@ def _rewrite(
             about = [
                 d for d in disputes if d.stated_in(sentence) or (language == "en" and d.one_side_cited(markers))
             ]
-            admits = bool(_ADMITS_RE.search(sentence))
+            admits = bool(about) and _admits(sentence, about)
             if not admits:
                 wanted += [d.key for d in about]
-            rest, taken = (
-                _without_disputed(sentence, disputes) if language == "tr" and (always or not admits) else (sentence, False)
-            )
-            if rest:
-                out.append(rest)
-            if taken:
+            # The model's own report of the disagreement gives way only in the findings.
+            if language == "tr" and (always or not admits) and _says_only_this(sentence, about, disputes, admits):
                 touched = True
                 if not admits:
                     replaced.append(sentence.strip())
+            else:
+                out.append(sentence)
         if touched and place is None:
             place = len(lines)
         if out or not touched:
@@ -242,16 +210,32 @@ def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
     return [c for c in findings.potential_conflicts or [] if c.readings]
 
 
+def _reworded(previous: DraftReport, dispute: _Dispute) -> bool:
+    """The radiologist wrote about this reading themselves, in any section of the draft they had."""
+    for name in _SECTIONS:
+        by_ai = previous.ai_sections.get(name)
+        text = getattr(previous, name).text
+        if by_ai is None or text == by_ai:
+            continue
+        for line in text.split("\n"):
+            for sentence in split_sentences(line):
+                if sentence.strip() not in by_ai and dispute.stated_in(sentence):
+                    return True
+    return False
+
+
 def still_open(
     conflicts: list[PotentialConflict], previous: DraftReport, expert_note: str, language: str
 ) -> list[PotentialConflict]:
     """In a revision the radiologist asks for: only conflicts they left as code wrote them. One they
-    reworded, removed or speak about in their note is theirs to word."""
+    removed, wrote about in any section or speak about in their note is theirs to word."""
     note = expert_note.replace("I", "ı").replace("İ", "i").lower()
     if re.search(r"ventrik|ventric|simetri|symmetr|orta\s*hat|midline|çeliş|tutarsız|conflict|inconsisten", note):
         return []
     alias_of = {fid: alias for alias, fid in previous.citation_map.items() if alias.startswith("F")}
     return [
         c for c in conflicts
-        if (d := _dispute(c, alias_of)) and d.sentence(language) in previous.findings.text
+        if (d := _dispute(c, alias_of))
+        and d.sentence(language) in previous.findings.text
+        and not _reworded(previous, d)
     ]

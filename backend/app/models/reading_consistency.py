@@ -21,7 +21,7 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor …" but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok(?:tur)?|değil(?:dir)?)\b|(izlen|görül|saptan|gözlen|rastlan|bulun)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
@@ -79,22 +79,6 @@ ASPECTS: tuple[_Aspect, ...] = (
         abnormal=re.compile(r"orta\s*hat\w*\s+(\w+\s+)?kay(ma|mış)"),
     ),
 )
-
-# Fixed words for what a replaced draft sentence also said about an aspect nobody disputes (#485).
-REST = {
-    ("lateral_ventricle_symmetry", "normal"): "Lateral ventriküller simetrik okunmuştur",
-    ("lateral_ventricle_symmetry", "abnormal"): "Lateral ventriküller asimetrik okunmuştur",
-    ("lateral_ventricle_size", "normal"): "Lateral ventriküller normal boyutta okunmuştur",
-    ("lateral_ventricle_size", "abnormal"): "Lateral ventriküller genişlemiş okunmuştur",
-    ("midline_shift", "normal"): "Orta hatta kayma okunmamıştır",
-    ("midline_shift", "abnormal"): "Orta hatta kayma okunmuştur",
-}
-# The same for a sentence that was hedged; only what is abnormal needs it.
-REST_HEDGED = {
-    ("lateral_ventricle_symmetry", "abnormal"): "Lateral ventriküllerde asimetri olasıdır",
-    ("lateral_ventricle_size", "abnormal"): "Lateral ventriküllerde genişleme olasıdır",
-    ("midline_shift", "abnormal"): "Orta hat kayması olasıdır",
-}
 
 READING_KEY = "reading:"  # prefix of a reading conflict's group_key
 

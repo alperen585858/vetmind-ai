@@ -16,7 +16,6 @@ from app.llm.structured_output import (
     extract_markers,
     is_placeholder_text,
 )
-from app.models.reading_consistency import REST, REST_HEDGED
 from app.schemas.report import DraftReport
 
 SECTIONS = ("technique", "findings", "impression", "recommendations")
@@ -245,9 +244,6 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
     return stats
 
 
-_UNDISPUTED = (*REST.values(), *REST_HEDGED.values())
-
-
 def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[str, str, list[str]]]:
     """Sentences citing findings of only one of two opposite readings (#183): slices disagree,
     so a sentence must give both readings, not one of them as a plain fact."""
@@ -263,8 +259,6 @@ def _one_sided_readings(report: DraftReport, *, skip: set[str]) -> list[tuple[st
         if name in skip:
             continue
         for sentence, markers in cited_claims(getattr(report, name).text):
-            if sentence.startswith(_UNDISPUTED):
-                continue  # code wrote it about an aspect the slices agree on
             cited = set(markers)
             for sides in sides_by_conflict:
                 hit = [bool(cited & side) for side in sides]
