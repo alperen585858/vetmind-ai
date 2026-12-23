@@ -374,7 +374,19 @@ def _revision_block(revision: RevisionContext) -> str:
         "hedged, use only the given findings and passages. If the request asks for something the findings or "
         "passages cannot support, say so in the draft instead of inventing it.\n"
         f"<expert_request>\n{revision.expert_note}\n</expert_request>\n"
-        f"PREVIOUS DRAFT (the version the expert reviewed):\n{previous}"
+        + _decisions_block(revision)
+        + f"PREVIOUS DRAFT (the version the expert reviewed):\n{previous}"
+    )
+
+
+def _decisions_block(revision: RevisionContext) -> str:
+    """The radiologist's model-conflict decisions; empty when there are none."""
+    if not revision.conflict_decisions.strip():
+        return ""
+    return (
+        "RADIOLOGIST DECISIONS ON MODEL CONFLICTS (decided by the radiologist, not by you; the findings "
+        "above already leave the ruled-out readings out)\n"
+        f"<radiologist_decisions>\n{revision.conflict_decisions}\n</radiologist_decisions>\n"
     )
 
 
