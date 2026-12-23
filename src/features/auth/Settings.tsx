@@ -121,6 +121,11 @@ export default function Settings() {
     }
   }, [user?.name, user?.org, trialName, t])
 
+  // The language can also be picked in the top bar. The next save must not send the one before.
+  useEffect(() => {
+    setSettings((now) => now && { ...now, language: locale })
+  }, [locale])
+
   const setBool = (key: keyof BackendUserSettings, value: boolean) => {
     if (!settings) return
     setSettings({ ...settings, [key]: value })
@@ -142,15 +147,15 @@ export default function Settings() {
         compact_sidebar: settings.compact_sidebar,
         language: settings.language ?? locale,
       })
+      applyUserProfile({
+        displayName: (trialName ? '' : saved.display_name.trim()) || user?.name || '',
+        org: saved.org,
+      })
+      applySidebarPref(saved.compact_sidebar)
       if (!unsent.current) {
         setSettings(saved)
         if (!trialName) setDisplayName(saved.display_name)
         setOrg(saved.org)
-        applyUserProfile({
-          displayName: (trialName ? '' : saved.display_name.trim()) || user?.name || '',
-          org: saved.org,
-        })
-        applySidebarPref(saved.compact_sidebar)
         if (isLocale(saved.language)) {
           setLocale(saved.language)
         }

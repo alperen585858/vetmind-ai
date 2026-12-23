@@ -45,3 +45,43 @@ test('a change made while a save is running stays and can be saved', async ({ pa
   await save.click()
   await expect(save).toBeDisabled()
 })
+
+/** The page loads again when the language changes; that must not undo either choice. */
+test('after a failed save, a language picked in the top bar and the unsaved change both stay', async ({ page }) => {
+  await loginAs(page, 'vet@demo.local')
+  await page.goto('/ayarlar')
+  const switches = page.getByRole('switch')
+  await expect(switches.first()).toBeVisible()
+  // One good save, so that the server holds Turkish as this person's language.
+  await switches.last().click()
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Kaydet', exact: true })).toBeDisabled()
+  const before = await switches.first().getAttribute('aria-checked')
+
+  await switches.first().click()
+  await page.route('**/settings/me', (route) =>
+    route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 503, json: { detail: 'down' } }))
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
+  await expect(page.getByText('Kaydedilemedi').first()).toBeVisible()
+  await page.unroute('**/settings/me')
+
+  await page.getByRole('banner').getByRole('button', { name: 'EN', exact: true }).click()
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeEnabled()
+  await expect(switches.first()).not.toHaveAttribute('aria-checked', before!)
+  await expect(page.locator('main select').filter({ hasText: 'English' })).toHaveValue('en')
+
+  const sent = page.waitForRequest((r) => r.url().includes('/settings/me') && r.method() !== 'GET')
+  await save.click()
+  expect((await sent).postDataJSON().language).toBe('en')
+  await expect(save).toBeDisabled()
+  await expect(switches.first()).not.toHaveAttribute('aria-checked', before!)
+
+  // Back to how the other tests expect it.
+  await page.getByRole('banner').getByRole('button', { name: 'TR', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Kaydet', exact: true })).toBeVisible()
+  await switches.last().click()
+  await switches.first().click()
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Kaydet', exact: true })).toBeDisabled()
+})
