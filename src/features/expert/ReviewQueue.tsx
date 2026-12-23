@@ -9,6 +9,7 @@ import { conflictFromParams, viewFromParams, type QueueView } from './lib/queueF
 import { useServerWorklist, useWorklistCounts, worklistQueryFor, WORKLIST_PAGE_SIZE } from './lib/worklistApi'
 import { HoloOrgan } from '../../shared/ui/HoloOrgan'
 import { CardWave } from '../../shared/ui/CardWave'
+import { ModalityFilter, type ModalityFilterValue } from '../../shared/ui/ModalityFilter'
 import { SpeciesIcon3D } from '../../shared/ui/SpeciesIcon3D'
 import { PriorityBadge } from '../../shared/ui/StatusBadge'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
@@ -19,10 +20,6 @@ import { toastErrorBody } from '../../shared/lib/apiErrors'
 import { hideBackendCase } from '../../shared/api'
 import { isSlaAttention, slaTone } from '../../shared/lib/reviewSla'
 import type { VetCase } from '../../shared/types'
-
-type ModalityFilter = '' | 'MR' | 'CT' | 'XR'
-
-const MODALITIES: ModalityFilter[] = ['', 'MR', 'CT', 'XR']
 
 /** Light pastel stat cards with a soft wave, one tint per queue tab. */
 const TAB_STYLE: Record<QueueView, { card: string; active: string; wave: string }> = {
@@ -141,7 +138,7 @@ export default function ReviewQueue() {
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [qDebounced, setQDebounced] = useState('')
-  const [modality, setModality] = useState<ModalityFilter>('')
+  const [modality, setModality] = useState<ModalityFilterValue>('')
   const [pendingDelete, setPendingDelete] = useState<VetCase | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [countsNonce, setCountsNonce] = useState(0)
@@ -208,7 +205,7 @@ export default function ReviewQueue() {
     { id: 'mine', label: t('review.assignedToMe'), hint: t('review.cardMineHint') },
   ]
 
-  const modalityIcons: Record<string, ReactNode> = {
+  const modalityIcons: Record<ModalityFilterValue, ReactNode> = {
     '': <Layers className="h-4 w-4" aria-hidden />,
     MR: <Brain className="h-4 w-4" aria-hidden />,
     CT: <ScanLine className="h-4 w-4" aria-hidden />,
@@ -318,28 +315,7 @@ export default function ReviewQueue() {
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <div role="radiogroup" aria-label={t('review.filterModalityLabel')} className="inline-flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
-                  {MODALITIES.map((m) => {
-                    const active = modality === m
-                    return (
-                      <button
-                        key={m || 'all'}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setModality(m)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                          active
-                            ? 'bg-teal-600 text-white shadow-[0_4px_12px_-4px_rgba(13,148,136,0.7)]'
-                            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-                        }`}
-                      >
-                        {modalityIcons[m]}
-                        {m ? t(`review.modality${m}`) : t('review.allModalities')}
-                      </button>
-                    )
-                  })}
-                </div>
+                <ModalityFilter value={modality} onChange={setModality} icons={modalityIcons} />
                 {/* Only where it can matter: one model alone never disagrees. */}
                 {counts?.model_conflicts || conflict ? (
                   <button
