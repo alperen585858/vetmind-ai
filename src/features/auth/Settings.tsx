@@ -85,6 +85,7 @@ export default function Settings() {
   const [dirty, setDirty] = useState(false)
   // Changed since the last save was sent: an answer from the server must not replace it.
   const unsent = useRef(false)
+  const saveRunning = useRef(false)
   const markChanged = () => {
     unsent.current = true
     setDirty(true)
@@ -124,6 +125,7 @@ export default function Settings() {
   // The language can also be picked in the top bar. The next save must not send the one before.
   useEffect(() => {
     setSettings((now) => now && { ...now, language: locale })
+    if (saveRunning.current) markChanged()
   }, [locale])
 
   const setBool = (key: keyof BackendUserSettings, value: boolean) => {
@@ -136,6 +138,7 @@ export default function Settings() {
     if (!settings) return
     setSaving(true)
     unsent.current = false
+    saveRunning.current = true
     try {
       const saved = await updateUserSettings({
         display_name: trialName ? settings.display_name : displayName.trim(),
@@ -170,6 +173,7 @@ export default function Settings() {
         body: err instanceof Error ? err.message : t('common.error'),
       })
     } finally {
+      saveRunning.current = false
       setSaving(false)
     }
   }

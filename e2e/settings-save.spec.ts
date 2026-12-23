@@ -85,3 +85,41 @@ test('after a failed save, a language picked in the top bar and the unsaved chan
   await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Kaydet', exact: true })).toBeDisabled()
 })
+
+test('a language picked in the top bar while a save is running stays', async ({ page }) => {
+  await loginAs(page, 'vet@demo.local')
+  await page.goto('/ayarlar')
+  const first = page.getByRole('switch').first()
+  await expect(first).toBeVisible()
+  const before = await first.getAttribute('aria-checked')
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/settings/me', async (route) => {
+    if (route.request().method() === 'GET') return route.continue()
+    const response = await route.fetch()
+    await held
+    await route.fulfill({ response })
+  })
+  await first.click()
+  const sent = page.waitForRequest((r) => r.url().includes('/settings/me') && r.method() !== 'GET')
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).click()
+  await sent
+  await page.getByRole('banner').getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  answer()
+
+  await expect(page.getByText('Ayarlar kaydedildi').first()).toBeVisible()
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeEnabled()
+  await expect(page.locator('main select').filter({ hasText: 'English' })).toHaveValue('en')
+  await expect(first).not.toHaveAttribute('aria-checked', before!)
+
+  // The next save stores the new language; then back to how the other tests expect it.
+  await page.unroute('**/settings/me')
+  await first.click()
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'TR', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Ayarlar', level: 1 })).toBeVisible()
+})
