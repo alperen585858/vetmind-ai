@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Radyoloğun çelişki kararı taslağa yansır:** modellerin çeliştiği bir bulguda radyolog karar verdikten sonra "Yapay zekâ ile yeniden yaz" denirse taslak yalnızca geçerli sayılan okumayı yazar; reddedilen okuma taslağa girmez. "Karar verilemiyor" ve karar verilmemiş çelişkilerde taslak iki olasılığı yazmaya devam eder. Kayıtlı model çıktıları değişmez.
 - **Model çelişkisine radyolog karar verir:** Modeller sekmesinde iki model bir bulguda çeliştiğinde "Hangi okuma doğru?" sorulur (bir model / hiçbiri / karar verilemiyor, not ile); karar değiştirilebilir, eskisi saklanır. Yapay zekâ taraf seçmez, rapor metni değişmez. Karar verilmemiş çelişki varsa onay penceresi bunu gösterir ve rapor ancak çelişkiler karara bağlanınca ya da uzman "gördüm" diye işaretleyince onaylanır. İş listesindeki çelişki işareti artık yalnızca karar bekleyenleri sayar; Model Performansı sayfası her modelin çelişkilerde kaç kez haklı çıktığını gösterir.
 - **Taslak uyarıları İngilizce arayüzde İngilizce:** uzmanın gördüğü kontrol uyarıları artık seçilen dilde yazılır; "tek taraflı okuma" uyarısı da ham metin yerine açıklamasıyla görünür.
 - **Uydurma güvenlik uyarısı taslakta kalmaz:** hiçbir DICOM kontrolü uyarı vermediyse yapay zekânın yazdığı "Güvenlik uyarısı" satırı taslaktan çıkarılır; çıkarılan metin radyoloğa uyarılar kutusunda gösterilir. Radyoloğun kendi yazdığı ya da istediği uyarıya dokunulmaz.
@@ -39,6 +40,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Düzeltilenler
 
 - **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu geçici bir sunucu hatası (5xx) döndürürse bir kez daha denenir; arama yine de yapılamazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
+- **Ayarlar:** kayıt sürerken ya da dil değiştirilirken yapılan başka bir değişiklik artık silinmez; "Kaydet" açık kalır ve değişiklik kaydedilebilir.
 - **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.
 - **Bilgi tabanı araması:** "siringomiyeli" ve "syringomyelia" artık sonuç getiriyor; "fatura ödeme" gibi ödeme sorularında ödem kaynakları çıkmıyor.

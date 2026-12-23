@@ -3154,7 +3154,7 @@
     "noTraining": "Kararlarınız model çıktısını değiştirmez ve eğitim verisine eklenmez. Değiştirdiğiniz kararların eskisi de saklanır.",
     "conflict": {
       "title": "Hangi okuma doğru?",
-      "help": "Kararı siz verirsiniz; yapay zekâ taraf seçmez. Rapor metnini değiştirmez.",
+      "help": "Kararı siz verirsiniz; yapay zekâ taraf seçmez. Rapor metni hemen değişmez; \"Yapay zekâ ile yeniden yaz\" dediğinizde taslak, reddettiğiniz okumayı içermeden yazılır.",
       "modelRight": "{model} doğru",
       "none": "Hiçbiri doğru değil",
       "cannot_tell": "Karar verilemiyor",

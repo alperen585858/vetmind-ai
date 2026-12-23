@@ -88,6 +88,7 @@ class AIOrchestrator:
         expert_note: str,
         *,
         report_language: str = "tr",
+        conflict_decisions: str = "",
     ) -> DraftReport:
         """LLM-only rerun for an expert revision request. Imaging adapters are not re-run.
 
@@ -101,6 +102,7 @@ class AIOrchestrator:
             case.draft_report,
             expert_note,
             language=report_language,
+            conflict_decisions=conflict_decisions,
         )
         self._validator.validate(report, case.structured_findings, case)
         return report

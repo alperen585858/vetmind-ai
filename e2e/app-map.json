@@ -6,7 +6,7 @@
       "roles": ["public", "vet", "expert", "clinic_owner", "admin"],
       "expect": "Each demo role signs in to its own home; wrong password and expired links explain themselves; 2FA works with app and backup codes.",
       "paths": ["src/features/auth/", "src/shared/auth/", "backend/app/auth/", "backend/app/api/auth.py"],
-      "specs": ["e2e/accounts.spec.ts", "e2e/demo-journey.spec.ts"],
+      "specs": ["e2e/accounts.spec.ts", "e2e/demo-journey.spec.ts", "e2e/settings-save.spec.ts", "e2e/design-preview.spec.ts"],
       "protected": ["e2e/protected.spec.ts", "e2e/mfa.protected.spec.ts"]
     },
     "cases": {

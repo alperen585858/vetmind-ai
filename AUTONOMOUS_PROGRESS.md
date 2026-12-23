@@ -28,6 +28,22 @@ Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole
 - Unchanged: the knowledge-base page itself still shows an error when the server fails.
 - The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
 
+## Before it: `feat/conflict-decisions-in-draft`
+Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
+- `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
+- `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
+- First analysis: unchanged (no decision can exist yet). The grounding check needs no change: a decided conflict is no conflict in the writer's view.
+- Tried with gemma4:12b on the school workstation, synthetic case only: before the decision both readings; after "A held" only A's, nothing invented.
+- Open: the rule when two reviewers decide differently (newest counts for now; the owner to choose).
+
+## Before it: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
+Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.
+- Settings: what is changed while a save runs, also the language in the top bar, stays and can be saved (`e2e/settings-save.spec.ts`). The lost change also made `design-preview.spec.ts` fail now and then.
+- Browser tests (af06ad49): ports 8000 and 5173 were fixed, so nothing started beside a development server. `scripts/e2e-ports.mjs` takes a free pair and a build is served.
+- `src/shared/api/dicom.ts` (669f8305): the confirm fields are one type.
+- Of the 52: 2 built, 4 false alarms, 45 not begun. The shared modality filter (d6657ac8, commit 5e1c89e2) was taken back because of the unstable settings test; it can come back once Settings is merged.
+- Left as it is: after a name change the settings form loads again and a half-typed password is lost; a language picked while the English texts still download, or on another page while a save runs, can be stored as the old one; a development server only on `::1` is not noticed.
+
 ## Before it: `fix/llm-serve-script-path`
 Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
 - Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.

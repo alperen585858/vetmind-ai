@@ -46,7 +46,13 @@ from app.services.care_alerts import apply_approval_care, critical_recipients
 from app.services.case_recipients import submitting_vet
 from app.services.evidence_review import verify_radiologist_marks
 from app.services.host_bound import HostBound
-from app.services.model_decisions import open_conflicts_for_approval
+from app.services.model_decisions import (
+    DecidedView,
+    conflict_decision_note,
+    decided_findings_view,
+    open_conflicts_for_approval,
+    report_source_job_id,
+)
 from app.services.report_email import deliver_critical_email, deliver_vet_report_email, wants_report_notice
 from app.services.report_versioning import (
     apply_reject_or_revision,
@@ -719,11 +725,18 @@ class ReportApplication(_HostBase):
                 )
             base_version = case.draft_report.version
             working = case.model_copy(deep=True)
+            # Model conflicts the radiologist decided: the writer's copy keeps only the readings
+            # that held (the stored findings stay as they are).
+            decided = self._decided_view(working)
+            decisions_note = ""
+            if decided.applied:
+                working.structured_findings = decided.findings
+                decisions_note = conflict_decision_note(decided)
 
         try:
             report_language = self._resolve_report_language(working, principal=principal)
             report = self._orchestrator.regenerate_report(
-                working, expert_note, report_language=report_language
+                working, expert_note, report_language=report_language, conflict_decisions=decisions_note
             )
         except LLMProviderError as exc:
             raise HTTPException(
@@ -745,7 +758,10 @@ class ReportApplication(_HostBase):
                 )
             # The rewrite only changes the prose; the prior-study comparison stays as it was.
             report.comparison = latest.draft_report.comparison
-            attach_pipeline_draft(latest, report, notes=f"Uzman revizyon talebiyle yeniden üretildi: {expert_note}")
+            notes = f"Uzman revizyon talebiyle yeniden üretildi: {expert_note}"
+            if decided.applied:
+                notes += f" · Radyoloğun {len(decided.applied)} model çelişkisi kararı uygulandı."
+            attach_pipeline_draft(latest, report, notes=notes)
             latest.status = CaseLifecycleStatus.AWAITING_REVIEW
             resume_wait(latest)
             apply_review_sla(latest)
@@ -754,6 +770,17 @@ class ReportApplication(_HostBase):
             saved = self._repo.save_case(latest)
         self._emit_audit("report.regenerate", principal=principal, resource=case_id)
         return saved
+
+    def _decided_view(self, case: CaseRecord) -> DecidedView:
+        """The draft's analysis with the radiologist's conflict decisions applied (see decided_findings_view)."""
+        findings = case.structured_findings
+        if findings is None:  # the caller refuses a case without findings first
+            raise ValueError("Case has no findings.")
+        job_id = report_source_job_id(self._repo, case)
+        runs = self._repo.list_model_runs(case.case_id).get(job_id, []) if job_id else []
+        if not job_id or not runs:
+            return DecidedView(findings)
+        return decided_findings_view(findings, runs, self._repo.list_model_decisions(case.case_id), job_id)
 
     def _approve_ai_draft(self, case: CaseRecord, feedback: ReviewFeedback) -> CaseRecord:
         if case.status == CaseLifecycleStatus.FAILED:

@@ -3154,7 +3154,7 @@
     "noTraining": "Your decisions do not change the model output and are not added to training data. Earlier versions of a changed decision are kept.",
     "conflict": {
       "title": "Which reading holds?",
-      "help": "You decide; the AI does not pick a side. The report text is not changed.",
+      "help": "You decide; the AI does not pick a side. The report text does not change now; with \"Regenerate with AI\" the draft is written without the reading you ruled out.",
       "modelRight": "{model} is right",
       "none": "Neither is right",
       "cannot_tell": "Cannot tell",

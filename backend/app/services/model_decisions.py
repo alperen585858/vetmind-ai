@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, NoReturn
 from uuid import uuid4
@@ -12,6 +13,7 @@ from app.auth.principal import AuthPrincipal
 from app.orchestration.model_runs import conflict_rows
 from app.schemas.case import CaseRecord
 from app.schemas.enums import JobStatus
+from app.schemas.findings import Finding, StructuredFindings
 from app.schemas.model_decisions import DecidedRun, DecisionInput, ModelDecision, current_decisions
 from app.schemas.model_runs import ModelConflictRow, ModelRun, ModelRunOutcome
 from app.security.audit import new_event_id
@@ -153,3 +155,89 @@ def open_conflicts_for_approval(repo: CaseRepository, case: CaseRecord) -> list[
     if not runs:
         return []
     return unresolved_rows(job_id, conflict_rows(runs), repo.list_model_decisions(case_id))
+
+
+@dataclass(frozen=True)
+class DecidedView:
+    """The findings the draft writer gets once radiologist conflict decisions are applied."""
+
+    findings: StructuredFindings
+    # Decisions that removed at least one reading (model chosen, or neither).
+    applied: tuple[ModelDecision, ...] = ()
+    # The findings taken out: a rewrite must also drop them from the previous draft.
+    ruled_out: tuple[Finding, ...] = ()
+
+
+def decided_findings_view(
+    findings: StructuredFindings, runs: list[ModelRun], decisions: list[ModelDecision], job_id: str
+) -> DecidedView:
+    """Drop the readings a radiologist ruled out in a model conflict, for the writer only.
+
+    One model held: the other models' findings of that conflict row go. Neither held: all of them
+    go. "Cannot tell" and undecided rows stay as they are, so the writer keeps hedging them. When
+    reviewers disagree, the newest current decision counts. The stored findings never change: the
+    caller passes a copy. The AI never picks a side here; it only follows the radiologist.
+    """
+    latest: dict[str, ModelDecision] = {}
+    for d in sorted(current_decisions(decisions), key=lambda d: (d.created_at, d.decision_id)):
+        if d.kind == "conflict" and d.job_id == job_id and d.conflict_key:
+            latest[d.conflict_key] = d
+    drop: set[str] = set()
+    applied: list[ModelDecision] = []
+    for row in conflict_rows(runs):
+        decision = latest.get(row.key)
+        if decision is None or decision.conflict_choice not in ("model", "none"):
+            continue
+        losers = {
+            (m.model_id, m.finding_id)
+            for m in row.members
+            if decision.conflict_choice == "none" or m.model_id != decision.right_model_id
+        }
+        # Fused ids are the models' own, or "<id>--<model>" when two models used the same id.
+        gone = {
+            f.finding_id
+            for f in findings.findings
+            for model, fid in losers
+            if f.source_model == model and f.finding_id in (fid, f"{fid}--{model}")
+        }
+        if gone:
+            drop |= gone
+            applied.append(decision)
+    if not drop:
+        return DecidedView(findings)
+    ruled_out = tuple(f for f in findings.findings if f.finding_id in drop)
+    conflicts = []
+    for c in findings.potential_conflicts or []:
+        ids = [i for i in c.finding_ids if i not in drop]
+        readings = None
+        if c.readings:
+            readings = {k: [i for i in v if i not in drop] for k, v in c.readings.items()}
+            readings = {k: v for k, v in readings.items() if v}
+        if len(ids) < 2 or (c.readings and len(readings or {}) < 2):
+            continue  # one reading left: no longer a conflict for the writer
+        conflicts.append(c.model_copy(update={"finding_ids": ids, "readings": readings}))
+    view = findings.model_copy(
+        update={
+            "findings": [f for f in findings.findings if f.finding_id not in drop],
+            "potential_conflicts": conflicts,
+        }
+    )
+    return DecidedView(view, tuple(applied), ruled_out)
+
+
+def conflict_decision_note(view: DecidedView, limit: int = 8) -> str:
+    """Instruction for the draft writer once decisions were applied. Names no reviewer.
+
+    The previous draft was written before the decision and may still state a ruled-out reading,
+    so the ruled-out readings are listed for removal.
+    """
+    lines = [
+        f"Radyolog, modellerin çeliştiği {len(view.applied)} bulguda hangi okumanın geçerli olduğuna "
+        "karar verdi. Kararı radyolog verdi: taslakta yapay zekâ seçmiş gibi yazmayın ve bu konuda "
+        "başka bir olasılık uydurmayın. Radyoloğun reddettiği aşağıdaki okumalar önceki taslakta "
+        "geçiyorsa çıkarın; bulgu olarak yazmayın:"
+    ]
+    for f in view.ruled_out[:limit]:
+        place = f" ({f.anatomical_location})" if f.anatomical_location else ""
+        lines.append(f"- {f.description[:200]}{place}")
+    return "\n".join(lines)
