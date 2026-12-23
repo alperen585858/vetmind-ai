@@ -1,6 +1,6 @@
 # VetMind AI: Proje Analizi
 
-**Tarih:** 2026-12-22 · **İncelenen sürüm:** `main` a9d29e38 (v0.3.0 sonrası)
+**Tarih:** 2026-12-22, §4'teki ikinci tur 2026-12-23 · **İncelenen sürüm:** `main` a9d29e38 (v0.3.0 sonrası)
 **Yöntem:** kod, belgeler, açık issue ve PR'lar, güvenlik / tip / lint taramaları. Canlı sistemde ya da gerçek hasta verisiyle deneme yapılmadı.
 
 ## 1. Kısa sonuç
@@ -75,6 +75,25 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 | `mypy` | Yeni hata yok; 4 eski hata listede, hepsi `api/auth.py` |
 | `eslint` | 0 hata, 7 uyarı (React hook bağımlılıkları). Yedisine tek tek bakıldı, kullanıcıya yansıyan bir hata görülmedi |
 
+### İkinci tur: vaka akışı, erişim, yapay zekâ ve ekranlar (2026-12-23)
+
+Yöntem: uydurma vakalarla rastgele iş akışı denemesi (2.450 vaka), bütün API uçlarına yabancı klinik hesabıyla istek, dört rolün sayfalarının tarayıcıda gezilmesi (geniş ekran, 360 piksel, İngilizce), yapay zekâya giden ve ondan gelen metnin kodunun okunması.
+
+| Sorun | Etkisi | Durum |
+|---|---|---|
+| Yapay zekâ bulgu bulmamış ama uzman yazmışsa, sahibe giden şablon metin "belirgin bir sorun bildirilmedi" diyordu | Yanlış iç rahatlatma. Metni veteriner yine de okuyup onaylıyordu | #507 |
+| Bulguyu gösteremeyen görüntüler, onu gösterenlerin okumasını "değerlendirilemedi"ye çeviriyordu | Bulgu ayırıcı tanıdan düşüyordu | #507 |
+| Büyük harfle yazılmış sahip adı, mikroçip numarası ve yurt dışı telefonu maskelenmiyordu | Kişisel veri modele gidiyordu | #496 |
+| Kaynak araması öyküyü ve belge metnini maskesiz gönderiyordu | Kişisel veri arama modeline gidiyordu | #496 |
+| Noktasız uzun metinde maskeleme karesel yavaşlıyordu | 8.000 karakter 1,5 saniye; uzadıkça dakikalar | #496 |
+| Uzmanın inceleme yorumu eğitim kaydına adlarla yazılıyordu | Kişisel veri | #496 |
+| Aylar UTC ile kesiliyordu | Ayın 1'inde 00:00–03:00 arasındaki rapor önceki aya yazılıyordu | #496 |
+| Dört sayfa telefonda yana kayıyordu, bazı alanların ekran okuyucu adı yoktu | Kullanım | #496 |
+| Analizden sonra uzman ataması kayboluyor, geri gönderilen vaka gelir gelmez gecikmiş sayılıyordu | Yanlış uyarı | Birleşti (#495) |
+| Geri çekilen vakanın süresi işliyor, uzmana atanabiliyordu | Yanlış uyarı | Birleşti (#495) |
+
+Sorun çıkmayan yerler: onaylı sürüm hiçbir denemede değişmedi; hiçbir uç başka kliniğin vakasını göstermedi; sayfalarda çökme yok; maskeleme kuralları projedeki 21.000 satır klinik ve teknik metinde yanlış yer silmedi.
+
 ## 5. Güvenlik
 
 **Var olanlar:** sunucu hesapları, kısa ömürlü oturum, iki adımlı giriş, rol ve klinik ayrımı, denetim kaydı, deneme sınırı, ClamAV taraması, AES-256-GCM dosya şifreleme, şifreli yedek betiği.
@@ -107,14 +126,11 @@ Uzmana sorulacaklar:
 
 | Sıra | İş | Bitti sayılması için |
 |---|---|---|
-| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484) | **Yazıldı (#493).** Tam denetim, bağımsız inceleme, yeşil CI, birleşme |
-| 2 | #481'i bitir: vakanın sırada mı başlanmış mı olduğu, geciken raporda "uzmana sor", hazır e-posta adresi, takip vakası | Güncel `main` ile denetim ve inceleme, birleşme |
-| 3 | Uzmanın gördüğü taslak uyarılarını İngilizceye çevir | **Yazıldı (#493).** Kontrol uyarıları seçilen dilde. Sunucunun kendi sistem notları hâlâ Türkçe |
-| 4 | Korumalı modda dosya şifreleme kapalıysa açık bir uyarı ver | **Yazıldı (#481 ile).** Uyarı günlükte ve Sistem Durumu sayfasında görünür |
-| 5 | `api/auth.py` içindeki 4 eski tip hatasını gider | `mypy` listesi boş. Giriş kodu olduğu için ayrı PR |
-| 6 | Denetçi kararının kaydedilmemesini düzelt (#486) | 30 çalışma kopyasıyla karar süre içinde kaydedilir. Kapı değişikliğidir, ayrı PR |
-| 7 | İlk açılış boyutunda yer aç (`npm run check:bundle`) | **Yazıldı (#481 ile).** 10 KB boşluk; ekranlar aynı |
-| 8 | `NewCase.tsx` ve `RadiologistWorkspace.tsx` dosyalarını, bir sonraki özellikte dokunulan parçadan başlayarak böl | Davranış aynı, mevcut testler geçer |
+| 1 | Uydurma güvenlik uyarısını taslaktan çıkar (#484), taslak uyarılarını İngilizceye çevir | **Yazıldı (#493).** Tam denetim, inceleme, birleşme |
+| 2 | §4'teki ikinci tur düzeltmeleri | **Yazıldı (#496, #507).** Tam denetim, inceleme, birleşme |
+| 3 | Denetçi kararının kaydedilmemesini düzelt (#486) | 30 çalışma kopyasıyla karar süre içinde kaydedilir. Kapı değişikliğidir, ayrı PR |
+| 4 | Sunucunun Türkçe sistem notlarını İngilizce arayüzde çevir (`validation/report_validator.py`) | İngilizce arayüzde Türkçe not kalmaz |
+| 5 | `NewCase.tsx` ve `RadiologistWorkspace.tsx` dosyalarını, bir sonraki özellikte dokunulan parçadan başlayarak böl | Davranış aynı, mevcut testler geçer |
 
 ### Kişi kararı bekleyenler
 
