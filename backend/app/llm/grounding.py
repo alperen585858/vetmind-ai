@@ -126,7 +126,10 @@ _NEEDS_NO_CITATION_RE = re.compile(
 )
 
 
-_SAFETY_LINE_RE = re.compile(r"^[\s\-•*]*(?:güvenlik(?: uyarısı)?|safety(?: alert)?)\s*:", re.I | re.M)
+# The label in front of a safety alert, also as a list item or in bold.
+SAFETY_LABEL_RE = re.compile(
+    r"^[ \t\-•*]*(?:\d{1,2}[.)][ \t]*)?\**(?:güvenlik(?: uyarı(?:sı|ları))?|safety(?: alerts?)?)[ \t*]*:\**", re.I | re.M
+)
 
 
 def needs_no_citation(sentence: str) -> bool:
@@ -211,7 +214,7 @@ def analyze_grounding(report: DraftReport) -> GroundingStats:
         unknown = [m for m in markers if m not in known]
         if unknown:
             stats.unknown_refs[name] = unknown
-        if report.generation.safety_alerts == [] and _SAFETY_LINE_RE.search(text):
+        if report.generation.safety_alerts == [] and SAFETY_LABEL_RE.search(text):
             stats.invented_safety.append(name)
         for label, pattern in OVERCLAIM_PATTERNS:
             match = find_overclaim(pattern, text)
@@ -307,6 +310,12 @@ def check_grounding(report: DraftReport) -> list[str]:
                 f"Grounding: {name} has a safety alert line, but no DICOM header check raised one — "
                 "the model wrote it; verify or remove it."
             )
+        for line in report.generation.removed_safety_lines:
+            if line.section == name:
+                warnings.append(
+                    f"Grounding: {name} had a safety alert no DICOM header check raised; it was removed "
+                    f"from the draft: \"{line.text}\""
+                )
     if stats.blank_sections:
         warnings.append(
             f"Grounding: model left section(s) empty: {', '.join(stats.blank_sections)} — "

@@ -50,6 +50,18 @@ Goal (owner, 2026-12-22): measure the knowledge-base search with written queries
 - `eval/rag_free_search_set.json` v2 and `eval/rag_relevance_set_atlas.json` hold the questions; `scripts/rag_search_check.py` asks them on the live store.
 - Known, not fixed: "ödeme" is read as "ödem"; an English query with breed names can stay empty; the labels are not reviewed by a veterinarian.
 
+## Before it: `feat/english-review-warnings` (on top of `fix/484-invented-safety-removed`)
+Goal: the draft warnings a specialist sees follow the chosen language.
+- Texts are in `draftWarnings` (tr.json, en.json); `parseWarning(raw, t)` in `src/shared/lib/grounding.ts` only matches the server's wording. A new check needs both texts and a line in `EVERY_CHECK` of its test.
+- Not covered: the server's own Turkish notes (`report_validator.py`), folded under "system notes".
+
+## Before it: `fix/484-invented-safety-removed`
+Goal (#484): a "Güvenlik uyarısı" line no DICOM check raised does not stay in the AI draft, and the radiologist sees what was removed.
+- `app/llm/safety_lines.py` runs on fresh AI text only, when `safety_alerts == []`. Cited sentences and pertinent negatives behind the label stay. In a revision the radiologist asked for, their own alert (in their edit or their note) stays.
+- The removed wording is in `generation.removed_safety_lines`; the warning is the existing check `invented_safety`.
+- Going back to code from before this batch: `GenerationMetadata` forbids unknown fields, so remove `removed_safety_lines` and `radiologist_alert` from stored drafts and report versions first.
+- #485 is not started: its sentence needs a specialist's approval first (issue text).
+
 ## Before it: `chore/auth-type-errors` (on top of `chore/release-0.3.0`)
 Goal: the mypy baseline is empty. The last four entries were in `api/auth.py`; an account closed while its own password change or the code step of its sign-in runs gets a 401 and no token.
 
@@ -66,7 +78,6 @@ Goal: a protected installation that stores uploaded files unencrypted says so, i
 ## Before it: `perf/first-load-room` (on top of `chore/release-0.3.0`)
 Goal: room under the 160 KB first-load limit. The entry carried the text sections `cases`, `review` and `settings` for three sentences; these moved to `nav` and `analysisTasks`, and the sections load with the rest.
 - Before adding a section to `coreSections.json`, look whether the entry needs more than a sentence of it.
-
 ## Before it: `chore/release-0.3.0` (PR #487)
 Goal: `main` names the released version 0.3.0, and the project has one dated analysis with what to do next (owner, 2026-12-22): `docs/PROJE_ANALIZI.md`.
 - The tag v0.3.0 is on ddab01b8. The logo and the design trial came later and stay under "Yayımlanmadı".
