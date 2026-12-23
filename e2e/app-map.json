@@ -14,7 +14,7 @@
       "roles": ["vet", "expert", "clinic_owner"],
       "expect": "Vet opens a case, uploads, sees progress; the list is filtered, counted and exported on the server and searches every case; an outage offers a retry instead of 'not found'; vets cannot open review pages.",
       "paths": ["src/features/cases/", "src/features/analysis/", "src/features/care/", "backend/app/api/cases.py", "backend/app/api/care.py", "backend/app/api/analysis.py", "backend/app/api/documents.py", "backend/app/services/case_", "backend/app/services/care_"],
-      "specs": ["e2e/case-detail-navigation.spec.ts", "e2e/case-list-server.spec.ts", "e2e/case-qa-documents.spec.ts", "e2e/case-sources-tab.spec.ts", "e2e/clinical-notes.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts", "e2e/negative.spec.ts", "e2e/vet-ask-expert.spec.ts", "e2e/vet-dashboard-server.spec.ts", "e2e/calmer-screens.spec.ts", "e2e/patient-correction.spec.ts"],
+      "specs": ["e2e/case-detail-navigation.spec.ts", "e2e/case-list-server.spec.ts", "e2e/case-qa-documents.spec.ts", "e2e/case-sources-tab.spec.ts", "e2e/clinical-notes.spec.ts", "e2e/intake-patient-safety.spec.ts", "e2e/outage-states.spec.ts", "e2e/negative.spec.ts", "e2e/vet-ask-expert.spec.ts", "e2e/vet-dashboard-server.spec.ts", "e2e/calmer-screens.spec.ts", "e2e/patient-correction.spec.ts", "e2e/analysis-queue.spec.ts"],
       "protected": ["e2e/clinic-isolation.protected.spec.ts"]
     },
     "dicom": {
