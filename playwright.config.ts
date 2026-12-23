@@ -10,8 +10,9 @@ if (!process.env.E2E_NO_WEBSERVER && !process.env.E2E_PORTS) process.env.E2E_POR
 const ports = JSON.parse(process.env.E2E_PORTS || '{"api":8000,"web":5173,"moved":false}') as { api: number; web: number; moved: boolean }
 const api = `http://127.0.0.1:${ports.api}`
 const web = `http://127.0.0.1:${ports.web}`
-// The specs and their helpers call the backend directly.
-if (ports.moved) process.env.E2E_API_URL ||= `${api}/api/v1`
+// The specs and their helpers call the backend directly. An address left over in the shell could be the
+// development server, so with moved ports only the servers started here count.
+if (ports.moved) Object.assign(process.env, { E2E_API_URL: `${api}/api/v1`, E2E_BASE_URL: web })
 const site = `${outputDir}/site`
 
 /**

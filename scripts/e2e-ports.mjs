@@ -2,18 +2,27 @@
  * Ports for the servers the browser tests start: the usual 8000 and 5173, or a free pair when
  * somebody (a running `npm run dev`) holds one of them. Used by playwright.config.ts.
  */
-import { createServer } from 'node:net'
+import { connect, createServer } from 'node:net'
 
 const USUAL = { api: 8000, web: 5173 }
 /** Away from 5180-5191 and 8010-8021, which other test servers of this project use. */
 const OTHER = { api: 8040, web: 5240 }
 
-/** Can this port be opened on this computer? */
-export const isFree = (port) => new Promise((resolve) => {
+/** Does a server answer here? One that listens on every address (0.0.0.0) does not stop us from opening the port. */
+const answers = (port) => new Promise((resolve) => {
+  const socket = connect({ port, host: '127.0.0.1' })
+  const end = (result) => { socket.destroy(); resolve(result) }
+  socket.setTimeout(1000, () => end(true))
+  socket.once('connect', () => end(true))
+  socket.once('error', () => end(false))
+})
+const opens = (port) => new Promise((resolve) => {
   const server = createServer()
   server.once('error', () => resolve(false))
   server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)))
 })
+/** Can the tests start a server of their own on this port? */
+export const isFree = async (port) => !(await answers(port)) && opens(port)
 
 /** @returns {Promise<{api: number, web: number, moved: boolean}>} */
 export async function choosePorts(free = isFree) {
