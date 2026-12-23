@@ -3482,7 +3482,7 @@
       "title": "Sources used",
       "aiNote": "Knowledge-base passages the AI draft rests on; not clinical evidence.",
       "none": "This draft used no knowledge-base sources.",
-      "limited": "The knowledge-base search ran in limited mode (the model server was down); the reference book could not be searched.",
+      "limited": "The knowledge-base search did not fully work (the model server gave no answer); the reference book and maybe other sources could not be searched.",
       "retrievedNote": "Older draft: which passages it used was not recorded, so every passage found is listed.",
       "showPassage": "Show text",
       "unrecorded": "This draft holds no record of a source search."

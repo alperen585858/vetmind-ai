@@ -24,7 +24,7 @@ export function canFoldSources(sources: { state: string; limited: boolean }): bo
  * cited: the passages the draft uses; retrieved: an older draft that did not record which
  * ones it used, so every retrieved passage is listed; none: the search found nothing;
  * unrecorded: the draft holds no record of a search. limited: the search could not read the
- * reference book (model server down), so "none" may only mean the search was narrow.
+ * reference book or failed (model server down), so "none" may only mean the search was narrow.
  */
 export function reportSources(
   draft: BackendDraftReport | null | undefined,

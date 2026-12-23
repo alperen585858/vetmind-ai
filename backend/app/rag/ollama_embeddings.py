@@ -13,6 +13,7 @@ import logging
 import math
 import os
 import sys
+import time
 from collections import OrderedDict
 from dataclasses import dataclass
 
@@ -26,6 +27,8 @@ log = logging.getLogger(__name__)
 OLLAMA_EMBED_DEFAULT_URL = "http://localhost:11434"
 OLLAMA_EMBED_DEFAULT_MODEL = "bge-m3"
 EMBEDDING_APIS = ("ollama", "openai")
+# Ollama answers 500 when it could not load the model (card still full of the last one); ask once more.
+RETRY_WAIT_S = 2.0
 
 
 class OllamaEmbeddingError(RuntimeError):
@@ -106,7 +109,11 @@ class OllamaEmbeddingBackend:
             options = client_options(route.stays_inside)
         try:
             with httpx.Client(timeout=self._timeout, transport=self._transport, **options) as client:
-                res = client.post(self._endpoint(), json={"model": self.model, "input": texts})
+                body = {"model": self.model, "input": texts}
+                res = client.post(self._endpoint(), json=body)
+                if res.status_code >= 500:
+                    time.sleep(RETRY_WAIT_S)
+                    res = client.post(self._endpoint(), json=body)
         except httpx.HTTPError as exc:
             raise OllamaEmbeddingError(f"Ollama embedding unavailable: {type(exc).__name__}") from exc
         if res.status_code != 200:
