@@ -268,3 +268,61 @@ def test_mock_boilerplate_and_numbered_lists_are_handled() -> None:
     assert osum.simplify(" ".join(osum._items(findings)), "tr") == (
         "Göğüs röntgeninde arka akciğer alanında olası akciğer dokusunda gölgelenme."
     )
+
+
+# --- what the owner reads follows the approved report, not the AI findings -------------------
+
+
+def _case_with_report(impression: str, *, ai_findings: bool, findings: str = "", recommendations: str = ""):
+    client, container = _app(Path("unused"))
+    case = container.cases.get_case(_approved_case(client))
+    snap = osum._approved(case)
+    assert snap is not None
+    for section, text in (("impression", impression), ("findings", findings), ("recommendations", recommendations)):
+        getattr(snap.content, section).text = text
+    if not ai_findings:
+        assert case.structured_findings is not None
+        case.structured_findings.findings = []
+    return case
+
+
+@pytest.mark.parametrize("language", ["tr", "en"])
+def test_a_finding_only_the_specialist_saw_is_never_called_no_problem(language: str) -> None:
+    case = _case_with_report("Sol temporal lobda kitle izlendi.", ai_findings=False)
+    text = osum.template_summary(case, language)
+    assert "sorun bildirilmedi" not in text and "No clear problem" not in text
+    assert "itle" in text or "mass" in text.lower()
+
+
+def test_ai_findings_the_specialist_left_out_do_not_alarm_the_owner() -> None:
+    case = _case_with_report("Beyin parankimi doğal görünümdedir.", ai_findings=True)
+    assert "değişiklikler var" not in osum.template_summary(case, "tr")
+
+
+def test_without_a_conclusion_the_report_findings_are_used_not_the_ai_findings() -> None:
+    case = _case_with_report("", ai_findings=True, findings="Sol böbrekte kist izlendi.")
+    seen = osum.template_summary(case, "tr").split("Ne görüldü?\n")[1].split("\n")[0]
+    assert seen == "Sol böbrekte kist izlendi."
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Sağ nazal pasajda kitle izlendi.",
+        "A mass fills the right nasal passage.",
+        "Bağırsak pasajında tıkanıklık izlendi.",
+        "Demodikoz ile uyumlu deri kalınlaşması izlendi.",
+    ],
+)
+def test_a_clinical_sentence_is_not_taken_for_system_text(sentence: str) -> None:
+    assert osum._items(sentence) == [sentence]
+
+
+def test_the_fallback_text_is_checked_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, container = _app(tmp_path)
+    case = _case_with_report("Kitle izlendi.", ai_findings=True, recommendations="Fenobarbital 2.5 mg/kg verilmesi.")
+    monkeypatch.setattr(osum, "_openai_compatible_chat", lambda **kw: "Kesinlikle tümör.")
+    settings = replace(container.settings, llm_provider="ollama", llm_model_id="test-model")
+    result = osum.generate_owner_summary(case, settings)
+    assert result.source == "template"
+    assert result.warnings == ["model_text_rejected:certainty", "dose"]

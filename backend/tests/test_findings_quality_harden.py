@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+
+from app.llm.differential_gate import is_actionable
 from app.llm.interfaces import LLMFindingRef, LLMGenerationInput
 from app.llm.prompts import build_aliases, build_system_prompt, build_user_prompt
 from app.models.vlm_grounding import SentFrame, evidence_for_frame, harden_finding_fields
@@ -39,6 +42,34 @@ def test_dedupe_keeps_more_uncertain_status() -> None:
     assert out[0].finding_status == FindingStatus.UNCERTAIN
     assert "uzun" in out[0].description
     assert out[0].uncertainty_note == "sekans yok"
+
+
+@pytest.mark.parametrize("seen_first", [True, False])
+def test_images_that_could_not_show_a_finding_do_not_hide_it(seen_first: bool) -> None:
+    seen = Finding(
+        finding_id="a",
+        finding_code="MASS",
+        description="Sol temporalde kitle",
+        anatomical_location="beyin",
+        finding_status=FindingStatus.SUSPECTED,
+        source_model="vlm",
+        evidence_references=[EvidenceReference(evidence_id="e1", description="IMG-1")],
+    )
+    unseen = seen.model_copy(
+        update={
+            "finding_id": "b",
+            "description": "Bu kesitlerde kitle değerlendirilemedi, artefakt var",
+            "finding_status": FindingStatus.NOT_ASSESSED,
+            "uncertainty_note": "artefakt",
+            "evidence_references": [EvidenceReference(evidence_id="e2", description="IMG-9")],
+        }
+    )
+    [merged] = _dedupe_findings([seen, unseen] if seen_first else [unseen, seen])
+    assert merged.finding_status == FindingStatus.SUSPECTED
+    assert merged.description == "Sol temporalde kitle"
+    assert merged.uncertainty_note == "artefakt"
+    assert len(merged.evidence_references) == 2
+    assert is_actionable(merged)  # still counts for the differential diagnoses
 
 
 def test_dedupe_collapses_image_quality_across_locations() -> None:
