@@ -29,6 +29,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Değişenler
 
 - Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
+- **Yoğunlukta analiz sıraya girer:** aynı anda çok analiz istenince fazlası hata vermez, sırasını bekler ve kendiliğinden başlar. Bekleme ekranı önünüzde kaç analiz olduğunu gösterir; beklerken durdurulabilir. Aynı anda çalışan analiz sayısı varsayılan olarak 2'dir (önceden 8).
+- **Kalan süre iki görüntü modeliyle de görünür:** aynı modellerle bitmiş, benzer büyüklükte en az üç analiz varsa tahmin onlardan hesaplanır.
+- **E-posta sunucusu yoksa ekran bunu söyler:** kayıt ve şifre yenileme sayfaları gelmeyecek bir e-postayı bekletmez, yöneticiye yönlendirir.
+- Görüntü modeli bulgu yazmadığında taslağa eklenen notlar artık sade Türkçe; "BRAIN", "VLM" gibi kodlar çıkmaz.
 - **Kesitler arasında çelişen okumalar sabit ifadeyle yazılır (#485):** görüntü modeli aynı yapıyı bir kesit grubunda "simetrik", başka bir grupta "asimetrik" okursa, taslağın bulgular bölümünde bu konuyu artık yazar model değil uygulama yazar: iki okuma, dayandıkları bulgular ve uzman değerlendirmesi gerektiği. Değerlendirme (raporun özeti) bu konuda hiçbir şey söylemez: o yapıdan söz eden her kısım, ifadesi ya da kaynak işareti ne olursa olsun çıkarılır ve yerine sabit "kesin yargı verilmemiştir" cümlesi gelir; orada geçen başka bulgular kendi satırıyla geri eklenir. Bulgular ve öneriler bölümlerinde yalnızca bir okumayı söyleyen kısım çıkarılır; cümlenin geri kalanı (başka bulgular, aynı yapıyla ilgili "kanama yok" gibi notlar) kaynak işaretiyle kalır. Bulgularda, tanınmayan ifadeli ve işaretsiz tek taraflı bir cümle kalabilir; dayanak uyarısı ve uzman onayı son güvencedir. Hangi okumanın doğru olduğunu söylemez. Ayrıca "kayması yoktur", "değildir" gibi olumsuzluklar artık doğru okunur (önceden "kayma var" sayılıyordu).
 - **Uzmanlık Modülleri sayfası gerçek model kaydını gösterir:** uydurma uzmanlık kartları yerine sunucuda kayıtlı modeller listelenir: gerçek mi mock mu, açık mı, hangi modalite ve bölge, kaç kez çalıştı, model çelişkilerinde radyolog kararları. Yüklenemezse sayfa bunu söyler ve yeniden denemeyi sunar.
 - **Rapor yazımı Türk Radyoloji Derneği rehberine uyar:** kısa ve tekrarsız cümleler, tanısız bulgular, önem sırasına göre sonuç/yorum. Taslaklarda seri/kesit numarası, görüntü sayısı, alan gücü gibi gereksiz teknik ayrıntı istenmez; kısmi inceleme ve güvenlik uyarıları kalır.
@@ -39,6 +43,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu geçici bir sunucu hatası (5xx) döndürürse bir kez daha denenir; arama yine de yapılamazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
 - **Kesintide yazılan rapor metni kaybolmaz:** otomatik kayıt sunucuya ulaşamazsa 15 saniyede bir ve ağ geri gelince kendiliğinden yeniden dener. Kaydedilemeden vakadan çıkılırsa metin bu sekmede saklanır ve vaka yeniden açılınca geri gelir; rapor bu arada değiştiyse üzerine yazılmaz, bu söylenir.
 - **Sonucu kaydedilemeyen analiz takılı kalmaz:** analiz bittiğinde veritabanına ulaşılamıyorsa sonuç veritabanı dönünce kaydedilir; kaydedilemiyorsa analiz başarısız sayılır ve yeniden başlatılabilir. Önceden vaka, sunucu yeniden başlayana kadar "analiz ediliyor" görünürdü.
 - **Yüklenemeyen vaka "bulunamadı" demez:** sunucuya ulaşılamadığında uzman çalışma alanı bunu söyler ve "Yeniden dene" düğmesi gösterir.

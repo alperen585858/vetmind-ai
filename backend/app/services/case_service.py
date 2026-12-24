@@ -69,7 +69,7 @@ from app.services.ports import OwnerDelivery, OwnerDeliveryPort, PayoutPort
 from app.services.repository import CaseRepository
 from app.settings import Settings
 from app.validation.report_validator import ReportValidator
-from app.workers.analyze_gate import AnalyzeGate, build_analyze_gate
+from app.workers.analyze_gate import AnalyzeGate, StartQueue, build_analyze_gate
 from app.workers.job_backend import JobBackend, ThreadJobBackend
 
 if TYPE_CHECKING:  # imported at runtime inside _wire_contexts (they import this module)
@@ -143,6 +143,7 @@ class CaseService(
             max_concurrent=self._max_concurrent_analyze,
             path=analyze_gate_path,
         )
+        self._start_queue = StartQueue(self._analyze_gate)
         self._mailer: object | None = None
         self._report_view_tokens: object | None = None
         self._auth_users: dict | None = None
@@ -653,8 +654,8 @@ class CaseService(
     ) -> PipelineResult:
         return self.analysis._persist_pipeline_result(case_id, working, result)
 
-    def run_queued_analyze(self, case_id: str, job_id: str, *, hold_slot: bool = False) -> None:
-        return self.analysis.run_queued_analyze(case_id, job_id, hold_slot=hold_slot)
+    def run_queued_analyze(self, case_id: str, job_id: str) -> None:
+        return self.analysis.run_queued_analyze(case_id, job_id)
 
     def enqueue_analyze(
         self,

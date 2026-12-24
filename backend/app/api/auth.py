@@ -232,6 +232,8 @@ def auth_status(container: AppContainer = Depends(get_container)) -> dict[str, o
         "methods": ["bearer_jwt", "x_api_key"] if container.auth.enabled else [],
         "encryption_at_rest": container.encryption.mode,
         "malware_scan_required": container.settings.malware_scan_required,
+        # False: sign-up, password reset and report mails reach nobody (the screens say so).
+        "email_delivery": bool(container.settings.smtp_host),
         "note": (
             "Demo mode: auth disabled by default (VETMIND_AUTH_ENABLED=0). "
             "Protected mode: VETMIND_DEPLOYMENT_MODE=protected requires auth + non-default JWT secret."

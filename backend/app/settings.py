@@ -200,7 +200,7 @@ class Settings:
     # DICOM / document uploads that never became a case (abandoned uploads, dismissed PACS
     # studies): deleted after this many days without activity. None = keep (env "0").
     retention_unconfirmed_days: int | None = 30
-    max_concurrent_analyze: int = 8
+    max_concurrent_analyze: int = 2
     analyze_gate_path: Path | None = None
     audit_log_path: Path | None = None
     feedback_log_path: Path | None = None
@@ -643,9 +643,9 @@ def load_settings() -> Settings:
     except ValueError:
         retention_logs_days = 90
     try:
-        max_concurrent_analyze = int(os.getenv("VETMIND_MAX_CONCURRENT_ANALYZE", "8"))
+        max_concurrent_analyze = int(os.getenv("VETMIND_MAX_CONCURRENT_ANALYZE", "2"))
     except ValueError:
-        max_concurrent_analyze = 8
+        max_concurrent_analyze = 2
     max_concurrent_analyze = max(1, min(max_concurrent_analyze, 64))
 
     gate_raw = os.getenv("VETMIND_ANALYZE_GATE_PATH")

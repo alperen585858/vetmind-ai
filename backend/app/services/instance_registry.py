@@ -32,6 +32,27 @@ STALE_AFTER_S = 120
 _KEY = "runtime:instances"
 
 
+def _windows_pid_exists(pid: int) -> bool:
+    """``os.kill(pid, 0)`` only asks on POSIX; on Windows signal 0 is Ctrl+C, sent to the process."""
+    if sys.platform != "win32":
+        raise RuntimeError("Windows only")
+    import ctypes
+
+    synchronize, invalid_parameter, wait_timeout = 0x00100000, 87, 0x102
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel32.OpenProcess(synchronize, False, pid)
+    if not handle:
+        return ctypes.get_last_error() != invalid_parameter  # any other error: it exists, not ours to open
+    try:
+        # A finished process keeps its pid while somebody holds a handle to it.
+        return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 class InstanceRegistry:
     def __init__(self, store: AppSettingsStore, *, instance_id: str = INSTANCE_ID,
                  clock: Callable[[], datetime] | None = None) -> None:
@@ -142,26 +163,6 @@ class InstanceRegistry:
 
     def stop(self) -> None:
         self._stop.set()
-
-
-def _windows_pid_exists(pid: int) -> bool:
-    """On Windows ``os.kill(pid, 0)`` is no question: 0 is CTRL_C_EVENT, and it never says no."""
-    if sys.platform != "win32":
-        raise RuntimeError("Windows only")
-    import ctypes
-
-    synchronize, access_denied, still_running = 0x00100000, 5, 0x102
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.OpenProcess.restype = ctypes.c_void_p
-    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
-    handle = kernel32.OpenProcess(synchronize, False, pid)
-    if not handle:
-        return ctypes.get_last_error() == access_denied  # exists, owned by another user
-    try:
-        return kernel32.WaitForSingleObject(handle, 0) == still_running
-    finally:
-        kernel32.CloseHandle(handle)
 
 
 def _parse(value: str | None) -> datetime | None:
