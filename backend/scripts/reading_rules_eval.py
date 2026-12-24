@@ -70,8 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.english:
         # The committed scorecards and the admin card show what runs; a measurement of rules that are
         # switched off goes elsewhere, so it is never taken for the product's.
-        if args.out is None or args.out.resolve() == RESULTS_DIR.resolve():
-            parser.error(f"--english needs --out other than {RESULTS_DIR.relative_to(REPO)}")
+        if args.out is None or _inside_repo(args.out):
+            parser.error("--english needs --out outside the repository")
         import app.models.reading_consistency as rc
 
         rc.ENGLISH_READINGS = True

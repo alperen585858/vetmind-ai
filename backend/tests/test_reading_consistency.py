@@ -510,6 +510,16 @@ def test_english_findings_give_no_reading_while_the_english_rules_are_off() -> N
     assert detect_reading_conflicts([a, b]) == []
     # Turkish reads as before.
     assert finding_reading(_f("x", "Lateral ventriküller simetrik."), symmetry) == "normal"
+    # Audit round 5: a Turkish and an English sentence that disagree gave the Turkish reading alone
+    # and a new conflict. A finding with an English sentence now gives nothing at all.
+    mixed = _f("m", "Lateral ventriküllerin boyutları normal. The lateral ventricles are normal in size, but marked dilatation is present.", series="s1")
+    dilated = _f("d", "Lateral ventriküller belirgin genişlemiş.", series="s2")
+    assert finding_reading(mixed, size) is None
+    assert detect_reading_conflicts([mixed, dilated]) == []
+    # "mid-line" stays as on main for the draft text while English is off.
+    from app.models.reading_consistency import mentions_structure
+
+    assert mentions_structure("Mid-line shift of 5 mm.", "midline_shift") is False
 
 
 def test_english_findings_that_disagree_across_slices_become_a_conflict(english_on: None) -> None:

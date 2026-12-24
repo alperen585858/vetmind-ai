@@ -74,7 +74,8 @@ _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 def _fold(text: str) -> str:
     folded = (text or "").replace("I", "ı").replace("İ", "i").lower()
-    folded = _MIDLINE_HYPHEN.sub("midline", folded)  # "mid-line shift"
+    if ENGLISH_READINGS:
+        folded = _MIDLINE_HYPHEN.sub("midline", folded)  # "mid-line shift"
     return _ORTA_HAT_HYPHEN.sub("orta hat", folded)  # "orta-hat kayması"
 
 
@@ -405,6 +406,10 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
     if not _about(finding, aspect):
         return None
     clauses = _clauses(finding.description)
+    if not ENGLISH_READINGS and any(_english_only(c) for c in clauses):
+        # Off: a finding with an English sentence gives nothing. Dropping only that sentence would
+        # let the Turkish one stand alone where the two together said both ways.
+        return None
     readings = {r for r in (_clause_reading(c, aspect) for c in clauses if not _english_only(c)) if r}
     attr = _ASPECT_FIELD[aspect.key]
     readings |= {r for e in _english(clauses) if e and (r := getattr(e, attr))}
@@ -416,6 +421,8 @@ def wider_side(finding: Finding) -> str | None:
     if not _about(finding, ASPECTS[0]):
         return None
     clauses = _clauses(finding.description)
+    if not ENGLISH_READINGS and any(_english_only(c) for c in clauses):
+        return None
     sides = _wider_sides([c for c in clauses if not _english_only(c)])
     for e in _english(clauses):
         if e:
