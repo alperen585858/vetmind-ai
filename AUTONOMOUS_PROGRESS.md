@@ -17,9 +17,10 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
 Criteria:
 - A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.
+- However the process of an RQ analysis ends (over its limit, out of memory), the worker closes the job and its case.
 - The thread backend behaves as before.
 Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
-Not done: a worker that is killed (not stopped) while its job waits or runs leaves the case "analyzing", as before.
+Not done: when the RQ worker itself is killed (not only the process of its job), the case stays "analyzing", as before. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
 
 ## Before it: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.

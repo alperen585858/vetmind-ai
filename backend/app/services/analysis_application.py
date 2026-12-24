@@ -656,6 +656,26 @@ class AnalysisApplication(_HostBase):
                     job, case, JobStatus.FAILED, "The analysis result could not be saved. Start the analysis again."
                 )
 
+    def close_ended_run(self, case_id: str, job_id: str, message: str) -> None:
+        """Close a job whose run ended without closing it (RQ). One that did close stays as it is."""
+
+        def _close() -> None:
+            with self._lock:
+                job = self._repo.get_job(job_id)
+                case = self._repo.get_case(case_id)
+                if job is None or case is None:
+                    return
+                if job.completed_at is not None and not (
+                    case.latest_job_id == job_id and case.status == CaseLifecycleStatus.ANALYZING
+                ):
+                    return
+                if job.cancel_requested:
+                    self._close_open_job(job, case, JobStatus.CANCELLED, "Cancelled by request.")
+                else:
+                    self._close_open_job(job, case, JobStatus.FAILED, message)
+
+        retry_on_conflict(_close, what=f"ended analysis {case_id}")
+
     def _close_open_job(self, job: AnalysisJob, case: CaseRecord, job_status: JobStatus, message: str) -> None:
         """End a job that produced nothing usable; its case goes back to the prior draft or FAILED."""
         job.status = job_status

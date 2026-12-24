@@ -2,36 +2,37 @@
 
 from __future__ import annotations
 
+import faulthandler
 import logging
-import os
-import threading
+import subprocess
+import sys
 from contextlib import contextmanager
-from typing import Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
 from app.workers.job_backend import rq_job_timeout_s
 
+if TYPE_CHECKING:
+    from rq import Worker
+
 logger = logging.getLogger(__name__)
 
-
-# How long an analysis that ignores its time limit (stuck in native code) is given to end.
-_KILL_AFTER_S = 60
+_ENDED = "The analysis took too long or its process ended. Start the analysis again."
 
 
 @contextmanager
 def analysis_time_limit() -> Iterator[None]:
-    """RQ's own time limit (``VETMIND_RQ_JOB_TIMEOUT_S``), from the start of the analysis on."""
-    from rq.timeouts import JobTimeoutException, get_default_death_penalty_class
+    """End this job's process once the analysis runs longer than ``VETMIND_RQ_JOB_TIMEOUT_S``.
 
-    limit = rq_job_timeout_s()
-    # RQ kills the job's process 60 s after a limit it knows of; here it knows of none.
-    kill = threading.Timer(limit + _KILL_AFTER_S, os._exit, (1,))
-    kill.daemon = True
-    kill.start()
+    The process ends, no exception: the pipeline catches those (a model that fails must not end
+    the analysis) and would carry on. The timer is a C thread, so code that holds the interpreter
+    lock cannot stop it either. It writes to stderr (2) where the code was, without any values.
+    The worker then closes the job and its case (``close_killed_job``).
+    """
+    faulthandler.dump_traceback_later(rq_job_timeout_s(), exit=True, file=2)
     try:
-        with get_default_death_penalty_class()(limit, JobTimeoutException):
-            yield
+        yield
     finally:
-        kill.cancel()
+        faulthandler.cancel_dump_traceback_later()
 
 
 def run_analyze_job(case_id: str, job_id: str) -> None:
@@ -47,23 +48,35 @@ def run_analyze_job(case_id: str, job_id: str) -> None:
         container.analysis.run_queued_analyze(case_id, job_id, time_limit=analysis_time_limit)
     except Exception:  # noqa: BLE001
         logger.exception("RQ analyze failed case=%s job=%s", case_id, job_id)
-        from app.schemas.enums import CaseLifecycleStatus, JobStatus, PipelineOutcome
+        container.analysis.close_ended_run(case_id, job_id, "RQ worker error: unexpected exception.")
 
-        job = container.repo.get_job(job_id)
-        if job is not None and job.status not in {
-            JobStatus.COMPLETED,
-            JobStatus.CANCELLED,
-            JobStatus.FAILED,
-            JobStatus.TIMED_OUT,
-        }:
-            job.status = JobStatus.FAILED
-            job.outcome = PipelineOutcome.FAILED
-            job.error_message = "RQ worker error: unexpected exception."
-            container.repo.save_job(job)
-        def _mark_failed() -> None:
-            latest = container.repo.get_case(case_id)
-            if latest is not None and latest.status == CaseLifecycleStatus.ANALYZING:
-                latest.status = CaseLifecycleStatus.FAILED
-                container.repo.save_case(latest)
 
-        container.cases.retry_on_conflict(_mark_failed, what=f"rq failure {case_id}")
+def close_killed_job(job: Any, _pid: int, _status: int, _usage: object) -> None:
+    """The worker calls this when the process of a job ended before the job did: over its time
+    limit, or killed (out of memory). Nobody else would close the case.
+
+    In a process of its own: the worker forks its next jobs, which must not inherit an open
+    database connection. It never raises, so RQ still marks its own job failed.
+    """
+    try:
+        case_id, job_id = job.args
+        subprocess.run([sys.executable, "-m", "app.workers.rq_tasks", case_id, job_id], check=True, timeout=300)
+    except Exception as exc:  # noqa: BLE001
+        logger.error("RQ job %s ended and its case could not be closed (%s)", job.id, type(exc).__name__)
+
+
+def build_worker(queue: str, connection: Any) -> Worker:
+    from rq import Worker
+
+    return Worker([queue], connection=connection, work_horse_killed_handler=close_killed_job)
+
+
+def main() -> int:
+    from app.container import AppContainer
+
+    AppContainer().analysis.close_ended_run(sys.argv[1], sys.argv[2], _ENDED)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

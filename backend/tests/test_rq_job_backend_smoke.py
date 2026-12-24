@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import os
+import signal
+import subprocess
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -15,8 +18,9 @@ from fastapi.testclient import TestClient
 
 from app.container import AppContainer
 from app.main import create_app
-from app.schemas.enums import JobStatus
+from app.schemas.enums import CaseLifecycleStatus, JobStatus
 from app.settings import Settings
+from app.workers import rq_tasks
 from app.workers.job_backend import RqJobBackend, build_job_backend
 from tests.conftest import make_payload
 
@@ -86,16 +90,69 @@ def test_the_time_limit_starts_when_the_analysis_starts(tmp_path: Path) -> None:
     assert container.repo.get_job(job_id).status == JobStatus.COMPLETED
 
 
+def test_the_time_limit_ends_the_process_even_if_the_code_catches_everything() -> None:
+    code = (
+        "import time\nfrom app.workers import rq_tasks\nrq_tasks.rq_job_timeout_s = lambda: 1\n"
+        "with rq_tasks.analysis_time_limit():\n"
+        "    for _ in range(200):\n"
+        "        try:\n            time.sleep(0.1)\n"
+        "        except BaseException:\n            pass\n"
+    )
+    ended = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=60)
+    assert ended.returncode == 1
+
+
+def test_an_analysis_within_its_limit_is_left_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rq_tasks, "rq_job_timeout_s", lambda: 1)
+    with rq_tasks.analysis_time_limit():
+        pass
+    time.sleep(1.3)  # a timer still set would end the test run here
+
+
+def _same_database(monkeypatch: pytest.MonkeyPatch, container: AppContainer) -> None:
+    """For the process that closes the case: it reads its settings from the environment."""
+    monkeypatch.setenv("VETMIND_STORAGE", "sqlite")
+    monkeypatch.setenv("VETMIND_SQLITE_PATH", str(container.settings.sqlite_path))
+    monkeypatch.setenv("VETMIND_QUARANTINE_ROOT", str(container.settings.quarantine_root))
+    monkeypatch.setenv("VETMIND_ANALYZE_GATE_PATH", str(container.settings.analyze_gate_path))
+    monkeypatch.setenv("VETMIND_JOB_BACKEND", "thread")
+
+
+def test_the_worker_closes_the_case_of_a_job_whose_process_ended(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    container, case_id, job_id, _ = _waiting_case(tmp_path)
+    container.repo.change_job(job_id, when=lambda _j: True, change=lambda j: setattr(j, "status", JobStatus.RUNNING))
+    _same_database(monkeypatch, container)
+    rq_tasks.close_killed_job(SimpleNamespace(id="rq-1", args=(case_id, job_id)), 1, 256, None)
+    job = container.repo.get_job(job_id)
+    assert job.status == JobStatus.FAILED and job.completed_at is not None
+    assert container.repo.get_case(case_id).status == CaseLifecycleStatus.FAILED
+    assert container.analysis.enqueue_analyze(case_id).job_id != job_id  # it can be analyzed again
+
+
+def test_a_run_that_did_end_is_not_closed_again(tmp_path: Path) -> None:
+    container, case_id, job_id, _ = _waiting_case(tmp_path)
+    container.analysis.run_queued_analyze(case_id, job_id)
+    before = container.repo.get_case(case_id).status
+    container.analysis.close_ended_run(case_id, job_id, "late")
+    assert container.repo.get_job(job_id).status == JobStatus.COMPLETED
+    assert container.repo.get_case(case_id).status == before
+
+
+def test_a_failure_to_close_the_case_does_not_reach_rq() -> None:
+    rq_tasks.close_killed_job(SimpleNamespace(id="rq-1", args=()), 1, 256, None)
+
+
 @pytest.mark.skipif(not _redis_available() or not hasattr(os, "fork"), reason="Needs Redis and a forking RQ worker")
-@pytest.mark.parametrize("too_slow", [False, True])
+@pytest.mark.parametrize("ending", ["in_time", "too_slow", "killed"])
 def test_a_real_worker_counts_the_analysis_not_the_wait(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, too_slow: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ending: str
 ) -> None:
     from redis import Redis
-    from rq import Queue, Worker
+    from rq import Queue
 
     import app.container
-    from app.workers import rq_tasks
 
     container, case_id, job_id, _ = _waiting_case(tmp_path)
     connection = Redis.from_url(os.getenv("VETMIND_REDIS_URL", "redis://127.0.0.1:6379/0"))
@@ -103,25 +160,34 @@ def test_a_real_worker_counts_the_analysis_not_the_wait(
     backend = RqJobBackend.__new__(RqJobBackend)
     backend._queue = queue
     backend.enqueue_analyze(case_id, job_id, lambda: None)
+    _same_database(monkeypatch, container)
 
     # The worker's child process inherits these.
     monkeypatch.setattr(rq_tasks, "rq_job_timeout_s", lambda: 2)
     monkeypatch.setattr(app.container, "AppContainer", lambda: container)
-    if too_slow:
-        monkeypatch.setattr(container.orchestrator, "run", lambda *_a, **_k: time.sleep(20))
+
+    def _progress(*_args: object) -> None:  # the pipeline catches what is raised in here
+        if ending == "killed":
+            os.kill(os.getpid(), signal.SIGKILL)
+        time.sleep(20)
+
     gate = container.cases._analyze_gate
-    if not too_slow:
+    if ending == "in_time":
         assert gate.try_acquire()
         threading.Timer(4, gate.release).start()  # the wait alone is twice the limit
+    else:
+        monkeypatch.setattr(container.analysis, "_persist_job_progress", _progress)
     started = time.monotonic()
     try:
-        Worker([queue], connection=connection).work(burst=True, with_scheduler=False)
+        rq_tasks.build_worker(queue.name, connection).work(burst=True, with_scheduler=False)
     finally:
         queue.delete(delete_jobs=True)
     took = time.monotonic() - started
     job = container.repo.get_job(job_id)
-    if too_slow:
-        assert job.status == JobStatus.FAILED and took < 15
-    else:
+    if ending == "in_time":
         assert job.status == JobStatus.COMPLETED and took >= 4
-    assert gate.held() == 0
+    else:
+        assert job.status == JobStatus.FAILED and took < 18
+        assert container.repo.get_case(case_id).status == CaseLifecycleStatus.FAILED
+    assert gate.try_acquire()  # the ended process holds no slot
+    gate.release()
