@@ -128,3 +128,28 @@ def test_a_broken_file_stops_with_its_line_number(tmp_path, capsys) -> None:
     assert script.main(["--sentences", str(sentences), "--out", str(tmp_path)]) == 2
     assert "line 2" in capsys.readouterr().err
     assert not list(tmp_path.glob("reading-rules-*"))
+
+
+# The bundled set: no reading may be reversed, and nothing that read right before the fixes
+# (the committed "düzeltmeden önce" scorecard) may read wrong now.
+def _bundled():
+    import json
+    from pathlib import Path
+
+    backend = Path(__file__).resolve().parents[1]
+    sentences = parse_sentences((backend / "eval" / "reading_rules" / "sentences.txt").read_text(encoding="utf-8"))
+    cards = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((backend / "eval" / "results").glob("reading-rules-*.json"))]
+    (before,) = [c for c in cards if c.get("label") == "düzeltmeden önce"]
+    return score(sentences, source="sentences.txt"), before
+
+
+def test_no_reading_in_the_bundled_set_is_reversed() -> None:
+    card, _ = _bundled()
+    assert [(m.line, m.aspect, m.text) for m in card.misses if m.outcome == "reversed"] == []
+
+
+def test_nothing_that_read_right_before_the_fixes_reads_wrong_now() -> None:
+    card, before = _bundled()
+    was_wrong = {(m["text"], m["aspect"]) for m in before["misses"]}
+    new = [(m.line, m.aspect, m.outcome, m.text) for m in card.misses if (m.text, m.aspect) not in was_wrong]
+    assert new == []

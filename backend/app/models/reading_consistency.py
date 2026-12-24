@@ -22,10 +22,14 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
 # but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster|düşündür)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
-_UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
+_UNREADABLE = re.compile(
+    r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor"
+    # hedges and advice: "dışlanamaz", "ekarte edilemez", "… açısından kontrol", "takip edilmeli"
+    r"|dışlanama|ekarte\s+edilem|açısından|önerilir|takip\s+edil"
+)
 _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 
@@ -56,9 +60,17 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=_LATERAL_VENTRICLES,
         normal_label="simetrik",
         abnormal_label="asimetrik",
-        normal=re.compile(r"\bsimetri(k\w*|si)?\b(?!\s*(değil|bozuk))"),  # simetrik, simetriktir, simetrisi
+        # simetrik, simetriktir, simetrisi; "eşit / benzer genişlikte", "genişlikleri eşit"
+        normal=re.compile(
+            r"\bsimetri(k\w*|si)?\b(?!\s*(değil|bozuk))|\beşit\s+(genişlik|boyut)|genişlik\w*\s+eşit"
+            r"|benzer\s+genişlik"
+        ),
+        # "daha geniş", "soldan (daha) geniş", "sol … daralmış", "taraflar arası fark" (denied later:
+        # "fark izlenmedi")
         abnormal=re.compile(
             r"asimetri|simetri(si)?\s+bozu|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
+            r"|\b(sağ|sol)dan\s+(\w+\s+){0,2}(geniş|büyük|dar|küçük)|\b(sağ|sol)\s+(\w+\s+){0,2}daral"
+            r"|taraflar\s+arası\s+fark"
         ),
     ),
     _Aspect(
@@ -67,9 +79,15 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=_LATERAL_VENTRICLES,
         normal_label="normal boyutta",
         abnormal_label="genişlemiş",
-        normal=re.compile(r"normal\s+(boyut|sınır|varyant)|boyut\w*\s+(\w+\s+){0,2}normal"),
+        # "normal boyutta / genişlikte", "boyutları / genişliği normal", "geniş değil"
+        normal=re.compile(
+            r"normal\s+(boyut|sınır|varyant|genişlik)|(boyut|genişli[kğ])\w*\s+(\w+\s+){0,2}normal"
+            r"|geniş\s+değil"
+        ),
+        # Not the width noun ("genişlik", "genişliği") nor a comparison ("daha geniş", "soldan geniş").
         abnormal=re.compile(
-            r"(?<!daha\s)geniş(?!\s*değil)\w*|boyut\w*\s+(\w+\s+)?art|dilat|ventrikülomegali|hidrosefal"
+            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş(?!\s*değil)(?!li[kğ])\w*|boyut\w*\s+(\w+\s+)?art|dilat"
+            r"|ventrikülomegali|hidrosefal"
         ),
     ),
     _Aspect(
@@ -85,18 +103,19 @@ ASPECTS: tuple[_Aspect, ...] = (
         # "orta hatta yerleşmiş"; "şiftsiz". Not "düzensiz", not "korunmamış"; "… değil" in
         # _clause_reading.
         normal=re.compile(
-            r"orta\s*hat\w*\s+((yapı\w*|çizgi\w*|konum\w*|\([^)]*\))\s+)?"
-            r"(korun(?!m[aı])|normal|yerinde|düz(gün|dür)?\b|simetrik)"
+            r"orta\s*hat\w*\s+((yapı\w*|çizgi\w*|konum\w*|\([^)]*\))\s+){0,2}"
+            r"(korun(?!m[aı])|normal|yerinde|ortada|düz(gün|dür)?\b|simetrik)"
+            r"|\bfal[kx]\w*\s+(\w+\s+)?orta\s*hatta\b"
             r"|orta\s*hatta\s+yerleş|\bşiftsiz|\bkaymasız"
             # Denied shift verbs: "kaymamış / kaymamıştır / kaymamaktadır / kaymadı / kaymıyor / kaymaz".
-            r"|\bkay(ma(m|d[ıi]|z\b)|m[ıi]yor)"
+            r"|\bkay(ma(m|d[ıi]|dan|z\b)|m[ıi]yor)|yer\s+değiştirme(m|d|z)"
             # "şift / kayma olmaksızın": only the shift word right before it; "kitle etkisi olmaksızın" is not.
             r"|\b(şift|kay(ma|mış))\w*\s+olmaksızın"
         ),
         # A denial later in the clause turns these into "kayma yok" ("şift izlenmemektedir").
         abnormal=re.compile(
-            r"orta\s*hat\w*\s+(\S+\s+){0,3}((?!kay(ma(m|d[ıi]|z\b)|m[ıi]yor))kay(ma|mış)(?!sız)(?!\w*\s+olmaksızın)|yer\s+değiştir|deviasyon|devi[ey])"
-            r"|\bşift(?!siz)(?!\w*\s+olmaksızın)\w*|\b(?!kay(ma(m|d[ıi]|z\b)|m[ıi]yor))kay(ma|mış|dı)(?!sız)(?!\w*\s+olmaksızın)\w*"
+            r"orta\s*hat\w*\s+(\S+\s+){0,3}((?!kay(ma(m|d[ıi]|dan|z\b)|m[ıi]yor))kay(ma|mış)(?!sız)(?!\w*\s+olmaksızın)|yer\s+değiştir(?!me(m|d|z))|deviasyon|devi[ey])"
+            r"|\bşift(?!siz)(?!\w*\s+olmaksızın)\w*|\b(?!kay(ma(m|d[ıi]|dan|z\b)|m[ıi]yor))kay(ma|mış|dı)(?!sız)(?!\w*\s+olmaksızın)\w*"
         ),
         # "T2" alone is the sequence, so thoracic levels only as a range ("T12-L1").
         elsewhere=re.compile(r"\b[lcs]\d|\bt\d+\s*-\s*[lt]?\d|lomber|torakal|servikal|sakral|vertebra|omur|\bdisk|spondil"),
