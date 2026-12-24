@@ -65,6 +65,12 @@ class AnalysisApplication(_HostBase):
     # Shared leases (storage/leases.py); set by the container. None: memory mode, one process.
     leases: LeaseStore | None = None
 
+    def __init__(self, host: object) -> None:
+        super().__init__(host)
+        # Runs of this process whose outcome is not stored yet: job id -> (case id, pipeline
+        # copy of the case, result). No result: the run broke before the pipeline finished.
+        self._unsaved_runs: dict[str, tuple[str, CaseRecord | None, PipelineResult | None]] = {}
+
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
             raise HTTPException(
@@ -312,6 +318,8 @@ class AnalysisApplication(_HostBase):
                         self._repo.save_case(case)
                 return
             owns_slot = True
+        working: CaseRecord | None = None
+        result: PipelineResult | None = None
         try:
             with self._lock:
                 current = self._repo.get_case(case_id)
@@ -366,6 +374,12 @@ class AnalysisApplication(_HostBase):
             # Preserve job_id identity for persistence (copy may diverge on cancel flags).
             result.job.job_id = job_id
             self._persist_pipeline_result(case_id, working, result)
+        except Exception:
+            # Usually the database is unreachable, so nothing can be written down now either.
+            # RQ workers have no scheduler: there the job fails in Redis as before.
+            if isinstance(self._jobs, ThreadJobBackend):
+                self._unsaved_runs[job_id] = (case_id, working, result)
+            raise
         finally:
             if owns_slot or hold_slot:
                 self._release_analyze_slot()
@@ -481,6 +495,78 @@ class AnalysisApplication(_HostBase):
             self._analyze_gate.release()
         return recovered
 
+    def settle_unsaved_runs(self) -> int:
+        """Store results that could not be written when their analysis ended. Returns how many
+        runs were settled.
+
+        Without this the case stayed ANALYZING until a restart, and a finished analysis was
+        lost. The background scheduler calls it every tick. While the database is still away
+        both writes below fail and the run waits; if only the result cannot be stored, the
+        analysis is failed, so the user can start it again.
+        """
+        settled = 0
+        for job_id, (case_id, working, result) in list(self._unsaved_runs.items()):
+            try:
+                self._settle_unsaved_run(job_id, case_id, working, result)
+            except Exception:  # noqa: BLE001 — still unreachable: the next tick tries again
+                _log.warning("outcome of analysis %s still not stored; retrying", job_id, exc_info=True)
+                continue
+            del self._unsaved_runs[job_id]
+            settled += 1
+        return settled
+
+    def _settle_unsaved_run(
+        self, job_id: str, case_id: str, working: CaseRecord | None, result: PipelineResult | None
+    ) -> None:
+        job = self._repo.get_job(job_id)
+        case = self._repo.get_case(case_id)
+        if job is None or case is None:
+            return
+        latest = case.latest_job_id == job_id
+        if job.completed_at is not None and not (latest and case.status == CaseLifecycleStatus.ANALYZING):
+            return  # the write had arrived after all, only its answer was lost
+        if working is not None and result is not None and latest and not job.cancel_requested:
+            try:
+                self._persist_pipeline_result(case_id, working, result)
+                return
+            except Exception:  # noqa: BLE001 — closed as failed below, if the database answers
+                _log.warning("result of analysis %s could not be stored", job_id, exc_info=True)
+        with self._lock:
+            job = self._repo.get_job(job_id)
+            case = self._repo.get_case(case_id)
+            if job is None or case is None:
+                return
+            if job.cancel_requested:
+                self._close_open_job(job, case, JobStatus.CANCELLED, "Cancelled by request.")
+            else:
+                self._close_open_job(
+                    job, case, JobStatus.FAILED, "The analysis result could not be saved. Start the analysis again."
+                )
+
+    def _close_open_job(self, job: AnalysisJob, case: CaseRecord, job_status: JobStatus, message: str) -> None:
+        """End a job that produced nothing usable; its case goes back to the prior draft or FAILED."""
+        job.status = job_status
+        job.outcome = PipelineOutcome.FAILED
+        job.error_message = message
+        job.completed_at = _now()
+        self._repo.save_job(job)
+        if case.latest_job_id == job.job_id and case.status == CaseLifecycleStatus.ANALYZING:
+            # Same rule as cancel: keep a prior approvable draft.
+            if case.draft_report is not None and not case.draft_report.immutable:
+                case.status = CaseLifecycleStatus.AWAITING_REVIEW
+                apply_review_sla(case)
+            else:
+                case.status = CaseLifecycleStatus.FAILED
+            case.updated_at = _now()
+            self._repo.save_case(case)
+        self._emit_audit(
+            "analysis.interrupted",
+            principal=None,
+            resource=case.case_id,
+            outcome=AuditOutcome.ERROR,
+            detail=job.job_id,
+        )
+
     def _close_dead_runner_jobs(self, *, startup: bool) -> int:
         instances = self.instances
         recovered = 0
@@ -506,29 +592,13 @@ class AnalysisApplication(_HostBase):
                     and instances.alive(open_job.runner_id)
                 ):
                     continue  # another replica is running it
-                job = open_job
-                job.status = JobStatus.FAILED
-                job.outcome = PipelineOutcome.FAILED
-                job.error_message = "Analysis interrupted: the server restarted. Start the analysis again."
-                job.completed_at = _now()
-                self._repo.save_job(job)
-                if case.status == CaseLifecycleStatus.ANALYZING:
-                    # Same rule as cancel: keep a prior approvable draft.
-                    if case.draft_report is not None and not case.draft_report.immutable:
-                        case.status = CaseLifecycleStatus.AWAITING_REVIEW
-                        apply_review_sla(case)
-                    else:
-                        case.status = CaseLifecycleStatus.FAILED
-                    case.updated_at = _now()
-                    self._repo.save_case(case)
-                recovered += 1
-                self._emit_audit(
-                    "analysis.interrupted",
-                    principal=None,
-                    resource=case.case_id,
-                    outcome=AuditOutcome.ERROR,
-                    detail=job.job_id,
+                self._close_open_job(
+                    open_job,
+                    case,
+                    JobStatus.FAILED,
+                    "Analysis interrupted: the server restarted. Start the analysis again.",
                 )
+                recovered += 1
         return recovered
 
     def fill_model_conflicts(self) -> int:
