@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/reading-rules-scorecard` (on top of #526)
+## Current batch: `chore/verify-parallel-pytest`
+Goal (owner 2026-12-24): the local backend tests run in four parts at once.
+Criteria: every test file runs in exactly one part; any failed part, or one that finds no test, fails `npm run verify` and is shown; the test count is the same; smaller machines get fewer parts.
+Measured on this machine (24 threads, about 1 GB per part): one process 1147 s, four parts 298 s; 3243 passed and 164 skipped.
+Also: importing the tests no longer asks the local Ollama for embeddings; parallel runs made it drop connections.
+
+## Before it: `feat/reading-rules-scorecard` (on top of #526)
 Goal (owner 2026-12-24): measure the slice-reading rules (`reading_consistency`) on a large set of synthetic Turkish report sentences with known answers, fix what the measurement finds, and show the result to admins. Three wording gaps today were found one by one in audits ("kaymamış", "gözlemlenmemektedir", "olmaksızın"); the rules were never measured as a whole. CPU only: no model server, no GPU.
 Criteria:
 - A sentence set in the repo (synthetic, no patient data): 500+ sentences in named groups (negation, side, size, midline, spine and other structures, abbreviations, mixed English, two claims in one sentence …). Each sentence states the expected reading for all four aspects (symmetry, size, wider side, midline); an aspect not stated must give no reading.
