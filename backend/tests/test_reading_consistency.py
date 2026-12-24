@@ -562,3 +562,29 @@ def test_english_denials_in_other_words_and_unsure_findings_never_read_as_a_shif
     assert finding_reading(_f("x", "The left lateral ventricle is not smaller than the right."), symmetry) is None
     assert finding_reading(_f("x", "The left lateral ventricle is not compressed."), symmetry) is None
     assert finding_reading(_f("x", "The lateral ventricles are not symmetrically dilated."), size) == "abnormal"
+
+
+def test_english_words_of_doubt_or_denial_the_rules_do_not_know_give_no_reading() -> None:
+    """Audit round 2: each of these read as the opposite, or as a firm reading of a doubt."""
+    symmetry, size, midline = ASPECTS
+    for text in ("Midline shift is not found.", "Midline shift is lacking.", "Nothing to suggest midline shift."):
+        assert finding_reading(_f("x", text, location="Brain"), midline) == "normal", text
+    for text in (
+        "Midline shift is not ruled out.",
+        "Midline shift is not a concern.",
+        "Midline shift cannot be confirmed.",
+        "Midline shift is not certain.",
+        "Midline shift is impossible to assess.",
+        "Midline shift, if any, is mild.",
+        "Midline shift may not be present.",
+        "Midline shift is nonexistent.",
+    ):
+        assert finding_reading(_f("x", text, location="Brain"), midline) is None, text
+    twice = _f("x", "The right lateral ventricle is twice as wide as the left.")
+    assert finding_reading(twice, symmetry) == "abnormal"
+    assert wider_side(twice) == "sağ"
+    assert wider_side(_f("x", "The left lateral ventricle is 50% as wide as the right.")) == "sağ"
+    elliptic = _f("x", "The right lateral ventricle is not dilated, the left is.")
+    assert finding_reading(elliptic, size) is None
+    assert finding_reading(_f("x", "The lateral ventricles are three times normal size."), size) != "normal"
+    assert finding_reading(_f("x", "The midline is shifted due to a stable mass.", location="Brain"), midline) == "abnormal"

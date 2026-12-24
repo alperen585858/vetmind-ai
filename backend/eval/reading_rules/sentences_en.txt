@@ -733,7 +733,7 @@ The left lateral ventricle is not smaller than the right. |
 The lateral ventricles are not symmetrically dilated. | simetri=asimetrik boyut=genis
 Midline shift has resolved. |
 Midline shift has improved. |
-Midline shift is unchanged. |
+Midline shift is unchanged. | orta=var
 Minimal midline shift. | orta=var
 Midline shift less than 1 mm. | orta=var
 
@@ -800,3 +800,90 @@ No effacement of the lateral ventricles. |
 The lateral ventricles are not effaced. |
 The lateral ventricles are not asymmetric and not dilated. | simetri=simetrik boyut=normal
 The lateral ventricles are neither enlarged nor asymmetric; the midline is centered. | simetri=simetrik boyut=normal orta=yok
+
+# The auditor's round-2 probes, before fixing: 131/176 right, 12 reversed, 25 invented.
+# group: en-audit-2
+Midline shift is not found. | orta=yok
+Midline shift is not there. | orta=yok
+Midline shift is not a concern. |
+Midline shift is not an issue. |
+Midline shift is not appreciable. | orta=yok
+Midline shift is not demonstrable. | orta=yok
+Midline shift is not discernible. | orta=yok
+Midline shift is lacking. | orta=yok
+Midline shift is negative. | orta=yok
+Midline shift: n/a. |
+Midline shift: nil. | orta=yok
+Nothing to suggest midline shift. | orta=yok
+Nothing suggests a midline shift. | orta=yok
+Midline shift is not ruled out. |
+Midline shift cannot be confirmed. |
+Midline shift could not be verified. |
+Midline shift is not certain. |
+Midline shift is not definite. |
+Midline shift is not conclusive. |
+Midline shift is not established. |
+Midline shift is not proven. |
+Midline shift is impossible to assess. |
+Midline shift can't be assessed. |
+It is not possible to assess midline shift. |
+Midline shift was not assessed. |
+Midline shift is indeterminate. |
+Midline shift, mild if present. |
+Midline shift, mild, if any. |
+Midline shift, if any, is mild. |
+Midline shift may not be present. |
+Midline shift is questionable. | orta=var
+Midline shift is doubtful. |
+The right lateral ventricle is twice as wide as the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is half as wide as the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle is not dilated, the left is. |
+The right lateral ventricle is not enlarged; the left lateral ventricle is. |
+The right lateral ventricle is not enlarged but the left one is. |
+The midline is shifted due to a stable mass. | orta=var
+The lateral ventricles are markedly dilated, a stable finding in this breed. | boyut=genis
+The lateral ventricles are enlarged with reduced sulci. | boyut=genis
+There is decreased gray matter and the lateral ventricles are enlarged. | boyut=genis
+The midline is shifted, with persistent mass effect. | orta=var
+Midline shift persists. | orta=var
+The lateral ventricles are symmetric and unchanged in size. | simetri=simetrik
+
+# Written by us after audit round 2, measured once before fixing: 144/160 right, 2 reversed, 8 invented. Misses kept.
+# group: en-adv-4
+Midline shift is not convincingly seen. | orta=yok
+Midline shift is not a feature. |
+Midline shift is not part of the picture. |
+Midline shift does not occur. |
+Midline shift is nonexistent. |
+Midline shift is not to be expected. |
+Midline shift could not be excluded on this study. |
+Midline shift is unproven. |
+Midline shift is of uncertain significance. |
+Midline shift is debatable. |
+Midline shift, if real, is minimal. |
+Midline shift is present but subtle. | orta=var
+Midline shift is clearly present. | orta=var
+Midline shift is mild but definite. | orta=var
+A definite midline shift to the right is present. | orta=var
+Midline shift is evident and is consistent with mass effect. | orta=var
+The midline is displaced to the left by 3 mm. | orta=var
+The falx is bowed to the right. | orta=var
+The falx is straight and in the midline. | orta=yok
+The lateral ventricles are three times normal size. | boyut=genis
+The right lateral ventricle is about 1.5 times as large as the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is 50% as wide as the right. | simetri=asimetrik taraf=sag
+The lateral ventricles are dilated, the left more so. | simetri=asimetrik boyut=genis taraf=sol
+The right lateral ventricle is not dilated, but the left one is. |
+The left lateral ventricle isn't larger than the right; it is smaller. | simetri=asimetrik
+Ventricular asymmetry is not a concern. |
+Ventricular asymmetry is of no clinical concern. |
+The lateral ventricles are not obviously asymmetric. |
+The lateral ventricles are not clearly dilated. |
+Lateral ventricles: not dilated. | boyut=normal
+LATERAL VENTRICLES: NOT DILATED, SYMMETRIC. | simetri=simetrik boyut=normal
+MIDLINE SHIFT: NONE. | orta=yok
+MIDLINE SHIFT: PRESENT. | orta=var
+The ventricles are enlarged; a prior study is not available. |
+The lateral ventricles are enlarged, unlikely to be clinically significant. | boyut=genis
+There is a stable-appearing midline shift. | orta=var
+The lateral ventricles are reduced in size. |

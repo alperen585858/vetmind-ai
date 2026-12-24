@@ -40,6 +40,18 @@ _CONTRACTIONS = re.compile(r"\b(is|are|was|were|do|does|did|has|have|had)n['’]
 _AUX_NOT = re.compile(r"\b(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\s+not\b")
 _NOT_APPEAR = re.compile(r"\bnot\s+(?:appear|seem|look|show|demonstrate|reveal|exhibit)s?(?:\s+to\s+be)?\b")
 # "unremarkable in size and symmetry": one statement, not two parts.
+_TIMES_AS = re.compile(
+    r"\b(twice|half|double|\w+\s+times|\d+(?:\.\d+)?\s*(?:x|times|%))\s+as\s+(?:wide|large|big|broad)\s+as\b", re.I
+)
+def _times_as(m: re.Match[str]) -> str:
+    """"twice as wide as" → wider than; "half / 50% / 0.7 times as wide as" → narrower than."""
+    how = m.group(1).lower()
+    number = re.match(r"\d+(?:\.\d+)?", how)
+    if how == "half" or (number and float(number.group(0)) < (100 if "%" in how else 1)):
+        return "narrower than"
+    return "wider than"
+
+
 _NOT_EVENLY = re.compile(r"\b(?:is\s+|are\s+)?not\s+(?:symmetrically|equally|evenly|uniformly)\b")
 _SIZE_AND = re.compile(r"\b(size|width)\s+and\s+(symmetry|shape|configuration|morphology)\b")
 
@@ -50,6 +62,7 @@ def _normalise(clause: str) -> str:
     text = _NOT_APPEAR.sub("not", text)
     text = _SIZE_AND.sub(r"\1 \2", text)
     text = _NOT_EVENLY.sub("asymmetrically", text)
+    text = _TIMES_AS.sub(_times_as, text)
     # "can not be assessed" keeps its verb: _UNREADABLE and _DOUBT read it before the denial is folded.
     return text
 
@@ -60,18 +73,25 @@ def _normalise(clause: str) -> str:
 # ("has resolved", "is unchanged"). The whole clause gives nothing.
 _UNSURE = re.compile(
     r"\bunable\s+to\b|\b(?:difficult|hard)\s+to\b|\bunclear\b|\bnot\s+clear\b|\buncertain\b|\bwhether\b"
-    r"|\bif\s+(?:the|there)\b|\bmay\s+or\s+may\s+not\b|\bequivocal\w*|\bversus\b|\bvs\b|\bnot\s+confirmed\b|\bunconfirmed\b"
+    r"|\bif\s+(?:the|there|present|any|real|true)\b"
+    r"|\bnot\s+(?:obviously|clearly|definitely|definitively|convincingly|markedly|substantially|appreciably|particularly|overtly|grossly)\b|\bmay\s+or\s+may\s+not\b|\bequivocal\w*|\bversus\b|\bvs\b|\bnot\s+confirmed\b|\bunconfirmed\b"
     r"|\bapparent\b|\b(?:head\s+)?rotation\b|\bpositioning\b|\bobliquity\b|\boblique\b"
-    r"|\b(?:resolved|resolving|improved|improving|unchanged|stable|decreased|reduced|worsened|progressed|regressed)\b"
-    r"|\b(?:has|have|had)\s+(?:increased|grown|enlarged)\b|\bpersist\w*|\b(?:prior|previous\w*)\b|\b0(?:\.0+)?\s*mm\b|:\s*0\b|\b0(?:\.0+)?\s*$"
+    r"|\b(?:resolved|resolving|improved|improving|worsened|regressed)\b|\bunchanged\s+(?:from|since|compared|to|in\s+comparison)\b"
+    r"|\b(?:has|have|had)\s+(?:increased|grown|enlarged|decreased|reduced|progressed)\b|\b(?:prior|previous\w*)\b|\b0(?:\.0+)?\s*mm\b|:\s*0\b|\b0(?:\.0+)?\s*$"
+)
+_ELLIPSIS = re.compile(
+    r"(?:\b(?:but|while|whereas)\s+)?\b(?:the\s+)?(?:right|left)(?:\s+one|\s+side|\s+lateral\s+ventricle)?\s+(?:is|are)\s*(?:[.;,]|$)"
 )
 _UNREADABLE = re.compile(
-    r"\b(can|could)\s+not\s+be\s+(\w+ly\s+)?(assessed|evaluated|determined|visuali[sz]ed|seen)|\blimited\b"
+    r"\b(can|could)\s+not\s+be\s+(\w+ly\s+)?(assessed|evaluated|determined|visuali[sz]ed|seen|confirmed|verified)"
+    r"|\b(?:is|are|was|were)\s+limited\b|\blimited\s+(?:by|due|evaluation|assessment|visuali[sz]ation)\b"
+    r"|\b(?:impossible|not\s+possible)\s+to\b|\bnot\s+(?:assessed|evaluated)\b|\bindetermina\w*"
     r"|\bnot\s+(visuali[sz]ed|assessable|evaluable|well\s+seen)|\bobscured\b|\bnon-?diagnostic\b"
 )
 _DOUBT = re.compile(
     r"\b(can|could)\s+not\s+be\s+(excluded|ruled\s+out)|\bnot\s+(be\s+)?excluded\b"
     r"|\b(can|could)\s+not\s+(rule\s+out|exclude)\b"  # "cannot rule out midline shift"
+    r"|\bnot\s+(?:be\s+|been\s+)?ruled\s+out\b"
 )
 _ADVICE = re.compile(
     r"recommend\w*|\badvis\w*|\bsuggest\w*|follow[-\s]?up|should\s+be\s+(followed|monitored|re-?evaluated)"
@@ -159,7 +179,10 @@ def _parts(clause: str, topic: set[str]) -> list[_Part]:
 
 # --- denial -----------------------------------------------------------------------------------------
 
-_NEGATOR = re.compile(r"\b(no|not|without|neither|nor|non)\b|\b(?:negative\s+for|absence\s+of|lack\s+of|free\s+of)\b")
+_NEGATOR = re.compile(
+    r"\b(no|not|without|neither|nor|non)\b|\b(?:negative\s+for|absence\s+of|lack\s+of|free\s+of)\b"
+    r"|\bnothing\s+(?:to\s+)?suggests?\b"
+)
 # A verb between a denial and the word ends the denial's reach: "no midline shift, the lateral
 # ventricles are dilated" is cut at the comma anyway; "no evidence that … is" is rare.
 _VERB = re.compile(r"\b(is|are|was|were|appears?|seems?|shows?|has|have|measures?)\b")
@@ -167,7 +190,8 @@ _LIST_DENIAL = re.compile(r"(?:there\s+)?(?:no|without|neither)\b")
 _DENIED_AFTER = re.compile(
     r"\bnot\s+(seen|present|observed|identified|noted|evident|appreciated|demonstrated|detected|visible)\b"
     r"|\babsent\b|\bnone\b|:\s*(?:no|negative|not\s+present)\b|\bno\s+longer\s+(?:seen|present|visible|evident|identified)"
-    r"|\bnot\s+significant\b"
+    r"|\bnot\s+significant\b|\bnot\s+(?:found|there|appreciable|demonstrable|discernible)\b|\blacking\b"
+    r"|\b(?:is|are|was|were)\s+negative\b|:\s*nil\b"
     r"|\b(?:ruled\s+out|excluded|unlikely|improbable|not\s+likely)\b|\bwithin\s+(?:the\s+)?normal\s+(?:limits|range)\b"
 )
 
@@ -214,7 +238,7 @@ _SIZE_ABNORMAL = re.compile(
     r"|ventriculomegaly|hydroceph\w*|\bincreased\s+in\s+size|\b(?:size|width)\s+(?:\w+\s+){0,5}?(?:is|are)\s+(?:\w+\s+)?increased"
     r"|\b(?:above|beyond|exceeds?|exceeding)\s+(?:the\s+)?normal|\b(?:larger|wider|bigger)\s+than\s+(?:normal|expected|usual)"
 )
-_EXCEEDS_BEFORE = re.compile(r"\b(above|beyond|exceeds?|exceeding|than)\s+(the\s+)?(\w+\s+)?$")
+_EXCEEDS_BEFORE = re.compile(r"\b(above|beyond|exceeds?|exceeding|than|times|twice|double)\s+(the\s+)?(\w+\s+)?$")
 
 _MIDLINE_NORMAL = re.compile(
     r"\bmidline\b(?:\s+(?:structures?|anatomy))?\s*:?\s+(?:(?:is|are|remains?|appears?)\s+)?(?:\w+\s+)?"
@@ -232,6 +256,14 @@ _MIDLINE_ABNORMAL = re.compile(
 )
 
 
+# Words of denial or doubt that the rules above do not read. A part that has one and an abnormal word
+# gives no reading: a missed conflict is safer than a shift read into "midline shift is not a concern".
+_CAUTION = re.compile(
+    r"\bnot\b|\bnothing\b|\bnil\b|\bn/a\b|\black\w*|\bnegative\b|\bdoubt\w*|\bif\b"
+    r"|\bconfirm\w*|\bverif\w*|\bcertain\b|\bdefinite\b|\bconclusive\b|\bestablished\b|\bproven\b"
+    r"|\bassess\w*|\bevaluat\w*|\bdetermin\w*|\bconcern\b|\bissue\b|\bunlikely\b"
+    r"|\bnonexist\w*|\bunproven\b|\bdebatabl\w*|\bunsure\b"
+)
 _ONE_SIDE_WORD = re.compile(r"compress|effac|collapsed|narrowed|unilateral")
 _COMPARISON = re.compile(r"(?:wider|larger|bigger|greater|narrower|smaller)|(?:more|less)\s+\w+")
 _DENIAL_IN_MATCH = re.compile(r"\b(no|not)\b")  # "the midline not preserved"; "non-dilated" is a normal word
@@ -253,7 +285,9 @@ def _part_reading(
     for m in abnormal.finditer(part):
         taken.append(m.span())
         if not _denied(part, m.start(), m.end(), tail):
-            readings.add("abnormal")
+            if not _CAUTION.search(part):
+                readings.add("abnormal")
+            # else: "midline shift is not a concern", "mild if present": not a firm reading
         elif _COMPARISON.fullmatch(m.group(0)) and not re.search(r"\b(neither|nor)\b", part[: m.start()]):
             readings.add("denied-normal")  # "the left is not larger": it may be smaller
         elif _ONE_SIDE_WORD.match(m.group(0)):
@@ -366,10 +400,12 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
     A clause that cannot be assessed gives nothing; a hedge drops only its own comma part."""
     out: list[ClauseReading] = []
     topic: set[str] = set()
-    for raw in clauses:
+    # "… is not enlarged; the left lateral ventricle is.": the clause before a bare "the left is" is half a claim.
+    elliptic = {i - 1 for i, raw in enumerate(clauses) if _ELLIPSIS.fullmatch(raw.strip(" .;,"))}
+    for i, raw in enumerate(clauses):
         reading = ClauseReading()
         out.append(reading)
-        if _UNREADABLE.search(_normalise(raw)) or _UNSURE.search(raw):
+        if i in elliptic or _UNREADABLE.search(_normalise(raw)) or _UNSURE.search(raw) or _ELLIPSIS.search(raw):
             topic.clear()
             continue
         symmetry: set[str] = set()

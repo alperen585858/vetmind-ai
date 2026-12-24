@@ -100,6 +100,19 @@ F = {
     "the left lateral ventricle is not larger than the right": (Q, None, None, None),
     "the left lateral ventricle is not compressed": (Q, None, None, None),
     "the lateral ventricles are not symmetrically dilated": (A, A, None, Q),
+    # audit round 2: denials and doubts the rules do not know give nothing, never a shift
+    "midline shift is not found": (None, None, N, None),
+    "midline shift is lacking": (None, None, N, None),
+    "nothing to suggest midline shift": (None, None, N, None),
+    "midline shift is not a concern": (None, None, Q, None),
+    "midline shift is not ruled out": (None, None, Q, None),
+    "midline shift can not be confirmed": (None, None, Q, None),
+    "midline shift is not certain": (None, None, Q, None),
+    "midline shift is indeterminate": (None, None, Q, None),
+    "midline shift is nonexistent": (None, None, Q, None),
+    "the right lateral ventricle is twice as wide as the left": (A, None, None, "sağ"),
+    "the lateral ventricles are not clearly dilated": (Q, Q, None, Q),
+    "the midline is shifted due to a stable mass": (None, None, A, None),
 }
 SEPARATORS = (", ", " and ", "; ", " but ", ". ", " while ")
 
