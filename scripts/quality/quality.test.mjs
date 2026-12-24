@@ -361,7 +361,8 @@ test('session hook, as a process: unverified work returns once, then the verdict
       const broken = `${r.dir}-broken`
       try {
         r.run('worktree', 'add', '-q', '-b', 'feat/broken', broken)
-        writeFileSync(join(broken, '.git'), 'gitdir: /nowhere\n')
+        rmSync(join(broken, '.git')) // hidden on Windows, where a hidden file cannot be overwritten
+      writeFileSync(join(broken, '.git'), 'gitdir: /nowhere\n')
         writeFileSync(join(tree, 'src/features/expert/a.ts'), 'a second review\n')
         const second = fingerprint(changedFiles({ cwd: tree }))
         r.write('src/features/expert/a.ts', 'one\n')
