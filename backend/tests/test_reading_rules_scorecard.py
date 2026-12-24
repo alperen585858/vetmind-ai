@@ -191,8 +191,8 @@ def test_latest_scorecard_is_for_admins_compares_with_the_one_before_and_empty_i
     results.mkdir()
     before = score(parse_sentences("# group: g\nOrta hat korunmuştur. | orta=var\nOrta hat sağa kaymış. | orta=var\n"), source="s.txt", label="önce")
     after = score(parse_sentences("# group: g\nOrta hat korunmuştur. | orta=yok\nOrta hat sağa kaymış. | orta=var\n"), source="s.txt", label="sonra")
-    (results / "reading-rules-20261224-100000.json").write_text(before.model_dump_json())
-    (results / "reading-rules-20261224-110000.json").write_text(after.model_dump_json())
+    (results / "reading-rules-20261224-100000.json").write_text(before.model_dump_json(), encoding="utf-8")
+    (results / "reading-rules-20261224-110000.json").write_text(after.model_dump_json(), encoding="utf-8")
     (results / "phantom-20261230-000000.json").write_text("{}")  # another kind of result is not read
     got = client.get(url, headers=admin).json()
     assert (got["latest"]["label"], got["latest"]["right"], got["latest"]["reversed"]) == ("sonra", 8, 0)
