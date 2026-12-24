@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ReportSections } from '../../../shared/types'
-import { draftSaved, draftSent, dropDraft, keepDraft, takeKeptDraft } from './keptDrafts'
+import { draftSaved, draftSent, dropDraft, keepDraft, syncKeptDraft, takeKeptDraft } from './keptDrafts'
 
 const text = (bulgular: string): ReportSections => ({ klinikOzet: '', bulgular, degerlendirme: '', ayiriciTanilar: '', oneriler: '' })
 const base = text('server')
@@ -59,6 +59,24 @@ it('a confirmed save clears only the text it saved', () => {
   expect(takeKeptDraft('a@x', 'case-1', { report: x, writable: true }).state).toBe('restore')
   draftSaved('a@x', 'case-1', typed)
   expect(takeKeptDraft('a@x', 'case-1', { report: x, writable: true }).state).toBe('none')
+})
+
+it('after a confirmed save, going back to an older text is somebody else changing the report', () => {
+  const x = text('x')
+  keepDraft('a@x', 'case-1', x, base)
+  draftSent('a@x', 'case-1', x)
+  keepDraft('a@x', 'case-1', typed, base)
+  draftSaved('a@x', 'case-1', x)
+  expect(takeKeptDraft('a@x', 'case-1', { report: base, writable: true }).state).toBe('outdated')
+})
+
+it('signing out keeps unsaved text; undoing it or closing the report forgets it', () => {
+  const state = () => takeKeptDraft('a@x', 'case-1', { report: base, writable: true }).state
+  syncKeptDraft('a@x', 'case-1', { text: typed, saved: base, dirty: true, caseKnown: true })
+  syncKeptDraft('a@x', 'case-1', { text: typed, saved: base, dirty: false, caseKnown: false })
+  expect(state()).toBe('restore')
+  syncKeptDraft('a@x', 'case-1', { text: base, saved: base, dirty: false, caseKnown: true })
+  expect(state()).toBe('none')
 })
 
 it('closing the tab asks while a text is kept', () => {

@@ -42,9 +42,24 @@ export function draftSent(reader: string | null | undefined, caseId: string, sec
   if (draft) draft.bases = withBase(draft.bases, sections)
 }
 
-/** The server confirmed `sections`; text typed since then stays kept. */
+/** The server confirmed `sections`; text typed since then stays kept, over this text only. */
 export function draftSaved(reader: string | null | undefined, caseId: string, sections: ReportSections) {
-  if (sameReportText(kept.get(keyOf(reader, caseId))?.sections, sections)) dropDraft(reader, caseId)
+  const draft = kept.get(keyOf(reader, caseId))
+  if (!draft) return
+  if (sameReportText(draft.sections, sections)) dropDraft(reader, caseId)
+  else draft.bases = [sections]
+}
+
+/** Keeps what the loaded editor shows while it is unsaved, and forgets it once nothing is. */
+export function syncKeptDraft(
+  reader: string | null | undefined,
+  caseId: string,
+  editor: { text: ReportSections | undefined; saved: ReportSections | undefined; dirty: boolean; caseKnown: boolean },
+) {
+  if (editor.dirty && editor.text) keepDraft(reader, caseId, editor.text, editor.saved)
+  // Undone, approved or rejected: no old text may come back later. Signing out empties the case
+  // store (`caseKnown` false), which says nothing about the text.
+  else if (editor.caseKnown) dropDraft(reader, caseId)
 }
 
 export function dropDraft(reader: string | null | undefined, caseId: string) {

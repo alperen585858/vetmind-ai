@@ -99,7 +99,7 @@ import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPh
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 import { approvalChecks, canAutosave, sameReportText } from './workspace/approvalChecks'
-import { draftSaved, draftSent, dropDraft, keepDraft, takeKeptDraft } from './workspace/keptDrafts'
+import { draftSaved, draftSent, dropDraft, syncKeptDraft, takeKeptDraft } from './workspace/keptDrafts'
 import { useDraftAutosave } from './workspace/useDraftAutosave'
 import { usePageParts } from '../../shared/shell/PageParts'
 
@@ -360,16 +360,16 @@ export default function RadiologistWorkspace() {
       if (opts.auto) {
         const rejected = rejectedRef.current?.rowId === target.rowId ? rejectedRef.current.sections : null
         const live = getCaseRef.current(target.rowId)
-        const allowed = canAutosave({
+        const state = {
           caseKey: target.key,
           status: live?.status,
           immutable: Boolean(live?.backendDraft?.immutable),
           sections,
-          rejectedWith: rejected,
-        })
-        if (!allowed) {
-          // Closed or rejected with this text: nothing left to save. An unknown case (signed out) keeps it.
-          if (live) dropDraft(reader, target.key)
+        }
+        if (!canAutosave({ ...state, rejectedWith: rejected })) {
+          // The report is closed: nothing left to save. Not when the case is unknown (signed out)
+          // or the reject with this text has not gone through: then the text is still unsaved.
+          if (live && !canAutosave(state)) dropDraft(reader, target.key)
           return false
         }
       }
@@ -424,10 +424,7 @@ export default function RadiologistWorkspace() {
   useEffect(() => {
     // Before the load ends this is the copy from the list, and the kept text is still waiting.
     if (!loadedRef.current || !textOwner) return
-    if (draftDirty && text) keepDraft(readerRef.current, textOwner.key, text, savedText)
-    // Undone, approved or rejected: no old text may come back later. Signing out empties the
-    // case store, which says nothing about the text.
-    else if (ownerKnown) dropDraft(readerRef.current, textOwner.key)
+    syncKeptDraft(readerRef.current, textOwner.key, { text, saved: savedText, dirty: draftDirty, caseKnown: ownerKnown })
   }, [textOwner, text, savedText, draftDirty, ownerKnown])
   const textOwnerRef = useRef(textOwner)
   textOwnerRef.current = textOwner
@@ -1239,7 +1236,9 @@ export default function RadiologistWorkspace() {
         onDecide={(action) => {
           // A reject submits the text with the decision and leaves the case: no autosave after it.
           if (action === 'reject' && text) rejectedRef.current = { rowId: caseRow.id, sections: text }
-          void decide(action)
+          void decide(action).then((done) => {
+            if (done && action === 'reject') dropDraft(readerRef.current, caseKey)
+          })
         }}
         care={approvalCare}
         setCare={setApprovalCare}
