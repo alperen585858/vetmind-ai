@@ -14,6 +14,7 @@ import type {
   ModelDecisionInput,
   ModelRegressionResult,
   PhantomBenchmarkResult,
+  ReadingRulesScorecard,
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
@@ -406,6 +407,11 @@ export async function fetchLatestModelRegression(signal?: AbortSignal): Promise<
 /** Newest comparison of the vision models on drawn phantoms (admin only); null before the first run (204). */
 export async function fetchLatestPhantomBenchmark(signal?: AbortSignal): Promise<PhantomBenchmarkResult | null> {
   return (await request<PhantomBenchmarkResult | undefined>('/models/phantom-benchmark/latest', { signal })) ?? null
+}
+
+/** Newest scorecard of the slice-reading rules on the synthetic sentence set; null before the first one. */
+export async function fetchLatestReadingRulesScorecard(signal?: AbortSignal): Promise<ReadingRulesScorecard | null> {
+  return (await request<ReadingRulesScorecard | undefined>('/models/reading-rules/latest', { signal })) ?? null
 }
 
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */

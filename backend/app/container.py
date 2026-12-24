@@ -90,7 +90,7 @@ from app.storage.key_lock import KeyLock
 from app.storage.leases import LeaseStore
 from app.storage.malware_scan import build_scanner
 from app.storage.quarantine import QuarantineStore
-from app.storage.sql import connect_from_settings
+from app.storage.sql import connect_from_settings, refuse_public_password
 from app.validation.report_validator import ReportValidator
 from app.workers.job_backend import build_job_backend
 
@@ -141,6 +141,7 @@ class AppContainer:
     ) -> None:
         self.settings = settings or load_settings()
         validate_security_settings(self.settings)
+        refuse_public_password(self.settings)
         validate_local_torch_settings(self.settings)
         self.repo = repo if repo is not None else build_repository(self.settings)
         self.storage_backend = (

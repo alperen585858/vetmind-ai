@@ -241,6 +241,9 @@ test('integrity: knows the keys of the services around the project, and leaves o
   // Built from parts so this file does not trip the check itself.
   const tail = 'a1B2c3D4e5'.repeat(4)
   for (const start of ['xo' + 'xb-', 'xo' + 'xp-', 'xa' + 'pp-1-', 'h' + 'f_', 'ts' + 'key-auth-', 'github' + '_pat_']) assert.equal(blocked(`token = "${start}${tail}"`), 1, start)
+  const hook = 'hooks.slack' + '.com/services/'
+  assert.equal(blocked(`url: https://${hook}T0A1B2C3D/B0A1B2C3D/${tail}`), 1, 'Slack webhook')
+  assert.equal(blocked(`url: https://${hook}...`), 0, 'a webhook address without its key')
   for (const line of ['hf_model_id = "org/name"', 'const hf_tokenizer_configuration_file_name = 1', 'docs: xoxb-..., tskey-auth-..., hf_...', 'tskey-auth-<your-key>']) assert.equal(blocked(line), 0, line)
 })
 test('integrity: sees each way of weakening a check', () => {

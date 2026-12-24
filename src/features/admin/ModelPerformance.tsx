@@ -25,6 +25,7 @@ import {
 } from '../../shared/api'
 import { ModelRegressionCard } from './ModelRegressionCard'
 import { PhantomBenchmarkCard } from './PhantomBenchmarkCard'
+import { ReadingRulesCard } from './ReadingRulesCard'
 import { ModelReviewCard } from './ModelReviewCard'
 import { ReferenceEvalCard } from './ReferenceEvalCard'
 import { WarningFeedbackCard } from './WarningFeedbackCard'
@@ -438,6 +439,7 @@ export default function ModelPerformance() {
       <ModelReviewCard />
       <ModelRegressionCard />
       <PhantomBenchmarkCard />
+      <ReadingRulesCard />
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('admin.refEvalTitle')}</h2>
       <ReferenceEvalCard result={refEval} />
       <WarningFeedbackCard />

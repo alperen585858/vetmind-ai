@@ -336,3 +336,147 @@ def test_olmaksizin_after_a_shift_does_not_deny_the_shift() -> None:
         assert finding_reading(_f("s", text, code="MIDLINE"), MIDLINE) == "abnormal", text
     assert finding_reading(_f("n", "Orta hat kayma olmaksızın yerinde.", code="MIDLINE"), MIDLINE) == "normal"
     assert finding_reading(_f("k", "Orta hat kaymasız.", code="MIDLINE"), MIDLINE) == "normal"
+
+
+def test_advice_after_a_finding_does_not_hide_the_finding() -> None:
+    """Audit: a hedge word dropped the whole clause, so a real shift before "takip önerilir" was lost."""
+    assert finding_reading(_f("a", "Orta hat sola kaymış, takip önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Orta hat açısından şift izlenmedi.", code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik, takip edilen hastada değişiklik yok."), SYMMETRY) == "normal"
+    assert wider_side(_f("d", "Sağ lateral ventrikül daha geniş, kontrol önerilir.")) == "sağ"
+    # The hedge itself still says nothing.
+    assert finding_reading(_f("e", "Orta hat kayması dışlanamaz.", code="MIDLINE"), MIDLINE) is None
+    assert finding_reading(_f("f", "Lateral ventrikül genişliği takip edilmelidir."), SIZE) is None
+
+
+def test_a_denied_widening_is_not_an_enlargement_nor_a_wider_side() -> None:
+    """Audit round 2: "genişlememiş" read as "genişlemiş", and "sağ daha geniş değil" as the right wider."""
+    for text in ("Sağ lateral ventrikül genişlememiş.", "Lateral ventriküller genişlememiştir.", "Lateral ventriküller genişlemedi."):
+        assert finding_reading(_f("a", text), SIZE) == "normal", text
+    assert wider_side(_f("b", "Sağ lateral ventrikül genişlememiş.")) is None
+    assert wider_side(_f("c", "Lateral ventriküller simetrik, sağ daha geniş değil.")) is None
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik, sağ daha geniş değil."), SIZE) is None
+    # An undenied comparison still names its side.
+    assert wider_side(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş.")) == "sağ"
+    assert finding_reading(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş."), SIZE) == "abnormal"
+
+
+def test_the_side_compared_with_is_not_the_wider_side() -> None:
+    """Audit round 3: "Sol ventrikül sağ lateral ventrikülden daha geniş" read as the right wider."""
+    cases = {
+        "Sol ventrikül sağ lateral ventrikülden daha geniş.": "sol",
+        "Sağ ventrikül sol lateral ventrikülden daha dar.": "sol",
+        "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş.": "sağ",
+        "Sol lateral ventrikül sağ lateral ventriküle oranla daha geniş.": "sol",
+        "Sağ lateral ventrikül sola nazaran daha geniş.": "sağ",
+        "Sağ lateral ventrikülden sol daha geniş.": "sol",
+    }
+    for text, side in cases.items():
+        assert wider_side(_f("a", text)) == side, text
+    assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SIZE) is None
+    assert finding_reading(_f("c", "Lateral ventrikül simetrisi bozulmamıştır."), SYMMETRY) == "normal"
+
+
+def test_denied_narrowing_unequal_width_and_increased_width_read_the_right_way() -> None:
+    """Audit round 4: "daralmamış" read as asymmetric, "eşit olmayan" as symmetric, "genişliği artmış" as nothing."""
+    assert finding_reading(_f("a", "Sağ lateral ventrikül daralmamıştır."), SYMMETRY) is None
+    assert finding_reading(_f("b", "Lateral ventrikül genişlikleri eşit olmayan görünümde."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller benzer genişlikte olmayan görünümde."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("d", "Lateral ventriküller eşit genişlikte."), SYMMETRY) == "normal"
+    assert finding_reading(_f("e", "Lateral ventriküllerin genişliği artmış."), SIZE) == "abnormal"
+    assert finding_reading(_f("f", "Lateral ventrikül genişliğinde artış izlenmektedir."), SIZE) == "abnormal"
+    assert finding_reading(_f("g", "Lateral ventriküllerin genişliği artmamış."), SIZE) == "normal"
+    assert wider_side(_f("h", "Sağ lateral ventrikül genişliği artmıştır.")) == "sağ"
+    assert wider_side(_f("i", "Sağ lateral ventrikül genişliği soldan fazla.")) == "sağ"
+    assert wider_side(_f("j", "Sağ ventrikül sola göre daha geniş.")) == "sağ"
+
+
+def test_above_normal_is_enlarged_and_either_side_names_no_side() -> None:
+    """Audit round 5: "genişliği normalden fazla" read as normal size."""
+    for text in (
+        "Ventrikül genişlikleri normalden fazla.",
+        "Lateral ventrikül genişliği normal değerlerin üzerinde.",
+        "Lateral ventrikül genişliği normal sınırın üstünde.",
+        "Lateral ventrikül genişliği yaşa göre normalden belirgin artmış.",
+        "Lateral ventrikül genişliği normalden geniş.",
+    ):
+        assert finding_reading(_f("a", text, code="VENTRICLE-SIZE"), SIZE) == "abnormal", text
+    for text in ("Lateral ventrikül genişliği normal.", "Lateral ventrikül genişliği normal sınırlarda."):
+        assert finding_reading(_f("b", text), SIZE) == "normal", text
+    assert wider_side(_f("c", "Sağ veya sol lateral ventrikül genişlemiş.")) is None
+    assert wider_side(_f("d", "Sağ lateral ventrikül genişliği solunkinden fazla değil.")) is None
+    assert finding_reading(_f("e", "Sağ lateral ventrikül, soldan fazla genişlememiş."), SYMMETRY) is None
+
+
+def test_above_normal_with_words_between_denied_sides_and_statement_commas() -> None:
+    """Audit round 6, and the comma case found while checking it against main."""
+    for text in (
+        "Lateral ventrikül genişliği normal sınırların hafif üzerinde.",
+        "Lateral ventrikül genişliği normal değerlerin belirgin üzerinde.",
+        "Lateral ventrikül genişliği normal ölçüleri aşıyor.",
+        "Lateral ventrikül boyutu normal genişlikten fazla.",
+    ):
+        assert finding_reading(_f("a", text, code="VENTRICLE-SIZE"), SIZE) == "abnormal", text
+    assert finding_reading(_f("b", "Lateral ventrikül genişliği normal sınırlar içinde."), SIZE) == "normal"
+    for text in (
+        "Sağ lateral ventrikül soldan daha geniş izlenmemektedir.",
+        "Sağ lateral ventrikül sol ventrikülden daha geniş olmayıp simetrik.",
+    ):
+        assert wider_side(_f("c", text)) is None, text
+    # A comma part that is a statement of its own keeps its reading; a list item is denied with the rest.
+    assert finding_reading(_f("d", "Lateral ventriküller asimetrik, kitle etkisi izlenmedi."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("e", "Orta hat sola kaymış, kitle etkisi izlenmedi.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("f", "Lateral ventriküllerde asimetri, kitle etkisi veya şift izlenmedi."), SYMMETRY) == "normal"
+    assert finding_reading(_f("g", "Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi."), SIZE) == "normal"
+    assert finding_reading(_f("h", "Lateral ventriküller sağa kaymış, orta hat kayması yok.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_a_denial_does_not_reach_back_over_olup_or_a_finished_statement() -> None:
+    """Audit round 7: "… olmayıp" later in the sentence turned an earlier shift or enlargement into normal."""
+    assert finding_reading(_f("a", "Sola şift mevcut ve ventriküller simetrik olmayıp sağ geniş.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Lateral ventriküller genişlemiş olup kitle etkisi olmayıp sola şift mevcut."), SIZE) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik olmayıp sol daha geniş."), SYMMETRY) == "abnormal"
+    assert wider_side(_f("d", "Lateral ventriküller simetrik olmayıp sol daha geniş.")) == "sol"
+    assert wider_side(_f("e", "Orta hat sola kaymış olup lateral ventriküller simetrik olmayıp sağ daha geniş.")) == "sağ"
+    # A denied list is still denied as a whole.
+    assert finding_reading(_f("f", "Lateral ventriküllerde genişleme ve asimetri yok."), SYMMETRY) == "normal"
+
+
+def test_where_the_parts_name_no_side_main_s_side_rule_still_reads() -> None:
+    """Audit round 13: phrasings main read the side of ("asimetrik, sol daha belirgin") were lost."""
+    assert wider_side(_f("a", "Lateral ventriküller asimetrik, sol daha belirgin.")) == "sol"
+    assert wider_side(_f("b", "Lateral ventriküller geniş, sol tarafta daha belirgin görülmektedir.")) == "sol"
+    assert wider_side(_f("c", "Ventriküller geniş, sağ ventrikül sola göre belirgin.", code="VENTRICLE")) == "sağ"
+    assert wider_side(_f("d", "Lateral ventriküller geniş, sol tarafta daha belirgin, orta hat sola kaymış.")) == "sol"
+    # Not where main read the wrong side: less, equal, a shift direction, two sides by degree.
+    for text in (
+        "Lateral ventriküller geniş, sağ tarafta daha az belirgin.",
+        "Sağ ventrikül sol kadar geniş.",
+        "Lateral ventriküller geniş, orta hat sola kaymış.",
+        "Lateral ventriküller geniş, sol tarafta hafif, sağ tarafta belirgin.",
+        "Lateral ventriküller geniş, sağ tarafta belirgin, sol da hafif genişlemiş.",
+    ):
+        assert wider_side(_f("e", text)) is None, text
+
+
+def test_advice_after_a_finding_keeps_the_finding() -> None:
+    """Audit round 13: "… olduğundan kontrol önerilir" dropped the finding with the advice."""
+    assert finding_reading(_f("a", "Orta hat sola kaymış olması nedeniyle kontrol önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Sağ lateral ventrikül daha geniş olduğundan takip önerilir."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller dilate olduğundan kontrol önerilir."), SIZE) == "abnormal"
+    # Advice about a possibility is still no finding.
+    assert finding_reading(_f("d", "Orta hat kayması açısından kontrol önerilir.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_a_lesion_side_or_advice_with_icin_does_not_change_the_reading() -> None:
+    """Audit round 14: a mass's side read as the wider ventricle once the shift was set aside, and
+    "… için … önerilir" with no comma dropped the finding before it."""
+    for text in (
+        "Sağ frontal kitle, orta hat sola kaymış, lateral ventriküller asimetrik.",
+        "Sağ hemisferde infarkt, orta hat sola kaymış, ventriküller geniş.",
+    ):
+        assert wider_side(_f("a", text)) is None, text
+    assert finding_reading(_f("b", "Orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller belirgin genişlemiş hidrosefali nedeniyle tedavi için nöroşirürji önerilir."), SIZE) == "abnormal"
+    assert finding_reading(_f("d", "Orta hat kayması için ileri görüntüleme önerilir.", code="MIDLINE"), MIDLINE) is None

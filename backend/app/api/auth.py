@@ -236,7 +236,8 @@ def auth_status(container: AppContainer = Depends(get_container)) -> dict[str, o
         "email_delivery": bool(container.settings.smtp_host),
         "note": (
             "Demo mode: auth disabled by default (VETMIND_AUTH_ENABLED=0). "
-            "Protected mode: VETMIND_DEPLOYMENT_MODE=protected requires auth + non-default JWT secret."
+            "Protected mode: VETMIND_DEPLOYMENT_MODE=protected requires auth + "
+            "non-default JWT secret and database password."
         ),
     }
 
