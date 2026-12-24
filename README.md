@@ -769,7 +769,8 @@ gizlilik kontrolü, ayrıştırıcı) modellere sırayla gönderir. Okumalar uyg
 çıkarılır: doğru / yanlış / iki okuma (kendisiyle çelişme) / ters taraf / okuma yok; lezyonun tarafı ve kutusu,
 uydurma lezyon, normal vakada bulgu, "gerçek görüntü değil" diye reddetme, hata ve süre. Sonuç
 `eval/results/phantom-<zaman>.{json,md}`; Model Performansı sayfasındaki kart en yenisini gösterir. Model okumaları
-ayrıca alan olarak verirse (aşağıda "Okuma alanları") bunlar metinden ayrı, yalnız verildikleri yerde sayılır; raporda alan
+ayrıca alan olarak verirse (aşağıda "Okuma alanları") bunlar metinden ayrı, yalnız çelişki kontrolünün kullanacağı yerde
+sayılır (aynı fonksiyonla: yapısından söz etmeyen, birbiriyle ya da metniyle çelişen alan sayılmaz); raporda alan
 doğruluğu ve alanın metinle farklı okuduğu yer sayısı ayrı bir bölümde çıkar.
 **Kontrollü bir testtir, klinik doğruluk değildir; gerçek hasta verisi kullanılmaz.**
 
@@ -784,8 +785,8 @@ python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json 
 `wider_ventricle` (RIGHT / LEFT / NONE / UNCLEAR; hayvanın tarafı) ve `midline_shift` (ABSENT / PRESENT / UNCLEAR)
 (prompt `vlm-v6-structured-readings`). Ayrıştırıcı yalnız izin verilen cevapları (büyük/küçük harf, birkaç İngilizce ve Türkçe
 eş anlamlı) tutar, gerisini boş bırakır (`app/models/structured_readings.py`). Alan yalnız kendi yapısından söz eden bulguda
-sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla); frontal lob kitlesine yazılmış bir ventrikül alanı okuma
-vermez. Kesitler arası çelişki kontrolü dolu bir alanı metinden önce okur, dil fark etmez; bulgunun kendi Türkçe metni ters
+sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla; omurga bulgusundaki "orta hat" sayılmaz); frontal lob
+kitlesine yazılmış bir ventrikül alanı okuma vermez ve partiler arasında iki bulguyu ayrı tutmaz. Kesitler arası çelişki kontrolü dolu bir alanı metinden önce okur, dil fark etmez; bulgunun kendi Türkçe metni ters
 okursa (simetri ile geniş taraf arasında da) o bulgu okuma vermez. İngilizce metin okunmadığı için alanla çelişen İngilizce
 metin yakalanamaz; orada alan geçerlidir. Alan boşsa ya da UNCLEAR ise
 aşağıdaki metin kuralları eskisi gibi okur. Partiler arasında aynı bulgunun alanları zıtsa iki bulgu birleştirilmez, çelişki
