@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/midline-negated-verbs` (on top of #525)
+## Current batch: `fix/default-db-password-guard`
+Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
+Criteria:
+- Protected mode with PostgreSQL does not start with the public password `vetmind`, whichever way the address spells it; demo mode, sqlite and an own password start as before.
+- The CI check also stops Slack, Hugging Face, Tailscale and fine-grained GitHub tokens, and ordinary text with these prefixes passes.
+Not changed: `.ai-kit/integrity.mjs` has its own copy of the list; it comes from the Starter Kit and is changed there.
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
 - Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".
