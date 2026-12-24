@@ -407,3 +407,26 @@ def test_above_normal_is_enlarged_and_either_side_names_no_side() -> None:
     assert wider_side(_f("c", "Sağ veya sol lateral ventrikül genişlemiş.")) is None
     assert wider_side(_f("d", "Sağ lateral ventrikül genişliği solunkinden fazla değil.")) is None
     assert finding_reading(_f("e", "Sağ lateral ventrikül, soldan fazla genişlememiş."), SYMMETRY) is None
+
+
+def test_above_normal_with_words_between_denied_sides_and_statement_commas() -> None:
+    """Audit round 6, and the comma case found while checking it against main."""
+    for text in (
+        "Lateral ventrikül genişliği normal sınırların hafif üzerinde.",
+        "Lateral ventrikül genişliği normal değerlerin belirgin üzerinde.",
+        "Lateral ventrikül genişliği normal ölçüleri aşıyor.",
+        "Lateral ventrikül boyutu normal genişlikten fazla.",
+    ):
+        assert finding_reading(_f("a", text, code="VENTRICLE-SIZE"), SIZE) == "abnormal", text
+    assert finding_reading(_f("b", "Lateral ventrikül genişliği normal sınırlar içinde."), SIZE) == "normal"
+    for text in (
+        "Sağ lateral ventrikül soldan daha geniş izlenmemektedir.",
+        "Sağ lateral ventrikül sol ventrikülden daha geniş olmayıp simetrik.",
+    ):
+        assert wider_side(_f("c", text)) is None, text
+    # A comma part that is a statement of its own keeps its reading; a list item is denied with the rest.
+    assert finding_reading(_f("d", "Lateral ventriküller asimetrik, kitle etkisi izlenmedi."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("e", "Orta hat sola kaymış, kitle etkisi izlenmedi.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("f", "Lateral ventriküllerde asimetri, kitle etkisi veya şift izlenmedi."), SYMMETRY) == "normal"
+    assert finding_reading(_f("g", "Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi."), SIZE) == "normal"
+    assert finding_reading(_f("h", "Lateral ventriküller sağa kaymış, orta hat kayması yok.", code="MIDLINE"), MIDLINE) is None

@@ -654,3 +654,26 @@ Sağ veya sol lateral ventrikül genişlemiş. | boyut=genis
 Sağ ile sol lateral ventrikül genişlemiş. | boyut=genis
 Sağ lateral ventrikül genişliği solunkinden fazla değil. | kod=VENTRICLE
 Sağ lateral ventrikül, soldan fazla genişlememiş. | boyut=normal
+
+# group: denetim-6-arada-kelime
+Ventrikül genişliği normal değer aralığının üstünde. | kod=VENTRICLE-SIZE boyut=genis
+Lateral ventrikül genişliği normal sınırların hafif üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal değerlerin belirgin üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal üst sınırın üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal ölçüleri aşıyor. | boyut=genis
+Lateral ventrikül boyutu normal genişlikten fazla. | boyut=genis
+Lateral ventrikül genişliği normalden fazla değil. | boyut=normal
+Lateral ventrikül genişliği normal sınırlar içinde. | boyut=normal
+Sağ lateral ventrikül soldan daha geniş izlenmemektedir. | simetri=simetrik
+Sağ lateral ventrikül soldan daha geniş saptanmadı. | simetri=simetrik
+Sağ lateral ventrikül sol ventrikülden daha geniş olmayıp simetrik. | simetri=simetrik
+Sağ lateral ventrikül sol ventrikülden geniş olmayan görünümde. | kod=VENTRICLE
+Sağ lateral ventrikül daha geniş, orta hat kayması izlenmedi. | simetri=asimetrik taraf=sag orta=yok
+Lateral ventriküller asimetrik, kitle etkisi izlenmedi. | simetri=asimetrik
+Lateral ventriküller genişlemiş, orta hat kayması yok. | boyut=genis orta=yok
+Orta hat sola kaymış, kitle etkisi izlenmedi. | orta=var
+Lateral ventriküllerde asimetri, kitle etkisi veya şift izlenmedi. | simetri=simetrik orta=yok
+Lateral ventriküllerde genişleme, asimetri ve orta hat kayması yok. | simetri=simetrik boyut=normal orta=yok
+Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi. | boyut=normal
+Lateral ventrikül boyutları artmış, kitle etkisi izlenmedi. | boyut=genis
+Lateral ventriküller sağa kaymış, orta hat kayması yok. | kod=VENTRICLE

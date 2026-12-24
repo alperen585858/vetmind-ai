@@ -22,9 +22,12 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
 # but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster|düşündür)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|\bolma(y[ıa]\w*|z|dı|mı[sş])|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster|düşündür)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
+# Words that put a size above normal: "normal sınırların hafif üzerinde", "normal ölçüleri aşıyor".
+# A clause holding one is never read as normal size, however many words stand in between.
+_EXCEEDS = r"üzerinde|üstünde|dışında|fazla|\baş(ıyor|mış|makta|an)\w*"
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
 # Hedges and advice say nothing either way: "kayma dışlanamaz", "ekarte edilemez", "kontrol önerilir",
 # "takip edilmeli". Only the comma part that holds one is dropped: "orta hat sola kaymış, takip
@@ -95,18 +98,18 @@ ASPECTS: tuple[_Aspect, ...] = (
         # ("daha geniş değil" compares the sides and says nothing about size)
         normal=re.compile(
             # "normal" itself, not "normalden (fazla)" nor "normal sınırın üstünde / değerlerin üzerinde"
-            r"normal\s+(boyut|sınır|varyant|genişlik)\w*+(?!\s+(üz|üst|dış))"
-            r"|(boyut|genişli[kğ])\w*\s+(\w+\s+){0,2}normal\b(?!\s+(değer|sınır|aralı)\w*\s+(üz|üst|dış))"
+            rf"normal\s+(boyut|sınır|varyant|genişlik)(?![^,;]*({_EXCEEDS}))"
+            rf"|(boyut|genişli[kğ])\w*\s+(\w+\s+){{0,2}}normal\b(?![^,;]*({_EXCEEDS}))"
             r"|(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)"
-            r"|genişli[kğ]\w*\s+(\w+\s+){0,2}art(ma(mı[sş]|dı|z)|mıyor)"
+            r"|(genişli[kğ]|boyut)\w*\s+(\w+\s+){0,2}art(ma(mı[sş]|dı|z)|mıyor)"
         ),
         # Not the width noun ("genişlik", "genişliği") nor a comparison ("daha geniş", "soldan geniş").
         abnormal=re.compile(
-            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art|dilat"
+            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)(?<!ventrikülden\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art(?!ma(mı|dı|z)|mıyor)|dilat"
             # "genişliği artmış", "genişliğinde artış" (not "artmamış")
             r"|genişli[kğ]\w*\s+(\w+\s+){0,2}art(?!ma(mı|dı|z)|mıyor)"
             # "normalden fazla / geniş / belirgin artmış", "normal sınırların üzerinde"
-            r"|normal(den|in)\s+(\w+\s+){0,2}(fazla|geniş|büyük|art|üz|üst)|normal\s+(değer|sınır|aralı)\w*\s+(üz|üst|dış)"
+            r"|normal(den|in)\s+(\w+\s+){0,2}(fazla|geniş|büyük|art|üz|üst)|normal\w*\s+(\w+\s+){0,4}(" + _EXCEEDS + ")"
             r"|ventrikülomegali|hidrosefal"
         ),
     ),
@@ -181,8 +184,14 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     abnormal = next((m for m in aspect.abnormal.finditer(clause) if not _elsewhere(clause, m, aspect)), None)
     if abnormal:
         # "genişleme veya asimetri yok": the abnormal word is denied later in the clause.
-        if _NEGATION.search(clause, abnormal.end()):
+        reach = _denial_reach(clause, abnormal.end())
+        if _NEGATION.search(clause, abnormal.end(), reach):
             return "normal"
+        rest = clause[reach:]
+        if rest and _NEGATION.search(rest) and (aspect.abnormal.search(rest) or aspect.normal.search(rest)):
+            # "lateral ventriküller sağa kaymış, orta hat kayması yok": a later statement denies the
+            # same aspect, so the clause says both.
+            return None
         # "ilk kesitte simetrik, ikinci kesitte asimetrik", "kaymamıştır, sola şift": both ways.
         normal = aspect.normal.search(clause)
         if (
@@ -198,6 +207,21 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
         # "orta hat düz değil", "normal değildir": the normal word itself is denied, so neither way.
         return None if _DENIED_WORD.match(clause, normal.end()) else "normal"
     return None
+
+
+# A comma part that ends in a predicate is a statement of its own: "lateral ventriküller asimetrik,
+# kitle etkisi izlenmedi" denies only the mass effect. A part that is only a noun is a list item:
+# "asimetri, kitle etkisi veya şift izlenmedi" denies all three.
+_STATEMENT_END = re.compile(
+    r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut))\s*$"
+)
+
+
+def _denial_reach(clause: str, start: int) -> int:
+    comma = clause.find(",", start)
+    if comma != -1 and _STATEMENT_END.search(clause, 0, comma):
+        return comma
+    return len(clause)
 
 
 # "lateral ventrikül simetrisi … farklı / bozulmuş": the name of the aspect, not a reading of it.
@@ -279,6 +303,11 @@ def _named_sides(part: str) -> list[re.Match[str]]:
 
 
 def _part_side(part: str) -> str | None:
+    # A denial after the side cue names no side: "soldan daha geniş izlenmemektedir", "… geniş
+    # olmayıp simetrik". One before it does not: "eşit genişlikte olmayıp sağ daha geniş".
+    cue = _SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", part))
+    if cue and _NEGATION.search(part, cue.start()):
+        return None
     if not _SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", part)) or _BOTH_SIDES.search(part):
         return None
     tokens = _named_sides(part)
