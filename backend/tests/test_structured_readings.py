@@ -230,3 +230,18 @@ def test_the_slice_trace_points_each_batch_at_its_own_finding_when_opposite_fiel
     first, second = (batch.findings[0] for batch in builder.build().batches)
     assert (first.output_index, first.description) == (0, None)
     assert (second.output_index, second.description) == (1, None)
+
+
+def test_a_later_answer_merges_into_the_kept_finding_it_agrees_with() -> None:
+    a = _finding("a", wider_ventricle="LEFT")
+    b = _finding("b", wider_ventricle="RIGHT")
+    c = _finding("c", "Daha uzun sentetik açıklama", wider_ventricle="RIGHT", midline_shift="ABSENT")
+    out = _dedupe_findings([a, b, c])
+    assert [(f.finding_id, f.wider_ventricle) for f in out] == [("a", "LEFT"), ("b", "RIGHT")]
+    assert (out[1].description, out[1].midline_shift) == ("Daha uzun sentetik açıklama", "ABSENT")
+
+
+def test_asymmetric_with_neither_side_wider_gives_neither() -> None:
+    f = _finding(ventricle_symmetry="ASYMMETRIC", wider_ventricle="NONE")
+    assert field_reading(f, "lateral_ventricle_symmetry") is None
+    assert field_side(f) is None

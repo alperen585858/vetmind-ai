@@ -71,17 +71,18 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     opposite things stay apart, so the cross-slice check sees both.
     """
     out: list[Finding] = []
-    index: dict[tuple[str, str, str], int] = {}
+    # One key can hold several kept findings: answers with opposite reading fields. A later answer
+    # merges into the first of them it does not disagree with.
+    index: dict[tuple[str, str, str], list[int]] = {}
     for f in findings:
         key = dedupe_key(f)
-        if key not in index:
-            index[key] = len(out)
+        kept = index.setdefault(key, [])
+        target = next((n for n in kept if not fields_disagree(out[n], f)), None)
+        if target is None:
+            kept.append(len(out))
             out.append(f)
             continue
-        prev = out[index[key]]
-        if fields_disagree(prev, f):
-            out.append(f)
-            continue
+        prev = out[target]
         refs = list(prev.evidence_references) + [
             r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
         ]
@@ -92,7 +93,7 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
         note = prev.uncertainty_note or f.uncertainty_note
         if new_rank > prev_rank and f.uncertainty_note:
             note = f.uncertainty_note
-        out[index[key]] = prev.model_copy(
+        out[target] = prev.model_copy(
             update={
                 "description": desc,
                 "evidence_references": refs[:8],
