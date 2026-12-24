@@ -22,7 +22,7 @@ Criteria:
 - The phantom benchmark scores the fields when a model gives them, so the school workstation run can show whether models fill them right.
 - Nothing changes for findings without the fields (mock models, older cached answers, other adapters).
 Not in this batch: readings from `systematic_review` items (negatives live there and are merged per region across batches); showing the fields on screen.
-Outcome: all criteria met in code and tests (`tests/test_structured_readings.py`, schema, phantom and runner tests). Prompt `vlm-v6-structured-readings`. A ventricle field on a finding that names only the 3rd / 4th ventricle is not taken as a lateral ventricle reading.
+Outcome: all criteria met in code and tests (`tests/test_structured_readings.py`, schema, phantom and runner tests). Prompt `vlm-v6-structured-readings`. A field counts only on a finding that names its structure (lateral ventricles / midline, Turkish or English; audit round 3); a ventricle field on a finding that names only the 3rd / 4th ventricle is not taken. Symmetry and wider side are cross-checked between field and Turkish text. An English text that contradicts its field cannot be caught (English text rules are off): the field wins there.
 Not done / not verified: no real model has answered the new prompt yet, so whether models fill the fields right (and agree with their own text) is unmeasured; next step is the phantom run on the school workstation (synthetic only). `http_vision.py` (remote adapter) does not pass the fields on. The fields are not shown on screen.
 
 ## Before it: `feat/reading-rules-english`

@@ -783,8 +783,11 @@ python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json 
 `ventricle_symmetry` (SYMMETRIC / ASYMMETRIC / UNCLEAR), `ventricle_size` (NORMAL / ENLARGED / UNCLEAR),
 `wider_ventricle` (RIGHT / LEFT / NONE / UNCLEAR; hayvanın tarafı) ve `midline_shift` (ABSENT / PRESENT / UNCLEAR)
 (prompt `vlm-v6-structured-readings`). Ayrıştırıcı yalnız izin verilen cevapları (büyük/küçük harf, birkaç İngilizce ve Türkçe
-eş anlamlı) tutar, gerisini boş bırakır (`app/models/structured_readings.py`). Kesitler arası çelişki kontrolü dolu bir alanı
-metinden önce okur, dil fark etmez; bulgunun kendi metni ters okursa o bulgu okuma vermez. Alan boşsa ya da UNCLEAR ise
+eş anlamlı) tutar, gerisini boş bırakır (`app/models/structured_readings.py`). Alan yalnız kendi yapısından söz eden bulguda
+sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla); frontal lob kitlesine yazılmış bir ventrikül alanı okuma
+vermez. Kesitler arası çelişki kontrolü dolu bir alanı metinden önce okur, dil fark etmez; bulgunun kendi Türkçe metni ters
+okursa (simetri ile geniş taraf arasında da) o bulgu okuma vermez. İngilizce metin okunmadığı için alanla çelişen İngilizce
+metin yakalanamaz; orada alan geçerlidir. Alan boşsa ya da UNCLEAR ise
 aşağıdaki metin kuralları eskisi gibi okur. Partiler arasında aynı bulgunun alanları zıtsa iki bulgu birleştirilmez, çelişki
 görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
 
