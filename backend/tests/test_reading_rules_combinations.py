@@ -59,6 +59,17 @@ F = {
     "sağ lateral ventrikül soldan daha geniş izlenmemektedir": (Q, Q, None, None),
     "lateral ventriküller asimetrik, kitle etkisi izlenmedi": (A, None, None, Q),
     "lateral ventriküller genişlemiş olup orta hat kayması yok": (None, A, N, None),
+    # audit round 8
+    "ventrikül boyutları normaldir": (None, N, None, None),
+    "lateral ventriküller normalin üst sınırında": (None, N, None, None),
+    "ventrikül boyutu normal değerlerden fazladır": (None, A, None, None),
+    "sol lateral ventrikül sağ lateral ventrikülün aksine geniştir": (A, Q, None, "sol"),
+    "sağ lateral ventrikül sol lateral ventrikül kadar geniş": (N, None, None, None),
+    "sol lateral ventrikül sağ lateral ventrikül kadar geniş değil": (Q, None, None, Q),
+    "sola kıyasla sağ lateral ventrikül daha geniştir": (A, Q, None, "sağ"),
+    "sağ lateral ventrikül sol lateral ventrikülden 3 mm daha geniştir": (A, Q, None, "sağ"),
+    "orta hat kaymadan korunmuştur": (None, None, N, None),
+    "orta hat yer değiştirmemiştir": (None, None, N, None),
 }
 SEPARATORS = (", ", " ve ", "; ", " ancak ", " olup ", ". ")
 

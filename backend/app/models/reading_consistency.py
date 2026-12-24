@@ -99,17 +99,20 @@ ASPECTS: tuple[_Aspect, ...] = (
         normal=re.compile(
             # "normal" itself, not "normalden (fazla)" nor "normal sınırın üstünde / değerlerin üzerinde"
             rf"normal\s+(boyut|sınır|varyant|genişlik)(?![^,;]*({_EXCEEDS}))"
-            rf"|(boyut|genişli[kğ])\w*\s+(\w+\s+){{0,2}}normal\b(?![^,;]*({_EXCEEDS}))"
-            r"|(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)"
+            # "boyutları normal / normaldir", not "normalden" (a comparison)
+            rf"|(boyut|genişli[kğ])\w*\s+(\w+\s+){{0,2}}normal(?!den|in\b)(?![^,;]*({_EXCEEDS}))"
+            # "normalin üst / alt sınırında": still within normal
+            r"|normalin\s+(üst|alt)\s+sınır"
+            r"|(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kadar\s)(?<!ventrikülden\s)geniş\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)"
             r"|(genişli[kğ]|boyut)\w*\s+(\w+\s+){0,2}art(ma(mı[sş]|dı|z)|mıyor)"
         ),
         # Not the width noun ("genişlik", "genişliği") nor a comparison ("daha geniş", "soldan geniş").
         abnormal=re.compile(
-            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)(?<!ventrikülden\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art(?!ma(mı|dı|z)|mıyor)|dilat"
+            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)(?<!ventrikülden\s)(?<!kadar\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art(?!ma(mı|dı|z)|mıyor)|dilat"
             # "genişliği artmış", "genişliğinde artış" (not "artmamış")
             r"|genişli[kğ]\w*\s+(\w+\s+){0,2}art(?!ma(mı|dı|z)|mıyor)"
             # "normalden fazla / geniş / belirgin artmış", "normal sınırların üzerinde"
-            r"|normal(den|in)\s+(\w+\s+){0,2}(fazla|geniş|büyük|art|üz|üst)|normal\w*\s+(\w+\s+){0,4}(" + _EXCEEDS + ")"
+            r"|normal(den|in)\s+(\w+\s+){0,2}(fazla|geniş|büyük|art|üzerinde|üstünde)|normal\w*\s+(\w+\s+){0,4}(" + _EXCEEDS + ")"
             r"|ventrikülomegali|hidrosefal"
         ),
     ),
@@ -149,7 +152,7 @@ _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
 # The side compared with: "sol tarafa göre", "sol lateral ventriküle kıyasla / oranla", "sola nazaran",
 # "sağ lateral ventrikülden (daha geniş)".
 _REFERENCE_SIDE = re.compile(
-    r"\s*((?!sağ|sol)\w+\s+){0,2}(göre|kıyasla|oranla|nazaran)\b|\s+((lateral|yan)\s+)?ventrik\w*(den|dan)\b"
+    r"\s*((?!sağ|sol)\w+\s+){0,2}(göre|kıyasla|oranla|nazaran|aksine|tersine)\b|\s+((lateral|yan)\s+)?ventrik\w*(den|dan)\b"
 )
 _ABLATIVE_SIDE = re.compile(r"(sağ|sol)(dan|den)$")  # "soldan daha geniş": the side compared with
 # "sola şift", "orta hat sola kaymış": the direction of a shift, not a ventricle's side.
@@ -355,9 +358,14 @@ def _named_sides(part: str) -> list[re.Match[str]]:
     ]
 
 
+_EQUAL_TO = re.compile(r"\bkadar\b|\bile\s+(aynı|eşit|benzer)")
+
+
 def _part_side(part: str) -> str | None:
     # A denial after the side cue names no side: "soldan daha geniş izlenmemektedir", "… geniş
     # olmayıp simetrik". One before it does not: "eşit genişlikte olmayıp sağ daha geniş".
+    if _EQUAL_TO.search(part):  # "sağ lateral ventrikül kadar geniş": the same width, no wider side
+        return None
     cue = _SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", part))
     if cue and _NEGATION.search(part, cue.start()):
         return None

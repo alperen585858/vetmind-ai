@@ -686,3 +686,12 @@ Lateral ventriküller genişlemiş olup orta hat yerinde olmayıp sağa kaymış
 Lateral ventriküller dilate, kitle yok. | boyut=genis
 Lateral ventriküllerde genişleme ve asimetri yok. | simetri=simetrik boyut=normal
 Lateral ventriküller simetrik olmayıp sol daha geniş. | simetri=asimetrik taraf=sol
+
+# group: denetim-8
+Ventrikül boyutları normaldir. | kod=VENTRICLE-SIZE boyut=normal
+Lateral ventrikül boyutları normaldir. | boyut=normal
+Lateral ventriküller simetrik olup boyutları normaldir. | simetri=simetrik boyut=normal
+Sağ lateral ventrikül boyutu normalin üst sınırındadır. | boyut=normal
+Lateral ventriküller normalin üst sınırında olup simetriktir. | simetri=simetrik boyut=normal
+Sol lateral ventrikül, sağ lateral ventrikülün aksine geniştir. | boyut=genis taraf=sol
+Sol lateral ventrikül, sağ lateral ventrikül kadar geniş. | kod=VENTRICLE

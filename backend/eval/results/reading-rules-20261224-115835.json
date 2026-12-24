@@ -1,59 +1,59 @@
 {
  "kind": "reading-rules-scorecard",
  "schema_version": 1,
- "created_at": "2026-12-24T11:49:16Z",
+ "created_at": "2026-12-24T11:58:35Z",
  "label": "düzeltmeden sonra",
  "source": "sentences.txt",
- "sentences": 616,
- "sentences_all_right": 581,
+ "sentences": 623,
+ "sentences_all_right": 588,
  "aspects": [
   {
    "aspect": "symmetry",
    "label_tr": "Lateral ventrikül simetrisi",
    "tally": {
-    "sentences": 616,
-    "right": 606,
+    "sentences": 623,
+    "right": 613,
     "reversed": 0,
     "missed": 10,
     "invented": 0
    },
-   "accuracy": 0.9838
+   "accuracy": 0.9839
   },
   {
    "aspect": "size",
    "label_tr": "Ventrikül boyutu",
    "tally": {
-    "sentences": 616,
-    "right": 608,
+    "sentences": 623,
+    "right": 615,
     "reversed": 0,
     "missed": 8,
     "invented": 0
    },
-   "accuracy": 0.987
+   "accuracy": 0.9872
   },
   {
    "aspect": "wider_side",
    "label_tr": "Geniş taraf",
    "tally": {
-    "sentences": 616,
-    "right": 610,
+    "sentences": 623,
+    "right": 617,
     "reversed": 0,
     "missed": 6,
     "invented": 0
    },
-   "accuracy": 0.9903
+   "accuracy": 0.9904
   },
   {
    "aspect": "midline",
    "label_tr": "Orta hat kayması",
    "tally": {
-    "sentences": 616,
-    "right": 598,
+    "sentences": 623,
+    "right": 605,
     "reversed": 0,
     "missed": 17,
     "invented": 1
    },
-   "accuracy": 0.9708
+   "accuracy": 0.9711
   }
  ],
  "groups": [
@@ -443,6 +443,18 @@
   },
   {
    "group": "olup-ve-sinirlari",
+   "sentences": 7,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 28,
+    "right": 28,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-8",
    "sentences": 7,
    "wrong_sentences": 0,
    "tally": {
