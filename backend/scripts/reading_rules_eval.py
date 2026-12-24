@@ -1,9 +1,10 @@
 """Measure the slice-reading rules on sentences with known answers.
 
-  python scripts/reading_rules_eval.py                       # the synthetic set in the repo
-  python scripts/reading_rules_eval.py --sentences <file> --out <dir outside the repo>
+  python scripts/reading_rules_eval.py                       # the synthetic sets in the repo
+  python scripts/reading_rules_eval.py --sentences <file> [--language en] --out <dir outside the repo>
 
-The bundled set (eval/reading_rules/sentences.txt) is synthetic. Any other file may hold real
+The bundled sets (eval/reading_rules/sentences.txt, Turkish, and sentences_en.txt, English) are
+synthetic and measured together into one scorecard. Any other file may hold real
 report text (for example the VRM cases), so it is measured only with --out pointing outside
 this repository: the scorecard lists the failing sentences word for word. Nothing is committed.
 CPU only; no model server is called.
@@ -22,6 +23,7 @@ sys.path.insert(0, str(BACKEND))
 
 from app.evaluation.reading_rules import (  # noqa: E402
     RESULT_PREFIX,
+    Language,
     Scorecard,
     SentenceFileError,
     parse_sentences,
@@ -30,6 +32,10 @@ from app.evaluation.reading_rules import (  # noqa: E402
 )
 
 DEFAULT_SENTENCES = BACKEND / "eval" / "reading_rules" / "sentences.txt"
+BUNDLED: tuple[tuple[Path, Language], ...] = (
+    (DEFAULT_SENTENCES, "tr"),
+    (BACKEND / "eval" / "reading_rules" / "sentences_en.txt", "en"),
+)
 RESULTS_DIR = BACKEND / "eval" / "results"
 
 
@@ -52,13 +58,14 @@ def write(card: Scorecard, out_dir: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--sentences", type=Path, default=DEFAULT_SENTENCES)
+    parser.add_argument("--sentences", type=Path, help="one sentence file; default: the bundled sets")
+    parser.add_argument("--language", choices=("tr", "en"), default="tr", help="language of --sentences")
     parser.add_argument("--out", type=Path, help=f"default {RESULTS_DIR.relative_to(REPO)} for the bundled set")
     parser.add_argument("--label", default="", help="a few words for the scorecard header")
     parser.add_argument("--fail-on-reversed", action="store_true", help="exit 1 if any reading is reversed")
     args = parser.parse_args(argv)
 
-    bundled = args.sentences.resolve() == DEFAULT_SENTENCES.resolve()
+    bundled = args.sentences is None or any(args.sentences.resolve() == path.resolve() for path, _ in BUNDLED)
     if args.out is None:
         if not bundled:
             parser.error("--out is required for a sentence file other than the bundled synthetic set")
@@ -66,17 +73,20 @@ def main(argv: list[str] | None = None) -> int:
     elif not bundled and _inside_repo(args.out):
         parser.error("--out must be outside the repository for a sentence file other than the bundled set")
 
-    try:
-        content = args.sentences.read_text(encoding="utf-8")
-    except OSError as exc:
-        parser.error(f"cannot read the sentence file: {type(exc).__name__}")
-    try:
-        sentences = parse_sentences(content)
-    except SentenceFileError as exc:
-        print(f"{args.sentences.name}: {exc}", file=sys.stderr)
-        return 2
+    files = BUNDLED if args.sentences is None else ((args.sentences, args.language),)
+    sentences = []
+    for path, language in files:
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            parser.error(f"cannot read the sentence file: {type(exc).__name__}")
+        try:
+            sentences += parse_sentences(content, language)
+        except SentenceFileError as exc:
+            print(f"{path.name}: {exc}", file=sys.stderr)
+            return 2
 
-    card = score(sentences, source=args.sentences.name, label=args.label)
+    card = score(sentences, source=" + ".join(path.name for path, _ in files), label=args.label)
     path = write(card, args.out)
     right = sum(a.tally.right for a in card.aspects)
     total = sum(a.tally.sentences for a in card.aspects)
