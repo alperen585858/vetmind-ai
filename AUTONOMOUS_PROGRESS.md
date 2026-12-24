@@ -13,7 +13,18 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/midline-negated-verbs` (on top of #525)
+## Current batch: `feat/reading-rules-scorecard` (on top of #526)
+Goal (owner 2026-12-24): measure the slice-reading rules (`reading_consistency`) on a large set of synthetic Turkish report sentences with known answers, fix what the measurement finds, and show the result to admins. Three wording gaps today were found one by one in audits ("kaymamış", "gözlemlenmemektedir", "olmaksızın"); the rules were never measured as a whole. CPU only: no model server, no GPU.
+Criteria:
+- A sentence set in the repo (synthetic, no patient data): 500+ sentences in named groups (negation, side, size, midline, spine and other structures, abbreviations, mixed English, two claims in one sentence …). Each sentence states the expected reading for all four aspects (symmetry, size, wider side, midline); an aspect not stated must give no reading.
+- A measuring tool (`scripts/reading_rules_eval.py`) runs the rules on every sentence and writes a scorecard (`eval/results/reading-rules-*.json` and `.md`): per aspect right / reversed / missed / invented, per group, and the failing sentences. Reversed readings are counted apart: they are the dangerous ones.
+- A broken sentence file is refused with the line number, not skipped.
+- The baseline scorecard is committed before any rule change; the scorecard after the fixes is committed too.
+- Fixes for what the scorecard finds, each with a test; no reversed reading left in the set, and no sentence that read right before reads wrong after.
+- Admins see the latest scorecard on Model Performance (`GET /models/reading-rules/latest`, admin only, 204 before the first run); a failed load keeps what was shown and offers a retry.
+- The same tool can run on a local file outside git (for the VRM cases later), and writes nothing to git by itself.
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
 - Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".
