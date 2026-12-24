@@ -408,13 +408,58 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
 
     A field the model answered comes first, in any language; when the finding's own text reads
     the other way it gives none. Without a field, the text rules read it as before."""
+    answered, reading = _field_result(finding, aspect)
+    return reading if answered else _text_reading(finding, aspect)
+
+
+def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
+    """(the model answered a field the check uses, the reading it gives). A field against the
+    finding's own text gives no reading."""
     field = field_reading(finding, aspect.key) if _field_applies(finding, aspect) else None
     if field is None:
-        return _text_reading(finding, aspect)
-    text = _text_reading(finding, aspect)
+        return False, None
     if aspect is ASPECTS[0] and field == "normal" and _text_side(finding):
-        return None  # symmetric field, the text names a wider side
-    return field if text in (None, field) else None
+        return True, None  # symmetric field, the text names a wider side
+    text = _text_reading(finding, aspect)
+    return True, field if text in (None, field) else None
+
+
+def _side_result(finding: Finding) -> tuple[bool, str | None]:
+    field = field_side(finding) if _field_applies(finding, ASPECTS[0]) else None
+    if field is None:
+        return False, None
+    if _text_reading(finding, ASPECTS[0]) == "normal":
+        return True, None  # a wider side in the field, symmetric in the text
+    text = _text_side(finding)
+    return True, field if text in (None, field) else None
+
+
+def field_check_reading(finding: Finding, key: str) -> str | None:
+    """The reading the cross-slice check takes from the finding's fields alone ("normal" /
+    "abnormal", or "sağ" / "sol" for the wider side); None when it takes none from them."""
+    if key == "lateral_ventricle_wider_side":
+        return _side_result(finding)[1]
+    return _field_result(finding, ASPECTS_BY_KEY[key])[1]
+
+
+_TOPIC_OF_FIELD = {
+    "ventricle_symmetry": "lateral_ventricle_symmetry",
+    "ventricle_size": "lateral_ventricle_size",
+    "wider_ventricle": "lateral_ventricle_symmetry",
+    "midline_shift": "midline_shift",
+}
+
+
+def topic_fields_disagree(a: Finding, b: Finding) -> bool:
+    """Opposite answers in a field the check would use on both findings. Stray fields on a
+    finding about something else do not keep two answers apart."""
+    for field, topic in _TOPIC_OF_FIELD.items():
+        va, vb = getattr(a, field), getattr(b, field)
+        if va in (None, "UNCLEAR") or vb in (None, "UNCLEAR") or va == vb:
+            continue
+        if all(field_applies(f.finding_code, f.anatomical_location, f.description, topic) for f in (a, b)):
+            return True
+    return False
 
 
 def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
@@ -429,7 +474,11 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
     text = _fold(f"{location} {description}")
     dotted = _dotted(text)
     if aspect_key == "midline_shift":
-        return bool(ASPECTS_BY_KEY["midline_shift"].structure.search(text) or _EN_MIDLINE.search(dotted))
+        midline = ASPECTS_BY_KEY["midline_shift"]
+        # Not a spine finding ("L4-L5 orta hat disk protrüzyonu"): its midline is not the brain's.
+        if midline.elsewhere is not None and midline.elsewhere.search(text):
+            return False
+        return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
     if lateral:
         return True
@@ -459,13 +508,8 @@ def _text_reading(finding: Finding, aspect: _Aspect) -> str | None:
 def wider_side(finding: Finding) -> str | None:
     """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one.
     The model's field first, as in finding_reading."""
-    field = field_side(finding) if _field_applies(finding, ASPECTS[0]) else None
-    if field is None:
-        return _text_side(finding)
-    if _text_reading(finding, ASPECTS[0]) == "normal":
-        return None  # a wider side in the field, symmetric in the text
-    text = _text_side(finding)
-    return field if text in (None, field) else None
+    answered, side = _side_result(finding)
+    return side if answered else _text_side(finding)
 
 
 def _text_side(finding: Finding) -> str | None:

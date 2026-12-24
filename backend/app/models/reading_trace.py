@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
-from app.models.structured_readings import fields_disagree
+from app.models.reading_consistency import topic_fields_disagree
 from app.models.study_inventory import InventoryFrame
 from app.models.vlm_grounding import SentFrame, resolve_source_frame, source_image_named
 from app.models.vlm_parsing import dedupe_key
@@ -114,7 +114,7 @@ class ReadingTraceBuilder:
 
         def trace(finding: Finding, link: SliceLink, from_checklist: bool) -> TraceFinding:
             index = next(
-                (n for n in place.get(dedupe_key(finding), []) if not fields_disagree(self._kept[n], finding)), None
+                (n for n in place.get(dedupe_key(finding), []) if not topic_fields_disagree(self._kept[n], finding)), None
             )
             same_text = index is not None and self._kept[index].description == finding.description
             return TraceFinding(

@@ -137,15 +137,6 @@ def _definite(value: str | None) -> bool:
     return value is not None and value != UNCLEAR
 
 
-def fields_disagree(a: Finding, b: Finding) -> bool:
-    """Two answers for the same finding that say opposite things in any field."""
-    for field in FIELDS:
-        va, vb = getattr(a, field), getattr(b, field)
-        if _definite(va) and _definite(vb) and va != vb:
-            return True
-    return False
-
-
 def merged_fields(a: Finding, b: Finding) -> ReadingFields:
     """Fields of two answers that do not disagree: the definite answer, else UNCLEAR, else None."""
     out: dict[str, str | None] = {}

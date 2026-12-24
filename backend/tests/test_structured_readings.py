@@ -275,3 +275,16 @@ def test_a_wider_side_field_against_a_symmetric_text_gives_no_side_and_the_rever
     assert wider_side(f) is None
     g = _finding("b", "Sol lateral ventrikül daha geniş.", ventricle_symmetry="SYMMETRIC")
     assert finding_reading(g, _aspect("lateral_ventricle_symmetry")) is None
+
+
+def test_a_midline_field_on_a_spine_finding_gives_no_reading() -> None:
+    disc = _other("d", "DISC_PROTRUSION", "lomber omurga", "L4-L5 orta hat disk protrüzyonu.", midline_shift="PRESENT")
+    brain = _other("b", "MIDLINE", "beyin", "Orta hat korunmuş.")
+    assert finding_reading(disc, _aspect("midline_shift")) is None
+    assert detect_reading_conflicts([disc, brain]) == []
+
+
+def test_stray_opposite_fields_on_a_finding_about_something_else_still_merge() -> None:
+    a = _other("a", "MASS", "frontal lob", "Frontal lobda kitle.", midline_shift="PRESENT")
+    b = _other("b", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", midline_shift="ABSENT")
+    assert [f.finding_id for f in _dedupe_findings([a, b])] == ["a"]

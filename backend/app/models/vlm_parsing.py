@@ -17,7 +17,8 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
-from app.models.structured_readings import fields_disagree, merged_fields
+from app.models.reading_consistency import topic_fields_disagree
+from app.models.structured_readings import merged_fields
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -77,7 +78,7 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     for f in findings:
         key = dedupe_key(f)
         kept = index.setdefault(key, [])
-        target = next((n for n in kept if not fields_disagree(out[n], f)), None)
+        target = next((n for n in kept if not topic_fields_disagree(out[n], f)), None)
         if target is None:
             kept.append(len(out))
             out.append(f)
