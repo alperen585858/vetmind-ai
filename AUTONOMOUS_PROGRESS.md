@@ -15,7 +15,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 
 ## Current batch: `chore/verify-parallel-pytest`
 Goal (owner 2026-12-24): the local backend tests run in four parts at once.
-Criteria: every test file runs in exactly one part; any failed or empty part fails `npm run verify`; the test count is the same; smaller machines get fewer parts.
+Criteria: every test file runs in exactly one part; any failed part, or one that finds no test, fails `npm run verify` and is shown; the test count is the same; smaller machines get fewer parts.
 Measured on this machine (24 threads, about 1 GB per part): one process 1147 s, four parts 298 s; 3243 passed and 164 skipped.
 Also: importing the tests no longer asks the local Ollama for embeddings; parallel runs made it drop connections.
 

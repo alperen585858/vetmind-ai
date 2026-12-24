@@ -22,3 +22,9 @@ def test_shards_are_roughly_balanced(tmp_path: Path) -> None:
     parts = shards(4, tmp_path)
     sizes = [sum(int(name[6:8]) % 5 + 1 for name in part) for part in parts]
     assert max(sizes) - min(sizes) <= 5, sizes
+
+
+def test_no_test_file_is_where_the_split_does_not_look() -> None:
+    """pytest also finds ``*_test.py`` and folders below tests/; the split reads tests/test_*.py only."""
+    found = {*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")}
+    assert found == set(TESTS.glob("test_*.py"))
