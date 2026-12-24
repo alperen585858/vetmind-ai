@@ -29,6 +29,15 @@ Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole
 - Unchanged: the knowledge-base page itself still shows an error when the server fails.
 - The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
 
+## Before it: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
+
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:

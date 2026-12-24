@@ -150,3 +150,31 @@ def test_the_writer_gets_the_kept_reading_and_is_told_which_one_to_drop(client) 
         at = i + 1
     assert seen and all(note < i < note + 1500 or i > previous for i in seen)
     assert any(note < i < note + 1500 for i in seen)
+
+
+def test_after_a_decision_the_old_draft_cites_the_kept_finding_by_its_new_number(client) -> None:
+    from app.llm.chat_providers import OpenAICompatibleProvider
+    from tests.test_llm_chat_providers import _sequence_transport
+
+    case_id, _ = _analyze(client)
+    findings = client.get(f"/api/v1/cases/{case_id}").json()["structured_findings"]["findings"]
+    assert len(findings) == 2
+    calls: list = []
+    body = {
+        "technique": "Köpek, beyin MR incelemesi.",
+        "findings": "- Birinci okuma olası [F1].\n- İkinci okuma olası [F2].",
+        "impression": "İki okuma birlikte değerlendirilmelidir [F1, F2].",
+        "recommendations": "Uzman radyolog incelemesi gereklidir.",
+    }
+    client.app.state.container.llm.set_provider(OpenAICompatibleProvider(
+        model_id="m", api_key="k", prompt_version="vetmind-report-v3",
+        transport=_sequence_transport(*[body] * 6, calls=calls),
+    ))
+    _rewrite(client, case_id)
+    # The second finding's reading holds: the first one goes, and the second becomes F1.
+    _resolve(client, case_id, _entry(client, case_id), conflict_choice="model", right_model_id=findings[1]["source_model"])
+    calls.clear()
+    _rewrite(client, case_id)
+    old_draft = calls[0]["messages"][1]["content"].split("PREVIOUS DRAFT", 1)[1]
+    assert "İkinci okuma olası [F1]" in old_draft
+    assert "Birinci okuma olası." in old_draft  # its finding was ruled out: no number left to misread
