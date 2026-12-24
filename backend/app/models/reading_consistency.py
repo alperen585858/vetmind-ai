@@ -34,7 +34,11 @@ _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 
 def _fold(text: str) -> str:
-    return (text or "").replace("I", "ı").replace("İ", "i").lower()
+    folded = (text or "").replace("I", "ı").replace("İ", "i").lower()
+    return _ORTA_HAT_HYPHEN.sub("orta hat", folded)  # "orta-hat kayması"
+
+
+_ORTA_HAT_HYPHEN = re.compile(r"orta-hat")
 
 
 @dataclass(frozen=True)
@@ -132,11 +136,13 @@ _NARROW_CUE = re.compile(r"\bdar\b|daral|küçük")
 
 
 # Checklist findings start with the item's label: "Lateral ventriküller (boyut, simetri): …".
-_CHECKLIST_LABEL = re.compile(r"^[^:]{0,80}\([^)]*\):\s*")
+_CHECKLIST_LABEL = re.compile(r"^([^:(]{0,80})\([^)]*\):\s*")
 
 
 def _clauses(text: str) -> list[str]:
-    body = _CHECKLIST_LABEL.sub("", _fold(text), count=1)
+    # The item's name stays ("orta hat (şift): korunmuş" → "orta hat korunmuş"); the words in
+    # parentheses go, since "(boyut, simetri)" names aspects and says nothing about them.
+    body = _CHECKLIST_LABEL.sub(r"\1", _fold(text), count=1)
     return [c for c in _CLAUSE_SPLIT.split(body) if c and c.strip()]
 
 
@@ -149,12 +155,20 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
         # "genişleme veya asimetri yok": the abnormal word is denied later in the clause.
         if _NEGATION.search(clause, abnormal.end()):
             return "normal"
+        # "ilk kesitte simetrik, ikinci kesitte asimetrik", "kaymamıştır, sola şift": both ways.
+        normal = aspect.normal.search(clause)
+        if normal and not _DENIED_WORD.match(clause, normal.end()) and not _overlaps(normal, abnormal):
+            return None
         return "abnormal"
     normal = aspect.normal.search(clause)
     if normal:
         # "orta hat düz değil", "normal değildir": the normal word itself is denied, so neither way.
         return None if _DENIED_WORD.match(clause, normal.end()) else "normal"
     return None
+
+
+def _overlaps(a: re.Match[str], b: re.Match[str]) -> bool:
+    return a.start() < b.end() and b.start() < a.end()
 
 
 _DENIED_WORD = re.compile(r"\w*(\s+\w+)?\s+değil")  # "normal değil", "normal konumda değil"
@@ -205,21 +219,31 @@ def _wider_sides(clauses: list[str]) -> set[str]:
     for clause in clauses:
         if _UNREADABLE.search(clause):
             continue
-        for part in clause.split(","):
+        parts = clause.split(",")
+        for i, part in enumerate(parts):
             side = _part_side(part)
+            if side is None and i and _SIDE_CUE.search(part) and not _named_sides(part):
+                # "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş": the subject is
+                # in the part before.
+                side = _part_side(f"{parts[i - 1]},{part}")
             if side:
                 sides.add(side)
     return sides
 
 
-def _part_side(part: str) -> str | None:
-    if not _SIDE_CUE.search(part) or _BOTH_SIDES.search(part):
-        return None
-    tokens = [
+def _named_sides(part: str) -> list[re.Match[str]]:
+    """Side words that name a side, not the one compared with ("soldan", "sola göre")."""
+    return [
         m
         for m in _SIDE_TOKEN.finditer(part)
         if not _REFERENCE_SIDE.match(part, m.end()) and not _ABLATIVE_SIDE.match(m.group(0))
     ]
+
+
+def _part_side(part: str) -> str | None:
+    if not _SIDE_CUE.search(part) or _BOTH_SIDES.search(part):
+        return None
+    tokens = _named_sides(part)
     named = {m.group(1) for m in tokens}
     if len(named) > 1:
         # "Sol frontal lezyona bağlı sağ lateral ventrikül daha geniş": the side of the ventricle.
