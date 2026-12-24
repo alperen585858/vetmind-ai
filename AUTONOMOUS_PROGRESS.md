@@ -13,7 +13,21 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/528-queue-survives-restart`
+## Current batch: `feat/reading-rules-english`
+Goal (owner 2026-12-24): the slice-reading rules read English findings too, measured the same way as the Turkish ones.
+Why: with `VETMIND_LLM_REPORT_LANGUAGE=en` the VLM writes findings in English (`vlm_vision.py`: "Write finding descriptions in English") and no reading was taken, so cross-slice conflicts were never flagged.
+Criteria:
+- An English sentence set (synthetic) with the Turkish set's keys and conventions; the baseline scorecard committed before any English rule.
+- English findings give the four readings; no Turkish reading changes (compared with main over the Turkish set, audit probes and 60,000 combinations).
+- No reversed reading in either set; a random-combination test for English parts.
+- The scorecard and the admin card count each language on its own; older scorecards still read.
+Done:
+- `app/models/reading_consistency_en.py`; `reading_consistency.py` reads a clause with no Turkish word in English only, and mixed text the Turkish rules are silent on in English as well.
+- `eval/reading_rules/sentences_en.txt`: 634 sentences, 29 groups. Two sets were written after the rules and measured once before fixing: 488/504 (2 reversed), then 214/224 (0 reversed); both kept.
+- Scorecards: before `reading-rules-20261224-204651` (English 1304/1812, only unnamed aspects right), after `reading-rules-20261224-205606` (English 2536/2536, Turkish 2649/2664, 0 reversed).
+Not done: `reading_parts` (the draft's fixed sentence, the phantom benchmark) still reads Turkish report sentences only. Real English VLM output has not been measured; the set is written by us.
+
+## Before it: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
 Criteria:
 - Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together, when a container restarts at once (same pid or new host name), and when the owner wakes up after a takeover: only the process named on the job can start it (`change_job`, one step in the database).
