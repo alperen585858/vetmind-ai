@@ -4,7 +4,7 @@ import { FileText, ShieldAlert } from 'lucide-react'
 import { AuthCard, AuthError, authButtonClass } from '../../shared/ui/AuthCard'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { presentApiError } from '../../shared/lib/apiErrors'
-import { BackendUnavailableError, checkPublicReportLink, fetchPublicReportView, type PublicReportView } from '../../shared/api'
+import { checkPublicReportLink, fetchPublicReportView, type PublicReportView } from '../../shared/api'
 import { Button } from '../../shared/ui/Button'
 
 /** Token from `#token=…` (never sent to the server) or, for older links, `?token=…`. */
@@ -30,8 +30,7 @@ export default function ReportLink() {
   const [opening, setOpening] = useState(false)
 
   const showError = (err: unknown) => {
-    if (err instanceof BackendUnavailableError) setError(t('auth.backendUnreachable'))
-    else setError(presentApiError(err, t).message)
+    setError(presentApiError(err, t).message)
   }
 
   const openReport = () => {

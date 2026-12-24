@@ -1,3 +1,5 @@
+import { translate } from '../../i18n'
+import { isLocale } from '../../i18n/types'
 import {
   getBackendAccessToken,
   getBackendRefreshToken,
@@ -18,21 +20,27 @@ export class BackendUnavailableError extends Error {
   }
 }
 
+/** POST requests that store nothing the user would have to look for: sign-in, public report link, previews. */
+const POST_WITHOUT_CHANGE = /^\/(auth\/(login|mfa\/verify)$|public\/)|\/(final-look|preview|preview\.pdf)$/
+
 /** The server took the request and then stayed silent (timeLimit.ts). */
 export class BackendTimeoutError extends BackendUnavailableError {
   /** The request was to change something: it may have been stored all the same. */
   readonly mayBeStored: boolean
-  constructor(method = 'GET') {
-    super('Sunucu zamanında yanıt vermedi.')
+  constructor(method = 'GET', path = '') {
+    const mayBeStored = method.toUpperCase() !== 'GET' && !POST_WITHOUT_CHANGE.test(path)
+    // Many screens show ``message`` as it is, so it is the whole sentence in the reader's language.
+    const lang = typeof document === 'undefined' ? '' : document.documentElement?.lang
+    super(translate(isLocale(lang) ? lang : 'tr', mayBeStored ? 'auth.backendTimeoutChange' : 'auth.backendTimeout'))
     this.name = 'BackendTimeoutError'
-    this.mayBeStored = method.toUpperCase() !== 'GET'
+    this.mayBeStored = mayBeStored
   }
 }
 
 /** What a failed send means to the caller; a cancelled request stays an AbortError. */
-function sendError(err: unknown, method?: string): Error {
+function sendError(err: unknown, path: string, method?: string): Error {
   if (err instanceof Error && err.name === 'AbortError') return err
-  return err instanceof SilentServerError ? new BackendTimeoutError(method) : new BackendUnavailableError()
+  return err instanceof SilentServerError ? new BackendTimeoutError(method, path) : new BackendUnavailableError()
 }
 
 /** HTTP API failure with optional stable ``code`` for i18n. */
@@ -251,7 +259,7 @@ export async function fetchWithAuth(path: string, options?: RequestInit & SlowOp
       }
       return await fetchWithLimit(`${API_BASE}${path}`, { ...init, headers }, silenceLimit(init.body, slow))
     } catch (err) {
-      throw sendError(err, init.method)
+      throw sendError(err, path, init.method)
     }
   }
 
@@ -367,7 +375,7 @@ export async function request<T>(path: string, init?: RequestOptions): Promise<T
       }
       return await fetchWithLimit(`${API_BASE}${path}`, { ...fetchInit, headers }, silenceLimit(init?.body, slow))
     } catch (err) {
-      throw sendError(err, init?.method)
+      throw sendError(err, path, init?.method)
     }
   }
 

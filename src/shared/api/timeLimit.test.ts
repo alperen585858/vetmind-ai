@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createTranslator } from '../../i18n'
+import { createTranslator, loadLocale } from '../../i18n'
+import { setBackendTokens } from '../auth/session'
 import { isOutage, presentApiError } from '../lib/apiErrors'
-import { fetchWithAuth, request } from './client'
+import { backendLogout } from './auth'
+import { BackendTimeoutError, fetchWithAuth, request } from './client'
+import { confirmDicomClassification, confirmDocumentIngest } from './dicom'
 import { askCaseAiChat } from './messaging'
+import { submitBackendReview } from './reports'
 
 const MINUTE = 60_000
 
@@ -32,6 +36,16 @@ function watch(call: Promise<unknown>) {
   const seen: { value: unknown } = { value: 'waiting' }
   call.then((v) => (seen.value = v), (e: unknown) => (seen.value = e))
   return seen
+}
+
+function stubStorage(data: Record<string, string> = {}) {
+  const storage = {
+    getItem: (k: string) => data[k] ?? null,
+    setItem: (k: string, v: string) => void (data[k] = v),
+    removeItem: (k: string) => void delete data[k],
+  }
+  vi.stubGlobal('localStorage', storage)
+  vi.stubGlobal('sessionStorage', storage)
 }
 
 const t = createTranslator('tr')
@@ -103,4 +117,56 @@ it('still reports a cancelled request as cancelled', async () => {
   await vi.advanceTimersByTimeAsync(0)
   expect((call.value as Error).name).toBe('AbortError')
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it('carries the whole sentence in the language of the page, for screens that show the message as it is', async () => {
+  await loadLocale('en')
+  const en = createTranslator('en')
+  expect(new BackendTimeoutError('PUT').message).toBe(t('auth.backendTimeoutChange'))
+  vi.stubGlobal('document', { documentElement: { lang: 'en' } })
+  expect(new BackendTimeoutError('PUT').message).toBe(en('auth.backendTimeoutChange'))
+  expect(new BackendTimeoutError().message).toBe(en('auth.backendTimeout'))
+})
+
+it('gives approval and confirmation the long limit', async () => {
+  vi.stubGlobal('fetch', silent)
+  stubStorage({ 'vetmind.demo.session': JSON.stringify({ accountId: 'x', email: 'expert@demo.local', role: 'expert', name: 'X' }) })
+  const calls = [
+    watch(submitBackendReview('case-1', { action: 'approve' })),
+    watch(confirmDocumentIngest('doc-1')),
+    watch(confirmDicomClassification({ ingestId: 'dcm-1', acceptSuggestion: true })),
+  ]
+  await vi.advanceTimersByTimeAsync(10 * MINUTE)
+  expect(calls.map((c) => c.value)).toEqual(['waiting', 'waiting', 'waiting'])
+})
+
+it('ends the token refresh and the logout too, so nothing waits behind them', async () => {
+  stubStorage()
+  setBackendTokens({ access_token: 'old', refresh_token: 'refresh-1' })
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    /refresh|logout/.test(url) ? silent(url, init) : Promise.resolve(new Response('{"detail":"expired"}', { status: 401 })),
+  )
+  const calls = [watch(request('/cases')), watch(backendLogout())]
+  await vi.advanceTimersByTimeAsync(MINUTE - 1)
+  expect(calls.map((c) => c.value)).toEqual(['waiting', 'waiting'])
+  await vi.advanceTimersByTimeAsync(1)
+  await vi.waitFor(() => expect(calls.map((c) => c.value)).not.toContain('waiting'))
+})
+
+it('does not speak of a change after a sign-in or a preview', () => {
+  const stored = (method: string, path: string) => new BackendTimeoutError(method, path).mayBeStored
+  expect(['/auth/login', '/auth/mfa/verify', '/public/report-view', '/cases/a/report/preview.pdf'].some((p) => stored('POST', p))).toBe(false)
+  expect(['/auth/password/change', '/auth/register', '/cases/a/review'].every((p) => stored('POST', p))).toBe(true)
+})
+
+it('keeps an answer without a body', async () => {
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 204 })))
+  expect((await fetchWithAuth('/x')).status).toBe(204)
+  expect(await request('/x')).toBeUndefined()
+})
+
+it('no screen names an outage by itself, which would hide the time limit', () => {
+  const files = import.meta.glob('../../features/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  expect(Object.keys(files).length).toBeGreaterThan(50)
+  expect(Object.keys(files).filter((f) => files[f]!.includes("t('auth.backendUnreachable')"))).toEqual([])
 })

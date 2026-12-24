@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { Button } from '../../shared/ui/Button'
 import { useLocale } from '../../shared/shell/LocaleContext'
-import { userErrorMessage } from '../../shared/lib/apiErrors'
+import { presentApiError, userErrorMessage } from '../../shared/lib/apiErrors'
 import {
   BackendUnavailableError,
   backendMfaVerify,
@@ -37,7 +37,7 @@ export function MfaCodeStep({
       onDone(await backendMfaVerify(challenge.mfa_token, code))
     } catch (err) {
       setCode('')
-      setError(err instanceof BackendUnavailableError ? t('auth.backendUnreachable') : userErrorMessage(err, t))
+      setError(err instanceof BackendUnavailableError ? presentApiError(err, t).message : userErrorMessage(err, t))
     } finally {
       setBusy(false)
     }
