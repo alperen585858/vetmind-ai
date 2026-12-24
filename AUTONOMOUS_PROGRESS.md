@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/default-db-password-guard`
+## Current batch: `fix/default-db-password-sources`
+Goal (owner 2026-12-24): the small points left from #539.
+Criteria:
+- Protected mode refuses the public database password also when it comes from `.pgpass` or a service file, before any migration runs; demo mode and sqlite open no extra connection.
+- The CI check stops Slack webhook addresses; the bare address without a key passes.
+- The mode notes in the settings and `/auth/status` name the database password.
+
+## Before it: `fix/default-db-password-guard`
 Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
 Criteria:
 - Protected mode with PostgreSQL does not start with the public password `vetmind`, whichever way the address spells it; demo mode, sqlite and an own password start as before.
