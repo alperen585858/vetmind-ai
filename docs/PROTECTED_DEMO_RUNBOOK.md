@@ -33,6 +33,7 @@ Effects:
 export VETMIND_DEPLOYMENT_MODE=protected
 export VETMIND_AUTH_ENABLED=1
 export VETMIND_JWT_SECRET='replace-with-a-long-random-secret-at-least-32-chars'
+export VETMIND_DATABASE_URL='postgresql://vetmind:<own-password>@localhost:5432/vetmind'
 export VETMIND_MALWARE_SCANNER=clamav   # daemon: VETMIND_CLAMD_HOST / _PORT / _SOCKET
 # Defaults when mode=protected:
 #   VETMIND_MALWARE_SCAN_REQUIRED=1
@@ -43,6 +44,7 @@ Startup fail-closed (`validate_security_settings`):
 
 - Auth must be on  
 - Non-default JWT secret  
+- With PostgreSQL: not the public default database password (`vetmind`). An existing database also needs `ALTER USER vetmind PASSWORD '...'`  
 - Malware scan required, with `VETMIND_MALWARE_SCANNER=clamav`; uploads fail closed while the ClamAV daemon is unreachable  
 - DICOM identity scrub on  
 

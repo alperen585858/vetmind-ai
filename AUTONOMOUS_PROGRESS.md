@@ -13,13 +13,22 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/528-queue-survives-restart` (on top of `feat/analysis-queue`)
+## Current batch: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
 Criteria:
 - Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together.
 - Started or cancelled jobs, and waiting jobs without `queued_at`, are closed as before.
 - A quick reload (`recover_stale_jobs`) does the same.
+- A database that is away for a moment when an analysis' turn comes does not fail it (tried again for 10 minutes).
+- An analysis whose result is not stored yet keeps its slot, so the slot is given back exactly once.
 Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
+
+## Before it: `fix/default-db-password-guard`
+Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
+Criteria:
+- Protected mode with PostgreSQL does not start with the public password `vetmind`, whichever way the address spells it; demo mode, sqlite and an own password start as before.
+- The CI check also stops Slack, Hugging Face, Tailscale and fine-grained GitHub tokens, and ordinary text with these prefixes passes.
+Not changed: `.ai-kit/integrity.mjs` has its own copy of the list; it comes from the Starter Kit and is changed there.
 
 ## Before it: `feat/analysis-queue`
 Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
@@ -36,6 +45,36 @@ Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole
 - `OllamaEmbeddingBackend._request` asks once more after a 5xx; if the search still fails, `LLMGateway._retrieve` gives no passages and `rag_search_limited`, which the sources box already shows (its text now covers both cases). Same for a revision.
 - Unchanged: the knowledge-base page itself still shows an error when the server fails.
 - The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
+
+## Before it: `fix/outage-keeps-work`
+Goal (owner 2026-12-24): an outage loses no work and is named as an outage.
+Criteria:
+- A failed autosave retries by itself while the server is away (every 15 s and on `online`), not for refusals such as 403 or 409.
+- Text that could not be saved when the case is left comes back when it is opened again in the same tab, for the same reader only; never over a changed or closed report.
+- "Changed" means by somebody else: a text this reader sent whose answer was lost still counts as their own.
+- An analysis whose result cannot be stored is stored when the database answers again; if the database answers but refuses it on 4 ticks, or it was cancelled, the job is closed. Approved reports stay as they are.
+- The workspace says "could not load" with the reason and a retry; "not found" only when the server says 404.
+- On Windows an exited process is recognised as exited (`os.kill(pid, 0)` never said so there).
+Limits: kept text lives in the tab's memory (a reload asks first, then loses it); late results live in the API process (a restart closes the job as before) and need `VETMIND_BACKGROUND_JOBS`; the RQ backend is unchanged.
+
+## Before it: `chore/auditor-coverage`
+Goal (owner 2026-12-24): the auditor says for every changed file whether it was reviewed, and reads the rules of the changed areas. Two ideas from alibaba/open-code-review; the tool itself is not used.
+Criteria:
+- An approval that leaves a changed code file out, or gives no reason for "not reviewed", is not filed; the auditor is told which files. A rejection needs no list.
+- This also holds when the reviewed content is in another checkout.
+- Files left out with a reason show in `npm run verify -- --status`. Verdicts filed before this keep counting.
+- `npm run verify -- --files` prints the area rules and the files to name.
+Limit: the hook checks that a file is named, not that it was read.
+Also: the session hook self-test failed on Windows, on main too (it overwrote a hidden file). Fixed in the test.
+
+## Before it: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
 
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.

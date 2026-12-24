@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -53,6 +54,11 @@ _RECOVER_LEASE_S = 24 * 3600.0
 # Taking over a waiting job writes the new runner on it at once; the lease only has to outlive
 # other processes that start at the same moment.
 _TAKE_OVER_LEASE_S = 60.0
+# Ticks a finished result gets while the database answers but refuses it (a lock, a short outage).
+_STORE_ATTEMPTS = 4
+# How often, and how long, a job whose turn came tries to begin while the database is away.
+_BEGIN_RETRY_S = 2.0
+_BEGIN_RETRY_FOR_S = 600.0
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
@@ -69,6 +75,16 @@ class AnalysisApplication(_HostBase):
     instances: InstanceRegistry | None = None
     # Shared leases (storage/leases.py); set by the container. None: memory mode, one process.
     leases: LeaseStore | None = None
+
+    def __init__(self, host: object) -> None:
+        super().__init__(host)
+        # Runs of this process whose outcome is not stored yet: job id -> (case id, pipeline
+        # copy of the case, result). No result: the run broke before the pipeline finished.
+        self._unsaved_runs: dict[str, tuple[str, CaseRecord | None, PipelineResult | None]] = {}
+        # Those that still hold their slot. If this process dies, whoever closes the job gives the
+        # slot back, so it must not have been given back before.
+        self._unsaved_with_slot: set[str] = set()
+        self._store_attempts: dict[str, int] = {}
 
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
@@ -302,6 +318,74 @@ class AnalysisApplication(_HostBase):
             return True
         return job is not None and job.status == JobStatus.QUEUED and not job.cancel_requested
 
+    def _begin_when_reachable(
+        self, case_id: str, job_id: str, has_slot: bool
+    ) -> tuple[CaseRecord, AnalysisJob] | None:
+        """``_begin_queued_run``, tried again while the database is away: nothing has run yet, so a
+        short outage must not end the job. It keeps its slot; no other analysis could start either.
+        """
+        deadline = time.monotonic() + _BEGIN_RETRY_FOR_S
+        while True:
+            try:
+                return self._begin_queued_run(case_id, job_id, has_slot)
+            except Exception as exc:  # noqa: BLE001
+                # RQ workers have no scheduler to settle the job later: there it fails in Redis.
+                if not isinstance(self._jobs, ThreadJobBackend) or time.monotonic() >= deadline:
+                    raise
+                # Only the type: a database message can hold report text.
+                _log.warning("analysis %s could not begin (%s); trying again", job_id, type(exc).__name__)
+                time.sleep(_BEGIN_RETRY_S)
+
+    def _begin_queued_run(
+        self, case_id: str, job_id: str, has_slot: bool
+    ) -> tuple[CaseRecord, AnalysisJob] | None:
+        """Mark a queued job running. None: it was cancelled, closed or discarded meanwhile."""
+        with self._lock:
+            current = self._repo.get_case(case_id)
+            queued = self._repo.get_job(job_id)
+            if current is None or queued is None:
+                return None
+            if queued.cancel_requested or queued.status == JobStatus.CANCELLED:
+                queued.status = JobStatus.CANCELLED
+                queued.outcome = PipelineOutcome.FAILED
+                queued.error_message = queued.error_message or "Cancelled while queued."
+                queued.completed_at = queued.completed_at or _now()
+                if current.status == CaseLifecycleStatus.ANALYZING and current.latest_job_id == job_id:
+                    # Restore prior draft path via persist rules — mark failed job only.
+                    if current.draft_report is not None:
+                        current.status = CaseLifecycleStatus.AWAITING_REVIEW
+                        apply_review_sla(current)
+                    else:
+                        current.status = CaseLifecycleStatus.FAILED
+                    current.updated_at = _now()
+                    self._repo.save_case(current)
+                self._repo.save_job(queued)
+                return None
+            if not has_slot:
+                return None  # closed by someone else while it waited: not ours to run
+            # Approved while queued (or before worker start): discard without mutating case.
+            if current.status == CaseLifecycleStatus.APPROVED or (
+                current.draft_report is not None and current.draft_report.immutable
+            ):
+                queued.status = JobStatus.FAILED
+                queued.outcome = PipelineOutcome.FAILED
+                queued.error_message = (
+                    "Analysis discarded: case was approved while analysis was in flight. "
+                    "Approved immutable report was preserved."
+                )
+                queued.completed_at = _now()
+                self._repo.save_job(queued)
+                return None
+            working = current.model_copy(deep=True)
+            job_working = queued.model_copy(deep=True)
+            # Expose running + 0–stage progress before the long orchestrator body.
+            if job_working.status == JobStatus.QUEUED:
+                job_working.status = JobStatus.RUNNING
+                job_working.started_at = job_working.started_at or _now()
+                apply_pipeline_progress(job_working, "prep_metadata")
+                self._repo.save_job(job_working)
+        return working, job_working
+
     def run_queued_analyze(self, case_id: str, job_id: str) -> None:
         """Execute a previously enqueued job (thread worker or RQ).
 
@@ -309,51 +393,13 @@ class AnalysisApplication(_HostBase):
         ends the wait. An analysis is never refused for being one too many.
         """
         has_slot = self._start_queue.wait_turn(job_id, still_wanted=lambda: self._still_queued(job_id))
+        working: CaseRecord | None = None
+        result: PipelineResult | None = None
         try:
-            with self._lock:
-                current = self._repo.get_case(case_id)
-                queued = self._repo.get_job(job_id)
-                if current is None or queued is None:
-                    return
-                if queued.cancel_requested or queued.status == JobStatus.CANCELLED:
-                    queued.status = JobStatus.CANCELLED
-                    queued.outcome = PipelineOutcome.FAILED
-                    queued.error_message = queued.error_message or "Cancelled while queued."
-                    queued.completed_at = queued.completed_at or _now()
-                    if current.status == CaseLifecycleStatus.ANALYZING and current.latest_job_id == job_id:
-                        # Restore prior draft path via persist rules — mark failed job only.
-                        if current.draft_report is not None:
-                            current.status = CaseLifecycleStatus.AWAITING_REVIEW
-                            apply_review_sla(current)
-                        else:
-                            current.status = CaseLifecycleStatus.FAILED
-                        current.updated_at = _now()
-                        self._repo.save_case(current)
-                    self._repo.save_job(queued)
-                    return
-                if not has_slot:
-                    return  # closed by someone else while it waited: not ours to run
-                # Approved while queued (or before worker start): discard without mutating case.
-                if current.status == CaseLifecycleStatus.APPROVED or (
-                    current.draft_report is not None and current.draft_report.immutable
-                ):
-                    queued.status = JobStatus.FAILED
-                    queued.outcome = PipelineOutcome.FAILED
-                    queued.error_message = (
-                        "Analysis discarded: case was approved while analysis was in flight. "
-                        "Approved immutable report was preserved."
-                    )
-                    queued.completed_at = _now()
-                    self._repo.save_job(queued)
-                    return
-                working = current.model_copy(deep=True)
-                job_working = queued.model_copy(deep=True)
-                # Expose running + 0–stage progress before the long orchestrator body.
-                if job_working.status == JobStatus.QUEUED:
-                    job_working.status = JobStatus.RUNNING
-                    job_working.started_at = job_working.started_at or _now()
-                    apply_pipeline_progress(job_working, "prep_metadata")
-                    self._repo.save_job(job_working)
+            begun = self._begin_when_reachable(case_id, job_id, has_slot)
+            if begun is None:
+                return
+            working, job_working = begun
             report_language = self._resolve_report_language(working)
             result = self._orchestrator.run(
                 working,
@@ -365,8 +411,16 @@ class AnalysisApplication(_HostBase):
             # Preserve job_id identity for persistence (copy may diverge on cancel flags).
             result.job.job_id = job_id
             self._persist_pipeline_result(case_id, working, result)
+        except Exception:
+            # Usually the database is unreachable, so nothing can be written down now either.
+            # RQ workers have no scheduler: there the job fails in Redis as before.
+            if isinstance(self._jobs, ThreadJobBackend):
+                if has_slot and self.sla_sweep_in_background:  # else nobody would settle it
+                    self._unsaved_with_slot.add(job_id)
+                self._unsaved_runs[job_id] = (case_id, working, result)
+            raise
         finally:
-            if has_slot:
+            if has_slot and job_id not in self._unsaved_with_slot:
                 self._release_analyze_slot()
 
     def enqueue_analyze(
@@ -486,6 +540,86 @@ class AnalysisApplication(_HostBase):
                 continue
             self._emit_audit("analysis.requeued", principal=None, resource=job.case_id, detail=job.job_id)
 
+    def settle_unsaved_runs(self) -> int:
+        """Store results that could not be written when their analysis ended. Returns how many
+        runs were settled.
+
+        Without this the case stayed ANALYZING until a restart, and a finished analysis was
+        lost. The background scheduler calls it every tick. While the database is still away
+        nothing below works and the run waits; if only the result cannot be stored, after
+        ``_STORE_ATTEMPTS`` tries the analysis is failed, so the user can start it again.
+        """
+        settled = 0
+        for job_id, (case_id, working, result) in list(self._unsaved_runs.items()):
+            try:
+                self._settle_unsaved_run(job_id, case_id, working, result)
+            except Exception as exc:  # noqa: BLE001 — still unreachable: the next tick tries again
+                # Only the type: a database message can hold report text.
+                _log.warning("outcome of analysis %s still not stored (%s); retrying", job_id, type(exc).__name__)
+                continue
+            del self._unsaved_runs[job_id]
+            if job_id in self._unsaved_with_slot:
+                self._unsaved_with_slot.discard(job_id)
+                self._release_analyze_slot()
+            self._store_attempts.pop(job_id, None)
+            settled += 1
+        return settled
+
+    def _settle_unsaved_run(
+        self, job_id: str, case_id: str, working: CaseRecord | None, result: PipelineResult | None
+    ) -> None:
+        job = self._repo.get_job(job_id)
+        case = self._repo.get_case(case_id)
+        if job is None or case is None:
+            return
+        latest = case.latest_job_id == job_id
+        if job.completed_at is not None and not (latest and case.status == CaseLifecycleStatus.ANALYZING):
+            return  # the write had arrived after all, only its answer was lost
+        if working is not None and result is not None and latest and not job.cancel_requested:
+            try:
+                self._persist_pipeline_result(case_id, working, result)
+                return
+            except Exception as exc:  # noqa: BLE001 — closed as failed below, if the database answers
+                self._store_attempts[job_id] = self._store_attempts.get(job_id, 0) + 1
+                if self._store_attempts[job_id] < _STORE_ATTEMPTS:
+                    raise
+                _log.warning("result of analysis %s could not be stored (%s)", job_id, type(exc).__name__)
+        with self._lock:
+            job = self._repo.get_job(job_id)
+            case = self._repo.get_case(case_id)
+            if job is None or case is None:
+                return
+            if job.cancel_requested:
+                self._close_open_job(job, case, JobStatus.CANCELLED, "Cancelled by request.")
+            else:
+                self._close_open_job(
+                    job, case, JobStatus.FAILED, "The analysis result could not be saved. Start the analysis again."
+                )
+
+    def _close_open_job(self, job: AnalysisJob, case: CaseRecord, job_status: JobStatus, message: str) -> None:
+        """End a job that produced nothing usable; its case goes back to the prior draft or FAILED."""
+        job.status = job_status
+        job.outcome = PipelineOutcome.FAILED
+        job.error_message = message
+        job.completed_at = _now()
+        self._repo.save_job(job)
+        if case.latest_job_id == job.job_id and case.status == CaseLifecycleStatus.ANALYZING:
+            # Same rule as cancel: keep a prior approvable draft.
+            if case.draft_report is not None and not case.draft_report.immutable:
+                case.status = CaseLifecycleStatus.AWAITING_REVIEW
+                apply_review_sla(case)
+            else:
+                case.status = CaseLifecycleStatus.FAILED
+            case.updated_at = _now()
+            self._repo.save_case(case)
+        self._emit_audit(
+            "analysis.interrupted",
+            principal=None,
+            resource=case.case_id,
+            outcome=AuditOutcome.ERROR,
+            detail=job.job_id,
+        )
+
     def _close_dead_runner_jobs(self, *, startup: bool) -> tuple[list[JobStatus], list[AnalysisJob]]:
         """Returns the status each closed job had, and the waiting jobs this process took over."""
         instances = self.instances
@@ -527,27 +661,12 @@ class AnalysisApplication(_HostBase):
                     f"recover:{job.job_id}", _RECOVER_LEASE_S
                 ):
                     continue  # another process on this host closed it
-                closed.append(job.status)
-                job.status = JobStatus.FAILED
-                job.outcome = PipelineOutcome.FAILED
-                job.error_message = "Analysis interrupted: the server restarted. Start the analysis again."
-                job.completed_at = _now()
-                self._repo.save_job(job)
-                if case.status == CaseLifecycleStatus.ANALYZING:
-                    # Same rule as cancel: keep a prior approvable draft.
-                    if case.draft_report is not None and not case.draft_report.immutable:
-                        case.status = CaseLifecycleStatus.AWAITING_REVIEW
-                        apply_review_sla(case)
-                    else:
-                        case.status = CaseLifecycleStatus.FAILED
-                    case.updated_at = _now()
-                    self._repo.save_case(case)
-                self._emit_audit(
-                    "analysis.interrupted",
-                    principal=None,
-                    resource=case.case_id,
-                    outcome=AuditOutcome.ERROR,
-                    detail=job.job_id,
+                closed.append(open_job.status)
+                self._close_open_job(
+                    open_job,
+                    case,
+                    JobStatus.FAILED,
+                    "Analysis interrupted: the server restarted. Start the analysis again.",
                 )
         return closed, waiting
 

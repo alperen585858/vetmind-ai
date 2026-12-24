@@ -940,7 +940,7 @@ PDF: sunucu tarafı PDF kütüphanesi yok; `ApprovedReport` + `@media print` + `
 |-----|-----|----------|
 | Demo (varsayılan) | `VETMIND_AUTH_ENABLED=0` | Principal `demo`, capability `*` |
 | Auth açık | `VETMIND_AUTH_ENABLED=1` | Bearer JWT ve/veya `X-API-Key` |
-| Protected | `VETMIND_DEPLOYMENT_MODE=protected` | Auth zorunlu + non-default JWT secret; fail-closed startup |
+| Protected | `VETMIND_DEPLOYMENT_MODE=protected` | Auth zorunlu + non-default JWT secret ve veritabanı şifresi; fail-closed startup |
 
 ### RBAC (özet)
 
@@ -990,7 +990,7 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 ### Güvenlik notları (dürüst)
 
 - Varsayılan auth kapalı; internete açık deploy için **uygun değil**.
-- Demo seed şifresi (`demo1234`) ve varsayılan JWT secret bilinir. Protected mod varsayılan veya 32 karakterden kısa secret ile açılmaz.
+- Demo seed şifresi (`demo1234`) ve varsayılan JWT secret bilinir. Protected mod varsayılan veya 32 karakterden kısa secret ile açılmaz; PostgreSQL kullanırken herkesçe bilinen `vetmind` veritabanı şifresiyle de açılmaz (`VETMIND_DB_PASSWORD` ya da kendi şifrenle `VETMIND_DATABASE_URL`).
 - Auth açıkken (veya protected modda) `/docs`, `/redoc`, `/openapi.json` kapalıdır; `/api/v1/health` ayrıntıları yalnızca admin / API anahtarına gösterilir.
 - nginx her yanıta CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` ve HSTS ekler (`docker/security-headers.conf`).
 - Bir admin, başka bir admin'in şifresini, sıfırlama bağlantısını veya 2FA'sını JWT ile sıfırlayamaz; bunun için API anahtarı gerekir.

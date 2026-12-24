@@ -56,6 +56,11 @@ class BackgroundScheduler:
         except Exception:
             _log.exception("closing analyses of stopped processes failed; retrying on the next tick")
         try:
+            # An analysis whose result could not be stored (database away when it ended).
+            self._container.analysis.settle_unsaved_runs()
+        except Exception:
+            _log.exception("storing late analysis results failed; retrying on the next tick")
+        try:
             emitted = int(self._container.cases.sweep_sla_if_due(background=True))
             self.runs += 1
             return emitted
