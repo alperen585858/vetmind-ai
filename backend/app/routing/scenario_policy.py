@@ -5,6 +5,8 @@ need non-capability routing (unsupported force, multi-model conflict demo) are a
 here after the capability-based decision.
 """
 
+from dataclasses import replace
+
 from app.routing.model_router import MANUAL_REVIEW_MODEL, RouteDecision
 from app.schemas.case import CaseRecord
 from app.schemas.enums import MockScenario
@@ -31,7 +33,8 @@ class ScenarioRoutingPolicy:
         if case.scenario == MockScenario.CONFLICTING:
             base = decision.model_ids if decision.supported and decision.model_ids else ["mock-brain-mri-v1"]
             model_ids = list(dict.fromkeys([*base, *CONFLICT_DEMO_EXTRA_MODEL_IDS]))
-            return RouteDecision(
+            return replace(  # keeps what the router says about a blocked real model
+                decision,
                 supported=True,
                 model_ids=model_ids,
                 reason=(

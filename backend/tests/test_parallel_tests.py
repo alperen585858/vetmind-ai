@@ -60,6 +60,7 @@ def test_only_a_part_that_skips_itself_may_run_no_test(tmp_path: Path) -> None:
 def test_loading_the_tests_asks_no_embedding_server() -> None:
     """conftest builds an app on import, before any fixture; several parts do that at once."""
     code = "import tests.conftest, app.main; print(app.main.app.state.container._rag_method)"
-    env = {**os.environ, "VETMIND_RAG_EMBEDDING": "ollama"}
+    env = {**os.environ, "VETMIND_RAG_EMBEDDING": "ollama", "VETMIND_RAG_EMBEDDING_URL": "http://127.0.0.1:9"}
     done = subprocess.run([sys.executable, "-c", code], cwd=TESTS.parent, env=env, capture_output=True, text=True)
     assert done.stdout.strip().endswith("hash_embedding_cosine"), done.stdout + done.stderr[-500:]
+    assert "falling back" not in done.stdout + done.stderr  # it did not even try

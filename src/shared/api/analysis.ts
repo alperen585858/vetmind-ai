@@ -57,6 +57,7 @@ export async function analyzeCaseAsyncAndWait(
         error_message?: string | null
         routed_model_ids?: string[]
         route_reason?: string | null
+        not_analyzed_reasons?: string[]
       }>(`/jobs/${job.job_id}`, { signal })
       status = polled.status
       // Waiting in line is not part of the analysis: the clock starts when it runs.
@@ -116,6 +117,7 @@ export async function analyzeCaseAsyncAndWait(
             routed_model_ids: polled.routed_model_ids ?? [],
             route_reason: polled.route_reason,
             error_message: polled.error_message,
+            not_analyzed_reasons: polled.not_analyzed_reasons,
           },
           findings,
           report,
@@ -170,6 +172,8 @@ export type BackendAnalysisJob = {
   routed_model_ids?: string[]
   routed_model_versions?: string[]
   route_reason?: string | null
+  /** Codes: why no real model read the study. */
+  not_analyzed_reasons?: string[]
   analysis_mode?: string
   cancel_requested?: boolean
   timeout_s?: number | null

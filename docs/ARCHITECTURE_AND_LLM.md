@@ -334,7 +334,7 @@ Kaynak: `backend/app/settings.py`
 | `VETMIND_VISION_ENDPOINT` | HTTP Vision açar |
 | `VETMIND_VISION_MODEL_ID` | Default `remote-vision-v1` |
 | `VETMIND_VISION_API_KEY` | Opsiyonel Bearer |
-| `VETMIND_VISION_EXECUTION_POLICY` | `exclusive_real` \| `mixed` |
+| `VETMIND_VISION_EXECUTION_POLICY` | `exclusive_real` \| `mixed`. `exclusive_real`: gerçek model vakayı okuyamıyorsa (izin, onay) yerine mock çalışmaz, vaka elle incelemeye düşer |
 | `VETMIND_VISION_MODALITIES` | Endpoint varken **zorunlu** CSV (`MR,CT`) |
 | `VETMIND_VISION_REGIONS` | Endpoint varken **zorunlu** CSV (`BRAIN,THORAX`) |
 | `VETMIND_VISION_SPECIES` | Opsiyonel CSV; boş = tümü |

@@ -490,6 +490,7 @@ export default function NewCase() {
     let backendOutcome: VetCase['backendOutcome']
     let backendFindings: VetCase['backendFindings']
     let backendDraft: VetCase['backendDraft']
+    let notAnalyzedReasons: string[] | undefined
 
     submitAbortRef.current?.abort()
     const controller = new AbortController()
@@ -628,6 +629,7 @@ export default function NewCase() {
       backendOutcome = result.outcome
       backendFindings = result.findings ?? undefined
       backendDraft = result.report ?? undefined
+      notAnalyzedReasons = result.job.not_analyzed_reasons
       if (result.report && result.findings) {
         const sections = draftToSections(result.report)
         built = {
@@ -659,6 +661,7 @@ export default function NewCase() {
         backendOutcome,
         backendFindings,
         backendDraft,
+        notAnalyzedReasons,
         patient,
         clinical,
         neuro,
@@ -677,7 +680,7 @@ export default function NewCase() {
     setTimeout(() => {
       const done = nowStamp()
       const nextStatus = caseStatusFromBackendOutcome(backendOutcome)
-      const { statusNote, milestone, tone, title } = completionMessages(backendOutcome, t)
+      const { statusNote, milestone, tone, title } = completionMessages(backendOutcome, t, notAnalyzedReasons)
       updateCase(id, (c) => ({
         status: nextStatus,
         processingMs: PIPELINE_MS,

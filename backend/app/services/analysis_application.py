@@ -257,6 +257,8 @@ class AnalysisApplication(_HostBase):
             }
             prior_draft = latest.draft_report
             latest.structured_findings = working.structured_findings or latest.structured_findings
+            if not terminal_fail:
+                latest.not_analyzed_reasons = list(working.not_analyzed_reasons)
             latest.latest_job_id = working.latest_job_id
             # A failed or cancelled analysis says nothing about agreement: unknown, never a
             # reassuring 0 (and the old mark belongs to an older analysis, so it goes too).
