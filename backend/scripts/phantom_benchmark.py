@@ -11,6 +11,7 @@ scored with the app's own reading rules (app/evaluation/phantom_benchmark.py).
   cd backend && python scripts/phantom_benchmark.py --models gemma4:12b,qwen3.5:9b \
       --base-url http://<workstation>:11434/v1 --label "school workstation"
   python scripts/phantom_benchmark.py --rescore eval/results/phantom-<time>.json   # today's rules
+  python scripts/phantom_benchmark.py --models gemma4:12b … --into eval/results/phantom-<time>.json   # one model again
 
 The address must be in VETMIND_TRUSTED_MODEL_ORIGINS and Ollama must run with OLLAMA_NO_CLOUD=1,
 or the privacy check refuses every image. The address is not written to the result; --label is.
@@ -41,6 +42,7 @@ from app.evaluation.phantom_benchmark import (  # noqa: E402
     ModelResult,
     PhantomBenchmarkRun,
     case_info,
+    merge_into,
     rescore,
     score_model,
     scrub,
@@ -216,6 +218,10 @@ def write(run: PhantomBenchmarkRun, out_dir: Path) -> Path:
     return path
 
 
+def _load(path: Path) -> PhantomBenchmarkRun:
+    return PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--models", help="comma-separated model names")
@@ -231,10 +237,16 @@ def main() -> int:
     parser.add_argument("--label", default="", help="where it ran, in words; never an address")
     parser.add_argument("--out", type=Path, default=RESULTS_DIR)
     parser.add_argument("--rescore", type=Path, help="score a saved run again with today's rules")
+    parser.add_argument(
+        "--into", type=Path, help="saved run whose other models are kept: the page shows the newest file only",
+    )
     args = parser.parse_args()
+    base = _load(args.into) if args.into else None  # a wrong path fails before the long run
 
     if args.rescore:
-        run = rescore(PhantomBenchmarkRun.model_validate_json(args.rescore.read_text(encoding="utf-8")))
+        run = rescore(_load(args.rescore))
+        if base:
+            run = merge_into(base, run)
         print(write(run, args.out))
         return 0
     if not args.models:
@@ -257,6 +269,11 @@ def main() -> int:
         prompt_version=VLM_PROMPT_VERSION, slices=args.slices, images_per_batch=args.images, edge=args.edge,
         seed=args.seed, cases=[case_info(p) for p in phantoms], models=results,
     )
+    if base:
+        try:
+            run = merge_into(base, run)
+        except ValueError as exc:  # the answers took long to get: keep them, on their own
+            print(f"--into not used, {exc}; saved as a run of its own", file=sys.stderr)
     path = write(run, args.out)
     print(render(run))
     print(path)

@@ -456,6 +456,24 @@ def rescore(run: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
     return run.model_copy(update={"models": models})
 
 
+_SAME_TEST = ("provider", "prompt_version", "slices", "images_per_batch", "edge", "seed")
+
+
+def merge_into(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
+    """``base`` with the models of ``new`` in place of their old rows (or added), scored with today's rules.
+
+    The page shows the newest file only, so a run of one model alone would hide the others. Only runs
+    of the same test can stand in one table; anything else raises ValueError."""
+    different = [name for name in _SAME_TEST if getattr(base, name) != getattr(new, name)]
+    if [c.model_dump() for c in base.cases] != [c.model_dump() for c in new.cases]:
+        different.append("cases")
+    if different:
+        raise ValueError(f"not the same test: {', '.join(different)}")
+    fresh = {m.model: m for m in new.models}
+    models = [fresh.pop(m.model, m) for m in base.models] + list(fresh.values())
+    return rescore(base.model_copy(update={"models": models, "created_at": new.created_at}))
+
+
 # --- what the admin page gets -----------------------------------------------------------------
 
 
@@ -520,6 +538,7 @@ __all__ = [
     "PhantomBenchmarkRun",
     "PhantomBenchmarkView",
     "case_info",
+    "merge_into",
     "rescore",
     "score_case",
     "score_model",

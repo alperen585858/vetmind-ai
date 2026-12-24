@@ -71,12 +71,14 @@ The `ministral-3:14b` row and the 99 s are from a first run the day before.
 | `qwen3.5:9b` | 58 s | 79 s | 7.3 GB | ~8,100 | 3/3 |
 | `gemma4:12b` | 30 s | 49 s | 9.6 GB | ~3,600 | 3/3 |
 | `gemma4:26b` | 33 s | 57 s (99 s right after the download) | 16.3 GB, card full | ~3,600 | 3/3 |
-| `ministral-3:14b` | - | - | - | - | does not start |
+| `ministral-3:14b` | not measured | - | - | - | starts only with the setting below |
 
 - **Not measured: which one reads better.** That needs labelled cases (`backend/scripts/reference_eval.py`).
   The Gemma models get fewer than half the tokens per slice, so they may see less detail.
-- `ministral-3:14b` stops with "CUDA error: too many resources requested for launch", also with
-  `OLLAMA_FLASH_ATTENTION=0`. It is not a lack of memory.
+- `ministral-3:14b` needs `GGML_CUDA_DISABLE_FUSION=1` on this card (#523). Without it Ollama 0.40.23 to
+  0.40.25 stops with "CUDA error: too many resources requested for launch": a merged RMSNorm kernel needs more
+  registers than a Pascal card has. `OLLAMA_FLASH_ATTENTION=0` does not help and it is not a lack of memory.
+  Fixed in llama.cpp (ggml-org/llama.cpp#34667, 2026-12-20); drop the setting once an Ollama release has it.
 - `gemma4:26b` leaves no room for the `chat` and `embed` servers: stop them first.
 - Set `OLLAMA_CONTEXT_LENGTH=16384`. Ollama picks 4096 on small cards, less than one Qwen request.
 - Changing the model is a setting: one entry in `VETMIND_VLM_MODELS` (root README). The backend accepts an
@@ -89,6 +91,7 @@ workstation, start it in one PowerShell window (no setting is stored on the mach
 
 ```powershell
 $env:OLLAMA_MODELS='C:\vetmind-train\llm\ollama-models'; $env:OLLAMA_NO_CLOUD='1'; $env:OLLAMA_CONTEXT_LENGTH='16384'
+$env:GGML_CUDA_DISABLE_FUSION='1'   # Pascal card, see ministral-3:14b above
 C:\vetmind-train\llm\ollama\ollama.exe serve
 ```
 

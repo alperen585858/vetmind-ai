@@ -161,3 +161,31 @@ def test_an_address_cut_by_the_length_limit_is_still_removed(runner: Any) -> Non
 
     (batch,) = runner.read_phantom(Failing(), PHANTOMS_BY_ID["normal"], slices=4, images=4, edge=64, seed=0)
     assert batch.outcome == "failed" and "100." not in batch.error and "100.68" not in batch.error
+
+
+def test_one_model_measured_again_keeps_the_other_models(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    broken = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
+    code, first = _run(runner, monkeypatch, tmp_path / "a", broken, "--models", "eye-1,eye-2")
+    assert code == 0
+    before = PhantomBenchmarkRun.model_validate_json(first.read_text(encoding="utf-8"))
+    assert before.models[1].summary.failed == before.models[1].summary.batches
+
+    fixed = OllamaState(models=[local_model("eye-2")], chat_content=ANSWER)
+    code, second = _run(runner, monkeypatch, tmp_path / "b", fixed, "--models", "eye-2", "--into", str(first))
+    assert code == 0
+    after = PhantomBenchmarkRun.model_validate_json(second.read_text(encoding="utf-8"))
+    assert [m.model for m in after.models] == ["eye-1", "eye-2"]
+    assert after.models[0] == before.models[0]
+    assert after.models[1].summary.failed == 0
+
+
+def test_runs_of_different_tests_are_not_put_in_one_table(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    state = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
+    _, first = _run(runner, monkeypatch, tmp_path / "a", state, "--models", "eye-1")
+    run = PhantomBenchmarkRun.model_validate_json(first.read_text(encoding="utf-8"))
+    with pytest.raises(ValueError, match="seed"):
+        runner.merge_into(run, run.model_copy(update={"seed": 1}))
