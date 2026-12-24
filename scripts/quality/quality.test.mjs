@@ -236,6 +236,13 @@ test('integrity: blocks secrets and patient files', () => {
   const { blockers } = inspect([file('scan.dcm', 'A'), file('backend/.env', 'A'), file('backend/.env.example')], { 'src/a.ts': { added: [`const k = '${key}'`], removed: [] } })
   assert.equal(blockers.length, 3)
 })
+test('integrity: knows the keys of the services around the project, and leaves ordinary text alone', () => {
+  const blocked = (line) => inspect([], { 'src/a.ts': { added: [line], removed: [] } }).blockers.length
+  // Built from parts so this file does not trip the check itself.
+  const tail = 'a1B2c3D4e5'.repeat(4)
+  for (const start of ['xo' + 'xb-', 'xo' + 'xp-', 'xa' + 'pp-1-', 'h' + 'f_', 'ts' + 'key-auth-', 'github' + '_pat_']) assert.equal(blocked(`token = "${start}${tail}"`), 1, start)
+  for (const line of ['hf_model_id = "org/name"', 'const hf_tokenizer_configuration_file_name = 1', 'docs: xoxb-..., tskey-auth-..., hf_...', 'tskey-auth-<your-key>']) assert.equal(blocked(line), 0, line)
+})
 test('integrity: sees each way of weakening a check', () => {
   const weak = (path, added, removed = []) => inspect([file(path)], { [path]: { added, removed } }).weakened.length
   assert.ok(weak('src/a.test.ts', ["it.skip('x', () => {"], ["it('x', () => {"]))
