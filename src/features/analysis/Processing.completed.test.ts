@@ -55,3 +55,13 @@ it('says so once the job is completed', async () => {
   expect(saysCompleted()).toBe(true)
   await act(async () => tree.unmount())
 })
+
+it('says why a case was not read instead of calling its image type unsupported', async () => {
+  state.getCase.mockResolvedValue({ latest_job_id: 'job-1' })
+  state.getJob.mockResolvedValue({ job_id: 'job-1', status: 'completed', outcome: 'unsupported', not_analyzed_reasons: ['DENIED_CONSENT_UNVERIFIED'] })
+  const { tree } = await open()
+  const shown = JSON.stringify(tree.toJSON())
+  expect(shown).toContain('cases.detail.notRead')
+  expect(shown).not.toContain('cases.processing.unsupportedMsg')
+  await act(async () => tree.unmount())
+})

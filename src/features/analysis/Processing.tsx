@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { manualReviewText } from '../../shared/lib/manualReviewText'
 import { Card } from '../../shared/ui/Card'
 import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { PageHeader } from '../../shared/ui/PageHeader'
@@ -477,7 +478,10 @@ export default function Processing() {
             <p className="flex items-start gap-2 text-sm text-rose-900">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               {failed && t('cases.processing.failedMsg')}
-              {unsupported && t('cases.processing.unsupportedMsg')}
+              {unsupported &&
+                (job?.not_analyzed_reasons?.length
+                  ? manualReviewText(job.not_analyzed_reasons, t)
+                  : t('cases.processing.unsupportedMsg'))}
               {cancelled && t('cases.processing.cancelledMsg')}
             </p>
             {job?.error_message && (

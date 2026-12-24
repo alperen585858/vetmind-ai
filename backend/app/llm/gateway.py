@@ -25,6 +25,7 @@ from app.llm.privacy import case_known_values, redact_personal_data
 from app.llm.prompts import build_aliases
 from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
+from app.models.empty_answer_notes import in_report_language
 from app.models.ontology import is_technique_code
 from app.rag.ollama_embeddings import OllamaEmbeddingError
 from app.rag.relevance import RagFilter, build_retrieval_query
@@ -221,14 +222,14 @@ def build_generation_input(
             LLMFindingRef(
                 finding_id=f.finding_id,
                 finding_code=f.finding_code,
-                description=f.description,
+                description=in_report_language(f.description, lang),
                 anatomical_location=f.anatomical_location,
                 finding_status=f.finding_status,
                 source_model=f.source_model,
                 evidence_locus=(
                     (f.evidence_references[0].description if f.evidence_references else None)
                 ),
-                uncertainty_note=f.uncertainty_note,
+                uncertainty_note=in_report_language(f.uncertainty_note, lang) if f.uncertainty_note else None,
                 laterality=f.laterality if f.laterality != "UNKNOWN" else None,
                 anatomy_term=(
                     anatomy_dictionary.resolve(f.anatomical_location, species=case.species)

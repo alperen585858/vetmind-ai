@@ -82,6 +82,7 @@ export interface SubmittedCaseInput {
   backendOutcome: VetCase['backendOutcome']
   backendFindings: VetCase['backendFindings']
   backendDraft: VetCase['backendDraft']
+  notAnalyzedReasons?: string[]
   patient: Patient
   clinical: ClinicalInfo
   neuro: NeuroExam
@@ -135,16 +136,17 @@ export function buildSubmittedCase(input: SubmittedCaseInput): VetCase {
     backendOutcome,
     backendFindings: input.backendFindings,
     backendDraft: input.backendDraft,
+    notAnalyzedReasons: input.notAnalyzedReasons,
     fromBackend: true,
   }
 }
 
 /** Status note, timeline label and toast shown when the (timed) analysis finishes. */
-export function completionMessages(outcome: VetCase['backendOutcome'], t: Translate) {
+export function completionMessages(outcome: VetCase['backendOutcome'], t: Translate, notAnalyzedReasons?: string[]) {
   const statusNote =
     outcome === 'failed'
       ? t('caseResult.failedNote')
-      : outcome === 'unsupported'
+      : outcome === 'unsupported' && !notAnalyzedReasons?.length // with reasons the case page names them
         ? t('caseResult.unsupportedNote')
         : undefined
   const milestone =

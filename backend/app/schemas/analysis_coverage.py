@@ -138,7 +138,7 @@ class AnalysisCoverage(BaseModel):
                 f"DICOM dosya {self.dicom_files_total} · "
                 f"seri {self.series_analyzed}/{self.series_total} · "
                 f"tespit {self.frames_detected} · "
-                f"decode {self.frames_decoded} · "
+                f"açılan {self.frames_decoded} · "
                 f"görsel analiz {self.frames_visually_analyzed} · "
                 f"atlanan {self.frames_skipped}"
             ),
@@ -150,7 +150,7 @@ class AnalysisCoverage(BaseModel):
             )
         if self.is_metadata_only:
             lines.append(
-                "Uyarı: yalnızca metadata/envanter; görsel analiz yapılmadı."
+                "Uyarı: yalnızca dosya bilgileri okundu; görsel analiz yapılmadı."
             )
         if self.dicom_files_undecodable:
             lines.append(f"Çözülemeyen / desteklenmeyen dosya: {self.dicom_files_undecodable}")
