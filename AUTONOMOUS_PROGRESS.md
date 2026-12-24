@@ -18,13 +18,14 @@ Goal (owner 2026-12-24): the slice-reading rules read English findings too, meas
 Why: with `VETMIND_LLM_REPORT_LANGUAGE=en` the VLM writes findings in English (`vlm_vision.py`: "Write finding descriptions in English") and no reading was taken, so cross-slice conflicts were never flagged.
 Criteria:
 - An English sentence set (synthetic) with the Turkish set's keys and conventions; the baseline scorecard committed before any English rule.
-- English findings give the four readings; no Turkish reading changes (compared with main over the Turkish set, audit probes and 60,000 combinations).
+- English findings give the four readings; no reading of Turkish text without English words changes (compared with main over the Turkish set, audit probes and 60,000 combinations). Mixed text with English words may now read.
 - No reversed reading in either set; a random-combination test for English parts.
 - The scorecard and the admin card count each language on its own; older scorecards still read.
 Done:
 - `app/models/reading_consistency_en.py`; `reading_consistency.py` reads a clause with no Turkish word in English only, and mixed text the Turkish rules are silent on in English as well.
-- `eval/reading_rules/sentences_en.txt`: 634 sentences, 29 groups. Two sets were written after the rules and measured once before fixing: 488/504 (2 reversed), then 214/224 (0 reversed); both kept.
+- `eval/reading_rules/sentences_en.txt`: 729 sentences, 31 groups. Sets written after the rules and measured once before fixing: 488/504 (2 reversed), 214/224 (0 reversed), after audit round 1 224/244 (2 reversed, 18 invented); all kept, with the auditor's 34 probes (`en-audit-1`).
 - Scorecards: before `reading-rules-20261224-204651` (English 1304/1812, only unnamed aspects right), after `reading-rules-20261224-205606` (English 2536/2536, Turkish 2649/2664, 0 reversed).
+- Audit round 1 REJECT: other denials ("negative for", "absence of", "ruled out", "unlikely", "no longer seen") read as a shift; "cannot rule out", "unable to", "unclear whether", "has resolved", "0 mm" gave a firm reading; a denied comparison or "not compressed" read as symmetric. Fixed: more denials, a clause that is unsure or about a previous study gives nothing, a denied comparison or one-sided word gives nothing.
 Not done: `reading_parts` (the draft's fixed sentence, the phantom benchmark) still reads Turkish report sentences only. Real English VLM output has not been measured; the set is written by us.
 
 ## Before it: `fix/528-queue-survives-restart`

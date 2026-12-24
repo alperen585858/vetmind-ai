@@ -780,7 +780,9 @@ python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
 `VETMIND_LLM_REPORT_LANGUAGE=en` ile model bulguları İngilizce yazar; bunları aynı kurallarla `app/models/reading_consistency_en.py`
-okur. Türkçe sözcük taşımayan bir cümle yalnız İngilizce kurallarla okunur; Türkçe okumalar değişmez.
+okur. Türkçe sözcük taşımayan bir cümle yalnız İngilizce kurallarla okunur. İçinde İngilizce sözcük geçmeyen Türkçe metinlerin
+okuması değişmez; İngilizce sözcük karışmış metinler ("Lateral ventriküller symmetric") artık okunabilir. Emin olmayan
+("cannot rule out", "unclear whether") ya da önceki tetkikten söz eden ("has resolved") İngilizce cümle okuma vermez.
 `scripts/reading_rules_eval.py` bu kuralları cevabı bilinen sentetik rapor cümlelerinde (`eval/reading_rules/sentences.txt`
 Türkçe, `sentences_en.txt` İngilizce; gruplara ayrılmış; satır biçimi `app/evaluation/reading_rules.py` başında) çalıştırır ve konu,
 grup ve dil başına doğru, **tersine**, kaçan ve uydurulan okumaları sayar; tersine okuma en tehlikelisidir. Sonuç `eval/results/reading-rules-<zaman>.{json,md}`;
