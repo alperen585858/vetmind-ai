@@ -20,10 +20,13 @@ from app.llm.interfaces import (
 from app.llm.lessons import LessonContext, LessonStore
 from app.llm.neuro_exam import neuro_exam_text
 from app.llm.opposing_readings import enforce_reading_conflicts
+from app.llm.previous_citations import NO_LONGER_LISTED, renumber_citations
 from app.llm.privacy import case_known_values, redact_personal_data
+from app.llm.prompts import build_aliases
 from app.llm.safety_lines import has_alert, radiologist_wants_alert, remove_invented_safety
 from app.llm.self_check import draft_issues, drops_a_finding, issue_score, revision_note
 from app.models.ontology import is_technique_code
+from app.rag.ollama_embeddings import OllamaEmbeddingError
 from app.rag.relevance import RagFilter, build_retrieval_query
 from app.rag.retriever import RagRetriever
 from app.schemas.case import CaseRecord
@@ -322,9 +325,18 @@ class LLMGateway:
         self._provider = provider
 
     def _retrieve(self, case: CaseRecord, findings: StructuredFindings) -> tuple[list, bool | None]:
-        """Passages and whether the search was limited (None: this retriever cannot tell)."""
+        """Passages and whether the search was limited (None: this retriever cannot tell).
+
+        A search the embedding server failed gives no passages and counts as limited: sources
+        support a draft, and losing them must not lose the finished image reading."""
+        try:
+            return self._search(build_rag_query(case, findings), build_rag_filter(case))
+        except OllamaEmbeddingError as exc:
+            _log.warning("knowledge-base search failed; the draft gets no sources: %s", exc)
+            return [], True
+
+    def _search(self, query: str, filters: RagFilter) -> tuple[list, bool | None]:
         assert self._rag is not None
-        query, filters = build_rag_query(case, findings), build_rag_filter(case)
         if hasattr(self._rag, "retrieve_with_mode"):
             passages, limited = self._rag.retrieve_with_mode(query, top_k=self._rag_top_k, filters=filters)
             return list(passages), bool(limited)
@@ -530,9 +542,16 @@ class LLMGateway:
         generation, lesson_ids = self._with_lessons(case, findings, generation)
         generation = self._with_style(case, generation)
         known = case_known_values(case)
+        # The previous draft and the expert's note use that draft's numbers; the prompt has its own.
+        before, today = previous.citation_map, build_aliases(generation).as_map()
+        gone = NO_LONGER_LISTED.get(language, NO_LONGER_LISTED["en"])
+        note = redact_personal_data(expert_note, known=known).text
         revision = RevisionContext(
-            previous_sections=self._previous_sections(case, previous),
-            expert_note=redact_personal_data(expert_note, known=known).text,
+            previous_sections={
+                k: renumber_citations(text, before, today)
+                for k, text in self._previous_sections(case, previous).items()
+            },
+            expert_note=renumber_citations(note, before, today, gone=gone),
             conflict_decisions=redact_personal_data(conflict_decisions, known=known).text,
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))

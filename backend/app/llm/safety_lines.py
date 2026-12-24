@@ -16,9 +16,9 @@ from app.llm.prompts import build_aliases
 from app.llm.structured_output import (
     HAS_FINDINGS_EMPTY_SECTION,
     MARKER_GROUP_RE,
-    NO_FINDINGS_TEXT,
     auto_findings_text,
     is_placeholder_text,
+    no_findings_text,
 )
 from app.schemas.report import DraftReport, RemovedSafetyLine
 
@@ -104,7 +104,7 @@ def remove_invented_safety(report: DraftReport, generation: LLMGenerationInput) 
             elif generation.findings:
                 text = auto_findings_text(generation, build_aliases(generation), lang)
             else:
-                text = NO_FINDINGS_TEXT[lang].format(status=generation.execution_status.value)
+                text = no_findings_text(lang, generation.execution_status)
         section.text = text
         report.generation.removed_safety_lines += [RemovedSafetyLine(section=name, text=r) for r in removed]
 

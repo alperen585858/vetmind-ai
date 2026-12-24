@@ -28,7 +28,8 @@ def approved_by_a(tmp_path: Path):
 
 def _credit(case) -> dict[str, tuple[int, int]]:
     """{radiologist: (approvals, open cases)}: the same from the full case and from its list row."""
-    now = datetime.now(timezone.utc)
+    # The period ends before "now"; a coarse clock (Windows) can give the approval the same instant.
+    now = datetime.now(timezone.utc) + timedelta(seconds=1)
     per_source = []
     for source in (case, summary_from_projection(summary_projection(case))):
         insights = build_clinic_insights([source], clinic_id="clinic-demo-a", display_name=str, now=now)

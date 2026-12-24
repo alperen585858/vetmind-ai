@@ -124,6 +124,20 @@ def _exited_pid() -> int:
     return child.pid
 
 
+def test_asking_whether_a_process_lives_sends_no_signal_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """There signal 0 is Ctrl+C: the question used to interrupt the process it asked about."""
+    import os
+    import sys
+
+    from app.services.instance_registry import InstanceRegistry
+
+    gone = _exited_pid()
+    if sys.platform == "win32":
+        monkeypatch.setattr(os, "kill", lambda *_: pytest.fail("a signal was sent"))
+    assert InstanceRegistry._pid_exists(os.getppid())  # noqa: SLF001
+    assert not InstanceRegistry._pid_exists(gone)  # noqa: SLF001
+
+
 def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
     job = container.repo.get_job(job_id)
     job.runner_id = runner
@@ -169,6 +183,16 @@ def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path:
     gate = restarted.cases._analyze_gate
     assert gate.try_acquire()
     assert not gate.try_acquire()
+
+
+def test_a_dead_process_job_that_only_waited_gives_no_slot_back(tmp_path: Path) -> None:
+    from app.services.instance_registry import _HOST
+
+    container = AppContainer(settings=_settings(tmp_path))
+    _, job_id = _leave_analysis_running(container, JobStatus.QUEUED)
+    _stamp_runner(container, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    assert container.analysis.recover_stale_jobs() == 1
+    assert not container.cases._analyze_gate.try_acquire()  # both slots belong to others
 
 
 def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path) -> None:

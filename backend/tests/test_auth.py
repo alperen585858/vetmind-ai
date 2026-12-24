@@ -88,3 +88,15 @@ def test_auth_enabled_denies_unauthenticated_case_access(tmp_path: Path) -> None
     )
     assert allowed.status_code == 200
     assert allowed.json()["case_id"] == case_id
+
+
+def test_auth_status_says_whether_email_can_be_sent(tmp_path: Path) -> None:
+    def status(**extra) -> dict:
+        settings = Settings(
+            storage_backend="memory", sqlite_path=Path("unused.sqlite3"), quarantine_root=tmp_path / "q", **extra
+        )
+        app = create_app(AppContainer(repo=InMemoryCaseRepository(), settings=settings))
+        return TestClient(app).get("/api/v1/auth/status").json()
+
+    assert status()["email_delivery"] is False
+    assert status(smtp_host="mail.example")["email_delivery"] is True

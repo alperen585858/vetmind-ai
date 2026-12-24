@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import os
 import socket
+import sys
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -29,6 +30,27 @@ HEARTBEAT_S = 30
 # A runner is gone after this long without a beat (several missed beats, not one slow write).
 STALE_AFTER_S = 120
 _KEY = "runtime:instances"
+
+
+def _windows_pid_exists(pid: int) -> bool:
+    """``os.kill(pid, 0)`` only asks on POSIX; on Windows signal 0 is Ctrl+C, sent to the process."""
+    if sys.platform != "win32":
+        raise RuntimeError("Windows only")
+    import ctypes
+
+    synchronize, invalid_parameter, wait_timeout = 0x00100000, 87, 0x102
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel32.OpenProcess(synchronize, False, pid)
+    if not handle:
+        return ctypes.get_last_error() != invalid_parameter  # any other error: it exists, not ours to open
+    try:
+        # A finished process keeps its pid while somebody holds a handle to it.
+        return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 class InstanceRegistry:
@@ -98,6 +120,8 @@ class InstanceRegistry:
 
     @staticmethod
     def _pid_exists(pid: int) -> bool:
+        if sys.platform == "win32":
+            return _windows_pid_exists(pid)
         try:
             os.kill(pid, 0)
         except ProcessLookupError:

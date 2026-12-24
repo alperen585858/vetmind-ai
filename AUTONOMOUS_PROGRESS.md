@@ -41,6 +41,66 @@ Audit round 14 REJECT (18e75156): (1) with the shift piece set aside, main's sid
 One step broke `test_reading_conflict_before_after` ("simetrisi" counted as a symmetric reading in the both-ways rule); found by running the 16 rule-dependent test files, fixed in the next commit.
 Left, measured and named: spelling without Turkish letters (9 sentences), English sentences (24 of 26), a checklist body that is only "izlenmedi", "orta hat bir kesitte yerinde, diğerinde sağa kaymış".
 
+## Before it: `fix/default-db-password-sources`
+Goal (owner 2026-12-24): the small points left from #539.
+Criteria:
+- Protected mode refuses the public database password also when it comes from `.pgpass` or a service file, before any migration runs; demo mode and sqlite open no extra connection.
+- The CI check stops Slack webhook addresses; the bare address without a key passes.
+- The mode notes in the settings and `/auth/status` name the database password.
+
+## Before it: `fix/default-db-password-guard`
+Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
+Criteria:
+- Protected mode with PostgreSQL does not start with the public password `vetmind`, whichever way the address spells it; demo mode, sqlite and an own password start as before.
+- The CI check also stops Slack, Hugging Face, Tailscale and fine-grained GitHub tokens, and ordinary text with these prefixes passes.
+Not changed: `.ai-kit/integrity.mjs` has its own copy of the list; it comes from the Starter Kit and is changed there.
+
+## Before it: `feat/analysis-queue`
+Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
+- Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
+- `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).
+- After a restart waiting analyses are closed as before ("the server restarted"), not started again.
+- Two models: time left only from three or more finished runs of the same models on studies of about the same size, never from the pace of the first model.
+- `/auth/status` has `email_delivery`; an admin can verify an address and set a password without mail (existing screens).
+- A finding without its own place is written as "Beyin" / "Brain" in drafts and prompts (`LLMFindingRef.location_label`); the stored finding keeps the region code.
+- Not done: the warnings about coverage and metadata still use technical words; the notes are Turkish in English reports too, as before.
+
+## Before it: `fix/rag-outage-keeps-analysis`
+Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole analysis (it did, after both models had read the study).
+- `OllamaEmbeddingBackend._request` asks once more after a 5xx; if the search still fails, `LLMGateway._retrieve` gives no passages and `rag_search_limited`, which the sources box already shows (its text now covers both cases). Same for a revision.
+- Unchanged: the knowledge-base page itself still shows an error when the server fails.
+- The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
+
+## Before it: `fix/outage-keeps-work`
+Goal (owner 2026-12-24): an outage loses no work and is named as an outage.
+Criteria:
+- A failed autosave retries by itself while the server is away (every 15 s and on `online`), not for refusals such as 403 or 409.
+- Text that could not be saved when the case is left comes back when it is opened again in the same tab, for the same reader only; never over a changed or closed report.
+- "Changed" means by somebody else: a text this reader sent whose answer was lost still counts as their own.
+- An analysis whose result cannot be stored is stored when the database answers again; if the database answers but refuses it on 4 ticks, or it was cancelled, the job is closed. Approved reports stay as they are.
+- The workspace says "could not load" with the reason and a retry; "not found" only when the server says 404.
+- On Windows an exited process is recognised as exited (`os.kill(pid, 0)` never said so there).
+Limits: kept text lives in the tab's memory (a reload asks first, then loses it); late results live in the API process (a restart closes the job as before) and need `VETMIND_BACKGROUND_JOBS`; the RQ backend is unchanged.
+
+## Before it: `chore/auditor-coverage`
+Goal (owner 2026-12-24): the auditor says for every changed file whether it was reviewed, and reads the rules of the changed areas. Two ideas from alibaba/open-code-review; the tool itself is not used.
+Criteria:
+- An approval that leaves a changed code file out, or gives no reason for "not reviewed", is not filed; the auditor is told which files. A rejection needs no list.
+- This also holds when the reviewed content is in another checkout.
+- Files left out with a reason show in `npm run verify -- --status`. Verdicts filed before this keep counting.
+- `npm run verify -- --files` prints the area rules and the files to name.
+Limit: the hook checks that a file is named, not that it was read.
+Also: the session hook self-test failed on Windows, on main too (it overwrote a hidden file). Fixed in the test.
+
+## Before it: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
+
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
@@ -125,7 +185,7 @@ Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts 
 ## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
-- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Not known: which model reads better (needs labelled cases).
 - Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
 
 ## Before it: `feat/model-conflict-resolution`

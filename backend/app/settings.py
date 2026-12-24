@@ -200,7 +200,7 @@ class Settings:
     # DICOM / document uploads that never became a case (abandoned uploads, dismissed PACS
     # studies): deleted after this many days without activity. None = keep (env "0").
     retention_unconfirmed_days: int | None = 30
-    max_concurrent_analyze: int = 8
+    max_concurrent_analyze: int = 2
     analyze_gate_path: Path | None = None
     audit_log_path: Path | None = None
     feedback_log_path: Path | None = None
@@ -232,7 +232,7 @@ class Settings:
         "CaseRepository: memory | sqlite | postgres. "
         "Optional remote Vision via VETMIND_VISION_ENDPOINT. "
         "Auth off by default (VETMIND_AUTH_ENABLED=1 to enforce). "
-        "Protected mode: VETMIND_DEPLOYMENT_MODE=protected (requires auth + non-default JWT secret). "
+        "Protected mode: VETMIND_DEPLOYMENT_MODE=protected (requires auth + non-default JWT secret and database password). "
         "Jobs: thread (default) or rq+redis."
     )
 
@@ -243,6 +243,13 @@ def _backend_root() -> Path:
 
 # Matches the `db` service in docker-compose.yml (`docker compose up -d db` for local dev).
 DEFAULT_DATABASE_URL = "postgresql://vetmind:vetmind@localhost:5432/vetmind"
+DEFAULT_DATABASE_PASSWORD = "vetmind"  # also the default of docker-compose.yml
+PUBLIC_DATABASE_PASSWORD = (
+    "Protected deployment forbids the public default database password. Set VETMIND_DB_PASSWORD "
+    "(docker compose) or a VETMIND_DATABASE_URL with your own password; also look at PGPASSWORD and "
+    ".pgpass. An existing database keeps its old password until you change it there too: "
+    "ALTER USER vetmind PASSWORD '...'."
+)
 
 
 def _default_sqlite_path() -> Path:
@@ -642,9 +649,9 @@ def load_settings() -> Settings:
     except ValueError:
         retention_logs_days = 90
     try:
-        max_concurrent_analyze = int(os.getenv("VETMIND_MAX_CONCURRENT_ANALYZE", "8"))
+        max_concurrent_analyze = int(os.getenv("VETMIND_MAX_CONCURRENT_ANALYZE", "2"))
     except ValueError:
-        max_concurrent_analyze = 8
+        max_concurrent_analyze = 2
     max_concurrent_analyze = max(1, min(max_concurrent_analyze, 64))
 
     gate_raw = os.getenv("VETMIND_ANALYZE_GATE_PATH")
@@ -841,6 +848,18 @@ def demo_accounts_enabled(settings: Settings) -> bool:
     return bool(settings.demo_accounts)
 
 
+def _database_password(url: str) -> str | None:
+    """The password libpq would use: from the address (any spelling), else ``PGPASSWORD``."""
+    from psycopg import ProgrammingError
+    from psycopg.conninfo import conninfo_to_dict
+
+    try:
+        password = conninfo_to_dict(url).get("password")
+    except ProgrammingError:
+        return None  # not an address at all: connecting reports that
+    return str(password) if password else os.environ.get("PGPASSWORD")
+
+
 def validate_security_settings(settings: Settings) -> None:
     """Fail closed for protected / auth-enabled deployments with insecure defaults."""
     if settings.deployment_mode == "protected" and not settings.auth_enabled:
@@ -870,6 +889,13 @@ def validate_security_settings(settings: Settings) -> None:
             f"Protected deployment requires VETMIND_JWT_SECRET of at least "
             f"{MIN_PROTECTED_JWT_SECRET_LENGTH} characters (HS256 key strength)."
         )
+    if (
+        settings.deployment_mode == "protected"
+        and settings.storage_backend == "postgres"
+        and _database_password(settings.database_url or DEFAULT_DATABASE_URL) == DEFAULT_DATABASE_PASSWORD
+    ):
+        # Like the JWT default, it is in the public repository.
+        raise RuntimeError(PUBLIC_DATABASE_PASSWORD)
     # Encryption at rest (#126): only AES-GCM with a valid key; never a false claim.
     from app.storage.encryption import ENABLED_MODES, OFF_MODES, decode_key
 
