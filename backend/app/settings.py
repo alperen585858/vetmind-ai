@@ -232,7 +232,7 @@ class Settings:
         "CaseRepository: memory | sqlite | postgres. "
         "Optional remote Vision via VETMIND_VISION_ENDPOINT. "
         "Auth off by default (VETMIND_AUTH_ENABLED=1 to enforce). "
-        "Protected mode: VETMIND_DEPLOYMENT_MODE=protected (requires auth + non-default JWT secret). "
+        "Protected mode: VETMIND_DEPLOYMENT_MODE=protected (requires auth + non-default JWT secret and database password). "
         "Jobs: thread (default) or rq+redis."
     )
 
@@ -244,6 +244,12 @@ def _backend_root() -> Path:
 # Matches the `db` service in docker-compose.yml (`docker compose up -d db` for local dev).
 DEFAULT_DATABASE_URL = "postgresql://vetmind:vetmind@localhost:5432/vetmind"
 DEFAULT_DATABASE_PASSWORD = "vetmind"  # also the default of docker-compose.yml
+PUBLIC_DATABASE_PASSWORD = (
+    "Protected deployment forbids the public default database password. Set VETMIND_DB_PASSWORD "
+    "(docker compose) or a VETMIND_DATABASE_URL with your own password; also look at PGPASSWORD and "
+    ".pgpass. An existing database keeps its old password until you change it there too: "
+    "ALTER USER vetmind PASSWORD '...'."
+)
 
 
 def _default_sqlite_path() -> Path:
@@ -889,11 +895,7 @@ def validate_security_settings(settings: Settings) -> None:
         and _database_password(settings.database_url or DEFAULT_DATABASE_URL) == DEFAULT_DATABASE_PASSWORD
     ):
         # Like the JWT default, it is in the public repository.
-        raise RuntimeError(
-            "Protected deployment forbids the public default database password. Set VETMIND_DB_PASSWORD "
-            "(docker compose) or a VETMIND_DATABASE_URL with your own password. An existing database keeps "
-            "its old password until you change it there too: ALTER USER vetmind PASSWORD '...'."
-        )
+        raise RuntimeError(PUBLIC_DATABASE_PASSWORD)
     # Encryption at rest (#126): only AES-GCM with a valid key; never a false claim.
     from app.storage.encryption import ENABLED_MODES, OFF_MODES, decode_key
 
