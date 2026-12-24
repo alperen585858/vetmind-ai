@@ -227,7 +227,10 @@ def test_an_outage_when_its_turn_comes_only_delays_a_waiting_analysis(
     assert _slots(run) == 0
 
 
-def test_a_start_whose_answer_was_lost_waits_again(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_a_start_whose_answer_was_lost_waits_again(
+    run: _Run, monkeypatch: pytest.MonkeyPatch, cancelled: bool
+) -> None:
     monkeypatch.setattr(run.container.cases._orchestrator, "run", run.orchestrate)
     job = run.container.analysis.enqueue_analyze(run.case_id)
     change_job = run.container.repo.change_job
@@ -241,7 +244,16 @@ def test_a_start_whose_answer_was_lost_waits_again(run: _Run, monkeypatch: pytes
         run.works.pop()()
     assert run.job(job.job_id).status == JobStatus.RUNNING
     monkeypatch.setattr(run.container.repo, "change_job", change_job)
+    run.container.analysis._in_hand.add(job.job_id)  # the thread is just ending: not yet, and not forgotten
     run.scheduler.run_once()
+    assert run.job(job.job_id).status == JobStatus.RUNNING
+    run.container.analysis._in_hand.discard(job.job_id)
+    if cancelled:
+        run.container.analysis.request_cancel_job(job.job_id)
+    run.scheduler.run_once()
+    if cancelled:
+        assert run.works == [] and run.job(job.job_id).status == JobStatus.CANCELLED
+        return
     run.works.pop()()
     assert run.job(job.job_id).status == JobStatus.COMPLETED
 

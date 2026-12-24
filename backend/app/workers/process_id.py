@@ -63,7 +63,7 @@ def process_exited(instance_id: str | None, *, me: str) -> bool:
     Asked of the operating system, not of a beat: a live process whose beat stalls is not exited,
     and after a quick restart the killed process is gone before its last beat goes stale. A
     restarted container gives the new process the old pid: an id with our pid that is not ours
-    is that earlier process. Another host's process, an unreadable id or ``me``: False.
+    is that earlier process (so replicas need host names of their own). Another host's process, an unreadable id or ``me``: False.
     """
     parts = (instance_id or "").rsplit(":", 2)
     if len(parts) != 3 or instance_id == me or parts[0] != _HOST:

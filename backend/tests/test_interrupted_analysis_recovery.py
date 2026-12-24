@@ -310,6 +310,34 @@ def test_a_restart_keeps_the_waiting_line_in_order_and_runs_each_once(
     assert restarted.repo.get_job(ids[1]).status == JobStatus.FAILED
 
 
+def test_the_oldest_waiting_job_starts_first_whatever_its_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = dataclasses.replace(_settings(tmp_path), max_concurrent_analyze=1, async_analyze_delay_ms=0)
+    old = AppContainer(settings=settings)
+    ids = [_another(old, 9 - i) for i in range(4)]  # the newest sorts first by id
+    for i, job_id in enumerate(ids):
+        job = old.repo.get_job(job_id)
+        job.status, job.started_at = JobStatus.QUEUED, None
+        job.queued_at = datetime(2026, 12, 24, 10, i, tzinfo=timezone.utc)
+        old.repo.save_job(job)
+    restarted = AppContainer(settings=settings)
+    ran: list[str] = []
+    real_run, real_change = restarted.orchestrator.run, restarted.repo.change_job
+
+    def run(case, job, **kwargs):
+        ran.append(job.job_id)
+        return real_run(case, job, **kwargs)
+
+    def slow_change(*args, **kwargs):
+        time.sleep(0.05)  # time enough for a thread that is already in line to start
+        return real_change(*args, **kwargs)
+
+    monkeypatch.setattr(restarted.orchestrator, "run", run)
+    monkeypatch.setattr(restarted.repo, "change_job", slow_change)
+    restarted.analysis.recover_interrupted_jobs()
+    _until_done(restarted, ids)
+    assert ran == ids
+
+
 def _process(settings: Settings, name: str, monkeypatch: pytest.MonkeyPatch) -> tuple[AppContainer, list]:
     """Another process on the same database: its own id, and the work it would run on a thread."""
     container = AppContainer(settings=settings)

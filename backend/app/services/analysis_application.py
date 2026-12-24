@@ -67,6 +67,10 @@ def _database_away(exc: Exception) -> bool:
     return any(c.__name__ in _DATABASE_AWAY for c in type(exc).__mro__)
 
 
+def _asked_order(job: AnalysisJob) -> tuple[float, str]:
+    return (job.queued_at.timestamp() if job.queued_at else 0.0, job.job_id)
+
+
 def _mark_running(job: AnalysisJob) -> None:
     job.status = JobStatus.RUNNING
     job.started_at = job.started_at or _now()
@@ -386,8 +390,10 @@ class AnalysisApplication(_HostBase):
                 self._repo.save_job(queued)
                 return None
             working = current.model_copy(deep=True)
-            if queued.status == JobStatus.RUNNING:  # RQ gave the job to a worker again
-                return working, queued.model_copy(deep=True)
+            if queued.status == JobStatus.RUNNING:
+                if isinstance(self._jobs, ThreadJobBackend):
+                    return None  # it has begun already
+                return working, queued.model_copy(deep=True)  # RQ gave the job to a worker again
             # Expose running + 0–stage progress before the long orchestrator body. In one step:
             # a process that takes the job over at this moment wins or loses, never both run it.
             begun = self._repo.change_job(
@@ -551,11 +557,15 @@ class AnalysisApplication(_HostBase):
             return 0
         self._analyze_gate.forget_other_hosts(self.instances.alive)
         for job_id in list(self._not_begun):
-            if job_id not in self._in_hand:
-                # The answer to "it runs now" may have been lost, though it was written.
-                self._repo.change_job(
-                    job_id, when=lambda j: j.status == JobStatus.RUNNING and self._is_mine(j), change=_mark_waiting
-                )
+            if job_id in self._in_hand:
+                continue  # its thread is just ending
+            # The answer to "it runs now" may have been lost, though it was written.
+            self._repo.change_job(
+                job_id, when=lambda j: j.status == JobStatus.RUNNING and self._is_mine(j), change=_mark_waiting
+            )
+            job = self._repo.get_job(job_id)
+            if job is not None and job.status == JobStatus.CANCEL_REQUESTED:
+                self._unsaved_runs[job_id] = (job.case_id, None, None)  # nobody runs it: close it
             self._not_begun.discard(job_id)
         return self._recover_open_jobs(startup=False)
 
@@ -674,7 +684,8 @@ class AnalysisApplication(_HostBase):
             # Read the open jobs, not the cases: a case can leave ANALYZING while its job
             # still runs (approved or rejected during a re-analysis), and that job must
             # be closed too. Only a case's latest job is closed, as before (#342).
-            for open_job in sorted(self._repo.list_open_jobs(), key=lambda j: j.job_id):
+            # Oldest first: a waiting job can start as soon as it is back in line.
+            for open_job in sorted(self._repo.list_open_jobs(), key=_asked_order):
                 case = self._repo.get_case(open_job.case_id)
                 if case is None or case.latest_job_id != open_job.job_id:
                     continue
