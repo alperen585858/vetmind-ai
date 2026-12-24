@@ -3391,6 +3391,12 @@
       "wider_side": "Geniş taraf",
       "midline": "Orta hat kayması"
     },
+    "languages": "Dillere göre",
+    "languageLine": "{language}: {sentences} cümle, {right}/{readings} doğru okuma (%{percent}), tersine {reversed}",
+    "language": {
+      "tr": "Türkçe",
+      "en": "İngilizce"
+    },
     "noReversed": "Tersine okunan cümle yok.",
     "reversedTitle": "Tersine okunanlar (en tehlikelisi)",
     "weakGroups": "En çok hata çıkan gruplar",

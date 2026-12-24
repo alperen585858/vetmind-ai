@@ -49,6 +49,32 @@ test('the reading-rules card shows each aspect, names reversed readings and comp
   await page.screenshot({ path: info.outputPath('reading-rules.png') })
 })
 
+test('a scorecard of both languages lists Turkish and English and keeps both misses of the same line', async ({ page }) => {
+  const twoLanguages = {
+    ...RESULT,
+    languages: [
+      { language: 'tr', sentences: 6, sentences_all_right: 5, tally: tally(23, 24, 1) },
+      { language: 'en', sentences: 4, sentences_all_right: 3, tally: tally(15, 16, 0, 1) },
+    ],
+    misses: [
+      ...RESULT.misses,
+      { line: 9, language: 'en', group: 'en-ventricle-wider-side', text: 'The right lateral ventricle is wider.', aspect: 'wider_side', expected: 'sağ daha geniş', got: '-', outcome: 'missed' },
+    ],
+    misses_total: 3,
+  }
+  await page.route('**/api/v1/models/reading-rules/latest', (route) => route.fulfill({ json: twoLanguages }))
+  await loginAs(page, 'admin@demo.local')
+  await page.goto('/model-performansi')
+  const card = page.getByTestId('reading-rules')
+  const languages = card.getByRole('list', { name: 'Dillere göre' })
+  await expect(languages).toBeVisible({ timeout: 20_000 })
+  await expect(languages.getByRole('listitem').nth(0)).toHaveText('Türkçe: 6 cümle, 23/24 doğru okuma (%95.8), tersine 1')
+  await expect(languages.getByRole('listitem').nth(1)).toHaveText('İngilizce: 4 cümle, 15/16 doğru okuma (%93.8), tersine 0')
+  await card.getByText('Hatalı okumalar (3/3)').click()
+  await expect(card.getByText(/“Sağ lateral ventrikül soldan daha geniş\.”/)).toBeVisible()
+  await expect(card.getByText(/“The right lateral ventricle is wider\.”/)).toBeVisible()
+})
+
 test('before the first scorecard the card says so; a failed request offers a retry that works', async ({ page }) => {
   let state: 'empty' | 'fail' | 'ok' = 'fail'
   await page.route('**/api/v1/models/reading-rules/latest', (route) =>
