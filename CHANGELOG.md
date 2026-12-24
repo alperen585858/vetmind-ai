@@ -28,6 +28,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
+- Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
 - **Yoğunlukta analiz sıraya girer:** aynı anda çok analiz istenince fazlası hata vermez, sırasını bekler ve kendiliğinden başlar. Bekleme ekranı önünüzde kaç analiz olduğunu gösterir; beklerken durdurulabilir. Aynı anda çalışan analiz sayısı varsayılan olarak 2'dir (önceden 8).
 - **Kalan süre iki görüntü modeliyle de görünür:** aynı modellerle bitmiş, benzer büyüklükte en az üç analiz varsa tahmin onlardan hesaplanır.
 - **E-posta sunucusu yoksa ekran bunu söyler:** kayıt ve şifre yenileme sayfaları gelmeyecek bir e-postayı bekletmez, yöneticiye yönlendirir.
@@ -45,6 +46,10 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 - Gerçek görüntü modeli kuruluyken izni ya da onayı eksik bir vaka artık örnek bulgularla tamamlanmış görünmüyor. Elle incelemeye düşüyor ve vaka sayfası nedenini yazıyor (#531).
 - Analiz kapsamı uyarılarındaki "VLM", "decode", "bütçe", "metadata/envanter" gibi teknik kelimeler sadeleşti; programın eklediği notlar İngilizce raporda İngilizce çıkıyor (#530).
 - **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu geçici bir sunucu hatası (5xx) döndürürse bir kez daha denenir; arama yine de yapılamazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
+- **Kesintide yazılan rapor metni kaybolmaz:** otomatik kayıt sunucuya ulaşamazsa 15 saniyede bir ve ağ geri gelince kendiliğinden yeniden dener. Kaydedilemeden vakadan çıkılırsa metin bu sekmede saklanır ve vaka yeniden açılınca geri gelir; rapor bu arada değiştiyse üzerine yazılmaz, bu söylenir.
+- **Sonucu kaydedilemeyen analiz takılı kalmaz:** analiz bittiğinde veritabanına ulaşılamıyorsa sonuç veritabanı dönünce kaydedilir; kaydedilemiyorsa analiz başarısız sayılır ve yeniden başlatılabilir. Önceden vaka, sunucu yeniden başlayana kadar "analiz ediliyor" görünürdü.
+- **Yüklenemeyen vaka "bulunamadı" demez:** sunucuya ulaşılamadığında uzman çalışma alanı bunu söyler ve "Yeniden dene" düğmesi gösterir.
+- **Yeniden yazılan taslak doğru bulguyu kaynak gösterir:** radyologun çelişki kararı bir bulguyu çıkarınca kalan bulguların `[F#]` numaraları kayıyordu; önceki taslaktan alınan cümle başka bir bulguyu gösterebiliyordu. Önceki taslaktaki ve radyologun notundaki numaralar artık yeni listeye çevrilir, çıkarılan bulgunun numarası silinir. Kaynak numaraları (`[S#]`) için de aynısı geçerlidir.
 - **Olumsuz kayma fiilleri "kayma yok" okunur:** "orta hat kaymamış / kaymamıştır / kaymadı / kaymıyor", "şift göstermiyor" ve "şift olmaksızın" artık kayma var sayılmaz ("kayma", "kaymamış"ın başı olduğu için tersine okunuyordu). "Orta hat normal konumda değil" normal okunmaz.
 - **Orta hat, modellerin yazdığı gibi okunur:** "şift izlenmiyor", "orta hat düzdür / düzgün", "orta hat yapısı korunmuş", "kayma izlenmemektedir" artık "kayma yok" sayılır; uygulamanın kendi istediği "orta hat şifti izlenmedi" de. Böylece kesitler arasında orta hat bir yerde kaymış, bir yerde bu sözlerle yerinde okunduğunda çelişki yakalanır ve taslakta kodun sabit cümlesiyle yazılır. Bulgu fantom karşılaştırmasından geldi.
 - **Ayarlar:** kayıt sürerken ya da dil değiştirilirken yapılan başka bir değişiklik artık silinmez; "Kaydet" açık kalır ve değişiklik kaydedilebilir.

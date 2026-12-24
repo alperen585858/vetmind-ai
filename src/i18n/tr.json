@@ -1199,6 +1199,12 @@
     "confirmDelete": "Evet, gizle",
     "workspace": {
       "loading": "Çalışma alanı yükleniyor…",
+      "loadFailed": "Vaka yüklenemedi",
+      "keptRestored": "Kaydedilemeyen metniniz geri yüklendi",
+      "keptOutdated": "Kaydedilemeyen metniniz geri yüklenmedi",
+      "keptOutdatedBody": "Rapor bu arada değişti veya kapandı. Raporun güncel hali gösteriliyor.",
+      "keptOnLeave": "Son değişiklikleriniz kaydedilemedi",
+      "keptOnLeaveBody": "Metin bu sekmede saklanıyor. Sekmeyi kapatmadan vakayı yeniden açın.",
       "notFound": "Vaka bulunamadı",
       "backToQueue": "İş listesine dön",
       "noDraftTitle": "Düzenlenebilir taslak yok",

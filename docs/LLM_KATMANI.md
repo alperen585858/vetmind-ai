@@ -220,6 +220,11 @@ tekrarlanmaz, bulgular aynı kalır, RAG yeniden çalışır. Yeni taslak yeni b
 eski sürüm geçmişte kalır; onarım, ayırıcı tanı ve hakem adımları da çalışır. Sağlayıcı hata verirse mevcut taslak
 değişmez (502). Çalışma sırasında taslak değişirse (ör. başka biri onayladıysa) 409 döner.
 
+Atıf numaraları her istekte sıraya göre verilir; çelişki kararı bir bulguyu çıkarınca ya da arama başka kaynak getirince
+kayar. Bu yüzden önceki taslaktaki `[F#]`/`[S#]` numaraları, taslağın `citation_map` alanı üzerinden bugünkü numaralara
+çevrilir (`app/llm/previous_citations.py`); artık listede olmayanın numarası taslaktan silinir, uzmanın notunda
+"[artık listede yok]" olur. Notta tek başına yazılan `F3` de çevrilir; `S1` çevrilmez, çünkü omurga düzeyi olabilir.
+
 Arayüz: Radyolog çalışma alanı → **Revizyon** → gerekçe + kod → **Yapay zekâ ile yeniden yaz**. Revizyon talebi ve
 gerekçe kodları önce normal şekilde kaydedilir (geri bildirim verisi), sonra yeniden yazma çalışır.
 
