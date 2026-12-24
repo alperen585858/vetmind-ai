@@ -309,3 +309,55 @@ def render(card: Scorecard) -> str:
                 f"| {m.line} | {m.group} | {ASPECT_LABELS_TR[m.aspect]} | {m.expected} | {m.got} | {_OUTCOME_TR[m.outcome]} | {text} |"
             )
     return "\n".join(lines) + "\n"
+
+
+RESULT_PREFIX = "reading-rules-"  # file names: reading-rules-YYYYMMDD-HHMMSS.json
+MAX_MISSES_SHOWN = 60
+
+
+class ScorecardTotals(BaseModel):
+    file: str
+    created_at: str
+    label: str
+    readings: int
+    right: int
+    reversed: int
+
+
+class ScorecardView(BaseModel):
+    """What admins see: the newest scorecard, and the one before it to compare with."""
+
+    latest: ScorecardTotals
+    previous: ScorecardTotals | None
+    sentences: int
+    sentences_all_right: int
+    aspects: list[AspectScore]
+    groups: list[GroupScore]
+    misses: list[Miss] = Field(description="reversed first, then invented, then missed; at most MAX_MISSES_SHOWN")
+    misses_total: int
+
+
+def totals(card: Scorecard, file: str) -> ScorecardTotals:
+    return ScorecardTotals(
+        file=file,
+        created_at=card.created_at,
+        label=card.label,
+        readings=sum(a.tally.sentences for a in card.aspects),
+        right=sum(a.tally.right for a in card.aspects),
+        reversed=card.reversed,
+    )
+
+
+def view(card: Scorecard, file: str, previous: tuple[Scorecard, str] | None = None) -> ScorecardView:
+    order = {"reversed": 0, "invented": 1, "missed": 2}
+    misses = sorted(card.misses, key=lambda m: (order[m.outcome], m.line))
+    return ScorecardView(
+        latest=totals(card, file),
+        previous=totals(*previous) if previous else None,
+        sentences=card.sentences,
+        sentences_all_right=card.sentences_all_right,
+        aspects=card.aspects,
+        groups=card.groups,
+        misses=misses[:MAX_MISSES_SHOWN],
+        misses_total=len(misses),
+    )

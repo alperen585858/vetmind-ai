@@ -20,11 +20,17 @@ BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 sys.path.insert(0, str(BACKEND))
 
-from app.evaluation.reading_rules import Scorecard, SentenceFileError, parse_sentences, render, score  # noqa: E402
+from app.evaluation.reading_rules import (  # noqa: E402
+    RESULT_PREFIX,
+    Scorecard,
+    SentenceFileError,
+    parse_sentences,
+    render,
+    score,
+)
 
 DEFAULT_SENTENCES = BACKEND / "eval" / "reading_rules" / "sentences.txt"
 RESULTS_DIR = BACKEND / "eval" / "results"
-RESULT_PREFIX = "reading-rules-"
 
 
 def _inside_repo(path: Path) -> bool:

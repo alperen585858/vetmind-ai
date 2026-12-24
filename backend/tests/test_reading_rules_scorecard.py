@@ -153,3 +153,53 @@ def test_nothing_that_read_right_before_the_fixes_reads_wrong_now() -> None:
     was_wrong = {(m["text"], m["aspect"]) for m in before["misses"]}
     new = [(m.line, m.aspect, m.outcome, m.text) for m in card.misses if (m.text, m.aspect) not in was_wrong]
     assert new == []
+
+
+# --- the admin endpoint -----------------------------------------------------------------------
+
+
+def test_latest_scorecard_is_for_admins_compares_with_the_one_before_and_empty_is_not_an_error(
+    tmp_path, monkeypatch
+) -> None:
+    import app.api.model_decisions as api
+    from tests.test_phase5_security import _auth, _client, _token
+
+    monkeypatch.setattr(api, "PHANTOM_RUNS_DIR", tmp_path / "results")
+    client = _client(tmp_path)
+    url = "/api/v1/models/reading-rules/latest"
+    admin = _auth(_token(client, "admin@demo.local"))
+    assert client.get(url).status_code in {401, 403}
+    for who in ("vet@demo.local", "expert@demo.local"):
+        assert client.get(url, headers=_auth(_token(client, who))).status_code == 403
+    assert client.get(url, headers=admin).status_code == 204
+
+    results = tmp_path / "results"
+    results.mkdir()
+    before = score(parse_sentences("# group: g\nOrta hat korunmuştur. | orta=var\nOrta hat sağa kaymış. | orta=var\n"), source="s.txt", label="önce")
+    after = score(parse_sentences("# group: g\nOrta hat korunmuştur. | orta=yok\nOrta hat sağa kaymış. | orta=var\n"), source="s.txt", label="sonra")
+    (results / "reading-rules-20261224-100000.json").write_text(before.model_dump_json())
+    (results / "reading-rules-20261224-110000.json").write_text(after.model_dump_json())
+    (results / "phantom-20261230-000000.json").write_text("{}")  # another kind of result is not read
+    got = client.get(url, headers=admin).json()
+    assert (got["latest"]["label"], got["latest"]["right"], got["latest"]["reversed"]) == ("sonra", 8, 0)
+    assert (got["previous"]["label"], got["previous"]["reversed"]) == ("önce", 1)
+    assert got["misses"] == [] and got["misses_total"] == 0
+
+    # A damaged newest file does not hide the older ones.
+    (results / "reading-rules-20261225-100000.json").write_text('{"kind": "reading-rules-scorecard"')
+    assert client.get(url, headers=admin).json()["latest"]["label"] == "sonra"
+    for p in results.glob("reading-rules-20261224-*.json"):
+        p.unlink()
+    bad = client.get(url, headers=admin)
+    assert bad.status_code == 500 and bad.json()["detail"]["code"] == "reading_rules_unreadable"
+
+
+def test_the_view_puts_reversed_readings_first_and_caps_the_list() -> None:
+    from app.evaluation.reading_rules import MAX_MISSES_SHOWN, view
+
+    lines = "\n".join(f"Beyin sapında odak {i}. | orta=yok" for i in range(MAX_MISSES_SHOWN + 5))
+    card = score(parse_sentences(f"# group: g\nOrta hat korunmuştur. | orta=var\n{lines}\n"), source="s.txt")
+    shown = view(card, "reading-rules-x.json")
+    assert shown.misses[0].outcome == "reversed"
+    assert len(shown.misses) == MAX_MISSES_SHOWN and shown.misses_total == MAX_MISSES_SHOWN + 6
+    assert shown.previous is None
