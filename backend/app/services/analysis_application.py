@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+from contextlib import nullcontext
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable, ContextManager
 
 from fastapi import HTTPException, status
 
@@ -403,11 +404,14 @@ class AnalysisApplication(_HostBase):
             )
             return (working, begun.model_copy(deep=True)) if begun is not None else None
 
-    def run_queued_analyze(self, case_id: str, job_id: str) -> None:
+    def run_queued_analyze(
+        self, case_id: str, job_id: str, *, time_limit: Callable[[], ContextManager[object]] = nullcontext
+    ) -> None:
         """Execute a previously enqueued job (thread worker or RQ).
 
         Waits for its turn at the durable gate, first come first served in this process. Cancelling
-        ends the wait. An analysis is never refused for being one too many.
+        ends the wait. An analysis is never refused for being one too many. ``time_limit`` is held
+        only while the analysis itself runs: waiting costs it no time.
         """
         has_slot = False
         working: CaseRecord | None = None
@@ -419,13 +423,14 @@ class AnalysisApplication(_HostBase):
                 return
             working, job_working = begun
             report_language = self._resolve_report_language(working)
-            result = self._orchestrator.run(
-                working,
-                job_working,
-                cancel_probe=lambda: self._job_cancel_requested(job_id),
-                on_progress=self._persist_job_progress,
-                report_language=report_language,
-            )
+            with time_limit():
+                result = self._orchestrator.run(
+                    working,
+                    job_working,
+                    cancel_probe=lambda: self._job_cancel_requested(job_id),
+                    on_progress=self._persist_job_progress,
+                    report_language=report_language,
+                )
             # Preserve job_id identity for persistence (copy may diverge on cancel flags).
             result.job.job_id = job_id
             self._persist_pipeline_result(case_id, working, result)

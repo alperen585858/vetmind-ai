@@ -3,21 +3,48 @@
 from __future__ import annotations
 
 import logging
+import os
+import threading
+from contextlib import contextmanager
+from typing import Iterator
+
+from app.workers.job_backend import rq_job_timeout_s
 
 logger = logging.getLogger(__name__)
+
+
+# How long an analysis that ignores its time limit (stuck in native code) is given to end.
+_KILL_AFTER_S = 60
+
+
+@contextmanager
+def analysis_time_limit() -> Iterator[None]:
+    """RQ's own time limit (``VETMIND_RQ_JOB_TIMEOUT_S``), from the start of the analysis on."""
+    from rq.timeouts import JobTimeoutException, get_default_death_penalty_class
+
+    limit = rq_job_timeout_s()
+    # RQ kills the job's process 60 s after a limit it knows of; here it knows of none.
+    kill = threading.Timer(limit + _KILL_AFTER_S, os._exit, (1,))
+    kill.daemon = True
+    kill.start()
+    try:
+        with get_default_death_penalty_class()(limit, JobTimeoutException):
+            yield
+    finally:
+        kill.cancel()
 
 
 def run_analyze_job(case_id: str, job_id: str) -> None:
     """Executed inside ``rq worker``. Rebuilds a process-local AppContainer.
 
-    Uses CaseService.run_queued_analyze so versioning, cancel probe, and
+    Uses run_queued_analyze so versioning, cancel probe, and
     approve-race guards match the thread backend path.
     """
     from app.container import AppContainer
 
     container = AppContainer()
     try:
-        container.cases.run_queued_analyze(case_id, job_id)
+        container.analysis.run_queued_analyze(case_id, job_id, time_limit=analysis_time_limit)
     except Exception:  # noqa: BLE001
         logger.exception("RQ analyze failed case=%s job=%s", case_id, job_id)
         from app.schemas.enums import CaseLifecycleStatus, JobStatus, PipelineOutcome

@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/528-queue-survives-restart`
+## Current batch: `fix/528-rq-wait-not-counted`
+Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
+Criteria:
+- A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.
+- The thread backend behaves as before.
+Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
+Not done: a worker that is killed (not stopped) while its job waits or runs leaves the case "analyzing", as before.
+
+## Before it: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
 Criteria:
 - Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together, when a container restarts at once (same pid or new host name), and when the owner wakes up after a takeover: only the process named on the job can start it (`change_job`, one step in the database).
@@ -22,7 +30,7 @@ Criteria:
 - A database that is away for a moment when an analysis' turn comes does not fail it: it goes back to its place and the scheduler starts it again.
 - Slots name their holder (`analyze_gate.py`): the slot of a process that is gone frees itself, and nobody gives back a slot of somebody else.
 - One failure while taking jobs over neither loses nor blocks the others.
-Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
+RQ was left for the batch above.
 
 ## Before it: `feat/request-timeout`
 Goal (owner 2026-12-24): a server that takes a request and never answers does not leave the screen loading for ever.
