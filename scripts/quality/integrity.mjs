@@ -13,7 +13,8 @@ const FORBIDDEN_FILES = [
 ]
 const SECRETS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key'], [/\bAKIA[0-9A-Z]{16}\b/, 'AWS key'], [/\bAIza[0-9A-Za-z_-]{35}\b/, 'Google API key'],
-  [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'LLM API key'], [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'],
+  [/\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}\b/, 'LLM API key'], [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'], [/\bgithub_pat_[A-Za-z0-9_]{30,}/, 'GitHub token'],
+  [/\b(xox[abeoprs]|xapp)-[A-Za-z0-9-]{20,}/, 'Slack token'], [/\bhooks\.slack(-gov)?\.com\/(services|workflows|triggers)\/[A-Za-z0-9/_-]{20,}/, 'Slack webhook'], [/\bhf_[A-Za-z0-9]{30,}\b/, 'Hugging Face token'], [/\btskey-[a-z]+-[A-Za-z0-9-]{16,}/, 'Tailscale key'],
 ]
 const SKIPS = /\b(it|test|describe)\.(skip|only|todo|fixme)\b|\bxfail\b|\bskipif\b|pytest\.skip\(|mark\.skip\b|\btest\.fixme\(/
 // These tests run in CI's PostgreSQL job, which lists its files by name.

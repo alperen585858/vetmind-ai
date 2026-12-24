@@ -403,3 +403,5 @@ def test_concurrent_analyze_limit(tmp_path: Path) -> None:
     res = client.post(f"/api/v1/cases/{case_id}/analyze", headers=_auth(vet))
     assert res.status_code == 429
     container.cases._analyze_gate.release()  # noqa: SLF001
+    # The refusal leaves no half-started analysis behind: the same case can be analysed now.
+    assert client.post(f"/api/v1/cases/{case_id}/analyze", headers=_auth(vet)).status_code == 200

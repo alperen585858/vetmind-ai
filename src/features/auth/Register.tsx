@@ -11,9 +11,10 @@ import {
   authLightInputClass,
 } from '../../shared/ui/AuthPageShell'
 import { PasswordStrength, usePasswordError } from './PasswordStrength'
-import { userErrorMessage } from '../../shared/lib/apiErrors'
+import { presentApiError, userErrorMessage } from '../../shared/lib/apiErrors'
 import { BackendUnavailableError, backendRegister } from '../../shared/api'
 import { ResendVerification } from './ResendVerification'
+import { useNoEmail } from './lib/useNoEmail'
 
 // B2B: a veterinarian joins an existing clinic (an admin assigns it), or a clinic owner opens a
 // NEW clinic (the server makes its id). Both verify their email (issue #41) and wait for an admin
@@ -23,6 +24,7 @@ type SignupRole = 'vet' | 'clinic_owner'
 export default function Register() {
   const { t } = useLocale()
   const passwordError = usePasswordError()
+  const noEmail = useNoEmail()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -52,7 +54,7 @@ export default function Register() {
       })
       setPendingEmail(res.email)
     } catch (err) {
-      setError(err instanceof BackendUnavailableError ? t('auth.backendUnreachable') : userErrorMessage(err, t) || t('auth.loginFailed'))
+      setError(err instanceof BackendUnavailableError ? presentApiError(err, t).message : userErrorMessage(err, t) || t('auth.loginFailed'))
     } finally {
       setBusy(false)
     }
@@ -94,7 +96,7 @@ export default function Register() {
             </>
           }
           body={t('auth.registerBody')}
-          points={[t('auth.registerStep1'), t('auth.registerStep2'), t('auth.registerStep3')]}
+          points={[t('auth.registerStep1'), t(noEmail ? 'auth.registerStep2NoEmail' : 'auth.registerStep2'), t('auth.registerStep3')]}
         />
       }
     >
@@ -104,12 +106,16 @@ export default function Register() {
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100">
               <MailCheck className="h-5 w-5" aria-hidden />
             </span>
-            <h2 className="text-lg font-semibold text-navy-900">{t('auth.registerCheckInboxTitle')}</h2>
+            <h2 className="text-lg font-semibold text-navy-900">{t(noEmail ? 'auth.registerNoEmailTitle' : 'auth.registerCheckInboxTitle')}</h2>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-navy-600">{t('auth.registerCheckInboxBody')}</p>
+          <p className="mt-3 text-sm leading-relaxed text-navy-600">{t(noEmail ? 'auth.registerNoEmailBody' : 'auth.registerCheckInboxBody')}</p>
           <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 font-mono text-xs text-navy-700 ring-1 ring-inset ring-sky-100">{pendingEmail}</p>
-          <p className="mt-3 text-xs leading-relaxed text-navy-500">{t('auth.registerCheckInboxHint')}</p>
-          <ResendVerification email={pendingEmail} />
+          {!noEmail && (
+            <>
+              <p className="mt-3 text-xs leading-relaxed text-navy-500">{t('auth.registerCheckInboxHint')}</p>
+              <ResendVerification email={pendingEmail} />
+            </>
+          )}
           <LocalizedLink to="/giris" className="mt-5 inline-flex text-sm font-semibold text-sky-600 hover:underline">
             {t('auth.backToLogin')}
           </LocalizedLink>
@@ -118,6 +124,11 @@ export default function Register() {
         <form onSubmit={onSubmit} noValidate className={authLightCardClass}>
           <h2 className="text-lg font-semibold text-navy-900">{t('auth.registerTitle')}</h2>
           <p className="mt-1 text-sm text-navy-500">{t('auth.registerSubtitle')}</p>
+          {noEmail && (
+            <p role="note" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {t('auth.registerNoEmailNotice')}
+            </p>
+          )}
 
           <fieldset className="mt-4">
             <legend className="text-xs font-medium text-navy-700">{t('auth.signupAs')}</legend>

@@ -22,7 +22,7 @@ import {
   type DemoSession,
 } from '../../shared/auth/session'
 import { DESIGN_PREVIEW, resolveDesignSignIn } from '../../shared/design/designPreview'
-import { userErrorMessage } from '../../shared/lib/apiErrors'
+import { presentApiError, userErrorMessage } from '../../shared/lib/apiErrors'
 import {
   BackendUnavailableError,
   backendAuthStatus,
@@ -122,7 +122,7 @@ export default function Login() {
       }
       finishSignIn(res)
     } catch (err) {
-      setError(err instanceof BackendUnavailableError ? t('auth.backendUnreachable') : userErrorMessage(err, t) || t('auth.loginFailed'))
+      setError(err instanceof BackendUnavailableError ? presentApiError(err, t).message : userErrorMessage(err, t) || t('auth.loginFailed'))
     } finally {
       setBusy(false)
     }

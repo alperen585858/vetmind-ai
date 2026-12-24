@@ -181,7 +181,7 @@ def _findings_block(gen: LLMGenerationInput, aliases: CitationAliases) -> str:
         )
         lines.append(
             f"[{alias}] code={f.finding_code} | status={f.finding_status.value} | "
-            f"location={f.anatomical_location}{wording}{side} | {f.description}{locus}{unc}{opposite}"
+            f"location={f.location_label(gen.language)}{wording}{side} | {f.description}{locus}{unc}{opposite}"
         )
     return "\n".join(lines)
 

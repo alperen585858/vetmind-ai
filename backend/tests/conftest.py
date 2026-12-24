@@ -15,6 +15,10 @@ os.environ.setdefault("VETMIND_SKIP_DOTENV", "1")
 # refuses it (ClamAV required).
 os.environ.setdefault("VETMIND_ALLOW_TEST_SCANNER", "1")
 
+# The app built below at import time must not ask the local Ollama either: it is slow, and several
+# test runs at once made it drop connections. Tests choose the embedding themselves.
+os.environ["VETMIND_RAG_EMBEDDING"] = "hash"
+
 from pathlib import Path
 
 import pytest

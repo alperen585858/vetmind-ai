@@ -110,6 +110,11 @@ class SqlConnection:
         pg_conn.adapters.register_loader("json", TextLoader)
         self._conn = pg_conn
 
+    @property
+    def login_password(self) -> str | None:
+        """The password PostgreSQL was reached with, wherever libpq found it."""
+        return self._conn.info.password if self.dialect == "postgres" else None
+
     def _sql(self, sql: str) -> str:
         return sql.replace("?", "%s") if self.dialect == "postgres" else sql
 
@@ -311,6 +316,25 @@ def database_from_settings(settings: Any) -> Database:
             raise RuntimeError("VETMIND_STORAGE=postgres requires VETMIND_DATABASE_URL (or DATABASE_URL).")
         return Database(settings.database_url)
     return Database.sqlite(settings.sqlite_path)
+
+
+def refuse_public_password(settings: Any) -> None:
+    """Protected mode: stop before the migrations if the server is reached with the public password.
+
+    ``validate_security_settings`` sees the address and ``PGPASSWORD``; libpq also reads ``.pgpass``
+    and service files, so the open connection is asked which password it used.
+    """
+    from app.settings import DEFAULT_DATABASE_PASSWORD, PUBLIC_DATABASE_PASSWORD
+
+    if settings.deployment_mode != "protected" or settings.storage_backend != "postgres":
+        return
+    conn = SqlConnection(database_from_settings(settings).url)
+    try:
+        used = conn.login_password
+    finally:
+        conn.close()
+    if used == DEFAULT_DATABASE_PASSWORD:
+        raise RuntimeError(PUBLIC_DATABASE_PASSWORD)
 
 
 def connect_from_settings(settings: Any) -> SqlConnection:

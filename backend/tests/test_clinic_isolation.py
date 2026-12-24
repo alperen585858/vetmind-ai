@@ -246,6 +246,7 @@ NOT_CASE_DATA = {
     "/api/v1/models/readiness": "model availability",
     "/api/v1/models/regression/latest": "offline comparison file, admin only: counts and finding codes",
     "/api/v1/models/phantom-benchmark/latest": "drawn-phantom comparison file, admin only: no case data",
+    "/api/v1/models/reading-rules/latest": "scorecard of the reading rules on synthetic sentences, admin only: no case data",
     "/api/v1/pacs/connection": "the clinic's own key status",
     "/api/v1/pacs/status": "the clinic's own connection status",
     "/api/v1/peer-review/policy": "sampling settings",

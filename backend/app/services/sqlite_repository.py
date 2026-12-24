@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
@@ -342,6 +342,23 @@ class SqlCaseRepository:
                 )
             self._conn.commit()
             return job
+
+    def change_job(
+        self, job_id: str, *, when: Callable[[AnalysisJob], bool], change: Callable[[AnalysisJob], None]
+    ) -> Optional[AnalysisJob]:
+        with self._lock:
+            row = self._conn.execute("SELECT payload FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            job = AnalysisJob.model_validate_json(row["payload"]) if row is not None else None
+            if job is None or not when(job):
+                self._conn.rollback()
+                return None
+            change(job)
+            cur = self._conn.execute(
+                "UPDATE jobs SET payload = ? WHERE job_id = ? AND payload = ?",
+                (job.model_dump_json(), job_id, row["payload"]),
+            )
+            self._conn.commit()
+            return job if cur.rowcount == 1 else None
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         if job_id.startswith((_RUNS_ROW_PREFIX, _DECISION_ROW_PREFIX)):

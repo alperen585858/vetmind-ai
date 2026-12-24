@@ -5,12 +5,14 @@
 //   npm run verify -- --full       whole backend suite and every mapped browser test
 //   npm run verify -- --no-e2e     skip the browser (recorded as "partial", not as passed)
 //   npm run verify -- --status     what is verified and audited right now
+//   npm run verify -- --files      for the auditor: the rules to read, and every file its report must name
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { ROOT, git, isCode, isTest, mergeBase, needsAudit, readState, snapshot, writeState, isMain } from './lib.mjs'
 import { loadMap, specsFor } from './app-map.mjs'
+import { globPattern } from './docs.mjs'
 import { run as integrity } from './integrity.mjs'
 
 const isWindows = process.platform === 'win32'
@@ -93,7 +95,7 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
     add('mypy', [PYTHON, ['scripts/mypy_gate.py']], backend)
     if (any(/^backend\/app\//)) add('bandit', [PYTHON, ['-m', 'bandit', '-q', '-r', 'app', '-ll', '-ii', '--skip', 'B608,B310,B614']], backend)
     const tests = full ? null : backendTests(paths)
-    if (tests === null || tests.length) add(tests ? `pytest (${tests.length} files)` : 'pytest (all)', [PYTHON, ['-m', 'pytest', '-q', '--tb=short', '-p', 'no:cacheprovider', ...(tests || [])]], backend)
+    if (tests === null || tests.length) add(tests ? `pytest (${tests.length} files)` : 'pytest (all)', [PYTHON, ['scripts/parallel_tests.py', ...(tests || [])]], backend)
     if (any(/^backend\/(migrations|app\/storage)\//)) {
       if (process.env.VETMIND_TEST_DATABASE_URL) add('postgres', [PYTHON, ['-m', 'pytest', '-q', '--tb=short', '-m', 'postgres']], backend)
       else missing.push('PostgreSQL tests need VETMIND_TEST_DATABASE_URL; CI runs them')
@@ -182,12 +184,34 @@ export function status(current, receipt, audit) {
     `checks: ${receipt?.id === current.id ? receipt.result : 'not run on this content'}`,
     ...(receipt?.id === current.id && receipt.notRun?.length ? receipt.notRun.map((m) => `NOT RUN: ${m}`) : []),
     `audit: ${!needsAudit(current.risk) ? 'not required' : audit?.id === current.id ? audit.verdict : 'required, not done on this content'}`,
+    ...(audit?.id === current.id ? audit.skipped || [] : []).map((line) => `NOT REVIEWED: ${line}`),
   ].join('\n')
   return { verified, audited, text }
 }
 
+/** The area rules that belong to these files. They load by themselves when a file is opened, not from a diff. */
+export function rulesFor(paths, root = ROOT) {
+  const dir = '.claude/rules'
+  if (!existsSync(join(root, dir))) return []
+  return readdirSync(join(root, dir)).filter((name) => name.endsWith('.md')).sort().map((name) => `${dir}/${name}`).filter((rule) => {
+    const head = readFileSync(join(root, rule), 'utf8').split(/^---\s*$/m)[1] || ''
+    const globs = [...head.matchAll(/^\s*-\s*"?([^"\r\n]+)"?\s*$/gm)].map((m) => m[1])
+    return globs.some((glob) => paths.some((path) => globPattern(glob).test(path)))
+  })
+}
+
+/** What `--files` prints for the auditor. */
+export function auditList(files, root = ROOT) {
+  const paths = files.map((f) => f.path)
+  return [...rulesFor(paths, root).map((rule) => `RULES: ${rule}`), ...paths.filter(isCode).map((path) => `FILE: ${path}`)]
+}
+
 function main(argv) {
   const current = snapshot()
+  if (argv.includes('--files')) {
+    auditList(current.files).forEach((line) => console.log(line))
+    return 0
+  }
   if (argv.includes('--status')) {
     console.log(status(current, current.id && readState(`verify-${current.id}`), current.id && readState(`audit-${current.id}`)).text)
     return 0

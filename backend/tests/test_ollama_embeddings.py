@@ -85,6 +85,25 @@ def test_errors_are_typed() -> None:
         OllamaEmbeddingBackend(transport=down).embed("x")
 
 
+@pytest.mark.parametrize(("answers", "calls"), [([500, 200], 2), ([500, 500], 2), ([404], 1)])
+def test_a_server_error_is_asked_once_more(answers: list[int], calls: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ollama answers 500 when a model could not be loaded; a moment later it often can."""
+    monkeypatch.setattr("app.rag.ollama_embeddings.RETRY_WAIT_S", 0, raising=False)
+    seen: list[int] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        seen.append(answers[len(seen)])
+        return httpx.Response(seen[-1], json={"embeddings": [[1.0, 0.0]]})
+
+    backend = OllamaEmbeddingBackend(transport=httpx.MockTransport(handler))
+    if answers[-1] == 200:
+        assert backend.embed("x") == [1.0, 0.0]
+    else:
+        with pytest.raises(OllamaEmbeddingError, match=f"HTTP {answers[-1]}"):
+            backend.embed("x")
+    assert len(seen) == calls
+
+
 def test_factory_defaults_to_ollama_and_falls_back_when_ollama_is_down(monkeypatch) -> None:
     # #101: bge-m3 is the default; with nothing listening the app still starts, on hash.
     monkeypatch.delenv("VETMIND_RAG_EMBEDDING", raising=False)

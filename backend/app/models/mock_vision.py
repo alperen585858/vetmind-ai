@@ -344,6 +344,12 @@ class MockMultimodalVlmModel:
         return out
 
 
+UNSUPPORTED_WARNING = (
+    "Bu modalite/bölge otomatik analiz için desteklenmiyor. Vaka manuel radyolog incelemesine yönlendirildi."
+)
+BLOCKED_WARNING = "Görüntü modeli bu vakayı okumadı. Vaka radyolog incelemesine yönlendirildi."
+
+
 class ManualReviewStub:
     model_id = "manual-review"
     version = "0.1.0"
@@ -355,9 +361,7 @@ class ManualReviewStub:
             version=self.version,
             status=ModelExecutionStatus.UNSUPPORTED,
         )
-        out.warnings.append(
-            "Bu modalite/bölge otomatik analiz için desteklenmiyor. Vaka manuel radyolog incelemesine yönlendirildi."
-        )
+        out.warnings.append(UNSUPPORTED_WARNING)
         out.no_findings_returned = True
         out.warnings.append(ABSENCE_WARNING)
         return out

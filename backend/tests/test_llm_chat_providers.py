@@ -513,7 +513,7 @@ def test_no_findings_case_gets_written_findings_section_not_placeholder() -> Non
         model_id="m", api_key="k", prompt_version=SINGLE_CALL, transport=_openai_transport(json.dumps(body), {})
     )
     report = provider.generate(LLMRequest(generation=gen)).report
-    assert report.findings.text.startswith("Görüntü modeli raporlanabilir yapılandırılmış bulgu döndürmedi")
+    assert report.findings.text.startswith("Görüntü modeli raporlanabilir bulgu yazmadı")
     assert not any("left section(s) empty" in w for w in check_grounding(report))
 
 

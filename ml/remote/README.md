@@ -79,27 +79,28 @@ The 99 s is from a first run the day before.
   0.40.25 stops with "CUDA error: too many resources requested for launch": a merged RMSNorm kernel needs more
   registers than a Pascal card has. `OLLAMA_FLASH_ATTENTION=0` does not help and it is not a lack of memory.
   Fixed in llama.cpp (ggml-org/llama.cpp#34667, 2026-12-20); drop the setting once an Ollama release has it.
-- `gemma4:26b` leaves no room for the `chat` and `embed` servers: stop them first.
+- `gemma4:26b` fills the card. With the `embed` server running it still worked (12 slices in 103 s); the `chat`
+  server was not tried next to it.
 - Set `OLLAMA_CONTEXT_LENGTH=16384`. Ollama picks 4096 on small cards, less than one Qwen request.
 - Changing the model is a setting: one entry in `VETMIND_VLM_MODELS` (root README). The backend accepts an
   Ollama on another machine only when its address is in `VETMIND_TRUSTED_MODEL_ORIGINS`, and any Ollama
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed, does not start by itself, listened on 127.0.0.1 only and is stopped. To measure again on the
-workstation, start it in one PowerShell window (no setting is stored on the machine):
+installed and does not start by itself. Start it on the workstation after a
+reboot. The script is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes:
 
 ```powershell
-$env:OLLAMA_MODELS='C:\vetmind-train\llm\ollama-models'; $env:OLLAMA_NO_CLOUD='1'; $env:OLLAMA_CONTEXT_LENGTH='16384'
-$env:GGML_CUDA_DISABLE_FUSION='1'   # Pascal card, see ministral-3:14b above
-C:\vetmind-train\llm\ollama\ollama.exe serve
+powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1
 ```
 
-and run the script from the repository in another one, with a Python that has `httpx`, `numpy`, `pillow`,
+It listens on the Tailscale address only, port 11434. It has no password: everybody on the tailnet can use it,
+so no real case is sent to it. To measure again, run the script from the repository on the workstation, with
+`VETMIND_TRUSTED_MODEL_ORIGINS=http://<ip>:11434` and a Python that has `httpx`, `numpy`, `pillow`,
 `pydantic`, `pydicom` and `pyyaml`:
 
 ```powershell
-python backend\scripts\vlm_bench.py --models qwen3.5:9b,gemma4:12b --json result.json
+python backend\scripts\vlm_bench.py --base-url http://<ip>:11434/v1 --models qwen3.5:9b,gemma4:12b --json result.json
 ```
 
 ## Private LLM server (llama.cpp)

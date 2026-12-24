@@ -7,6 +7,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { setBackendTokens } from '../../shared/auth/session'
 import { BackendUnavailableError, backendChangePassword } from '../../shared/api'
+import { presentApiError } from '../../shared/lib/apiErrors'
 
 /** Settings card: change your own password (POST /auth/password/change). */
 export function ChangePasswordCard() {
@@ -36,7 +37,7 @@ export function ChangePasswordCard() {
     } catch (err) {
       setError(
         err instanceof BackendUnavailableError
-          ? t('auth.backendUnreachable')
+          ? presentApiError(err, t).message
           : err instanceof Error
             ? err.message
             : t('settings.saveFailed'),

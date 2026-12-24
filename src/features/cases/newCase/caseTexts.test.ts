@@ -4,6 +4,7 @@ import en from '../../../i18n/en.json'
 import tr from '../../../i18n/tr.json'
 import { SAMPLE_FORM } from '../../../shared/demo/clinic'
 import { buildCaseTimeline } from '../../../shared/lib/caseTimeline'
+import { manualReviewText } from '../../../shared/lib/manualReviewText'
 import { EMPTY_CLINICAL, EMPTY_NEURO, EMPTY_PATIENT, PIPELINE_OPTIONS } from './constants'
 import { sampleForm, type SampleKind } from './sampleForms'
 import { type BuiltAssessment, buildStructuredHistory, buildSubmittedCase, completionMessages, failedAssessment } from './submittedCase'
@@ -70,4 +71,16 @@ it('every history and result text has both languages', () => {
   expect(Object.keys(en.caseLog)).toEqual(Object.keys(tr.caseLog))
   expect(Object.keys(en.caseResult)).toEqual(Object.keys(tr.caseResult))
   expect(JSON.stringify([en.caseLog, en.caseResult])).not.toMatch(TURKISH)
+})
+
+it('a new case keeps the reason it was not read, not the general note', () => {
+  const reasons = ['DENIED_CONSENT_UNVERIFIED']
+  expect(completionMessages('unsupported', trT, reasons).statusNote).toBeUndefined()
+  expect(completionMessages('unsupported', trT, []).statusNote).toBe(trT('caseResult.unsupportedNote'))
+  const c = buildSubmittedCase({
+    backendCaseId: 'case-1', backendOutcome: 'unsupported', backendFindings: undefined, backendDraft: undefined, notAnalyzedReasons: reasons,
+    patient: EMPTY_PATIENT, clinical: EMPTY_CLINICAL, neuro: EMPTY_NEURO, priority: 'Normal',
+    intakeMode: 'documents', dicomPreview: null, dicomFiles: [], files: [], built, stamp: '', t: trT, vetName: 'Vet',
+  })
+  expect(manualReviewText(c.notAnalyzedReasons, trT)).toContain('onayı verilmemiş')
 })

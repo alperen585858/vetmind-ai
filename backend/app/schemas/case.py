@@ -491,6 +491,9 @@ class CaseRecord(BaseModel):
     latest_job_id: Optional[str] = None
     model_input: Optional[ImagingModelInput] = None
     structured_findings: Optional[StructuredFindings] = None
+    # Why no real model read the study (codes of app.routing.model_router); the screens word them.
+    # Outside the findings: vets do not see those, and they can fix a missing consent.
+    not_analyzed_reasons: list[str] = Field(default_factory=list)
     draft_report: Optional[DraftReport] = None
     # Phase 4: append-only version history (approved snapshots are immutable).
     report_versions: list[ReportVersionSnapshot] = Field(default_factory=list)

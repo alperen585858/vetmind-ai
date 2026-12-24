@@ -45,7 +45,7 @@ export async function analyzeCaseAsyncAndWait(
     )
     jobId = job.job_id
     opts?.onJobEnqueued?.(job.job_id)
-    const deadline = Date.now() + timeoutMs
+    let deadline = Date.now() + timeoutMs
     let status = job.status
     while (Date.now() < deadline) {
       throwIfAborted(signal, job.job_id)
@@ -57,8 +57,11 @@ export async function analyzeCaseAsyncAndWait(
         error_message?: string | null
         routed_model_ids?: string[]
         route_reason?: string | null
+        not_analyzed_reasons?: string[]
       }>(`/jobs/${job.job_id}`, { signal })
       status = polled.status
+      // Waiting in line is not part of the analysis: the clock starts when it runs.
+      if (status === 'queued') deadline = Date.now() + timeoutMs
       const terminal =
         status === 'completed' ||
         status === 'failed' ||
@@ -114,6 +117,7 @@ export async function analyzeCaseAsyncAndWait(
             routed_model_ids: polled.routed_model_ids ?? [],
             route_reason: polled.route_reason,
             error_message: polled.error_message,
+            not_analyzed_reasons: polled.not_analyzed_reasons,
           },
           findings,
           report,
@@ -168,6 +172,8 @@ export type BackendAnalysisJob = {
   routed_model_ids?: string[]
   routed_model_versions?: string[]
   route_reason?: string | null
+  /** Codes: why no real model read the study. */
+  not_analyzed_reasons?: string[]
   analysis_mode?: string
   cancel_requested?: boolean
   timeout_s?: number | null
@@ -196,9 +202,11 @@ export async function getAnalysisJob(jobId: string, signal?: AbortSignal): Promi
 }
 
 export type AnalysisTimeLeft = {
-  state: 'estimated' | 'finishing' | 'longer_than_usual' | 'unknown'
+  state: 'queued' | 'estimated' | 'finishing' | 'longer_than_usual' | 'unknown'
   low_s: number | null
   high_s: number | null
+  /** Queued only: analyses that start before this one. */
+  ahead?: number | null
 }
 
 export async function getAnalysisTimeLeft(jobId: string, signal?: AbortSignal): Promise<AnalysisTimeLeft> {

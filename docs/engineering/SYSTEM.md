@@ -6,10 +6,11 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 |---|---|---|
 | Criteria, risk, scope | main session (orchestrator and builder) | `scripts/quality/lib.mjs` sets the risk from the changed paths |
 | Run the checks the change needs | `npm run verify` (tester) | receipt for the exact content; `Stop` hook returns unverified work once |
+| Run the backend suite in about 5 minutes instead of 20 | `backend/scripts/parallel_tests.py` (used by `npm run verify`) | up to four parts at once, split like CI; a failed part, or one without tests, fails the run (files that all skip themselves are fine when another part ran tests); its whole output is kept in the temp folder |
 | Quick checks inside a batch | `npm run verify -- --quick` | recorded as `quick`: the `Stop` hook lets the batch continue, the auditor rejects it, and it never replaces a full result |
 | Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
 | Documentation | `scripts/quality/docs.mjs`, in `verify` and CI | fails when a document contradicts the code, or a changed contract has neither a document update nor a `Docs-impact:` line |
-| Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
+| Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names. An approval must name every changed code file as reviewed, or not reviewed with a reason; otherwise it is sent back once, then not filed. `--status` shows files left out. The hook checks that a file is named, not that it was read |
 | CI | GitHub Actions | `Quality gates` job plus the existing suites |
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
 | Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |

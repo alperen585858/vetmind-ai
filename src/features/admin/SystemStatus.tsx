@@ -16,6 +16,7 @@ import {
   type BackendModelReadiness,
   type RetentionPlanResponse,
 } from '../../shared/api'
+import { presentApiError } from '../../shared/lib/apiErrors'
 export default function SystemStatus() {
   const { t } = useLocale()
   const [health, setHealth] = useState<BackendHealth | null>(null)
@@ -43,7 +44,7 @@ export default function SystemStatus() {
           setHealth(null)
           setHealthError(
             err instanceof BackendUnavailableError
-              ? t('auth.backendUnreachable')
+              ? presentApiError(err, t).message
               : err instanceof Error
                 ? err.message
                 : t('admin.healthFetchFail'),
@@ -58,7 +59,7 @@ export default function SystemStatus() {
           setReadiness(null)
           setReadinessError(
             err instanceof BackendUnavailableError
-              ? t('auth.backendUnreachable')
+              ? presentApiError(err, t).message
               : err instanceof Error
                 ? err.message
                 : t('admin.readinessFetchFail'),
@@ -83,7 +84,7 @@ export default function SystemStatus() {
         setRetentionPlan(null)
         setRetentionError(
           err instanceof BackendUnavailableError
-            ? t('auth.backendUnreachable')
+            ? presentApiError(err, t).message
             : err instanceof Error
               ? err.message
               : t('admin.retentionFetchFail'),

@@ -9,6 +9,7 @@ from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProviderError
 from app.models.errors import InferenceTimeoutError
 from app.models.interfaces import ImagingAdapterError, ImagingModel
+from app.models.mock_vision import BLOCKED_WARNING, UNSUPPORTED_WARNING
 from app.models.normalizer import normalize_outputs
 from app.orchestration.model_runs import ModelRunRecorder, reading_trace_of
 from app.orchestration.progress import apply_pipeline_progress
@@ -218,6 +219,8 @@ class AIOrchestrator:
             job.routed_model_ids = decision.model_ids
             job.route_reason = decision.reason
             job.route_rule_id = decision.rule_id
+            case.not_analyzed_reasons = [] if decision.supported else list(decision.blocked_reasons)
+            job.not_analyzed_reasons = list(case.not_analyzed_reasons)
             job.matched_capabilities = list(decision.matched_capabilities or decision.model_ids)
             cap_by_id = {c.model_id: c for c in caps}
             job.routed_model_versions = [
@@ -390,6 +393,10 @@ class AIOrchestrator:
 
             if findings.execution_status == ModelExecutionStatus.UNSUPPORTED or not decision.supported:
                 apply_pipeline_progress(job, "finalize", done=True)
+                if case.not_analyzed_reasons:
+                    findings.warnings = [
+                        BLOCKED_WARNING if w == UNSUPPORTED_WARNING else w for w in findings.warnings
+                    ]
                 job.status = JobStatus.COMPLETED
                 job.outcome = PipelineOutcome.UNSUPPORTED
                 job.completed_at = _now()
@@ -533,7 +540,7 @@ class AIOrchestrator:
 
     @staticmethod
     def new_job(case_id: str) -> AnalysisJob:
-        from app.services.instance_registry import INSTANCE_ID
+        from app.workers.process_id import INSTANCE_ID
 
         job = AnalysisJob(
             job_id=f"job-{uuid4().hex[:12]}", case_id=case_id, status=JobStatus.QUEUED, runner_id=INSTANCE_ID

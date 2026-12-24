@@ -72,6 +72,7 @@ export async function appendReportFigures(
   evidenceIds: string[],
 ): Promise<BackendCaseRecord> {
   return request(`/cases/${caseId}/report/figures`, {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({ evidence_ids: evidenceIds }),
   })
@@ -100,6 +101,7 @@ export async function saveReportFigureSpecs(caseId: string, specs: ReportFigureS
 /** PNG of one figure exactly as the report will show it. */
 export async function previewReportFigure(caseId: string, spec: ReportFigureSpec): Promise<Blob> {
   const res = await fetchWithAuth(`/cases/${caseId}/report/figures/preview`, {
+    slow: true,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(spec),
@@ -111,6 +113,7 @@ export async function previewReportFigure(caseId: string, spec: ReportFigureSpec
 /** The report PDF as it would print with the editor's current (unsaved) text; draft-watermarked. */
 export async function previewReportPdf(caseId: string, sections: ReportSections, signal?: AbortSignal): Promise<Blob> {
   const res = await fetchWithAuth(`/cases/${caseId}/report/preview.pdf`, {
+    slow: true,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
@@ -166,6 +169,7 @@ export async function getReportVersion(
 /** Expert revision request → LLM rewrites the draft as a new version (can take ~10-60 s). */
 export async function regenerateBackendReport(caseId: string, note: string) {
   return request<BackendCaseRecord>(`/cases/${caseId}/report/regenerate`, {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({ reviewer_id: currentActorId(), note }),
   })
@@ -188,6 +192,7 @@ export async function submitBackendReview(caseId: string, payload: {
   acknowledged_warnings?: string[]
 }): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/cases/${caseId}/review`, {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({ reviewer_id: currentActorId(), ...payload }),
   })
@@ -352,7 +357,7 @@ export function pipelineToAssessment(findings: BackendFindings, report: BackendD
 export async function downloadApprovedReportPdf(caseId: string, version?: number): Promise<Blob> {
   const q = version != null ? `?version=${version}` : ''
   const id = canonicalizeCaseId(caseId)
-  const res = await fetchWithAuth(`/cases/${id}/report/pdf${q}`)
+  const res = await fetchWithAuth(`/cases/${id}/report/pdf${q}`, { slow: true })
   await throwIfNotOk(res, 'PDF download failed')
   return res.blob()
 }

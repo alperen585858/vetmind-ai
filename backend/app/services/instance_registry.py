@@ -12,19 +12,15 @@ across processes (up to one beat late).
 from __future__ import annotations
 
 import logging
-import os
-import socket
 import threading
-import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from app.services.app_settings_store import AppSettingsStore
+from app.workers.process_id import INSTANCE_ID, process_exited
 
 _log = logging.getLogger(__name__)
 
-_HOST = socket.gethostname()[:40]
-INSTANCE_ID = f"{_HOST}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 HEARTBEAT_S = 30
 # A runner is gone after this long without a beat (several missed beats, not one slow write).
 STALE_AFTER_S = 120
@@ -79,32 +75,8 @@ class InstanceRegistry:
         return self._fresh(self._beats().get(instance_id))
 
     def exited_here(self, instance_id: str | None) -> bool:
-        """True when ``instance_id`` ran on this host and its process no longer exists.
-
-        Asked of the operating system, not of the beat: a live process whose beat stalls is
-        not exited, and after a quick restart the killed process is gone before its last beat
-        goes stale. Another host's process, an unreadable id or this process: False.
-        """
-        parts = (instance_id or "").rsplit(":", 2)
-        if len(parts) != 3 or instance_id == self.instance_id or parts[0] != _HOST:
-            return False
-        try:
-            pid = int(parts[1])
-        except ValueError:
-            return False
-        if pid <= 0 or pid == os.getpid():
-            return False
-        return not self._pid_exists(pid)
-
-    @staticmethod
-    def _pid_exists(pid: int) -> bool:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except OSError:
-            return True  # exists, owned by another user
-        return True
+        """True when ``instance_id`` ran on this host and is gone (see ``process_exited``)."""
+        return process_exited(instance_id, me=self.instance_id)
 
     def others_alive(self) -> bool:
         return any(self._fresh(v) for k, v in self._beats().items() if k != self.instance_id)
@@ -138,7 +110,17 @@ class InstanceRegistry:
         self._thread.start()
 
     def stop(self) -> None:
+        """Stop beating and say so: whoever starts next need not wait for the beat to go stale."""
         self._stop.set()
+        if self._thread is None:
+            return
+        self._thread.join(timeout=2)
+        try:
+            beats = self._beats()
+            if beats.pop(self.instance_id, None) is not None:
+                self._store.set(_KEY, beats, updated_by=None)
+        except Exception as exc:  # noqa: BLE001 — shutting down; the beat goes stale by itself
+            _log.warning("could not remove the heartbeat (%s)", type(exc).__name__)
 
 
 def _parse(value: str | None) -> datetime | None:

@@ -33,7 +33,7 @@ export async function getOwnerSummary(caseId: string): Promise<OwnerSummaryState
 }
 
 export async function generateOwnerSummary(caseId: string, language?: 'tr' | 'en'): Promise<OwnerSummaryState> {
-  return request(base(caseId), { method: 'POST', body: JSON.stringify(language ? { language } : {}) })
+  return request(base(caseId), { slow: true, method: 'POST', body: JSON.stringify(language ? { language } : {}) })
 }
 
 export async function saveOwnerSummary(caseId: string, text: string): Promise<OwnerSummaryState> {
@@ -46,7 +46,7 @@ export async function approveOwnerSummary(caseId: string): Promise<OwnerSummaryS
 
 /** Download the approved note as PDF. */
 export async function downloadOwnerSummaryPdf(caseId: string): Promise<void> {
-  const res = await fetchWithAuth(`${base(caseId)}.pdf`)
+  const res = await fetchWithAuth(`${base(caseId)}.pdf`, { slow: true })
   if (!res.ok) throw new Error(`PDF failed (${res.status})`)
   const blob = await res.blob()
   const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'sahip-bilgilendirme.pdf'

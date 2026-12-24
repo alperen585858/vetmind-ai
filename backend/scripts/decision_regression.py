@@ -24,7 +24,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,7 +189,10 @@ def _compare(args: argparse.Namespace) -> int:
     }
     runs = VRM_DIR / "runs"
     runs.mkdir(parents=True, exist_ok=True)
-    path = runs / f"reg-{datetime.now():%Y%m%d-%H%M%S-%f}.json"
+    # The Windows clock can give the same time twice; an earlier result is never overwritten.
+    now = datetime.now()
+    while (path := runs / f"reg-{now:%Y%m%d-%H%M%S-%f}.json").exists():
+        now += timedelta(microseconds=1)
     partial = path.with_suffix(".tmp")  # the page may look while we write
     partial.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     partial.replace(path)

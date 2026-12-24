@@ -7,10 +7,16 @@ instead of only "no source used".
 
 from __future__ import annotations
 
+import logging
+
+import httpx
+import pytest
+
 from app.llm.gateway import LLMGateway
 from app.llm.mock_provider import MockLLMProvider
 from app.models.mock_vision import MockBrainMriModel
 from app.rag.embedding_retriever import EmbeddingRagRetriever
+from app.rag.ollama_embeddings import OllamaEmbeddingBackend
 from app.rag.relevance import RagFilter
 from app.rag.vector_store import JsonVectorStore
 from tests.test_llm_chat_providers import _case
@@ -81,3 +87,23 @@ def test_a_server_that_fails_during_the_call_makes_the_search_limited() -> None:
     hits, limited = rag.retrieve_with_mode("toraks akciğer nodül", top_k=3)
     assert isinstance(hits, list) and limited is True
     assert rag.gate.ready() is False
+
+
+def test_a_search_that_fails_leaves_a_draft_without_sources(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """2026-12-23: both models had read the study, then one failed embedding call lost the analysis."""
+    monkeypatch.setattr("app.rag.ollama_embeddings.RETRY_WAIT_S", 0, raising=False)
+    broken = OllamaEmbeddingBackend(transport=httpx.MockTransport(lambda _r: httpx.Response(500, text=r"cannot open C:\Users\someone\blob")))
+    store = _store(with_book=True)
+    store._backend = broken
+    case = _case()
+    findings = MockBrainMriModel().analyze(case)
+    gateway = LLMGateway(MockLLMProvider(), rag=EmbeddingRagRetriever(store=store))
+    with caplog.at_level(logging.WARNING):
+        draft = gateway.generate_draft(case, findings)
+    assert draft.findings.text and draft.rag_citations == [] and draft.used_passage_ids == []
+    assert draft.generation.rag_search_limited is True  # the sources box says the search did not work
+    assert "knowledge-base search failed" in caplog.text and "someone" not in caplog.text
+    revised = gateway.revise_draft(case, findings, draft, "Kısalt.")
+    assert revised.generation.rag_search_limited is True and revised.rag_citations == []

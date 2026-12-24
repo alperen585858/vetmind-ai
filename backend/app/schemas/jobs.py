@@ -25,6 +25,10 @@ class AnalysisJob(BaseModel):
     route_reason: Optional[str] = None
     route_rule_id: Optional[str] = None
     matched_capabilities: list[str] = Field(default_factory=list)
+    # As CaseRecord.not_analyzed_reasons, for the screens that follow the job.
+    not_analyzed_reasons: list[str] = Field(default_factory=list)
+    # When it was handed to the background runner: the order of waiting jobs. None on older jobs.
+    queued_at: Optional[datetime] = None
     started_at: Optional[datetime] = None
     # The API process that runs this job (services/instance_registry.py): a process starting
     # again closes only jobs whose runner stopped beating. None on jobs from before this field.

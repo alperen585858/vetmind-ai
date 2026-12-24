@@ -352,7 +352,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 scope = "none"
             detail = (
                 f"Görüntü analizi · parti {batch_i + 1}/{len(plan.batches)} · "
-                f"tespit {target} · decode {decode_ok} · görsel {analyzed_n} · "
+                f"tespit {target} · açılan {decode_ok} · görsel {analyzed_n} · "
                 f"seri {series_done}/{coverage.series_total}"
             )
             try:
@@ -460,7 +460,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 if not sent:
                     batch_fail += 1
                     if not self._text_held_counts():
-                        all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)}: decode produced 0 PNGs.")
+                        all_warnings.append(f"Parti {batch_i + 1}/{len(plan.batches)}: görüntüler açılamadı.")
                     _emit_progress(batch_i=batch_i, analyzed_n=len(analyzed_keys))
                     continue
 
@@ -507,7 +507,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                     break
                 except ImagingAdapterError as exc:
                     trace.failed(batch_i, _error_class(exc))
-                    all_warnings.append(f"Batch {batch_i + 1}/{len(plan.batches)} failed: {exc}")
+                    all_warnings.append(f"Parti {batch_i + 1}/{len(plan.batches)} okunamadı: {exc}")
                     # One retry for transient failures
                     try:
                         time.sleep(1.0)
@@ -519,10 +519,10 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                         last_parsed = parsed
                         last_mapped = mapped
                         batch_ok += 1
-                        all_warnings.append(f"Batch {batch_i + 1} succeeded on retry.")
+                        all_warnings.append(f"Parti {batch_i + 1} ikinci denemede okundu.")
                     except ImagingAdapterError as exc2:
                         trace.failed(batch_i, _error_class(exc2))
-                        all_warnings.append(f"Batch {batch_i + 1} retry failed: {exc2}")
+                        all_warnings.append(f"Parti {batch_i + 1} ikinci denemede de okunamadı: {exc2}")
                         if isinstance(exc2, VlmQuotaExhaustedError):
                             quota_out = True
                             left = len(pending) - pos + (len(deferred) if round_i == 0 else 0)
@@ -652,26 +652,23 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
 
         if coverage.is_metadata_only:
             all_warnings.append(
-                "Kapsam: yalnızca metadata/envanter; görsel analiz yapılmadı "
-                f"(tespit={coverage.frames_detected}, decode={coverage.frames_decoded}, görsel=0)."
+                "Görsel analiz yapılmadı, yalnız dosya bilgileri okundu: "
+                f"{coverage.frames_detected} kesit bulundu, {coverage.frames_decoded} tanesi açılabildi."
             )
         elif coverage.analysis_scope == "partial":
             all_warnings.append(
-                f"KISMİ görsel analiz: {coverage.frames_visually_analyzed}/"
-                f"{coverage.inventory_target} "
-                f"kare VLM'e gönderildi (tespit={coverage.frames_detected}, "
-                f"decode={coverage.frames_decoded}, bütçe={coverage.total_frame_budget}). "
-                "Tam analiz iddiası yoktur."
+                f"Kısmi analiz: {coverage.inventory_target} kesitin "
+                f"{coverage.frames_visually_analyzed} tanesi görüntü modeline gösterildi "
+                f"(bir analizde en çok {coverage.total_frame_budget}). "
+                "Kalan kesitleri radyolog incelemelidir."
             )
         elif coverage.analysis_scope == "full" and not coverage.limited_sampling:
             all_warnings.append(
-                f"Kapsam: tespit edilen hedef karelerin tamamı görsel olarak gönderildi "
-                f"(görsel={coverage.frames_visually_analyzed}, decode={coverage.frames_decoded})."
+                f"Yüklenen kesitlerin tamamı görüntü modeline gösterildi ({coverage.frames_visually_analyzed})."
             )
         if inventory.skipped:
             all_warnings.append(
-                f"{len(inventory.skipped)} dosya görüntü olarak çözülemedi "
-                f"(metadata envanterinde skipped_files)."
+                f"{len(inventory.skipped)} dosya görüntü olarak açılamadı."
             )
 
         # Drop false single-slice claims when multi-frame visual analysis actually ran.

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
+import { manualReviewText } from '../../shared/lib/manualReviewText'
 import { Card } from '../../shared/ui/Card'
 import { AiQuotaNotice } from '../../shared/ui/AiQuotaNotice'
 import { PageHeader } from '../../shared/ui/PageHeader'
@@ -325,6 +326,7 @@ export default function Processing() {
     Boolean(job?.job_id ?? c.backendJobId) &&
     (isInFlightStatus(job?.status) || retrying) &&
     jobStatus !== 'cancel_requested'
+  const queued = job?.status === 'queued' && !preparing
   const roundedPct = Math.round(progressPct)
   const completedOk = jobStatus === 'completed' && !failed && !unsupported && !cancelled
   const uploadedFrac = uploadFraction(task)
@@ -343,8 +345,14 @@ export default function Processing() {
         ? t('cases.processing.preparingQueue')
         : completedOk
           ? t('cases.processing.statusCompleted')
-          : stageLabel(job) || (inFlight ? t('analysis.analyzing') : t('cases.processing.loadingTitle'))
-  const heroTitle = completedOk ? t('cases.processing.completedTitle') : t('cases.processing.loadingTitle')
+          : queued
+            ? t('cases.processing.queuedHint')
+            : stageLabel(job) || (inFlight ? t('analysis.analyzing') : t('cases.processing.loadingTitle'))
+  const heroTitle = completedOk
+    ? t('cases.processing.completedTitle')
+    : queued
+      ? t('cases.processing.queuedTitle')
+      : t('cases.processing.loadingTitle')
 
   return (
     <>
@@ -437,7 +445,7 @@ export default function Processing() {
           <Card className="border-teal-100 p-5">
             <p className="flex items-start gap-2 text-sm text-navy-800">
               <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-teal-600" />
-              {cancelling ? t('cases.processing.stoppingCard') : t('cases.processing.inFlightCard')}
+              {cancelling ? t('cases.processing.stoppingCard') : t(queued ? 'cases.processing.queuedCard' : 'cases.processing.inFlightCard')}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
@@ -470,7 +478,10 @@ export default function Processing() {
             <p className="flex items-start gap-2 text-sm text-rose-900">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               {failed && t('cases.processing.failedMsg')}
-              {unsupported && t('cases.processing.unsupportedMsg')}
+              {unsupported &&
+                (job?.not_analyzed_reasons?.length
+                  ? manualReviewText(job.not_analyzed_reasons, t)
+                  : t('cases.processing.unsupportedMsg'))}
               {cancelled && t('cases.processing.cancelledMsg')}
             </p>
             {job?.error_message && (

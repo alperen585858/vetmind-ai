@@ -608,9 +608,9 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 Job alanları (özet): `status`, `outcome`, `cancel_requested`, `idempotency_key`, `timeout_s`, `routed_model_versions`, `analysis_mode`.
 
-**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken önceki süreçten kalan `queued` / `running` / `cancel_requested` işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz sayacı (`data/analyze_gate.count`) da sıfırlanır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır).
+**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken sırada bekleyen analizler aynı sırayla yeniden sıraya girer (#528). Başlamış (`running`) ya da iptali istenmiş işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz kaydı (`data/analyze_gate.count`, tutulan her yer için bir satır) da boşaltılır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır).
 
-**Birden fazla API süreci (aynı SQLite/PostgreSQL):** her süreç her 30 sn'de bir kalp atışı yazar ve başlattığı işi kendi kimliğiyle işaretler (`runner_id`). Açılan bir süreç yalnızca kalp atışı 2 dakikadır gelmeyen sürecin işlerini kapatır; canlı bir kopyanın analizine dokunmaz. Analiz sayacı yalnızca başka canlı süreç yokken sıfırlanır (sayaç aynı makinedeki süreçler için ortaktır; farklı makinelerde her biri kendi sınırını uygular). MFA biletinin tek kullanımlığı ortak `job_leases` tablosunda tutulur. Canlı bildirimler için `VETMIND_LIVE_EVENT_BUS=db` verin: olaylar `live_events` tablosu üzerinden ~1 sn gecikmeyle diğer süreçlere ulaşır, akış biletleri imzalı olur ve bir süreçte alınan bilet diğerinde bir kez açılır, mesajlardaki "çevrimiçi" bilgisi diğer süreçleri de sayar. Varsayılan `local` tek süreç içindir.
+**Birden fazla API süreci (aynı SQLite/PostgreSQL):** her süreç her 30 sn'de bir kalp atışı yazar ve başlattığı işi kendi kimliğiyle işaretler (`runner_id`). Açılan bir süreç yalnızca kalp atışı 2 dakikadır gelmeyen sürecin işlerini kapatır; canlı bir kopyanın analizine dokunmaz. Düzgün kapanan süreç kalp atışını siler, beklenmez. Sırada bekleyen işi, sahibi susunca zamanlayıcı da devralır; bir işi yalnızca üzerinde kimliği yazan süreç başlatabilir. Kapanan sürecin analiz yeri kendiliğinden boşalır (kayıt aynı makinedeki süreçler için ortaktır; farklı makinelerde her biri kendi sınırını uygular). Aynı anda çalışan kopyaların makine adları (hostname) farklı olmalıdır; Docker bunu kendiliğinden sağlar. MFA biletinin tek kullanımlığı ortak `job_leases` tablosunda tutulur. Canlı bildirimler için `VETMIND_LIVE_EVENT_BUS=db` verin: olaylar `live_events` tablosu üzerinden ~1 sn gecikmeyle diğer süreçlere ulaşır, akış biletleri imzalı olur ve bir süreçte alınan bilet diğerinde bir kez açılır, mesajlardaki "çevrimiçi" bilgisi diğer süreçleri de sayar. Varsayılan `local` tek süreç içindir.
 
 ---
 
@@ -779,6 +779,21 @@ python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json 
 python scripts/phantom_benchmark.py --models <model> --into eval/results/phantom-<zaman>.json --base-url … --label "…"
 ```
 
+**Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
+simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
+`scripts/reading_rules_eval.py` bu kuralları cevabı bilinen sentetik rapor cümlelerinde (`eval/reading_rules/sentences.txt`,
+gruplara ayrılmış; satır biçimi `app/evaluation/reading_rules.py` başında) çalıştırır ve konu ile grup başına doğru,
+**tersine**, kaçan ve uydurulan okumaları sayar; tersine okuma en tehlikelisidir. Sonuç `eval/results/reading-rules-<zaman>.{json,md}`;
+Model Performansı sayfasındaki kart en yenisini bir öncekiyle karşılaştırır. Yalnız işlemci; model sunucusu çağrılmaz.
+Başka bir cümle dosyası (örneğin gerçek vakalardan) gerçek rapor metni taşıyabileceği için yalnız depo dışına `--out` ile ölçülür.
+
+```bash
+cd backend
+python scripts/reading_rules_eval.py                                   # depodaki sentetik set
+python scripts/reading_rules_eval.py --fail-on-reversed                # tersine okuma varsa çıkış kodu 1
+python scripts/reading_rules_eval.py --sentences <dosya> --out <depo dışı klasör>
+```
+
 Sonuçlar `backend/eval/results/` (Markdown + JSON) ve Model Performansı sayfasında. Metrikler: kaynaklı cümle oranı,
 bulgu kapsama, beklenen tanı yakalama, zorunlu içerik, aşırı iddia / yasak ifade, geçersiz atıf, boş bölüm, İngilizce
 oranı, hakemce desteklenen cümle, süre, çağrı sayısı; `--repeat` ile ortalama ± sapma.
@@ -942,7 +957,7 @@ PDF: sunucu tarafı PDF kütüphanesi yok; `ApprovedReport` + `@media print` + `
 |-----|-----|----------|
 | Demo (varsayılan) | `VETMIND_AUTH_ENABLED=0` | Principal `demo`, capability `*` |
 | Auth açık | `VETMIND_AUTH_ENABLED=1` | Bearer JWT ve/veya `X-API-Key` |
-| Protected | `VETMIND_DEPLOYMENT_MODE=protected` | Auth zorunlu + non-default JWT secret; fail-closed startup |
+| Protected | `VETMIND_DEPLOYMENT_MODE=protected` | Auth zorunlu + non-default JWT secret ve veritabanı şifresi; fail-closed startup |
 
 ### RBAC (özet)
 
@@ -971,7 +986,7 @@ Tüm hesaplar backend'de tutulur: demo seed kullanıcılar, kayıt olanlar ve Ad
 | Çıkış | `POST /api/v1/auth/logout` refresh ailesini iptal eder |
 | Şifre değiştirme | `POST /api/v1/auth/password/change` (giriş yapmış kullanıcı). Diğer oturumlar kapanır |
 | İki adımlı giriş (#107) | İsteğe bağlı TOTP (Google / Microsoft Authenticator). Ayarlar → QR ile kurulum, 10 tek kullanımlık yedek kod (scrypt hash'li). Açıkken `/auth/login` token yerine 5 dk geçerli tek kullanımlık bir bilet döner; `/auth/mfa/verify` kod veya yedek kodla girişi tamamlar. Aynı kod iki kez kabul edilmez, yanlış kodlara deneme sınırı uygulanır. Gizli anahtar Fernet ile şifreli saklanır (`VETMIND_MFA_ENCRYPTION_KEY`; yoksa JWT secret'tan HKDF ile türetilir). Admin → Kullanıcılar'daki **"İki adımlı doğrulama zorunluluğu"** kartından roller zorunlu tutulur (veritabanında saklanır, Alembic `0005`; kaydedilene kadar başlangıç değeri `VETMIND_MFA_REQUIRED_ROLES`). Kurmayan kullanıcı bir sonraki girişinde yalnızca Ayarlar'da kurulum yapabileceği bir oturum alır. Aynı sayfada 2FA sütunu ve "2FA'yı sıfırla" (telefon kaybı). **Demo hesaplar (`*@demo.local`) hiçbir zaman etkilenmez**: 2FA açamaz, zorunluluk uygulanmaz |
-| Şifremi unuttum | `POST /api/v1/auth/password/forgot` → 30 dk geçerli tek kullanımlık link. Hesap olsa da olmasa da aynı cevap. Demo modda e-posta sunucu log'una yazılır, `VETMIND_SMTP_*` ile gerçek e-posta |
+| Şifremi unuttum | `POST /api/v1/auth/password/forgot` → 30 dk geçerli tek kullanımlık link. Hesap olsa da olmasa da aynı cevap. `VETMIND_SMTP_*` ile gerçek e-posta gider. E-posta sunucusu yoksa ekran formu göstermez, yöneticiye yönlendirir; API demo modda e-postayı sunucu log'una yazar |
 | Sıfırlama | `POST /api/v1/auth/password/reset`. Tüm oturumlar kapanır |
 | Deneme sınırı | login, register, forgot, reset, change için `429` + `Retry-After` (`VETMIND_AUTH_RATE_LIMIT`). Vaka AI sohbeti (`POST /api/v1/cases/{id}/ai-chat`) kullanıcı başına 10 dakikada 30 soru (`ai_chat_rate_limited`). Sayaçlar süreç belleğinde (`VETMIND_REDIS_URL` ile Redis'te); tablo dolunca önce süresi dolmuş sayaçlar silinir, canlı bir kilit yeni anahtarlarla düşürülemez |
 | Canlı akış | Kullanıcı başına en fazla 8 açık SSE akışı; dokuzuncusu en eskisini `closed` olayıyla kapatır, o sekme tekrar görünür olunca yeniden bağlanır |
@@ -992,7 +1007,7 @@ Ayarların tamamı ve varsayılanları: `backend/.env.example`.
 ### Güvenlik notları (dürüst)
 
 - Varsayılan auth kapalı; internete açık deploy için **uygun değil**.
-- Demo seed şifresi (`demo1234`) ve varsayılan JWT secret bilinir. Protected mod varsayılan veya 32 karakterden kısa secret ile açılmaz.
+- Demo seed şifresi (`demo1234`) ve varsayılan JWT secret bilinir. Protected mod varsayılan veya 32 karakterden kısa secret ile açılmaz; PostgreSQL kullanırken herkesçe bilinen `vetmind` veritabanı şifresiyle de açılmaz (`VETMIND_DB_PASSWORD` ya da kendi şifrenle `VETMIND_DATABASE_URL`).
 - Auth açıkken (veya protected modda) `/docs`, `/redoc`, `/openapi.json` kapalıdır; `/api/v1/health` ayrıntıları yalnızca admin / API anahtarına gösterilir.
 - nginx her yanıta CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` ve HSTS ekler (`docker/security-headers.conf`).
 - Bir admin, başka bir admin'in şifresini, sıfırlama bağlantısını veya 2FA'sını JWT ile sıfırlayamaz; bunun için API anahtarı gerekir.
@@ -1071,7 +1086,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 |--------|------|------|
 | GET | `/health` | Canlılık + storage / rag / jobs / auth / vision bayrakları |
 | GET | `/ready` | Hazırlık: veritabanı yanıt veriyorsa 200, vermiyorsa 503 (`{"failed": ["database"]}`); yük dengeleyici / orkestratör için |
-| GET | `/auth/status` | Auth zorunlu mu? |
+| GET | `/auth/status` | Auth zorunlu mu, kurulum e-posta gönderebiliyor mu (`email_delivery`)? |
 | POST | `/auth/login` | Access + refresh token |
 | POST | `/auth/register` | Veteriner kaydı veya yeni klinik kaydı (`role: clinic_owner` + `clinic_name`; klinik numarasını sunucu üretir). İkisi de doğrulama e-postası + admin onayı ister |
 | POST | `/auth/verify-email` | E-postadaki link ile adresi doğrula |
@@ -1122,13 +1137,14 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | GET | `/models/regression/latest` | Uzman kararları üzerinde eski / yeni model sürümü karşılaştırmasının son sonucu (yönetici; yoksa 204) |
 | GET | `/models/phantom-benchmark/latest` | Görüntü modellerinin çizilmiş fantomlardaki karşılaştırmasının son sonucu; modellerin metinleri olmadan sayılar (yönetici; yoksa 204) |
+| GET | `/models/reading-rules/latest` | Okuma kurallarının sentetik cümle setindeki son karnesi ve bir öncekiyle karşılaştırma; konu ve grup başına sayılar, hatalı okumalar (yönetici; yoksa 204) |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |
 | GET | `/cases/{id}/findings` | Structured findings |
 | POST | `/cases/{id}/analyze` | Sync pipeline |
 | POST | `/cases/{id}/analyze/async` | Async enqueue (202) |
 | GET | `/jobs/{id}` | Job durumu / outcome |
-| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`) |
+| GET | `/jobs/{id}/time-left` | Süren analizin tahmini kalan süresi (aralık; ölçüm yoksa `unknown`); bekleyen analizde `queued` ve önündeki bekleyen sayısı (`ahead`) |
 | POST | `/jobs/{id}/cancel` | Cooperative iptal |
 | GET | `/cases/{id}/report` | Draft / sürüm (`?version=`) |
 | GET | `/cases/{id}/report/versions` | Sürüm listesi |
@@ -1245,7 +1261,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_AUDIT_LOG_PATH` | `./data/audit/security.jsonl` | Audit JSONL |
 | `VETMIND_ENCRYPTION_AT_REST` / `VETMIND_BLOB_KEY` | `none` / — | `aes-gcm` → karantina dosyaları AES-256-GCM ile şifreli (anahtar: 32 bayt, url-safe base64; üretmek için `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`). Geçersiz anahtarla uygulama açılmaz |
 | `VETMIND_DICOM_MAX_FILES` / `VETMIND_DICOM_MAX_FILE_MB` / `VETMIND_DICOM_MAX_TOTAL_MB` | `1000` / `64` / `512` | Bir DICOM yüklemesinin sınırları (#125). Büyütürseniz nginx `client_max_body_size` ve `src/shared/lib/dicomFolder.ts` sabitlerini de eşitleyin; dosyalar karantinaya yazılana kadar bellekte tutulur |
-| `VETMIND_MAX_CONCURRENT_ANALYZE` | `8` | Eşzamanlı analiz limiti |
+| `VETMIND_MAX_CONCURRENT_ANALYZE` | `2` | Aynı anda çalışan analiz sayısı; fazlası sırada bekler. Yerel modeller tek ekran kartını paylaşır: büyük sayı analizleri hızlandırmaz, birbirini bekletir |
 
 ---
 
