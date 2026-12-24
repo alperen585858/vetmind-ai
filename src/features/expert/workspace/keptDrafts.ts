@@ -1,8 +1,11 @@
 import type { ReportSections } from '../../../shared/types'
 import { sameReportText } from './approvalChecks'
 
-/** Report text whose save failed, and what the server held when it was typed. */
-type KeptDraft = { sections: ReportSections; base: ReportSections | undefined }
+/**
+ * Unsaved report text, and every text of this reader the server may hold: the one last loaded
+ * or saved, and each one sent since, because a request whose answer was lost may have arrived.
+ */
+type KeptDraft = { sections: ReportSections; bases: (ReportSections | undefined)[] }
 
 /**
  * Unsaved report texts, per reader and case. Outside the component, so leaving the case or
@@ -18,9 +21,30 @@ function watchUnload() {
   else window.removeEventListener('beforeunload', askBeforeUnload)
 }
 
-export function keepDraft(reader: string | null | undefined, caseId: string, draft: KeptDraft) {
-  kept.set(keyOf(reader, caseId), draft)
+const withBase = (bases: KeptDraft['bases'], base: ReportSections | undefined) =>
+  bases.some((b) => sameReportText(b, base)) ? bases : [...bases, base]
+
+/** Called on every edit, so the text is there whatever happens to the page or the session. */
+export function keepDraft(
+  reader: string | null | undefined,
+  caseId: string,
+  sections: ReportSections,
+  base: ReportSections | undefined,
+) {
+  const key = keyOf(reader, caseId)
+  kept.set(key, { sections, bases: withBase(kept.get(key)?.bases ?? [], base) })
   watchUnload()
+}
+
+/** `sections` goes to the server now: from here on it may hold them. */
+export function draftSent(reader: string | null | undefined, caseId: string, sections: ReportSections) {
+  const draft = kept.get(keyOf(reader, caseId))
+  if (draft) draft.bases = withBase(draft.bases, sections)
+}
+
+/** The server confirmed `sections`; text typed since then stays kept. */
+export function draftSaved(reader: string | null | undefined, caseId: string, sections: ReportSections) {
+  if (sameReportText(kept.get(keyOf(reader, caseId))?.sections, sections)) dropDraft(reader, caseId)
 }
 
 export function dropDraft(reader: string | null | undefined, caseId: string) {
@@ -43,7 +67,8 @@ export function takeKeptDraft(
     dropDraft(reader, caseId)
     return { state: 'none' }
   }
-  if (server.writable && sameReportText(server.report, draft.base)) return { state: 'restore', sections: draft.sections }
+  if (server.writable && draft.bases.some((b) => sameReportText(server.report, b)))
+    return { state: 'restore', sections: draft.sections }
   dropDraft(reader, caseId)
   return { state: 'outdated' }
 }

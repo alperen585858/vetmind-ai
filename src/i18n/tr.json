@@ -1182,7 +1182,6 @@
     "workspace": {
       "loading": "Çalışma alanı yükleniyor…",
       "loadFailed": "Vaka yüklenemedi",
-      "loadFailedHint": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
       "keptRestored": "Kaydedilemeyen metniniz geri yüklendi",
       "keptOutdated": "Kaydedilemeyen metniniz geri yüklenmedi",
       "keptOutdatedBody": "Rapor bu arada değişti veya kapandı. Raporun güncel hali gösteriliyor.",

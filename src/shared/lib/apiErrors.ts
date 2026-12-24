@@ -85,6 +85,9 @@ function lookupCode(
   return text
 }
 
+/** The server answered that there is no such record. */
+export const isMissing = (err: unknown): boolean => err instanceof ApiError && err.status === 404
+
 /** The server could not be reached or could not answer now: the same request may work later. */
 export function isOutage(err: unknown): boolean {
   if (err instanceof BackendUnavailableError) return true

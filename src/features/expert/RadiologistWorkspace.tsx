@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
-import { isOutage, toastErrorBody } from '../../shared/lib/apiErrors'
+import { isMissing, isOutage, toastErrorBody } from '../../shared/lib/apiErrors'
 import { vhsSpeciesFrom, type VhsResult } from '../../shared/lib/vhs'
 import type { DistanceCommit } from '../../shared/dicom/viewer/DistanceStatusBar'
 import type { CordCommit } from '../../shared/dicom/viewer/CordStatusBar'
@@ -99,7 +99,7 @@ import { appendPhrase, PhraseMenu, useReportPhrases } from './workspace/ReportPh
 import { getSectionLabels } from '../../shared/demo/clinic'
 import { countReportableEvidence, useCaseFrames, listAssignedWaiting, useReportVersions, useWorklist } from './workspace/useWorkspaceData'
 import { approvalChecks, canAutosave, sameReportText } from './workspace/approvalChecks'
-import { dropDraft, keepDraft, takeKeptDraft } from './workspace/keptDrafts'
+import { draftSaved, draftSent, dropDraft, keepDraft, takeKeptDraft } from './workspace/keptDrafts'
 import { useDraftAutosave } from './workspace/useDraftAutosave'
 import { usePageParts } from '../../shared/shell/PageParts'
 
@@ -126,8 +126,8 @@ export default function RadiologistWorkspace() {
   const [savedAt, setSavedAt] = useState<Date | null>(null)
   const [autosaveFailed, setAutosaveFailed] = useState(false)
   const [autosaveRetry, setAutosaveRetry] = useState(false)
-  // The case could not be loaded because the server is away; not the same as "no such case".
-  const [loadFailed, setLoadFailed] = useState(false)
+  // Why the case could not be loaded, unless the server says there is no such case.
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const loadedRef = useRef(false)
   const [imagesShown, setImagesShown] = useState(0)
@@ -232,7 +232,7 @@ export default function RadiologistWorkspace() {
     setSavedAt(null)
     setAutosaveFailed(false)
     setAutosaveRetry(false)
-    setLoadFailed(false)
+    setLoadError(null)
     loadedRef.current = false
     shownFramesRef.current = new Set()
     setImagesShown(0)
@@ -243,7 +243,7 @@ export default function RadiologistWorkspace() {
     let cancelled = false
     setHydrating(true)
     const onError = (err: unknown) => {
-      if (!cancelled) setLoadFailed(isOutage(err))
+      if (!cancelled) setLoadError(isMissing(err) ? null : err)
     }
     void hydrateBackendCase(id, onError).then((mapped) => {
       if (cancelled) return
@@ -356,8 +356,6 @@ export default function RadiologistWorkspace() {
    */
   function persistDraft(target: DraftOwner, sections: ReportSections, opts: { silent?: boolean; auto?: boolean } = {}) {
     const reader = readerRef.current
-    // What the server holds for this text, should the save fail and the case be left.
-    const base = savedText
     const run = async () => {
       if (opts.auto) {
         const rejected = rejectedRef.current?.rowId === target.rowId ? rejectedRef.current.sections : null
@@ -369,9 +367,14 @@ export default function RadiologistWorkspace() {
           sections,
           rejectedWith: rejected,
         })
-        if (!allowed) return false
+        if (!allowed) {
+          // Closed or rejected with this text: nothing left to save. An unknown case (signed out) keeps it.
+          if (live) dropDraft(reader, target.key)
+          return false
+        }
       }
       setSaving(true)
+      draftSent(reader, target.key, sections)
       try {
         const draft = await saveBackendDraftReport(target.key, sections)
         updateCase(target.rowId, { report: sections, backendDraft: draft })
@@ -379,13 +382,12 @@ export default function RadiologistWorkspace() {
         setSavedAt(new Date())
         setAutosaveFailed(false)
         setAutosaveRetry(false)
-        dropDraft(reader, target.key)
+        draftSaved(reader, target.key, sections)
         if (!opts.silent) pushToast({ tone: 'success', title: t('review.workspace.toastDraftSaved') })
         return true
       } catch (err) {
         // A failed automatic save shows beside the save button instead of a toast on every pause.
         if (opts.auto) {
-          keepDraft(reader, target.key, { sections, base })
           if (mountedRef.current && textOwnerRef.current?.rowId === target.rowId) {
             setAutosaveFailed(true)
             setAutosaveRetry(isOutage(err))
@@ -418,12 +420,15 @@ export default function RadiologistWorkspace() {
       mountedRef.current = false
     }
   }, [])
-  // Nothing unsaved any more (undone, approved, rejected): no old text may come back later.
-  const settledKey = textOwner && !draftDirty ? textOwner.key : null
+  const ownerKnown = Boolean(ownerCase)
   useEffect(() => {
     // Before the load ends this is the copy from the list, and the kept text is still waiting.
-    if (settledKey && loadedRef.current) dropDraft(readerRef.current, settledKey)
-  }, [settledKey])
+    if (!loadedRef.current || !textOwner) return
+    if (draftDirty && text) keepDraft(readerRef.current, textOwner.key, text, savedText)
+    // Undone, approved or rejected: no old text may come back later. Signing out empties the
+    // case store, which says nothing about the text.
+    else if (ownerKnown) dropDraft(readerRef.current, textOwner.key)
+  }, [textOwner, text, savedText, draftDirty, ownerKnown])
   const textOwnerRef = useRef(textOwner)
   textOwnerRef.current = textOwner
   // The store as of the latest render: an automatic save re-checks the case right before it runs.
@@ -445,13 +450,13 @@ export default function RadiologistWorkspace() {
       </Card>
     )
   }
-  if (loadFailed) {
+  if (loadError) {
     return (
       <Card>
         <EmptyState
           icon={<FileSearch className="h-6 w-6" />}
           title={t('review.workspace.loadFailed')}
-          text={t('review.workspace.loadFailedHint')}
+          text={toastErrorBody(loadError, t)}
           action={
             <button type="button" className="text-sm font-medium text-teal-700" onClick={() => setLoadAttempt((n) => n + 1)}>
               {t('common.retry')}
@@ -743,6 +748,7 @@ export default function RadiologistWorkspace() {
     setDeleting(true)
     void hideBackendCase(caseKey)
       .then(() => {
+        dropDraft(readerRef.current, caseKey)
         removeCase(caseRow.id)
         pushToast({ tone: 'success', title: t('review.workspace.toastDeleted'), body: caseRow.patient.name })
         nav('/kuyruk')

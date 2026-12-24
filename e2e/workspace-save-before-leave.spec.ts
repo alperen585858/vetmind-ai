@@ -91,6 +91,7 @@ test('text that could not be saved is back when the case is opened again, after 
   await page.route(record, (route) => route.abort('failed'))
   await page.goBack()
   await expect(page.getByText('Vaka yüklenemedi')).toBeVisible()
+  await expect(page.getByText(/ulaşılamıyor/).first()).toBeVisible()
   await expect(page.getByText('Vaka bulunamadı')).toHaveCount(0)
 
   await page.unroute(record)
@@ -105,4 +106,26 @@ test('a case that does not exist still says not found', async ({ page }) => {
   await page.goto('/vakalar/case-doesnotexist/calisma')
   await expect(page.getByText('Vaka bulunamadı')).toBeVisible()
   await expect(page.getByText('Vaka yüklenemedi')).toHaveCount(0)
+})
+
+test('text typed after a save whose answer was lost is back too', async ({ page, request }) => {
+  const caseId = await analyzedCase(request, 'Outage-Lost-Answer')
+  await loginAsExpert(page)
+  await openExpertReviewForCase(page, caseId)
+  let arrived = 0
+  await page.route('**/report/draft', async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    // The first save reaches the server, its answer does not reach the browser; then nothing does.
+    if (arrived++ === 0) await route.fetch()
+    return route.abort('failed')
+  })
+  await typeNote(page, 'Birinci not.')
+  await expect(page.getByText(/Otomatik kayıt yapılamadı/).first()).toBeVisible()
+  await typeNote(page, 'İkinci not.')
+  await page.getByRole('link', { name: 'İş listesine dön' }).first().click({ timeout: 10_000 })
+  await expect(page.getByText('Son değişiklikleriniz kaydedilemedi')).toBeVisible()
+  await page.unroute('**/report/draft')
+  await page.goBack()
+  await expect(page.getByText('İkinci not.').first()).toBeVisible()
+  await expect.poll(async () => await (await request.get(`${API}/cases/${caseId}`)).text()).toContain('İkinci not.')
 })

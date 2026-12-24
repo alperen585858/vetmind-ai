@@ -1182,7 +1182,6 @@
     "workspace": {
       "loading": "Loading workspace…",
       "loadFailed": "Could not load the case",
-      "loadFailedHint": "The server could not be reached. Check your connection and try again.",
       "keptRestored": "Your unsaved text was restored",
       "keptOutdated": "Your unsaved text was not restored",
       "keptOutdatedBody": "The report changed or was closed meanwhile. You are seeing its current version.",
