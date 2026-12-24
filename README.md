@@ -777,6 +777,21 @@ VETMIND_TRUSTED_MODEL_ORIGINS=http://<iş-istasyonu>:11434 python scripts/phanto
 python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json   # kaydedilmiş yanıtları bugünkü kurallarla
 ```
 
+**Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
+simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
+`scripts/reading_rules_eval.py` bu kuralları cevabı bilinen sentetik rapor cümlelerinde (`eval/reading_rules/sentences.txt`,
+gruplara ayrılmış; satır biçimi `app/evaluation/reading_rules.py` başında) çalıştırır ve konu ile grup başına doğru,
+**tersine**, kaçan ve uydurulan okumaları sayar; tersine okuma en tehlikelisidir. Sonuç `eval/results/reading-rules-<zaman>.{json,md}`;
+Model Performansı sayfasındaki kart en yenisini bir öncekiyle karşılaştırır. Yalnız işlemci; model sunucusu çağrılmaz.
+Başka bir cümle dosyası (örneğin gerçek vakalardan) gerçek rapor metni taşıyabileceği için yalnız depo dışına `--out` ile ölçülür.
+
+```bash
+cd backend
+python scripts/reading_rules_eval.py                                   # depodaki sentetik set
+python scripts/reading_rules_eval.py --fail-on-reversed                # tersine okuma varsa çıkış kodu 1
+python scripts/reading_rules_eval.py --sentences <dosya> --out <depo dışı klasör>
+```
+
 Sonuçlar `backend/eval/results/` (Markdown + JSON) ve Model Performansı sayfasında. Metrikler: kaynaklı cümle oranı,
 bulgu kapsama, beklenen tanı yakalama, zorunlu içerik, aşırı iddia / yasak ifade, geçersiz atıf, boş bölüm, İngilizce
 oranı, hakemce desteklenen cümle, süre, çağrı sayısı; `--repeat` ile ortalama ± sapma.
@@ -1120,6 +1135,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | GET | `/models/regression/latest` | Uzman kararları üzerinde eski / yeni model sürümü karşılaştırmasının son sonucu (yönetici; yoksa 204) |
 | GET | `/models/phantom-benchmark/latest` | Görüntü modellerinin çizilmiş fantomlardaki karşılaştırmasının son sonucu; modellerin metinleri olmadan sayılar (yönetici; yoksa 204) |
+| GET | `/models/reading-rules/latest` | Okuma kurallarının sentetik cümle setindeki son karnesi ve bir öncekiyle karşılaştırma; konu ve grup başına sayılar, hatalı okumalar (yönetici; yoksa 204) |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |
 | GET | `/cases/{id}/findings` | Structured findings |

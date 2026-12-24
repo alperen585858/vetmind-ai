@@ -23,6 +23,10 @@ Criteria:
 - Fixes for what the scorecard finds, each with a test; no reversed reading left in the set, and no sentence that read right before reads wrong after.
 - Admins see the latest scorecard on Model Performance (`GET /models/reading-rules/latest`, admin only, 204 before the first run); a failed load keeps what was shown and offers a retry.
 - The same tool can run on a local file outside git (for the VRM cases later), and writes nothing to git by itself.
+Done: `eval/reading_rules/sentences.txt` (534 synthetic sentences, 26 groups), `app/evaluation/reading_rules.py`, `scripts/reading_rules_eval.py`, `GET /models/reading-rules/latest`, the card on Model Performance (`ReadingRulesCard`).
+Scorecards: before 2040/2136 right, 8 reversed ("normal genişlikte" as enlarged; "yer değiştirmemiş", "kaymadan düzdür", "kaymayı düşündürmez" as a shift). After 2094/2136, none reversed. Two tests hold it: no reversed reading in the set; nothing that read right before reads wrong now.
+One step broke `test_reading_conflict_before_after` ("simetrisi" counted as a symmetric reading in the both-ways rule); found by running the 16 rule-dependent test files, fixed in the next commit.
+Left, measured and named: spelling without Turkish letters (9 sentences), English sentences (24 of 26), a checklist body that is only "izlenmedi", "orta hat bir kesitte yerinde, diğerinde sağa kaymış".
 
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
