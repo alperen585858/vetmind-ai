@@ -199,7 +199,7 @@ def test_a_field_against_its_own_text_gives_no_reading() -> None:
 def test_a_field_that_agrees_with_its_text_or_stands_alone_reads() -> None:
     f = _finding("a", "Lateral ventriküller asimetrik.", ventricle_symmetry="ASYMMETRIC")
     assert finding_reading(f, _aspect("lateral_ventricle_symmetry")) == "abnormal"
-    g = _finding("b", "Sentetik bulgu", midline_shift="ABSENT")
+    g = _finding("b", "Orta hat sentetik kesitte izlendi.", midline_shift="ABSENT")
     assert finding_reading(g, _aspect("midline_shift")) == "normal"
 
 
@@ -245,3 +245,33 @@ def test_asymmetric_with_neither_side_wider_gives_neither() -> None:
     f = _finding(ventricle_symmetry="ASYMMETRIC", wider_ventricle="NONE")
     assert field_reading(f, "lateral_ventricle_symmetry") is None
     assert field_side(f) is None
+
+
+def _other(fid: str, code: str, location: str, desc: str, **fields: str) -> Finding:
+    return _finding(fid, desc, **fields).model_copy(update={"finding_code": code, "anatomical_location": location})
+
+
+def test_fields_on_a_finding_about_something_else_give_no_reading() -> None:
+    mass = _other("m", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", ventricle_size="NORMAL", midline_shift="ABSENT")
+    for key in ("lateral_ventricle_symmetry", "lateral_ventricle_size", "midline_shift"):
+        assert finding_reading(mass, _aspect(key)) is None
+    enlarged = _finding("v", "Lateral ventriküller genişlemiş.", ventricle_size="ENLARGED")
+    shift = _other("s", "MIDLINE_SHIFT", "orta hat", "Orta hat sağa kaymış.", midline_shift="PRESENT", ventricle_size="NORMAL")
+    assert finding_reading(shift, _aspect("lateral_ventricle_size")) is None
+    assert detect_reading_conflicts([mass, enlarged, shift]) == []
+
+
+def test_fields_read_on_a_finding_about_the_structure_in_either_language() -> None:
+    en = _other("e", "MASS", "left frontal lobe", "Left frontal mass with midline shift to the right.", midline_shift="PRESENT")
+    tr = _other("t", "MASS", "sol frontal lob", "Sol frontal kitle, orta hat sağa kaymış.", midline_shift="PRESENT")
+    assert finding_reading(en, _aspect("midline_shift")) == "abnormal"
+    assert finding_reading(tr, _aspect("midline_shift")) == "abnormal"
+    lat = _other("l", "VENTRICLE_ENLARGEMENT", "lateral ventricles", "Both lateral ventricles look large.", ventricle_size="ENLARGED")
+    assert finding_reading(lat, _aspect("lateral_ventricle_size")) == "abnormal"
+
+
+def test_a_wider_side_field_against_a_symmetric_text_gives_no_side_and_the_reverse() -> None:
+    f = _finding("a", "Lateral ventriküller simetrik.", wider_ventricle="RIGHT")
+    assert wider_side(f) is None
+    g = _finding("b", "Sol lateral ventrikül daha geniş.", ventricle_symmetry="SYMMETRIC")
+    assert finding_reading(g, _aspect("lateral_ventricle_symmetry")) is None

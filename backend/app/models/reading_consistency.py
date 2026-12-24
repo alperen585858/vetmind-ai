@@ -181,6 +181,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         elsewhere=re.compile(r"\b[lcs]\d|\bt\d+\s*-\s*[lt]?\d|lomber|torakal|servikal|sakral|vertebra|omur|\bdisk|spondil"),
     ),
 )
+ASPECTS_BY_KEY: dict[str, _Aspect] = {a.key: a for a in ASPECTS}
 
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
 # The side compared with: "sol tarafa göre", "sol lateral ventriküle kıyasla / oranla", "sola nazaran",
@@ -411,17 +412,34 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
     if field is None:
         return _text_reading(finding, aspect)
     text = _text_reading(finding, aspect)
+    if aspect is ASPECTS[0] and field == "normal" and _text_side(finding):
+        return None  # symmetric field, the text names a wider side
     return field if text in (None, field) else None
 
 
 def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
-    """A ventricle field on a finding that names only the 3rd / 4th ventricle is not about the
-    lateral ones."""
-    if aspect.structure is not _LATERAL_VENTRICLES:
+    return field_applies(finding.finding_code, finding.anatomical_location, finding.description, aspect.key)
+
+
+def field_applies(code: str, location: str, description: str, aspect_key: str) -> bool:
+    """A field counts only on a finding about its structure, named in Turkish or English: the
+    lateral ventricles for the ventricle fields, the midline for midline_shift. A model that fills
+    the fields on a mass in the frontal lobe gives no reading there. Naming the structure is a much
+    narrower question than reading what the text says about it, so this works in both languages."""
+    text = _fold(f"{location} {description}")
+    dotted = _dotted(text)
+    if aspect_key == "midline_shift":
+        return bool(ASPECTS_BY_KEY["midline_shift"].structure.search(text) or _EN_MIDLINE.search(dotted))
+    lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
+    if lateral:
         return True
-    text = _fold(f"{finding.anatomical_location} {finding.description}")
-    others = _OTHER_VENTRICLES.search(text) or _ENGLISH_OTHER_VENTRICLES.search(_dotted(text))
-    return not others or bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(_dotted(text)))
+    # "Beyin" location + VENTRICLE-* code naming the ventricles, unless the 3rd / 4th are named.
+    return (
+        code.upper().startswith("VENTRIC")
+        and ("ventrik" in text or "ventric" in dotted)
+        and not _OTHER_VENTRICLES.search(text)
+        and not _ENGLISH_OTHER_VENTRICLES.search(dotted)
+    )
 
 
 def _text_reading(finding: Finding, aspect: _Aspect) -> str | None:
@@ -444,6 +462,8 @@ def wider_side(finding: Finding) -> str | None:
     field = field_side(finding) if _field_applies(finding, ASPECTS[0]) else None
     if field is None:
         return _text_side(finding)
+    if _text_reading(finding, ASPECTS[0]) == "normal":
+        return None  # a wider side in the field, symmetric in the text
     text = _text_side(finding)
     return field if text in (None, field) else None
 
