@@ -72,11 +72,20 @@ ASPECTS: tuple[_Aspect, ...] = (
     _Aspect(
         key="midline_shift",
         label="orta hat kayması",
-        structure=re.compile(r"orta\s*hat"),
+        # "Şift" names the midline on its own ("şift izlenmiyor"); "kayma" only in a sentence or
+        # finding about the midline, since the structure is checked first.
+        structure=re.compile(r"orta\s*hat|\bşift"),
         normal_label="kayma yok",
         abnormal_label="kayma var",
-        normal=re.compile(r"orta\s*hat\w*\s+(korun|normal|yerinde)"),
-        abnormal=re.compile(r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"),
+        # "orta hat korunmuş / normal / yerinde / düz / düzgün / düzdür / simetrik", one word may sit
+        # between ("orta hat yapısı korunmuş"); "orta hatta yerleşmiş". Not "düzensiz".
+        normal=re.compile(
+            r"orta\s*hat\w*\s+(\S+\s+)?(korun|normal|yerinde|düz(gün|dür)?\b|simetrik)|orta\s*hatta\s+yerleş"
+        ),
+        # A denial later in the clause turns these into "kayma yok" ("şift izlenmemektedir").
+        abnormal=re.compile(
+            r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])|\bşift\w*|\bkay(ma|mış|dı)\w*"
+        ),
     ),
 )
 
@@ -179,7 +188,8 @@ _TOPIC_WORDS = {
     "lateral_ventricle_symmetry": re.compile(r"simetri|symmetr"),
     "lateral_ventricle_size": re.compile(r"ventrikülomegali|hidrosefal|ventriculomegaly|hydroceph"),
     "lateral_ventricle_wider_side": re.compile(r"(?!)"),
-    "midline_shift": re.compile(r"orta\s*hat|midline"),
+    # "kayma" alone: only ever asked when a midline conflict exists, so not a slipped vertebra.
+    "midline_shift": re.compile(r"orta\s*hat|\bşift|\bkay(ma|mış)|midline"),
 }
 _ENGLISH_VENTRICLES = re.compile(r"ventric")
 _ENGLISH_OTHER_VENTRICLES = re.compile(r"\b(third|fourth|3rd|4th)\b")
