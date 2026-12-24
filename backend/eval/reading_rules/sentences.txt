@@ -638,3 +638,19 @@ Lateral ventriküller benzer genişlikte olmayan görünümde. | simetri=asimetr
 Lateral ventriküller eşit genişlikte olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag
 Sağ ventrikül sola göre daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sag
 Sol ventrikül sağa kıyasla daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sol
+
+# group: normalden-fazla
+Ventrikül genişlikleri normalden fazla. | kod=VENTRICLE-SIZE boyut=genis
+Lateral ventrikül genişliği normal değerlerin üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal sınırın üstünde. | boyut=genis
+Lateral ventrikül genişliği normal aralığın dışında. | boyut=genis
+Lateral ventrikül genişliği yaşa göre normalden belirgin artmış. | boyut=genis
+Sağ lateral ventrikülün genişliği normalden daha fazla. | boyut=genis taraf=sag
+Lateral ventrikül genişliği normalden geniş. | boyut=genis
+Lateral ventrikül boyutları normal sınırların üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal sınırlarda. | boyut=normal
+Lateral ventrikül genişliği normal. | boyut=normal
+Sağ veya sol lateral ventrikül genişlemiş. | boyut=genis
+Sağ ile sol lateral ventrikül genişlemiş. | boyut=genis
+Sağ lateral ventrikül genişliği solunkinden fazla değil. | kod=VENTRICLE
+Sağ lateral ventrikül, soldan fazla genişlememiş. | boyut=normal

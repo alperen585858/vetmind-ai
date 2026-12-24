@@ -80,7 +80,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         # "fark izlenmedi")
         abnormal=re.compile(
             r"asimetri|simetri(si)?\s+bozu(?!lma(mı|dı|z))|(kıyasla|oranla|nazaran)\s+(daha\s+)?(geniş|büyük|dar|küçük)|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
-            r"|\b(sağ|sol)dan\s+(\w+\s+){0,2}(geniş|büyük|dar|küçük|fazla)|\b(sağ|sol)\s+(\w+\s+){0,2}daral(?!ma(mı|dı|z)|mıyor)"
+            r"|\b(sağ|sol)dan\s+(\w+\s+){0,2}(geniş(?!le(me(mi|di|z)|miyor))|büyük|dar|küçük|fazla(?!\s+\w+m[ae]m[ıi][şs]))|\b(sağ|sol)\s+(\w+\s+){0,2}daral(?!ma(mı|dı|z)|mıyor)"
             r"|\b(eşit|benzer)\s+(genişlik|boyut)\w*\s+olmay|genişlik\w*\s+eşit\s+(olmay|değil)"
             r"|taraflar\s+arası\s+fark"
         ),
@@ -94,7 +94,9 @@ ASPECTS: tuple[_Aspect, ...] = (
         # "normal boyutta / genişlikte", "boyutları / genişliği normal", "geniş değil", "genişlememiş"
         # ("daha geniş değil" compares the sides and says nothing about size)
         normal=re.compile(
-            r"normal\s+(boyut|sınır|varyant|genişlik)|(boyut|genişli[kğ])\w*\s+(\w+\s+){0,2}normal"
+            # "normal" itself, not "normalden (fazla)" nor "normal sınırın üstünde / değerlerin üzerinde"
+            r"normal\s+(boyut|sınır|varyant|genişlik)\w*+(?!\s+(üz|üst|dış))"
+            r"|(boyut|genişli[kğ])\w*\s+(\w+\s+){0,2}normal\b(?!\s+(değer|sınır|aralı)\w*\s+(üz|üst|dış))"
             r"|(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)"
             r"|genişli[kğ]\w*\s+(\w+\s+){0,2}art(ma(mı[sş]|dı|z)|mıyor)"
         ),
@@ -103,6 +105,8 @@ ASPECTS: tuple[_Aspect, ...] = (
             r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art|dilat"
             # "genişliği artmış", "genişliğinde artış" (not "artmamış")
             r"|genişli[kğ]\w*\s+(\w+\s+){0,2}art(?!ma(mı|dı|z)|mıyor)"
+            # "normalden fazla / geniş / belirgin artmış", "normal sınırların üzerinde"
+            r"|normal(den|in)\s+(\w+\s+){0,2}(fazla|geniş|büyük|art|üz|üst)|normal\s+(değer|sınır|aralı)\w*\s+(üz|üst|dış)"
             r"|ventrikülomegali|hidrosefal"
         ),
     ),
@@ -152,9 +156,9 @@ _SIDE_CUE = re.compile(
 )
 # A denied cue names no wider side: "sağ daha geniş değil", "sağ lateral ventrikül genişlememiş".
 _DENIED_SIDE_CUE = re.compile(
-    r"(geniş|büyük|dar|küçük)\w*\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)|daral(ma(mı[sş]|dı|z)|mıyor)"
+    r"(geniş|büyük|dar|küçük|fazla)\w*\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)|daral(ma(mı[sş]|dı|z)|mıyor)"
 )
-_BOTH_SIDES = re.compile(r"\b(sağ\s+ve\s+sol|sol\s+ve\s+sağ|her\s+iki)\b")
+_BOTH_SIDES = re.compile(r"\b(sağ\s+(ve|veya|ya\s+da|ile)\s+sol|sol\s+(ve|veya|ya\s+da|ile)\s+sağ|her\s+iki)\b")
 _NARROW_CUE = re.compile(r"\bdar\b|daral|küçük")
 
 

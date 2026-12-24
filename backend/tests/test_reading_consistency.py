@@ -390,3 +390,20 @@ def test_denied_narrowing_unequal_width_and_increased_width_read_the_right_way()
     assert wider_side(_f("h", "Sağ lateral ventrikül genişliği artmıştır.")) == "sağ"
     assert wider_side(_f("i", "Sağ lateral ventrikül genişliği soldan fazla.")) == "sağ"
     assert wider_side(_f("j", "Sağ ventrikül sola göre daha geniş.")) == "sağ"
+
+
+def test_above_normal_is_enlarged_and_either_side_names_no_side() -> None:
+    """Audit round 5: "genişliği normalden fazla" read as normal size."""
+    for text in (
+        "Ventrikül genişlikleri normalden fazla.",
+        "Lateral ventrikül genişliği normal değerlerin üzerinde.",
+        "Lateral ventrikül genişliği normal sınırın üstünde.",
+        "Lateral ventrikül genişliği yaşa göre normalden belirgin artmış.",
+        "Lateral ventrikül genişliği normalden geniş.",
+    ):
+        assert finding_reading(_f("a", text, code="VENTRICLE-SIZE"), SIZE) == "abnormal", text
+    for text in ("Lateral ventrikül genişliği normal.", "Lateral ventrikül genişliği normal sınırlarda."):
+        assert finding_reading(_f("b", text), SIZE) == "normal", text
+    assert wider_side(_f("c", "Sağ veya sol lateral ventrikül genişlemiş.")) is None
+    assert wider_side(_f("d", "Sağ lateral ventrikül genişliği solunkinden fazla değil.")) is None
+    assert finding_reading(_f("e", "Sağ lateral ventrikül, soldan fazla genişlememiş."), SYMMETRY) is None
