@@ -95,7 +95,7 @@ export function plan(files, risk, { full = false, e2e = true } = {}) {
     add('mypy', [PYTHON, ['scripts/mypy_gate.py']], backend)
     if (any(/^backend\/app\//)) add('bandit', [PYTHON, ['-m', 'bandit', '-q', '-r', 'app', '-ll', '-ii', '--skip', 'B608,B310,B614']], backend)
     const tests = full ? null : backendTests(paths)
-    if (tests === null || tests.length) add(tests ? `pytest (${tests.length} files)` : 'pytest (all)', [PYTHON, ['-m', 'pytest', '-q', '--tb=short', '-p', 'no:cacheprovider', ...(tests || [])]], backend)
+    if (tests === null || tests.length) add(tests ? `pytest (${tests.length} files)` : 'pytest (all)', [PYTHON, ['scripts/parallel_tests.py', ...(tests || [])]], backend)
     if (any(/^backend\/(migrations|app\/storage)\//)) {
       if (process.env.VETMIND_TEST_DATABASE_URL) add('postgres', [PYTHON, ['-m', 'pytest', '-q', '--tb=short', '-m', 'postgres']], backend)
       else missing.push('PostgreSQL tests need VETMIND_TEST_DATABASE_URL; CI runs them')

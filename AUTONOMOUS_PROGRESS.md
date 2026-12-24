@@ -13,7 +13,13 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/analysis-queue`
+## Current batch: `chore/verify-parallel-pytest`
+Goal (owner 2026-12-24): the local backend tests run in four parts at once.
+Criteria: every test file runs in exactly one part; any failed or empty part fails `npm run verify`; the test count is the same; smaller machines get fewer parts.
+Measured on this machine (24 threads, about 1 GB per part): one process 1147 s, four parts 298 s; 3243 passed and 164 skipped.
+Also: importing the tests no longer asks the local Ollama for embeddings; parallel runs made it drop connections.
+
+## Before it: `feat/analysis-queue`
 Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
 - Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
 - `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).
