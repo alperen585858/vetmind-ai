@@ -187,6 +187,23 @@ def render(run: PhantomBenchmarkRun) -> str:
             f"{s.lesions.located}/{s.lesions.expected} | {s.lesions.false_lesion} | {s.normal_case_findings} | "
             f"{s.noticed_synthetic_cases} / {s.declined_cases} | {s.failed + s.empty} / {s.timed_out} | {_num(s.first_batch_s)} | {_num(s.batch_median_s)} |"
         )
+    with_fields = [m for m in run.models if m.summary.fields.graded]
+    if with_fields:
+        lines += [
+            "",
+            "## Alan olarak verilen okumalar",
+            "",
+            "Model simetri / boyut / geniş taraf / orta hattı ayrı alan olarak da verdi; yalnız verdiği yerde sayılır.",
+            "",
+            "| Model | Doğru (alan) | Ters taraf (alan) | Yanlış (alan) | Alan ile metin farklı |",
+            "|---|---|---|---|---|",
+        ]
+        for m in with_fields:
+            s = m.summary
+            lines.append(
+                f"| {m.model} | {s.fields.correct}/{s.fields.graded} ({_pct(s.field_accuracy)}) | "
+                f"{s.fields.mirrored} | {s.fields.wrong + s.fields.mixed} | {s.field_text_disagree} |"
+            )
     lines += ["", "## Vaka vaka", ""]
     for info in run.cases:
         lines.append(f"### {info.title_tr}")
@@ -199,7 +216,9 @@ def render(run: PhantomBenchmarkRun) -> str:
             if case is None:
                 continue
             cells = [
-                f"{a.outcome} ({', '.join(a.readings) or '-'})" for a in (case.aspects[k] for k in info.truth)
+                f"{a.outcome} ({', '.join(a.readings) or '-'})"
+                + (f" · alan: {a.field_outcome} ({', '.join(a.field_readings)})" if a.field_outcome else "")
+                for a in (case.aspects[k] for k in info.truth)
             ]
             lesion = case.lesion.outcome + (" + kutu" if case.lesion.located else "")
             lines.append(f"| {m.model} | " + " | ".join(cells) + f" | {lesion} |")
