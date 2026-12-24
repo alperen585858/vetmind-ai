@@ -40,7 +40,9 @@ Found while scoring:
 - ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
 
 Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
-Effect on the phantom run (#524, re-scored outside git with these rules): gemma4:12b 7 → 10/14, gemma4:26b 5 → 9/14, qwen3.5:9b 7 → 8/14 with one more real self-contradiction (mass case: "orta hat sol tarafa kaymış" in one batch, "belirgin kayma yok" in the other). After #524 and this batch are both on main: `scripts/phantom_benchmark.py --rescore` the committed run and commit the new file.
+Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).
+Rescoring showed one more, older gap: "gözlemlenmemektedir" was not a denial (qwen3.5 on the normal phantom read as a shift). Added with "tespit edilmedi"; it applies to every aspect.
+Effect: #524 is on main, so the committed run is re-scored here (`--rescore`, same answers, file replaced): gemma4:12b 7 → 10/14, gemma4:26b 5 → 9/14, qwen3.5:9b 7 → 9/14 with 2 self-contradictions (normal case no longer one; mass case is a real one: "orta hat sol tarafa kaymış" in one batch, "belirgin kayma yok" in the other).
 
 ## Before it: `fix/485-reading-contradictions-fixed-wording`
 Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
