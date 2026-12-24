@@ -119,7 +119,7 @@ export interface BackendReviewFeedback {
 
 export interface BackendPipelineResult {
   outcome: 'success' | 'partial' | 'unsupported' | 'failed'
-  job: { job_id: string; case_id: string; status: string; routed_model_ids: string[]; route_reason?: string | null; error_message?: string | null }
+  job: { job_id: string; case_id: string; status: string; routed_model_ids: string[]; route_reason?: string | null; error_message?: string | null; not_analyzed_reasons?: string[] }
   findings: BackendFindings | null
   report: BackendDraftReport | null
   messages: string[]
@@ -308,6 +308,8 @@ export interface BackendCaseRecord {
   submission_id?: string | null
   vet_verified?: boolean
   structured_findings?: BackendFindings | null
+  /** Codes: why no real model read the study (manual review). */
+  not_analyzed_reasons?: string[]
   draft_report?: BackendDraftReport | null
   /**
    * Embedded on GET /cases/{id} as full snapshots (may omit is_current).

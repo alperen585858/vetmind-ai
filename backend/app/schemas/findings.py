@@ -236,8 +236,6 @@ class StructuredFindings(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     review_required: bool = True
     no_findings_returned: bool = False
-    # Why no real model read the study (codes of app.routing.model_router); the case page words them.
-    not_analyzed_reasons: list[str] = Field(default_factory=list)
     absences_not_confirmed: bool = True
     contributing_model_ids: list[str] = Field(default_factory=list)
     contributing_source_kinds: list[SourceKind] = Field(default_factory=list)

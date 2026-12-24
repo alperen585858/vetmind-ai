@@ -29,7 +29,7 @@ def test_metadata_only_never_claims_visual_complete() -> None:
     assert cov.frames_skipped == 33
     lines = "\n".join(cov.summary_lines_tr())
     assert "tespit 33" in lines
-    assert "decode 0" in lines
+    assert "açılan 0" in lines
     assert "görsel analiz 0" in lines
     assert "görsel analiz yapılmadı" in lines
     assert lines.split("\n")[0].startswith("Kapsam: YOK")
@@ -124,7 +124,7 @@ def test_summary_never_collapses_counters() -> None:
     ).finalize()
     line = cov.summary_lines_tr()[1]
     assert "tespit 40" in line
-    assert "decode 12" in line
+    assert "açılan 12" in line
     assert "görsel analiz 8" in line
     # Must not look like a single "40 analyzed" claim.
-    assert "tespit 40 · decode 12 · görsel analiz 8" in line
+    assert "tespit 40 · açılan 12 · görsel analiz 8" in line

@@ -42,7 +42,7 @@ import { CaseMessages } from './CaseMessages'
 import { CaseOutcomeCard } from './CaseOutcomeCard'
 import { CaseResult } from './CaseResult'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
-import { manualReviewText } from './lib/manualReviewText'
+import { manualReviewText } from '../../shared/lib/manualReviewText'
 import { usePageParts } from '../../shared/shell/PageParts'
 export { AssessmentView }
 

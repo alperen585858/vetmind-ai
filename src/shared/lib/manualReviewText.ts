@@ -1,4 +1,4 @@
-import type { TranslateFn } from '../../../i18n'
+import type { TranslateFn } from '../../i18n'
 
 const WORDED = new Set([
   'DENIED_SOURCE_PERMISSION_UNVERIFIED',

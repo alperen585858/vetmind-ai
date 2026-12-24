@@ -768,7 +768,7 @@
         "DENIED_SOURCE_PERMISSION_UNVERIFIED": "the right to use the images is not confirmed",
         "DENIED_CONSENT_UNVERIFIED": "consent to image analysis is missing",
         "DENIED_CLASSIFICATION_UNCONFIRMED": "modality and region are not confirmed",
-        "DENIED_STUDY_INTEGRITY": "image files are missing or unreadable",
+        "DENIED_STUDY_INTEGRITY": "there are no readable image files, or some are missing",
         "DENIED_PIXEL_OPT_IN": "image reading is switched off on this installation",
         "INPUT_UNSUITABLE": "the images do not suit the model"
       },
@@ -948,7 +948,7 @@
       "coveragePartial": "not a full visual analysis",
       "coverageCounts": "DICOM files {files} · series {seriesOk}/{series} · detected {detected} · decoded {decoded} · visually read {visual} · skipped {skipped}",
       "coverageUndecodable": " · undecodable files {n}",
-      "coverageMetadataOnly": "Metadata/inventory only — no visual analysis was done.",
+      "coverageMetadataOnly": "Only the file details were read; the images were not analysed.",
       "coverageSeriesRow": ": detected {detected} · decoded {decoded} · read {visual}",
       "coverageSeriesFallback": "series",
       "ageOnly": "{age} y",

@@ -768,7 +768,7 @@
         "DENIED_SOURCE_PERMISSION_UNVERIFIED": "görüntülerin kullanım izni doğrulanmamış",
         "DENIED_CONSENT_UNVERIFIED": "görüntü analizi onayı verilmemiş",
         "DENIED_CLASSIFICATION_UNCONFIRMED": "çekim türü ve bölge onaylanmamış",
-        "DENIED_STUDY_INTEGRITY": "görüntü dosyaları eksik ya da okunamıyor",
+        "DENIED_STUDY_INTEGRITY": "okunabilir görüntü dosyası yok ya da eksik",
         "DENIED_PIXEL_OPT_IN": "görüntü okuma bu kurulumda kapalı",
         "INPUT_UNSUITABLE": "görüntüler modele uygun değil"
       },
@@ -948,7 +948,7 @@
       "coveragePartial": "tam görsel analiz değil",
       "coverageCounts": "DICOM dosya {files} · seri {seriesOk}/{series} · bulunan kesit {detected} · açılan {decoded} · modele gösterilen {visual} · atlanan {skipped}",
       "coverageUndecodable": " · çözülemeyen dosya {n}",
-      "coverageMetadataOnly": "Yalnızca metadata/envanter — görsel analiz yapılmadı.",
+      "coverageMetadataOnly": "Yalnızca dosya bilgileri okundu; görsel analiz yapılmadı.",
       "coverageSeriesRow": ": bulunan {detected} · açılan {decoded} · modele gösterilen {visual}",
       "coverageSeriesFallback": "seri",
       "ageOnly": "{age} yaş",

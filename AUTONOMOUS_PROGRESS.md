@@ -18,7 +18,7 @@ Also in this batch (#530): coverage warnings in plain Turkish; the notes for an 
 Goal (owner 2026-12-24, #531): a case the real image model may not read does not look finished with example findings.
 Criteria:
 - `exclusive_real`: when a real model covers the study but is blocked (consent, source permission, classification, integrity, input), no mock runs; the case goes to manual review without findings or draft.
-- The case page names the reason in Turkish and English (`StructuredFindings.not_analyzed_reasons`, codes only).
+- The case page and the processing page name the reason in Turkish and English, for the vet too: codes only, in `CaseRecord.not_analyzed_reasons` and on the job, because vets do not get the findings. Code from before this batch cannot read cases and jobs stored with the new field.
 - Demo with mocks only, `mixed`, and a study no real model covers behave as before.
 Not done: a study outside the real model's regions still gets example findings (existing test keeps it on purpose).
 

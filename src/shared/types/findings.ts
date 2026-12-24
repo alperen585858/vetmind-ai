@@ -163,8 +163,6 @@ export interface BackendFindings {
   findings: BackendFinding[]
   warnings: string[]
   no_findings_returned: boolean
-  /** Codes: why no real model read the study (manual review). */
-  not_analyzed_reasons?: string[]
   absences_not_confirmed: boolean
   review_required: boolean
   contributing_model_ids?: string[]
