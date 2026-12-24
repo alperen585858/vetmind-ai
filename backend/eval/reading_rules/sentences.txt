@@ -732,3 +732,13 @@ Lateral ventriküller dilate, sağ maksiller sinüste mukozal kalınlaşma. | bo
 Lateral ventriküller dilate, sağ koroid pleksusta kalsifikasyon. | boyut=genis
 Ventriküller dilate, sağ subdural kolleksiyon. | kod=VENTRICLE boyut=genis
 Lateral ventriküller dilate, sol tarafta daha az belirgin. | boyut=genis
+
+# group: denetim-13
+Lateral ventriküller asimetrik, sol daha belirgin. | simetri=asimetrik taraf=sol
+Lateral ventriküller geniş, sol tarafta daha belirgin görülmektedir. | boyut=genis taraf=sol
+Lateral ventriküller geniş, daha çok sağda. | boyut=genis taraf=sag
+Ventriküller geniş, sağ ventrikül sola göre belirgin. | kod=VENTRICLE boyut=genis taraf=sag
+Orta hat sola kaymış olması nedeniyle kontrol önerilir. | orta=var
+Sağ lateral ventrikül daha geniş olduğundan takip önerilir. | simetri=asimetrik taraf=sag
+Lateral ventriküller dilate olduğundan kontrol önerilir. | boyut=genis
+Lateral ventriküller geniş, sağ tarafta belirgin, sol da hafif genişlemiş. | boyut=genis

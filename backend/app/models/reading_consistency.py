@@ -29,22 +29,28 @@ _NEGATION = re.compile(
 # A clause holding one is never read as normal size, however many words stand in between.
 _EXCEEDS = r"üzerinde|üstünde|dışında|fazla|\baş(ıyor|mış|makta|an)\w*"
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
-# Hedges and advice say nothing either way: "kayma dışlanamaz", "ekarte edilemez", "kontrol önerilir",
-# "takip edilmeli". Only the comma part that holds one is dropped: "orta hat sola kaymış, takip
-# önerilir" still reads as a shift.
-_HEDGE = re.compile(r"dışlanama|ekarte\s+edilem|önerilir|takip\s+edilmeli")
+# A doubt says nothing either way: "kayma dışlanamaz", "ekarte edilemez". Advice does only when it
+# is about a possibility ("orta hat kayması açısından kontrol önerilir"); after a finding it leaves
+# the finding as it is: "orta hat sola kaymış olduğundan kontrol önerilir" still reads as a shift.
+_DOUBT = re.compile(r"dışlanama|ekarte\s+edilem")
+_ADVICE = re.compile(r"önerilir|takip\s+edilmeli")
+_ABOUT_A_POSSIBILITY = re.compile(r"açısından|yönünden|\biçin\b|olasılı|ihtimal|şüphe")
+
+
+def _is_hedge(text: str) -> bool:
+    return bool(_DOUBT.search(text) or (_ADVICE.search(text) and _ABOUT_A_POSSIBILITY.search(text)))
 
 
 def _without_hedges(clause: str) -> str:
-    if not _HEDGE.search(clause):
+    if not _is_hedge(clause):
         return clause
     # Only the piece that holds the hedge goes ("kaymıştır ve kontrol önerilir" keeps "kaymıştır");
     # it leaves an empty place, so nothing reads across it as if it were next door.
     kept = []
     for part in clause.split(","):
-        if _HEDGE.search(part):
+        if _is_hedge(part):
             pieces = _HEDGE_PIECE_SPLIT.split(part)
-            part = " , ".join("" if _HEDGE.search(piece) else piece for piece in pieces)
+            part = " , ".join("" if _is_hedge(piece) else piece for piece in pieces)
         kept.append(part)
     return ",".join(kept)
 
@@ -231,7 +237,7 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
 # "asimetri, kitle etkisi veya şift izlenmedi", "genişleme ve asimetri yok" deny them all.
 _STATEMENT_END = re.compile(
     r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut|dilate?"
-    r"|üzerinde|üstünde|dışında|fazla|sınır(lar)?[ıi]nda|normal|sınırlarda|düz|ortada))\s*$"
+    r"|üzerinde|üstünde|dışında|fazla|sınır(lar)?[ıi]nda|normal|sınırlarda|düz|ortada|önerilir|edilmeli(dir)?))\s*$"
 )
 _PART_BOUNDARY = re.compile(r",|\s+(ve|olup|ile\s+birlikte)\s+")
 _LIST_GOES_ON = re.compile(r"\b(veya|ya\s+da|ve|ile)\b")
@@ -338,6 +344,7 @@ def _wider_sides(clauses: list[str]) -> set[str]:
         clause = _without_hedges(clause)
         if _UNREADABLE.search(clause):
             continue
+        clause_sides: set[str] = set()
         parts = _statement_parts(clause)
         for i, part in enumerate(parts):
             side = _part_side(part)
@@ -355,36 +362,68 @@ def _wider_sides(clauses: list[str]) -> set[str]:
                 # "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş": the subject is
                 # in the part before.
                 side = _part_side(f"{parts[i - 1]},{part}")
-            if (
-                side is None
-                and i
-                and not _NEGATION.search(part)
-                and _ONLY_WHERE.fullmatch(part.strip())
-                # "geniş, sol tarafta hafif, sağ tarafta belirgin": more than one side follows, and
-                # which is wider is a matter of degree that is not read here.
-                and not any(_named_sides(later) for later in parts[i + 1 :])
-            ):
-                # "lateral ventriküller geniş, sol daha belirgin / sağ tarafta belirgin / özellikle
-                # sağda": a part that only names a side, right after an enlargement, says where it is.
-                named = {m.group(1) for m in _named_sides(part)}
-                before = parts[i - 1]
-                if len(named) == 1 and _ENLARGED_BEFORE.search(before) and not _NEGATION.search(before):
-                    side = named.pop()
             if side:
-                sides.add(side)
+                clause_sides.add(side)
+        if len(clause_sides) == 1 and _other_side_unexplained(parts, next(iter(clause_sides))):
+            # "sağ tarafta belirgin, sol da hafif genişlemiş": the other side is named with nothing
+            # that says it is the smaller one, so which is wider is not read here.
+            clause_sides = set()
+            continue
+        if not clause_sides:
+            clause_sides = _main_clause_side(clause)
+        sides |= clause_sides
     return sides
 
 
-# A part that only says where: every word is a side, "taraf", a horn, or "more / marked". Anything
-# else ("sağ maksiller sinüste", "sol normal", "sol tarafta daha az") names no side here.
-_WHERE_WORD = (
-    r"(sağ|sol)(da|daki|dan|a\s+doğru)?|taraf(ta|ı|tadır)?|lateral|yan|ventrikül(de|ün|ü)?|"
-    r"(frontal|temporal|oksipital|ön|arka)|horn(u|ları|da)?|boynuz(u|ları|unda)?|"
-    r"daha|özellikle|belirgin(dir|leşmiş)?|fazla(dır)?|ön\s+plan(da|dadır)|"
-    r"(izlen|gözlen)(mekte(dir)?|miştir|mektedir)|olarak|hafif|minimal"
+def _other_side_unexplained(parts: list[str], side: str) -> bool:
+    other = "sol" if side == "sağ" else "sağ"
+    return any(
+        other in {m.group(1) for m in _named_sides(part)} and not _SMALLER_OR_NORMAL.search(part)
+        for part in parts
+    )
+
+
+# What a part about the other side says that makes it the smaller or the normal one.
+_SMALLER_OR_NORMAL = re.compile(
+    r"normal|olağan|simetri|\bdar\b|daral|küçük|kompres|bası|silin|korun|değil|yok|izlenme|"
+    r"görülme|saptanma|ol(ma|mı)|genişle(me(mi[sş]|di|z|yen)|miyor)|göre|kıyasla|oranla|nazaran|"
+    r"aksine|tersine|(den|dan)\b|ventrikül(den|dan)|ile\b|kadar|karşılaştır|arasında|her\s+iki|"
+    # the other side belongs to something else: "sağ frontal kitle nedeniyle sol … genişleme"
+    r"kitle|lezyon|nedeniyle|bağlı|hemisfer|frontal\s+(?!horn)|parietal|oksipital\s+(?!horn)|talamus"
 )
-_ONLY_WHERE = re.compile(rf"(?!.*\bdaha\s+(hafif|minimal))(({_WHERE_WORD})\s*)+")
-_ENLARGED_BEFORE = re.compile(r"geniş(?!li[kğ])(?!le(me(mi[sş]|di|z)|miyor))|dilat|büyü")
+
+
+def _main_clause_side(clause: str) -> set[str]:
+    """Where the parts name no side, the rule main has always used: a side cue in the clause and one
+    side named ("lateral ventriküller asimetrik, sol daha belirgin"), the other side for a narrow
+    cue. Not when the clause denies something, compares, says the sides are equal or names a shift
+    direction, where that rule read the wrong side."""
+    # a part about the midline names the shift's direction, not a ventricle
+    clause = ",".join(p for p in _PIECE_SPLIT.split(clause) if not _SHIFT_PART.search(p))
+    if (
+        not _MAIN_SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", clause))
+        or _DENIED_SIDE_CUE.search(clause)
+        or _NEGATION.search(clause)
+        or _MAIN_SIDE_VETO.search(clause)
+    ):
+        return set()
+    # the side compared with ("sola göre", "sağ lateral ventrikülden") is not the wider one
+    named = {m.group(1) for m in _named_sides(clause)}
+    if len(named) != 1:
+        return set()
+    side = named.pop()
+    if _NARROW_CUE.search(clause):
+        side = "sol" if side == "sağ" else "sağ"
+    return {side}
+
+
+_MAIN_SIDE_CUE = re.compile(r"geniş|asimetri|\bdar\b|daral|büyük|küçük")
+_MAIN_SIDE_VETO = re.compile(
+    r"\bkadar\b|\bile\s+(aynı|eşit|benzer)|\baz\b|azal|eşit|\bsimetrik\b|\b(sağ|sol)dan\s+(sağ|sol)a\b|"
+    r"kay|şift|deviye|deviasyon|yer\s+değiştir|orta\s+hat"
+)
+_PIECE_SPLIT = re.compile(r",|\s+(?:ve|olup|ile\s+birlikte)\s+")
+_SHIFT_PART = re.compile(r"orta\s+hat|şift|kayma|kaymış|deviye|deviasyon|yer\s+değiştir")
 
 
 def _named_sides(part: str) -> list[re.Match[str]]:

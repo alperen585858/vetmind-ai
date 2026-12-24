@@ -441,3 +441,29 @@ def test_a_denial_does_not_reach_back_over_olup_or_a_finished_statement() -> Non
     assert wider_side(_f("e", "Orta hat sola kaymış olup lateral ventriküller simetrik olmayıp sağ daha geniş.")) == "sağ"
     # A denied list is still denied as a whole.
     assert finding_reading(_f("f", "Lateral ventriküllerde genişleme ve asimetri yok."), SYMMETRY) == "normal"
+
+
+def test_where_the_parts_name_no_side_main_s_side_rule_still_reads() -> None:
+    """Audit round 13: phrasings main read the side of ("asimetrik, sol daha belirgin") were lost."""
+    assert wider_side(_f("a", "Lateral ventriküller asimetrik, sol daha belirgin.")) == "sol"
+    assert wider_side(_f("b", "Lateral ventriküller geniş, sol tarafta daha belirgin görülmektedir.")) == "sol"
+    assert wider_side(_f("c", "Ventriküller geniş, sağ ventrikül sola göre belirgin.", code="VENTRICLE")) == "sağ"
+    assert wider_side(_f("d", "Lateral ventriküller geniş, sol tarafta daha belirgin, orta hat sola kaymış.")) == "sol"
+    # Not where main read the wrong side: less, equal, a shift direction, two sides by degree.
+    for text in (
+        "Lateral ventriküller geniş, sağ tarafta daha az belirgin.",
+        "Sağ ventrikül sol kadar geniş.",
+        "Lateral ventriküller geniş, orta hat sola kaymış.",
+        "Lateral ventriküller geniş, sol tarafta hafif, sağ tarafta belirgin.",
+        "Lateral ventriküller geniş, sağ tarafta belirgin, sol da hafif genişlemiş.",
+    ):
+        assert wider_side(_f("e", text)) is None, text
+
+
+def test_advice_after_a_finding_keeps_the_finding() -> None:
+    """Audit round 13: "… olduğundan kontrol önerilir" dropped the finding with the advice."""
+    assert finding_reading(_f("a", "Orta hat sola kaymış olması nedeniyle kontrol önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Sağ lateral ventrikül daha geniş olduğundan takip önerilir."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller dilate olduğundan kontrol önerilir."), SIZE) == "abnormal"
+    # Advice about a possibility is still no finding.
+    assert finding_reading(_f("d", "Orta hat kayması açısından kontrol önerilir.", code="MIDLINE"), MIDLINE) is None

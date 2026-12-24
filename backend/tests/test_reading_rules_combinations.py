@@ -59,6 +59,12 @@ F = {
     "sağ lateral ventrikül soldan daha geniş izlenmemektedir": (Q, Q, None, None),
     "lateral ventriküller asimetrik, kitle etkisi izlenmedi": (A, None, None, Q),
     "lateral ventriküller genişlemiş olup orta hat kayması yok": (None, A, N, None),
+    # audit round 13: main's side rule where the parts name none; advice after a finding
+    "lateral ventriküller asimetrik, sol daha belirgin": (A, None, None, "sol"),
+    "lateral ventriküller geniş, sol tarafta daha belirgin görülmektedir": (None, A, None, "sol"),
+    "ventriküller geniş, sağ ventrikül sola göre belirgin": (None, A, None, "sağ"),
+    "orta hat sola kaymış olması nedeniyle kontrol önerilir": (None, None, A, None),
+    "orta hat kayması açısından kontrol önerilir": (None, None, Q, None),
     # audit round 12: a hedge joined by "ve" / "olup", and a side of something else
     "orta hat sola kaymıştır ve kontrol önerilir": (None, None, A, None),
     "lateral ventriküller asimetrik olup takip önerilir": (A, None, None, None),
