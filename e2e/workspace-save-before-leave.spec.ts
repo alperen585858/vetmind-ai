@@ -101,6 +101,26 @@ test('text that could not be saved is back when the case is opened again, after 
   await expect.poll(async () => await (await request.get(`${API}/cases/${caseId}`)).text()).toContain('Ayrılırken kaydedilemeyen not.')
 })
 
+test('a server that never answers is named after a minute instead of loading for ever', async ({ page, request }) => {
+  const caseId = await analyzedCase(request, 'Silent')
+  await loginAsExpert(page)
+  await page.clock.install()
+  const record = new RegExp(`/api/v1/cases/${caseId}$`)
+  await page.route(record, () => undefined) // taken, never answered
+  const asked = page.waitForRequest(record)
+  await page.goto(`/vakalar/${caseId}/calisma`)
+  await asked
+  await page.clock.runFor(50_000)
+  await expect(page.getByText('Vaka yüklenemedi')).toHaveCount(0)
+  await page.clock.runFor(15_000)
+  await expect(page.getByText('Vaka yüklenemedi')).toBeVisible()
+  await expect(page.getByText(/zamanında yanıt vermedi/).first()).toBeVisible()
+
+  await page.unroute(record)
+  await page.getByRole('button', { name: 'Yeniden dene' }).click()
+  await expect(page.locator('section div[role="button"]').first()).toBeVisible()
+})
+
 test('a case that does not exist still says not found', async ({ page }) => {
   await loginAsExpert(page)
   await page.goto('/vakalar/case-doesnotexist/calisma')

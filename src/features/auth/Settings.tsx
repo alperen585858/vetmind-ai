@@ -13,6 +13,7 @@ import { ROLE_BADGE } from '../../shared/shell/Topbar'
 import { usesTrialName } from '../../shared/design/designPreview'
 import { isLocale } from '../../i18n/types'
 import {
+  BackendTimeoutError,
   BackendUnavailableError,
   getUserSettings,
   updateUserSettings,
@@ -107,7 +108,7 @@ export default function Settings() {
       .catch((err) => {
         if (cancelled) return
         setLoadError(
-          err instanceof BackendUnavailableError
+          err instanceof BackendUnavailableError && !(err instanceof BackendTimeoutError)
             ? t('settings.backendDown')
             : err instanceof Error
               ? err.message

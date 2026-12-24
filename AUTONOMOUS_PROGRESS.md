@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/531-no-example-findings`
+## Current batch: `feat/request-timeout`
+Goal (owner 2026-12-24): a server that takes a request and never answers does not leave the screen loading for ever.
+Criteria:
+- 60 s without any data ends a request; the clock starts again with every part of the answer, so a slow download goes on.
+- Requests in which the server works long (`slow: true`: language model, PDF, bulk, approval, confirm) and bodies over 256 KB get 660 s, just past the proxy's 600 s. File uploads have no limit.
+- The screen says the server did not answer in time; after a change it adds that the change may have been made. It counts as an outage, so the draft autosave retries.
+- A cancelled request is still reported as cancelled. The token refresh and logout have the limit too.
+Limits: the shape of an answer is still not checked. A stalled upload still waits.
+
+## Before it: `fix/531-no-example-findings`
 Also in this batch (#530): coverage warnings in plain Turkish; the notes for an empty model answer are English in an English report (`app/models/empty_answer_notes.py`). The model's own sentences are not translated.
 Goal (owner 2026-12-24, #531): a case the real image model may not read does not look finished with example findings.
 Criteria:

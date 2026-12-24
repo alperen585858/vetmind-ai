@@ -63,7 +63,7 @@ export async function downloadCaseListCsv(filters: CaseListFilters, lang: 'tr' |
   const params = caseListParams(filters)
   params.set('lang', lang)
   params.set('utc_offset_minutes', String(-new Date().getTimezoneOffset()))
-  const res = await fetchWithAuth(`/cases/export.csv?${params}`)
+  const res = await fetchWithAuth(`/cases/export.csv?${params}`, { slow: true })
   await throwIfNotOk(res, 'Case list export failed')
   return res.blob()
 }

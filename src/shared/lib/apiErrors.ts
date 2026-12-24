@@ -3,7 +3,7 @@
  * Unknown errors → generic localized message; raw text kept as technical detail.
  */
 import type { TranslateFn } from '../../i18n'
-import { ApiError, BackendUnavailableError } from '../api'
+import { ApiError, BackendTimeoutError, BackendUnavailableError } from '../api'
 
 /** Legacy English `detail` strings → stable codes (until every endpoint returns `code`). */
 const MESSAGE_TO_CODE: Record<string, string> = {
@@ -97,6 +97,10 @@ export function isOutage(err: unknown): boolean {
 /** Resolve a user-facing error from ApiError / Error / unknown. */
 export function presentApiError(err: unknown, t: TranslateFn): PresentedError {
   if (err instanceof BackendUnavailableError) {
+    if (err instanceof BackendTimeoutError) {
+      const key = err.mayBeStored ? 'auth.backendTimeoutChange' : 'auth.backendTimeout'
+      return { message: t(key), technical: err.message, code: 'backend_timeout' }
+    }
     return { message: t('auth.backendUnreachable'), technical: err.message, code: 'backend_unavailable' }
   }
 

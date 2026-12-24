@@ -390,6 +390,8 @@
     "resetMissingToken": "Bu bağlantı eksik veya bozuk. Yeni bir bağlantı isteyin.",
     "requestNewLink": "Yeni bağlantı iste",
     "backendUnreachable": "Sunucuya ulaşılamıyor. Backend çalışıyor mu?",
+    "backendTimeout": "Sunucu zamanında yanıt vermedi. Biraz sonra tekrar deneyin.",
+    "backendTimeoutChange": "Sunucu zamanında yanıt vermedi. İşlem yine de yapılmış olabilir; tekrarlamadan önce sayfayı yenileyip bakın.",
     "sessionExpired": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
     "fillDemo": "Demo hesabı doldur",
     "registerCheckInboxTitle": "E-postanızı kontrol edin",

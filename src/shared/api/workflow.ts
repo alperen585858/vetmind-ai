@@ -134,7 +134,7 @@ export async function getClinicInsights() {
 
 /** Clinic owner: one calendar month (YYYY-MM) as an Excel-friendly CSV, counts only. */
 export async function downloadMonthlyReportCsv(month: string): Promise<Blob> {
-  const res = await fetchWithAuth(`/clinic/monthly-report?month=${encodeURIComponent(month)}&format=csv`)
+  const res = await fetchWithAuth(`/clinic/monthly-report?month=${encodeURIComponent(month)}&format=csv`, { slow: true })
   await throwIfNotOk(res, 'Monthly report failed')
   return res.blob()
 }
@@ -213,7 +213,7 @@ export async function getBillingStatement(month: string, clinicId?: string) {
 }
 
 export async function downloadBillingStatementCsv(month: string, clinicId?: string): Promise<Blob> {
-  const res = await fetchWithAuth(billingPath(month, clinicId, true))
+  const res = await fetchWithAuth(billingPath(month, clinicId, true), { slow: true })
   await throwIfNotOk(res, 'Billing statement failed')
   return res.blob()
 }
