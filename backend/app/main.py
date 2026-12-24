@@ -127,6 +127,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
         finally:
             if scheduler is not None:
                 scheduler.stop()
+            container.instances.stop()
 
     app = FastAPI(
         lifespan=lifespan,

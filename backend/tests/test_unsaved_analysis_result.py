@@ -53,7 +53,7 @@ class _Run:
         # Queue without a thread: the test runs the worker itself.
         self.works: list = []
         monkeypatch.setattr(self.container.cases._jobs, "enqueue_analyze", lambda _c, _j, work: self.works.append(work))
-        run = self.container.cases._orchestrator.run
+        run = self.orchestrate = self.container.cases._orchestrator.run
 
         def run_then_lose_database(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
             result = run(*args, **kwargs)
@@ -184,3 +184,89 @@ def test_a_cancel_during_the_outage_wins(run: _Run) -> None:
     assert run.job(job_id).status == JobStatus.CANCELLED
     assert run.case().status == CaseLifecycleStatus.FAILED
     assert run.case().draft_report is None
+
+
+def _slots(run: _Run) -> int:
+    return run.container.cases._analyze_gate.held()
+
+
+def test_an_unsaved_run_gives_its_slot_back(run: _Run) -> None:
+    """Whether its result was stored or not, it no longer computes, and nobody else could free it."""
+    job_id = run.analyze()
+    assert _slots(run) == 0
+    run.db.down = False
+    run.scheduler.run_once()
+    assert run.job(job_id).status == JobStatus.COMPLETED
+    assert _slots(run) == 0
+
+
+def test_an_outage_when_its_turn_comes_only_delays_a_waiting_analysis(
+    run: _Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run.container.cases._orchestrator, "run", run.orchestrate)
+    job = run.container.analysis.enqueue_analyze(run.case_id)
+    change_job = run.container.repo.change_job
+
+    def away(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise sqlite3.OperationalError("database is unreachable")
+
+    monkeypatch.setattr(run.container.repo, "change_job", away)
+    with pytest.raises(sqlite3.OperationalError):
+        run.works.pop()()
+    assert _slots(run) == 0
+    run.scheduler.run_once()  # still away
+    assert run.works == []
+
+    monkeypatch.setattr(run.container.repo, "change_job", change_job)
+    run.scheduler.run_once()
+    run.scheduler.run_once()  # it stands in line already: not a second time
+    (work,) = run.works
+    work()
+    assert run.job(job.job_id).status == JobStatus.COMPLETED
+    assert len(run.case().report_versions) == 1
+    assert _slots(run) == 0
+
+
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_a_start_whose_answer_was_lost_waits_again(
+    run: _Run, monkeypatch: pytest.MonkeyPatch, cancelled: bool
+) -> None:
+    monkeypatch.setattr(run.container.cases._orchestrator, "run", run.orchestrate)
+    job = run.container.analysis.enqueue_analyze(run.case_id)
+    change_job = run.container.repo.change_job
+
+    def answer_lost(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        change_job(*args, **kwargs)
+        raise sqlite3.OperationalError("connection lost")
+
+    monkeypatch.setattr(run.container.repo, "change_job", answer_lost)
+    with pytest.raises(sqlite3.OperationalError):
+        run.works.pop()()
+    assert run.job(job.job_id).status == JobStatus.RUNNING
+    monkeypatch.setattr(run.container.repo, "change_job", change_job)
+    run.container.analysis._in_hand.add(job.job_id)  # the thread is just ending: not yet, and not forgotten
+    run.scheduler.run_once()
+    assert run.job(job.job_id).status == JobStatus.RUNNING
+    run.container.analysis._in_hand.discard(job.job_id)
+    if cancelled:
+        run.container.analysis.request_cancel_job(job.job_id)
+    run.scheduler.run_once()
+    if cancelled:
+        assert run.works == [] and run.job(job.job_id).status == JobStatus.CANCELLED
+        return
+    run.works.pop()()
+    assert run.job(job.job_id).status == JobStatus.COMPLETED
+
+
+def test_a_lasting_error_at_its_turn_closes_the_analysis(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    job = run.container.analysis.enqueue_analyze(run.case_id)
+
+    def unreadable(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise ValueError("unreadable record")
+
+    monkeypatch.setattr(run.container.analysis, "_begin_queued_run", unreadable)
+    with pytest.raises(ValueError):
+        run.works.pop()()
+    run.scheduler.run_once()
+    assert run.job(job.job_id).status == JobStatus.FAILED
+    assert run.works == [] and _slots(run) == 0

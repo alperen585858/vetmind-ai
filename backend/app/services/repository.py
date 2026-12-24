@@ -1,5 +1,6 @@
+import threading
 from dataclasses import replace
-from typing import Any, Iterator, Optional, Protocol
+from typing import Any, Callable, Iterator, Optional, Protocol
 
 from app.schemas.case import CaseRecord
 from app.schemas.dicom import DicomIngestionRecord
@@ -66,6 +67,13 @@ class CaseRepository(Protocol):
     def save_job(self, job: AnalysisJob) -> AnalysisJob: ...
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]: ...
+
+    def change_job(
+        self, job_id: str, *, when: Callable[[AnalysisJob], bool], change: Callable[[AnalysisJob], None]
+    ) -> Optional[AnalysisJob]:
+        """Read, check and write as one step: of several processes only one gets the changed job.
+        None: ``when`` does not hold, or somebody else wrote it first."""
+        ...
 
     def list_open_jobs(self) -> list[AnalysisJob]:
         """Jobs still queued, running or cancel-requested (startup recovery, #118/#342)."""
@@ -136,6 +144,7 @@ def iter_cases(repo: CaseRepository, query: CaseQuery | None = None, *, page_siz
 
 class InMemoryCaseRepository:
     def __init__(self) -> None:
+        self._change_lock = threading.Lock()
         self._cases: dict[str, CaseRecord] = {}
         self._jobs: dict[str, AnalysisJob] = {}
         self._model_runs: dict[str, list[ModelRun]] = {}
@@ -217,6 +226,18 @@ class InMemoryCaseRepository:
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         return self._jobs.get(job_id)
+
+    def change_job(
+        self, job_id: str, *, when: Callable[[AnalysisJob], bool], change: Callable[[AnalysisJob], None]
+    ) -> Optional[AnalysisJob]:
+        with self._change_lock:
+            job = self._jobs.get(job_id)
+            if job is None or not when(job):
+                return None
+            job = job.model_copy(deep=True)
+            change(job)
+            self._jobs[job_id] = job
+            return job
 
     def list_open_jobs(self) -> list[AnalysisJob]:
         return [j for j in self._jobs.values() if j.status.value in OPEN_JOB_STATUSES]

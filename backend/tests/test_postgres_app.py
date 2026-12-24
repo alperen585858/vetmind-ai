@@ -58,6 +58,29 @@ def test_case_survives_restart_and_no_sqlite_files(tmp_path: Path) -> None:
     assert not list(tmp_path.rglob("*.sqlite3"))
 
 
+def test_only_one_of_two_writers_changes_a_waiting_job(tmp_path: Path) -> None:
+    """The stored payload is JSONB: comparing it with what was read must still find the row."""
+    from app.schemas.enums import JobStatus
+    from app.schemas.jobs import AnalysisJob
+
+    one, two = (_app(tmp_path)[1].repo for _ in range(2))
+    job = AnalysisJob(job_id="job-change-once", case_id="case-change-once", status=JobStatus.QUEUED, runner_id="old")
+    one.save_job(job)
+
+    def take(name: str):  # noqa: ANN202
+        def change(j: AnalysisJob) -> None:
+            if name == "one":  # the other process writes between our read and our write
+                assert two.change_job(job.job_id, when=lambda _: True, change=take("two")) is not None
+            j.runner_id = name
+
+        return change
+
+    assert one.change_job(job.job_id, when=lambda j: j.runner_id == "old", change=take("one")) is None
+    stored = one.get_job(job.job_id)
+    assert stored is not None and stored.runner_id == "two"
+    assert one.change_job(job.job_id, when=lambda j: j.runner_id == "old", change=take("three")) is None
+
+
 def test_model_runs_roundtrip_in_jsonb(tmp_path: Path) -> None:
     """Per-model records survive a restart with the same digest, and the stored job has no new field."""
     from app.schemas.model_runs import output_digest
