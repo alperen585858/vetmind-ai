@@ -3295,6 +3295,55 @@
     "needsCode": "{n} kaçırılan bulgu, kodu elle yazılmadığı için puanlanmadı.",
     "note": "Bu bir klinik doğruluk ölçümü değildir. Kararlar önceki modellerin çıktılarından gelir; yalnızca iki sürüm arasındaki farkı gösterir."
   },
+  "phantomBench": {
+    "title": "Görüntü modelleri fantomlarda nasıl okuyor?",
+    "subtitle": "Kodla çizilmiş, doğru cevabı bilinen beyin MR fantomlarında modellerin karşılaştırması",
+    "disclaimer": "Kontrollü bir test: görüntüler çizimdir, gerçek hasta verisi kullanılmadı. Klinik doğruluk ölçüsü değildir; bir modelin hastada doğru okuyacağını göstermez.",
+    "failed": "Fantom karşılaştırması alınamadı.",
+    "empty": "Henüz fantom karşılaştırması yapılmadı.",
+    "meta": "{when} · {where} · {cases} fantom, {slices} kesit, partide {images} görüntü",
+    "best": "En iyi okuyan",
+    "silent": "{n} konuda hiç okuma yok",
+    "lesionCell": "{right}/{n} doğru taraf · {boxed} kutu yerinde",
+    "inventedCell": "{lesions} uydurma lezyon · normal vakada {normal} bulgu",
+    "first": "ilk parti {s}",
+    "byCase": "Vaka vaka sonuçlar",
+    "note": "Okumalar uygulamanın kendi kurallarıyla (kesitler arası çelişki dedektörü) çıkarılır. Taraf, transvers MR'daki radyolojik düzene göre hayvanın tarafıdır; görüntü tarafını söyleyen model “ters taraf” sayılır. Sonuç dosyası: backend/eval/results/phantom-*.json.",
+    "status": {
+      "failed": "Hiç yanıt vermedi",
+      "declined": "Fantomları okumadı (“gerçek görüntü değil”)"
+    },
+    "col": {
+      "model": "Model",
+      "right": "Doğru okuma",
+      "contradictions": "Kendisiyle çelişme",
+      "mirrored": "Ters taraf",
+      "lesion": "Lezyon",
+      "invented": "Uydurma",
+      "failures": "Hata / zaman aşımı",
+      "speed": "Parti süresi (medyan)"
+    },
+    "aspect": {
+      "lateral_ventricle_symmetry": "Simetri",
+      "lateral_ventricle_size": "Boyut",
+      "lateral_ventricle_wider_side": "Geniş taraf",
+      "midline_shift": "Orta hat",
+      "lesion": "Lezyon"
+    },
+    "outcome": {
+      "correct": "doğru",
+      "wrong": "yanlış",
+      "mixed": "iki okuma",
+      "mirrored": "ters taraf",
+      "silent": "okuma yok",
+      "correct_side": "doğru taraf",
+      "no_side": "taraf yok",
+      "missed": "kaçırdı",
+      "false_lesion": "uydurma lezyon",
+      "none": "yok (doğru)"
+    },
+    "noticedSome": "{n} vakada “görüntü sentetik” dedi, yine de okudu"
+  },
   "modelRuns": {
     "reading": {
       "title": "Modele giden kesitler: {sent} / {planned}",

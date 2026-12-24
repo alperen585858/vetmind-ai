@@ -10,6 +10,7 @@ Burada yalnızca README'deki sayıların dayandığı ve uygulamanın okuduğu s
 | `rag-20261125-141935.{md,json}` | RAG alaka değerlendirmesi, hash ve bge-m3 yan yana (#101) | README §8.4 RAG tabloları |
 | `rerank-20261125-143506.md` | bge-m3 + qwen2.5:7b yeniden sıralama denemesi (eklenmedi) | README §8.4 "Yeniden sıralama" |
 | `lessons-20261111-183500.md` | Uzman dersleri etkisi | README §8.5 |
+| `phantom-<zaman>.{md,json}` | Görüntü modellerinin çizilmiş beyin MR fantomlarında karşılaştırması (`scripts/phantom_benchmark.py`; gerçek veri yok, adres yazılmaz) | Model Performansı sayfası (en yeni `phantom-*.json`) |
 
 `ref-*.{md,json}` dosyaları VRM referans raporlu değerlendirmeden gelir (`scripts/reference_eval.py`, #130; Model Performansı sayfası en yeni `ref-*.json`'u gösterir). Gerçek veriyle üretilenleri commit'lemeden önce hakem açıklamalarını gözden geçirin ([VRM_TEST_SETI.md](../../../docs/VRM_TEST_SETI.md)).
 

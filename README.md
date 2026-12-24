@@ -762,6 +762,21 @@ python scripts/decision_regression.py versions             # uzman kararlarında
 python scripts/gold_set_export.py                        # onaylı raporlardan altın set → eval/vrm/gold-<tarih>.json (yalnız yerel modelle ölçülür)
 ```
 
+**Görüntü modellerini fantomlarla karşılaştırma.** `scripts/phantom_benchmark.py`, kodla çizilmiş ve doğru cevabı
+bilinen beyin MR fantomlarını (normal, sağ ventrikül geniş, iki ventrikül genişlemiş, solda kitle ve orta hat kayması,
+solda küçük T2 hiperintens odak; `app/evaluation/phantoms.py`) uygulamanın kesit okuma adımından (aynı prompt,
+gizlilik kontrolü, ayrıştırıcı) modellere sırayla gönderir. Okumalar uygulamanın kesitler arası çelişki kurallarıyla
+çıkarılır: doğru / yanlış / iki okuma (kendisiyle çelişme) / ters taraf / okuma yok; lezyonun tarafı ve kutusu,
+uydurma lezyon, normal vakada bulgu, "gerçek görüntü değil" diye reddetme, hata ve süre. Sonuç
+`eval/results/phantom-<zaman>.{json,md}`; Model Performansı sayfasındaki kart en yenisini gösterir.
+**Kontrollü bir testtir, klinik doğruluk değildir; gerçek hasta verisi kullanılmaz.**
+
+```bash
+VETMIND_TRUSTED_MODEL_ORIGINS=http://<iş-istasyonu>:11434 python scripts/phantom_benchmark.py \
+  --models gemma4:12b,qwen3.5:9b --base-url http://<iş-istasyonu>:11434/v1 --label "okul iş istasyonu"
+python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json   # kaydedilmiş yanıtları bugünkü kurallarla
+```
+
 Sonuçlar `backend/eval/results/` (Markdown + JSON) ve Model Performansı sayfasında. Metrikler: kaynaklı cümle oranı,
 bulgu kapsama, beklenen tanı yakalama, zorunlu içerik, aşırı iddia / yasak ifade, geçersiz atıf, boş bölüm, İngilizce
 oranı, hakemce desteklenen cümle, süre, çağrı sayısı; `--repeat` ile ortalama ± sapma.
@@ -1104,6 +1119,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | GET | `/cases/usual-report-time` | Benzer öncelikteki raporların son 90 gündeki süresi (`?priority=`); 5 rapordan azsa `null` |
 | GET | `/cases/{id}` | Tam vaka kaydı |
 | GET | `/models/regression/latest` | Uzman kararları üzerinde eski / yeni model sürümü karşılaştırmasının son sonucu (yönetici; yoksa 204) |
+| GET | `/models/phantom-benchmark/latest` | Görüntü modellerinin çizilmiş fantomlardaki karşılaştırmasının son sonucu; modellerin metinleri olmadan sayılar (yönetici; yoksa 204) |
 | POST | `/cases/{id}/model-input` | ImagingModelInput üret / yenile |
 | GET | `/cases/{id}/model-input` | Model input getir |
 | GET | `/cases/{id}/findings` | Structured findings |
