@@ -40,12 +40,12 @@ from app.services.analysis_time import AnalysisTimeLeft, queued_ahead, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
 from app.services.host_bound import HostBound
-from app.services.instance_registry import INSTANCE_ID
 from app.services.model_decisions import report_source_job_id, resolved_keys, unresolved_rows
 from app.services.report_versioning import (
     attach_pipeline_draft,
 )
 from app.workers.job_backend import ThreadJobBackend
+from app.workers.process_id import INSTANCE_ID
 
 _log = logging.getLogger(__name__)
 # A closed job's lease only has to outlive the other processes' next ticks.

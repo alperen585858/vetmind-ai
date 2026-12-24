@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from app.services.instance_registry import host_of, process_exited, this_process
+from app.workers.process_id import host_of, process_exited, this_process
 
 
 @dataclass

@@ -62,7 +62,7 @@ from app.services.case_service import CaseService
 from app.services.clinic_names import ClinicNames
 from app.services.dicom_service import DicomService
 from app.services.document_service import DocumentService
-from app.services.instance_registry import INSTANCE_ID, InstanceRegistry
+from app.services.instance_registry import InstanceRegistry
 from app.services.live_event_bus import DbLiveEventBus
 from app.services.live_events import LiveEventBroker, StreamTicketService
 from app.services.messaging_facade import MessagingFacade
@@ -93,6 +93,7 @@ from app.storage.quarantine import QuarantineStore
 from app.storage.sql import connect_from_settings, refuse_public_password
 from app.validation.report_validator import ReportValidator
 from app.workers.job_backend import build_job_backend
+from app.workers.process_id import INSTANCE_ID
 
 
 def _dicom_api_limits():

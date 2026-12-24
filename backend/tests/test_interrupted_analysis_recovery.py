@@ -131,7 +131,7 @@ def test_asking_whether_a_process_lives_sends_no_signal_on_windows(monkeypatch: 
     import os
     import sys
 
-    from app.services.instance_registry import pid_exists
+    from app.workers.process_id import pid_exists
 
     gone = _exited_pid()
     if sys.platform == "win32":
@@ -168,7 +168,8 @@ def _another(container: AppContainer, n: int) -> str:
 def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path: Path) -> None:
     """--reload restarts within seconds: at startup the killed process still looks alive by its
     beat, so its analysis was skipped and then stayed "running" for good (2026-12-20, 41%)."""
-    from app.services.instance_registry import _HOST, InstanceRegistry
+    from app.services.instance_registry import InstanceRegistry
+    from app.workers.process_id import _HOST
     from app.workers.scheduler import BackgroundScheduler
 
     settings = _settings(tmp_path)
@@ -196,7 +197,7 @@ def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path:
 
 
 def test_a_dead_process_job_that_only_waited_gives_no_slot_back(tmp_path: Path) -> None:
-    from app.services.instance_registry import _HOST
+    from app.workers.process_id import _HOST
 
     container = AppContainer(settings=_settings(tmp_path))
     _, job_id = _leave_analysis_running(container, JobStatus.QUEUED)
@@ -209,7 +210,7 @@ def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path
     """Live here (a stalled beat is not death), another host, this process, no runner id."""
     import os
 
-    from app.services.instance_registry import _HOST
+    from app.workers.process_id import _HOST
 
     container = AppContainer(settings=_settings(tmp_path))
     jobs = [_leave_analysis_running(container, JobStatus.RUNNING)[1]] + [_another(container, n) for n in (1, 2, 3)]
@@ -225,7 +226,7 @@ def test_the_periodic_check_leaves_running_and_unknown_jobs_alone(tmp_path: Path
 
 
 def test_two_processes_close_a_dead_job_once_and_give_its_slot_back_once(tmp_path: Path) -> None:
-    from app.services.instance_registry import _HOST
+    from app.workers.process_id import _HOST
 
     settings = _settings(tmp_path)
     first = AppContainer(settings=settings)
@@ -319,7 +320,7 @@ def _process(settings: Settings, name: str, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_two_processes_take_a_waiting_job_over_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.services.instance_registry import _HOST
+    from app.workers.process_id import _HOST
 
     settings = _settings(tmp_path)
     first, works = _process(settings, "one:1:a", monkeypatch)
@@ -338,7 +339,7 @@ def test_two_processes_take_a_waiting_job_over_once(tmp_path: Path, monkeypatch:
 def _runner_after_restart(kind: str) -> str:
     import os
 
-    from app.services.instance_registry import _HOST
+    from app.workers.process_id import _HOST
 
     # A restarted container gives the new process the old pid; a replaced one has a new host name.
     return f"{_HOST}:{os.getpid()}:before" if kind == "same pid" else "replaced-container:1:before"
@@ -420,8 +421,8 @@ def test_one_failure_while_taking_over_does_not_lose_or_block_the_others(
 
 
 def test_the_slot_of_a_process_that_is_gone_frees_itself(tmp_path: Path) -> None:
-    from app.services.instance_registry import _HOST
     from app.workers.analyze_gate import AnalyzeGate
+    from app.workers.process_id import _HOST
 
     path = tmp_path / "gate"
     for gone in (f"{_HOST}:{_exited_pid()}:x", _runner_after_restart("same pid")):
