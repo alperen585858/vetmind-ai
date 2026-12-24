@@ -5,6 +5,12 @@ const estimated = (low_s: number, high_s: number) => ({ state: 'estimated' as co
 const key = (name: string) => `cases.processing.${name}`
 
 describe('timeLeftText', () => {
+  it('shows the place in line while the analysis waits', () => {
+    const queued = (ahead: number) => timeLeftText({ state: 'queued', low_s: null, high_s: null, ahead }, 0)
+    expect(queued(3)).toEqual({ key: key('queueAhead'), params: { n: '3' } })
+    expect(queued(0)).toEqual({ key: key('queueNext') })
+  })
+
   it('shows a range in minutes and counts it down', () => {
     expect(timeLeftText(estimated(130, 290), 0)).toEqual({ key: key('timeLeftRange'), params: { low: '2', high: '5' } })
     expect(timeLeftText(estimated(130, 290), 60)).toEqual({ key: key('timeLeftRange'), params: { low: '1', high: '4' } })

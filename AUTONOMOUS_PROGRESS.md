@@ -21,6 +21,22 @@ Criteria:
 - Demo with mocks only, `mixed`, and a study no real model covers behave as before.
 Not done: a study outside the real model's regions still gets example findings (existing test keeps it on purpose).
 
+## Before it: `feat/analysis-queue`
+Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
+- Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
+- `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).
+- After a restart waiting analyses are closed as before ("the server restarted"), not started again.
+- Two models: time left only from three or more finished runs of the same models on studies of about the same size, never from the pace of the first model.
+- `/auth/status` has `email_delivery`; an admin can verify an address and set a password without mail (existing screens).
+- A finding without its own place is written as "Beyin" / "Brain" in drafts and prompts (`LLMFindingRef.location_label`); the stored finding keeps the region code.
+- Not done: the warnings about coverage and metadata still use technical words; the notes are Turkish in English reports too, as before.
+
+## Before it: `fix/rag-outage-keeps-analysis`
+Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole analysis (it did, after both models had read the study).
+- `OllamaEmbeddingBackend._request` asks once more after a 5xx; if the search still fails, `LLMGateway._retrieve` gives no passages and `rag_search_limited`, which the sources box already shows (its text now covers both cases). Same for a revision.
+- Unchanged: the knowledge-base page itself still shows an error when the server fails.
+- The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
+
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
@@ -105,7 +121,7 @@ Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts 
 ## Before it: `feat/vlm-candidates`
 Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
 - `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
-- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Not known: which model reads better (needs labelled cases).
 - Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
 
 ## Before it: `feat/model-conflict-resolution`

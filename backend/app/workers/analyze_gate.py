@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import os
 import threading
+import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 
 @dataclass
@@ -94,6 +97,36 @@ class AnalyzeGate:
             finally:
                 f.seek(0)
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+class StartQueue:
+    """Waiting line in front of the gate: background analyses start in the order they came.
+
+    The order holds within one process. Several processes on one host share the gate's limit, and
+    whichever asks first gets the free slot.
+    """
+
+    def __init__(self, gate: AnalyzeGate, *, poll_s: float = 0.5) -> None:
+        self._gate = gate
+        self._poll_s = poll_s
+        self._waiting: deque[str] = deque()
+        self._lock = threading.Lock()
+
+    def wait_turn(self, job_id: str, *, still_wanted: Callable[[], bool]) -> bool:
+        """Block until ``job_id`` holds a slot (True; the caller releases it) or is not wanted any more."""
+        with self._lock:
+            self._waiting.append(job_id)
+        try:
+            while still_wanted():
+                with self._lock:
+                    first = self._waiting[0] == job_id
+                if first and self._gate.try_acquire():
+                    return True
+                time.sleep(self._poll_s)
+            return False
+        finally:
+            with self._lock:
+                self._waiting.remove(job_id)
 
 
 def build_analyze_gate(*, max_concurrent: int, path: Path | None) -> AnalyzeGate:
