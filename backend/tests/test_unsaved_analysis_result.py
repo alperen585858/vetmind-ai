@@ -107,11 +107,73 @@ def test_a_result_that_cannot_be_stored_fails_the_analysis(run: _Run, monkeypatc
 
     monkeypatch.setattr(run.container.analysis, "_persist_pipeline_result", broken)
     run.scheduler.run_once()
+    assert run.case().status == CaseLifecycleStatus.ANALYZING  # a short lock must not cost the result
+    for _ in range(3):
+        run.scheduler.run_once()
     assert run.job(job_id).status == JobStatus.FAILED
     assert "Start the analysis again" in (run.job(job_id).error_message or "")
     assert run.case().status == CaseLifecycleStatus.FAILED
     # The slot came back too: a new analysis is accepted.
     assert run.container.analysis.enqueue_analyze(run.case_id).job_id != job_id
+
+
+def test_a_short_second_failure_does_not_cost_the_result(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    job_id = run.analyze()
+    run.db.down = False
+    persist = run.container.analysis._persist_pipeline_result
+    calls = []
+
+    def locked_once(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        calls.append(1)
+        if len(calls) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        return persist(*args, **kwargs)
+
+    monkeypatch.setattr(run.container.analysis, "_persist_pipeline_result", locked_once)
+    run.scheduler.run_once()
+    run.scheduler.run_once()
+    assert run.job(job_id).status == JobStatus.COMPLETED
+    assert run.case().draft_report is not None
+
+
+def test_a_run_that_broke_before_a_result_is_closed(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise sqlite3.OperationalError("database is unreachable")
+
+    monkeypatch.setattr(run.container.cases._orchestrator, "run", broken)
+    job_id = run.analyze()
+    run.scheduler.run_once()
+    assert run.job(job_id).status == JobStatus.FAILED
+    assert run.case().status == CaseLifecycleStatus.FAILED
+
+
+def test_a_write_that_arrived_after_all_is_left_alone(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    persist = run.container.analysis._persist_pipeline_result
+
+    def answer_lost(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        run.db.down = False
+        persist(*args, **kwargs)
+        raise sqlite3.OperationalError("connection lost")
+
+    monkeypatch.setattr(run.container.analysis, "_persist_pipeline_result", answer_lost)
+    job_id = run.analyze()
+    before = run.case().model_dump()
+    run.scheduler.run_once()
+    assert run.job(job_id).status == JobStatus.COMPLETED
+    assert run.case().model_dump() == before
+
+
+def test_a_case_approved_during_the_outage_stays_as_it_is(run: _Run) -> None:
+    job_id = run.analyze()
+    run.db.down = False
+    case = run.case()
+    case.status = CaseLifecycleStatus.APPROVED
+    run.container.repo.save_case(case)
+    before = run.case().model_dump()
+    run.scheduler.run_once()
+    assert run.case().model_dump() == before
+    assert run.job(job_id).status == JobStatus.FAILED
+    assert "approved" in (run.job(job_id).error_message or "")
 
 
 def test_a_cancel_during_the_outage_wins(run: _Run) -> None:

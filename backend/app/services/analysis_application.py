@@ -48,6 +48,8 @@ from app.workers.job_backend import ThreadJobBackend
 _log = logging.getLogger(__name__)
 # A closed job's lease only has to outlive the other processes' next ticks.
 _RECOVER_LEASE_S = 24 * 3600.0
+# Ticks a finished result gets while the database answers but refuses it (a lock, a short outage).
+_STORE_ATTEMPTS = 4
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
@@ -70,6 +72,7 @@ class AnalysisApplication(_HostBase):
         # Runs of this process whose outcome is not stored yet: job id -> (case id, pipeline
         # copy of the case, result). No result: the run broke before the pipeline finished.
         self._unsaved_runs: dict[str, tuple[str, CaseRecord | None, PipelineResult | None]] = {}
+        self._store_attempts: dict[str, int] = {}
 
     def _acquire_analyze_slot(self) -> None:
         if not self._analyze_gate.try_acquire():
@@ -501,17 +504,19 @@ class AnalysisApplication(_HostBase):
 
         Without this the case stayed ANALYZING until a restart, and a finished analysis was
         lost. The background scheduler calls it every tick. While the database is still away
-        both writes below fail and the run waits; if only the result cannot be stored, the
-        analysis is failed, so the user can start it again.
+        nothing below works and the run waits; if only the result cannot be stored, after
+        ``_STORE_ATTEMPTS`` tries the analysis is failed, so the user can start it again.
         """
         settled = 0
         for job_id, (case_id, working, result) in list(self._unsaved_runs.items()):
             try:
                 self._settle_unsaved_run(job_id, case_id, working, result)
-            except Exception:  # noqa: BLE001 — still unreachable: the next tick tries again
-                _log.warning("outcome of analysis %s still not stored; retrying", job_id, exc_info=True)
+            except Exception as exc:  # noqa: BLE001 — still unreachable: the next tick tries again
+                # Only the type: a database message can hold report text.
+                _log.warning("outcome of analysis %s still not stored (%s); retrying", job_id, type(exc).__name__)
                 continue
             del self._unsaved_runs[job_id]
+            self._store_attempts.pop(job_id, None)
             settled += 1
         return settled
 
@@ -529,8 +534,11 @@ class AnalysisApplication(_HostBase):
             try:
                 self._persist_pipeline_result(case_id, working, result)
                 return
-            except Exception:  # noqa: BLE001 — closed as failed below, if the database answers
-                _log.warning("result of analysis %s could not be stored", job_id, exc_info=True)
+            except Exception as exc:  # noqa: BLE001 — closed as failed below, if the database answers
+                self._store_attempts[job_id] = self._store_attempts.get(job_id, 0) + 1
+                if self._store_attempts[job_id] < _STORE_ATTEMPTS:
+                    raise
+                _log.warning("result of analysis %s could not be stored (%s)", job_id, type(exc).__name__)
         with self._lock:
             job = self._repo.get_job(job_id)
             case = self._repo.get_case(case_id)
