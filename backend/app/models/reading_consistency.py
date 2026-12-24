@@ -338,13 +338,26 @@ def _wider_sides(clauses: list[str]) -> set[str]:
                 # not into "lateral ventriküller …" (both), nor from a part that denies something
                 and not _PLURAL_VENTRICLES.search(part)
                 and not _NEGATION.search(parts[i - 1])
+                # only from a bare subject ("Sağ lateral ventrikül, …"), not from a statement
+                and not _SIDE_STATEMENT_END.search(parts[i - 1])
             ):
                 # "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş": the subject is
                 # in the part before.
                 side = _part_side(f"{parts[i - 1]},{part}")
+            if side is None and i and _MORE_ON_ONE_SIDE.search(part) and not _NEGATION.search(part):
+                # "lateral ventriküller geniş, sol daha belirgin", "genişlemiş, özellikle sağda": the
+                # enlargement said before is more on one side.
+                named = {m.group(1) for m in _named_sides(part)}
+                before = parts[i - 1]
+                if len(named) == 1 and _ENLARGED_BEFORE.search(before) and not _NEGATION.search(before):
+                    side = named.pop()
             if side:
                 sides.add(side)
     return sides
+
+
+_MORE_ON_ONE_SIDE = re.compile(r"daha\s+belirgin|özellikle")
+_ENLARGED_BEFORE = re.compile(r"geniş(?!li[kğ])(?!le(me(mi[sş]|di|z)|miyor))|dilat|büyü")
 
 
 def _named_sides(part: str) -> list[re.Match[str]]:

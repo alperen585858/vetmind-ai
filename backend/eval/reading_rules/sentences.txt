@@ -695,3 +695,12 @@ Sağ lateral ventrikül boyutu normalin üst sınırındadır. | boyut=normal
 Lateral ventriküller normalin üst sınırında olup simetriktir. | simetri=simetrik boyut=normal
 Sol lateral ventrikül, sağ lateral ventrikülün aksine geniştir. | boyut=genis taraf=sol
 Sol lateral ventrikül, sağ lateral ventrikül kadar geniş. | kod=VENTRICLE
+
+# group: daha-belirgin-taraf
+Lateral ventriküller geniş, sol daha belirgin. | boyut=genis taraf=sol
+Lateral ventriküller hafif geniş, sağ daha belirgin. | boyut=genis taraf=sag
+Lateral ventriküller genişlemiş, özellikle sağda. | boyut=genis taraf=sag
+Lateral ventriküller geniş olup sol tarafta daha belirgindir. | boyut=genis taraf=sol
+Lateral ventriküller genişlemiş olup sol daha belirgindir. | boyut=genis taraf=sol
+Orta hat sola kaymış, sol tarafta daha belirgin. | orta=var
+Lateral ventriküller genişlememiş, sol daha belirgin. | boyut=normal

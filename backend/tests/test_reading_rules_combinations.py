@@ -59,6 +59,10 @@ F = {
     "sağ lateral ventrikül soldan daha geniş izlenmemektedir": (Q, Q, None, None),
     "lateral ventriküller asimetrik, kitle etkisi izlenmedi": (A, None, None, Q),
     "lateral ventriküller genişlemiş olup orta hat kayması yok": (None, A, N, None),
+    # audit round 9: the side said after the enlargement
+    "lateral ventriküller geniş, sol daha belirgin": (None, A, None, "sol"),
+    "lateral ventriküller genişlemiş, özellikle sağda": (None, A, None, "sağ"),
+    "lateral ventriküller genişlememiş, sol daha belirgin": (None, N, None, None),
     # audit round 8
     "ventrikül boyutları normaldir": (None, N, None, None),
     "lateral ventriküller normalin üst sınırında": (None, N, None, None),
