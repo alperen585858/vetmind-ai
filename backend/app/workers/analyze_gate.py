@@ -112,10 +112,21 @@ class StartQueue:
         self._waiting: deque[str] = deque()
         self._lock = threading.Lock()
 
+    def join(self, job_id: str) -> None:
+        """Take a place now; ``wait_turn`` for the same job then waits at that place."""
+        with self._lock:
+            if job_id not in self._waiting:
+                self._waiting.append(job_id)
+
+    def leave(self, job_id: str) -> None:
+        """Give the place up: nobody is going to wait for this job."""
+        with self._lock:
+            if job_id in self._waiting:
+                self._waiting.remove(job_id)
+
     def wait_turn(self, job_id: str, *, still_wanted: Callable[[], bool]) -> bool:
         """Block until ``job_id`` holds a slot (True; the caller releases it) or is not wanted any more."""
-        with self._lock:
-            self._waiting.append(job_id)
+        self.join(job_id)
         try:
             while still_wanted():
                 with self._lock:
@@ -125,8 +136,7 @@ class StartQueue:
                 time.sleep(self._poll_s)
             return False
         finally:
-            with self._lock:
-                self._waiting.remove(job_id)
+            self.leave(job_id)
 
 
 def build_analyze_gate(*, max_concurrent: int, path: Path | None) -> AnalyzeGate:

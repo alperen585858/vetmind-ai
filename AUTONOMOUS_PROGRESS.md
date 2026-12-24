@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/analysis-queue`
+## Current batch: `fix/528-queue-survives-restart` (on top of `feat/analysis-queue`)
+Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
+Criteria:
+- Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together.
+- Started or cancelled jobs, and waiting jobs without `queued_at`, are closed as before.
+- A quick reload (`recover_stale_jobs`) does the same.
+Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
+
+## Before it: `feat/analysis-queue`
 Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
 - Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
 - `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).

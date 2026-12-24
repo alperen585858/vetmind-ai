@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -246,3 +248,70 @@ def test_the_periodic_check_skips_rq_and_a_failure_does_not_stop_the_sla_sweep(
     scheduler = BackgroundScheduler(container, tick_s=1)
     scheduler.run_once()
     assert scheduler.runs == 1 and scheduler.failures == 0
+
+
+def _waiting_jobs(container: AppContainer, n: int) -> list[str]:
+    """``n`` analyses of a stopped process that never got their turn; the ids run against the order."""
+    ids = [_another(container, 10 - i) for i in range(n)]
+    for i, job_id in enumerate(ids):
+        job = container.repo.get_job(job_id)
+        job.status, job.started_at = JobStatus.QUEUED, None
+        job.queued_at = datetime(2026, 12, 24, 10, i, tzinfo=timezone.utc)
+        container.repo.save_job(job)
+    return ids
+
+
+def _until_done(container: AppContainer, ids: list[str]) -> list[AnalysisJob]:
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        jobs = [container.repo.get_job(j) for j in ids]
+        if all(j.completed_at is not None for j in jobs):
+            return jobs
+        time.sleep(0.05)
+    raise AssertionError([j.status for j in jobs])
+
+
+def test_a_restart_keeps_the_waiting_line_in_order_and_runs_each_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = dataclasses.replace(_settings(tmp_path), max_concurrent_analyze=1)
+    old = AppContainer(settings=settings)
+    running = _another(old, 1)
+    ids = _waiting_jobs(old, 3)
+    cancelled = old.repo.get_job(ids[1])
+    cancelled.cancel_requested = True
+    old.repo.save_job(cancelled)
+
+    restarted = AppContainer(settings=settings)
+    ran: list[str] = []
+    real_run = restarted.orchestrator.run
+
+    def run(case, job, **kwargs):
+        ran.append(job.job_id)
+        return real_run(case, job, **kwargs)
+
+    monkeypatch.setattr(restarted.orchestrator, "run", run)
+    assert restarted.analysis.recover_interrupted_jobs() == 2  # the running one and the cancelled one
+    first, last = _until_done(restarted, [ids[0], ids[2]])
+    assert ran == [ids[0], ids[2]]
+    assert first.status == last.status == JobStatus.COMPLETED
+    assert restarted.repo.get_job(running).status == JobStatus.FAILED
+    assert restarted.repo.get_job(ids[1]).status == JobStatus.FAILED
+
+
+def test_two_processes_take_a_waiting_job_over_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.instance_registry import _HOST
+
+    settings = _settings(tmp_path)
+    first, second = AppContainer(settings=settings), AppContainer(settings=settings)
+    (job_id,) = _waiting_jobs(first, 1)
+    _stamp_runner(first, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    taken: list[str] = []
+    for container in (first, second):
+        # Both read the job before either wrote its name on it.
+        stale = container.repo.get_job(job_id)
+        monkeypatch.setattr(container.repo, "list_open_jobs", lambda job=stale: [job])
+        monkeypatch.setattr(container.analysis, "_wait_again", lambda jobs: taken.extend(j.job_id for j in jobs))
+    assert first.analysis.recover_stale_jobs() == second.analysis.recover_stale_jobs() == 0
+    assert taken == [job_id]
+    assert first.repo.get_job(job_id).runner_id == first.analysis.instances.instance_id
