@@ -26,7 +26,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.evaluation.phantoms import ASPECT_KEYS, MIDLINE, PHANTOMS_BY_ID, WIDER_SIDE, Phantom
-from app.models.reading_consistency import reading_parts
+from app.models.reading_consistency import field_applies, reading_parts
 from app.models.structured_readings import ASPECT_FIELD, reading_fields
 from app.models.vlm_grounding import is_technique_finding_code
 
@@ -337,14 +337,17 @@ _FIELD_LABELS: dict[str, dict[str, str]] = {
 
 
 def _field_readings(batches: list[BatchAnswer], key: str) -> set[str]:
+    """Field answers on findings about their structure: what the cross-slice check would use."""
     field = ASPECT_FIELD.get(key, "wider_ventricle")
     labels = _FIELD_LABELS[key]
+    topic = key if key in ASPECT_FIELD else "lateral_ventricle_symmetry"
     return {
         labels[value]
         for b in batches
         for f in b.findings
         if not is_technique_finding_code(f.finding_code)
         and (value := getattr(f, field)) in labels
+        and field_applies(f.finding_code, f.anatomical_location, f.description, topic)
     }
 
 

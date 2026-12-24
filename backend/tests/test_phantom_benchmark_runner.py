@@ -168,7 +168,7 @@ def test_a_model_that_gives_fields_gets_them_scored_and_reported(
 ) -> None:
     answer = json.dumps({
         "findings": [{
-            "finding_code": "VENTRICLE_ASYMMETRY", "description": "The left lateral ventricle is wider.",
+            "finding_code": "VENTRICLE_ASYMMETRY", "description": "The left lateral ventricle is wider; the midline is in place.",
             "anatomical_location": "lateral ventricles", "source_image_index": 1,
             "ventricle_symmetry": "ASYMMETRIC", "wider_ventricle": "LEFT", "midline_shift": "ABSENT",
         }],
