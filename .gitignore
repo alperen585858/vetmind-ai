@@ -44,7 +44,25 @@ backups/
 
 # Local machine files: the protected compose file holds secrets (see docker-compose.protected.example.yml)
 docker-compose.protected.yml
+docker-compose.override.yml
 *.tsbuildinfo
 
 # Checkouts for parallel work (docs/engineering/SYSTEM.md)
 .claude/worktrees/
+
+# Never in git, wherever they lie; the CI gate refuses them only after the push
+# (scripts/quality/integrity.mjs). Patient images:
+*.[dD][cC][mM]
+*.[dD][iI][cC][oO][mM]
+*.[iI][mM][aA]
+*.nii
+*.nii.gz
+# Keys and certificates with a private key:
+*.pem
+*.key
+*.p12
+*.pfx
+# Databases and their dumps:
+*.db
+*.sqlite
+*.dump

@@ -22,6 +22,15 @@ Criteria: the text check answers without a crash; the phantom run is repeated fo
 - `phantom_benchmark.py --into <run>` keeps the other models' rows (the page shows the newest file only), each with its own date; another machine, prompt or setting is refused and the answers go to `unmerged-phantom-*`, which the page does not read.
 - Not done: the setting is not in the workstation's own `ollama-serve.ps1`, and its Ollama was not restarted, so the model still crashes there. Not in `VETMIND_VLM_MODELS`.
 
+## Before it: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
+
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
