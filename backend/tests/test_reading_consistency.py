@@ -347,3 +347,15 @@ def test_advice_after_a_finding_does_not_hide_the_finding() -> None:
     # The hedge itself still says nothing.
     assert finding_reading(_f("e", "Orta hat kayması dışlanamaz.", code="MIDLINE"), MIDLINE) is None
     assert finding_reading(_f("f", "Lateral ventrikül genişliği takip edilmelidir."), SIZE) is None
+
+
+def test_a_denied_widening_is_not_an_enlargement_nor_a_wider_side() -> None:
+    """Audit round 2: "genişlememiş" read as "genişlemiş", and "sağ daha geniş değil" as the right wider."""
+    for text in ("Sağ lateral ventrikül genişlememiş.", "Lateral ventriküller genişlememiştir.", "Lateral ventriküller genişlemedi."):
+        assert finding_reading(_f("a", text), SIZE) == "normal", text
+    assert wider_side(_f("b", "Sağ lateral ventrikül genişlememiş.")) is None
+    assert wider_side(_f("c", "Lateral ventriküller simetrik, sağ daha geniş değil.")) is None
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik, sağ daha geniş değil."), SIZE) is None
+    # An undenied comparison still names its side.
+    assert wider_side(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş.")) == "sağ"
+    assert finding_reading(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş."), SIZE) == "abnormal"

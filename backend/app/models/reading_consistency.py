@@ -89,14 +89,15 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=_LATERAL_VENTRICLES,
         normal_label="normal boyutta",
         abnormal_label="genişlemiş",
-        # "normal boyutta / genişlikte", "boyutları / genişliği normal", "geniş değil"
+        # "normal boyutta / genişlikte", "boyutları / genişliği normal", "geniş değil", "genişlememiş"
+        # ("daha geniş değil" compares the sides and says nothing about size)
         normal=re.compile(
             r"normal\s+(boyut|sınır|varyant|genişlik)|(boyut|genişli[kğ])\w*\s+(\w+\s+){0,2}normal"
-            r"|geniş\s+değil"
+            r"|(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)"
         ),
         # Not the width noun ("genişlik", "genişliği") nor a comparison ("daha geniş", "soldan geniş").
         abnormal=re.compile(
-            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş(?!\s*değil)(?!li[kğ])\w*|boyut\w*\s+(\w+\s+)?art|dilat"
+            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art|dilat"
             r"|ventrikülomegali|hidrosefal"
         ),
     ),
@@ -137,6 +138,10 @@ _REFERENCE_SIDE = re.compile(r"\s*(\w+\s+){0,2}göre\b")  # "sol tarafa göre", 
 _ABLATIVE_SIDE = re.compile(r"(sağ|sol)(dan|den)$")  # "soldan daha geniş": the side compared with
 _VENTRICLE_AFTER = re.compile(r"\s+(lateral|yan)\s+ventrik")
 _SIDE_CUE = re.compile(r"geniş(?!li[kğ])|asimetri|\bdar\b|daral|büyük|küçük")
+# A denied cue names no wider side: "sağ daha geniş değil", "sağ lateral ventrikül genişlememiş".
+_DENIED_SIDE_CUE = re.compile(
+    r"(geniş|büyük|dar|küçük)\w*\s+değil|genişle(me(mi[sş]|di|z|yen)|miyor)|daral(ma(mı[sş]|dı|z)|mıyor)"
+)
 _BOTH_SIDES = re.compile(r"\b(sağ\s+ve\s+sol|sol\s+ve\s+sağ|her\s+iki)\b")
 _NARROW_CUE = re.compile(r"\bdar\b|daral|küçük")
 
@@ -258,7 +263,7 @@ def _named_sides(part: str) -> list[re.Match[str]]:
 
 
 def _part_side(part: str) -> str | None:
-    if not _SIDE_CUE.search(part) or _BOTH_SIDES.search(part):
+    if not _SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", part)) or _BOTH_SIDES.search(part):
         return None
     tokens = _named_sides(part)
     named = {m.group(1) for m in tokens}

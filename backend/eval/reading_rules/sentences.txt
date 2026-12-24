@@ -603,3 +603,12 @@ Sağ lateral ventrikül daha geniş, kontrol önerilir. | simetri=asimetrik tara
 Lateral ventriküller genişlemiş, klinik korelasyon önerilir. | boyut=genis
 Lateral ventriküller normal boyutta, takip edilmelidir. | boyut=normal
 Orta hat korunmuş, ancak kitle etkisi dışlanamaz. | orta=yok
+
+# group: genislemedi-olumsuz
+Sağ lateral ventrikül genişlememiş. | boyut=normal
+Lateral ventriküller genişlememiştir. | boyut=normal
+Lateral ventriküller genişlemedi, simetrik. | boyut=normal simetri=simetrik
+Ventriküler sistem genişlemiyor. | kod=VENTRICLE-SIZE boyut=normal
+Lateral ventriküller simetrik, sağ daha geniş değil. | simetri=simetrik
+Sol lateral ventrikül sağdan geniş değil, ventriküller simetrik. | simetri=simetrik
+Lateral ventriküller genişlemiş, sağ daha geniş. | boyut=genis simetri=asimetrik taraf=sag
