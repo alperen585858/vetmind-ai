@@ -12,6 +12,8 @@ from app.auth.rbac import CAP_ADMIN, CAP_REVIEW
 from app.container import AppContainer
 from app.evaluation.decision_regression import RegressionResult, RegressionResultView
 from app.evaluation.model_review import CaseReview, summarize_reviews
+from app.evaluation.phantom_benchmark import RESULT_PREFIX, PhantomBenchmarkRun, PhantomBenchmarkView, view
+from app.http_errors import api_error
 from app.schemas.model_decisions import DecisionInput, ModelDecision, ModelDecisionView
 from app.security.audit import AuditOutcome
 from app.services.case_service import CaseService
@@ -23,6 +25,8 @@ router = APIRouter(prefix="/api/v1", tags=["model-decisions"], dependencies=[Dep
 
 # Written by scripts/decision_regression.py; git ignores the folder.
 REGRESSION_RUNS_DIR = Path(__file__).resolve().parents[2] / "eval" / "vrm" / "runs"
+# Written by scripts/phantom_benchmark.py on drawn images only; committed like the other results.
+PHANTOM_RUNS_DIR = Path(__file__).resolve().parents[2] / "eval" / "results"
 
 
 def _view(decision: ModelDecision, principal: AuthPrincipal) -> ModelDecisionView:
@@ -106,4 +110,28 @@ def latest_regression(
     if files:
         # "Nothing compared yet" would be untrue.
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Karşılaştırma dosyası okunamadı.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/models/phantom-benchmark/latest", response_model=PhantomBenchmarkView)
+def latest_phantom_benchmark(
+    _auth: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+) -> PhantomBenchmarkView | Response:
+    """Newest comparison of the vision models on drawn phantoms: counts and outcomes, not the models' texts."""
+    # Names carry the time (phantom-YYYYMMDD-HHMMSS.json), so the newest sorts last.
+    pattern = f"{RESULT_PREFIX}*.json"
+    files = sorted(PHANTOM_RUNS_DIR.glob(pattern), reverse=True) if PHANTOM_RUNS_DIR.is_dir() else []
+    for path in files:
+        try:
+            run = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            log.warning("phantom benchmark %s cannot be read: %s", path.name, type(exc).__name__)
+            continue
+        return view(run, path.name)
+    if files:
+        # "Not run yet" would be untrue.
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=api_error("phantom_benchmark_unreadable", "Fantom karşılaştırma dosyası okunamadı."),
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

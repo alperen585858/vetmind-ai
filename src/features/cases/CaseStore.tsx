@@ -16,7 +16,8 @@ type CaseContextValue = {
   addCase: (c: VetCase) => void
   updateCase: (id: string, patch: Partial<VetCase> | ((c: VetCase) => Partial<VetCase>)) => void
   removeCase: (id: string) => void
-  hydrateBackendCase: (caseId: string) => Promise<VetCase | null>
+  /** Null when it could not be loaded; `onError` tells why (not found, or the server is away). */
+  hydrateBackendCase: (caseId: string, onError?: (err: unknown) => void) => Promise<VetCase | null>
 }
 
 const Ctx = createContext<CaseContextValue | null>(null)
@@ -42,7 +43,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setCases((all) => [c, ...all.filter((x) => x.id !== c.id)])
   }, [])
 
-  const hydrateBackendCase = useCallback(async (caseId: string) => {
+  const hydrateBackendCase = useCallback<CaseContextValue['hydrateBackendCase']>(async (caseId, onError) => {
     try {
       const record = await getBackendCase(canonicalizeCaseId(caseId))
       const mapped = recordToVetCase(record)
@@ -56,7 +57,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
         return [mapped, ...without]
       })
       return mapped
-    } catch {
+    } catch (err) {
+      onError?.(err)
       return null
     }
   }, [])

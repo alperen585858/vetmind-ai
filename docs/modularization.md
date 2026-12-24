@@ -84,7 +84,6 @@ Provider nesting and `useMergedAppState()` live in `src/app/`. `useApp()` in `sh
 | `CLINIC`, `EMPTY_NEURO`, `SAMPLE_FORM`, `SECTION_LABELS`, `getSectionLabels` | `shared/demo/clinic.ts` |
 | `KB_SOURCES`, `getKbSources`, `kbSourceText`, `kbTypeLabel`, `kbLicenseLabel` | `features/rag-admin/demoKb.ts` |
 | `SERVICES` | `features/admin/demoInfra.ts` |
-| `MODULES` | `features/rag-admin/demoModules.ts` |
 | Case AI templates | `shared/demo/caseTemplates.ts`, `caseTemplatesEn.ts` |
 
 Import demo symbols from those modules. `src/data/mock.ts` has been removed.
