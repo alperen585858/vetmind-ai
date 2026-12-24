@@ -202,12 +202,16 @@ def test_nothing_that_reads_right_in_the_newest_committed_scorecard_reads_wrong_
 def test_nothing_that_read_right_before_the_fixes_reads_wrong_now(language: str) -> None:
     card, before = _bundled()
     was_wrong = {(m["text"], m["aspect"]) for m in before[language]["misses"]}
+    # A group written after that scorecard (a held-out set) was never read right before; its misses
+    # stay in the set on purpose and are guarded by the newest-scorecard test instead.
+    measured = {g["group"] for g in before[language]["groups"]}
     new = [
         (m.line, m.aspect, m.outcome, m.text)
         for m in card.misses
-        if m.language == language and (m.text, m.aspect) not in was_wrong
+        if m.language == language and m.group in measured and (m.text, m.aspect) not in was_wrong
     ]
     assert new == []
+    assert measured, "the scorecard before the fixes lists its groups"
 
 
 # --- the admin endpoint -----------------------------------------------------------------------
