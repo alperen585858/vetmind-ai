@@ -24,6 +24,25 @@ Criteria:
 - On Windows an exited process is recognised as exited (`os.kill(pid, 0)` never said so there).
 Limits: kept text lives in the tab's memory (a reload asks first, then loses it); late results live in the API process (a restart closes the job as before) and need `VETMIND_BACKGROUND_JOBS`; the RQ backend is unchanged.
 
+## Before it: `chore/auditor-coverage`
+Goal (owner 2026-12-24): the auditor says for every changed file whether it was reviewed, and reads the rules of the changed areas. Two ideas from alibaba/open-code-review; the tool itself is not used.
+Criteria:
+- An approval that leaves a changed code file out, or gives no reason for "not reviewed", is not filed; the auditor is told which files. A rejection needs no list.
+- This also holds when the reviewed content is in another checkout.
+- Files left out with a reason show in `npm run verify -- --status`. Verdicts filed before this keep counting.
+- `npm run verify -- --files` prints the area rules and the files to name.
+Limit: the hook checks that a file is named, not that it was read.
+Also: the session hook self-test failed on Windows, on main too (it overwrote a hidden file). Fixed in the test.
+
+## Before it: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
+
 ## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
