@@ -3361,6 +3361,50 @@
     },
     "noticedSome": "{n} vakada “görüntü sentetik” dedi, yine de okudu"
   },
+  "readingRules": {
+    "title": "Okuma kuralları karnesi",
+    "subtitle": "Kesitler arası çelişki uyarılarının dayandığı kurallar, cevabı bilinen sentetik rapor cümlelerinde",
+    "note": "Kurallar her bulgu cümlesinden ventrikül simetrisini, boyutunu, geniş tarafı ve orta hat kaymasını okur. Bu karne yazdığımız sentetik cümlelerde ölçülür; gerçek vakalarda doğruluk değildir.",
+    "failed": "Karne yüklenemedi.",
+    "empty": "Henüz karne yok. backend klasöründe scripts/reading_rules_eval.py ile çıkarılır.",
+    "meta": "{when} · {sentences} cümle · dört konuda da doğru: {allRight}",
+    "change": "Öncekine göre {points} puan; tersine okuma {before} → {now}",
+    "col": {
+      "aspect": "Konu",
+      "right": "Doğru",
+      "reversed": "Tersine",
+      "missed": "Kaçtı",
+      "invented": "Uydurdu"
+    },
+    "aspect": {
+      "symmetry": "Lateral ventrikül simetrisi",
+      "size": "Ventrikül boyutu",
+      "wider_side": "Geniş taraf",
+      "midline": "Orta hat kayması"
+    },
+    "noReversed": "Tersine okunan cümle yok.",
+    "reversedTitle": "Tersine okunanlar (en tehlikelisi)",
+    "weakGroups": "En çok hata çıkan gruplar",
+    "groupLine": "{group}: {wrong}/{sentences} cümle",
+    "misses": "Hatalı okumalar ({shown}/{total})",
+    "missLine": "{aspect}: beklenen {expected}, okunan {got}",
+    "outcome": {
+      "reversed": "tersine",
+      "missed": "kaçtı",
+      "invented": "uydurdu"
+    },
+    "reading": {
+      "simetrik": "simetrik",
+      "asimetrik": "asimetrik",
+      "normal": "normal boyutta",
+      "genis": "genişlemiş",
+      "sag": "sağ daha geniş",
+      "sol": "sol daha geniş",
+      "yok": "kayma yok",
+      "var": "kayma var",
+      "none": "okuma yok"
+    }
+  },
   "modelRuns": {
     "reading": {
       "title": "Modele giden kesitler: {sent} / {planned}",

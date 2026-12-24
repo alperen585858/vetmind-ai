@@ -3361,6 +3361,50 @@
     },
     "noticedSome": "said “the picture is synthetic” in {n} cases, and read it anyway"
   },
+  "readingRules": {
+    "title": "Reading-rules scorecard",
+    "subtitle": "The rules behind the cross-slice conflict warnings, on synthetic report sentences with known answers",
+    "note": "The rules read ventricle symmetry, size, the wider side and a midline shift from each finding sentence. This scorecard is measured on synthetic sentences we wrote; it is not accuracy on real cases.",
+    "failed": "The scorecard could not be loaded.",
+    "empty": "No scorecard yet. It is made with scripts/reading_rules_eval.py in the backend folder.",
+    "meta": "{when} · {sentences} sentences · right on all four aspects: {allRight}",
+    "change": "{points} points against the one before; reversed readings {before} → {now}",
+    "col": {
+      "aspect": "Aspect",
+      "right": "Right",
+      "reversed": "Reversed",
+      "missed": "Missed",
+      "invented": "Invented"
+    },
+    "aspect": {
+      "symmetry": "Lateral ventricle symmetry",
+      "size": "Ventricle size",
+      "wider_side": "Wider side",
+      "midline": "Midline shift"
+    },
+    "noReversed": "No sentence is read the other way round.",
+    "reversedTitle": "Read the other way round (the dangerous ones)",
+    "weakGroups": "Groups with the most errors",
+    "groupLine": "{group}: {wrong}/{sentences} sentences",
+    "misses": "Wrong readings ({shown}/{total})",
+    "missLine": "{aspect}: expected {expected}, read {got}",
+    "outcome": {
+      "reversed": "reversed",
+      "missed": "missed",
+      "invented": "invented"
+    },
+    "reading": {
+      "simetrik": "symmetric",
+      "asimetrik": "asymmetric",
+      "normal": "normal size",
+      "genis": "enlarged",
+      "sag": "right wider",
+      "sol": "left wider",
+      "yok": "no shift",
+      "var": "shift",
+      "none": "no reading"
+    }
+  },
   "modelRuns": {
     "reading": {
       "title": "Slices sent to the model: {sent} / {planned}",
