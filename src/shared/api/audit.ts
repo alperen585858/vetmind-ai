@@ -73,7 +73,7 @@ export async function getAuditSummary(): Promise<AuditSummary> {
 
 /** Download the filtered audit log as CSV (max 5 000 rows). Returns the row count. */
 export async function downloadAuditCsv(filters: AuditFilters): Promise<{ rows: number; truncated: boolean }> {
-  const res = await fetchWithAuth(`/admin/audit/export.csv${query(filters)}`)
+  const res = await fetchWithAuth(`/admin/audit/export.csv${query(filters)}`, { slow: true })
   if (!res.ok) throw new Error(`CSV export failed (${res.status})`)
   const blob = await res.blob()
   const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'vetmind-audit.csv'

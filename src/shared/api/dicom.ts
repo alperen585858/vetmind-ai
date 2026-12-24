@@ -147,6 +147,7 @@ export type DocumentCaseDetails = {
 
 export async function confirmDocumentIngest(ingestId: string, details: DocumentCaseDetails = {}): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/documents/ingestions/${ingestId}/confirm`, {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({
       ...(details.patientAgeYears !== undefined ? { patient_age_years: details.patientAgeYears } : {}),
@@ -219,6 +220,7 @@ export type DicomConfirmInput = DicomClinicalInput & {
 
 export async function confirmDicomClassification(input: DicomConfirmInput): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/dicom/ingestions/${input.ingestId}/confirm`, {
+    slow: true,
     method: 'POST',
     signal: input.signal,
     body: JSON.stringify({

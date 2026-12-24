@@ -190,7 +190,7 @@ export async function pageBackendCases(page: {
 /** Permanent delete — administrators only, reason required (e.g. KVKK erasure). */
 export async function deleteBackendCase(caseId: string, reason: string): Promise<void> {
   const qs = new URLSearchParams({ reason })
-  await request<void>(`/cases/${encodeURIComponent(caseId)}?${qs}`, { method: 'DELETE' })
+  await request<void>(`/cases/${encodeURIComponent(caseId)}?${qs}`, { slow: true, method: 'DELETE' })
 }
 
 /** Cancel a draft that has not reached a radiologist; the record is kept (#78). */

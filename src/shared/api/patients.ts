@@ -68,9 +68,9 @@ export type PatientBackfill = {
 
 /** Clinic owner / admin: what creating patient records for old cases would do. */
 export async function previewPatientBackfill(): Promise<PatientBackfill> {
-  return request('/patients/backfill')
+  return request('/patients/backfill', { slow: true })
 }
 
 export async function applyPatientBackfill(): Promise<PatientBackfill> {
-  return request('/patients/backfill', { method: 'POST' })
+  return request('/patients/backfill', { slow: true, method: 'POST' })
 }

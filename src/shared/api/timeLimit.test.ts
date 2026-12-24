@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createTranslator } from '../../i18n'
+import { isOutage, presentApiError } from '../lib/apiErrors'
+import { fetchWithAuth, request } from './client'
+import { askCaseAiChat } from './messaging'
+
+const MINUTE = 60_000
+
+/** A server that takes the request and never answers; like fetch, it ends when aborted. */
+const silent = (_url: string, init?: RequestInit) =>
+  new Promise<Response>((_, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+  })
+
+/** Answers at once, then sends one part of the body after each wait; a last `null` never ends it. */
+const trickle = (waits: number[], ends: boolean) => (_url: string, init?: RequestInit) => {
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      init?.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')))
+      for (const ms of waits) {
+        await new Promise((r) => setTimeout(r, ms))
+        controller.enqueue(new TextEncoder().encode('1'))
+      }
+      if (ends) controller.close()
+    },
+  })
+  return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'application/dicom', 'X-Test': 'kept' } }))
+}
+
+/** What became of the call: its value or error, or "waiting". */
+function watch(call: Promise<unknown>) {
+  const seen: { value: unknown } = { value: 'waiting' }
+  call.then((v) => (seen.value = v), (e: unknown) => (seen.value = e))
+  return seen
+}
+
+const t = createTranslator('tr')
+const said = (value: unknown) => presentApiError(value, t).message
+
+beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('gives up on a server that takes the request and stays silent', async () => {
+  vi.stubGlobal('fetch', silent)
+  const call = watch(request('/cases'))
+  await vi.advanceTimersByTimeAsync(MINUTE - 1)
+  expect(call.value).toBe('waiting')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(isOutage(call.value)).toBe(true)
+  expect(said(call.value)).toBe(t('auth.backendTimeout'))
+})
+
+it('says that a change may have been stored', async () => {
+  vi.stubGlobal('fetch', silent)
+  const call = watch(request('/cases', { method: 'POST', body: '{}' }))
+  await vi.advanceTimersByTimeAsync(MINUTE)
+  expect(said(call.value)).toBe(t('auth.backendTimeoutChange'))
+})
+
+it('gives up when the answer stops half way, for data and for files', async () => {
+  vi.stubGlobal('fetch', trickle([10], false))
+  const calls = [watch(request('/cases')), watch(fetchWithAuth('/cases/a/dicom/files/0'))]
+  await vi.advanceTimersByTimeAsync(MINUTE + 20)
+  for (const call of calls) expect(said(call.value)).toBe(t('auth.backendTimeout'))
+})
+
+it('lets a slow download run as long as data keeps coming', async () => {
+  vi.stubGlobal('fetch', trickle([50_000, 50_000, 50_000], true))
+  const call = fetchWithAuth('/cases/a/dicom/files/0')
+  await vi.advanceTimersByTimeAsync(151_000)
+  const res = await call
+  expect([await res.text(), res.headers.get('X-Test')]).toEqual(['111', 'kept'])
+})
+
+it('waits for the language model past the proxy limit of ten minutes, not for ever', async () => {
+  vi.stubGlobal('fetch', silent)
+  const call = watch(askCaseAiChat('case-1', 'kısalt'))
+  await vi.advanceTimersByTimeAsync(10 * MINUTE)
+  expect(call.value).toBe('waiting')
+  await vi.advanceTimersByTimeAsync(MINUTE)
+  expect(said(call.value)).toBe(t('auth.backendTimeoutChange'))
+})
+
+it('sets no limit on an upload and gives a large body the long one', async () => {
+  vi.stubGlobal('fetch', silent)
+  const file = watch(request('/documents/upload', { method: 'POST', body: new FormData() }))
+  const large = watch(request('/cases/a/evidence', { method: 'POST', body: 'x'.repeat(300_000) }))
+  await vi.advanceTimersByTimeAsync(10 * MINUTE)
+  expect(large.value).toBe('waiting')
+  await vi.advanceTimersByTimeAsync(50 * MINUTE)
+  expect(large.value).toBeInstanceOf(Error)
+  expect(file.value).toBe('waiting')
+})
+
+it('still reports a cancelled request as cancelled', async () => {
+  vi.stubGlobal('fetch', silent)
+  const stop = new AbortController()
+  const call = watch(request('/cases', { signal: stop.signal }))
+  stop.abort()
+  await vi.advanceTimersByTimeAsync(0)
+  expect((call.value as Error).name).toBe('AbortError')
+  expect(vi.getTimerCount()).toBe(0)
+})
