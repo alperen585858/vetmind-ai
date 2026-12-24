@@ -1,7 +1,7 @@
 {
  "kind": "reading-rules-scorecard",
  "schema_version": 2,
- "created_at": "2026-12-24T22:12:57Z",
+ "created_at": "2026-12-24T22:25:31Z",
  "label": "İngilizce kapalı",
  "source": "sentences.txt + sentences_en.txt",
  "sentences": 1538,
