@@ -317,6 +317,12 @@ test('verify: backend tests follow the import or the URL; shared code runs every
   assert.equal(backendTests(['backend/app/settings.py']), null)
   assert.equal(backendTests(['backend/app/storage/x.py']), null)
 })
+test('verify: the backend tests run in parts, by a script that counts as a gate', () => {
+  const files = [file('backend/app/storage/x.py')]
+  const step = plan(files, classify(files)).steps.find((s) => s.name === 'pytest (all)')
+  assert.deepEqual(step.args, ['scripts/parallel_tests.py'])
+  for (const path of ['backend/scripts/parallel_tests.py', 'backend/scripts/test_shard.py']) assert.equal(classify([file(path)]).level, 'high', path)
+})
 test('verify: browser checks that are skipped are named', () => {
   const files = [file('src/features/expert/RadiologistWorkspace.tsx')]
   const risk = classify(files)

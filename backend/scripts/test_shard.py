@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[1] / "tests"
@@ -38,9 +39,9 @@ def weight(path: Path) -> float:
     return max(1, len(_TEST_DEF.findall(path.read_text(encoding="utf-8")))) * PER_TEST
 
 
-def shards(n: int, tests: Path = TESTS) -> list[list[str]]:
+def shards(n: int, tests: Path = TESTS, files: Iterable[Path] | None = None) -> list[list[str]]:
     """``n`` lists of file names; heaviest first onto the lightest shard (LPT)."""
-    files = sorted(tests.glob("test_*.py"), key=lambda p: (-weight(p), p.name))
+    files = sorted(files if files is not None else tests.glob("test_*.py"), key=lambda p: (-weight(p), p.name))
     load = [0.0] * n
     out: list[list[str]] = [[] for _ in range(n)]
     for f in files:
