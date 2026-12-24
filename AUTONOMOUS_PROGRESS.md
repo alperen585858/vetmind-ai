@@ -18,6 +18,7 @@ Goal (#523, owner 2026-12-24): `ministral-3:14b` answers on the school workstati
 Criteria: the text check answers without a crash; the phantom run is repeated for this model only and committed; the other models stay on the card.
 - Cause: a known llama.cpp regression on Pascal cards (merged RMSNorm kernel, ggml-org/llama.cpp#34667), in Ollama 0.40.23 to 0.40.25. `GGML_CUDA_DISABLE_FUSION=1` avoids it; nothing was downloaded.
 - Measured on a temporary Ollama on the workstation with that setting: 10/10 batches answered, 48 to 86 s each (median 62), 6/14 right, 7 self-contradictions, both lesions boxed, neither on the right side. The weakest of the four on this test.
+  The single run was labelled "okul iş istasyonu"; its label was changed by hand to the saved run's "okul iş istasyonu (Tailscale)" before merging, as it is the same machine.
 - `phantom_benchmark.py --into <run>` keeps the other models' rows (the page shows the newest file only), each with its own date; another machine, prompt or setting is refused and the answers go to `unmerged-phantom-*`, which the page does not read.
 - Not done: the setting is not in the workstation's own `ollama-serve.ps1`, and its Ollama was not restarted, so the model still crashes there. Not in `VETMIND_VLM_MODELS`.
 
