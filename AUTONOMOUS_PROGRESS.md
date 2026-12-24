@@ -17,11 +17,13 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 Goal (owner 2026-12-25): the vision model answers lateral ventricle symmetry, size, wider side and midline shift as fields of a finding, so the cross-slice conflict check does not depend on reading prose (the English rules could not be made safe, #546).
 Criteria:
 - `Finding` has four optional fields (`ventricle_symmetry`, `ventricle_size`, `wider_ventricle`, `midline_shift`), default empty; findings stored before read unchanged (no migration: findings live in the JSON payload). Schema version stays 1.3.0: a bump would warn "unexpected schema version" on every stored case (`report_validator.py`).
-- The VLM prompt asks for them on findings about the lateral ventricles or the midline, `UNCLEAR` when the pixels do not settle it; the mapper keeps only allowed values (case and common synonyms), anything else is empty. Merged duplicates keep a field only when they agree.
+- The VLM prompt asks for them on findings about the lateral ventricles or the midline, `UNCLEAR` when the pixels do not settle it; the mapper keeps only allowed values (case and common synonyms), anything else is empty. Duplicates across batches merge fields that agree; with opposite fields they stay two findings, so the check still sees both.
 - The detector takes a filled field before the text; when the finding's own text reads the other way, the finding gives no reading. Empty or `UNCLEAR` fields fall back to today's text rules. Language does not matter for fields.
 - The phantom benchmark scores the fields when a model gives them, so the school workstation run can show whether models fill them right.
 - Nothing changes for findings without the fields (mock models, older cached answers, other adapters).
 Not in this batch: readings from `systematic_review` items (negatives live there and are merged per region across batches); showing the fields on screen.
+Outcome: all criteria met in code and tests (`tests/test_structured_readings.py`, schema, phantom and runner tests). Prompt `vlm-v6-structured-readings`. A ventricle field on a finding that names only the 3rd / 4th ventricle is not taken as a lateral ventricle reading.
+Not done / not verified: no real model has answered the new prompt yet, so whether models fill the fields right (and agree with their own text) is unmeasured; next step is the phantom run on the school workstation (synthetic only). `http_vision.py` (remote adapter) does not pass the fields on. The fields are not shown on screen.
 
 ## Before it: `feat/reading-rules-english`
 Goal (owner 2026-12-24): the slice-reading rules read English findings too, measured the same way as the Turkish ones.
