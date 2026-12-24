@@ -9,7 +9,7 @@ How a change gets from an idea to `main`, and what enforces each step. Daily rul
 | Quick checks inside a batch | `npm run verify -- --quick` | recorded as `quick`: the `Stop` hook lets the batch continue, the auditor rejects it, and it never replaces a full result |
 | Regression proof | `verify.mjs` runs the changed tests on the old code | on a `fix/` branch, tests that also pass without the fix fail the run |
 | Documentation | `scripts/quality/docs.mjs`, in `verify` and CI | fails when a document contradicts the code, or a changed contract has neither a document update nor a `Docs-impact:` line |
-| Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names |
+| Independent review, medium and high risk | `auditor` agent, other model, read-only | `SubagentStop` hook files its verdict for the fingerprint it names. An approval must name every changed code file as reviewed, or not reviewed with a reason; otherwise it is sent back once, then not filed. `--status` shows files left out. The hook checks that a file is named, not that it was read |
 | CI | GitHub Actions | `Quality gates` job plus the existing suites |
 | Merge | `gh pr merge` | `guard.mjs`: every check green and an approval of exactly this content |
 | Workflow review | `engineering-auditor` skill, on request | numbers from `scripts/quality/metrics.mjs` |
