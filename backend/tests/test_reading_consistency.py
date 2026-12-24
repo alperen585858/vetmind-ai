@@ -336,3 +336,14 @@ def test_olmaksizin_after_a_shift_does_not_deny_the_shift() -> None:
         assert finding_reading(_f("s", text, code="MIDLINE"), MIDLINE) == "abnormal", text
     assert finding_reading(_f("n", "Orta hat kayma olmaksızın yerinde.", code="MIDLINE"), MIDLINE) == "normal"
     assert finding_reading(_f("k", "Orta hat kaymasız.", code="MIDLINE"), MIDLINE) == "normal"
+
+
+def test_advice_after_a_finding_does_not_hide_the_finding() -> None:
+    """Audit: a hedge word dropped the whole clause, so a real shift before "takip önerilir" was lost."""
+    assert finding_reading(_f("a", "Orta hat sola kaymış, takip önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Orta hat açısından şift izlenmedi.", code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik, takip edilen hastada değişiklik yok."), SYMMETRY) == "normal"
+    assert wider_side(_f("d", "Sağ lateral ventrikül daha geniş, kontrol önerilir.")) == "sağ"
+    # The hedge itself still says nothing.
+    assert finding_reading(_f("e", "Orta hat kayması dışlanamaz.", code="MIDLINE"), MIDLINE) is None
+    assert finding_reading(_f("f", "Lateral ventrikül genişliği takip edilmelidir."), SIZE) is None

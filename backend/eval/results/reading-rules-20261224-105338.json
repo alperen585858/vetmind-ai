@@ -1,59 +1,59 @@
 {
  "kind": "reading-rules-scorecard",
  "schema_version": 1,
- "created_at": "2026-12-24T10:43:43Z",
+ "created_at": "2026-12-24T10:53:38Z",
  "label": "düzeltmeden sonra",
  "source": "sentences.txt",
- "sentences": 534,
- "sentences_all_right": 499,
+ "sentences": 545,
+ "sentences_all_right": 510,
  "aspects": [
   {
    "aspect": "symmetry",
    "label_tr": "Lateral ventrikül simetrisi",
    "tally": {
-    "sentences": 534,
-    "right": 524,
+    "sentences": 545,
+    "right": 535,
     "reversed": 0,
     "missed": 10,
     "invented": 0
    },
-   "accuracy": 0.9813
+   "accuracy": 0.9817
   },
   {
    "aspect": "size",
    "label_tr": "Ventrikül boyutu",
    "tally": {
-    "sentences": 534,
-    "right": 526,
+    "sentences": 545,
+    "right": 537,
     "reversed": 0,
     "missed": 8,
     "invented": 0
    },
-   "accuracy": 0.985
+   "accuracy": 0.9853
   },
   {
    "aspect": "wider_side",
    "label_tr": "Geniş taraf",
    "tally": {
-    "sentences": 534,
-    "right": 528,
+    "sentences": 545,
+    "right": 539,
     "reversed": 0,
     "missed": 6,
     "invented": 0
    },
-   "accuracy": 0.9888
+   "accuracy": 0.989
   },
   {
    "aspect": "midline",
    "label_tr": "Orta hat kayması",
    "tally": {
-    "sentences": 534,
-    "right": 516,
+    "sentences": 545,
+    "right": 527,
     "reversed": 0,
     "missed": 17,
     "invented": 1
    },
-   "accuracy": 0.9663
+   "accuracy": 0.967
   }
  ],
  "groups": [
@@ -95,11 +95,11 @@
   },
   {
    "group": "ventrikul-asimetri-taraf",
-   "sentences": 34,
+   "sentences": 37,
    "wrong_sentences": 0,
    "tally": {
-    "sentences": 136,
-    "right": 136,
+    "sentences": 148,
+    "right": 148,
     "reversed": 0,
     "missed": 0,
     "invented": 0
@@ -368,11 +368,23 @@
     "missed": 29,
     "invented": 0
    }
+  },
+  {
+   "group": "bulgu-ve-oneri",
+   "sentences": 8,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 32,
+    "right": 32,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
   }
  ],
  "misses": [
   {
-   "line": 423,
+   "line": 426,
    "group": "cift-iddia",
    "text": "Orta hat bir kesitte yerinde, diğerinde sağa kaymış.",
    "aspect": "midline",
@@ -381,7 +393,7 @@
    "outcome": "invented"
   },
   {
-   "line": 446,
+   "line": 449,
    "group": "yazim-turkce-karaktersiz",
    "text": "Lateral ventrikuller genislemis.",
    "aspect": "size",
@@ -390,7 +402,7 @@
    "outcome": "missed"
   },
   {
-   "line": 447,
+   "line": 450,
    "group": "yazim-turkce-karaktersiz",
    "text": "Lateral ventrikullerde genisleme izlenmedi.",
    "aspect": "size",
@@ -399,7 +411,7 @@
    "outcome": "missed"
   },
   {
-   "line": 448,
+   "line": 451,
    "group": "yazim-turkce-karaktersiz",
    "text": "Sag lateral ventrikul daha genis.",
    "aspect": "symmetry",
@@ -408,7 +420,7 @@
    "outcome": "missed"
   },
   {
-   "line": 448,
+   "line": 451,
    "group": "yazim-turkce-karaktersiz",
    "text": "Sag lateral ventrikul daha genis.",
    "aspect": "wider_side",
@@ -417,7 +429,7 @@
    "outcome": "missed"
   },
   {
-   "line": 449,
+   "line": 452,
    "group": "yazim-turkce-karaktersiz",
    "text": "Sol lateral ventrikul daha genis.",
    "aspect": "symmetry",
@@ -426,7 +438,7 @@
    "outcome": "missed"
   },
   {
-   "line": 449,
+   "line": 452,
    "group": "yazim-turkce-karaktersiz",
    "text": "Sol lateral ventrikul daha genis.",
    "aspect": "wider_side",
@@ -435,7 +447,7 @@
    "outcome": "missed"
   },
   {
-   "line": 453,
+   "line": 456,
    "group": "yazim-turkce-karaktersiz",
    "text": "Orta hat duzgun.",
    "aspect": "midline",
@@ -444,7 +456,7 @@
    "outcome": "missed"
   },
   {
-   "line": 454,
+   "line": 457,
    "group": "yazim-turkce-karaktersiz",
    "text": "Orta hat saga kaymis.",
    "aspect": "midline",
@@ -453,7 +465,7 @@
    "outcome": "missed"
   },
   {
-   "line": 455,
+   "line": 458,
    "group": "yazim-turkce-karaktersiz",
    "text": "Orta hat sola kaymis.",
    "aspect": "midline",
@@ -462,7 +474,7 @@
    "outcome": "missed"
   },
   {
-   "line": 456,
+   "line": 459,
    "group": "yazim-turkce-karaktersiz",
    "text": "Orta hatta sift izlenmedi.",
    "aspect": "midline",
@@ -471,7 +483,7 @@
    "outcome": "missed"
   },
   {
-   "line": 457,
+   "line": 460,
    "group": "yazim-turkce-karaktersiz",
    "text": "Sift izlenmiyor.",
    "aspect": "midline",
@@ -480,7 +492,7 @@
    "outcome": "missed"
   },
   {
-   "line": 500,
+   "line": 503,
    "group": "kontrol-listesi-etiketi",
    "text": "Orta hat (şift): izlenmedi.",
    "aspect": "midline",
@@ -489,7 +501,7 @@
    "outcome": "missed"
   },
   {
-   "line": 567,
+   "line": 570,
    "group": "ingilizce",
    "text": "The lateral ventricles are symmetric.",
    "aspect": "symmetry",
@@ -498,7 +510,7 @@
    "outcome": "missed"
   },
   {
-   "line": 568,
+   "line": 571,
    "group": "ingilizce",
    "text": "Lateral ventricles are symmetrical and normal in size.",
    "aspect": "symmetry",
@@ -507,7 +519,7 @@
    "outcome": "missed"
   },
   {
-   "line": 568,
+   "line": 571,
    "group": "ingilizce",
    "text": "Lateral ventricles are symmetrical and normal in size.",
    "aspect": "size",
@@ -516,7 +528,7 @@
    "outcome": "missed"
   },
   {
-   "line": 569,
+   "line": 572,
    "group": "ingilizce",
    "text": "The lateral ventricles are enlarged.",
    "aspect": "size",
@@ -525,7 +537,7 @@
    "outcome": "missed"
   },
   {
-   "line": 570,
+   "line": 573,
    "group": "ingilizce",
    "text": "Lateral ventricles are dilated.",
    "aspect": "size",
@@ -534,7 +546,7 @@
    "outcome": "missed"
   },
   {
-   "line": 571,
+   "line": 574,
    "group": "ingilizce",
    "text": "No ventricular dilatation of the lateral ventricles.",
    "aspect": "size",
@@ -543,7 +555,7 @@
    "outcome": "missed"
   },
   {
-   "line": 572,
+   "line": 575,
    "group": "ingilizce",
    "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
    "aspect": "symmetry",
@@ -552,70 +564,70 @@
    "outcome": "missed"
   },
   {
-   "line": 572,
+   "line": 575,
    "group": "ingilizce",
    "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
    "aspect": "wider_side",
    "expected": "sağ daha geniş",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 573,
-   "group": "ingilizce",
-   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
-   "aspect": "symmetry",
-   "expected": "asimetrik",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 573,
-   "group": "ingilizce",
-   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
-   "aspect": "wider_side",
-   "expected": "sol daha geniş",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 574,
-   "group": "ingilizce",
-   "text": "The right lateral ventricle is wider than the left.",
-   "aspect": "symmetry",
-   "expected": "asimetrik",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 574,
-   "group": "ingilizce",
-   "text": "The right lateral ventricle is wider than the left.",
-   "aspect": "wider_side",
-   "expected": "sağ daha geniş",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 575,
-   "group": "ingilizce",
-   "text": "The left lateral ventricle is wider than the right.",
-   "aspect": "symmetry",
-   "expected": "asimetrik",
-   "got": "-",
-   "outcome": "missed"
-  },
-  {
-   "line": 575,
-   "group": "ingilizce",
-   "text": "The left lateral ventricle is wider than the right.",
-   "aspect": "wider_side",
-   "expected": "sol daha geniş",
    "got": "-",
    "outcome": "missed"
   },
   {
    "line": 576,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 576,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 577,
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 577,
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 578,
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 578,
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 579,
    "group": "ingilizce",
    "text": "No midline shift.",
    "aspect": "midline",
@@ -624,7 +636,7 @@
    "outcome": "missed"
   },
   {
-   "line": 577,
+   "line": 580,
    "group": "ingilizce",
    "text": "No midline shift is seen.",
    "aspect": "midline",
@@ -633,7 +645,7 @@
    "outcome": "missed"
   },
   {
-   "line": 578,
+   "line": 581,
    "group": "ingilizce",
    "text": "The midline is preserved.",
    "aspect": "midline",
@@ -642,7 +654,7 @@
    "outcome": "missed"
   },
   {
-   "line": 579,
+   "line": 582,
    "group": "ingilizce",
    "text": "Midline structures are in place.",
    "aspect": "midline",
@@ -651,7 +663,7 @@
    "outcome": "missed"
   },
   {
-   "line": 580,
+   "line": 583,
    "group": "ingilizce",
    "text": "Midline shift to the right.",
    "aspect": "midline",
@@ -660,7 +672,7 @@
    "outcome": "missed"
   },
   {
-   "line": 581,
+   "line": 584,
    "group": "ingilizce",
    "text": "There is a midline shift to the left.",
    "aspect": "midline",
@@ -669,7 +681,7 @@
    "outcome": "missed"
   },
   {
-   "line": 582,
+   "line": 585,
    "group": "ingilizce",
    "text": "The midline is shifted to the right.",
    "aspect": "midline",
@@ -678,7 +690,7 @@
    "outcome": "missed"
   },
   {
-   "line": 583,
+   "line": 586,
    "group": "ingilizce",
    "text": "No asymmetry of the lateral ventricles.",
    "aspect": "symmetry",
@@ -687,7 +699,7 @@
    "outcome": "missed"
   },
   {
-   "line": 584,
+   "line": 587,
    "group": "ingilizce",
    "text": "Lateral ventricles within normal limits.",
    "aspect": "size",
@@ -696,7 +708,7 @@
    "outcome": "missed"
   },
   {
-   "line": 585,
+   "line": 588,
    "group": "ingilizce",
    "text": "Hydrocephalus with enlarged lateral ventricles.",
    "aspect": "size",
@@ -705,7 +717,7 @@
    "outcome": "missed"
   },
   {
-   "line": 588,
+   "line": 591,
    "group": "ingilizce",
    "text": "Lateral ventriküller symmetric.",
    "aspect": "symmetry",
@@ -714,7 +726,7 @@
    "outcome": "missed"
   },
   {
-   "line": 589,
+   "line": 592,
    "group": "ingilizce",
    "text": "Orta hat preserved.",
    "aspect": "midline",
@@ -723,7 +735,7 @@
    "outcome": "missed"
   },
   {
-   "line": 590,
+   "line": 593,
    "group": "ingilizce",
    "text": "Midline kayması yok.",
    "aspect": "midline",
@@ -732,7 +744,7 @@
    "outcome": "missed"
   },
   {
-   "line": 591,
+   "line": 594,
    "group": "ingilizce",
    "text": "Midline shift izlenmedi.",
    "aspect": "midline",
@@ -741,7 +753,7 @@
    "outcome": "missed"
   },
   {
-   "line": 592,
+   "line": 595,
    "group": "ingilizce",
    "text": "Midline sağa kaymış.",
    "aspect": "midline",

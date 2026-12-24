@@ -116,6 +116,9 @@ Lateral ventriküller simetrik değil; sağ taraf daha geniş. | simetri=asimetr
 Lateral ventriküller simetrik değil; sol taraf daha geniş. | simetri=asimetrik taraf=sol
 Sağ yan ventrikül daha geniş. | simetri=asimetrik taraf=sag
 Sol yan ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde sağ taraf soldan daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküllerde sol taraf sağdan daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde sol taraf sağdan daha dar. | simetri=asimetrik taraf=sag
 
 # group: ventrikul-dar-taraf
 Sol lateral ventrikül daha dar. | simetri=asimetrik taraf=sag
@@ -590,3 +593,13 @@ Orta hat preserved. | orta=yok
 Midline kayması yok. | orta=yok
 Midline shift izlenmedi. | orta=yok
 Midline sağa kaymış. | orta=var
+
+# group: bulgu-ve-oneri
+Orta hat sola kaymış, takip önerilir. | orta=var
+Orta hat sağa kaymış, kontrol MR önerilir. | orta=var
+Orta hat açısından şift izlenmedi. | orta=yok
+Lateral ventriküller simetrik, takip edilen hastada değişiklik yok. | simetri=simetrik
+Sağ lateral ventrikül daha geniş, kontrol önerilir. | simetri=asimetrik taraf=sag
+Lateral ventriküller genişlemiş, klinik korelasyon önerilir. | boyut=genis
+Lateral ventriküller normal boyutta, takip edilmelidir. | boyut=normal
+Orta hat korunmuş, ancak kitle etkisi dışlanamaz. | orta=yok

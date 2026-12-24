@@ -25,11 +25,17 @@ _NEGATION = re.compile(
     r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster|düşündür)(m[iıuü][yr]|m[ea][dmz])"
 )
 # A clause that cannot be read says nothing either way.
-_UNREADABLE = re.compile(
-    r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor"
-    # hedges and advice: "dışlanamaz", "ekarte edilemez", "… açısından kontrol", "takip edilmeli"
-    r"|dışlanama|ekarte\s+edilem|açısından|önerilir|takip\s+edil"
-)
+_UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
+# Hedges and advice say nothing either way: "kayma dışlanamaz", "ekarte edilemez", "kontrol önerilir",
+# "takip edilmeli". Only the comma part that holds one is dropped: "orta hat sola kaymış, takip
+# önerilir" still reads as a shift.
+_HEDGE = re.compile(r"dışlanama|ekarte\s+edilem|önerilir|takip\s+edilmeli")
+
+
+def _without_hedges(clause: str) -> str:
+    if not _HEDGE.search(clause):
+        return clause
+    return ",".join(part for part in clause.split(",") if not _HEDGE.search(part))
 _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 
@@ -148,7 +154,8 @@ def _clauses(text: str) -> list[str]:
 
 def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     """'normal', 'abnormal' or None for one clause."""
-    if _UNREADABLE.search(clause):
+    clause = _without_hedges(clause)
+    if not clause.strip() or _UNREADABLE.search(clause):
         return None
     abnormal = next((m for m in aspect.abnormal.finditer(clause) if not _elsewhere(clause, m, aspect)), None)
     if abnormal:
@@ -226,6 +233,7 @@ def _wider_sides(clauses: list[str]) -> set[str]:
     """Per comma part: "sol lateral ventrikül daralmış, sağ daha geniş" names one side twice."""
     sides: set[str] = set()
     for clause in clauses:
+        clause = _without_hedges(clause)
         if _UNREADABLE.search(clause):
             continue
         parts = clause.split(",")

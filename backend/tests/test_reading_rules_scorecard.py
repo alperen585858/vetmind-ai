@@ -148,6 +148,20 @@ def test_no_reading_in_the_bundled_set_is_reversed() -> None:
     assert [(m.line, m.aspect, m.text) for m in card.misses if m.outcome == "reversed"] == []
 
 
+def test_nothing_that_reads_right_in_the_newest_committed_scorecard_reads_wrong_now() -> None:
+    """Guards every fix, not only the reversed ones: a reading that was fixed and committed stays fixed.
+    After a deliberate improvement, write a new scorecard (scripts/reading_rules_eval.py) and commit it."""
+    import json
+    from pathlib import Path
+
+    card, _ = _bundled()
+    results = Path(__file__).resolve().parents[1] / "eval" / "results"
+    newest = json.loads(sorted(results.glob("reading-rules-*.json"))[-1].read_text(encoding="utf-8"))
+    was_wrong = {(m["text"], m["aspect"]) for m in newest["misses"]}
+    new = [(m.line, m.aspect, m.outcome, m.text) for m in card.misses if (m.text, m.aspect) not in was_wrong]
+    assert new == []
+
+
 def test_nothing_that_read_right_before_the_fixes_reads_wrong_now() -> None:
     card, before = _bundled()
     was_wrong = {(m["text"], m["aspect"]) for m in before["misses"]}
