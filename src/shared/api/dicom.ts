@@ -199,7 +199,8 @@ export type DicomClinicalInput = {
   clinicalHistoryStructured?: BackendCaseRecord['clinical_history_structured']
 }
 
-export async function confirmDicomClassification(input: DicomClinicalInput & {
+/** What the vet confirms before the images become a case. */
+export type DicomConfirmInput = DicomClinicalInput & {
   ingestId: string
   acceptSuggestion: boolean
   modality?: BackendModality
@@ -214,7 +215,9 @@ export async function confirmDicomClassification(input: DicomClinicalInput & {
   imagingSourcePermissionVerified?: boolean
   imagingAnalysisConsentVerified?: boolean
   signal?: AbortSignal
-}): Promise<BackendCaseRecord> {
+}
+
+export async function confirmDicomClassification(input: DicomConfirmInput): Promise<BackendCaseRecord> {
   return request<BackendCaseRecord>(`/dicom/ingestions/${input.ingestId}/confirm`, {
     method: 'POST',
     signal: input.signal,
@@ -238,20 +241,9 @@ export async function confirmDicomClassification(input: DicomClinicalInput & {
 }
 
 /** Confirm DICOM classification, then enqueue analyze without waiting for completion. */
-export async function confirmDicomAndEnqueueAnalyze(input: DicomClinicalInput & {
-  ingestId: string
-  acceptSuggestion: boolean
-  modality?: BackendModality
-  anatomicalRegion?: BackendAnatomicalRegion
-  patientName?: string
-  clinicalHistory?: string
-  /** Optional pet-owner name (no account, no email). */
-  ownerName?: string
-  patientId?: string | null
-  imagingSourcePermissionVerified?: boolean
-  imagingAnalysisConsentVerified?: boolean
-  signal?: AbortSignal
-}): Promise<{ case: BackendCaseRecord; job: BackendAnalysisJob }> {
+export async function confirmDicomAndEnqueueAnalyze(
+  input: DicomConfirmInput,
+): Promise<{ case: BackendCaseRecord; job: BackendAnalysisJob }> {
   const caseRecord = await confirmDicomClassification(input)
   const job = await enqueueAnalyzeCase(caseRecord.case_id, { signal: input.signal })
   return { case: caseRecord, job }

@@ -13,7 +13,103 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/readiness-false-blockers`
+## Current batch: `fix/revision-citation-numbers`
+Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
+Criteria:
+- The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
+- The radiologist's note is translated the same way (it names the draft's numbers); a bare `S1` stays, it is the sacral vertebra.
+- The automatic self-check round gets the first draft unchanged.
+- Tests fail on the old code, one of them through the API with a real decision.
+Done: `app/llm/previous_citations.py`, used in `LLMGateway.revise_draft`. #515 changes the same function: whichever lands second needs a merge.
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
+Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
+Criteria:
+- Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".
+- Still "kayma var": "kaymış", "kaymıştır", "kaydı", "orta hat kayması mevcut", "kayma izlenmektedir"; "kitle etkisi olmaksızın sola şift" (the denial comes before the shift).
+- "Orta hat normal konumda değil" (two words before "değil") gives no reading.
+- Each has a test that fails on the old rules.
+Done: denied forms excluded from the shift words and read as normal; "göster" and "olmaksızın" added to the denials; one extra word allowed before "değil". Phantom run re-scored: no change (no model used these forms).
+
+## Before it: `fix/midline-normal-wording`
+Goal (owner 2026-12-24): the slice-reading rules read the midline the way models write it. Found by the phantom benchmark (#524): gemma4 and qwen3.5 wrote "Orta hat düzdür, şift izlenmemektedir", "Orta hat düzgün", "Orta hat yapısı korunmuş", "kayma izlenmemektedir"; the rules read none of them, so a midline conflict in these words is neither flagged nor worded by the #485 fix. The app's own prompts ask for "orta hat şifti izlenmedi", which was not read either.
+Criteria:
+- Read as "kayma yok": "orta hat şifti izlenmedi", "şift izlenmiyor/izlenmemektedir/yok", "kayma izlenmemektedir", "belirgin kayma yok", "orta hat düz/düzdür/düzgün", "orta hat yapısı korunmuş", "orta hatta yerleşmiştir".
+- Read as "kayma var": "orta hat sağa kaymış" (as before), "orta hat şifti", "sola şift", "orta hatta kayma".
+- No new false readings: "orta hat düzensiz" is not "kayma yok"; "kayma" or "şift" in a sentence not about the midline (spine "L7-S1 kayma") gives nothing; ventricle symmetry in the same sentence does not become a midline reading.
+- Two batches that say "şift izlenmiyor" and "orta hat sağa kaymış" are a midline conflict, and the #485 fix words it.
+- Each new reading has a test that fails on the old rules.
+## Before it: `feat/phantom-model-benchmark`
+Goal (owner 2026-12-24): compare the school workstation's vision models by measurement, on synthetic images whose answer is known.
+Criteria:
+- Drawn brain MR phantoms (no patient data, no text in the pixels), each with its answer in code: normal, right ventricle wider, both ventricles enlarged, left mass with midline shift, small left focal lesion. Same seed, same pixels.
+- A runner sends each phantom's slices in batches through the real slice-reading step (same prompt, privacy check, parser) to each model, one model at a time, and keeps every answer.
+- Scoring with the app's own reading rules (`reading_consistency`): per aspect right / wrong / both readings (self-contradiction) / mirrored side / silent; lesion side, mirrored, no side, missed, box on the lesion; lesions reported where none was drawn; findings on the normal phantom; "not real anatomy" refusals; failures, time-outs and timings.
+- Result file `backend/eval/results/phantom-<time>.json` (+ `.md`); old runs can be scored again with today's rules.
+- Admin-only `GET /models/phantom-benchmark/latest` without the models' own texts; 204 before the first run.
+- A card on Model Performance with the counts per model and the wording that this is a controlled test, not clinical accuracy.
+- CI runs drawing, scoring, runner (against a fake server), endpoint and card; the real run is on the school GPU and its result is committed.
+
+Done: phantoms, scorer, runner, endpoint, card, docs. Audit 1 REJECT (a missing model's HTTP error put the server address into the result; the runner skipped the burned-in text screen): both fixed with tests that fail on the old code.
+First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20261223-234443.json`, ~70 min): qwen3.5:9b 7/14 (2 self-contradictions, 3 mirrored sides, ~227 s/batch), gemma4:12b 7/14 (0 contradictions, both lesions named on the correct side, the animal's left; ~81 s/batch), gemma4:26b 5/14 (~106 s/batch), ministral-3:14b 0/14: all 10 batches failed with the workstation's llama-server crashing (`0xc0000409`), not a reading result. The three models that answered boxed both lesions; none invented a lesion.
+Found while scoring:
+- Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
+- Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
+- ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+
+Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
+Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).
+Rescoring showed one more, older gap: "gözlemlenmemektedir" was not a denial (qwen3.5 on the normal phantom read as a shift). Added with "tespit edilmedi"; it applies to every aspect.
+Effect: #524 is on main, so the committed run is re-scored here (`--rescore`, same answers, file replaced): gemma4:12b 7 → 10/14, gemma4:26b 5 → 9/14, qwen3.5:9b 7 → 9/14 with 2 self-contradictions (normal case no longer one; mass case is a real one: "orta hat sol tarafa kaymış" in one batch, "belirgin kayma yok" in the other).
+
+## Before it: `fix/485-reading-contradictions-fixed-wording`
+Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
+- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. `reading_consistency.reading_parts` cuts a sentence at `, ; /` and `olup/ancak/fakat/ama` (not inside `[F1, F2]`, not at `ve`) and gives each part's reading (Turkish only). In findings, impression and recommendations only the parts stating a reading go; the rest stays with its citations. Findings get one fixed hedged sentence (both readings, [F#]); the impression always gets a fixed hedge; another finding cited only in a sentence removed whole comes back as its own line. Never on markers alone. Idempotent.
+- Audit 1 REJECT: uncited one-sided sentences stayed. Audit 2 REJECT: whole sentences citing conflict findings were removed with unrelated content (mass, cyst). Both fixed as above, with tests from the audit scenarios. Detector also fixed: "yoktur"/"değildir" are denials ("Orta hat kayması yoktur" was read as a shift and could make a false conflict).
+- Audit 3 REJECT: other wordings ("simetriktir", "yer değiştirmiş", "deviasyon") and English one-sided sentences stayed. Fixed: wider word list, and `mentions_structure` (structure or reading words, Turkish/English) + one side's citations removes the parts about the structure.
+- Audit 4 REJECT: uncited unknown wordings ("Ventrikül sistemi doğaldır.") stayed in the impression; before/after had no repo evidence. Owner chose the strict impression (2026-12-24): every part naming the structure or the aspect's own words goes there (`_without_topic`), the hedge stays; other findings come back. Before/after: `tests/test_reading_conflict_before_after.py` replays the two drafts gemma4:12b wrote.
+- Known limit, findings only: an uncited one-sided sentence in wording the rules do not know can stay next to the fixed sentence; the grounding warning and the specialist's approval remain.
+- `LLMGenerationInput.reading_conflicts` (key, label parsed from the conflict reason, readings) and `GenerationMetadata.fixed_reading_conflicts`.
+- Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
+- Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
+- Open: the wording needs a specialist's look (issue item); not tried on real cases.
+
+## Before it: `feat/modules-real-registry`
+Goal (owner 2026-12-23): the "Uzmanlık Modülleri" admin page shows the real model registry instead of `demoModules.ts`.
+Criteria: every model registered on the server is listed (the school VLMs when `VETMIND_VLM_MODELS` sets them), real vs mock, on/off with blockers, modality/region, runs per model and conflict decisions held/not held; a failed load says so with a retry; no invented specialty cards; counts say they are not clinical evidence.
+- Frontend only: `/models/readiness` + `/models/review-summary` (both existed; the summary is admin-only, like the page). `src/features/rag-admin/lib/modelInventory.ts` joins them (versions added up per model), tests next to it; `e2e/model-inventory.spec.ts`.
+- `demoModules.ts` and its texts removed; README route table and `docs/modularization.md` updated.
+- Not done: runs count every analysis a model took part in (re-analyses too), as the summary does; no per-specialty view, since the backend has no specialty concept.
+
+## Before it: `feat/conflict-decisions-in-draft`
+Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.
+- `decided_findings_view` (`services/model_decisions.py`): a copy of the draft's analysis without the readings a radiologist ruled out (one model held -> the other models' findings of that conflict row; neither -> all of them) and without their conflict entries. "Cannot tell", undecided rows, withdrawn decisions and other analyses change nothing. Newest decision counts.
+- `regenerate_report` uses it for the analysis behind the draft (`report_source_job_id`); the stored findings, runs and rows never change. `RevisionContext.conflict_decisions` reaches the writer as its own block naming the ruled-out readings (the previous draft predates the decision and may state them); the mock writer does not echo it. Version notes say how many decisions were applied.
+- First analysis: unchanged (no decision can exist yet). The grounding check needs no change: a decided conflict is no conflict in the writer's view.
+- Tried with gemma4:12b on the school workstation, synthetic case only: before the decision both readings; after "A held" only A's, nothing invented.
+- Open: the rule when two reviewers decide differently (newest counts for now; the owner to choose).
+
+## Before it: `fix/settings-keep-later-change`, with `chore/e2e-free-ports` and `auto/discoveries-1223`
+Goal (owner, 2026-12-23): build the 52 accepted discoveries; allowed on the way: the Settings page and `playwright.config.ts`.
+- Settings: what is changed while a save runs, also the language in the top bar, stays and can be saved (`e2e/settings-save.spec.ts`). The lost change also made `design-preview.spec.ts` fail now and then.
+- Browser tests (af06ad49): ports 8000 and 5173 were fixed, so nothing started beside a development server. `scripts/e2e-ports.mjs` takes a free pair and a build is served.
+- `src/shared/api/dicom.ts` (669f8305): the confirm fields are one type.
+- Of the 52: 2 built, 4 false alarms, 45 not begun. The shared modality filter (d6657ac8, commit 5e1c89e2) was taken back because of the unstable settings test; it can come back once Settings is merged.
+- Left as it is: after a name change the settings form loads again and a half-typed password is lost; a language picked while the English texts still download, or on another page while a save runs, can be stored as the old one; a development server only on `::1` is not noticed.
+
+## Before it: `fix/llm-serve-script-path`
+Goal (owner, 2026-12-23): bge-m3 for RAG runs on the GPU workstation and starts with the machine.
+- Cause of the silent server: in `ml/remote/vmllm.ps1` a comma bound tighter than `+`, so the generated `serve.ps1` had its root path split over three lines and never started `llama-server`.
+- Installed and running on port 8081; `check_embedding_server` passes from the Mac (lowest cosine 0.999999). Only `embed` is configured: `chat` (Qwen3-8B, port 8080) is downloaded, not set up.
+- Not verified: the start after a reboot, and a running backend that uses the server.
+
+## Before it: `feat/vlm-candidates`
+Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed and memory on the GPU workstation.
+- `backend/scripts/vlm_bench.py` times the real slice-reading request with drawn slices. Results and limits: `ml/remote/README.md`, "Vision models on this card". No app code changed: a model is one entry in `VETMIND_VLM_MODELS`.
+- Not known: which model reads better (needs labelled cases). Not done: connecting the app to the workstation's Ollama.
+- Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
+
+## Before it: `fix/readiness-false-blockers`
 Goal (review finding, 2026-12-23): the model inventory must not call a value missing when it is configured.
 - `ModelRegistryEntry` now carries `has_weights`, `has_endpoint`, `has_ct_window`, read from the adapter; only yes/no, so no path or address reaches the response. A weights path whose file is absent still counts as missing.
 - A fully configured real model now has no blockers, so `ready_for_real_integration` can be true for the first time. It says these values are set, nothing more: pixel opt-in, the SHA pin and whether the entrypoint or checkpoint loads are not checked, and it is no clinical validation. Whether a switched-off pixel opt-in should be a blocker is open.
@@ -36,6 +132,10 @@ Goal (owner, 2026-12-23): use the latest Starter Kit in VetMind.
 - 0.3.0 to commit `06f126a`; `/autopilot` is now `/improve`, new: `/dashboard`. Limits in `.ai-kit/config.json` unchanged. VetMind's fixes in three kit files are kept.
 - `pending()` of the kit lost an argument; `.claude/hooks/ai-kit.mjs` follows, and a test now fails when lessons stop reaching a session.
 - Open: a live run of the hooks in a new session.
+
+## Before it: `perf/first-load-room` (#506)
+- The first load was made smaller by `48bb0465` and `4898a375`, merged after the issue was measured. `main` at `7999d826`: 153 633 of 163 840 bytes, 10 207 left. No screen code changed here.
+- `npm run check:bundle` prints the total, the budget and the room left in bytes. The limit is the same.
 
 ## Before it: `feat/voxel-lesion-mask`
 Goal (company request passed on by the owner, 2026-12-22): marking on MR and CT must be voxel based, not pixel based. Which use is meant (3D painting with volume, showing a mark on other slices and series, AI findings in 3D) was not answered; the first is an assumption.

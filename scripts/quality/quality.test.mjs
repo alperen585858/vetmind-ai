@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { gzipSync } from 'node:zlib'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { batchNotes, brief, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { batchNotes, brief, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { choosePorts, isFree } from '../e2e-ports.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
 import { endpoints, endpointsNamed, globPattern, run as docs } from './docs.mjs'
@@ -238,6 +241,21 @@ test('integrity: sees each way of weakening a check', () => {
   assert.equal(weak('src/a.ts', ['const a = 1']), 0)
   assert.equal(weak('src/a.test.ts', ["it('y', () => {", 'expect(a).toBe(1)']), 0)
 })
+test('bundle budget: the room left is shown in bytes, one byte over fails', () => {
+  const { dir, write, done } = repo({ 'index.html': '<script type="module" src="/assets/index-a.js"></script><link rel="modulepreload" href="/assets/b.js">' })
+  write('assets/index-a.js', 'console.log("entry")\n')
+  write('assets/b.js', 'export const b = 1\n')
+  const size = ['assets/index-a.js', 'assets/b.js'].reduce((sum, f) => sum + gzipSync(readFileSync(join(dir, f))).length, 0)
+  const check = (bytes) => spawnSync('node', [join(ROOT, 'scripts/check-bundle.mjs'), dir], { encoding: 'utf8', env: { ...process.env, VETMIND_FIRST_LOAD_BUDGET_KB: String(bytes / 1024) } })
+  const [roomy, full, over] = [check(size + 67), check(size), check(size - 1)]
+  done()
+  assert.equal(roomy.status, 0)
+  assert.match(roomy.stdout, new RegExp(`first load: ${size} bytes gzip .*budget ${size + 67} bytes.*, 67 bytes left`))
+  assert.equal(full.status, 0)
+  assert.match(full.stdout, /, 0 bytes left/)
+  assert.equal(over.status, 1)
+  assert.match(over.stdout, /, 1 bytes over/)
+})
 test('integrity: diff lines that look like headers stay content', () => {
   const diff = parseDiff('diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1 +1 @@\n--- old comment\n+++ new\n')
   assert.deepEqual(diff, { 'q.sql': { added: ['++ new'], removed: ['-- old comment'] } })
@@ -332,6 +350,21 @@ test('session hook, as a process: unverified work returns once, then the verdict
       assert.notEqual(there, id())
       hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` })
       assert.equal(readState(`audit-${there}`, r.dir).verdict, 'APPROVE')
+      // From a clean main, and with a checkout git cannot read: the verdict is still filed (issue 486).
+      const broken = `${r.dir}-broken`
+      try {
+        r.run('worktree', 'add', '-q', '-b', 'feat/broken', broken)
+        writeFileSync(join(broken, '.git'), 'gitdir: /nowhere\n')
+        writeFileSync(join(tree, 'src/features/expert/a.ts'), 'a second review\n')
+        const second = fingerprint(changedFiles({ cwd: tree }))
+        r.write('src/features/expert/a.ts', 'one\n')
+        assert.equal(id(), null, 'the session itself has no changes')
+        assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), null)
+        assert.equal(readState(`audit-${second}`, r.dir).verdict, 'APPROVE')
+        assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE\nFINGERPRINT: 0123456789abcdef' }), 'block', 'said, not dropped')
+        assert.equal(readState('audit-0123456789abcdef', r.dir), null)
+        assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE' }), 'block', 'no fingerprint named: said as well')
+      } finally { rmSync(broken, { recursive: true, force: true }); r.write('src/features/expert/a.ts', 'two\n') }
       writeFileSync(join(tree, 'src/features/expert/a.ts'), 'edited after the review\n')
       assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
     } finally { rmSync(tree, { recursive: true, force: true }); r.run('worktree', 'prune') }
@@ -344,6 +377,21 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(viaApp(early, row({ type: 'tool_use', name: 'Bash', input: { command: 'ls' } })), 'block', 'a verdict written before more work is not final')
     assert.equal(stored('audit').verdict, 'REJECT')
   } finally { r.done() }
+})
+test('audit verdict: 30 slow checkouts are searched in time, wherever the reviewed one stands', async () => {
+  const paths = Array.from({ length: 30 }, (_, i) => `/w/tree-${i}`)
+  const slow = (path) => new Promise((done, fail) => {
+    if (path === paths[3]) return // hangs
+    setTimeout(() => (path === paths[4] ? fail(new Error('unreadable')) : done(path === paths[29] ? 'wanted' : 'other')), 40)
+  })
+  // One after the other: 30 x 40 ms, and never past the one that hangs.
+  assert.deepEqual(await heldElsewhere('wanted', paths, { idOf: slow, limitMs: 900 }), { found: true, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths.slice(5), { idOf: slow, limitMs: 900 }), { found: false, late: false })
+  assert.deepEqual(await heldElsewhere('nobody', paths, { idOf: slow, limitMs: 400 }), { found: false, late: true })
+})
+test('audit verdict: the checkout the auditor worked in is asked first', () => {
+  assert.deepEqual(namedFirst(['/w/a', '/w/tree', '/w/tree-2'], '{"command":"cd /w/tree-2 && git diff"}'), ['/w/tree-2', '/w/a', '/w/tree'])
+  assert.deepEqual(namedFirst(['C:/w/a', 'C:/w/b'], JSON.stringify({ command: 'cd C:\\w\\b' })), ['C:/w/b', 'C:/w/a'])
 })
 test('fingerprint: same content committed or not; any code edit changes it; documents do not', () => {
   const r = repo({ 'src/a.ts': 'one\n' })
@@ -641,6 +689,25 @@ test('compaction: the hook prints what the summary must keep, also without input
   assert.equal(out.status, 0, out.stderr)
   for (const part of [/approval/, /failed/, /file:line/, /verified/, /next/]) assert.match(out.stdout, part)
   assert.ok(out.stdout.length < 2000)
+})
+test('browser tests: a running development server keeps its ports and the tests take others', async () => {
+  const without = (...taken) => choosePorts(async (port) => !taken.includes(port))
+  assert.deepEqual(await without(), { api: 8000, web: 5173, moved: false })
+  for (const taken of [8000, 5173]) assert.deepEqual(await without(taken), { api: 8040, web: 5240, moved: true })
+  assert.deepEqual(await without(8000, 5240), { api: 8041, web: 5241, moved: true })
+  await assert.rejects(choosePorts(async () => false), /No free ports/)
+})
+test('browser tests: a port is taken, however its server listens', async () => {
+  for (const host of ['127.0.0.1', '0.0.0.0', '::']) {
+    const server = createServer()
+    const port = await new Promise((resolve, reject) => server.once('error', reject).listen(0, host, () => resolve(server.address().port)))
+    try {
+      assert.equal(await isFree(port), false, host)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+    assert.equal(await isFree(port), true, `${host}, closed`)
+  }
 })
 test('verify: the auth-on browser run never uses the auth-off servers passed in', () => {
   assert.deepEqual(protectedE2eEnv({}), { E2E_PROTECTED: '1' }) // Playwright starts its own auth-on pair

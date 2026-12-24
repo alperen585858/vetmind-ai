@@ -89,6 +89,16 @@ class LLMFindingRef(BaseModel):
         return f"{term.turkish_label}: {self.description}"
 
 
+class ReadingConflictRef(BaseModel):
+    """An aspect read two opposite ways across slices (#485, app/models/reading_consistency.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str  # e.g. lateral_ventricle_symmetry
+    label: str  # Turkish name of the aspect
+    readings: dict[str, list[str]]  # reading name -> finding ids
+
+
 class LLMGenerationInput(BaseModel):
     """Safe outbound generation context — no CaseRecord, quarantine paths, or credentials.
 
@@ -125,6 +135,8 @@ class LLMGenerationInput(BaseModel):
     conflict_notes: list[str] = Field(default_factory=list, max_length=8)
     # #183: per opposite-reading conflict, the finding ids behind each reading.
     opposing_readings: list[list[list[str]]] = Field(default_factory=list)
+    # #485: the same conflicts with their aspect and reading names; the code words them in the draft.
+    reading_conflicts: list[ReadingConflictRef] = Field(default_factory=list, max_length=8)
     # Header-derived acquisition per series (sequence weighting, TR/TE, field strength).
     acquisition_notes: list[str] = Field(default_factory=list, max_length=8)
     # Missing inputs / technical limits ("Eksik bilgi:" / "Sınırlama:"); never differentials.
@@ -160,6 +172,9 @@ class RevisionContext(BaseModel):
 
     previous_sections: dict[str, str] = Field(default_factory=dict)
     expert_note: str
+    # Radiologist decisions on model conflicts (app/services/model_decisions.py), kept apart from
+    # the radiologist's own words: which readings were ruled out and must not stay in the draft.
+    conflict_decisions: str = ""
     # "automatic": the gateway's own self-check (app/llm/self_check.py), not a radiologist.
     source: Literal["expert", "automatic"] = "expert"
 
