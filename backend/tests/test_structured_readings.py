@@ -214,3 +214,19 @@ def test_a_ventricle_field_on_a_fourth_ventricle_finding_is_not_about_the_latera
     lateral = _finding("b", "Lateral ventriküller normal boyutta.", ventricle_size="NORMAL")
     assert finding_reading(fourth, _aspect("lateral_ventricle_size")) is None
     assert detect_reading_conflicts([fourth, lateral]) == []
+
+
+def test_the_slice_trace_points_each_batch_at_its_own_finding_when_opposite_fields_stay_apart() -> None:
+    from app.models.reading_trace import ReadingTraceBuilder, SliceLink
+
+    a = _finding("a", "Lateral ventriküller simetrik.", ventricle_symmetry="SYMMETRIC")
+    b = _finding("b", "Lateral ventriküller asimetrik.", ventricle_symmetry="ASYMMETRIC")
+    kept = _dedupe_findings([a, b])
+    assert [f.finding_id for f in kept] == ["a", "b"]
+    builder = ReadingTraceBuilder([[], []])
+    builder.read(0, "vlm-test", [(a, SliceLink(image=None, named=False), False)])
+    builder.read(1, "vlm-test", [(b, SliceLink(image=None, named=False), False)])
+    builder.merged(kept)
+    first, second = (batch.findings[0] for batch in builder.build().batches)
+    assert (first.output_index, first.description) == (0, None)
+    assert (second.output_index, second.description) == (1, None)
