@@ -1,0 +1,752 @@
+# Synthetic Turkish report sentences with known readings, for scripts/reading_rules_eval.py.
+# Written for this set; no patient data. Format and keys: app/evaluation/reading_rules.py.
+# simetri=simetrik|asimetrik  boyut=normal|genis  taraf=sag|sol  orta=yok|var  kod=<finding code>
+# An aspect a line does not name must give no reading.
+# Lateral ventricles: relative width ("sağ daha geniş") is symmetry and side, not size.
+# Enlargement of both ("genişlemiş") is size, not symmetry.
+
+# group: ventrikul-simetrik
+Lateral ventriküller simetrik. | simetri=simetrik
+Lateral ventriküller simetriktir. | simetri=simetrik
+Lateral ventriküller simetrik görünümdedir. | simetri=simetrik
+Lateral ventriküller simetrik izlenmektedir. | simetri=simetrik
+Lateral ventriküller simetrik görünüyor. | simetri=simetrik
+Her iki lateral ventrikül simetrik. | simetri=simetrik
+Bilateral lateral ventriküller simetrik. | simetri=simetrik
+Lateral ventriküllerin simetrisi korunmuştur. | simetri=simetrik
+Lateral ventrikül simetrisi normaldir. | simetri=simetrik
+Lateral ventriküllerde asimetri izlenmedi. | simetri=simetrik
+Lateral ventriküllerde asimetri izlenmemektedir. | simetri=simetrik
+Lateral ventriküllerde belirgin asimetri yok. | simetri=simetrik
+Lateral ventriküllerde asimetri saptanmadı. | simetri=simetrik
+Lateral ventriküllerde asimetri görülmedi. | simetri=simetrik
+Lateral ventriküllerde anlamlı asimetri bulunmamaktadır. | simetri=simetrik
+Lateral ventriküllerde asimetri gözlenmedi. | simetri=simetrik
+Lateral ventriküllerde asimetri gözlemlenmedi. | simetri=simetrik
+Lateral ventriküllerde asimetri tespit edilmedi. | simetri=simetrik
+Lateral ventriküller birbirine simetrik. | simetri=simetrik
+Sağ ve sol lateral ventriküller simetrik. | simetri=simetrik
+Sağ ve sol lateral ventrikül genişlikleri eşit. | simetri=simetrik
+Lateral ventriküller eşit genişlikte. | simetri=simetrik
+Lateral ventriküller her iki tarafta eşit boyutta. | simetri=simetrik
+Lateral ventriküller birbirine benzer genişlikte. | simetri=simetrik
+Lateral ventriküllerde taraflar arası fark izlenmedi. | simetri=simetrik
+Yan ventriküller simetrik. | simetri=simetrik
+
+# group: ventrikul-normal-boyut
+Lateral ventriküller normal boyutta. | boyut=normal
+Lateral ventriküller normal boyuttadır. | boyut=normal
+Lateral ventriküllerin boyutları normal. | boyut=normal
+Lateral ventriküllerin boyutları normal sınırlar içinde. | boyut=normal
+Lateral ventrikül boyutları normal sınırlardadır. | boyut=normal
+Lateral ventriküller normal sınırlarda. | boyut=normal
+Lateral ventriküller normal genişlikte. | boyut=normal
+Lateral ventriküllerde genişleme izlenmedi. | boyut=normal
+Lateral ventriküllerde genişleme izlenmemektedir. | boyut=normal
+Lateral ventriküllerde belirgin genişleme yok. | boyut=normal
+Lateral ventriküllerde dilatasyon yok. | boyut=normal
+Lateral ventriküllerde dilatasyon izlenmedi. | boyut=normal
+Lateral ventriküllerde dilatasyon saptanmadı. | boyut=normal
+Lateral ventriküllerde dilatasyon gözlenmemektedir. | boyut=normal
+Lateral ventriküllerde genişleme tespit edilmedi. | boyut=normal
+Lateral ventriküllerde ventrikülomegali bulgusu yok. | boyut=normal
+Lateral ventriküllerde hidrosefali bulgusu izlenmedi. | boyut=normal
+Lateral ventriküller genişlemiş değil. | boyut=normal
+Lateral ventriküller geniş değil. | boyut=normal
+Lateral ventriküllerin genişliği normal. | boyut=normal
+Lateral ventrikül boyutu yaşa göre normal. | boyut=normal
+Lateral ventriküllerin boyutu normal varyant ile uyumlu. | boyut=normal
+Yan ventriküller normal boyutta. | boyut=normal
+Lateral ventriküllerde boyut artışı izlenmedi. | boyut=normal
+
+# group: ventrikul-simetrik-ve-normal
+Lateral ventriküller simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik ve normal boyuttadır. | simetri=simetrik boyut=normal
+Lateral ventriküller normal boyutta ve simetrik. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik, boyutları normal sınırlar içinde. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik; genişleme izlenmedi. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik olup normal boyuttadır. | simetri=simetrik boyut=normal
+Lateral ventriküllerde asimetri veya genişleme izlenmedi. | simetri=simetrik boyut=normal
+Lateral ventriküllerde genişleme veya asimetri izlenmemektedir. | simetri=simetrik boyut=normal
+Lateral ventriküllerde genişleme ya da asimetri saptanmadı. | simetri=simetrik boyut=normal
+Lateral ventriküllerde dilatasyon veya asimetri yok. | simetri=simetrik boyut=normal
+Lateral ventriküller normal genişlikte ve simetrik görünmektedir. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik, genişlemiş değil. | simetri=simetrik boyut=normal
+Her iki lateral ventrikül simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventriküllerin boyutları normal, simetri korunmuş. | simetri=simetrik boyut=normal
+Yan ventriküller simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik ve normal boyutta görünür; orta hat kayması yok. | simetri=simetrik boyut=normal orta=yok
+Lateral ventriküller simetrik, normal boyutta; orta hat korunmuş. | simetri=simetrik boyut=normal orta=yok
+Lateral ventriküller simetrik ve normal boyutta, orta hat yapıları yerinde. | simetri=simetrik boyut=normal orta=yok
+Lateral ventriküller simetrik; orta hat şifti izlenmedi. | simetri=simetrik orta=yok
+Lateral ventriküller normal boyutta, orta hat düzgün. | boyut=normal orta=yok
+
+# group: ventrikul-asimetri-taraf
+Lateral ventriküller asimetrik; sağ taraf daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküller asimetrik; sol taraf daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde asimetri; sağ taraf daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküllerde asimetri; sol taraf daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde hafif asimetri izleniyor; sağ taraf daha geniş görünüyor. | simetri=asimetrik taraf=sag
+Lateral ventriküllerde hafif asimetri izleniyor; sol taraf daha geniş görünüyor. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül soldan daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağdan daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül soldan geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağdan geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül sola göre daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağa göre daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül sol tarafa göre daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağ tarafa göre daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül, sağ lateral ventriküle göre daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül soldan belirgin olarak daha geniştir. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağdan belirgin olarak daha geniştir. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül daha büyük. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül daha büyük. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül soldan daha büyük görünüyor. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağdan daha büyük görünüyor. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde asimetrik boyut farkı var; solda daha geniş görünüm. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde asimetrik boyut farkı var; sağda daha geniş görünüm. | simetri=asimetrik taraf=sag
+Lateral ventriküller arasında asimetri mevcut, sağ lateral ventrikül daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküller arasında asimetri mevcut, sol lateral ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerin simetrisi bozulmuş; sağ daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküllerin simetrisi bozulmuş; sol daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküller simetrik değil; sağ taraf daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküller simetrik değil; sol taraf daha geniş. | simetri=asimetrik taraf=sol
+Sağ yan ventrikül daha geniş. | simetri=asimetrik taraf=sag
+Sol yan ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde sağ taraf soldan daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküllerde sol taraf sağdan daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde sol taraf sağdan daha dar. | simetri=asimetrik taraf=sag
+
+# group: ventrikul-dar-taraf
+Sol lateral ventrikül daha dar. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül daha dar. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül sağdan daha dar. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül soldan daha dar. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül daha küçük. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül daha küçük. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül sağa göre daha küçük. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül sola göre daha küçük. | simetri=asimetrik taraf=sol
+Lateral ventriküllerde asimetri; sol taraf daha dar. | simetri=asimetrik taraf=sag
+Lateral ventriküllerde asimetri; sağ taraf daha dar. | simetri=asimetrik taraf=sol
+Lateral ventriküller asimetrik, sol lateral ventrikül daha küçük. | simetri=asimetrik taraf=sag
+Lateral ventriküller asimetrik, sağ lateral ventrikül daha küçük. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül daralmış görünümde, sağ daha geniş. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül daralmış görünümde, sol daha geniş. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül sağa göre daha dar izleniyor. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikül sola göre daha dar izleniyor. | simetri=asimetrik taraf=sol
+
+# group: ventrikul-asimetri-tarafsiz
+Lateral ventriküller asimetrik. | simetri=asimetrik
+Lateral ventriküllerde asimetri mevcut. | simetri=asimetrik
+Lateral ventriküllerde asimetri izlenmektedir. | simetri=asimetrik
+Lateral ventriküllerde hafif asimetri var. | simetri=asimetrik
+Lateral ventriküllerde minimal asimetri izlendi. | simetri=asimetrik
+Lateral ventriküllerde belirgin asimetri dikkati çekiyor. | simetri=asimetrik
+Lateral ventriküllerin simetrisi bozulmuş. | simetri=asimetrik
+Lateral ventriküller simetrik değil. | simetri=asimetrik
+Lateral ventriküller simetrik değildir. | simetri=asimetrik
+Lateral ventriküller arasında boyut asimetrisi var. | simetri=asimetrik
+Lateral ventriküllerde asimetrik görünüm. | simetri=asimetrik
+Lateral ventriküllerde asimetri saptandı. | simetri=asimetrik
+Lateral ventriküllerde asimetri gözlendi. | simetri=asimetrik
+Lateral ventriküllerde asimetri gözlemlenmektedir. | simetri=asimetrik
+Yan ventriküllerde asimetri mevcut. | simetri=asimetrik
+
+# group: ventrikul-genis
+Lateral ventriküller genişlemiş. | boyut=genis
+Lateral ventriküller genişlemiştir. | boyut=genis
+Lateral ventriküller geniş. | boyut=genis
+Lateral ventriküller geniş görünüyor. | boyut=genis
+Lateral ventriküller FLAIR'de orta derecede geniş görünür. | boyut=genis
+Lateral ventriküllerin boyutları hafifçe artmış. | boyut=genis
+Lateral ventriküllerin boyutu artmıştır. | boyut=genis
+Lateral ventriküllerde genişleme izlenmektedir. | boyut=genis
+Lateral ventriküllerde belirgin genişleme mevcut. | boyut=genis
+Lateral ventriküllerde dilatasyon izlenmektedir. | boyut=genis
+Lateral ventriküllerde hafif dilatasyon var. | boyut=genis
+Lateral ventriküller dilate. | boyut=genis
+Lateral ventriküller dilate görünümde. | boyut=genis
+Lateral ventriküllerde ventrikülomegali. | boyut=genis
+Lateral ventriküllerde ventrikülomegali ile uyumlu genişleme. | boyut=genis
+Lateral ventriküllerde hidrosefali ile uyumlu genişleme. | boyut=genis
+Lateral ventriküllerde hidrosefali bulguları. | boyut=genis
+Her iki lateral ventrikül genişlemiş. | boyut=genis
+Bilateral lateral ventriküller genişlemiş. | boyut=genis
+Lateral ventriküller normalden geniş. | boyut=genis
+Lateral ventriküllerde boyut artışı mevcut. | boyut=genis
+Lateral ventriküllerde belirgin boyut artışı izlendi. | boyut=genis
+Lateral ventriküller her iki tarafta da genişlemiş. | boyut=genis
+Yan ventriküller genişlemiş. | boyut=genis
+Lateral ventriküller simetrik olarak genişlemiş. | simetri=simetrik boyut=genis
+Lateral ventriküller simetrik ve genişlemiş. | simetri=simetrik boyut=genis
+Lateral ventriküller simetrik, ancak genişlemiş. | simetri=simetrik boyut=genis
+Lateral ventriküller genişlemiş, simetri korunmuş. | simetri=simetrik boyut=genis
+Lateral ventriküller her iki tarafta simetrik olarak dilate. | simetri=simetrik boyut=genis
+Lateral ventriküllerde simetrik genişleme. | simetri=simetrik boyut=genis
+Lateral ventriküllerde asimetrik genişleme; sağ daha geniş. | simetri=asimetrik boyut=genis taraf=sag
+Lateral ventriküllerde asimetrik genişleme; sol daha geniş. | simetri=asimetrik boyut=genis taraf=sol
+Lateral ventriküller genişlemiş ve asimetrik. | simetri=asimetrik boyut=genis
+Lateral ventriküller dilate ve asimetrik, sol taraf daha geniş. | simetri=asimetrik boyut=genis taraf=sol
+Lateral ventriküller dilate ve asimetrik, sağ taraf daha geniş. | simetri=asimetrik boyut=genis taraf=sag
+
+# group: ventrikul-kod
+Ventriküler sistem genişlemiş. | kod=VENTRICLE-SIZE boyut=genis
+Ventriküller normal boyutta. | kod=VENTRICLE-SIZE boyut=normal
+Ventriküller simetrik. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+Ventriküller asimetrik, sağ daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sag
+Ventriküller asimetrik, sol daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sol
+Ventriküllerde genişleme izlenmedi. | kod=VENTRICLE-SIZE boyut=normal
+Ventriküllerde dilatasyon mevcut. | kod=VENTRICLE-SIZE boyut=genis
+Ventriküller simetrik ve normal boyutta. | kod=VENTRICLE-SIZE simetri=simetrik boyut=normal
+Ventriküllerde asimetri izlenmedi. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+Ventrikül boyutları normal sınırlarda. | kod=VENTRICLE-SIZE boyut=normal
+Dördüncü ventrikül normal boyutta. | kod=VENTRICLE-SIZE
+Üçüncü ventrikül genişlemiş. | kod=VENTRICLE-SIZE
+3. ventrikül dilate. | kod=VENTRICLE-SIZE
+4. ventrikül simetrik konumda. | kod=VENTRICLE-SYMMETRY
+3. ve 4. ventriküller normal boyutta. | kod=VENTRICLE-SIZE
+
+# group: orta-hat-yerinde
+Orta hat korunmuş. | orta=yok
+Orta hat korunmuştur. | orta=yok
+Orta hat yapıları korunmuş. | orta=yok
+Orta hat yapısı korunmuş. | orta=yok
+Orta hat yerinde. | orta=yok
+Orta hat yapıları yerinde izlenmektedir. | orta=yok
+Orta hat normal. | orta=yok
+Orta hat normal konumda. | orta=yok
+Orta hat düz. | orta=yok
+Orta hat düzdür. | orta=yok
+Orta hat düzgün. | orta=yok
+Orta hat düzgün görünüyor. | orta=yok
+Orta hat çizgisi düzgün. | orta=yok
+Orta hat simetrik. | orta=yok
+Orta hat (falx) düzgün. | orta=yok
+Orta hat (falx) orta hatta yerleşmiştir. | orta=yok
+Orta hat ortada yer almaktadır. | orta=yok
+Orta hat yapıları ortada. | orta=yok
+Orta hat konumu normal. | orta=yok
+Orta hat yapılarının konumu normaldir. | orta=yok
+Falx cerebri orta hatta. | orta=yok
+Falx serebri orta hatta yerleşimli. | orta=yok
+Orta hat şiftsiz. | orta=yok
+Orta hat kaymasız. | orta=yok
+
+# group: orta-hat-kayma-yok
+Orta hat kayması yok. | orta=yok
+Orta hat kayması yoktur. | orta=yok
+Orta hat kayması izlenmedi. | orta=yok
+Orta hat kayması izlenmemektedir. | orta=yok
+Orta hat kayması saptanmadı. | orta=yok
+Orta hat kayması görülmedi. | orta=yok
+Orta hat kayması gözlenmedi. | orta=yok
+Orta hat kayması gözlemlenmemektedir. | orta=yok
+Orta hat kayması tespit edilmedi. | orta=yok
+Orta hat kayması bulunmamaktadır. | orta=yok
+Orta hatta kayma izlenmedi. | orta=yok
+Orta hatta kayma yok. | orta=yok
+Orta hatta belirgin kayma izlenmemektedir. | orta=yok
+Orta hat şifti izlenmedi. | orta=yok
+Orta hat şifti yok. | orta=yok
+Orta hat şifti saptanmadı. | orta=yok
+İncelenen kesitte orta hat şifti izlenmedi. | orta=yok
+Şift izlenmiyor. | orta=yok
+Şift izlenmemektedir. | orta=yok
+Şift yok. | orta=yok
+Belirgin şift izlenmedi. | orta=yok
+Belirgin orta hat şifti yoktur. | orta=yok
+Orta hat kayması veya sulkus silinmesi izlenmedi. | orta=yok
+Orta hat kayması ya da kitle etkisi saptanmadı. | orta=yok
+Orta hat kayması veya herniasyon bulgusu yok. | orta=yok
+Orta hat düzdür, şift izlenmemektedir. | orta=yok
+Orta hat düzgün, şift izlenmiyor. | orta=yok
+Orta hat yapısı korunmuş, belirgin bir şift izlenmiyor. | orta=yok
+Orta hat yapısı düzdür, belirgin bir kayma izlenmemektedir. | orta=yok
+Orta hat: belirgin kayma yok. | orta=yok
+Orta hatta şift göstermemektedir. | orta=yok
+Orta hat şift göstermiyor. | orta=yok
+Orta hat belirgin şift olmaksızın düzdür. | orta=yok
+Orta hat kayma olmaksızın yerinde. | orta=yok
+
+# group: orta-hat-olumsuz-fiil
+Orta hat kaymamış. | orta=yok
+Orta hat kaymamıştır. | orta=yok
+Orta hat sağa kaymamıştır. | orta=yok
+Orta hat sola kaymamıştır. | orta=yok
+Orta hat kaymamaktadır. | orta=yok
+Orta hat kaymadı. | orta=yok
+Orta hat kaymıyor. | orta=yok
+Orta hat kaymaz. | orta=yok
+Orta hat yapıları kaymamış. | orta=yok
+Orta hat herhangi bir tarafa kaymamış. | orta=yok
+Orta hat kaymadan düzdür. | orta=yok
+Orta hat kaymayı düşündürmez. | orta=yok
+Orta hat yer değiştirmemiş. | orta=yok
+Orta hat yer değiştirmemiştir. | orta=yok
+Orta hat deviye değil. | orta=yok
+Orta hatta deviasyon yok. | orta=yok
+Orta hatta deviasyon izlenmedi. | orta=yok
+
+# group: orta-hat-kayma-var
+Orta hat sağa kaymış. | orta=var
+Orta hat sola kaymış. | orta=var
+Orta hat sağa kaymıştır. | orta=var
+Orta hat sola kaymıştır. | orta=var
+Orta hat sağa kaydı. | orta=var
+Orta hat sola doğru kaymış. | orta=var
+Orta hat sol tarafa kaymış izleniyor. | orta=var
+Orta hat sağ tarafa kaymış izleniyor. | orta=var
+Orta hat kayması mevcut. | orta=var
+Orta hat kayması var. | orta=var
+Orta hat kayması izlenmektedir. | orta=var
+Orta hat kayması saptandı. | orta=var
+Orta hat kayması gözlendi. | orta=var
+Orta hat kayması dikkati çekmektedir. | orta=var
+Orta hatta kayma izlenmektedir. | orta=var
+Orta hatta sağa kayma izlenmektedir. | orta=var
+Orta hatta minimal kayma izlenmektedir. | orta=var
+Orta hatta hafif sola kayma mevcut. | orta=var
+Orta hat şifti mevcut. | orta=var
+Orta hat şifti izlenmektedir. | orta=var
+Orta hatta sola şift izlenmektedir. | orta=var
+Sağa doğru şift izlenmektedir. | orta=var
+Sola 3 mm şift mevcut. | orta=var
+Orta hat sola 5 mm kaymıştır. | orta=var
+Orta hat yapılarında sağa doğru kayma. | orta=var
+Orta hat yapıları sola deviye. | orta=var
+Orta hatta sağa deviasyon. | orta=var
+Orta hat yer değiştirmiş. | orta=var
+Orta hat sağa yer değiştirmiştir. | orta=var
+Kitle etkisine bağlı orta hat kayması. | orta=var
+Kitle etkisi ile orta hat sağa itilmiş, kaymış. | orta=var
+Orta hat: kitle etkisi olmaksızın sola şift. | orta=var
+Orta hat sağa kaymış, belirgin kitle etkisi olmaksızın. | orta=var
+Orta hat sola şift ile kitle etkisi olmaksızın. | orta=var
+Orta hat kaymış. | orta=var
+Orta hat kaymıştır. | orta=var
+
+# group: orta-hat-omurga-ve-diger
+L7-S1 düzeyinde kayma izlenmektedir. | kod=SPINE
+L6-L7 vertebralar arasında kayma mevcut. | kod=SPINE
+T12-L1 düzeyinde vertebral kayma. | kod=SPINE
+Lomber omurgada spondilolistezis ile uyumlu kayma. | kod=SPINE
+C2-C3 diskinde kayma izlenmedi. | kod=SPINE
+Orta hat düzdür, L7-S1 kayma mevcut. | orta=yok
+Orta hat korunmuş, T12-L1 kayma. | orta=yok
+Orta hat, T2 sekansta sağa kaymış. | orta=var
+Orta hat yakınında lateral ventriküller simetrik. | simetri=simetrik
+Orta hat konturu düzensiz. |
+Orta hat düzensiz. |
+Orta hat düz değil. |
+Orta hat düzgün değildir. |
+Orta hat simetrik değil. |
+Orta hat korunmamış. |
+Orta hat normal değil. |
+Orta hat yerinde değildir. |
+Orta hat normal konumda değil. |
+Orta hatta kalsifikasyon izlenmektedir. |
+Orta hatta T2 hiperintens odak. |
+Orta hatta kistik lezyon izlendi. |
+Orta hat yapılarında kontrast tutulumu yok. |
+Orta hat ventriküller simetrik. |
+
+# group: konu-disi
+Beyin sapında T2 hiperintensite. |
+Serebellumda belirgin patoloji izlenmedi. |
+Sağ frontal lobda 8 mm T2 hiperintens odak. |
+Sol temporal lobda kontrast tutan lezyon. |
+Kalvaryumda kırık hattı izlenmedi. |
+Paranazal sinüslerde mukozal kalınlaşma. |
+Bulla timpanikada sıvı izlenmedi. |
+Hipofiz normal boyutta. |
+Olfaktör bulbuslar simetrik. |
+Temporal kaslar simetrik. |
+Sulkuslar simetrik. |
+Serebral hemisferler simetrik. |
+Gri-beyaz cevher ayrımı korunmuş. |
+Difüzyon kısıtlaması izlenmedi. |
+Kontrast tutulumu izlenmedi. |
+Beyin parankiminde kitle izlenmedi. |
+Sağ böbrek normal boyutta. |
+Sol böbrekte kist mevcut. |
+Kalp silueti genişlemiş. |
+Mide genişlemiş. |
+Özofagus dilate. |
+Sağ akciğerde konsolidasyon. |
+Spinal kanal genişlemiş. |
+Spinal kord simetrik. |
+Disk mesafeleri simetrik. |
+Foramen magnum düzeyinde herniasyon izlenmedi. |
+Sağ timpanik bulla sola göre daha geniş. |
+Sol frontal sinüs daha geniş. |
+Sağ temporal kas soldan daha küçük. |
+Subaraknoid aralıklar genişlemiş. |
+Serebellar tonsiller normal konumda. |
+Korpus kallozum normal kalınlıkta. |
+Talamuslar simetrik. |
+Bazal ganglionlar simetrik sinyalde. |
+Hipokampuslar simetrik. |
+Sağ gözde retrobulber kitle. |
+Sol orbita sağa göre daha geniş. |
+Pontin bölgede T2 hiperintensite. |
+Kafa tabanında kemik destrüksiyonu izlenmedi. |
+Servikal lenf nodları normal boyutta. |
+
+# group: degerlendirilemedi
+Lateral ventriküller hareket artefaktı nedeniyle değerlendirilemedi. |
+Lateral ventriküllerin simetrisi bu kesitlerde değerlendirilemiyor. |
+Lateral ventriküllerin boyutunu değerlendirmek mümkün değil. |
+Lateral ventriküller bu kesitte seçilemiyor. |
+Lateral ventriküller görünmüyor. |
+Lateral ventriküller izlenemiyor. |
+Orta hat bu kesitlerde değerlendirilemedi. |
+Orta hat değerlendirilememektedir. |
+Orta hat kayması açısından değerlendirme mümkün değil. |
+Orta hat seçilemiyor. |
+Orta hat izlenemiyor. |
+Lateral ventriküllerde asimetri değerlendirilemedi. |
+Lateral ventriküllerin genişliği değerlendirilemedi. |
+Görüntü kalitesi nedeniyle orta hat değerlendirilemedi. |
+
+# group: cift-iddia
+Lateral ventriküller simetrik, ancak asimetri izlenmektedir. |
+Lateral ventriküller normal boyutta, ancak belirgin genişleme mevcut. |
+Orta hat korunmuş ancak sola kayma izlenmektedir. |
+Orta hat düzgün; ancak sola şift izlenmektedir. |
+Orta hat yerinde, fakat sağa kaymış. |
+Lateral ventriküller simetrik; lateral ventriküller asimetrik. |
+Lateral ventriküllerde genişleme yok; lateral ventriküller dilate. |
+Orta hat kayması yok; orta hat sağa kaymış. |
+Lateral ventriküller simetrik ama sağ taraf daha geniş. | taraf=sag
+Lateral ventriküller asimetrik görünüyor ancak simetrik olabilir. |
+Lateral ventriküller ilk kesitte simetrik, ikinci kesitte asimetrik. |
+Orta hat bir kesitte yerinde, diğerinde sağa kaymış. |
+Belirgin şift izlenmemektedir ancak sağa kayma var. |
+Orta hat kaymamıştır, sola şift izlenmektedir. |
+
+# group: olasilik-ve-oneri
+Lateral ventriküllerde hafif asimetri olabilir. | simetri=asimetrik
+Lateral ventriküllerde şüpheli asimetri. | simetri=asimetrik
+Lateral ventriküller hafif genişlemiş olabilir. | boyut=genis
+Lateral ventriküllerde olası genişleme. | boyut=genis
+Orta hatta minimal kayma olabilir. | orta=var
+Orta hatta şüpheli kayma. | orta=var
+Orta hat kayması açısından kontrol önerilir. |
+Lateral ventrikül genişliği takip edilmelidir. |
+Orta hat kayması dışlanamaz. |
+Lateral ventrikül asimetrisi dışlanamaz. |
+Orta hat kayması ekarte edilemez. |
+Hidrosefali açısından klinik korelasyon önerilir. |
+Orta hat kayması için ileri görüntüleme önerilir. |
+
+# group: yazim-turkce-karaktersiz
+Lateral ventrikuller simetrik. | simetri=simetrik
+Lateral ventrikuller simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventrikullerde asimetri izlenmedi. | simetri=simetrik
+Lateral ventrikuller genislemis. | boyut=genis
+Lateral ventrikullerde genisleme izlenmedi. | boyut=normal
+Sag lateral ventrikul daha genis. | simetri=asimetrik taraf=sag
+Sol lateral ventrikul daha genis. | simetri=asimetrik taraf=sol
+Orta hat kaymasi yok. | orta=yok
+Orta hat kaymasi izlenmedi. | orta=yok
+Orta hat korunmus. | orta=yok
+Orta hat duzgun. | orta=yok
+Orta hat saga kaymis. | orta=var
+Orta hat sola kaymis. | orta=var
+Orta hatta sift izlenmedi. | orta=yok
+Sift izlenmiyor. | orta=yok
+
+# group: yazim-buyuk-harf
+LATERAL VENTRİKÜLLER SİMETRİK. | simetri=simetrik
+LATERAL VENTRİKÜLLER GENİŞLEMİŞ. | boyut=genis
+ORTA HAT KAYMASI YOK. | orta=yok
+ORTA HAT SAĞA KAYMIŞ. | orta=var
+Lateral Ventriküller Simetrik Ve Normal Boyutta. | simetri=simetrik boyut=normal
+Orta Hat Korunmuş. | orta=yok
+Orta Hat Sola Kaymış. | orta=var
+SAĞ LATERAL VENTRİKÜL DAHA GENİŞ. | simetri=asimetrik taraf=sag
+SOL LATERAL VENTRİKÜL DAHA GENİŞ. | simetri=asimetrik taraf=sol
+Lateral ventriküller SİMETRİK. | simetri=simetrik
+ORTA HATTA ŞİFT İZLENMEDİ. | orta=yok
+Lateral ventriküllerde ASİMETRİ yok. | simetri=simetrik
+
+# group: yazim-bitisik-ve-noktalama
+Orta-hat kayması yok. | orta=yok
+Ortahat korunmuş. | orta=yok
+Orta hat — kayma yok. | orta=yok
+Lateral ventriküller: simetrik. | simetri=simetrik
+Lateral ventriküller - simetrik, normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventriküller (her iki taraf) simetrik. | simetri=simetrik
+Lateral  ventriküller   simetrik. | simetri=simetrik
+Lateral ventriküller simetrik.. | simetri=simetrik
+Orta hat kayması: yok. | orta=yok
+Orta hat kayması: mevcut. | orta=var
+Orta hat kayması: var (sola). | orta=var
+Lateral ventrikül asimetrisi: yok. | simetri=simetrik
+Lateral ventrikül asimetrisi: var, sağ daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventrikül genişlemesi: yok. | boyut=normal
+Lateral ventrikül genişlemesi: mevcut. | boyut=genis
+
+# group: kontrol-listesi-etiketi
+Lateral ventriküller (boyut, simetri): simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+Lateral ventriküller (boyut, simetri): asimetrik, sağ daha geniş. | simetri=asimetrik taraf=sag
+Lateral ventriküller (boyut, simetri): asimetrik, sol daha geniş. | simetri=asimetrik taraf=sol
+Lateral ventriküller (boyut, simetri): genişlemiş. | boyut=genis
+Lateral ventriküller (boyut, simetri): genişleme izlenmedi. | boyut=normal
+Lateral ventriküller (boyut, simetri): değerlendirilemedi. |
+Orta hat (şift): kayma yok. | orta=yok
+Orta hat (şift): sağa kayma. | orta=var
+Orta hat (şift): sola kaymış. | orta=var
+Orta hat (şift): izlenmedi. | orta=yok
+Orta hat (şift): korunmuş. | orta=yok
+Orta hat (şift): değerlendirilemedi. |
+Lateral ventriküller (boyut, simetri, orta hat): simetrik, kayma yok. | simetri=simetrik orta=yok
+Orta hat yapıları (şift, kitle etkisi): kayma izlenmedi. | orta=yok
+Orta hat yapıları (şift, kitle etkisi): sola kayma mevcut. | orta=var
+
+# group: sekans-ve-kesit
+T2 ağırlıklı kesitlerde lateral ventriküller simetrik. | simetri=simetrik
+FLAIR kesitlerde lateral ventriküller normal boyutta. | boyut=normal
+T1 kontrastlı kesitlerde orta hat korunmuş. | orta=yok
+IMG-1 ve IMG-2'de orta hat düz ve kayma yok. | orta=yok
+IMG-3'te orta hat sola kaymış. | orta=var
+Aksiyel T2 kesitlerde sağ lateral ventrikül daha geniş. | simetri=asimetrik taraf=sag
+Koronal kesitlerde sol lateral ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Dorsal kesitlerde lateral ventriküller genişlemiş. | boyut=genis
+T2* kesitlerde orta hat şifti izlenmedi. | orta=yok
+DWI kesitlerde lateral ventriküller simetrik görünümde. | simetri=simetrik
+İncelenen kesitlerde lateral ventriküllerde asimetri izlenmedi. | simetri=simetrik
+İncelenen kesitte orta hat sağa kaymış görünüyor. | orta=var
+T2'de lateral ventriküller hiperintens ve simetrik. | simetri=simetrik
+Lateral ventriküller T2'de hiperintens, orta hat sol tarafa kaymış. | orta=var
+Lateral ventriküllerde BOS sinyali normal, boyutları normal. | boyut=normal
+
+# group: olcum
+Sağ lateral ventrikül 6 mm, sol 4 mm; sağ daha geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül 7 mm, sağ 5 mm; sol daha geniş. | simetri=asimetrik taraf=sol
+Orta hat sola 4 mm kaymış. | orta=var
+Orta hatta 2 mm sağa şift. | orta=var
+Lateral ventrikül/beyin oranı artmış, ventriküller genişlemiş. | kod=VENTRICLE-SIZE boyut=genis
+Lateral ventriküllerin genişliği 3 mm, normal sınırlarda. | boyut=normal
+Lateral ventriküller arasında 1 mm fark, belirgin asimetri yok. | simetri=simetrik
+
+# group: birlesik
+Lateral ventriküller simetrik ve normal boyutta, orta hat kayması izlenmedi. | simetri=simetrik boyut=normal orta=yok
+Lateral ventriküller genişlemiş, orta hat korunmuş. | boyut=genis orta=yok
+Lateral ventriküller genişlemiş; orta hat kayması yok. | boyut=genis orta=yok
+Sağ lateral ventrikül daha geniş, orta hat korunmuş. | simetri=asimetrik taraf=sag orta=yok
+Sol lateral ventrikül daha geniş; orta hat sağa kaymış. | simetri=asimetrik taraf=sol orta=var
+Sağ lateral ventrikül daha dar, orta hat sağa kaymış. | simetri=asimetrik taraf=sol orta=var
+Lateral ventriküller asimetrik, sol daha geniş; orta hat şifti yok. | simetri=asimetrik taraf=sol orta=yok
+Lateral ventriküller simetrik; orta hat sola kaymış. | simetri=simetrik orta=var
+Lateral ventriküller normal boyutta, orta hatta sağa kayma izlenmektedir. | boyut=normal orta=var
+Lateral ventriküller simetrik olarak genişlemiş, orta hat yerinde. | simetri=simetrik boyut=genis orta=yok
+Lateral ventriküllerde genişleme ve asimetri yok, orta hat düzgün. | simetri=simetrik boyut=normal orta=yok
+Lateral ventriküllerde asimetri yok, ancak orta hat sola kaymış. | simetri=simetrik orta=var
+Lateral ventriküller simetrik, ventrikülomegali yok, orta hat korunmuş. | simetri=simetrik boyut=normal orta=yok
+Sol hemisferde kitle; orta hat sağa kaymış, sol lateral ventrikül daralmış. | orta=var simetri=asimetrik taraf=sag
+Sağ hemisferde kitle etkisi; orta hat sola kaymış, sağ lateral ventrikül daha dar. | orta=var simetri=asimetrik taraf=sol
+
+# group: taraf-baska-yapida
+Sağ frontal lobda lezyon; lateral ventriküller simetrik. | simetri=simetrik
+Sol temporal lobda kitle, lateral ventriküller normal boyutta. | boyut=normal
+Sağ parietal lezyon mevcut; orta hat korunmuş. | orta=yok
+Sol hemisferde T2 hiperintensite; orta hat kayması yok. | orta=yok
+Sağ talamusta odak; lateral ventriküllerde asimetri izlenmedi. | simetri=simetrik
+Sol frontal lezyona bağlı sağ lateral ventrikül daha geniş. | simetri=asimetrik taraf=sag
+Sağ taraftaki kitleye bağlı olarak sol lateral ventrikül daha geniş. | simetri=asimetrik taraf=sol
+Sol taraftaki kitle nedeniyle orta hat sağa kaymış. | orta=var
+Sağdaki lezyonun kitle etkisi ile orta hat sola kaymış. | orta=var
+Sol lateral ventrikül komşuluğunda lezyon; lateral ventriküller simetrik. | simetri=simetrik
+Sağ lateral ventrikül komşuluğunda T2 hiperintens odak. |
+Sol lateral ventrikül duvarında kontrast tutulumu. |
+Sağ lateral ventrikül içinde kist. |
+Sol lateral ventrikül temporal boynuzunda sıvı. |
+
+# group: ingilizce
+The lateral ventricles are symmetric. | simetri=simetrik
+Lateral ventricles are symmetrical and normal in size. | simetri=simetrik boyut=normal
+The lateral ventricles are enlarged. | boyut=genis
+Lateral ventricles are dilated. | boyut=genis
+No ventricular dilatation of the lateral ventricles. | boyut=normal
+Mild asymmetry of the lateral ventricles, the right is larger. | simetri=asimetrik taraf=sag
+Mild asymmetry of the lateral ventricles, the left is larger. | simetri=asimetrik taraf=sol
+The right lateral ventricle is wider than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is wider than the right. | simetri=asimetrik taraf=sol
+No midline shift. | orta=yok
+No midline shift is seen. | orta=yok
+The midline is preserved. | orta=yok
+Midline structures are in place. | orta=yok
+Midline shift to the right. | orta=var
+There is a midline shift to the left. | orta=var
+The midline is shifted to the right. | orta=var
+No asymmetry of the lateral ventricles. | simetri=simetrik
+Lateral ventricles within normal limits. | boyut=normal
+Hydrocephalus with enlarged lateral ventricles. | boyut=genis
+Spinal cord is symmetric. |
+The right kidney is enlarged. |
+Lateral ventriküller symmetric. | simetri=simetrik
+Orta hat preserved. | orta=yok
+Midline kayması yok. | orta=yok
+Midline shift izlenmedi. | orta=yok
+Midline sağa kaymış. | orta=var
+
+# group: bulgu-ve-oneri
+Orta hat sola kaymış, takip önerilir. | orta=var
+Orta hat sağa kaymış, kontrol MR önerilir. | orta=var
+Orta hat açısından şift izlenmedi. | orta=yok
+Lateral ventriküller simetrik, takip edilen hastada değişiklik yok. | simetri=simetrik
+Sağ lateral ventrikül daha geniş, kontrol önerilir. | simetri=asimetrik taraf=sag
+Lateral ventriküller genişlemiş, klinik korelasyon önerilir. | boyut=genis
+Lateral ventriküller normal boyutta, takip edilmelidir. | boyut=normal
+Orta hat korunmuş, ancak kitle etkisi dışlanamaz. | orta=yok
+
+# group: genislemedi-olumsuz
+Sağ lateral ventrikül genişlememiş. | boyut=normal
+Lateral ventriküller genişlememiştir. | boyut=normal
+Lateral ventriküller genişlemedi, simetrik. | boyut=normal simetri=simetrik
+Ventriküler sistem genişlemiyor. | kod=VENTRICLE-SIZE boyut=normal
+Lateral ventriküller simetrik, sağ daha geniş değil. | simetri=simetrik
+Sol lateral ventrikül sağdan geniş değil, ventriküller simetrik. | simetri=simetrik
+Lateral ventriküller genişlemiş, sağ daha geniş. | boyut=genis simetri=asimetrik taraf=sag
+
+# group: kiyas-ayrilma-hali
+Sol ventrikül sağ lateral ventrikülden daha geniş. | simetri=asimetrik taraf=sol
+Sağ ventrikül sol lateral ventrikülden daha dar. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağ lateral ventriküle oranla daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül sola nazaran daha geniş. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikülden sol daha geniş. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül sağ ventrikülden daha büyük. | simetri=asimetrik taraf=sol
+Lateral ventrikül simetrisi bozulmamıştır. | simetri=simetrik
+Lateral ventriküllerin simetrisi bozulmamış. | simetri=simetrik
+
+# group: denetim-4-gerilemeler
+Sağ lateral ventrikül daralmamıştır. | kod=VENTRICLE
+Sol lateral ventrikül daralmamış, sağ normal. | kod=VENTRICLE
+Sağ lateral ventrikül genişliği artmıştır. | boyut=genis taraf=sag
+Lateral ventriküllerin genişliği artmış. | boyut=genis
+Lateral ventrikül genişliğinde artış izlenmektedir. | boyut=genis
+Lateral ventriküllerin genişlikleri artmış. | boyut=genis
+Sağ lateral ventrikül genişliği soldan fazla. | simetri=asimetrik taraf=sag
+Lateral ventriküllerin genişliği artmamış. | boyut=normal
+Lateral ventrikül genişlikleri eşit olmayan görünümde. | simetri=asimetrik
+Lateral ventriküller benzer genişlikte olmayan görünümde. | simetri=asimetrik
+Lateral ventriküller eşit genişlikte olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag
+Sağ ventrikül sola göre daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sag
+Sol ventrikül sağa kıyasla daha geniş. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sol
+
+# group: normalden-fazla
+Ventrikül genişlikleri normalden fazla. | kod=VENTRICLE-SIZE boyut=genis
+Lateral ventrikül genişliği normal değerlerin üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal sınırın üstünde. | boyut=genis
+Lateral ventrikül genişliği normal aralığın dışında. | boyut=genis
+Lateral ventrikül genişliği yaşa göre normalden belirgin artmış. | boyut=genis
+Sağ lateral ventrikülün genişliği normalden daha fazla. | boyut=genis taraf=sag
+Lateral ventrikül genişliği normalden geniş. | boyut=genis
+Lateral ventrikül boyutları normal sınırların üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal sınırlarda. | boyut=normal
+Lateral ventrikül genişliği normal. | boyut=normal
+Sağ veya sol lateral ventrikül genişlemiş. | boyut=genis
+Sağ ile sol lateral ventrikül genişlemiş. | boyut=genis
+Sağ lateral ventrikül genişliği solunkinden fazla değil. | kod=VENTRICLE
+Sağ lateral ventrikül, soldan fazla genişlememiş. | boyut=normal
+
+# group: denetim-6-arada-kelime
+Ventrikül genişliği normal değer aralığının üstünde. | kod=VENTRICLE-SIZE boyut=genis
+Lateral ventrikül genişliği normal sınırların hafif üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal değerlerin belirgin üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal üst sınırın üzerinde. | boyut=genis
+Lateral ventrikül genişliği normal ölçüleri aşıyor. | boyut=genis
+Lateral ventrikül boyutu normal genişlikten fazla. | boyut=genis
+Lateral ventrikül genişliği normalden fazla değil. | boyut=normal
+Lateral ventrikül genişliği normal sınırlar içinde. | boyut=normal
+Sağ lateral ventrikül soldan daha geniş izlenmemektedir. | simetri=simetrik
+Sağ lateral ventrikül soldan daha geniş saptanmadı. | simetri=simetrik
+Sağ lateral ventrikül sol ventrikülden daha geniş olmayıp simetrik. | simetri=simetrik
+Sağ lateral ventrikül sol ventrikülden geniş olmayan görünümde. | kod=VENTRICLE
+Sağ lateral ventrikül daha geniş, orta hat kayması izlenmedi. | simetri=asimetrik taraf=sag orta=yok
+Lateral ventriküller asimetrik, kitle etkisi izlenmedi. | simetri=asimetrik
+Lateral ventriküller genişlemiş, orta hat kayması yok. | boyut=genis orta=yok
+Orta hat sola kaymış, kitle etkisi izlenmedi. | orta=var
+Lateral ventriküllerde asimetri, kitle etkisi veya şift izlenmedi. | simetri=simetrik orta=yok
+Lateral ventriküllerde genişleme, asimetri ve orta hat kayması yok. | simetri=simetrik boyut=normal orta=yok
+Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi. | boyut=normal
+Lateral ventrikül boyutları artmış, kitle etkisi izlenmedi. | boyut=genis
+Lateral ventriküller sağa kaymış, orta hat kayması yok. | kod=VENTRICLE
+
+# group: olup-ve-sinirlari
+Sola şift mevcut ve lateral ventriküller simetrik olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag orta=var
+Orta hat sola kaymış olup lateral ventriküller simetrik olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag orta=var
+Lateral ventriküller genişlemiş olup kitle etkisi olmayıp sola şift mevcut. | boyut=genis orta=var
+Lateral ventriküller genişlemiş olup orta hat yerinde olmayıp sağa kaymış. | boyut=genis orta=var
+Lateral ventriküller dilate, kitle yok. | boyut=genis
+Lateral ventriküllerde genişleme ve asimetri yok. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik olmayıp sol daha geniş. | simetri=asimetrik taraf=sol
+
+# group: denetim-8
+Ventrikül boyutları normaldir. | kod=VENTRICLE-SIZE boyut=normal
+Lateral ventrikül boyutları normaldir. | boyut=normal
+Lateral ventriküller simetrik olup boyutları normaldir. | simetri=simetrik boyut=normal
+Sağ lateral ventrikül boyutu normalin üst sınırındadır. | boyut=normal
+Lateral ventriküller normalin üst sınırında olup simetriktir. | simetri=simetrik boyut=normal
+Sol lateral ventrikül, sağ lateral ventrikülün aksine geniştir. | boyut=genis taraf=sol
+Sol lateral ventrikül, sağ lateral ventrikül kadar geniş. | kod=VENTRICLE
+
+# group: daha-belirgin-taraf
+Lateral ventriküller geniş, sol daha belirgin. | boyut=genis taraf=sol
+Lateral ventriküller hafif geniş, sağ daha belirgin. | boyut=genis taraf=sag
+Lateral ventriküller genişlemiş, özellikle sağda. | boyut=genis taraf=sag
+Lateral ventriküller geniş olup sol tarafta daha belirgindir. | boyut=genis taraf=sol
+Lateral ventriküller genişlemiş olup sol daha belirgindir. | boyut=genis taraf=sol
+Orta hat sola kaymış, sol tarafta daha belirgin. | orta=var
+Lateral ventriküller genişlememiş, sol daha belirgin. | boyut=normal
+Lateral ventriküller geniş olup sağ tarafta belirgindir. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta belirgin. | boyut=genis taraf=sag
+Lateral ventriküller genişlemiş olup sol tarafta belirgin. | boyut=genis taraf=sol
+Lateral ventriküller geniş izlenmekte, sağ tarafta belirgindir. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta daha fazla. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta ön plandadır. | boyut=genis taraf=sag
+
+# group: iki-taraf-derece
+Lateral ventriküller geniş, sol tarafta hafif, sağ tarafta belirgin. | boyut=genis
+Lateral ventriküller geniş, solda biraz, sağda daha fazla. | boyut=genis
+Lateral ventriküller geniş, sol tarafta 12 mm, sağ tarafta 15 mm. | boyut=genis
+Lateral ventriküller geniş, sol tarafta daha az belirgin ve sağ tarafta belirgin. | boyut=genis
+Lateral ventriküller geniş, sağ temporal horn belirgin. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ oksipital hornu belirgin. | boyut=genis taraf=sag
+
+# group: oneri-ve-ile
+Orta hat sola kaymıştır ve kontrol önerilir. | orta=var
+Orta hat sola kaymış olup takip edilmelidir. | orta=var
+Orta hat düzdür ve kontrol önerilir. | orta=yok
+Lateral ventriküller asimetrik ve kontrol önerilir. | simetri=asimetrik
+Sağ lateral ventrikül daha geniş olup takip önerilir. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül daha geniş (klinik korelasyon önerilir). | simetri=asimetrik taraf=sol
+
+# group: baska-yapinin-tarafi
+Lateral ventriküller dilate, sağ maksiller sinüste mukozal kalınlaşma. | boyut=genis
+Lateral ventriküller dilate, sağ koroid pleksusta kalsifikasyon. | boyut=genis
+Ventriküller dilate, sağ subdural kolleksiyon. | kod=VENTRICLE boyut=genis
+Lateral ventriküller dilate, sol tarafta daha az belirgin. | boyut=genis
+
+# group: denetim-13
+Lateral ventriküller asimetrik, sol daha belirgin. | simetri=asimetrik taraf=sol
+Lateral ventriküller geniş, sol tarafta daha belirgin görülmektedir. | boyut=genis taraf=sol
+Lateral ventriküller geniş, daha çok sağda. | boyut=genis taraf=sag
+Ventriküller geniş, sağ ventrikül sola göre belirgin. | kod=VENTRICLE boyut=genis taraf=sag
+Orta hat sola kaymış olması nedeniyle kontrol önerilir. | orta=var
+Sağ lateral ventrikül daha geniş olduğundan takip önerilir. | simetri=asimetrik taraf=sag
+Lateral ventriküller dilate olduğundan kontrol önerilir. | boyut=genis
+Lateral ventriküller geniş, sağ tarafta belirgin, sol da hafif genişlemiş. | boyut=genis
+
+# group: denetim-14
+Sağ frontal kitle, orta hat sola kaymış, lateral ventriküller asimetrik. | simetri=asimetrik orta=var
+Sağ hemisferde infarkt, orta hat sola kaymış, ventriküller geniş. | kod=VENTRICLE boyut=genis orta=var
+Orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir. | orta=var
+Orta hat sola kaymıştır tedavi için klinik takip önerilir. | orta=var
+Lateral ventriküller belirgin genişlemiş hidrosefali nedeniyle tedavi için nöroşirürji önerilir. | boyut=genis
+Sağ lateral ventrikül daha geniş izlenmektedir nedenin araştırılması için ileri tetkik önerilir. | simetri=asimetrik taraf=sag

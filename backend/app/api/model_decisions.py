@@ -13,6 +13,9 @@ from app.container import AppContainer
 from app.evaluation.decision_regression import RegressionResult, RegressionResultView
 from app.evaluation.model_review import CaseReview, summarize_reviews
 from app.evaluation.phantom_benchmark import RESULT_PREFIX, PhantomBenchmarkRun, PhantomBenchmarkView, view
+from app.evaluation.reading_rules import RESULT_PREFIX as RULES_PREFIX
+from app.evaluation.reading_rules import Scorecard, ScorecardView
+from app.evaluation.reading_rules import view as scorecard_view
 from app.http_errors import api_error
 from app.schemas.model_decisions import DecisionInput, ModelDecision, ModelDecisionView
 from app.security.audit import AuditOutcome
@@ -133,5 +136,31 @@ def latest_phantom_benchmark(
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=api_error("phantom_benchmark_unreadable", "Fantom karşılaştırma dosyası okunamadı."),
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/models/reading-rules/latest", response_model=ScorecardView)
+def latest_reading_rules_scorecard(
+    _auth: AuthPrincipal = Depends(require_capability(CAP_ADMIN)),
+) -> ScorecardView | Response:
+    """Newest scorecard of the slice-reading rules on the synthetic sentence set, and the one before."""
+    # Names carry the time (reading-rules-YYYYMMDD-HHMMSS.json), so the newest sorts last.
+    files = sorted(PHANTOM_RUNS_DIR.glob(f"{RULES_PREFIX}*.json"), reverse=True) if PHANTOM_RUNS_DIR.is_dir() else []
+    cards: list[tuple[Scorecard, str]] = []
+    for path in files:
+        try:
+            cards.append((Scorecard.model_validate_json(path.read_text(encoding="utf-8")), path.name))
+        except (OSError, ValueError) as exc:
+            log.warning("reading-rules scorecard %s cannot be read: %s", path.name, type(exc).__name__)
+            continue
+        if len(cards) == 2:
+            break
+    if cards:
+        return scorecard_view(cards[0][0], cards[0][1], cards[1] if len(cards) > 1 else None)
+    if files:
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=api_error("reading_rules_unreadable", "Okuma kuralları karnesi okunamadı."),
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
