@@ -677,3 +677,12 @@ Lateral ventriküllerde genişleme, asimetri ve orta hat kayması yok. | simetri
 Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi. | boyut=normal
 Lateral ventrikül boyutları artmış, kitle etkisi izlenmedi. | boyut=genis
 Lateral ventriküller sağa kaymış, orta hat kayması yok. | kod=VENTRICLE
+
+# group: olup-ve-sinirlari
+Sola şift mevcut ve lateral ventriküller simetrik olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag orta=var
+Orta hat sola kaymış olup lateral ventriküller simetrik olmayıp sağ daha geniş. | simetri=asimetrik taraf=sag orta=var
+Lateral ventriküller genişlemiş olup kitle etkisi olmayıp sola şift mevcut. | boyut=genis orta=var
+Lateral ventriküller genişlemiş olup orta hat yerinde olmayıp sağa kaymış. | boyut=genis orta=var
+Lateral ventriküller dilate, kitle yok. | boyut=genis
+Lateral ventriküllerde genişleme ve asimetri yok. | simetri=simetrik boyut=normal
+Lateral ventriküller simetrik olmayıp sol daha geniş. | simetri=asimetrik taraf=sol

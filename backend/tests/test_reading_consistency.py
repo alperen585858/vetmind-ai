@@ -430,3 +430,14 @@ def test_above_normal_with_words_between_denied_sides_and_statement_commas() -> 
     assert finding_reading(_f("f", "Lateral ventriküllerde asimetri, kitle etkisi veya şift izlenmedi."), SYMMETRY) == "normal"
     assert finding_reading(_f("g", "Lateral ventrikül boyutları artmamış, kitle etkisi izlenmedi."), SIZE) == "normal"
     assert finding_reading(_f("h", "Lateral ventriküller sağa kaymış, orta hat kayması yok.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_a_denial_does_not_reach_back_over_olup_or_a_finished_statement() -> None:
+    """Audit round 7: "… olmayıp" later in the sentence turned an earlier shift or enlargement into normal."""
+    assert finding_reading(_f("a", "Sola şift mevcut ve ventriküller simetrik olmayıp sağ geniş.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("b", "Lateral ventriküller genişlemiş olup kitle etkisi olmayıp sola şift mevcut."), SIZE) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller simetrik olmayıp sol daha geniş."), SYMMETRY) == "abnormal"
+    assert wider_side(_f("d", "Lateral ventriküller simetrik olmayıp sol daha geniş.")) == "sol"
+    assert wider_side(_f("e", "Orta hat sola kaymış olup lateral ventriküller simetrik olmayıp sağ daha geniş.")) == "sağ"
+    # A denied list is still denied as a whole.
+    assert finding_reading(_f("f", "Lateral ventriküllerde genişleme ve asimetri yok."), SYMMETRY) == "normal"

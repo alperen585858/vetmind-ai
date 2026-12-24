@@ -152,6 +152,8 @@ _REFERENCE_SIDE = re.compile(
     r"\s*((?!sağ|sol)\w+\s+){0,2}(göre|kıyasla|oranla|nazaran)\b|\s+((lateral|yan)\s+)?ventrik\w*(den|dan)\b"
 )
 _ABLATIVE_SIDE = re.compile(r"(sağ|sol)(dan|den)$")  # "soldan daha geniş": the side compared with
+# "sola şift", "orta hat sola kaymış": the direction of a shift, not a ventricle's side.
+_SHIFT_AFTER = re.compile(r"\s+(\w+\s+)?(kay|şift|deviye|deviasyon|yer\s+değiştir)")
 _VENTRICLE_AFTER = re.compile(r"\s+(lateral|yan)\s+ventrik")
 _SIDE_CUE = re.compile(
     r"geniş(?!li[kğ])|asimetri|\bdar\b|daral|büyük|küçük"
@@ -209,19 +211,59 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     return None
 
 
-# A comma part that ends in a predicate is a statement of its own: "lateral ventriküller asimetrik,
-# kitle etkisi izlenmedi" denies only the mass effect. A part that is only a noun is a list item:
-# "asimetri, kitle etkisi veya şift izlenmedi" denies all three.
+# A part that ends in a predicate is a statement of its own, and a denial after it does not reach
+# back: "lateral ventriküller asimetrik, kitle etkisi izlenmedi", "orta hat sola kaymış olup …
+# simetrik olmayıp", "sola şift mevcut ve …". A part that is only a noun is a list item:
+# "asimetri, kitle etkisi veya şift izlenmedi", "genişleme ve asimetri yok" deny them all.
 _STATEMENT_END = re.compile(
-    r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut))\s*$"
+    r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut|dilate?"
+    r"|üzerinde|üstünde|dışında|fazla))\s*$"
 )
+_PART_BOUNDARY = re.compile(r",|\s+(ve|olup|ile\s+birlikte)\s+")
+_LIST_GOES_ON = re.compile(r"\b(veya|ya\s+da|ve|ile)\b")
 
 
 def _denial_reach(clause: str, start: int) -> int:
-    comma = clause.find(",", start)
-    if comma != -1 and _STATEMENT_END.search(clause, 0, comma):
-        return comma
+    """Where a denial found after ``start`` stops reaching back to it.
+
+    "olup" always closes a statement; a part ending in a predicate is a statement; a comma closes a
+    noun-only part unless the list goes on after it ("asimetri, kitle etkisi veya şift izlenmedi").
+    """
+    for boundary in _PART_BOUNDARY.finditer(clause, start):
+        if boundary.group(1) == "olup" or _STATEMENT_END.search(clause, 0, boundary.start()):
+            return boundary.start()
+        if boundary.group(0) == ",":
+            following = clause[boundary.end():].split(",", 1)[0]
+            conjunction = _LIST_GOES_ON.search(following)
+            # The list goes on only if the conjunction comes before any statement of its own:
+            # "asimetri, kitle etkisi veya şift izlenmedi" but not "daralma, kitle etkisi yok ve …".
+            if not conjunction or _NEGATION.search(following, 0, conjunction.start()):
+                return boundary.start()
     return len(clause)
+
+
+# For reading sides a finding noun also closes a statement: "sol ventrikülde daralma ve sağ lateral
+# ventrikül daha geniş" is two of them.
+_SIDE_STATEMENT_END = re.compile(
+    _STATEMENT_END.pattern + r"|\b(daralma|genişleme|dilatasyon|asimetri|değil(dir)?|yok(tur)?)\s*$"
+)
+_PLURAL_VENTRICLES = re.compile(r"ventrikül(ler|leri)\b")
+
+
+def _statement_parts(clause: str) -> list[str]:
+    """Comma parts, each split again after a finished statement: "sağ daha geniş ve sol taraf daha
+    dar" is two statements, "sağ ve sol lateral ventrikül" is one."""
+    parts: list[str] = []
+    for part in clause.split(","):
+        last = 0
+        for boundary in _PART_BOUNDARY.finditer(part):
+            if boundary.group(0) != "," and (
+                boundary.group(1) == "olup" or _SIDE_STATEMENT_END.search(part, last, boundary.start())
+            ):
+                parts.append(part[last : boundary.start()])
+                last = boundary.end()
+        parts.append(part[last:])
+    return parts
 
 
 # "lateral ventrikül simetrisi … farklı / bozulmuş": the name of the aspect, not a reading of it.
@@ -232,7 +274,8 @@ def _overlaps(a: re.Match[str], b: re.Match[str]) -> bool:
     return a.start() < b.end() and b.start() < a.end()
 
 
-_DENIED_WORD = re.compile(r"\w*(\s+\w+)?\s+değil")  # "normal değil", "normal konumda değil"
+# "normal değil", "normal konumda değil", "simetrik olmayıp", "yerinde olmayan"
+_DENIED_WORD = re.compile(r"\w*(\s+\w+)?\s+(değil|olma(y[ıa]\w*|z|dı|mı[sş]))")
 
 
 def _elsewhere(clause: str, match: re.Match[str], aspect: _Aspect) -> bool:
@@ -281,10 +324,18 @@ def _wider_sides(clauses: list[str]) -> set[str]:
         clause = _without_hedges(clause)
         if _UNREADABLE.search(clause):
             continue
-        parts = clause.split(",")
+        parts = _statement_parts(clause)
         for i, part in enumerate(parts):
             side = _part_side(part)
-            if side is None and i and _SIDE_CUE.search(part) and not _named_sides(part):
+            if (
+                side is None
+                and i
+                and _SIDE_CUE.search(part)
+                and not _named_sides(part)
+                # not into "lateral ventriküller …" (both), nor from a part that denies something
+                and not _PLURAL_VENTRICLES.search(part)
+                and not _NEGATION.search(parts[i - 1])
+            ):
                 # "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş": the subject is
                 # in the part before.
                 side = _part_side(f"{parts[i - 1]},{part}")
@@ -298,7 +349,9 @@ def _named_sides(part: str) -> list[re.Match[str]]:
     return [
         m
         for m in _SIDE_TOKEN.finditer(part)
-        if not _REFERENCE_SIDE.match(part, m.end()) and not _ABLATIVE_SIDE.match(m.group(0))
+        if not _REFERENCE_SIDE.match(part, m.end())
+        and not _ABLATIVE_SIDE.match(m.group(0))
+        and not _SHIFT_AFTER.match(part, m.end())
     ]
 
 
