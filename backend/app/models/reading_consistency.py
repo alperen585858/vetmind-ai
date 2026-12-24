@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 
 from app.models.reading_consistency_en import ClauseReading, clause_readings, is_english
+from app.models.structured_readings import field_reading, field_side
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
@@ -402,7 +403,28 @@ def _english(clauses: list[str]) -> list[ClauseReading | None]:
 
 
 def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
-    """One reading per finding; a finding that says both ways (or neither) gives none."""
+    """One reading per finding; a finding that says both ways (or neither) gives none.
+
+    A field the model answered comes first, in any language; when the finding's own text reads
+    the other way it gives none. Without a field, the text rules read it as before."""
+    field = field_reading(finding, aspect.key) if _field_applies(finding, aspect) else None
+    if field is None:
+        return _text_reading(finding, aspect)
+    text = _text_reading(finding, aspect)
+    return field if text in (None, field) else None
+
+
+def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
+    """A ventricle field on a finding that names only the 3rd / 4th ventricle is not about the
+    lateral ones."""
+    if aspect.structure is not _LATERAL_VENTRICLES:
+        return True
+    text = _fold(f"{finding.anatomical_location} {finding.description}")
+    others = _OTHER_VENTRICLES.search(text) or _ENGLISH_OTHER_VENTRICLES.search(_dotted(text))
+    return not others or bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(_dotted(text)))
+
+
+def _text_reading(finding: Finding, aspect: _Aspect) -> str | None:
     if not _about(finding, aspect):
         return None
     clauses = _clauses(finding.description)
@@ -417,7 +439,16 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
 
 
 def wider_side(finding: Finding) -> str | None:
-    """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
+    """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one.
+    The model's field first, as in finding_reading."""
+    field = field_side(finding) if _field_applies(finding, ASPECTS[0]) else None
+    if field is None:
+        return _text_side(finding)
+    text = _text_side(finding)
+    return field if text in (None, field) else None
+
+
+def _text_side(finding: Finding) -> str | None:
     if not _about(finding, ASPECTS[0]):
         return None
     clauses = _clauses(finding.description)

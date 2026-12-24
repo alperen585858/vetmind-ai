@@ -163,3 +163,54 @@ def test_the_prompt_asks_for_the_fields_and_names_its_new_version() -> None:
     for key in ("ventricle_symmetry", "ventricle_size", "wider_ventricle", "midline_shift"):
         assert f'"{key}"' in _SYSTEM_PROMPT
     assert VLM_PROMPT_VERSION != "vlm-v5-spine-detail"
+
+
+# --- the cross-slice check -------------------------------------------------------------------
+
+from app.models.reading_consistency import ASPECTS, detect_reading_conflicts, finding_reading, wider_side  # noqa: E402
+
+
+def _aspect(key: str):
+    return next(a for a in ASPECTS if a.key == key)
+
+
+def test_english_findings_with_opposite_fields_raise_a_conflict() -> None:
+    # The English text rules are off (#546); the fields carry the reading in any language.
+    a = _finding("a", "Mild asymmetry of the lateral ventricles, the left is wider.", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT")
+    b = _finding("b", "The lateral ventricles look alike on this slice.", ventricle_symmetry="SYMMETRIC", wider_ventricle="NONE")
+    c = _finding("c", "The right lateral ventricle appears wider.", wider_ventricle="RIGHT")
+    keys = {c.group_key for c in detect_reading_conflicts([a, b, c])}
+    assert keys == {"reading:lateral_ventricle_symmetry", "reading:lateral_ventricle_wider_side"}
+
+
+def test_english_findings_without_fields_still_raise_nothing() -> None:
+    a = _finding("a", "Marked asymmetry of the lateral ventricles.")
+    b = _finding("b", "The lateral ventricles are symmetric.")
+    assert detect_reading_conflicts([a, b]) == []
+
+
+def test_a_field_against_its_own_text_gives_no_reading() -> None:
+    f = _finding("a", "Lateral ventriküller simetrik.", ventricle_symmetry="ASYMMETRIC")
+    assert finding_reading(f, _aspect("lateral_ventricle_symmetry")) is None
+    g = _finding("b", "Sol lateral ventrikül daha geniş.", wider_ventricle="RIGHT")
+    assert wider_side(g) is None
+
+
+def test_a_field_that_agrees_with_its_text_or_stands_alone_reads() -> None:
+    f = _finding("a", "Lateral ventriküller asimetrik.", ventricle_symmetry="ASYMMETRIC")
+    assert finding_reading(f, _aspect("lateral_ventricle_symmetry")) == "abnormal"
+    g = _finding("b", "Sentetik bulgu", midline_shift="ABSENT")
+    assert finding_reading(g, _aspect("midline_shift")) == "normal"
+
+
+def test_an_unclear_field_leaves_the_text_reading() -> None:
+    f = _finding("a", "Lateral ventriküller asimetrik.", ventricle_symmetry="UNCLEAR")
+    assert finding_reading(f, _aspect("lateral_ventricle_symmetry")) == "abnormal"
+
+
+def test_a_ventricle_field_on_a_fourth_ventricle_finding_is_not_about_the_lateral_ones() -> None:
+    fourth = _finding("a", "4. ventrikül genişlemiş.", ventricle_size="ENLARGED")
+    fourth = fourth.model_copy(update={"anatomical_location": "dördüncü ventrikül"})
+    lateral = _finding("b", "Lateral ventriküller normal boyutta.", ventricle_size="NORMAL")
+    assert finding_reading(fourth, _aspect("lateral_ventricle_size")) is None
+    assert detect_reading_conflicts([fourth, lateral]) == []
