@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReadingRulesScorecard } from '../../../shared/types'
-import { aspectRows, change, percent, reversedMisses, weakGroups } from './readingRulesCard'
+import { aspectRows, change, languageRows, missKey, percent, reversedMisses, weakGroups } from './readingRulesCard'
 
 const tally = (right: number, sentences: number, reversed = 0, missed = 0, invented = 0) => ({
   sentences, right, reversed, missed, invented,
@@ -28,6 +28,7 @@ const card = (over: Partial<ReadingRulesScorecard> = {}): ReadingRulesScorecard 
     { line: 9, group: 'd', text: 'y', aspect: 'size', expected: 'normal boyutta', got: 'genişlemiş', outcome: 'reversed' },
   ],
   misses_total: 2,
+  languages: [],
   ...over,
 })
 
@@ -51,6 +52,29 @@ describe('reading-rules card', () => {
 
   it('picks out reversed readings', () => {
     expect(reversedMisses(card().misses).map((m) => m.line)).toEqual([9])
+  })
+
+  it('lists Turkish then English, and nothing for a scorecard of one language', () => {
+    const two = card({
+      languages: [
+        { language: 'en', sentences: 20, sentences_all_right: 19, tally: tally(79, 80, 1) },
+        { language: 'tr', sentences: 30, sentences_all_right: 30, tally: tally(120, 120) },
+      ],
+    })
+    expect(languageRows(two).map((l) => [l.language, l.right, l.readings, l.percent, l.reversed])).toEqual([
+      ['tr', 120, 120, 100, 0],
+      ['en', 79, 80, 98.8, 1],
+    ])
+    expect(languageRows(card())).toEqual([])
+    expect(languageRows(card({ languages: [{ language: 'tr', sentences: 1, sentences_all_right: 1, tally: tally(4, 4) }] }))).toEqual([])
+    // a scorecard written before the English set has no language list at all
+    expect(languageRows({ ...card(), languages: undefined } as unknown as ReadingRulesScorecard)).toEqual([])
+  })
+
+  it('keeps list keys apart when both languages have the same line', () => {
+    const tr = { line: 3, group: 'g', text: 'x', aspect: 'midline' as const, expected: '-', got: '-', outcome: 'missed' as const }
+    expect(missKey(tr)).toBe('tr-3-midline')
+    expect(missKey({ ...tr, language: 'en' })).toBe('en-3-midline')
   })
 
   it('does not divide by zero', () => {

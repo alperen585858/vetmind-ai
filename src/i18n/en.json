@@ -3391,6 +3391,12 @@
       "wider_side": "Wider side",
       "midline": "Midline shift"
     },
+    "languages": "By language",
+    "languageLine": "{language}: {sentences} sentences, {right}/{readings} readings right ({percent}%), reversed {reversed}",
+    "language": {
+      "tr": "Turkish",
+      "en": "English"
+    },
     "noReversed": "No sentence is read the other way round.",
     "reversedTitle": "Read the other way round (the dangerous ones)",
     "weakGroups": "Groups with the most errors",
