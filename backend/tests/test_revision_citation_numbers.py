@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.llm.gateway import LLMGateway
+from app.llm.interfaces import RevisionContext
 from app.llm.previous_citations import renumber_citations
 from app.models.mock_vision import MockBrainMriModel
 from app.schemas.rag import RagPassage
@@ -24,16 +25,18 @@ OLD_MAP = {"F1": "find-a", "F2": "find-b", "F3": "find-c", "F4": "find-d", "S1":
 class Passages:
     """Fresh retrieval: "kb-both" was S2 and is S1 now, "kb-old" is not found again."""
 
-    def retrieve(self, query, *, top_k=4, filters=None):  # noqa: ANN001, ANN201
+    def retrieve(self, query: str, *, top_k: int = 4, filters: object = None) -> list[RagPassage]:
         return [
             RagPassage(source_id=i, title="t", section="s", passage="metin", score=0.5) for i in ("kb-both", "kb-new")
         ]
 
 
-def _sent(previous: DraftReport, note: str = "Değerlendirmeyi kısalt.", *, rag=None):  # noqa: ANN001, ANN202
+def _sent(previous: DraftReport, note: str = "Değerlendirmeyi kısalt.", *, rag: Passages | None = None) -> RevisionContext:
     provider = ScriptedProvider(FIXED)
     LLMGateway(provider, rag=rag, auto_revise=False).revise_draft(CASE, DECIDED, previous, note)
-    return provider.requests[0].revision
+    revision = provider.requests[0].revision
+    assert revision is not None
+    return revision
 
 
 def test_markers_follow_their_finding_when_a_decision_removes_one() -> None:
