@@ -17,7 +17,7 @@ import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, checkoutOf, classify, fingerprint, readState } from './lib.mjs'
 import { claimed, conflicts, overview } from './parallel.mjs'
 import { keyLines, outline, report, sections } from './where.mjs'
-import { backendTests, keepsReceipt, plan, protectedE2eEnv, quickSteps, rulesFor, status } from './verify.mjs'
+import { auditList, backendTests, keepsReceipt, plan, protectedE2eEnv, quickSteps, rulesFor, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
 const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
@@ -227,6 +227,7 @@ test('audit: the rules of the changed areas are named', () => {
   assert.deepEqual(rulesFor(['backend/app/api/cases.py']), ['.claude/rules/backend.md'])
   assert.deepEqual(rulesFor(['src/shared/lib/a.test.ts']), ['.claude/rules/frontend.md', '.claude/rules/tests.md'])
   assert.deepEqual(rulesFor(['README.md']), [])
+  assert.deepEqual(auditList([file('README.md'), file('backend/app/api/cases.py'), file('src/gone.ts', 'D')]), ['RULES: .claude/rules/backend.md', 'RULES: .claude/rules/frontend.md', 'FILE: backend/app/api/cases.py', 'FILE: src/gone.ts'])
 })
 
 test('integrity: blocks secrets and patient files', () => {
@@ -337,9 +338,11 @@ test('session hook, as a process: unverified work returns once, then the verdict
   try {
     for (const path of ['scripts/quality/lib.mjs', 'scripts/quality/parallel.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
     r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    let said = ''
     const hook = (event, extra = {}) => {
       const out = spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), event], { input: JSON.stringify({ session_id: 's1', ...extra }), encoding: 'utf8' })
       assert.equal(out.status, 0, out.stderr)
+      said = out.stdout
       return out.stdout ? JSON.parse(out.stdout).decision : null
     }
     const id = () => fingerprint(changedFiles({ cwd: r.dir }))
@@ -378,6 +381,9 @@ test('session hook, as a process: unverified work returns once, then the verdict
         const second = fingerprint(changedFiles({ cwd: tree }))
         r.write('src/features/expert/a.ts', 'one\n')
         assert.equal(id(), null, 'the session itself has no changes')
+        assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), 'block', 'the files of the other checkout count, not those of the session')
+        assert.match(said, /src\/features\/expert\/a\.ts/, 'the missing file is named')
+        assert.equal(readState(`audit-${second}`, r.dir), null)
         assert.equal(hook('audit', { last_assistant_message: `ok\nFILE: src/features/expert/a.ts - reviewed\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), null)
         assert.equal(readState(`audit-${second}`, r.dir).verdict, 'APPROVE')
         assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE\nFINGERPRINT: 0123456789abcdef' }), 'block', 'said, not dropped')

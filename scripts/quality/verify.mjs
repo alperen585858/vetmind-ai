@@ -200,12 +200,16 @@ export function rulesFor(paths, root = ROOT) {
   })
 }
 
+/** What `--files` prints for the auditor. */
+export function auditList(files, root = ROOT) {
+  const paths = files.map((f) => f.path)
+  return [...rulesFor(paths, root).map((rule) => `RULES: ${rule}`), ...paths.filter(isCode).map((path) => `FILE: ${path}`)]
+}
+
 function main(argv) {
   const current = snapshot()
   if (argv.includes('--files')) {
-    const paths = current.files.map((f) => f.path)
-    rulesFor(paths).forEach((rule) => console.log(`RULES: ${rule}`))
-    paths.filter(isCode).forEach((path) => console.log(`FILE: ${path}`))
+    auditList(current.files).forEach((line) => console.log(line))
     return 0
   }
   if (argv.includes('--status')) {
