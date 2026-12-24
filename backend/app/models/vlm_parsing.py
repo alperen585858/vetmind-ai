@@ -17,6 +17,7 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
+from app.models.structured_readings import fields_disagree, merged_fields
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -66,17 +67,21 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     """Merge duplicate code+location+side across batches; keep evidence refs.
 
     Technique codes (e.g. IMAGE-QUALITY) collapse to a single entry regardless of
-    location. Status merge never upgrades certainty.
+    location. Status merge never upgrades certainty. Two answers whose reading fields say
+    opposite things stay apart, so the cross-slice check sees both.
     """
-    by_key: dict[tuple[str, str, str], Finding] = {}
-    order: list[tuple[str, str, str]] = []
+    out: list[Finding] = []
+    index: dict[tuple[str, str, str], int] = {}
     for f in findings:
         key = dedupe_key(f)
-        if key not in by_key:
-            by_key[key] = f
-            order.append(key)
+        if key not in index:
+            index[key] = len(out)
+            out.append(f)
             continue
-        prev = by_key[key]
+        prev = out[index[key]]
+        if fields_disagree(prev, f):
+            out.append(f)
+            continue
         refs = list(prev.evidence_references) + [
             r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
         ]
@@ -87,15 +92,16 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
         note = prev.uncertainty_note or f.uncertainty_note
         if new_rank > prev_rank and f.uncertainty_note:
             note = f.uncertainty_note
-        by_key[key] = prev.model_copy(
+        out[index[key]] = prev.model_copy(
             update={
                 "description": desc,
                 "evidence_references": refs[:8],
                 "finding_status": status,
                 "uncertainty_note": note,
+                **merged_fields(prev, f),
             }
         )
-    return [by_key[k] for k in order]
+    return out
 
 # Bump when the prompt or the expected JSON shape changes: part of the batch cache key.
 def _review_locus(frame: SentFrame) -> str:

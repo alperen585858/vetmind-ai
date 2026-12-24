@@ -1,0 +1,165 @@
+"""Ventricle and midline readings the vision model answers as fields (synthetic data only)."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.models.structured_readings import field_reading, field_side, normalize_field, reading_fields
+from app.models.vlm_vision import OpenAiCompatibleVlmVisionModel, _dedupe_findings
+from app.schemas.case import CaseRecord
+from app.schemas.enums import AnatomicalRegion, FindingStatus, Modality, Species
+from app.schemas.findings import Finding
+from app.storage.quarantine import QuarantineStore
+
+
+@pytest.mark.parametrize(
+    "field,raw,expected",
+    [
+        ("ventricle_symmetry", "ASYMMETRIC", "ASYMMETRIC"),
+        ("ventricle_symmetry", "symmetrical", "SYMMETRIC"),
+        ("ventricle_symmetry", "Asimetrik", "ASYMMETRIC"),
+        ("ventricle_size", "dilated", "ENLARGED"),
+        ("ventricle_size", "GENİŞLEMİŞ", "ENLARGED"),
+        ("ventricle_size", " normal ", "NORMAL"),
+        ("wider_ventricle", "Sağ", "RIGHT"),
+        ("wider_ventricle", "left", "LEFT"),
+        ("wider_ventricle", "none", "NONE"),
+        ("midline_shift", "none", "ABSENT"),
+        ("midline_shift", "present", "PRESENT"),
+        ("midline_shift", "not-assessable", "UNCLEAR"),
+        ("midline_shift", "BELİRSİZ", "UNCLEAR"),
+    ],
+)
+def test_a_models_answer_becomes_the_fields_own_word(field: str, raw: str, expected: str) -> None:
+    assert normalize_field(field, raw) == expected
+
+
+@pytest.mark.parametrize(
+    "field,raw",
+    [
+        ("ventricle_symmetry", "mildly asymmetric"),
+        ("ventricle_size", "PRESENT"),  # another field's word
+        ("wider_ventricle", "both"),
+        ("midline_shift", True),
+        ("midline_shift", ""),
+        ("ventricle_size", None),
+        ("ventricle_symmetry", 1),
+    ],
+)
+def test_an_answer_outside_the_list_counts_as_not_given(field: str, raw: object) -> None:
+    assert normalize_field(field, raw) is None
+
+
+def test_a_finding_without_the_keys_gets_no_fields() -> None:
+    assert set(reading_fields({"description": "x"}).values()) == {None}
+
+
+def _finding(fid: str = "f1", desc: str = "Sentetik bulgu", **fields: str) -> Finding:
+    return Finding(
+        finding_id=fid,
+        finding_code="VENTRICLE_ASYMMETRY",
+        description=desc,
+        anatomical_location="lateral ventrikül",
+        finding_status=FindingStatus.SUSPECTED,
+        source_model="vlm",
+        **fields,
+    )
+
+
+def test_field_readings_use_the_checks_words() -> None:
+    f = _finding(ventricle_symmetry="ASYMMETRIC", ventricle_size="NORMAL", wider_ventricle="LEFT", midline_shift="ABSENT")
+    assert field_reading(f, "lateral_ventricle_symmetry") == "abnormal"
+    assert field_reading(f, "lateral_ventricle_size") == "normal"
+    assert field_reading(f, "midline_shift") == "normal"
+    assert field_side(f) == "sol"
+
+
+def test_unclear_or_none_gives_no_reading() -> None:
+    f = _finding(ventricle_symmetry="UNCLEAR", wider_ventricle="NONE", midline_shift="UNCLEAR")
+    assert field_reading(f, "lateral_ventricle_symmetry") is None
+    assert field_reading(f, "midline_shift") is None
+    assert field_reading(f, "lateral_ventricle_size") is None
+    assert field_side(f) is None
+
+
+def test_symmetric_with_a_wider_side_gives_neither() -> None:
+    f = _finding(ventricle_symmetry="SYMMETRIC", wider_ventricle="RIGHT")
+    assert field_reading(f, "lateral_ventricle_symmetry") is None
+    assert field_side(f) is None
+
+
+def _adapter(tmp_path) -> OpenAiCompatibleVlmVisionModel:
+    return OpenAiCompatibleVlmVisionModel(
+        model_id="vlm-vision-v1",
+        chat_model_id="vlm-test",
+        base_url="https://example.test/v1",
+        api_key="test-key",
+        quarantine=QuarantineStore(tmp_path / "q"),
+        timeout_s=5.0,
+    )
+
+
+def _case() -> CaseRecord:
+    return CaseRecord(
+        case_id="synthetic-readings",
+        patient_name="Synthetic",
+        species=Species.CANINE,
+        modality=Modality.MR,
+        anatomical_region=AnatomicalRegion.BRAIN,
+    )
+
+
+def test_the_mapper_keeps_checked_fields_and_drops_the_rest(tmp_path) -> None:
+    parsed = {
+        "execution_status": "success",
+        "findings": [
+            {
+                "finding_code": "VENTRICLE_ASYMMETRY",
+                "description": "Sol lateral ventrikül sağdan geniş.",
+                "anatomical_location": "lateral ventrikül",
+                "ventricle_symmetry": "asymmetric",
+                "ventricle_size": "huge",
+                "wider_ventricle": "LEFT",
+                "midline_shift": "UNCLEAR",
+            },
+            {"finding_code": "MASS", "description": "Sentetik kitle.", "anatomical_location": "beyin"},
+        ],
+    }
+    out = _adapter(tmp_path)._map_response(_case(), parsed, sent=[])
+    first, second = out.findings
+    assert (first.ventricle_symmetry, first.ventricle_size, first.wider_ventricle, first.midline_shift) == (
+        "ASYMMETRIC",
+        None,
+        "LEFT",
+        "UNCLEAR",
+    )
+    assert (second.ventricle_symmetry, second.ventricle_size, second.wider_ventricle, second.midline_shift) == (
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+def test_duplicates_that_agree_merge_their_fields() -> None:
+    a = _finding("a", ventricle_symmetry="ASYMMETRIC", midline_shift="UNCLEAR")
+    b = _finding("b", "Daha uzun sentetik açıklama", wider_ventricle="LEFT", midline_shift="ABSENT")
+    (merged,) = _dedupe_findings([a, b])
+    assert (merged.ventricle_symmetry, merged.wider_ventricle, merged.midline_shift) == ("ASYMMETRIC", "LEFT", "ABSENT")
+
+
+def test_duplicates_with_opposite_fields_stay_apart() -> None:
+    a = _finding("a", wider_ventricle="LEFT")
+    b = _finding("b", wider_ventricle="RIGHT")
+    c = _finding("c", wider_ventricle="UNCLEAR")
+    out = _dedupe_findings([a, b, c])
+    assert [f.finding_id for f in out] == ["a", "b"]
+    assert [f.wider_ventricle for f in out] == ["LEFT", "RIGHT"]
+
+
+def test_the_prompt_asks_for_the_fields_and_names_its_new_version() -> None:
+    from app.models.vlm_prompt import _SYSTEM_PROMPT, VLM_PROMPT_VERSION
+
+    for key in ("ventricle_symmetry", "ventricle_size", "wider_ventricle", "midline_shift"):
+        assert f'"{key}"' in _SYSTEM_PROMPT
+    assert VLM_PROMPT_VERSION != "vlm-v5-spine-detail"
