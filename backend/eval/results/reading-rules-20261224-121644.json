@@ -1,59 +1,59 @@
 {
  "kind": "reading-rules-scorecard",
  "schema_version": 1,
- "created_at": "2026-12-24T12:07:23Z",
+ "created_at": "2026-12-24T12:16:44Z",
  "label": "düzeltmeden sonra",
  "source": "sentences.txt",
- "sentences": 630,
- "sentences_all_right": 595,
+ "sentences": 636,
+ "sentences_all_right": 601,
  "aspects": [
   {
    "aspect": "symmetry",
    "label_tr": "Lateral ventrikül simetrisi",
    "tally": {
-    "sentences": 630,
-    "right": 620,
+    "sentences": 636,
+    "right": 626,
     "reversed": 0,
     "missed": 10,
     "invented": 0
    },
-   "accuracy": 0.9841
+   "accuracy": 0.9843
   },
   {
    "aspect": "size",
    "label_tr": "Ventrikül boyutu",
    "tally": {
-    "sentences": 630,
-    "right": 622,
+    "sentences": 636,
+    "right": 628,
     "reversed": 0,
     "missed": 8,
     "invented": 0
    },
-   "accuracy": 0.9873
+   "accuracy": 0.9874
   },
   {
    "aspect": "wider_side",
    "label_tr": "Geniş taraf",
    "tally": {
-    "sentences": 630,
-    "right": 624,
+    "sentences": 636,
+    "right": 630,
     "reversed": 0,
     "missed": 6,
     "invented": 0
    },
-   "accuracy": 0.9905
+   "accuracy": 0.9906
   },
   {
    "aspect": "midline",
    "label_tr": "Orta hat kayması",
    "tally": {
-    "sentences": 630,
-    "right": 612,
+    "sentences": 636,
+    "right": 618,
     "reversed": 0,
     "missed": 17,
     "invented": 1
    },
-   "accuracy": 0.9714
+   "accuracy": 0.9717
   }
  ],
  "groups": [
@@ -467,11 +467,11 @@
   },
   {
    "group": "daha-belirgin-taraf",
-   "sentences": 7,
+   "sentences": 13,
    "wrong_sentences": 0,
    "tally": {
-    "sentences": 28,
-    "right": 28,
+    "sentences": 52,
+    "right": 52,
     "reversed": 0,
     "missed": 0,
     "invented": 0

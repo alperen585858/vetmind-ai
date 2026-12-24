@@ -220,7 +220,7 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
 # "asimetri, kitle etkisi veya şift izlenmedi", "genişleme ve asimetri yok" deny them all.
 _STATEMENT_END = re.compile(
     r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut|dilate?"
-    r"|üzerinde|üstünde|dışında|fazla))\s*$"
+    r"|üzerinde|üstünde|dışında|fazla|sınır(lar)?[ıi]nda|normal|sınırlarda))\s*$"
 )
 _PART_BOUNDARY = re.compile(r",|\s+(ve|olup|ile\s+birlikte)\s+")
 _LIST_GOES_ON = re.compile(r"\b(veya|ya\s+da|ve|ile)\b")
@@ -344,9 +344,15 @@ def _wider_sides(clauses: list[str]) -> set[str]:
                 # "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş": the subject is
                 # in the part before.
                 side = _part_side(f"{parts[i - 1]},{part}")
-            if side is None and i and _MORE_ON_ONE_SIDE.search(part) and not _NEGATION.search(part):
-                # "lateral ventriküller geniş, sol daha belirgin", "genişlemiş, özellikle sağda": the
-                # enlargement said before is more on one side.
+            if (
+                side is None
+                and i
+                and not _NEGATION.search(part)
+                and not _OTHER_STRUCTURE.search(part)
+                and not _OWN_STATE.search(part)
+            ):
+                # "lateral ventriküller geniş, sol daha belirgin / sağ tarafta belirgin / özellikle
+                # sağda": a part that only names a side, right after an enlargement, says where it is.
                 named = {m.group(1) for m in _named_sides(part)}
                 before = parts[i - 1]
                 if len(named) == 1 and _ENLARGED_BEFORE.search(before) and not _NEGATION.search(before):
@@ -356,7 +362,13 @@ def _wider_sides(clauses: list[str]) -> set[str]:
     return sides
 
 
-_MORE_ON_ONE_SIDE = re.compile(r"daha\s+belirgin|özellikle")
+# A part that says how its own side is ("sol normal", "sağ dar") is not where the enlargement is.
+_OWN_STATE = re.compile(r"normal|olağan|simetri|\bdar|küçük|daral|korun")
+# A part about something else names that thing's side, not the ventricles': "sağ frontal kitle".
+_OTHER_STRUCTURE = re.compile(
+    r"frontal|parietal|temporal|oksipital|kitle|lezyon|hemisfer|\blob|talamus|serebel|beyin\s*sap|"
+    r"orta\s*hat|şift|kay|falx|sulkus|sulk|ödem|kanama|infarkt|kist|tümör|hidrosefal|kafatas|kemik"
+)
 _ENLARGED_BEFORE = re.compile(r"geniş(?!li[kğ])(?!le(me(mi[sş]|di|z)|miyor))|dilat|büyü")
 
 

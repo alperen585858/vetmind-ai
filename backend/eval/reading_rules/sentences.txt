@@ -704,3 +704,9 @@ Lateral ventriküller geniş olup sol tarafta daha belirgindir. | boyut=genis ta
 Lateral ventriküller genişlemiş olup sol daha belirgindir. | boyut=genis taraf=sol
 Orta hat sola kaymış, sol tarafta daha belirgin. | orta=var
 Lateral ventriküller genişlememiş, sol daha belirgin. | boyut=normal
+Lateral ventriküller geniş olup sağ tarafta belirgindir. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta belirgin. | boyut=genis taraf=sag
+Lateral ventriküller genişlemiş olup sol tarafta belirgin. | boyut=genis taraf=sol
+Lateral ventriküller geniş izlenmekte, sağ tarafta belirgindir. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta daha fazla. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ tarafta ön plandadır. | boyut=genis taraf=sag
