@@ -123,8 +123,11 @@ ASPECTS: tuple[_Aspect, ...] = (
 )
 
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
-_REFERENCE_SIDE = re.compile(r"\s*(\w+\s+)?göre\b")  # "sol tarafa göre", "soluna göre"
-_SIDE_CUE = re.compile(r"geniş|asimetri|\bdar\b|daral|büyük|küçük")
+_REFERENCE_SIDE = re.compile(r"\s*(\w+\s+){0,2}göre\b")  # "sol tarafa göre", "sol lateral ventriküle göre"
+_ABLATIVE_SIDE = re.compile(r"(sağ|sol)(dan|den)$")  # "soldan daha geniş": the side compared with
+_VENTRICLE_AFTER = re.compile(r"\s+(lateral|yan)\s+ventrik")
+_SIDE_CUE = re.compile(r"geniş(?!li[kğ])|asimetri|\bdar\b|daral|büyük|küçük")
+_BOTH_SIDES = re.compile(r"\b(sağ\s+ve\s+sol|sol\s+ve\s+sağ|her\s+iki)\b")
 _NARROW_CUE = re.compile(r"\bdar\b|daral|küçük")
 
 
@@ -197,22 +200,36 @@ def wider_side(finding: Finding) -> str | None:
 
 
 def _wider_sides(clauses: list[str]) -> set[str]:
+    """Per comma part: "sol lateral ventrikül daralmış, sağ daha geniş" names one side twice."""
     sides: set[str] = set()
     for clause in clauses:
-        if not _SIDE_CUE.search(clause) or _UNREADABLE.search(clause):
+        if _UNREADABLE.search(clause):
             continue
-        named = {
-            m.group(1)
-            for m in _SIDE_TOKEN.finditer(clause)
-            if not _REFERENCE_SIDE.match(clause, m.end())
-        }
-        if len(named) != 1:
-            continue
-        side = named.pop()
-        if _NARROW_CUE.search(clause):  # "sol taraf daha dar" → the right one is wider
-            side = "sol" if side == "sağ" else "sağ"
-        sides.add(side)
+        for part in clause.split(","):
+            side = _part_side(part)
+            if side:
+                sides.add(side)
     return sides
+
+
+def _part_side(part: str) -> str | None:
+    if not _SIDE_CUE.search(part) or _BOTH_SIDES.search(part):
+        return None
+    tokens = [
+        m
+        for m in _SIDE_TOKEN.finditer(part)
+        if not _REFERENCE_SIDE.match(part, m.end()) and not _ABLATIVE_SIDE.match(m.group(0))
+    ]
+    named = {m.group(1) for m in tokens}
+    if len(named) > 1:
+        # "Sol frontal lezyona bağlı sağ lateral ventrikül daha geniş": the side of the ventricle.
+        named = {m.group(1) for m in tokens if _VENTRICLE_AFTER.match(part, m.end())}
+    if len(named) != 1:
+        return None
+    side = named.pop()
+    if _NARROW_CUE.search(part):  # "sol taraf daha dar" → the right one is wider
+        side = "sol" if side == "sağ" else "sağ"
+    return side
 
 
 def _text_about(text: str, aspect: _Aspect) -> bool:
