@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -265,7 +266,13 @@ def test_run_never_sends_a_case_to_an_outside_model(client, container, script, t
     assert not (tmp_path / "vrm" / "runs").exists()  # a refused model is not a worse model
 
 
-def test_the_same_version_twice_gives_the_same_result(client, container, script, tmp_path) -> None:
+def test_the_same_version_twice_gives_the_same_result(client, container, script, tmp_path, monkeypatch) -> None:
+    class StoppedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):  # noqa: ANN001, ANN206
+            return cls(2026, 1, 1, tzinfo=tz)
+
+    monkeypatch.setattr(script, "datetime", StoppedClock)  # two results at the same time are both kept
     for _ in range(4):
         case_id, _ = _analyze(client)
         runs = _runs(client, case_id)

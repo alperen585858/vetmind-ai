@@ -22,6 +22,15 @@ Criteria:
 - A cancelled request is still reported as cancelled. The token refresh and logout have the limit too.
 Limits: the shape of an answer is still not checked. A stalled upload still waits.
 
+## Before it: `fix/531-no-example-findings`
+Also in this batch (#530): coverage warnings in plain Turkish; the notes for an empty model answer are English in an English report (`app/models/empty_answer_notes.py`). The model's own sentences are not translated.
+Goal (owner 2026-12-24, #531): a case the real image model may not read does not look finished with example findings.
+Criteria:
+- `exclusive_real`: when a real model covers the study but is blocked (consent, source permission, classification, integrity, input), no mock runs; the case goes to manual review without findings or draft.
+- The case page and the processing page name the reason in Turkish and English, for the vet too: codes only, in `CaseRecord.not_analyzed_reasons` and on the job, because vets do not get the findings. Code from before this batch cannot read cases and jobs stored with the new field.
+- Demo with mocks only, `mixed`, and a study no real model covers behave as before.
+Not done: a study outside the real model's regions still gets example findings (existing test keeps it on purpose).
+
 ## Before it: `chore/verify-parallel-pytest`
 Goal (owner 2026-12-24): the local backend tests run in four parts at once.
 Criteria: every test file runs in exactly one part; any failed part, or one that finds no test, fails `npm run verify` and is shown; the test count is the same; smaller machines get fewer parts.
