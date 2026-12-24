@@ -782,8 +782,9 @@ simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/m
 `VETMIND_LLM_REPORT_LANGUAGE=en` ile model bulguları İngilizce yazar. İngilizce okuma kuralları (`app/models/reading_consistency_en.py`)
 yazıldı ama **kapalıdır** (`reading_consistency.ENGLISH_READINGS = False`): dört bağımsız denetim, kuralların bazı İngilizce cümleleri
 ters okuduğunu gösterdi ("There is no mass effect, midline shift or herniation." kayma var diye). Bu yüzden İngilizce bir bulgu okuma
-vermez ve İngilizce metinden çelişki uyarısı çıkmaz. Türkçe metinlerin okuması main ile aynıdır; tek fark, Türkçe konum altındaki
-yalnız İngilizce bir açıklamanın artık Türkçe kurallarla da okunmamasıdır ("not dilated" genişlemiş okunuyordu).
+vermez ve İngilizce metinden çelişki uyarısı çıkmaz. İçinde yalnız İngilizce bir cümle bulunan bulgu (Türkçe cümlelerle karışık
+olsa da) hiç okunmaz; main bu cümleleri Türkçe kurallarla okuyordu ("not dilated" genişlemiş okunuyordu). Bunun dışında okumalar,
+çelişkiler ve taslak metnindeki sabit cümle main ile aynıdır: main'e göre her fark yalnız kaybolan bir okumadır.
 `scripts/reading_rules_eval.py` bu kuralları cevabı bilinen sentetik rapor cümlelerinde (`eval/reading_rules/sentences.txt`
 Türkçe, `sentences_en.txt` İngilizce; gruplara ayrılmış; satır biçimi `app/evaluation/reading_rules.py` başında) çalıştırır ve konu,
 grup ve dil başına doğru, **tersine**, kaçan ve uydurulan okumaları sayar; tersine okuma en tehlikelisidir. Sonuç `eval/results/reading-rules-<zaman>.{json,md}`;
@@ -796,7 +797,7 @@ cd backend
 python scripts/reading_rules_eval.py                                   # depodaki iki sentetik set (Türkçe + İngilizce)
 python scripts/reading_rules_eval.py --fail-on-reversed                # tersine okuma varsa çıkış kodu 1
 python scripts/reading_rules_eval.py --sentences <dosya> [--language en] --out <depo dışı klasör>
-python scripts/reading_rules_eval.py --english --out <başka klasör>        # kapalı İngilizce kuralları açık ölçer
+python scripts/reading_rules_eval.py --english --out <depo dışı klasör>     # kapalı İngilizce kuralları açık ölçer
 ```
 
 Sonuçlar `backend/eval/results/` (Markdown + JSON) ve Model Performansı sayfasında. Metrikler: kaynaklı cümle oranı,
