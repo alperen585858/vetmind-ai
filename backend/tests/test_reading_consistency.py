@@ -324,3 +324,15 @@ def test_a_shift_verb_still_reads_as_a_shift() -> None:
 
 def test_two_words_before_degil_still_deny_the_normal_word() -> None:
     assert finding_reading(_f("a", "Orta hat normal konumda değil.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_olmaksizin_after_a_shift_does_not_deny_the_shift() -> None:
+    """Audit: "olmaksızın" denied every shift word before it in the clause."""
+    for text in (
+        "Orta hat sağa kaymış, belirgin kitle etkisi olmaksızın.",
+        "Orta hat sola şift ile kitle etkisi olmaksızın.",
+        "Orta hat sağa kaymış ve herniasyon olmaksızın izlenmektedir.",
+    ):
+        assert finding_reading(_f("s", text, code="MIDLINE"), MIDLINE) == "abnormal", text
+    assert finding_reading(_f("n", "Orta hat kayma olmaksızın yerinde.", code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("k", "Orta hat kaymasız.", code="MIDLINE"), MIDLINE) == "normal"
