@@ -22,6 +22,13 @@ Criteria:
 - A cancelled request is still reported as cancelled. The token refresh and logout have the limit too.
 Limits: the shape of an answer is still not checked. A stalled upload still waits.
 
+## Before it: `fix/default-db-password-sources`
+Goal (owner 2026-12-24): the small points left from #539.
+Criteria:
+- Protected mode refuses the public database password also when it comes from `.pgpass` or a service file, before any migration runs; demo mode and sqlite open no extra connection.
+- The CI check stops Slack webhook addresses; the bare address without a key passes.
+- The mode notes in the settings and `/auth/status` name the database password.
+
 ## Before it: `fix/default-db-password-guard`
 Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
 Criteria:
