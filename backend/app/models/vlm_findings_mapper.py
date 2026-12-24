@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from app.dicom.classifier import MODALITY_TR
+from app.models.empty_answer_notes import (
+    QUALITY_UNCERTAINTY_TR,
+    REGION_UNCERTAINTY_TR,
+    quality_note_tr,
+    region_note_tr,
+)
 from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
 from app.models.reading_trace import SliceLink
@@ -81,16 +87,9 @@ class VlmFindingsMapperMixin:
             "Görüntü modeli bulgu listesi vermedi; yalnızca teknik notlar eklendi, bunlar lezyon değildir."
         )
         model_warnings = [str(w).strip() for w in (parsed.get("warnings") or []) if str(w).strip()]
-        quality_note = model_warnings[0] if model_warnings else (
-            f"{MODALITY_TR[case.modality]} incelemesinden {image_count} kesit modele gönderildi, model bulgu yazmadı. "
-            "Görüntü kalitesi ya da kesit sayısı yetersiz olabilir."
-        )
+        quality_note = model_warnings[0] if model_warnings else quality_note_tr(MODALITY_TR[case.modality], image_count)
         loc_n = sum(1 for s in sent if s.is_localizer)
-        anatomy_note = (
-            f"Görüntü modeli {image_count} kesite baktı ({loc_n} tanesi lokalizer), bulgu yazmadı. "
-            "Bu, patoloji yokluğu veya varlığı anlamına gelmez — tüm serilerin uzman radyolog "
-            "tarafından incelenmesi gerekir."
-        )
+        anatomy_note = region_note_tr(image_count, loc_n)
         ev = self._evidence_list_for_synth(case, sent)
         findings = [
             Finding(
@@ -103,7 +102,7 @@ class VlmFindingsMapperMixin:
                 source_model_version=self.version,
                 requires_review=True,
                 evidence_references=ev[:1] or ev,
-                uncertainty_note="Teknik gözlem; klinik lezyon değerlendirmesi değildir.",
+                uncertainty_note=QUALITY_UNCERTAINTY_TR,
                 synthetic=False,
                 model_confidence=None,
             ),
@@ -117,7 +116,7 @@ class VlmFindingsMapperMixin:
                 source_model_version=self.version,
                 requires_review=True,
                 evidence_references=ev,
-                uncertainty_note="Model bulgu yazmadığı için eklenen teknik not; lezyon iddiası değildir.",
+                uncertainty_note=REGION_UNCERTAINTY_TR,
                 synthetic=False,
                 model_confidence=None,
             ),
@@ -159,7 +158,7 @@ class VlmFindingsMapperMixin:
             status = ModelExecutionStatus(status_raw)
         except ValueError:
             status = ModelExecutionStatus.PARTIAL
-            warnings.append(f"Unknown execution_status={status_raw!r}; mapped to partial.")
+            warnings.append("Modelin bildirdiği sonuç durumu tanınmadı; sonuç kısmi sayıldı.")
 
         raw_findings = parsed.get("findings")
         if raw_findings is None:

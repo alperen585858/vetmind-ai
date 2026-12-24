@@ -43,6 +43,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ### Düzeltilenler
 
 - Gerçek görüntü modeli kuruluyken izni ya da onayı eksik bir vaka artık örnek bulgularla tamamlanmış görünmüyor. Elle incelemeye düşüyor ve vaka sayfası nedenini yazıyor (#531).
+- Analiz kapsamı uyarılarındaki "VLM", "decode", "bütçe", "metadata/envanter" gibi teknik kelimeler sadeleşti; programın eklediği notlar İngilizce raporda İngilizce çıkıyor (#530).
 - **Analiz artık bilgi tabanı yüzünden durmuyor:** arama sunucusu geçici bir sunucu hatası (5xx) döndürürse bir kez daha denenir; arama yine de yapılamazsa taslak kaynaksız yazılır ve uzman ekranındaki kaynak kutusu bunu söyler. Önceden görüntüler okunmuş olsa bile bütün analiz başarısız oluyordu.
 - **Olumsuz kayma fiilleri "kayma yok" okunur:** "orta hat kaymamış / kaymamıştır / kaymadı / kaymıyor", "şift göstermiyor" ve "şift olmaksızın" artık kayma var sayılmaz ("kayma", "kaymamış"ın başı olduğu için tersine okunuyordu). "Orta hat normal konumda değil" normal okunmaz.
 - **Orta hat, modellerin yazdığı gibi okunur:** "şift izlenmiyor", "orta hat düzdür / düzgün", "orta hat yapısı korunmuş", "kayma izlenmemektedir" artık "kayma yok" sayılır; uygulamanın kendi istediği "orta hat şifti izlenmedi" de. Böylece kesitler arasında orta hat bir yerde kaymış, bir yerde bu sözlerle yerinde okunduğunda çelişki yakalanır ve taslakta kodun sabit cümlesiyle yazılır. Bulgu fantom karşılaştırmasından geldi.

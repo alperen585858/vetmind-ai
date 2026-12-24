@@ -652,26 +652,23 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
 
         if coverage.is_metadata_only:
             all_warnings.append(
-                "Kapsam: yalnızca metadata/envanter; görsel analiz yapılmadı "
-                f"(tespit={coverage.frames_detected}, decode={coverage.frames_decoded}, görsel=0)."
+                "Görsel analiz yapılmadı, yalnız dosya bilgileri okundu: "
+                f"{coverage.frames_detected} kesit bulundu, {coverage.frames_decoded} tanesi açılabildi."
             )
         elif coverage.analysis_scope == "partial":
             all_warnings.append(
-                f"KISMİ görsel analiz: {coverage.frames_visually_analyzed}/"
-                f"{coverage.inventory_target} "
-                f"kare VLM'e gönderildi (tespit={coverage.frames_detected}, "
-                f"decode={coverage.frames_decoded}, bütçe={coverage.total_frame_budget}). "
-                "Tam analiz iddiası yoktur."
+                f"Kısmi analiz: {coverage.inventory_target} kesitin "
+                f"{coverage.frames_visually_analyzed} tanesi görüntü modeline gösterildi "
+                f"(bir analizde en çok {coverage.total_frame_budget}). "
+                "Kalan kesitleri radyolog incelemelidir."
             )
         elif coverage.analysis_scope == "full" and not coverage.limited_sampling:
             all_warnings.append(
-                f"Kapsam: tespit edilen hedef karelerin tamamı görsel olarak gönderildi "
-                f"(görsel={coverage.frames_visually_analyzed}, decode={coverage.frames_decoded})."
+                f"Yüklenen kesitlerin tamamı görüntü modeline gösterildi ({coverage.frames_visually_analyzed})."
             )
         if inventory.skipped:
             all_warnings.append(
-                f"{len(inventory.skipped)} dosya görüntü olarak çözülemedi "
-                f"(metadata envanterinde skipped_files)."
+                f"{len(inventory.skipped)} dosya görüntü olarak açılamadı."
             )
 
         # Drop false single-slice claims when multi-frame visual analysis actually ran.
