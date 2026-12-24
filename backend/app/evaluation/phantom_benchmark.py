@@ -26,9 +26,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.evaluation.phantoms import ASPECT_KEYS, MIDLINE, PHANTOMS_BY_ID, WIDER_SIDE, Phantom
-from app.models.reading_consistency import field_applies, reading_parts
-from app.models.structured_readings import ASPECT_FIELD, reading_fields
+from app.models.reading_consistency import ASPECTS_BY_KEY, field_check_reading, reading_parts
+from app.models.structured_readings import reading_fields
 from app.models.vlm_grounding import is_technique_finding_code
+from app.schemas.enums import FindingStatus
+from app.schemas.findings import Finding
 
 SCHEMA_VERSION = 1
 RESULT_PREFIX = "phantom-"
@@ -327,28 +329,39 @@ def _readings(statements: list[str], key: str) -> set[str]:
     return found
 
 
-# Field answers in the words the truth and the text readings use.
-_FIELD_LABELS: dict[str, dict[str, str]] = {
-    "lateral_ventricle_symmetry": {"SYMMETRIC": "simetrik", "ASYMMETRIC": "asimetrik"},
-    "lateral_ventricle_size": {"NORMAL": "normal boyutta", "ENLARGED": "genişlemiş"},
-    "midline_shift": {"ABSENT": "kayma yok", "PRESENT": "kayma var"},
-    WIDER_SIDE: {"RIGHT": "sağ daha geniş", "LEFT": "sol daha geniş"},
-}
-
-
 def _field_readings(batches: list[BatchAnswer], key: str) -> set[str]:
-    """Field answers on findings about their structure: what the cross-slice check would use."""
-    field = ASPECT_FIELD.get(key, "wider_ventricle")
-    labels = _FIELD_LABELS[key]
-    topic = key if key in ASPECT_FIELD else "lateral_ventricle_symmetry"
-    return {
-        labels[value]
-        for b in batches
-        for f in b.findings
-        if not is_technique_finding_code(f.finding_code)
-        and (value := getattr(f, field)) in labels
-        and field_applies(f.finding_code, f.anatomical_location, f.description, topic)
-    }
+    """What the cross-slice check takes from the model's fields, through the check's own function
+    (only on findings about the structure; none where the fields contradict each other or the
+    finding's text), in the words the truth uses."""
+    found: set[str] = set()
+    for b in batches:
+        for f in b.findings:
+            if is_technique_finding_code(f.finding_code):
+                continue
+            reading = field_check_reading(_as_finding(f), key)
+            if reading is None:
+                continue
+            if key == WIDER_SIDE:
+                found.add(f"{reading} daha geniş")
+            else:
+                aspect = ASPECTS_BY_KEY[key]
+                found.add(aspect.normal_label if reading == "normal" else aspect.abnormal_label)
+    return found
+
+
+def _as_finding(f: AnswerFinding) -> Finding:
+    return Finding(
+        finding_id="phantom",
+        finding_code=f.finding_code or "VLM-FINDING",
+        description=f.description,
+        anatomical_location=f.anatomical_location,
+        finding_status=FindingStatus.UNCERTAIN,
+        source_model="phantom",
+        ventricle_symmetry=f.ventricle_symmetry,  # type: ignore[arg-type]
+        ventricle_size=f.ventricle_size,  # type: ignore[arg-type]
+        wider_ventricle=f.wider_ventricle,  # type: ignore[arg-type]
+        midline_shift=f.midline_shift,  # type: ignore[arg-type]
+    )
 
 
 def score_aspect(expected: str, readings: set[str], key: str) -> AspectOutcome:

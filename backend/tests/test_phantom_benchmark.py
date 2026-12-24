@@ -400,3 +400,14 @@ def test_fields_on_a_finding_about_something_else_are_not_scored() -> None:
             "ventricle_size": "ENLARGED", "midline_shift": "PRESENT"}
     case = score_case(PHANTOMS_BY_ID["normal"], [_batch(_answer([mass]))])
     assert all(a.field_outcome is None for a in case.aspects.values())
+
+
+def test_fields_the_check_would_drop_are_not_scored() -> None:
+    contradicting = [
+        _field_finding("Lateral ventriküller.", ventricle_symmetry="SYMMETRIC", wider_ventricle="RIGHT"),
+        _field_finding("Lateral ventriküller.", ventricle_symmetry="ASYMMETRIC", wider_ventricle="NONE"),
+        _field_finding("Lateral ventriküller simetrik.", ventricle_symmetry="ASYMMETRIC"),
+    ]
+    case = score_case(PHANTOMS_BY_ID["right_wider"], [_batch(_answer(contradicting))])
+    assert case.aspects[SYMMETRY].field_outcome is None
+    assert case.aspects[WIDER_SIDE].field_outcome is None
