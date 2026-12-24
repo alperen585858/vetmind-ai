@@ -10,6 +10,9 @@ export const SLOW_REQUEST_SILENCE_MS = 660_000
 /** fetch() does not say how far a body was sent, so a large one gets the long limit. */
 const LARGE_BODY_CHARS = 256 * 1024
 
+/** Answers that carry no body; a new Response refuses one for them, even an empty one. */
+const NO_BODY = new Set([204, 205, 304])
+
 export class SilentServerError extends Error {}
 
 /** The limit for a request; undefined for uploads, whose length only the line decides. */
@@ -39,7 +42,7 @@ export async function fetchWithLimit(url: string, init: RequestInit, limitMs: nu
   heard()
   try {
     const res = await fetch(url, { ...init, signal: control.signal })
-    if (!res.body) return res
+    if (!res.body || NO_BODY.has(res.status)) return res
     const parts: BlobPart[] = []
     const reader = res.body.getReader()
     for (;;) {

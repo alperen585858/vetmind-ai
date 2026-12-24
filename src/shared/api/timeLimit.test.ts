@@ -160,7 +160,9 @@ it('does not speak of a change after a sign-in or a preview', () => {
 })
 
 it('keeps an answer without a body', async () => {
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 204 })))
+  // Chromium gives a 204 an empty stream as its body, and a new Response(…, 204) refuses any body.
+  const empty = () => Object.defineProperty(new Response(null, { status: 204 }), 'body', { value: new Response('').body })
+  vi.stubGlobal('fetch', () => Promise.resolve(empty()))
   expect((await fetchWithAuth('/x')).status).toBe(204)
   expect(await request('/x')).toBeUndefined()
 })
