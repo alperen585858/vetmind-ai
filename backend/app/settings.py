@@ -243,6 +243,7 @@ def _backend_root() -> Path:
 
 # Matches the `db` service in docker-compose.yml (`docker compose up -d db` for local dev).
 DEFAULT_DATABASE_URL = "postgresql://vetmind:vetmind@localhost:5432/vetmind"
+DEFAULT_DATABASE_PASSWORD = "vetmind"  # also the default of docker-compose.yml
 
 
 def _default_sqlite_path() -> Path:
@@ -841,6 +842,18 @@ def demo_accounts_enabled(settings: Settings) -> bool:
     return bool(settings.demo_accounts)
 
 
+def _database_password(url: str) -> str | None:
+    """The password libpq would use: from the address (any spelling), else ``PGPASSWORD``."""
+    from psycopg import ProgrammingError
+    from psycopg.conninfo import conninfo_to_dict
+
+    try:
+        password = conninfo_to_dict(url).get("password")
+    except ProgrammingError:
+        return None  # not an address at all: connecting reports that
+    return str(password) if password else os.environ.get("PGPASSWORD")
+
+
 def validate_security_settings(settings: Settings) -> None:
     """Fail closed for protected / auth-enabled deployments with insecure defaults."""
     if settings.deployment_mode == "protected" and not settings.auth_enabled:
@@ -869,6 +882,17 @@ def validate_security_settings(settings: Settings) -> None:
         raise RuntimeError(
             f"Protected deployment requires VETMIND_JWT_SECRET of at least "
             f"{MIN_PROTECTED_JWT_SECRET_LENGTH} characters (HS256 key strength)."
+        )
+    if (
+        settings.deployment_mode == "protected"
+        and settings.storage_backend == "postgres"
+        and _database_password(settings.database_url or DEFAULT_DATABASE_URL) == DEFAULT_DATABASE_PASSWORD
+    ):
+        # Like the JWT default, it is in the public repository.
+        raise RuntimeError(
+            "Protected deployment forbids the public default database password. Set VETMIND_DB_PASSWORD "
+            "(docker compose) or a VETMIND_DATABASE_URL with your own password. An existing database keeps "
+            "its old password until you change it there too: ALTER USER vetmind PASSWORD '...'."
         )
     # Encryption at rest (#126): only AES-GCM with a valid key; never a false claim.
     from app.storage.encryption import ENABLED_MODES, OFF_MODES, decode_key

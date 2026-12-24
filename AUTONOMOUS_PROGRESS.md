@@ -19,6 +19,13 @@ Criteria: every test file runs in exactly one part; any failed or empty part fai
 Measured on this machine (24 threads, about 1 GB per part): one process 1147 s, four parts 298 s; 3243 passed and 164 skipped.
 Also: importing the tests no longer asks the local Ollama for embeddings; parallel runs made it drop connections.
 
+## Before it: `fix/default-db-password-guard`
+Goal (owner 2026-12-24): two gaps from a look at secrets in the repository (no real key was found in the files or the history).
+Criteria:
+- Protected mode with PostgreSQL does not start with the public password `vetmind`, whichever way the address spells it; demo mode, sqlite and an own password start as before.
+- The CI check also stops Slack, Hugging Face, Tailscale and fine-grained GitHub tokens, and ordinary text with these prefixes passes.
+Not changed: `.ai-kit/integrity.mjs` has its own copy of the list; it comes from the Starter Kit and is changed there.
+
 ## Before it: `feat/analysis-queue`
 Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine, unknown waiting time, technical words in drafts, mails that never arrive.
 - Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.

@@ -7,6 +7,7 @@
 # Requirements enforced at backend startup (validate_security_settings):
 #   - VETMIND_AUTH_ENABLED=1
 #   - VETMIND_JWT_SECRET ≠ demo default, length ≥ 32
+#   - database password ≠ the public default of docker-compose.yml
 #   - VETMIND_MALWARE_SCAN_REQUIRED=1 + VETMIND_MALWARE_SCANNER=clamav (ClamAV daemon below;
 #     uploads are refused with 503 while it is unreachable or still loading signatures)
 #   - VETMIND_DICOM_IDENTITY_SCRUB=1

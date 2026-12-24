@@ -28,6 +28,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
+- Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
 - **Yoğunlukta analiz sıraya girer:** aynı anda çok analiz istenince fazlası hata vermez, sırasını bekler ve kendiliğinden başlar. Bekleme ekranı önünüzde kaç analiz olduğunu gösterir; beklerken durdurulabilir. Aynı anda çalışan analiz sayısı varsayılan olarak 2'dir (önceden 8).
 - **Kalan süre iki görüntü modeliyle de görünür:** aynı modellerle bitmiş, benzer büyüklükte en az üç analiz varsa tahmin onlardan hesaplanır.
 - **E-posta sunucusu yoksa ekran bunu söyler:** kayıt ve şifre yenileme sayfaları gelmeyecek bir e-postayı bekletmez, yöneticiye yönlendirir.

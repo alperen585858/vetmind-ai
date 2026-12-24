@@ -160,6 +160,7 @@ Korumalı (gerçek veri / staging):
 VETMIND_DEPLOYMENT_MODE=protected
 VETMIND_AUTH_ENABLED=1
 VETMIND_JWT_SECRET=en-az-32-karakterlik-uzun-rastgele-gizli-deger
+VETMIND_DATABASE_URL=postgresql://vetmind:<kendi-sifren>@localhost:5432/vetmind  # varsayılan şifreyle açılmaz
 VETMIND_MALWARE_SCANNER=clamav     # ClamAV olmadan korumalı mod başlamaz; adres: VETMIND_CLAMD_HOST
 VETMIND_ENCRYPTION_AT_REST=aes-gcm # yüklenen dosyalar şifreli yazılır
 VETMIND_BLOB_KEY=32-baytlik-url-safe-base64-anahtar
