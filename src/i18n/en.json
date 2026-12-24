@@ -390,6 +390,8 @@
     "resetMissingToken": "This link is incomplete or broken. Request a new one.",
     "requestNewLink": "Request a new link",
     "backendUnreachable": "Can't reach the server. Is the backend running?",
+    "backendTimeout": "The server did not answer in time. Try again in a moment.",
+    "backendTimeoutChange": "The server did not answer in time. The change may still have been made; reload the page and check before repeating it.",
     "sessionExpired": "Your session expired. Sign in again.",
     "fillDemo": "Fill demo account",
     "registerCheckInboxTitle": "Check your inbox",

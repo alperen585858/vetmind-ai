@@ -7,7 +7,7 @@ export async function searchRag(query: string, topK = 5): Promise<{
   note: string
 }> {
   const params = new URLSearchParams({ q: query, top_k: String(topK) })
-  return request(`/rag/search?${params.toString()}`)
+  return request(`/rag/search?${params.toString()}`, { slow: true })
 }
 
 /** Region tags a knowledge-base source can be scoped to (backend app/rag/source_cards.py). */
@@ -68,7 +68,7 @@ export async function addRagDocument(input: {
   summary?: string
   tag_source?: RagTagSource
 }> {
-  return request('/rag/documents', { method: 'POST', body: JSON.stringify(input) })
+  return request('/rag/documents', { slow: true, method: 'POST', body: JSON.stringify(input) })
 }
 
 /** Admin correction of an uploaded source's scope. */
@@ -77,6 +77,7 @@ export async function updateRagDocumentCard(
   card: { regions: RagDocRegion[]; species: RagDocSpecies[] },
 ): Promise<RagCustomDocument> {
   return request(`/rag/documents/${encodeURIComponent(sourceId)}/card`, {
+    slow: true,
     method: 'PUT',
     body: JSON.stringify(card),
   })
@@ -84,7 +85,7 @@ export async function updateRagDocumentCard(
 
 /** Re-detect the scope of uploaded sources (manual scopes are kept). */
 export async function retagRagDocuments(): Promise<{ retagged: number; skipped_manual: number; uses_llm: boolean }> {
-  return request('/rag/documents/retag', { method: 'POST' })
+  return request('/rag/documents/retag', { slow: true, method: 'POST' })
 }
 
 export async function bulkRagDocuments(
@@ -98,6 +99,7 @@ export async function bulkRagDocuments(
   }[],
 ): Promise<{ added: number; source_ids: string[]; count: number; note: string }> {
   return request('/rag/documents/bulk', {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({ documents }),
   })

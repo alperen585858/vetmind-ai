@@ -11,7 +11,7 @@ import {
   authLightInputClass,
 } from '../../shared/ui/AuthPageShell'
 import { PasswordStrength, usePasswordError } from './PasswordStrength'
-import { userErrorMessage } from '../../shared/lib/apiErrors'
+import { presentApiError, userErrorMessage } from '../../shared/lib/apiErrors'
 import { BackendUnavailableError, backendRegister } from '../../shared/api'
 import { ResendVerification } from './ResendVerification'
 import { useNoEmail } from './lib/useNoEmail'
@@ -54,7 +54,7 @@ export default function Register() {
       })
       setPendingEmail(res.email)
     } catch (err) {
-      setError(err instanceof BackendUnavailableError ? t('auth.backendUnreachable') : userErrorMessage(err, t) || t('auth.loginFailed'))
+      setError(err instanceof BackendUnavailableError ? presentApiError(err, t).message : userErrorMessage(err, t) || t('auth.loginFailed'))
     } finally {
       setBusy(false)
     }

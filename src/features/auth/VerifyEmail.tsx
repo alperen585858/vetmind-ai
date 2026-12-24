@@ -10,6 +10,7 @@ import {
   type BackendVerifyEmailResponse,
 } from '../../shared/api'
 import { ResendVerification } from './ResendVerification'
+import { presentApiError } from '../../shared/lib/apiErrors'
 
 // One request per token, kept outside React: StrictMode and remounts would otherwise send
 // the single-use token twice and show "link already used" right after it worked.
@@ -23,7 +24,7 @@ function verifyOnce(token: string): Promise<BackendVerifyEmailResponse> {
 type State =
   | { kind: 'loading' }
   | { kind: 'done'; result: BackendVerifyEmailResponse }
-  | { kind: 'failed'; offline: boolean }
+  | { kind: 'failed'; offline: BackendUnavailableError | null }
   | { kind: 'missing' }
 
 /**
@@ -52,7 +53,7 @@ export default function VerifyEmail() {
     let alive = true
     verifyOnce(token).then(
       (result) => alive && setState({ kind: 'done', result }),
-      (err) => alive && setState({ kind: 'failed', offline: err instanceof BackendUnavailableError }),
+      (err) => alive && setState({ kind: 'failed', offline: err instanceof BackendUnavailableError ? err : null }),
     )
     return () => {
       alive = false
@@ -89,7 +90,7 @@ export default function VerifyEmail() {
         {state.kind === 'missing'
           ? t('auth.verifyMissingToken')
           : state.offline
-            ? t('auth.backendUnreachable')
+            ? presentApiError(state.offline, t).message
             : t('auth.verifyLinkInvalid')}
       </p>
       <ResendVerification />

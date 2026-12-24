@@ -1,3 +1,5 @@
+import { translate } from '../../i18n'
+import { isLocale } from '../../i18n/types'
 import {
   getBackendAccessToken,
   getBackendRefreshToken,
@@ -5,6 +7,7 @@ import {
   setBackendAccessToken,
   setBackendTokens,
 } from '../auth/session'
+import { fetchWithLimit, REQUEST_SILENCE_MS, silenceLimit, SilentServerError } from './timeLimit'
 
 export const API_BASE = '/api/v1'
 
@@ -15,6 +18,29 @@ export class BackendUnavailableError extends Error {
     super(message)
     this.name = 'BackendUnavailableError'
   }
+}
+
+/** POST requests that store nothing the user would have to look for: sign-in, public report link, previews. */
+const POST_WITHOUT_CHANGE = /^\/(auth\/(login|mfa\/verify)$|public\/)|\/(final-look|preview|preview\.pdf)$/
+
+/** The server took the request and then stayed silent (timeLimit.ts). */
+export class BackendTimeoutError extends BackendUnavailableError {
+  /** The request was to change something: it may have been stored all the same. */
+  readonly mayBeStored: boolean
+  constructor(method = 'GET', path = '') {
+    const mayBeStored = method.toUpperCase() !== 'GET' && !POST_WITHOUT_CHANGE.test(path)
+    // Many screens show ``message`` as it is, so it is the whole sentence in the reader's language.
+    const lang = typeof document === 'undefined' ? '' : document.documentElement?.lang
+    super(translate(isLocale(lang) ? lang : 'tr', mayBeStored ? 'auth.backendTimeoutChange' : 'auth.backendTimeout'))
+    this.name = 'BackendTimeoutError'
+    this.mayBeStored = mayBeStored
+  }
+}
+
+/** What a failed send means to the caller; a cancelled request stays an AbortError. */
+function sendError(err: unknown, path: string, method?: string): Error {
+  if (err instanceof Error && err.name === 'AbortError') return err
+  return err instanceof SilentServerError ? new BackendTimeoutError(method, path) : new BackendUnavailableError()
 }
 
 /** HTTP API failure with optional stable ``code`` for i18n. */
@@ -166,11 +192,12 @@ export function refreshBackendSession(): Promise<boolean> {
   }
   refreshInFlight = (async () => {
     try {
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
+      // Every request that gets a 401 waits for this one, so it must end.
+      const res = await fetchWithLimit(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
-      })
+      }, REQUEST_SILENCE_MS)
       if (!res.ok) {
         // Another tab rotated the token meanwhile and stored the new pair: use that.
         const current = getBackendRefreshToken()
@@ -208,11 +235,17 @@ function applySessionDemoHeaders(headers: Headers): void {
   }
 }
 
+type SlowOption = {
+  /** The server works long inside this request (language model, PDF, bulk). */
+  slow?: boolean
+}
+
 /** Authenticated fetch with one 401→refresh→retry (for binary/PDF/DICOM paths that skip request()). */
-export async function fetchWithAuth(path: string, init?: RequestInit): Promise<Response> {
+export async function fetchWithAuth(path: string, options?: RequestInit & SlowOption): Promise<Response> {
+  const { slow, ...init } = options ?? {}
   let sentToken: string | null = null
   const send = async (): Promise<Response> => {
-    const headers = new Headers(init?.headers)
+    const headers = new Headers(init.headers)
     const token = getBackendAccessToken()
     sentToken = null
     if (token && !headers.has('Authorization')) {
@@ -221,14 +254,12 @@ export async function fetchWithAuth(path: string, init?: RequestInit): Promise<R
     }
     applySessionDemoHeaders(headers)
     try {
-      if (init?.signal?.aborted) {
+      if (init.signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError')
       }
-      return await fetch(`${API_BASE}${path}`, { ...init, headers })
+      return await fetchWithLimit(`${API_BASE}${path}`, { ...init, headers }, silenceLimit(init.body, slow))
     } catch (err) {
-      const name = err instanceof Error ? err.name : ''
-      if (name === 'AbortError') throw err
-      throw new BackendUnavailableError()
+      throw sendError(err, path, init.method)
     }
   }
 
@@ -280,7 +311,7 @@ export async function throwIfNotOk(res: Response, fallback: string): Promise<voi
 /** Upload progress callback: bytes sent so far and the request body size. */
 export type UploadProgress = (loaded: number, total: number) => void
 
-export type RequestOptions = RequestInit & {
+export type RequestOptions = RequestInit & SlowOption & {
   /** Report body upload progress (FormData only; switches the transport to XHR). */
   onUploadProgress?: UploadProgress
   /** Called with the successful response's headers (e.g. X-Total-Count of a page). */
@@ -319,7 +350,7 @@ function xhrSend(url: string, init: RequestOptions, headers: Headers): Promise<R
 
 export async function request<T>(path: string, init?: RequestOptions): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && init?.body instanceof FormData
-  const { onUploadProgress, onHeaders, ...fetchInit } = init ?? {}
+  const { onUploadProgress, onHeaders, slow, ...fetchInit } = init ?? {}
   let sentToken: string | null = null
 
   const send = async (): Promise<Response> => {
@@ -342,11 +373,9 @@ export async function request<T>(path: string, init?: RequestOptions): Promise<T
       if (onUploadProgress && isForm) {
         return await xhrSend(`${API_BASE}${path}`, { ...fetchInit, onUploadProgress }, headers)
       }
-      return await fetch(`${API_BASE}${path}`, { ...fetchInit, headers })
+      return await fetchWithLimit(`${API_BASE}${path}`, { ...fetchInit, headers }, silenceLimit(init?.body, slow))
     } catch (err) {
-      const name = err instanceof Error ? err.name : ''
-      if (name === 'AbortError') throw err
-      throw new BackendUnavailableError()
+      throw sendError(err, path, init?.method)
     }
   }
 

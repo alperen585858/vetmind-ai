@@ -31,6 +31,7 @@ export async function askCaseAiChat(
   opts?: { signal?: AbortSignal },
 ): Promise<AiChatResponse> {
   return request(`/cases/${encodeURIComponent(caseId)}/ai-chat`, {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({ message }),
     signal: opts?.signal,

@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Yanıt vermeyen sunucu ekranı artık süresiz bekletmiyor:** 60 saniye hiç veri gelmezse istek bırakılır ve ekran bunu söyler; bir değişiklik gönderilmişse kaydedilmiş olabileceğini de ekler. Rapor yeniden yazımı, PDF ve toplu işler gibi uzun süren istekler 11 dakika bekler; dosya yüklemede sınır yoktur, yavaş hatta süren indirme kesilmez.
 - **Okuma kuralları karnesi:** çelişki uyarılarının dayandığı okuma kuralları 666 sentetik rapor cümlesinde ölçülür; Model Performansı sayfasında konu başına doğru, tersine, kaçan ve uydurulan okumalar ve bir önceki karneyle fark görünür. Gerçek vakalarda doğruluk değildir.
 - **Görüntü modelleri fantomlarla karşılaştırılır:** kodla çizilmiş, doğru cevabı bilinen beyin MR fantomları (simetri, ventrikül boyutu, geniş taraf, orta hat kayması, lezyon) okul iş istasyonundaki modellere aynı okuma adımıyla gösterilir; Model Performansı sayfasında her modelin doğru okuması, kendisiyle çeliştiği, tarafı ters söylediği, uydurduğu ve süresi görünür. Kontrollü bir testtir, klinik doğruluk değildir; gerçek hasta verisi kullanılmaz.
 - **Radyoloğun çelişki kararı taslağa yansır:** modellerin çeliştiği bir bulguda radyolog karar verdikten sonra "Yapay zekâ ile yeniden yaz" denirse taslak yalnızca geçerli sayılan okumayı yazar; reddedilen okuma taslağa girmez. "Karar verilemiyor" ve karar verilmemiş çelişkilerde taslak iki olasılığı yazmaya devam eder. Kayıtlı model çıktıları değişmez.

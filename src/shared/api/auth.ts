@@ -1,5 +1,6 @@
 import { getBackendRefreshToken } from '../auth/session'
 import { API_BASE, request } from './client'
+import { fetchWithLimit, REQUEST_SILENCE_MS } from './timeLimit'
 
 /** Issue #107: password was right, the account has 2FA on, so a code step follows. */
 export type BackendMfaChallenge = {
@@ -138,11 +139,11 @@ export async function backendLogout(): Promise<void> {
   const refreshToken = getBackendRefreshToken()
   if (!refreshToken) return
   try {
-    await fetch(`${API_BASE}/auth/logout`, {
+    await fetchWithLimit(`${API_BASE}/auth/logout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refreshToken }),
-    })
+    }, REQUEST_SILENCE_MS)
   } catch {
     /* offline: the refresh token simply expires */
   }

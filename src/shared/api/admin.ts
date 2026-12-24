@@ -382,11 +382,11 @@ export interface RetentionPlanResponse {
 }
 
 export async function fetchRetentionPlan(): Promise<RetentionPlanResponse> {
-  return request('/admin/retention/plan')
+  return request('/admin/retention/plan', { slow: true })
 }
 
 export async function applyRetentionPlan(): Promise<RetentionPlanResponse> {
-  return request('/admin/retention/apply', { method: 'POST' })
+  return request('/admin/retention/apply', { slow: true, method: 'POST' })
 }
 
 /** Expert revision note remembered for similar cases (backend app/llm/lessons.py). */
@@ -565,6 +565,7 @@ export async function exportTrainingDataset(body: {
   val_frac?: number
 }): Promise<TrainingExportResult> {
   return request<TrainingExportResult>('/training/export', {
+    slow: true,
     method: 'POST',
     body: JSON.stringify({
       dataset_version: body.dataset_version,

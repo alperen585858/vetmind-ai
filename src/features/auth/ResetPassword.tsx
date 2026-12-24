@@ -9,6 +9,7 @@ import { useApp } from '../../shared/shell/AppContext'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { useLocalizedNavigate } from '../../shared/hooks/useLocalizedNavigate'
 import { BackendUnavailableError, backendResetPassword } from '../../shared/api'
+import { presentApiError } from '../../shared/lib/apiErrors'
 
 // Kept in memory (not storage) so the page survives a remount, e.g. when signing out
 // re-renders the route tree after the token was already removed from the address bar.
@@ -69,7 +70,7 @@ export default function ResetPassword() {
       setLinkRejected(!(err instanceof BackendUnavailableError))
       setError(
         err instanceof BackendUnavailableError
-          ? t('auth.backendUnreachable')
+          ? presentApiError(err, t).message
           : err instanceof Error
             ? err.message
             : t('auth.loginFailed'),

@@ -6,6 +6,7 @@ import { LocalizedLink } from '../../shared/shell/LocalizedLink'
 import { useLocale } from '../../shared/shell/LocaleContext'
 import { BackendUnavailableError, backendForgotPassword } from '../../shared/api'
 import { useNoEmail } from './lib/useNoEmail'
+import { presentApiError } from '../../shared/lib/apiErrors'
 
 export default function ForgotPassword() {
   const { t } = useLocale()
@@ -25,7 +26,7 @@ export default function ForgotPassword() {
     } catch (err) {
       setError(
         err instanceof BackendUnavailableError
-          ? t('auth.backendUnreachable')
+          ? presentApiError(err, t).message
           : err instanceof Error
             ? err.message
             : t('auth.loginFailed'),
