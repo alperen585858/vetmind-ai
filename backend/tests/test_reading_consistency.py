@@ -376,3 +376,17 @@ def test_the_side_compared_with_is_not_the_wider_side() -> None:
     assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SYMMETRY) == "abnormal"
     assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SIZE) is None
     assert finding_reading(_f("c", "Lateral ventrikül simetrisi bozulmamıştır."), SYMMETRY) == "normal"
+
+
+def test_denied_narrowing_unequal_width_and_increased_width_read_the_right_way() -> None:
+    """Audit round 4: "daralmamış" read as asymmetric, "eşit olmayan" as symmetric, "genişliği artmış" as nothing."""
+    assert finding_reading(_f("a", "Sağ lateral ventrikül daralmamıştır."), SYMMETRY) is None
+    assert finding_reading(_f("b", "Lateral ventrikül genişlikleri eşit olmayan görünümde."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller benzer genişlikte olmayan görünümde."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("d", "Lateral ventriküller eşit genişlikte."), SYMMETRY) == "normal"
+    assert finding_reading(_f("e", "Lateral ventriküllerin genişliği artmış."), SIZE) == "abnormal"
+    assert finding_reading(_f("f", "Lateral ventrikül genişliğinde artış izlenmektedir."), SIZE) == "abnormal"
+    assert finding_reading(_f("g", "Lateral ventriküllerin genişliği artmamış."), SIZE) == "normal"
+    assert wider_side(_f("h", "Sağ lateral ventrikül genişliği artmıştır.")) == "sağ"
+    assert wider_side(_f("i", "Sağ lateral ventrikül genişliği soldan fazla.")) == "sağ"
+    assert wider_side(_f("j", "Sağ ventrikül sola göre daha geniş.")) == "sağ"
