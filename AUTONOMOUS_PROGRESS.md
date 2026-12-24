@@ -20,6 +20,7 @@ Criteria:
 - Still "kayma var": "kaymış", "kaymıştır", "kaydı", "orta hat kayması mevcut", "kayma izlenmektedir"; "kitle etkisi olmaksızın sola şift" (the denial comes before the shift).
 - "Orta hat normal konumda değil" (two words before "değil") gives no reading.
 - Each has a test that fails on the old rules.
+Done: denied forms excluded from the shift words and read as normal; "göster" and "olmaksızın" added to the denials; one extra word allowed before "değil". Phantom run re-scored: no change (no model used these forms).
 
 ## Before it: `fix/midline-normal-wording`
 Goal (owner 2026-12-24): the slice-reading rules read the midline the way models write it. Found by the phantom benchmark (#524): gemma4 and qwen3.5 wrote "Orta hat düzdür, şift izlenmemektedir", "Orta hat düzgün", "Orta hat yapısı korunmuş", "kayma izlenmemektedir"; the rules read none of them, so a midline conflict in these words is neither flagged nor worded by the #485 fix. The app's own prompts ask for "orta hat şifti izlenmedi", which was not read either.
