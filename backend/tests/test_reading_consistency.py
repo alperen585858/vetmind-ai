@@ -480,3 +480,57 @@ def test_a_lesion_side_or_advice_with_icin_does_not_change_the_reading() -> None
     assert finding_reading(_f("b", "Orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
     assert finding_reading(_f("c", "Lateral ventriküller belirgin genişlemiş hidrosefali nedeniyle tedavi için nöroşirürji önerilir."), SIZE) == "abnormal"
     assert finding_reading(_f("d", "Orta hat kayması için ileri görüntüleme önerilir.", code="MIDLINE"), MIDLINE) is None
+
+
+# --- English findings (VETMIND_LLM_REPORT_LANGUAGE=en) ---------------------------------------
+
+
+def test_english_findings_that_disagree_across_slices_become_a_conflict() -> None:
+    findings = [
+        _f("a", "The lateral ventricles are symmetric. No midline shift.", location="Brain", series="s1"),
+        _f("b", "The right lateral ventricle is wider than the left. The midline is shifted to the left.", location="Brain", series="s2"),
+        _f("c", "The left lateral ventricle is larger than the right.", location="Brain", series="s3"),
+    ]
+    by_key = {c.group_key: c for c in detect_reading_conflicts(findings)}
+    assert set(by_key) == {"reading:lateral_ventricle_symmetry", "reading:midline_shift", "reading:lateral_ventricle_wider_side"}
+    assert by_key["reading:lateral_ventricle_symmetry"].readings == {"asimetrik": ["b", "c"], "simetrik": ["a"]}
+    assert by_key["reading:lateral_ventricle_wider_side"].readings == {"sağ daha geniş": ["b"], "sol daha geniş": ["c"]}
+
+
+def test_english_denials_read_as_normal_not_as_the_word_they_deny() -> None:
+    symmetry, size, midline = ASPECTS
+    # The Turkish "dilat" would read "not dilated" as enlarged.
+    assert finding_reading(_f("x", "The lateral ventricles are not dilated."), size) == "normal"
+    assert finding_reading(_f("x", "No dilatation or asymmetry of the lateral ventricles."), size) == "normal"
+    assert finding_reading(_f("x", "No dilatation or asymmetry of the lateral ventricles."), symmetry) == "normal"
+    assert finding_reading(_f("x", "The lateral ventricles are not symmetric."), symmetry) == "abnormal"
+    assert finding_reading(_f("x", "The midline structures do not deviate."), midline) == "normal"
+    assert finding_reading(_f("x", "Midline shift: no."), midline) == "normal"
+    assert finding_reading(_f("x", "NO MIDLINE SHIFT."), midline) == "normal"
+
+
+def test_english_side_comes_from_the_ventricle_not_from_another_structure() -> None:
+    assert wider_side(_f("x", "The lateral ventricles are asymmetric, left larger than right.")) == "sol"
+    assert wider_side(_f("x", "Compression of the left lateral ventricle.")) == "sağ"
+    assert wider_side(_f("x", "Lateral ventricles asymmetric (right > left).")) == "sağ"
+    assert wider_side(_f("x", "The lateral ventricles are asymmetric due to a right frontal mass.")) is None
+    assert wider_side(_f("x", "The right olfactory bulb is larger; the lateral ventricles are symmetric.")) is None
+    assert wider_side(_f("x", "The right lateral ventricle is not wider than the left.")) is None
+
+
+def test_english_hedges_and_unreadable_clauses_give_no_reading() -> None:
+    symmetry, size, midline = ASPECTS
+    assert finding_reading(_f("x", "Midline shift cannot be excluded."), midline) is None
+    assert finding_reading(_f("x", "Further imaging is recommended to rule out midline shift."), midline) is None
+    assert finding_reading(_f("x", "The lateral ventricles cannot be assessed due to motion."), symmetry) is None
+    assert finding_reading(_f("x", "The lateral ventricles are dilated, hydrocephalus cannot be excluded."), size) == "abnormal"
+    assert finding_reading(_f("x", "The midline is preserved but shifted to the left."), midline) is None
+    assert finding_reading(_f("x", "No midline shift, asymmetric lateral ventricles."), symmetry) is None  # open
+
+
+def test_english_rules_do_not_read_a_turkish_clause() -> None:
+    symmetry, size, midline = ASPECTS
+    # Turkish wording keeps the Turkish reading; mixed text the Turkish rules miss is read in English.
+    assert finding_reading(_f("x", "Orta hat kayması izlenmedi."), midline) == "normal"
+    assert finding_reading(_f("x", "Lateral ventriküller symmetric."), symmetry) == "normal"
+    assert finding_reading(_f("x", "Lateral ventriküller normal."), size) is None

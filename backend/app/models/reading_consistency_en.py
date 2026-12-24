@@ -1,0 +1,372 @@
+"""English wording for the slice-reading rules (``app.models.reading_consistency``).
+
+With ``VETMIND_LLM_REPORT_LANGUAGE=en`` the VLM writes its findings in English, and the Turkish
+rules read none of them, so two slices that disagree are never flagged. This module reads the
+same four aspects from English text with the same conventions as the Turkish rules:
+
+- relative width ("the right is wider") is symmetry and the wider side, not size;
+- enlargement of both ventricles is size, not symmetry;
+- "possible" still reads; "cannot be excluded" and advice about a possibility do not;
+- a clause that says both ways, or cannot be assessed, gives no reading;
+- a part about another structure ("right frontal mass", "L7-S1") gives none.
+
+It is called only for a clause the Turkish rules gave nothing for and that holds English words,
+so Turkish readings never change. Readings use the Turkish module's names: "normal" /
+"abnormal" per aspect, "sağ" / "sol" for the wider side.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+# --- words that mark a clause as English --------------------------------------------------------
+
+_ENGLISH_WORD = re.compile(
+    r"\b(the|is|are|of|no|not|with|without|and|on|to|appears?|seen|shift(ed)?|midline|ventricles?|ventricular"
+    r"|symmetric\w*|asymmetr\w*|enlarg\w*|dilat(ed|ation|ion)|wider|larger|preserved|normal\s+in"
+    r"|ventriculomegaly|hydroceph\w*)\b"
+)
+
+
+def is_english(clause: str) -> bool:
+    return bool(_ENGLISH_WORD.search(clause))
+
+
+# --- normalising ----------------------------------------------------------------------------------
+
+_CONTRACTIONS = re.compile(r"\b(is|are|was|were|do|does|did|has|have|had)n['’]t\b")
+# "is not / do not appear / has not" → "not": the verb before a denial does not stop it.
+_AUX_NOT = re.compile(r"\b(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\s+not\b")
+_NOT_APPEAR = re.compile(r"\bnot\s+(?:appear|seem|look|show|demonstrate|reveal|exhibit)s?(?:\s+to\s+be)?\b")
+# "unremarkable in size and symmetry": one statement, not two parts.
+_SIZE_AND = re.compile(r"\b(size|width)\s+and\s+(symmetry|shape|configuration|morphology)\b")
+
+
+def _normalise(clause: str) -> str:
+    text = _CONTRACTIONS.sub(r"\1 not", clause.replace("’", "'"))
+    text = re.sub(r"\bcannot\b", "can not", text)
+    text = _NOT_APPEAR.sub("not", text)
+    text = _SIZE_AND.sub(r"\1 \2", text)
+    # "can not be assessed" keeps its verb: _UNREADABLE and _DOUBT read it before the denial is folded.
+    return text
+
+
+# --- what a clause cannot be read for -------------------------------------------------------------
+
+_UNREADABLE = re.compile(
+    r"\b(can|could)\s+not\s+be\s+(assessed|evaluated|determined|visuali[sz]ed|seen)"
+    r"|\bnot\s+(visuali[sz]ed|assessable|evaluable|well\s+seen)|\bobscured\b|\bnon-?diagnostic\b"
+)
+_DOUBT = re.compile(r"\b(can|could)\s+not\s+be\s+(excluded|ruled\s+out)|\bnot\s+(be\s+)?excluded\b")
+_ADVICE = re.compile(
+    r"recommend\w*|\badvis\w*|\bsuggest\w*|follow[-\s]?up|should\s+be\s+(followed|monitored|re-?evaluated)"
+    r"|\bconsider\w*|\bcorrelation\b|\bwarranted\b"
+)
+# A general statement, not a reading: "asymmetry can be a normal variant in dogs".
+_GENERAL = re.compile(r"\bcan\s+be\s+(a\s+)?normal\s+variant")  # "may be" is about this case
+_ABOUT_A_POSSIBILITY = re.compile(r"\bfor\b|rule\s+out|\bpossib\w*|\bsuspect\w*|\bsuspicion|\bexclude|\bevaluat\w*")
+
+
+def _is_hedge(piece: str) -> bool:
+    return bool(
+        _DOUBT.search(piece) or _GENERAL.search(piece) or (_ADVICE.search(piece) and _ABOUT_A_POSSIBILITY.search(piece))
+    )
+
+
+# --- parts and their subject -----------------------------------------------------------------------
+
+# A clause is cut into parts at commas and at "and" / "while" / "whereas". "or" and "nor" stay
+# inside a part: "no dilatation or asymmetry" denies both.
+_PART_SPLIT = re.compile(r"\s*,\s*|\s+(?:and|while|whereas)\s+")
+
+_VENTRICLE = re.compile(r"ventri[ck]")
+_OTHER_VENTRICLE = re.compile(r"\b(third|fourth|3rd|4th|3\.|4\.)\s+(and\s+\w+\s+)?ventri[ck]|üçüncü|dördüncü")
+_MIDLINE = re.compile(r"\bmidline\b|\bfalx\b|\bshift(ed|s|ing)?\b|orta\s*hat")
+_SPINE = re.compile(
+    r"\b[lcst]\d+\s*-\s*[lcst]?\d|\b[lc]\d\b|\blumbar|\bthoracic|\bcervical|\bsacral|\bvertebra\w*|\bspondyl\w*"
+    r"|listhesis|\bdis[ck]s?\b|\bspinal|\bcord\b"
+)
+_OTHER_STRUCTURE = re.compile(
+    r"\b(kidney|bulbs?|lobes?|mass(es)?|lesions?|cysts?|tumou?rs?|ha?emorrhage|ha?ematoma|abscess|o?edema|infarcts?"
+    r"|hemispheres?|thalam\w*|hippocamp\w*|cerebell\w*|brainstem|pituitary|sinus\w*|bullae?|muscles?|canal|skull"
+    r"|septum|lymph|parenchyma|frontal|temporal|parietal|occipital|olfactory|gland)\b"
+)
+
+
+@dataclass
+class _Part:
+    text: str
+    ventricle: bool
+    midline: bool
+    spine: bool
+    verb: bool = True  # a statement of its own; False: a noun phrase ("no dilatation", "asymmetry")
+    named: bool = True  # names its own subject (also another structure's)
+
+
+def _parts(clause: str, topic: set[str]) -> list[_Part]:
+    """Parts with the subject each one speaks about. A part that names no subject speaks about
+    the one before it ("the lateral ventricles are asymmetric, the right is larger"); ``topic``
+    carries the last subject across clauses and is updated."""
+    out: list[_Part] = []
+    leading = not topic  # parts before the first subject of a finding take that subject
+    for raw in _PART_SPLIT.split(clause):
+        text = raw.strip()
+        if not text:
+            continue
+        verb = bool(_VERB.search(text))
+        text = _AUX_NOT.sub("not", text)
+        ventricle = bool(_VENTRICLE.search(text)) and not _OTHER_VENTRICLE.search(text)
+        midline = bool(_MIDLINE.search(text))
+        spine = bool(_SPINE.search(text))
+        other = bool(_OTHER_STRUCTURE.search(text) or _OTHER_VENTRICLE.search(text))
+        named = ventricle or midline or other or spine
+        if named:
+            topic.clear()
+            topic.update({"ventricle"} if ventricle else set())
+            topic.update({"midline"} if midline else set())
+            if spine:
+                topic.add("spine")
+        else:
+            ventricle = "ventricle" in topic
+            midline = "midline" in topic
+            spine = "spine" in topic
+        out.append(_Part(text, ventricle, midline, spine, verb, named))
+    if leading:
+        # "Symmetric, normal-sized lateral ventricles": the subject comes after its words.
+        first = next((p for p in out if p.named), None)
+        if first:
+            for p in out:
+                if p.named:
+                    break
+                p.ventricle, p.midline, p.spine = first.ventricle, first.midline, first.spine
+    return out
+
+
+# --- denial -----------------------------------------------------------------------------------------
+
+_NEGATOR = re.compile(r"\b(no|not|without|neither|nor|non)\b")
+# A verb between a denial and the word ends the denial's reach: "no midline shift, the lateral
+# ventricles are dilated" is cut at the comma anyway; "no evidence that … is" is rare.
+_VERB = re.compile(r"\b(is|are|was|were|appears?|seems?|shows?|has|have|measures?)\b")
+_LIST_DENIAL = re.compile(r"(?:there\s+)?(?:no|without|neither)\b")
+_DENIED_AFTER = re.compile(
+    r"\bnot\s+(seen|present|observed|identified|noted|evident|appreciated|demonstrated|detected|visible)\b"
+    r"|\babsent\b|\bnone\b|:\s*no\b"
+)
+
+
+def _denied(part: str, start: int, end: int) -> bool:
+    before = part[:start]
+    for neg in _NEGATOR.finditer(before):
+        between = before[neg.end() :]
+        if neg.group(1) in {"neither", "nor"} or not _VERB.search(between):
+            return True
+    return bool(_DENIED_AFTER.search(part, end))
+
+
+# --- the aspects ---------------------------------------------------------------------------------------
+
+_COMPARATIVE = r"(?:wider|larger|bigger|greater|narrower|smaller)"
+_NOT_THAN_NORMAL = r"(?!\s+than\s+(?:the\s+)?(?:normal|expected|usual))"
+
+_SYMMETRY_NORMAL = re.compile(
+    r"\bsymmetric(?:al)?(?:ally)?\b|\bsymmetrically\b|\b(?:normal|unremarkable)\s+in\s+(?:size\s+)?symmetry\b"
+    r"|\bsymmetry\s+(?:\w+\s+){0,4}?(?:is\s+|are\s+)?(?:preserved|maintained|normal|intact)"
+    r"|\b(?:equal|similar)\s+(?:in\s+)?(?:size|width)\b|\bequally\s+sized\b|\bof\s+(?:equal|similar|the\s+same)\s+(?:size|width)"
+    r"|\bas\s+(?:wide|large|big)\s+as\b|\bsame\s+size\s+as\b"
+)
+_SYMMETRY_ABNORMAL = re.compile(
+    r"\basymmetr\w*|\bsymmetry\s+(?:\w+\s+){0,4}?(?:is\s+|are\s+)?(?:lost|disturbed|abnormal)"
+    r"|\bunequal\b|\bdiffer\w*\s+in\s+(?:size|width)|\b(?:size|width)\s+difference|\bdifference\s+in\s+(?:size|width)"
+    r"|side-to-side\s+difference"
+    rf"|\b{_COMPARATIVE}\b{_NOT_THAN_NORMAL}|\b(?:more|less)\s+(?:dilated|enlarged|prominent|distended)"
+    r"|\b(?:more|less)\s+(?:pronounced|marked)\b|\b(?:right|left)\s+more\s+than\s+(?:the\s+)?(?:right|left)\b"
+    r"|\b(?:r|right|l|left)\s*[<>]\s*(?:r|right|l|left)\b|\b(?:compressed|effaced|collapsed|narrowed)\b"
+    r"|\beffac\w*|\bcompress\w*|\bunilateral\w*|\b(?:right|left)-sided\s+(?:lateral\s+)?ventri[ck]"
+)
+_SIZE_NORMAL = re.compile(
+    r"\b(?:normal|unremarkable)\s+(?:in\s+)?(?:size|width|dimensions?|calibre|caliber)\b|\b(?:size|width)\s*:\s*normal\b|\bnormal[-\s]sized\b"
+    r"|\bof\s+normal\s+(?:size|width)\b|\bwithin\s+(?:the\s+)?normal\s+(?:limits|range)"
+    r"|\b(?:size|width|dimensions?)\s+(?:\w+\s+){0,5}?(?:is|are)\s+(?:normal|within\s+normal)"
+    r"|\bupper\s+(?:limit|end)\s+of\s+normal|\bnon-?dilated\b|\bundilated\b"
+    # "the left is normal": one side named normal next to the other dilated says both ways.
+    r"|\b(?:right|left)(?:\s+(?:one|side|lateral\s+ventricle))?\s+(?:is\s+)?normal\b"
+)
+_SIZE_ABNORMAL = re.compile(
+    r"(?<!more\s)(?<!less\s)(?<!non-)\b(?:enlarg\w*|dilat\w*|distend\w*|distension)"
+    r"|ventriculomegaly|hydroceph\w*|\bincreased\s+in\s+size|\b(?:size|width)\s+(?:\w+\s+){0,5}?(?:is|are)\s+(?:\w+\s+)?increased"
+    r"|\b(?:above|beyond|exceeds?|exceeding)\s+(?:the\s+)?normal|\b(?:larger|wider|bigger)\s+than\s+(?:normal|expected|usual)"
+)
+_EXCEEDS_BEFORE = re.compile(r"\b(above|beyond|exceeds?|exceeding|than)\s+(the\s+)?(\w+\s+)?$")
+
+_MIDLINE_NORMAL = re.compile(
+    r"\bmidline\b(?:\s+(?:structures?|anatomy))?\s*:?\s+(?:(?:is|are|remains?|appears?)\s+)?(?:\w+\s+)?"
+    r"(?:preserved|maintained|intact|normal|central|cent(?:er|r)ed|straight|undisplaced|undeviated"
+    r"|(?:normally|centrally)\s+(?:positioned|located)|in\s+(?:its\s+|their\s+|a\s+)?(?:normal\s+)?(?:place|position))\b"
+    r"|\bfalx\b(?:\s+cerebri)?\s+(?:is|lies|appears)\s+(?:\w+\s+)?(?:in\s+the\s+)?"
+    r"(?:midline|central|centrally\s+(?:positioned|located)|cent(?:er|r)ed|straight)\b"
+    # "on another it is central": the midline named in the part before
+    r"|\b(?:it|they)\s+(?:is|are|remains?)\s+(?:\w+\s+)?(?:central|cent(?:er|r)ed|preserved|in\s+place|straight|intact)\b"
+    r"|\bmidline\s+(?:shift\s+)?(?:none|absent)\b"
+)
+_MIDLINE_ABNORMAL = re.compile(
+    r"\bshift(?:ed|s|ing)?\b|\bdeviat(?:ed|ion|es|e)\b|\bdisplac(?:ed|ement)\b|\b(?:left|right)ward\b"
+    r"|\bsubfalcine\s+herniation|\bmidline\s+(?:\w+\s+)?to\s+the\s+(?:right|left)|\bmidline\s+(?:shift\s+)?present"
+)
+
+
+_DENIAL_IN_MATCH = re.compile(r"\b(no|not)\b")  # "the midline not preserved"; "non-dilated" is a normal word
+
+
+def _part_reading(
+    part: str, normal: re.Pattern[str], abnormal: re.Pattern[str], *, size: bool = False, denied_is_abnormal: bool = False
+) -> set[str]:
+    """The readings a part gives. A denied normal word ("not normal in size", "the midline is not
+    preserved") says neither way, except for symmetry: "not symmetric" is asymmetric."""
+    readings: set[str] = set()
+    taken: list[tuple[int, int]] = []
+    for m in abnormal.finditer(part):
+        taken.append(m.span())
+        readings.add("normal" if _denied(part, m.start(), m.end()) else "abnormal")
+    for m in normal.finditer(part):
+        if any(m.start() < e and s < m.end() for s, e in taken):
+            continue
+        if size and _EXCEEDS_BEFORE.search(part[: m.start()]):
+            continue  # "above normal size": the size word belongs to the excess
+        if _DENIAL_IN_MATCH.search(m.group(0)) or _denied(part, m.start(), m.end()):
+            readings.add("abnormal" if denied_is_abnormal else "denied-normal")
+            continue
+        readings.add("normal")
+    return readings
+
+
+# --- the wider side ---------------------------------------------------------------------------------------
+
+_WIDER = re.compile(
+    r"\b(?:wider|larger|bigger|greater|more\s+(?:dilated|enlarged|prominent|distended|pronounced|marked)|dilated|enlarged|distended"
+    r"|dilatation|dilation|enlargement|ventriculomegaly)\b"
+)
+_NARROWER = re.compile(r"\b(?:narrower|smaller|compress\w*|effac\w*|collapsed|narrowed|less\s+dilated)\b")
+_SIDE = re.compile(r"\b(right|left)\b(?:-sided)?")
+# The side compared with, not the wider one: "than the left", "compared with the right".
+_REFERENCE = re.compile(
+    r"\b(?:than|compared\s+(?:with|to)|relative\s+to|as|to)\s+(?:that\s+of\s+)?(?:the\s+)?(?:right|left)\b"
+    r"(?:\s+(?:one|side|lateral\s+ventricles?|ventricles?))?"
+)
+_ARROW = re.compile(r"\b(r|right|l|left)\s*([<>])\s*(r|right|l|left)\b")
+# "left more than right", "right greater than left"
+_MORE_THAN = re.compile(r"\b(right|left)\s+(?:is\s+)?(?:more|greater|larger|bigger|wider)\s+than\s+(?:the\s+)?(right|left)\b")
+_BOTH = re.compile(r"\bboth\b|\bbilateral\w*|\bright\s+and\s+left\b|\bleft\s+and\s+right\b|\beither\b")
+_OTHER = {"sağ": "sol", "sol": "sağ"}
+_SIDE_NAME = {"right": "sağ", "r": "sağ", "left": "sol", "l": "sol"}
+
+
+def _part_sides(part: str) -> set[str]:
+    if _NEGATOR.search(part) or _BOTH.search(part):
+        return set()
+    sides: set[str] = set()
+    for m in _ARROW.finditer(part):
+        first, sign, second = _SIDE_NAME[m.group(1)], m.group(2), _SIDE_NAME[m.group(3)]
+        if first != second:
+            sides.add(first if sign == ">" else second)
+    for m in _MORE_THAN.finditer(part):
+        if m.group(1) != m.group(2):
+            sides.add(_SIDE_NAME[m.group(1)])
+    text = _REFERENCE.sub(" ", _ARROW.sub(" ", _MORE_THAN.sub(" ", part)))
+    for m in _SIDE.finditer(text):
+        side = _SIDE_NAME[m.group(1)]
+        # The words after the side, up to the next side: "right lateral ventricle is larger".
+        nxt = _SIDE.search(text, m.end())
+        after = text[m.end() : nxt.start() if nxt else len(text)]
+        window = " ".join(after.split()[:6])
+        cut = _OTHER_STRUCTURE.search(window)
+        window = window[: cut.start()] if cut else window
+        w, n = _WIDER.search(window), _NARROWER.search(window)
+        if w or n:
+            nearest = min((x for x in (w, n) if x), key=lambda x: x.start())
+            sides.add(side if nearest is w else _OTHER[side])
+            continue
+        # "larger on the right", "dilatation of the right lateral ventricle", "compression of the left …"
+        before = " ".join(text[: m.start()].split()[-4:])
+        # "compression of the right …", "a mass compresses the right …"
+        tail = re.search(r"(\w+(?:\s+\w+)?)\s+(?:on|of|in)(?:\s+the)?\s*$|(\w+)\s+the\s*$", before)
+        if tail and not _OTHER_STRUCTURE.match(after.strip()):
+            said = tail.group(1) or tail.group(2)
+            w = _WIDER.search(said) if tail.group(1) else None  # "dilatation of the", not "dilates the"
+            n = _NARROWER.search(said)
+            bare = not after.strip(" .") or re.match(r"\s*side\b", after)
+            if w and (m.group(0).endswith("sided") or "ventri" in after[:30] or bare):
+                sides.add(side)
+            elif n and ("ventri" in after[:30] or bare):
+                sides.add(_OTHER[side])
+    return sides
+
+
+# --- one clause ------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class ClauseReading:
+    symmetry: str | None = None
+    size: str | None = None
+    midline: str | None = None
+    sides: set[str] = field(default_factory=set)
+
+
+def _one(readings: set[str]) -> str | None:
+    """'normal' / 'abnormal' when the parts agree. A denied normal word says neither way, and with
+    another reading beside it the clause says both."""
+    if "denied-normal" in readings:
+        return None
+    return readings.pop() if len(readings) == 1 else None
+
+
+def _without_hedges(clause: str) -> str:
+    return ", ".join(p for p in re.split(r"\s*,\s*", clause) if not _is_hedge(p))
+
+
+_CLAUSE_SPLIT = re.compile(r"\s+(?:but|however|although|whereas|yet)\s+|^(?:however|but)\s*,?\s*")
+
+
+def clause_readings(clauses: list[str]) -> list[ClauseReading]:
+    """One reading per English clause (folded text), with the subject carried across clauses.
+
+    A clause that cannot be assessed gives nothing; a hedge drops only its own comma part."""
+    out: list[ClauseReading] = []
+    topic: set[str] = set()
+    for raw in clauses:
+        reading = ClauseReading()
+        out.append(reading)
+        if _UNREADABLE.search(_normalise(raw)):
+            topic.clear()
+            continue
+        symmetry: set[str] = set()
+        size: set[str] = set()
+        midline: set[str] = set()
+        for sub in _CLAUSE_SPLIT.split(raw):
+            if not sub or not sub.strip():
+                continue
+            text = _normalise(_without_hedges(_normalise(sub)))
+            denied_list = False
+            for part in _parts(text, topic):
+                # "no midline shift, asymmetry" / "no hydrocephalus and dilatation": a noun phrase
+                # after a denied one may be denied too or not. It gives no reading either way.
+                ambiguous = denied_list and not part.verb and not _NEGATOR.search(part.text)
+                denied_list = not part.verb and bool(_LIST_DENIAL.match(part.text))
+                if ambiguous:
+                    continue
+                if part.ventricle:
+                    sym = _part_reading(part.text, _SYMMETRY_NORMAL, _SYMMETRY_ABNORMAL, denied_is_abnormal=True)
+                    sides = _part_sides(part.text)
+                    reading.sides |= sides
+                    if sides and "abnormal" not in sym and "normal" not in sym:
+                        sym.add("abnormal")  # a wider side is an asymmetry
+                    symmetry |= sym
+                    size |= _part_reading(part.text, _SIZE_NORMAL, _SIZE_ABNORMAL, size=True)
+                if part.midline and not part.spine:
+                    midline |= _part_reading(part.text, _MIDLINE_NORMAL, _MIDLINE_ABNORMAL)
+        reading.symmetry = _one(symmetry)
+        reading.size = _one(size)
+        reading.midline = _one(midline)
+    return out

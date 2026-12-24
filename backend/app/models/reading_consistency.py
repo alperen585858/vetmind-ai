@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.models.reading_consistency_en import ClauseReading, clause_readings, is_english
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
@@ -73,10 +74,12 @@ _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 def _fold(text: str) -> str:
     folded = (text or "").replace("I", "ı").replace("İ", "i").lower()
+    folded = _MIDLINE_HYPHEN.sub("midline", folded)  # "mid-line shift"
     return _ORTA_HAT_HYPHEN.sub("orta hat", folded)  # "orta-hat kayması"
 
 
 _ORTA_HAT_HYPHEN = re.compile(r"orta-hat")
+_MIDLINE_HYPHEN = re.compile(r"\bmid-line\b")
 
 
 @dataclass(frozen=True)
@@ -320,24 +323,80 @@ def _elsewhere(clause: str, match: re.Match[str], aspect: _Aspect) -> bool:
     return bool(aspect.elsewhere.search(clause[start : stop if stop != -1 else len(clause)]))
 
 
+# The structures in English: "lateral ventricles", "midline" / "falx".
+_EN_LATERAL_VENTRICLES = re.compile(r"lateral\s+ventric")
+_EN_MIDLINE = re.compile(r"\bmidline\b|\bfalx\b")
+
+
 def _about(finding: Finding, aspect: _Aspect) -> bool:
     text = _fold(f"{finding.anatomical_location} {finding.description}")
     if aspect.structure.search(text):
+        return True
+    english = _EN_LATERAL_VENTRICLES if aspect.structure is _LATERAL_VENTRICLES else _EN_MIDLINE
+    if english.search(_dotted(text)):
         return True
     # "Beyin" location + VENTRICLE-* code: the lateral ventricles unless 3rd / 4th are named.
     return (
         aspect.structure is _LATERAL_VENTRICLES
         and finding.finding_code.upper().startswith("VENTRIC")
-        and "ventrik" in text
+        and ("ventrik" in text or "ventric" in text)
         and not _OTHER_VENTRICLES.search(text)
+        and not _ENGLISH_OTHER_VENTRICLES.search(text)
     )
+
+
+_ASPECT_FIELD = {"lateral_ventricle_symmetry": "symmetry", "lateral_ventricle_size": "size", "midline_shift": "midline"}
+
+
+# A Turkish letter or word: the clause is Turkish or mixed, and the Turkish rules read it first.
+_TURKISH = re.compile(
+    r"[çğıöşü]|\b(ve|ile|veya|yok|de[gğ]il\w*|var|mevcut|olup|izlen\w*|g[oö]r[uü]l\w*|saptan\w*|kay(ma|mı)\w*"
+    r"|ventrik[uü]l\w*|orta\s+hat\w*|sa[gğ]\w*|sol\w*)\b"
+)
+
+
+def _english_only(clause: str) -> bool:
+    """English with no Turkish word: read with the English rules only. The Turkish ones would
+    take "dilated" for "dilate" and miss its denial ("not dilated")."""
+    clause = _dotted(clause)
+    return is_english(clause) and not _TURKISH.search(clause)
+
+
+def _dotted(clause: str) -> str:
+    """English capitals fold to "ı" in _fold ("THE MIDLINE" → "the mıdlıne"); read them as "i"."""
+    return clause.replace("ı", "i")
+
+
+def _turkish_silent(clause: str) -> bool:
+    """A clause the English rules read: English only, or mixed English the Turkish rules found
+    nothing in (no Turkish reading word, denial, hedge, side or "cannot be assessed")."""
+    if _english_only(clause):
+        return True
+    if not is_english(clause):
+        return False
+    if _NEGATION.search(clause) or _UNREADABLE.search(clause) or _DOUBT.search(clause) or _ADVICE.search(clause):
+        return False
+    if _SIDE_TOKEN.search(clause):
+        return False
+    return not any(a.normal.search(clause) or a.abnormal.search(clause) for a in ASPECTS)
+
+
+def _english(clauses: list[str]) -> list[ClauseReading | None]:
+    """English readings for the clauses the Turkish rules are silent on; None for the others."""
+    if not any(_turkish_silent(c) for c in clauses):
+        return [None] * len(clauses)
+    readings = clause_readings([_dotted(c) for c in clauses])
+    return [r if _turkish_silent(c) else None for c, r in zip(clauses, readings, strict=True)]
 
 
 def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
     """One reading per finding; a finding that says both ways (or neither) gives none."""
     if not _about(finding, aspect):
         return None
-    readings = {r for r in (_clause_reading(c, aspect) for c in _clauses(finding.description)) if r}
+    clauses = _clauses(finding.description)
+    readings = {r for r in (_clause_reading(c, aspect) for c in clauses if not _english_only(c)) if r}
+    attr = _ASPECT_FIELD[aspect.key]
+    readings |= {r for e in _english(clauses) if e and (r := getattr(e, attr))}
     return readings.pop() if len(readings) == 1 else None
 
 
@@ -345,7 +404,11 @@ def wider_side(finding: Finding) -> str | None:
     """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
     if not _about(finding, ASPECTS[0]):
         return None
-    sides = _wider_sides(_clauses(finding.description))
+    clauses = _clauses(finding.description)
+    sides = _wider_sides([c for c in clauses if not _english_only(c)])
+    for e in _english(clauses):
+        if e:
+            sides |= e.sides
     return sides.pop() if len(sides) == 1 else None
 
 
