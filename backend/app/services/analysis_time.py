@@ -72,6 +72,9 @@ def time_left(job: AnalysisJob, past: Sequence[AnalysisJob], *, now: datetime) -
         total = job.vision_frames_detected or 0
         if total < 1:
             return _UNKNOWN
+        # Only studies of about this size: the models read a limited number of images, so the time
+        # does not keep growing with the study.
+        past = [p for p in past if total <= 2 * (p.vision_frames_detected or 0) <= 4 * total]
     if done >= total:
         return _UNKNOWN  # unanswered batches may still be sent again
     if done:

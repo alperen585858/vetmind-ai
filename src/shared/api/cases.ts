@@ -13,6 +13,7 @@ import type {
   BackendSpecies,
   ModelDecisionInput,
   ModelRegressionResult,
+  PhantomBenchmarkResult,
   ModelReviewSummary,
 } from '../types'
 import { analyzeCaseAsyncAndWait } from './analysis'
@@ -400,6 +401,11 @@ export async function fetchModelReviewSummary(signal?: AbortSignal): Promise<Mod
 /** Newest old-versus-new model comparison (admin only); null when none was run yet (204). */
 export async function fetchLatestModelRegression(signal?: AbortSignal): Promise<ModelRegressionResult | null> {
   return (await request<ModelRegressionResult | undefined>('/models/regression/latest', { signal })) ?? null
+}
+
+/** Newest comparison of the vision models on drawn phantoms (admin only); null before the first run (204). */
+export async function fetchLatestPhantomBenchmark(signal?: AbortSignal): Promise<PhantomBenchmarkResult | null> {
+  return (await request<PhantomBenchmarkResult | undefined>('/models/phantom-benchmark/latest', { signal })) ?? null
 }
 
 /** Radiologists who may take this case (active, same clinic), with their open case counts. */

@@ -78,6 +78,13 @@ def test_a_waiting_job_from_before_the_line_is_not_counted() -> None:
     assert queued_ahead(mine, [old, first, mine]) == 1
 
 
+def test_two_models_are_not_timed_by_studies_of_another_size() -> None:
+    runs = [_reads_frames(_past(i, 300), 100) for i in (1, 2, 3)]
+    for frames, state in ((600, "unknown"), (120, "estimated"), (40, "unknown")):
+        job = _reads_frames(_running(20, vision_adapter_total=2), frames)
+        assert time_left(job, runs, now=NOW).state == state
+
+
 def test_two_models_are_timed_by_whole_past_runs() -> None:
     # The batch counters start again with the second model, so the own pace is not used.
     runs = [_reads_frames(_past(i, s)) for i, s in ((1, 240), (2, 260), (3, 250))]

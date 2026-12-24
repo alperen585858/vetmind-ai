@@ -18,7 +18,7 @@ Goal (owner, 2026-12-23): fix what a first user would trip over: a full machine,
 - Waiting line: `StartQueue` in `workers/analyze_gate.py`, used by `run_queued_analyze`. Order holds within one process; several processes share only the limit. The synchronous endpoint still answers 429.
 - `AnalysisTimeLeft.state = "queued"` with `ahead`, counted over all clinics (only the number leaves). `AnalysisJob.queued_at` is new: code from before this batch cannot read jobs stored with it (`extra=forbid`).
 - After a restart waiting analyses are closed as before ("the server restarted"), not started again.
-- Two models: time left only from three or more finished runs of the same models, never from the pace of the first model.
+- Two models: time left only from three or more finished runs of the same models on studies of about the same size, never from the pace of the first model.
 - `/auth/status` has `email_delivery`; an admin can verify an address and set a password without mail (existing screens).
 - A finding without its own place is written as "Beyin" / "Brain" in drafts and prompts (`LLMFindingRef.location_label`); the stored finding keeps the region code.
 - Not done: the warnings about coverage and metadata still use technical words; the notes are Turkish in English reports too, as before.
@@ -28,6 +28,65 @@ Goal (owner, 2026-12-23): one failed knowledge-base search must not fail a whole
 - `OllamaEmbeddingBackend._request` asks once more after a 5xx; if the search still fails, `LLMGateway._retrieve` gives no passages and `rag_search_limited`, which the sources box already shows (its text now covers both cases). Same for a revision.
 - Unchanged: the knowledge-base page itself still shows an error when the server fails.
 - The workstation's Ollama now serves the tailnet (`ml/remote/ollama-serve.ps1`); a demo with synthetic cases reads with `gemma4:26b` next to the local model.
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
+Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
+Criteria:
+- Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".
+- Still "kayma var": "kaymış", "kaymıştır", "kaydı", "orta hat kayması mevcut", "kayma izlenmektedir"; "kitle etkisi olmaksızın sola şift" (the denial comes before the shift).
+- "Orta hat normal konumda değil" (two words before "değil") gives no reading.
+- Each has a test that fails on the old rules.
+Done: denied forms excluded from the shift words and read as normal; "göster" and "olmaksızın" added to the denials; one extra word allowed before "değil". Phantom run re-scored: no change (no model used these forms).
+
+## Before it: `fix/midline-normal-wording`
+Goal (owner 2026-12-24): the slice-reading rules read the midline the way models write it. Found by the phantom benchmark (#524): gemma4 and qwen3.5 wrote "Orta hat düzdür, şift izlenmemektedir", "Orta hat düzgün", "Orta hat yapısı korunmuş", "kayma izlenmemektedir"; the rules read none of them, so a midline conflict in these words is neither flagged nor worded by the #485 fix. The app's own prompts ask for "orta hat şifti izlenmedi", which was not read either.
+Criteria:
+- Read as "kayma yok": "orta hat şifti izlenmedi", "şift izlenmiyor/izlenmemektedir/yok", "kayma izlenmemektedir", "belirgin kayma yok", "orta hat düz/düzdür/düzgün", "orta hat yapısı korunmuş", "orta hatta yerleşmiştir".
+- Read as "kayma var": "orta hat sağa kaymış" (as before), "orta hat şifti", "sola şift", "orta hatta kayma".
+- No new false readings: "orta hat düzensiz" is not "kayma yok"; "kayma" or "şift" in a sentence not about the midline (spine "L7-S1 kayma") gives nothing; ventricle symmetry in the same sentence does not become a midline reading.
+- Two batches that say "şift izlenmiyor" and "orta hat sağa kaymış" are a midline conflict, and the #485 fix words it.
+- Each new reading has a test that fails on the old rules.
+## Before it: `feat/phantom-model-benchmark`
+Goal (owner 2026-12-24): compare the school workstation's vision models by measurement, on synthetic images whose answer is known.
+Criteria:
+- Drawn brain MR phantoms (no patient data, no text in the pixels), each with its answer in code: normal, right ventricle wider, both ventricles enlarged, left mass with midline shift, small left focal lesion. Same seed, same pixels.
+- A runner sends each phantom's slices in batches through the real slice-reading step (same prompt, privacy check, parser) to each model, one model at a time, and keeps every answer.
+- Scoring with the app's own reading rules (`reading_consistency`): per aspect right / wrong / both readings (self-contradiction) / mirrored side / silent; lesion side, mirrored, no side, missed, box on the lesion; lesions reported where none was drawn; findings on the normal phantom; "not real anatomy" refusals; failures, time-outs and timings.
+- Result file `backend/eval/results/phantom-<time>.json` (+ `.md`); old runs can be scored again with today's rules.
+- Admin-only `GET /models/phantom-benchmark/latest` without the models' own texts; 204 before the first run.
+- A card on Model Performance with the counts per model and the wording that this is a controlled test, not clinical accuracy.
+- CI runs drawing, scoring, runner (against a fake server), endpoint and card; the real run is on the school GPU and its result is committed.
+
+Done: phantoms, scorer, runner, endpoint, card, docs. Audit 1 REJECT (a missing model's HTTP error put the server address into the result; the runner skipped the burned-in text screen): both fixed with tests that fail on the old code.
+First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20261223-234443.json`, ~70 min): qwen3.5:9b 7/14 (2 self-contradictions, 3 mirrored sides, ~227 s/batch), gemma4:12b 7/14 (0 contradictions, both lesions named on the correct side, the animal's left; ~81 s/batch), gemma4:26b 5/14 (~106 s/batch), ministral-3:14b 0/14: all 10 batches failed with the workstation's llama-server crashing (`0xc0000409`), not a reading result. The three models that answered boxed both lesions; none invented a lesion.
+Found while scoring:
+- Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
+- Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
+- ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+
+Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
+Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).
+Rescoring showed one more, older gap: "gözlemlenmemektedir" was not a denial (qwen3.5 on the normal phantom read as a shift). Added with "tespit edilmedi"; it applies to every aspect.
+Effect: #524 is on main, so the committed run is re-scored here (`--rescore`, same answers, file replaced): gemma4:12b 7 → 10/14, gemma4:26b 5 → 9/14, qwen3.5:9b 7 → 9/14 with 2 self-contradictions (normal case no longer one; mass case is a real one: "orta hat sol tarafa kaymış" in one batch, "belirgin kayma yok" in the other).
+
+## Before it: `fix/485-reading-contradictions-fixed-wording`
+Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.
+- `app/llm/opposing_readings.py` `enforce_reading_conflicts`, called in `_record_generation_metadata` next to the #484 safety-line fix, so it runs on the first draft, the automatic revision and an expert rewrite. `reading_consistency.reading_parts` cuts a sentence at `, ; /` and `olup/ancak/fakat/ama` (not inside `[F1, F2]`, not at `ve`) and gives each part's reading (Turkish only). In findings, impression and recommendations only the parts stating a reading go; the rest stays with its citations. Findings get one fixed hedged sentence (both readings, [F#]); the impression always gets a fixed hedge; another finding cited only in a sentence removed whole comes back as its own line. Never on markers alone. Idempotent.
+- Audit 1 REJECT: uncited one-sided sentences stayed. Audit 2 REJECT: whole sentences citing conflict findings were removed with unrelated content (mass, cyst). Both fixed as above, with tests from the audit scenarios. Detector also fixed: "yoktur"/"değildir" are denials ("Orta hat kayması yoktur" was read as a shift and could make a false conflict).
+- Audit 3 REJECT: other wordings ("simetriktir", "yer değiştirmiş", "deviasyon") and English one-sided sentences stayed. Fixed: wider word list, and `mentions_structure` (structure or reading words, Turkish/English) + one side's citations removes the parts about the structure.
+- Audit 4 REJECT: uncited unknown wordings ("Ventrikül sistemi doğaldır.") stayed in the impression; before/after had no repo evidence. Owner chose the strict impression (2026-12-24): every part naming the structure or the aspect's own words goes there (`_without_topic`), the hedge stays; other findings come back. Before/after: `tests/test_reading_conflict_before_after.py` replays the two drafts gemma4:12b wrote.
+- Known limit, findings only: an uncited one-sided sentence in wording the rules do not know can stay next to the fixed sentence; the grounding warning and the specialist's approval remain.
+- `LLMGenerationInput.reading_conflicts` (key, label parsed from the conflict reason, readings) and `GenerationMetadata.fixed_reading_conflicts`.
+- Compared before/after on a synthetic case with gemma4:12b on the school workstation (the PR shows both texts). Not tried on real cases.
+- Found while trying: the workstation's Ollama runs a 4096-token context; prompts are ~4.2-4.7k tokens, so the start can be cut. Raise OLLAMA_CONTEXT_LENGTH there (then VETMIND_LLM_CONTEXT_TOKENS).
+- Open: the wording needs a specialist's look (issue item); not tried on real cases.
+
+## Before it: `feat/modules-real-registry`
+Goal (owner 2026-12-23): the "Uzmanlık Modülleri" admin page shows the real model registry instead of `demoModules.ts`.
+Criteria: every model registered on the server is listed (the school VLMs when `VETMIND_VLM_MODELS` sets them), real vs mock, on/off with blockers, modality/region, runs per model and conflict decisions held/not held; a failed load says so with a retry; no invented specialty cards; counts say they are not clinical evidence.
+- Frontend only: `/models/readiness` + `/models/review-summary` (both existed; the summary is admin-only, like the page). `src/features/rag-admin/lib/modelInventory.ts` joins them (versions added up per model), tests next to it; `e2e/model-inventory.spec.ts`.
+- `demoModules.ts` and its texts removed; README route table and `docs/modularization.md` updated.
+- Not done: runs count every analysis a model took part in (re-analyses too), as the summary does; no per-specialty view, since the backend has no specialty concept.
 
 ## Before it: `feat/conflict-decisions-in-draft`
 Goal (owner, 2026-12-23): when the radiologist has decided a model conflict, an AI rewrite of the draft states the reading that held instead of hedging both sides.

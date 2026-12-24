@@ -60,7 +60,7 @@ Ayrıntı: [ARCHITECTURE.md](../ARCHITECTURE.md), [AI_MIMARISI.md](AI_MIMARISI.m
 | 2 | v0.3.0 yayımlandı ama kod hâlâ `0.2.0` diyordu. Bekleyen sürüm PR'ı, etiketten sonra eklenen iki yeniliği de 0.3.0'a yazacaktı (#487) | Sürüm geçmişi yanlış olurdu | Bu dalda düzeltildi |
 | 3 | Belgeler "şifreleme ve virüs taraması yok", "CI açık iş" diyordu; oysa üçü de var | Yanlış karar, yanlış sunum | Bu dalda düzeltildi (`RELEASE_READINESS`, `TECHNICAL_DEBT`, gap listesi) |
 | 4 | İngilizce arayüzde uzmanın gördüğü taslak uyarıları Türkçe kalıyor (`src/shared/lib/grounding.ts`) | İngilizce çalışan uzman güvenlik uyarısını okuyamaz | Yazıldı (#493) |
-| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyor (#485) | Belirsiz konu kesin görünebilir | Uzman ifadeyi onaylamalı, §6 |
+| 5 | Kesitler arasında zıt okuma varsa taslak tek tarafı yazabiliyordu (#485) | Belirsiz konu kesin görünebilirdi | Düzeltildi: iki okumayı kod yazar, değerlendirme bu konuda yalnızca sabit cümleyi taşır. Kabul edilen sınır: bulgularda tanınmayan ifadeli, işaretsiz tek taraflı bir cümle kalabilir; uzman onaylar |
 | 6 | Denetçi kararı, çok sayıda çalışma kopyası varken kaydedilmeyebiliyor (#486) | Geliştirme yavaşlar; ürünü etkilemez | Yapılacak, §7 madde 6 |
 | 7 | #481 hazır ama tam denetim ve bağımsız inceleme yapılmamış | Veterinere yararlı dört iyileştirme bekliyor | Yapılacak, §7 madde 2 |
 
