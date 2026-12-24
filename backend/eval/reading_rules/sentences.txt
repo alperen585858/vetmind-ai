@@ -710,3 +710,11 @@ Lateral ventriküller genişlemiş olup sol tarafta belirgin. | boyut=genis tara
 Lateral ventriküller geniş izlenmekte, sağ tarafta belirgindir. | boyut=genis taraf=sag
 Lateral ventriküller geniş, sağ tarafta daha fazla. | boyut=genis taraf=sag
 Lateral ventriküller geniş, sağ tarafta ön plandadır. | boyut=genis taraf=sag
+
+# group: iki-taraf-derece
+Lateral ventriküller geniş, sol tarafta hafif, sağ tarafta belirgin. | boyut=genis
+Lateral ventriküller geniş, solda biraz, sağda daha fazla. | boyut=genis
+Lateral ventriküller geniş, sol tarafta 12 mm, sağ tarafta 15 mm. | boyut=genis
+Lateral ventriküller geniş, sol tarafta daha az belirgin ve sağ tarafta belirgin. | boyut=genis
+Lateral ventriküller geniş, sağ temporal horn belirgin. | boyut=genis taraf=sag
+Lateral ventriküller geniş, sağ oksipital hornu belirgin. | boyut=genis taraf=sag

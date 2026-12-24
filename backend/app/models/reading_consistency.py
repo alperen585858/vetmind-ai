@@ -38,7 +38,8 @@ _HEDGE = re.compile(r"dışlanama|ekarte\s+edilem|önerilir|takip\s+edilmeli")
 def _without_hedges(clause: str) -> str:
     if not _HEDGE.search(clause):
         return clause
-    return ",".join(part for part in clause.split(",") if not _HEDGE.search(part))
+    # the dropped part leaves an empty place, so nothing reads across it as if it were next door
+    return ",".join("" if _HEDGE.search(part) else part for part in clause.split(","))
 _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 
@@ -348,8 +349,12 @@ def _wider_sides(clauses: list[str]) -> set[str]:
                 side is None
                 and i
                 and not _NEGATION.search(part)
-                and not _OTHER_STRUCTURE.search(part)
+                and not (_OTHER_STRUCTURE.search(part) and not _HORN.search(part))
                 and not _OWN_STATE.search(part)
+                # "geniş, sol tarafta hafif, sağ tarafta belirgin": more than one side follows, and
+                # which is wider is a matter of degree that is not read here.
+                and not any(_named_sides(later) for later in parts[i + 1 :])
+                and not _SIDE_TO_SIDE.search(part)
             ):
                 # "lateral ventriküller geniş, sol daha belirgin / sağ tarafta belirgin / özellikle
                 # sağda": a part that only names a side, right after an enlargement, says where it is.
@@ -364,6 +369,9 @@ def _wider_sides(clauses: list[str]) -> set[str]:
 
 # A part that says how its own side is ("sol normal", "sağ dar") is not where the enlargement is.
 _OWN_STATE = re.compile(r"normal|olağan|simetri|\bdar|küçük|daral|korun")
+_SIDE_TO_SIDE = re.compile(r"\b(sağ|sol)dan\s+(sağ|sol)a\b")  # "sağdan sola": a direction, not a side
+# "sağ temporal horn", "sol oksipital boynuz": a part of the ventricle itself.
+_HORN = re.compile(r"horn|boynuz")
 # A part about something else names that thing's side, not the ventricles': "sağ frontal kitle".
 _OTHER_STRUCTURE = re.compile(
     r"frontal|parietal|temporal|oksipital|kitle|lezyon|hemisfer|\blob|talamus|serebel|beyin\s*sap|"
