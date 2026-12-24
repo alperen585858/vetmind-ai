@@ -13,7 +13,18 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/auditor-coverage`
+## Current batch: `fix/outage-keeps-work`
+Goal (owner 2026-12-24): an outage loses no work and is named as an outage.
+Criteria:
+- A failed autosave retries by itself while the server is away (every 15 s and on `online`), not for refusals such as 403 or 409.
+- Text that could not be saved when the case is left comes back when it is opened again in the same tab, for the same reader only; never over a changed or closed report.
+- "Changed" means by somebody else: a text this reader sent whose answer was lost still counts as their own.
+- An analysis whose result cannot be stored is stored when the database answers again; if the database answers but refuses it on 4 ticks, or it was cancelled, the job is closed. Approved reports stay as they are.
+- The workspace says "could not load" with the reason and a retry; "not found" only when the server says 404.
+- On Windows an exited process is recognised as exited (`os.kill(pid, 0)` never said so there).
+Limits: kept text lives in the tab's memory (a reload asks first, then loses it); late results live in the API process (a restart closes the job as before) and need `VETMIND_BACKGROUND_JOBS`; the RQ backend is unchanged.
+
+## Before it: `chore/auditor-coverage`
 Goal (owner 2026-12-24): the auditor says for every changed file whether it was reviewed, and reads the rules of the changed areas. Two ideas from alibaba/open-code-review; the tool itself is not used.
 Criteria:
 - An approval that leaves a changed code file out, or gives no reason for "not reviewed", is not filed; the auditor is told which files. A rejection needs no list.
