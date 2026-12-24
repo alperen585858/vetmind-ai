@@ -359,3 +359,20 @@ def test_a_denied_widening_is_not_an_enlargement_nor_a_wider_side() -> None:
     # An undenied comparison still names its side.
     assert wider_side(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş.")) == "sağ"
     assert finding_reading(_f("d", "Lateral ventriküller genişlemiş, sağ daha geniş."), SIZE) == "abnormal"
+
+
+def test_the_side_compared_with_is_not_the_wider_side() -> None:
+    """Audit round 3: "Sol ventrikül sağ lateral ventrikülden daha geniş" read as the right wider."""
+    cases = {
+        "Sol ventrikül sağ lateral ventrikülden daha geniş.": "sol",
+        "Sağ ventrikül sol lateral ventrikülden daha dar.": "sol",
+        "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş.": "sağ",
+        "Sol lateral ventrikül sağ lateral ventriküle oranla daha geniş.": "sol",
+        "Sağ lateral ventrikül sola nazaran daha geniş.": "sağ",
+        "Sağ lateral ventrikülden sol daha geniş.": "sol",
+    }
+    for text, side in cases.items():
+        assert wider_side(_f("a", text)) == side, text
+    assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SYMMETRY) == "abnormal"
+    assert finding_reading(_f("b", "Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş."), SIZE) is None
+    assert finding_reading(_f("c", "Lateral ventrikül simetrisi bozulmamıştır."), SYMMETRY) == "normal"

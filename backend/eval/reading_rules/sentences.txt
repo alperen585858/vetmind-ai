@@ -612,3 +612,14 @@ Ventriküler sistem genişlemiyor. | kod=VENTRICLE-SIZE boyut=normal
 Lateral ventriküller simetrik, sağ daha geniş değil. | simetri=simetrik
 Sol lateral ventrikül sağdan geniş değil, ventriküller simetrik. | simetri=simetrik
 Lateral ventriküller genişlemiş, sağ daha geniş. | boyut=genis simetri=asimetrik taraf=sag
+
+# group: kiyas-ayrilma-hali
+Sol ventrikül sağ lateral ventrikülden daha geniş. | simetri=asimetrik taraf=sol
+Sağ ventrikül sol lateral ventrikülden daha dar. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül, sol lateral ventriküle kıyasla geniş. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül sağ lateral ventriküle oranla daha geniş. | simetri=asimetrik taraf=sol
+Sağ lateral ventrikül sola nazaran daha geniş. | simetri=asimetrik taraf=sag
+Sağ lateral ventrikülden sol daha geniş. | simetri=asimetrik taraf=sol
+Sol lateral ventrikül sağ ventrikülden daha büyük. | simetri=asimetrik taraf=sol
+Lateral ventrikül simetrisi bozulmamıştır. | simetri=simetrik
+Lateral ventriküllerin simetrisi bozulmamış. | simetri=simetrik

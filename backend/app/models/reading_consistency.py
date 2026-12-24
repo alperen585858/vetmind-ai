@@ -78,7 +78,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         # "daha geniş", "soldan (daha) geniş", "sol … daralmış", "taraflar arası fark" (denied later:
         # "fark izlenmedi")
         abnormal=re.compile(
-            r"asimetri|simetri(si)?\s+bozu|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
+            r"asimetri|simetri(si)?\s+bozu(?!lma(mı|dı|z))|(kıyasla|oranla|nazaran)\s+(daha\s+)?(geniş|büyük|dar|küçük)|simetrik\s+değil|daha\s+(geniş|büyük|dar|küçük)"
             r"|\b(sağ|sol)dan\s+(\w+\s+){0,2}(geniş|büyük|dar|küçük)|\b(sağ|sol)\s+(\w+\s+){0,2}daral"
             r"|taraflar\s+arası\s+fark"
         ),
@@ -97,7 +97,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         ),
         # Not the width noun ("genişlik", "genişliği") nor a comparison ("daha geniş", "soldan geniş").
         abnormal=re.compile(
-            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art|dilat"
+            r"(?<!daha\s)(?<!sağdan\s)(?<!soldan\s)(?<!kıyasla\s)(?<!oranla\s)(?<!nazaran\s)geniş(?!\s*değil)(?!li[kğ])(?!le(me(mi[sş]|di|z|yen)|miyor))\w*|boyut\w*\s+(\w+\s+)?art|dilat"
             r"|ventrikülomegali|hidrosefal"
         ),
     ),
@@ -134,7 +134,11 @@ ASPECTS: tuple[_Aspect, ...] = (
 )
 
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
-_REFERENCE_SIDE = re.compile(r"\s*(\w+\s+){0,2}göre\b")  # "sol tarafa göre", "sol lateral ventriküle göre"
+# The side compared with: "sol tarafa göre", "sol lateral ventriküle kıyasla / oranla", "sola nazaran",
+# "sağ lateral ventrikülden (daha geniş)".
+_REFERENCE_SIDE = re.compile(
+    r"\s*(\w+\s+){0,2}(göre|kıyasla|oranla|nazaran)\b|\s+((lateral|yan)\s+)?ventrik\w*(den|dan)\b"
+)
 _ABLATIVE_SIDE = re.compile(r"(sağ|sol)(dan|den)$")  # "soldan daha geniş": the side compared with
 _VENTRICLE_AFTER = re.compile(r"\s+(lateral|yan)\s+ventrik")
 _SIDE_CUE = re.compile(r"geniş(?!li[kğ])|asimetri|\bdar\b|daral|büyük|küçük")
