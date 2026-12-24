@@ -281,3 +281,12 @@ def test_a_shift_elsewhere_in_a_midline_finding_is_not_a_midline_shift() -> None
     # "T2" is a sequence, not a thoracic vertebra: the shift stays the midline's.
     assert finding_reading(_f("d", "Orta hat, T2 sekansta sağa kaymış.", code="MIDLINE"), MIDLINE) == "abnormal"
     assert finding_reading(_f("e", "Orta hat korunmuş, T12-L1 kayma.", code="MIDLINE"), MIDLINE) == "normal"
+
+
+def test_gozlemlenmemektedir_denies_like_gozlenmiyor() -> None:
+    """qwen3.5 on the normal phantom: read as a shift because this denial was not known."""
+    text = "Falx cerebri izlenmektedir; orta hat kayması veya sulkus silinmesi gözlemlenmemektedir."
+    assert finding_reading(_f("a", text, code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("b", "Lateral ventriküllerde genişleme tespit edilmedi."), SIZE) == "normal"
+    # Not a denial: "gözlemlenmektedir".
+    assert finding_reading(_f("c", "Orta hatta sağa kayma gözlemlenmektedir.", code="MIDLINE"), MIDLINE) == "abnormal"
