@@ -77,7 +77,7 @@ export const isTest = (path) =>
 /** Changing these changes what "passed" means. */
 export const GATE_FILES = [
   /^\.github\/workflows\//, /^\.claude\/(settings\.json|hooks\/|agents\/|skills\/|rules\/)/, /^\.githooks\//, /^\.ai-kit\//, /^CLAUDE\.md$/, /^scripts\/(quality\/|check-bundle|run_regression_gate)/,
-  /^(eslint|vitest|playwright)\.config\./, /^tsconfig\.json$/, /^backend\/(pytest\.ini|ruff\.toml|mypy\.ini|mypy-baseline\.txt|scripts\/mypy_gate\.py|tests\/conftest\.py)$/,
+  /^(eslint|vitest|playwright)\.config\./, /^tsconfig\.json$/, /^backend\/(pytest\.ini|ruff\.toml|mypy\.ini|mypy-baseline\.txt|scripts\/(mypy_gate|parallel_tests|test_shard)\.py|tests\/conftest\.py)$/,
 ]
 /** Who may see or do what. The owner confirms these merges in person. */
 export const ACCESS_FILES = [
