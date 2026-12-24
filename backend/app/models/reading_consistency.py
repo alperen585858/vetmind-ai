@@ -157,7 +157,12 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
             return "normal"
         # "ilk kesitte simetrik, ikinci kesitte asimetrik", "kaymamıştır, sola şift": both ways.
         normal = aspect.normal.search(clause)
-        if normal and not _DENIED_WORD.match(clause, normal.end()) and not _overlaps(normal, abnormal):
+        if (
+            normal
+            and not _TOPIC_NOUN.fullmatch(normal.group(0))
+            and not _DENIED_WORD.match(clause, normal.end())
+            and not _overlaps(normal, abnormal)
+        ):
             return None
         return "abnormal"
     normal = aspect.normal.search(clause)
@@ -165,6 +170,10 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
         # "orta hat düz değil", "normal değildir": the normal word itself is denied, so neither way.
         return None if _DENIED_WORD.match(clause, normal.end()) else "normal"
     return None
+
+
+# "lateral ventrikül simetrisi … farklı / bozulmuş": the name of the aspect, not a reading of it.
+_TOPIC_NOUN = re.compile(r"simetri(si)?")
 
 
 def _overlaps(a: re.Match[str], b: re.Match[str]) -> bool:
