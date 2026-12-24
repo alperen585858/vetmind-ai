@@ -742,3 +742,11 @@ Orta hat sola kaymış olması nedeniyle kontrol önerilir. | orta=var
 Sağ lateral ventrikül daha geniş olduğundan takip önerilir. | simetri=asimetrik taraf=sag
 Lateral ventriküller dilate olduğundan kontrol önerilir. | boyut=genis
 Lateral ventriküller geniş, sağ tarafta belirgin, sol da hafif genişlemiş. | boyut=genis
+
+# group: denetim-14
+Sağ frontal kitle, orta hat sola kaymış, lateral ventriküller asimetrik. | simetri=asimetrik orta=var
+Sağ hemisferde infarkt, orta hat sola kaymış, ventriküller geniş. | kod=VENTRICLE boyut=genis orta=var
+Orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir. | orta=var
+Orta hat sola kaymıştır tedavi için klinik takip önerilir. | orta=var
+Lateral ventriküller belirgin genişlemiş hidrosefali nedeniyle tedavi için nöroşirürji önerilir. | boyut=genis
+Sağ lateral ventrikül daha geniş izlenmektedir nedenin araştırılması için ileri tetkik önerilir. | simetri=asimetrik taraf=sag

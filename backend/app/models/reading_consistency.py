@@ -50,11 +50,23 @@ def _without_hedges(clause: str) -> str:
     for part in clause.split(","):
         if _is_hedge(part):
             pieces = _HEDGE_PIECE_SPLIT.split(part)
-            part = " , ".join("" if _is_hedge(piece) else piece for piece in pieces)
+            part = " , ".join(_before_the_hedge(piece) if _is_hedge(piece) else piece for piece in pieces)
         kept.append(part)
     return ",".join(kept)
 
 
+def _before_the_hedge(piece: str) -> str:
+    """'orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir' keeps the finding:
+    what ends with a finished statement before the hedge stays, the rest goes."""
+    hedge = _DOUBT.search(piece) or _ADVICE.search(piece)
+    stop = hedge.start() if hedge else len(piece)
+    ends = [m.end() for m in _FINISHED.finditer(piece, 0, stop)]
+    return piece[: ends[-1]] if ends else ""
+
+
+_FINISHED = re.compile(
+    r"\b\w+(m[ıiuü][sş](t[ıiuü]r)?|[dt][ıiuü]r|mekte(dir)?|makta(dır)?)\b|\bolduğundan\b|\bnedeniyle\b"
+)
 _HEDGE_PIECE_SPLIT = re.compile(r"\s+(?:ve|olup)\s+|\s*[()]\s*")
 _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
@@ -398,8 +410,13 @@ def _main_clause_side(clause: str) -> set[str]:
     side named ("lateral ventriküller asimetrik, sol daha belirgin"), the other side for a narrow
     cue. Not when the clause denies something, compares, says the sides are equal or names a shift
     direction, where that rule read the wrong side."""
-    # a part about the midline names the shift's direction, not a ventricle
-    clause = ",".join(p for p in _PIECE_SPLIT.split(clause) if not _SHIFT_PART.search(p))
+    if _LESION.search(clause):  # "sağ frontal kitle, … ventriküller asimetrik": the lesion's side
+        return set()
+    # The shift's direction counts as a side named, as on main ("sağ …, orta hat sola kaymış" names
+    # two); its piece is then left out, so it is not taken for a ventricle.
+    pieces = _PIECE_SPLIT.split(clause)
+    shift_sides = {m.group(1) for p in pieces if _SHIFT_PART.search(p) for m in _SIDE_TOKEN.finditer(p)}
+    clause = ",".join(p for p in pieces if not _SHIFT_PART.search(p))
     if (
         not _MAIN_SIDE_CUE.search(_DENIED_SIDE_CUE.sub(" ", clause))
         or _DENIED_SIDE_CUE.search(clause)
@@ -409,7 +426,7 @@ def _main_clause_side(clause: str) -> set[str]:
         return set()
     # the side compared with ("sola göre", "sağ lateral ventrikülden") is not the wider one
     named = {m.group(1) for m in _named_sides(clause)}
-    if len(named) != 1:
+    if len(named) != 1 or (shift_sides and shift_sides != named):
         return set()
     side = named.pop()
     if _NARROW_CUE.search(clause):
@@ -422,6 +439,7 @@ _MAIN_SIDE_VETO = re.compile(
     r"\bkadar\b|\bile\s+(aynı|eşit|benzer)|\baz\b|azal|eşit|\bsimetrik\b|\b(sağ|sol)dan\s+(sağ|sol)a\b|"
     r"kay|şift|deviye|deviasyon|yer\s+değiştir|orta\s+hat"
 )
+_LESION = re.compile(r"kitle|lezyon|infarkt|hemisfer|tümör|kanama|hematom|\bkist|apse|ödem|\blob")
 _PIECE_SPLIT = re.compile(r",|\s+(?:ve|olup|ile\s+birlikte)\s+")
 _SHIFT_PART = re.compile(r"orta\s+hat|şift|kayma|kaymış|deviye|deviasyon|yer\s+değiştir")
 

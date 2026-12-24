@@ -467,3 +467,16 @@ def test_advice_after_a_finding_keeps_the_finding() -> None:
     assert finding_reading(_f("c", "Lateral ventriküller dilate olduğundan kontrol önerilir."), SIZE) == "abnormal"
     # Advice about a possibility is still no finding.
     assert finding_reading(_f("d", "Orta hat kayması açısından kontrol önerilir.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_a_lesion_side_or_advice_with_icin_does_not_change_the_reading() -> None:
+    """Audit round 14: a mass's side read as the wider ventricle once the shift was set aside, and
+    "… için … önerilir" with no comma dropped the finding before it."""
+    for text in (
+        "Sağ frontal kitle, orta hat sola kaymış, lateral ventriküller asimetrik.",
+        "Sağ hemisferde infarkt, orta hat sola kaymış, ventriküller geniş.",
+    ):
+        assert wider_side(_f("a", text)) is None, text
+    assert finding_reading(_f("b", "Orta hat sola kaymış olduğundan klinik korelasyon için kontrol önerilir.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("c", "Lateral ventriküller belirgin genişlemiş hidrosefali nedeniyle tedavi için nöroşirürji önerilir."), SIZE) == "abnormal"
+    assert finding_reading(_f("d", "Orta hat kayması için ileri görüntüleme önerilir.", code="MIDLINE"), MIDLINE) is None
