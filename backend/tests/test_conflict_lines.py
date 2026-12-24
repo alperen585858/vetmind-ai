@@ -363,3 +363,34 @@ def test_a_decision_on_one_finding_keeps_the_disagreement_that_is_left(copied: b
     report = gateway.revise_draft(CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), previous, "Öneriyi kısalt.")
     assert report.findings.text == f"- {OTHER}\n- {BOTH}"
     assert report.impression.text == f"{OTHER}\n{BOTH}"
+
+
+@pytest.mark.parametrize("note", ["Öneriyi kısalt.", "Simetri konusunda kararımı verdim."])
+def test_a_copied_sentence_goes_when_the_radiologist_settled_the_matter(note: str) -> None:
+    """Without the ruled-out finding the numbers move on: the old sentence would cite the brain stem."""
+    previous = _generate(f"- {OTHER}", OTHER)
+    answer = _report(
+        previous.findings.text, f"{BOTH} {OTHER}", citation_map={"F1": "f2", "F2": "f3"}
+    )
+    gateway = LLMGateway(ScriptedProvider(answer), auto_revise=False)
+    report = gateway.revise_draft(CASE, _findings(ASYMMETRIC, SIGNAL), previous, note)
+    assert (report.findings.text, report.impression.text) == (f"- {OTHER}", OTHER)
+
+
+def test_a_copied_sentence_gets_todays_numbers_when_the_note_is_about_it() -> None:
+    old = BOTH.replace("[F2]", "[F3]").replace("[F1]", "[F1, F2]")
+    gateway = LLMGateway(ScriptedProvider(_draft(f"- {old}", OTHER)), auto_revise=False)
+    report = gateway.revise_draft(
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), _draft(f"- {old}", f"{OTHER}\n{old}"), "Simetri cümlesi kalsın."
+    )
+    assert (report.findings.text, report.impression.text) == (f"- {BOTH}", OTHER)
+
+
+def test_a_revision_in_the_other_language_keeps_the_disagreement() -> None:
+    previous = _generate(f"- {OTHER}", OTHER)
+    gateway = LLMGateway(ScriptedProvider(_draft(f"- {BOTH}", "Signal change [F3].")), auto_revise=False)
+    report = gateway.revise_draft(
+        CASE, _findings(SYMMETRIC, ASYMMETRIC, SIGNAL), previous, "Öneriyi kısalt.", language="en"
+    )
+    for text in (report.findings.text, report.impression.text):
+        assert text.count("was read inconsistently across slices") == 1 and "tutarsız" not in text

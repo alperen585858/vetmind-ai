@@ -7,7 +7,7 @@ from app.imaging.analysis_limitations import LIMITATION_PREFIX, MISSING_PREFIX, 
 from app.imaging.systematic_checklist import STATUS_LABEL_TR as REVIEW_STATUS_LABEL_TR
 from app.llm.anatomy_dictionary import AnatomyDictionary
 from app.llm.clinical_notes import clinical_notes_text, history_with_notes, strip_note_stamps
-from app.llm.conflict_lines import reading_conflicts, still_open, write_conflicts
+from app.llm.conflict_lines import reading_conflicts, renew_copies, still_open, write_conflicts
 from app.llm.interfaces import (
     LLMFindingRef,
     LLMGenerationInput,
@@ -524,7 +524,9 @@ class LLMGateway:
         )
         response = self._provider.generate(LLMRequest(generation=generation, revision=revision))
         keep = radiologist_wants_alert(previous, expert_note)
-        conflicts = still_open(reading_conflicts(findings), previous, expert_note, generation.language)
+        conflicts = reading_conflicts(findings)
+        renew_copies(response.report, conflicts, generation.language)
+        conflicts = still_open(conflicts, previous, expert_note, generation.language)
         report = self._record_generation_metadata(
             response.report, lesson_ids, generation, conflicts=conflicts, keep_alerts=keep
         )

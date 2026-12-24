@@ -40,6 +40,22 @@ _VENTRICLE_STEM = re.compile(r"ventri|hidrosef|hydroceph|simetri|symmet|geniş|d
 _STEM = {"midline_shift": re.compile(r"orta\s*(?:hat|çizgi)|midline|\bşift|\bkay(?:ma|mış|dı)|shift|deviasyon|deviye|sapma", re.I)}
 
 
+
+
+def _written(key: str) -> re.Pattern[str]:
+    """The fixed sentence of one matter in either language, whatever findings it cites."""
+    tr, en = _TOPIC[key]
+    side_tr = rf"bazı kesitlerde (?:{'|'.join(_READING_EN)}) \[[^\]]*\]"
+    side_en = rf"(?:{'|'.join(_READING_EN.values())}) on some slices \[[^\]]*\]"
+    return re.compile(
+        rf"{tr} {INCONSISTENT_TR} {side_tr}, {side_tr}; uzman radyolog değerlendirmesi gerekir\."
+        rf"|{en} {INCONSISTENT_EN} {side_en}, {side_en}; assessment by a specialist is required\."
+    )
+
+
+_WRITTEN = {key: _written(key) for key in _TOPIC}
+
+
 @dataclass(frozen=True)
 class _Dispute:
     key: str
@@ -59,11 +75,6 @@ class _Dispute:
             return f"{en} {INCONSISTENT_EN} {sides}; assessment by a specialist is required."
         sides = ", ".join(f"bazı kesitlerde {name} {cited(a)}" for name, a in self.sides)
         return f"{tr} {INCONSISTENT_TR} {sides}; uzman radyolog değerlendirmesi gerekir."
-
-    def written(self, language: str) -> re.Pattern[str]:
-        """The fixed sentence whatever findings it cites: once the radiologist rules a finding out, the
-        previous draft cites more findings, under other numbers."""
-        return re.compile(re.sub(r"\\\[.*?\\\]", lambda _: r"\[[^\]]*\]", re.escape(self.sentence(language))))
 
     def spoken_of_in(self, text: str) -> bool:
         return bool(self.aliases & set(extract_markers(text)) or _STEM.get(self.key, _VENTRICLE_STEM).search(text))
@@ -93,35 +104,53 @@ def _missing(report: DraftReport, disputes: list[_Dispute], language: str, name:
     # to be the same when code reads its own draft again (``still_open``).
     own_words = text
     for d in disputes:
-        own_words = d.written(language).sub("", own_words)
+        own_words = _WRITTEN[d.key].sub("", own_words)
     return [
         d.sentence(language)
         for d in disputes
         # An impression is where a one-sided conclusion does harm, so it does not depend on recognising one.
-        if not d.written(language).search(text) and (name != "recommendations" or d.spoken_of_in(own_words))
+        if not _WRITTEN[d.key].search(text) and (name != "recommendations" or d.spoken_of_in(own_words))
     ]
+
+
+def _store(report: DraftReport, name: str, text: str) -> None:
+    section = getattr(report, name)
+    section.text = text.strip("\n")
+    section.cited_finding_ids = [
+        report.citation_map[a]
+        for a in extract_markers(section.text)
+        if a.startswith("F") and a in report.citation_map
+    ]
+
+
+def renew_copies(report: DraftReport, conflicts: list[PotentialConflict], language: str) -> None:
+    """Fixed sentences the writer copied from the previous draft of a revision.
+
+    A finding the radiologist ruled out is gone and the rest are renumbered, so a copy would cite the
+    wrong findings: it gets today's findings, or goes when the matter is settled."""
+    today = {d.key: d.sentence(language) for d in _disputes(report, conflicts)}
+    for name in _SECTIONS:
+        before = text = getattr(report, name).text
+        for key, written in _WRITTEN.items():
+            if key in today:
+                text = written.sub(today[key], text)
+            else:
+                text = re.sub(rf"^[ \t]*(?:[-•*][ \t]+)?(?:{written.pattern})[ \t]*(?:\n|\Z)", "", text, flags=re.M)
+                text = re.sub(rf"(?:{written.pattern})[ \t]*", "", text)
+        if text != before:
+            _store(report, name, text)
 
 
 def write_conflicts(report: DraftReport, conflicts: list[PotentialConflict], language: str) -> None:
     """Add the fixed sentence for each disagreement: always to the findings and the impression, and to
-    recommendations that speak about it. One the writer copied from the previous draft gets the numbers
-    of today's findings."""
+    recommendations that speak about it."""
     disputes = _disputes(report, conflicts)
     for name in _SECTIONS:
         section = getattr(report, name)
-        text = section.text
-        for d in disputes:
-            text = d.written(language).sub(d.sentence(language), text)
-        bullet = "- " if re.search(r"^\s*[-•*]\s", text, re.M) else ""
-        text = "\n".join([text, *(f"{bullet}{x}" for x in _missing(report, disputes, language, name))])
-        if text == section.text:
-            continue
-        section.text = text.strip("\n")
-        section.cited_finding_ids = [
-            report.citation_map[a]
-            for a in extract_markers(section.text)
-            if a.startswith("F") and a in report.citation_map
-        ]
+        bullet = "- " if re.search(r"^\s*[-•*]\s", section.text, re.M) else ""
+        added = [f"{bullet}{x}" for x in _missing(report, disputes, language, name)]
+        if added:
+            _store(report, name, "\n".join([section.text, *added]))
 
 
 def reading_conflicts(findings: StructuredFindings) -> list[PotentialConflict]:
