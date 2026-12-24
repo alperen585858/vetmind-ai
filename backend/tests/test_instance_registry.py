@@ -83,3 +83,12 @@ def test_online_on_another_process_counts_until_it_stops_beating() -> None:
     assert a.online_elsewhere() == {"vet@demo.local"} and b.online_elsewhere() == set()
     clock.now += timedelta(seconds=STALE_AFTER_S + 1)
     assert a.online_elsewhere() == set()
+
+
+def test_a_process_that_stops_says_so() -> None:
+    store = InMemoryAppSettingsStore()
+    a, b = InstanceRegistry(store, instance_id="a"), InstanceRegistry(store, instance_id="b")
+    b.start()
+    assert a.alive("b")
+    b.stop()
+    assert not a.alive("b")

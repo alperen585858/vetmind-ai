@@ -131,13 +131,20 @@ def test_asking_whether_a_process_lives_sends_no_signal_on_windows(monkeypatch: 
     import os
     import sys
 
-    from app.services.instance_registry import InstanceRegistry
+    from app.services.instance_registry import pid_exists
 
     gone = _exited_pid()
     if sys.platform == "win32":
         monkeypatch.setattr(os, "kill", lambda *_: pytest.fail("a signal was sent"))
-    assert InstanceRegistry._pid_exists(os.getppid())  # noqa: SLF001
-    assert not InstanceRegistry._pid_exists(gone)  # noqa: SLF001
+    assert pid_exists(os.getppid())
+    assert not pid_exists(gone)
+
+
+def _one_slot_was_theirs(container: AppContainer, runner: str) -> None:
+    """Of the two slots the helper took, one belongs to ``runner``; the other to a live process."""
+    gate = container.cases._analyze_gate
+    gate.release()
+    gate.path.write_text(gate.path.read_text(encoding="utf-8") + f"{runner}\n", encoding="utf-8")
 
 
 def _stamp_runner(container: AppContainer, job_id: str, runner: str) -> None:
@@ -170,6 +177,7 @@ def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path:
     killed = f"{_HOST}:{_exited_pid()}:deadbeef"
     InstanceRegistry(old.app_settings, instance_id=killed).beat()  # its last beat is fresh
     _stamp_runner(old, job_id, killed)
+    _one_slot_was_theirs(old, killed)
 
     restarted = AppContainer(settings=settings)
     assert restarted.analysis.recover_interrupted_jobs() == 0  # looks like a live replica
@@ -180,8 +188,8 @@ def test_a_quick_reload_closes_the_killed_process_job_on_the_next_tick(tmp_path:
     job = restarted.repo.get_job(job_id)
     assert job.status == JobStatus.FAILED and "restarted" in (job.error_message or "")
     assert restarted.repo.get_case(case_id).status == CaseLifecycleStatus.FAILED
-    # The closed job's slot comes back (one per job), so a new analysis is not refused with 429;
-    # the helper's second leaked slot belongs to no job and stays taken.
+    # The killed process's slot is free, so a new analysis is not refused with 429; the other
+    # slot belongs to a live process and stays taken.
     gate = restarted.cases._analyze_gate
     assert gate.try_acquire()
     assert not gate.try_acquire()
@@ -222,7 +230,9 @@ def test_two_processes_close_a_dead_job_once_and_give_its_slot_back_once(tmp_pat
     settings = _settings(tmp_path)
     first = AppContainer(settings=settings)
     _, job_id = _leave_analysis_running(first, JobStatus.RUNNING)
-    _stamp_runner(first, job_id, f"{_HOST}:{_exited_pid()}:gone")
+    gone = f"{_HOST}:{_exited_pid()}:gone"
+    _stamp_runner(first, job_id, gone)
+    _one_slot_was_theirs(first, gone)
     second = AppContainer(settings=settings)
     assert first.leases is not None and second.leases is not None  # shared through the database
 
@@ -299,19 +309,139 @@ def test_a_restart_keeps_the_waiting_line_in_order_and_runs_each_once(
     assert restarted.repo.get_job(ids[1]).status == JobStatus.FAILED
 
 
+def _process(settings: Settings, name: str, monkeypatch: pytest.MonkeyPatch) -> tuple[AppContainer, list]:
+    """Another process on the same database: its own id, and the work it would run on a thread."""
+    container = AppContainer(settings=settings)
+    monkeypatch.setattr(container.instances, "instance_id", name)
+    works: list = []
+    monkeypatch.setattr(container.cases._jobs, "enqueue_analyze", lambda _c, _j, work: works.append(work))
+    return container, works
+
+
 def test_two_processes_take_a_waiting_job_over_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.instance_registry import _HOST
 
     settings = _settings(tmp_path)
-    first, second = AppContainer(settings=settings), AppContainer(settings=settings)
+    first, works = _process(settings, "one:1:a", monkeypatch)
+    second, more = _process(settings, "two:1:b", monkeypatch)
     (job_id,) = _waiting_jobs(first, 1)
     _stamp_runner(first, job_id, f"{_HOST}:{_exited_pid()}:gone")
-    taken: list[str] = []
     for container in (first, second):
         # Both read the job before either wrote its name on it.
         stale = container.repo.get_job(job_id)
         monkeypatch.setattr(container.repo, "list_open_jobs", lambda job=stale: [job])
-        monkeypatch.setattr(container.analysis, "_wait_again", lambda jobs: taken.extend(j.job_id for j in jobs))
     assert first.analysis.recover_stale_jobs() == second.analysis.recover_stale_jobs() == 0
-    assert taken == [job_id]
-    assert first.repo.get_job(job_id).runner_id == first.analysis.instances.instance_id
+    assert (len(works), len(more)) == (1, 0)
+    assert first.repo.get_job(job_id).runner_id == "one:1:a"
+
+
+def _runner_after_restart(kind: str) -> str:
+    import os
+
+    from app.services.instance_registry import _HOST
+
+    # A restarted container gives the new process the old pid; a replaced one has a new host name.
+    return f"{_HOST}:{os.getpid()}:before" if kind == "same pid" else "replaced-container:1:before"
+
+
+@pytest.mark.parametrize("kind", ["same pid", "new host"])
+def test_a_quick_container_restart_keeps_the_waiting_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    from datetime import timedelta
+
+    from app.services.instance_registry import STALE_AFTER_S, InstanceRegistry
+
+    container, works = _process(_settings(tmp_path), "me:1:now", monkeypatch)
+    (job_id,) = _waiting_jobs(container, 1)
+    before = _runner_after_restart(kind)
+    _stamp_runner(container, job_id, before)
+    InstanceRegistry(container.app_settings, instance_id=before).beat()  # its last beat is fresh
+    container.analysis.recover_interrupted_jobs()
+    if kind == "new host":
+        assert works == []  # as far as anyone can tell, a live replica has it
+        later = datetime.now(timezone.utc) + timedelta(seconds=STALE_AFTER_S + 1)
+        monkeypatch.setattr(container.instances, "_clock", lambda: later)
+        container.analysis.recover_stale_jobs()
+    (work,) = works
+    work()
+    assert container.repo.get_job(job_id).status == JobStatus.COMPLETED
+
+
+def test_a_process_that_lost_its_waiting_job_does_not_run_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its beat stalled, another process took the job over, and then it woke up."""
+    settings = _settings(tmp_path)
+    slow, slow_works = _process(settings, "slow:1:a", monkeypatch)
+    other, other_works = _process(settings, "other:1:b", monkeypatch)
+    client = TestClient(create_app(slow))
+    case_id = client.post("/api/v1/cases", json=make_payload().model_dump(mode="json")).json()["case_id"]
+    job = slow.analysis.enqueue_analyze(case_id)
+    # At the last moment: it already holds the slot and has seen the job as its own.
+    begin = slow.analysis._begin_queued_run
+
+    def taken_meanwhile(*args):  # noqa: ANN002, ANN202
+        other.analysis.recover_stale_jobs()
+        return begin(*args)
+
+    monkeypatch.setattr(slow.analysis, "_begin_queued_run", taken_meanwhile)
+    slow_works.pop()()
+    assert other.repo.get_job(job.job_id).status == JobStatus.QUEUED
+    other_works.pop()()
+    assert other.repo.get_job(job.job_id).status == JobStatus.COMPLETED
+    assert len(other.repo.get_case(case_id).report_versions) == 1
+    assert slow.cases._analyze_gate.held() == 0
+
+
+@pytest.mark.parametrize("broken", ["change_job", "enqueue", "audit"])
+def test_one_failure_while_taking_over_does_not_lose_or_block_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str
+) -> None:
+    container, works = _process(_settings(tmp_path), "me:1:now", monkeypatch)
+    ids = _waiting_jobs(container, 3)
+    where = {"change_job": container.repo, "enqueue": container.cases._jobs, "audit": container.analysis}[broken]
+    name = {"change_job": "change_job", "enqueue": "enqueue_analyze", "audit": "_emit_audit"}[broken]
+    real, calls = getattr(where, name), []
+
+    def second_fails(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("database away")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(where, name, second_fails)
+    container.analysis.recover_stale_jobs()
+    assert len(works) == (3 if broken == "audit" else 2)
+    container.analysis.recover_stale_jobs()
+    assert len(works) == 3
+    assert [job for _, job in container.cases._start_queue._waiting] == ids  # by the time they were asked for
+    for i in range(3):
+        next(w for w in works if w.args[1] == ids[i])()
+    assert all(container.repo.get_job(j).status == JobStatus.COMPLETED for j in ids)
+
+
+def test_the_slot_of_a_process_that_is_gone_frees_itself(tmp_path: Path) -> None:
+    from app.services.instance_registry import _HOST
+    from app.workers.analyze_gate import AnalyzeGate
+
+    path = tmp_path / "gate"
+    for gone in (f"{_HOST}:{_exited_pid()}:x", _runner_after_restart("same pid")):
+        assert AnalyzeGate(max_concurrent=1, path=path, holder=lambda gone=gone: gone).try_acquire()
+        gate = AnalyzeGate(max_concurrent=1, path=path)
+        assert gate.try_acquire() and not gate.try_acquire()
+        gate.release()
+        gate.release()  # more than it holds: nothing
+        assert gate.held() == 0
+
+    elsewhere = AnalyzeGate(max_concurrent=1, path=path, holder=lambda: "replaced:1:x")
+    assert elsewhere.try_acquire()
+    gate.forget_other_hosts(lambda _id: True)
+    assert not gate.try_acquire()
+    gate.forget_other_hosts(lambda _id: False)
+    assert gate.try_acquire()
+
+
+def test_the_old_number_in_the_slot_file_blocks_nothing(tmp_path: Path) -> None:
+    from app.workers.analyze_gate import AnalyzeGate
+
+    (tmp_path / "gate").write_text("2\n", encoding="utf-8")
+    assert AnalyzeGate(max_concurrent=1, path=tmp_path / "gate").try_acquire()

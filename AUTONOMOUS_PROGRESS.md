@@ -16,11 +16,12 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
 Criteria:
-- Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together.
+- Waiting jobs of a stopped process wait again in the same order and run once, also when two processes start together, when a container restarts at once (same pid or new host name), and when the owner wakes up after a takeover: only the process named on the job can start it (`change_job`, one step in the database).
 - Started or cancelled jobs, and waiting jobs without `queued_at`, are closed as before.
 - A quick reload (`recover_stale_jobs`) does the same.
-- A database that is away for a moment when an analysis' turn comes does not fail it (tried again for 10 minutes).
-- An analysis whose result is not stored yet keeps its slot, so the slot is given back exactly once.
+- A database that is away for a moment when an analysis' turn comes does not fail it: it goes back to its place and the scheduler starts it again.
+- Slots name their holder (`analyze_gate.py`): the slot of a process that is gone frees itself, and nobody gives back a slot of somebody else.
+- One failure while taking jobs over neither loses nor blocks the others.
 Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
 
 ## Before it: `fix/531-no-example-findings`

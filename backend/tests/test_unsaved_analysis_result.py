@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from app.container import AppContainer
 from app.main import create_app
 from app.schemas.enums import CaseLifecycleStatus, JobStatus
-from app.services import analysis_application
 from app.settings import Settings
 from app.workers.scheduler import BackgroundScheduler
 from tests.conftest import make_payload
@@ -188,58 +187,74 @@ def test_a_cancel_during_the_outage_wins(run: _Run) -> None:
 
 
 def _slots(run: _Run) -> int:
-    return int(run.container.settings.analyze_gate_path.read_text(encoding="utf-8"))
+    return run.container.cases._analyze_gate.held()
 
 
-def test_an_unsaved_run_gives_its_slot_back_once_it_is_stored(run: _Run) -> None:
-    run.container.cases.sla_sweep_in_background = True  # as with the scheduler thread running
+def test_an_unsaved_run_gives_its_slot_back(run: _Run) -> None:
+    """Whether its result was stored or not, it no longer computes, and nobody else could free it."""
     job_id = run.analyze()
-    run.scheduler.run_once()
-    # Were this process to die now, the one that closes the job gives the slot back.
-    assert _slots(run) == 1
+    assert _slots(run) == 0
     run.db.down = False
     run.scheduler.run_once()
     assert run.job(job_id).status == JobStatus.COMPLETED
     assert _slots(run) == 0
-    run.scheduler.run_once()
-    assert _slots(run) == 0
 
 
-def test_without_a_scheduler_an_unsaved_run_does_not_keep_its_slot(run: _Run) -> None:
-    run.container.cases.sla_sweep_in_background = False
-    run.analyze()
-    assert _slots(run) == 0
-
-
-def test_a_short_outage_when_its_turn_comes_does_not_fail_a_waiting_analysis(
+def test_an_outage_when_its_turn_comes_only_delays_a_waiting_analysis(
     run: _Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(analysis_application, "_BEGIN_RETRY_S", 0.0)
-    job = run.container.analysis.enqueue_analyze(run.case_id)
-    save_job = run.container.repo.save_job
-    refused: list[int] = []
-
-    def away_twice(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
-        if len(refused) < 2:
-            refused.append(1)
-            raise sqlite3.OperationalError("database is unreachable")
-        return save_job(*args, **kwargs)
-
-    monkeypatch.setattr(run.container.repo, "save_job", away_twice)
     monkeypatch.setattr(run.container.cases._orchestrator, "run", run.orchestrate)
-    run.works.pop()()
-    assert len(refused) == 2
-    assert run.job(job.job_id).status == JobStatus.COMPLETED
-    assert _slots(run) == 0
-
-
-def test_an_outage_that_does_not_end_closes_the_waiting_analysis(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(analysis_application, "_BEGIN_RETRY_FOR_S", 0.0)
     job = run.container.analysis.enqueue_analyze(run.case_id)
-    run.db.down = True
+    change_job = run.container.repo.change_job
+
+    def away(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise sqlite3.OperationalError("database is unreachable")
+
+    monkeypatch.setattr(run.container.repo, "change_job", away)
     with pytest.raises(sqlite3.OperationalError):
         run.works.pop()()
-    run.db.down = False
+    assert _slots(run) == 0
+    run.scheduler.run_once()  # still away
+    assert run.works == []
+
+    monkeypatch.setattr(run.container.repo, "change_job", change_job)
+    run.scheduler.run_once()
+    run.scheduler.run_once()  # it stands in line already: not a second time
+    (work,) = run.works
+    work()
+    assert run.job(job.job_id).status == JobStatus.COMPLETED
+    assert len(run.case().report_versions) == 1
+    assert _slots(run) == 0
+
+
+def test_a_start_whose_answer_was_lost_waits_again(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(run.container.cases._orchestrator, "run", run.orchestrate)
+    job = run.container.analysis.enqueue_analyze(run.case_id)
+    change_job = run.container.repo.change_job
+
+    def answer_lost(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        change_job(*args, **kwargs)
+        raise sqlite3.OperationalError("connection lost")
+
+    monkeypatch.setattr(run.container.repo, "change_job", answer_lost)
+    with pytest.raises(sqlite3.OperationalError):
+        run.works.pop()()
+    assert run.job(job.job_id).status == JobStatus.RUNNING
+    monkeypatch.setattr(run.container.repo, "change_job", change_job)
+    run.scheduler.run_once()
+    run.works.pop()()
+    assert run.job(job.job_id).status == JobStatus.COMPLETED
+
+
+def test_a_lasting_error_at_its_turn_closes_the_analysis(run: _Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    job = run.container.analysis.enqueue_analyze(run.case_id)
+
+    def unreadable(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise ValueError("unreadable record")
+
+    monkeypatch.setattr(run.container.analysis, "_begin_queued_run", unreadable)
+    with pytest.raises(ValueError):
+        run.works.pop()()
     run.scheduler.run_once()
     assert run.job(job.job_id).status == JobStatus.FAILED
-    assert _slots(run) == 0
+    assert run.works == [] and _slots(run) == 0

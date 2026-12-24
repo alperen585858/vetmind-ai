@@ -49,7 +49,6 @@ class CaseHostMembers:
     _evidence_store: EvidenceArtifactStore | None
     _max_concurrent_analyze: int
     _analyze_gate: AnalyzeGate
-    sla_sweep_in_background: bool
     _start_queue: StartQueue
     _mailer: object | None
     _report_view_tokens: object | None

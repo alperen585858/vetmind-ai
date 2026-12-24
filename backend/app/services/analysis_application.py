@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -51,14 +50,10 @@ from app.workers.job_backend import ThreadJobBackend
 _log = logging.getLogger(__name__)
 # A closed job's lease only has to outlive the other processes' next ticks.
 _RECOVER_LEASE_S = 24 * 3600.0
-# Taking over a waiting job writes the new runner on it at once; the lease only has to outlive
-# other processes that start at the same moment.
-_TAKE_OVER_LEASE_S = 60.0
 # Ticks a finished result gets while the database answers but refuses it (a lock, a short outage).
 _STORE_ATTEMPTS = 4
-# How often, and how long, a job whose turn came tries to begin while the database is away.
-_BEGIN_RETRY_S = 2.0
-_BEGIN_RETRY_FOR_S = 600.0
+# How the drivers and app.storage.sql call "the database cannot be reached".
+_DATABASE_AWAY = {"OperationalError", "InterfaceError", "DatabaseUnavailableError"}
 
 if TYPE_CHECKING:
     from app.services.case_host import CaseHostView as _HostBase
@@ -66,6 +61,22 @@ if TYPE_CHECKING:
     from app.storage.leases import LeaseStore
 else:
     _HostBase = HostBound
+
+
+def _database_away(exc: Exception) -> bool:
+    return any(c.__name__ in _DATABASE_AWAY for c in type(exc).__mro__)
+
+
+def _mark_running(job: AnalysisJob) -> None:
+    job.status = JobStatus.RUNNING
+    job.started_at = job.started_at or _now()
+    apply_pipeline_progress(job, "prep_metadata")
+
+
+def _mark_waiting(job: AnalysisJob) -> None:
+    job.status = JobStatus.QUEUED
+    job.started_at = None
+    apply_pipeline_progress(job, "queued")
 
 
 class AnalysisApplication(_HostBase):
@@ -81,9 +92,10 @@ class AnalysisApplication(_HostBase):
         # Runs of this process whose outcome is not stored yet: job id -> (case id, pipeline
         # copy of the case, result). No result: the run broke before the pipeline finished.
         self._unsaved_runs: dict[str, tuple[str, CaseRecord | None, PipelineResult | None]] = {}
-        # Those that still hold their slot. If this process dies, whoever closes the job gives the
-        # slot back, so it must not have been given back before.
-        self._unsaved_with_slot: set[str] = set()
+        # Background jobs this process has a thread for, from the queue to the end of the run.
+        self._in_hand: set[str] = set()
+        # Jobs whose turn came while the database was away: nothing ran, they wait again.
+        self._not_begun: set[str] = set()
         self._store_attempts: dict[str, int] = {}
 
     def _acquire_analyze_slot(self) -> None:
@@ -318,34 +330,29 @@ class AnalysisApplication(_HostBase):
         except Exception as exc:  # noqa: BLE001
             _log.warning("queued job %s could not be read, still waiting: %s", job_id, type(exc).__name__)
             return True
-        return job is not None and job.status == JobStatus.QUEUED and not job.cancel_requested
+        return (
+            job is not None and job.status == JobStatus.QUEUED and not job.cancel_requested and self._is_mine(job)
+        )
 
-    def _begin_when_reachable(
-        self, case_id: str, job_id: str, has_slot: bool
-    ) -> tuple[CaseRecord, AnalysisJob] | None:
-        """``_begin_queued_run``, tried again while the database is away: nothing has run yet, so a
-        short outage must not end the job. It keeps its slot; no other analysis could start either.
-        """
-        deadline = time.monotonic() + _BEGIN_RETRY_FOR_S
-        while True:
-            try:
-                return self._begin_queued_run(case_id, job_id, has_slot)
-            except Exception as exc:  # noqa: BLE001
-                # RQ workers have no scheduler to settle the job later: there it fails in Redis.
-                if not isinstance(self._jobs, ThreadJobBackend) or time.monotonic() >= deadline:
-                    raise
-                # Only the type: a database message can hold report text.
-                _log.warning("analysis %s could not begin (%s); trying again", job_id, type(exc).__name__)
-                time.sleep(_BEGIN_RETRY_S)
+    @property
+    def _me(self) -> str:
+        return self.instances.instance_id if self.instances is not None else INSTANCE_ID
+
+    def _is_mine(self, job: AnalysisJob) -> bool:
+        """May this process run the job? Another process may have taken a waiting job over. RQ
+        hands a job to one worker itself, and ``runner_id`` then names the API process."""
+        return not isinstance(self._jobs, ThreadJobBackend) or job.runner_id in (None, self._me)
 
     def _begin_queued_run(
         self, case_id: str, job_id: str, has_slot: bool
     ) -> tuple[CaseRecord, AnalysisJob] | None:
-        """Mark a queued job running. None: it was cancelled, closed or discarded meanwhile."""
+        """Mark a queued job running. None: it was cancelled, closed, discarded or taken over meanwhile."""
         with self._lock:
             current = self._repo.get_case(case_id)
             queued = self._repo.get_job(job_id)
             if current is None or queued is None:
+                return None
+            if not self._is_mine(queued):
                 return None
             if queued.cancel_requested or queued.status == JobStatus.CANCELLED:
                 queued.status = JobStatus.CANCELLED
@@ -363,7 +370,7 @@ class AnalysisApplication(_HostBase):
                     self._repo.save_case(current)
                 self._repo.save_job(queued)
                 return None
-            if not has_slot:
+            if not has_slot or queued.status not in (JobStatus.QUEUED, JobStatus.RUNNING):
                 return None  # closed by someone else while it waited: not ours to run
             # Approved while queued (or before worker start): discard without mutating case.
             if current.status == CaseLifecycleStatus.APPROVED or (
@@ -379,14 +386,16 @@ class AnalysisApplication(_HostBase):
                 self._repo.save_job(queued)
                 return None
             working = current.model_copy(deep=True)
-            job_working = queued.model_copy(deep=True)
-            # Expose running + 0–stage progress before the long orchestrator body.
-            if job_working.status == JobStatus.QUEUED:
-                job_working.status = JobStatus.RUNNING
-                job_working.started_at = job_working.started_at or _now()
-                apply_pipeline_progress(job_working, "prep_metadata")
-                self._repo.save_job(job_working)
-        return working, job_working
+            if queued.status == JobStatus.RUNNING:  # RQ gave the job to a worker again
+                return working, queued.model_copy(deep=True)
+            # Expose running + 0–stage progress before the long orchestrator body. In one step:
+            # a process that takes the job over at this moment wins or loses, never both run it.
+            begun = self._repo.change_job(
+                job_id,
+                when=lambda j: j.status == JobStatus.QUEUED and not j.cancel_requested and self._is_mine(j),
+                change=_mark_running,
+            )
+            return (working, begun.model_copy(deep=True)) if begun is not None else None
 
     def run_queued_analyze(self, case_id: str, job_id: str) -> None:
         """Execute a previously enqueued job (thread worker or RQ).
@@ -394,11 +403,12 @@ class AnalysisApplication(_HostBase):
         Waits for its turn at the durable gate, first come first served in this process. Cancelling
         ends the wait. An analysis is never refused for being one too many.
         """
-        has_slot = self._start_queue.wait_turn(job_id, still_wanted=lambda: self._still_queued(job_id))
+        has_slot = False
         working: CaseRecord | None = None
         result: PipelineResult | None = None
         try:
-            begun = self._begin_when_reachable(case_id, job_id, has_slot)
+            has_slot = self._start_queue.wait_turn(job_id, still_wanted=lambda: self._still_queued(job_id))
+            begun = self._begin_queued_run(case_id, job_id, has_slot)
             if begun is None:
                 return
             working, job_working = begun
@@ -413,17 +423,19 @@ class AnalysisApplication(_HostBase):
             # Preserve job_id identity for persistence (copy may diverge on cancel flags).
             result.job.job_id = job_id
             self._persist_pipeline_result(case_id, working, result)
-        except Exception:
+        except Exception as exc:
             # Usually the database is unreachable, so nothing can be written down now either.
             # RQ workers have no scheduler: there the job fails in Redis as before.
             if isinstance(self._jobs, ThreadJobBackend):
-                if has_slot and self.sla_sweep_in_background:  # else nobody would settle it
-                    self._unsaved_with_slot.add(job_id)
-                self._unsaved_runs[job_id] = (case_id, working, result)
+                if working is None and _database_away(exc):
+                    self._not_begun.add(job_id)
+                else:
+                    self._unsaved_runs[job_id] = (case_id, working, result)
             raise
         finally:
-            if has_slot and job_id not in self._unsaved_with_slot:
+            if has_slot:
                 self._release_analyze_slot()
+            self._in_hand.discard(job_id)
 
     def enqueue_analyze(
         self,
@@ -469,6 +481,7 @@ class AnalysisApplication(_HostBase):
             job = AIOrchestrator.new_job(case.case_id)
             job.status = JobStatus.QUEUED
             job.queued_at = _now()
+            job.runner_id = self._me
             if key:
                 job.idempotency_key = key
             case.latest_job_id = job.job_id
@@ -476,9 +489,25 @@ class AnalysisApplication(_HostBase):
             case.updated_at = _now()
             self._repo.save_case(case)
             self._repo.save_job(job)
+            self._in_hand.add(job.job_id)
 
-        self._jobs.enqueue_analyze(case_id, job.job_id, lambda: self.run_queued_analyze(case_id, job.job_id))
+        self._start_waiting(job)
         return job
+
+    def _start_waiting(self, job: AnalysisJob) -> None:
+        """Give a queued job its place in line and the thread that waits there."""
+        if isinstance(self._jobs, ThreadJobBackend):
+            self._in_hand.add(job.job_id)
+            self._start_queue.join(job.job_id, asked_at=job.queued_at.timestamp() if job.queued_at else None)
+        try:
+            self._jobs.enqueue_analyze(
+                job.case_id, job.job_id, partial(self.run_queued_analyze, job.case_id, job.job_id)
+            )
+        except Exception:
+            # Never block those behind it; the scheduler starts it again (``recover_stale_jobs``).
+            self._start_queue.leave(job.job_id)
+            self._in_hand.discard(job.job_id)
+            raise
 
     def recover_interrupted_jobs(self) -> int:
         """Close analyses a previous process left unfinished (#118). Returns how many.
@@ -497,13 +526,11 @@ class AnalysisApplication(_HostBase):
         if not isinstance(self._jobs, ThreadJobBackend):
             return 0
         instances = self.instances
-        closed, waiting = self._close_dead_runner_jobs(startup=True)
         if instances is None or not instances.others_alive():
-            # The gate's counter is shared on this host: reset it only when no other process
-            # could hold a slot.
+            # The gate is shared on this host: free it only when no other process could hold a
+            # slot, and before the jobs below ask for one.
             self._analyze_gate.reset()
-        self._wait_again(waiting)
-        return len(closed)
+        return self._recover_open_jobs(startup=True)
 
     def recover_stale_jobs(self) -> int:
         """Close analyses whose process on this machine has exited since. Returns how many.
@@ -511,36 +538,53 @@ class AnalysisApplication(_HostBase):
         A quick restart (``--reload``) starts the new process while the killed one's last beat
         is still fresh, so ``recover_interrupted_jobs`` leaves its analysis alone as live work,
         and nothing looked at it again: the case stayed ANALYZING for good. The background
-        scheduler calls this every tick. Only a job whose runner ran on this host and whose
-        process no longer exists is closed: a live process whose beat stalls is never judged
+        scheduler calls this every tick. A started job is closed only when its runner ran on
+        this host and no longer exists: a live process whose beat stalls is never judged
         dead, and another host's jobs wait for its restart as before. One process wins a
-        per-job lease, so only it closes the job and gives back the slot its process held on
-        this host's gate.
+        per-job lease, so only it closes the job. The gate frees a dead process's slot itself.
+
+        A job that still waits has more ways back into the line, because taking it over is one
+        step (``change_job``) and only its owner can start it: its runner is gone or silent, or
+        it is ours and has no thread (the database was away when its turn came).
         """
         if not isinstance(self._jobs, ThreadJobBackend) or self.instances is None:
             return 0
-        closed, waiting = self._close_dead_runner_jobs(startup=False)
-        for was in closed:
-            if was != JobStatus.QUEUED:  # a job still waiting for its turn held no slot
-                self._analyze_gate.release()
-        self._wait_again(waiting)
-        return len(closed)
-
-    def _wait_again(self, jobs: list[AnalysisJob]) -> None:
-        """Start the wait of jobs this process took over, first come first served."""
-        jobs = sorted(jobs, key=lambda j: (j.queued_at or _now(), j.job_id))
-        for job in jobs:
-            self._start_queue.join(job.job_id)  # all places first: the threads start in any order
-        for job in jobs:
-            try:
-                self._jobs.enqueue_analyze(
-                    job.case_id, job.job_id, partial(self.run_queued_analyze, job.case_id, job.job_id)
+        self._analyze_gate.forget_other_hosts(self.instances.alive)
+        for job_id in list(self._not_begun):
+            if job_id not in self._in_hand:
+                # The answer to "it runs now" may have been lost, though it was written.
+                self._repo.change_job(
+                    job_id, when=lambda j: j.status == JobStatus.RUNNING and self._is_mine(j), change=_mark_waiting
                 )
-            except Exception:
-                self._start_queue.leave(job.job_id)  # never block those behind it
-                _log.exception("waiting analysis %s could not be started again", job.job_id)
-                continue
+            self._not_begun.discard(job_id)
+        return self._recover_open_jobs(startup=False)
+
+    def _nobody_waits_with(self, job: AnalysisJob) -> bool:
+        if job.runner_id == self._me:
+            return job.job_id not in self._in_hand and job.job_id not in self._unsaved_runs
+        instances = self.instances
+        return instances is None or instances.exited_here(job.runner_id) or not instances.alive(job.runner_id)
+
+    def _wait_again(self, job: AnalysisJob) -> None:
+        """Take over a waiting job and put it back in line, at its old place. A failure leaves it
+        to the next tick and does not keep the other jobs from theirs."""
+        me = self._me
+
+        def _now_mine(j: AnalysisJob) -> None:
+            j.runner_id = me
+
+        try:
+            taken = self._repo.change_job(
+                job.job_id,
+                when=lambda j: j.status == JobStatus.QUEUED and not j.cancel_requested and j.runner_id == job.runner_id,
+                change=_now_mine,
+            )
+            if taken is None:
+                return  # cancelled, or another process was first
+            self._start_waiting(taken)
             self._emit_audit("analysis.requeued", principal=None, resource=job.case_id, detail=job.job_id)
+        except Exception as exc:  # noqa: BLE001
+            _log.warning("waiting analysis %s could not be taken over (%s)", job.job_id, type(exc).__name__)
 
     def settle_unsaved_runs(self) -> int:
         """Store results that could not be written when their analysis ended. Returns how many
@@ -560,9 +604,6 @@ class AnalysisApplication(_HostBase):
                 _log.warning("outcome of analysis %s still not stored (%s); retrying", job_id, type(exc).__name__)
                 continue
             del self._unsaved_runs[job_id]
-            if job_id in self._unsaved_with_slot:
-                self._unsaved_with_slot.discard(job_id)
-                self._release_analyze_slot()
             self._store_attempts.pop(job_id, None)
             settled += 1
         return settled
@@ -574,6 +615,8 @@ class AnalysisApplication(_HostBase):
         case = self._repo.get_case(case_id)
         if job is None or case is None:
             return
+        if not self._is_mine(job):
+            return  # it never began here, and another process has taken it over
         latest = case.latest_job_id == job_id
         if job.completed_at is not None and not (latest and case.status == CaseLifecycleStatus.ANALYZING):
             return  # the write had arrived after all, only its answer was lost
@@ -622,11 +665,11 @@ class AnalysisApplication(_HostBase):
             detail=job.job_id,
         )
 
-    def _close_dead_runner_jobs(self, *, startup: bool) -> tuple[list[JobStatus], list[AnalysisJob]]:
-        """Returns the status each closed job had, and the waiting jobs this process took over."""
+    def _recover_open_jobs(self, *, startup: bool) -> int:
+        """Put the waiting jobs of processes that are gone back in line and close their started
+        ones. Returns how many were closed."""
         instances = self.instances
-        closed: list[JobStatus] = []
-        waiting: list[AnalysisJob] = []
+        closed = 0
         with self._lock:
             # Read the open jobs, not the cases: a case can leave ANALYZING while its job
             # still runs (approved or rejected during a re-analysis), and that job must
@@ -634,6 +677,15 @@ class AnalysisApplication(_HostBase):
             for open_job in sorted(self._repo.list_open_jobs(), key=lambda j: j.job_id):
                 case = self._repo.get_case(open_job.case_id)
                 if case is None or case.latest_job_id != open_job.job_id:
+                    continue
+                if (
+                    open_job.status == JobStatus.QUEUED
+                    and open_job.queued_at is not None  # without it: from before the waiting line
+                    and not open_job.cancel_requested
+                    and case.status == CaseLifecycleStatus.ANALYZING
+                ):
+                    if self._nobody_waits_with(open_job):
+                        self._wait_again(open_job)
                     continue
                 if not startup:
                     # The operating system, not the beat, says whether a process here is gone.
@@ -645,32 +697,18 @@ class AnalysisApplication(_HostBase):
                     and instances.alive(open_job.runner_id)
                 ):
                     continue  # another replica is running it
-                job = open_job
-                if (
-                    job.status == JobStatus.QUEUED
-                    and job.queued_at is not None  # without it: from before the waiting line
-                    and not job.cancel_requested
-                    and case.status == CaseLifecycleStatus.ANALYZING
-                ):
-                    if self.leases is None or self.leases.try_claim(
-                        f"requeue:{job.job_id}:{job.runner_id}", _TAKE_OVER_LEASE_S
-                    ):
-                        job.runner_id = instances.instance_id if instances is not None else INSTANCE_ID
-                        self._repo.save_job(job)
-                        waiting.append(job)
-                    continue
                 if not startup and self.leases is not None and not self.leases.try_claim(
-                    f"recover:{job.job_id}", _RECOVER_LEASE_S
+                    f"recover:{open_job.job_id}", _RECOVER_LEASE_S
                 ):
                     continue  # another process on this host closed it
-                closed.append(open_job.status)
+                closed += 1
                 self._close_open_job(
                     open_job,
                     case,
                     JobStatus.FAILED,
                     "Analysis interrupted: the server restarted. Start the analysis again.",
                 )
-        return closed, waiting
+        return closed
 
     def fill_model_conflicts(self) -> int:
         """Work out the worklist's "models disagree" mark for waiting cases that lack it or

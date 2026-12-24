@@ -25,7 +25,8 @@ from app.services.app_settings_store import AppSettingsStore
 _log = logging.getLogger(__name__)
 
 _HOST = socket.gethostname()[:40]
-INSTANCE_ID = f"{_HOST}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
+_START = uuid.uuid4().hex[:8]
+INSTANCE_ID = f"{_HOST}:{os.getpid()}:{_START}"
 HEARTBEAT_S = 30
 # A runner is gone after this long without a beat (several missed beats, not one slow write).
 STALE_AFTER_S = 120
@@ -51,6 +52,45 @@ def _windows_pid_exists(pid: int) -> bool:
         return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
     finally:
         kernel32.CloseHandle(handle)
+
+
+def this_process() -> str:
+    """``INSTANCE_ID``, but right in a forked child too (an RQ worker forks one per job)."""
+    return f"{_HOST}:{os.getpid()}:{_START}"
+
+
+def pid_exists(pid: int) -> bool:
+    if sys.platform == "win32":
+        return _windows_pid_exists(pid)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True  # exists, owned by another user
+    return True
+
+
+def host_of(instance_id: str) -> str:
+    return instance_id.rsplit(":", 2)[0]
+
+
+def process_exited(instance_id: str | None, *, me: str) -> bool:
+    """True when ``instance_id`` ran on this host and its process no longer exists.
+
+    Asked of the operating system, not of a beat: a live process whose beat stalls is not exited,
+    and after a quick restart the killed process is gone before its last beat goes stale. A
+    restarted container gives the new process the old pid: an id with our pid that is not ours
+    is that earlier process. Another host's process, an unreadable id or ``me``: False.
+    """
+    parts = (instance_id or "").rsplit(":", 2)
+    if len(parts) != 3 or instance_id == me or parts[0] != _HOST:
+        return False
+    try:
+        pid = int(parts[1])
+    except ValueError:
+        return False
+    return pid > 0 and (pid == os.getpid() or not pid_exists(pid))
 
 
 class InstanceRegistry:
@@ -101,34 +141,8 @@ class InstanceRegistry:
         return self._fresh(self._beats().get(instance_id))
 
     def exited_here(self, instance_id: str | None) -> bool:
-        """True when ``instance_id`` ran on this host and its process no longer exists.
-
-        Asked of the operating system, not of the beat: a live process whose beat stalls is
-        not exited, and after a quick restart the killed process is gone before its last beat
-        goes stale. Another host's process, an unreadable id or this process: False.
-        """
-        parts = (instance_id or "").rsplit(":", 2)
-        if len(parts) != 3 or instance_id == self.instance_id or parts[0] != _HOST:
-            return False
-        try:
-            pid = int(parts[1])
-        except ValueError:
-            return False
-        if pid <= 0 or pid == os.getpid():
-            return False
-        return not self._pid_exists(pid)
-
-    @staticmethod
-    def _pid_exists(pid: int) -> bool:
-        if sys.platform == "win32":
-            return _windows_pid_exists(pid)
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except OSError:
-            return True  # exists, owned by another user
-        return True
+        """True when ``instance_id`` ran on this host and is gone (see ``process_exited``)."""
+        return process_exited(instance_id, me=self.instance_id)
 
     def others_alive(self) -> bool:
         return any(self._fresh(v) for k, v in self._beats().items() if k != self.instance_id)
@@ -162,7 +176,17 @@ class InstanceRegistry:
         self._thread.start()
 
     def stop(self) -> None:
+        """Stop beating and say so: whoever starts next need not wait for the beat to go stale."""
         self._stop.set()
+        if self._thread is None:
+            return
+        self._thread.join(timeout=2)
+        try:
+            beats = self._beats()
+            if beats.pop(self.instance_id, None) is not None:
+                self._store.set(_KEY, beats, updated_by=None)
+        except Exception as exc:  # noqa: BLE001 — shutting down; the beat goes stale by itself
+            _log.warning("could not remove the heartbeat (%s)", type(exc).__name__)
 
 
 def _parse(value: str | None) -> datetime | None:
