@@ -38,6 +38,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Kesintide yazılan rapor metni kaybolmaz:** otomatik kayıt sunucuya ulaşamazsa 15 saniyede bir ve ağ geri gelince kendiliğinden yeniden dener. Kaydedilemeden vakadan çıkılırsa metin bu sekmede saklanır ve vaka yeniden açılınca geri gelir; rapor bu arada değiştiyse üzerine yazılmaz, bu söylenir.
+- **Sonucu kaydedilemeyen analiz takılı kalmaz:** analiz bittiğinde veritabanına ulaşılamıyorsa sonuç veritabanı dönünce kaydedilir; kaydedilemiyorsa analiz başarısız sayılır ve yeniden başlatılabilir. Önceden vaka, sunucu yeniden başlayana kadar "analiz ediliyor" görünürdü.
+- **Yüklenemeyen vaka "bulunamadı" demez:** sunucuya ulaşılamadığında uzman çalışma alanı bunu söyler ve "Yeniden dene" düğmesi gösterir.
 - **Olumsuz kayma fiilleri "kayma yok" okunur:** "orta hat kaymamış / kaymamıştır / kaymadı / kaymıyor", "şift göstermiyor" ve "şift olmaksızın" artık kayma var sayılmaz ("kayma", "kaymamış"ın başı olduğu için tersine okunuyordu). "Orta hat normal konumda değil" normal okunmaz.
 - **Orta hat, modellerin yazdığı gibi okunur:** "şift izlenmiyor", "orta hat düzdür / düzgün", "orta hat yapısı korunmuş", "kayma izlenmemektedir" artık "kayma yok" sayılır; uygulamanın kendi istediği "orta hat şifti izlenmedi" de. Böylece kesitler arasında orta hat bir yerde kaymış, bir yerde bu sözlerle yerinde okunduğunda çelişki yakalanır ve taslakta kodun sabit cümlesiyle yazılır. Bulgu fantom karşılaştırmasından geldi.
 - **Ayarlar:** kayıt sürerken ya da dil değiştirilirken yapılan başka bir değişiklik artık silinmez; "Kaydet" açık kalır ve değişiklik kaydedilebilir.

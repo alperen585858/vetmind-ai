@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/midline-negated-verbs` (on top of #525)
+## Current batch: `fix/outage-keeps-work`
+Goal (owner 2026-12-24): an outage loses no work and is named as an outage.
+Criteria:
+- A failed autosave retries by itself while the server is away (every 15 s and on `online`), not for refusals such as 403 or 409.
+- Text that could not be saved when the case is left comes back when it is opened again in the same tab, for the same reader only; never over a changed or closed report.
+- An analysis whose result cannot be stored is stored when the database answers again; if only the result cannot be stored, or it was cancelled, the job is closed. Approved reports stay as they are.
+- The workspace says "could not load" with a retry in an outage, "not found" only for a missing case.
+Limits: kept text lives in the tab's memory (a reload asks first, then loses it); late results live in the API process (a restart closes the job as before) and need `VETMIND_BACKGROUND_JOBS`; the RQ backend is unchanged.
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
 - Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".
