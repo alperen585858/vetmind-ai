@@ -11,6 +11,7 @@ scored with the app's own reading rules (app/evaluation/phantom_benchmark.py).
   cd backend && python scripts/phantom_benchmark.py --models gemma4:12b,qwen3.5:9b \
       --base-url http://<workstation>:11434/v1 --label "school workstation"
   python scripts/phantom_benchmark.py --rescore eval/results/phantom-<time>.json   # today's rules
+  python scripts/phantom_benchmark.py --models gemma4:12b … --into eval/results/phantom-<time>.json   # one model again
 
 The address must be in VETMIND_TRUSTED_MODEL_ORIGINS and Ollama must run with OLLAMA_NO_CLOUD=1,
 or the privacy check refuses every image. The address is not written to the result; --label is.
@@ -41,6 +42,7 @@ from app.evaluation.phantom_benchmark import (  # noqa: E402
     ModelResult,
     PhantomBenchmarkRun,
     case_info,
+    merge_into,
     rescore,
     score_model,
     scrub,
@@ -187,6 +189,12 @@ def render(run: PhantomBenchmarkRun) -> str:
             f"{s.lesions.located}/{s.lesions.expected} | {s.lesions.false_lesion} | {s.normal_case_findings} | "
             f"{s.noticed_synthetic_cases} / {s.declined_cases} | {s.failed + s.empty} / {s.timed_out} | {_num(s.first_batch_s)} | {_num(s.batch_median_s)} |"
         )
+    notes = [
+        f"- {m.model}: " + " · ".join(x for x in (m.measured_at and f"ölçüm {m.measured_at}", m.setup and f"ayar {m.setup}") if x)
+        for m in run.models if m.measured_at or m.setup
+    ]
+    if notes:
+        lines += ["", *notes]
     lines += ["", "## Vaka vaka", ""]
     for info in run.cases:
         lines.append(f"### {info.title_tr}")
@@ -207,13 +215,17 @@ def render(run: PhantomBenchmarkRun) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(run: PhantomBenchmarkRun, out_dir: Path) -> Path:
+def write(run: PhantomBenchmarkRun, out_dir: Path, prefix: str = RESULT_PREFIX) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    path = out_dir / f"{RESULT_PREFIX}{stamp}.json"
+    path = out_dir / f"{prefix}{stamp}.json"
     path.write_text(run.model_dump_json(indent=1) + "\n", encoding="utf-8")
     path.with_suffix(".md").write_text(render(run), encoding="utf-8")
     return path
+
+
+def _load(path: Path) -> PhantomBenchmarkRun:
+    return PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def main() -> int:
@@ -228,13 +240,22 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=900.0)
     parser.add_argument("--reasoning-effort", default=None)
+    parser.add_argument("--setup", default="", help="server setting the models needed, in words; never an address")
     parser.add_argument("--label", default="", help="where it ran, in words; never an address")
     parser.add_argument("--out", type=Path, default=RESULTS_DIR)
     parser.add_argument("--rescore", type=Path, help="score a saved run again with today's rules")
+    parser.add_argument(
+        "--into", type=Path, help="saved run whose other models are kept: the page shows the newest file only",
+    )
     args = parser.parse_args()
+    if args.into and args.models and not args.label:
+        parser.error("--into needs --label: it tells whether both runs are from the same machine")
+    base = _load(args.into) if args.into else None  # a wrong path fails before the long run
 
     if args.rescore:
-        run = rescore(PhantomBenchmarkRun.model_validate_json(args.rescore.read_text(encoding="utf-8")))
+        run = rescore(_load(args.rescore))
+        if base:
+            run = merge_into(base, run)
         print(write(run, args.out))
         return 0
     if not args.models:
@@ -252,11 +273,21 @@ def main() -> int:
             model, phantoms, provider=args.provider, base_url=args.base_url, slices=args.slices, images=args.images,
             edge=args.edge, seed=args.seed, timeout_s=args.timeout, reasoning_effort=args.reasoning_effort,
         ))
+    results = [m.model_copy(update={"setup": scrub(args.setup)[:120]}) for m in results]
     run = PhantomBenchmarkRun(
         created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), provider=args.provider, label=args.label[:80],
         prompt_version=VLM_PROMPT_VERSION, slices=args.slices, images_per_batch=args.images, edge=args.edge,
-        seed=args.seed, cases=[case_info(p) for p in phantoms], models=results,
+        seed=args.seed, reasoning_effort=args.reasoning_effort,
+        timeout_s=args.timeout, cases=[case_info(p) for p in phantoms], models=results,
     )
+    if base:
+        try:
+            run = merge_into(base, run)
+        except ValueError as exc:
+            # The answers took long to get: keep them, under a name the page does not pick up.
+            path = write(run, args.out, prefix=f"unmerged-{RESULT_PREFIX}")
+            print(f"--into refused, {exc}; the answers are in {path}", file=sys.stderr)
+            return 1
     path = write(run, args.out)
     print(render(run))
     print(path)

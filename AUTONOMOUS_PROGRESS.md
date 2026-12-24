@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/revision-citation-numbers`
+## Current batch: `fix/523-ministral-pascal`
+Goal (#523, owner 2026-12-24): `ministral-3:14b` answers on the school workstation and its phantom result is on the page.
+Criteria: the text check answers without a crash; the phantom run is repeated for this model only and committed; the other models stay on the card.
+- Cause: a known llama.cpp regression on Pascal cards (merged RMSNorm kernel, ggml-org/llama.cpp#34667), in Ollama 0.40.23 to 0.40.25. `GGML_CUDA_DISABLE_FUSION=1` avoids it; nothing was downloaded.
+- Measured on a temporary Ollama on the workstation with that setting: 10/10 batches answered, 48 to 86 s each (median 62), 6/14 right, 7 self-contradictions, both lesions boxed, neither on the right side. The weakest of the four on this test.
+  The single run was labelled "okul iş istasyonu"; its label was changed by hand to the saved run's "okul iş istasyonu (Tailscale)" before merging, as it is the same machine.
+- `phantom_benchmark.py --into <run>` keeps the other models' rows (the page shows the newest file only), each with its own date; another machine, prompt or setting is refused and the answers go to `unmerged-phantom-*`, which the page does not read.
+- Not done: the setting is not in the workstation's own `ollama-serve.ps1`, and its Ollama was not restarted, so the model still crashes there. Not in `VETMIND_VLM_MODELS`.
+
+## Before it: `fix/revision-citation-numbers`
 Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
 Criteria:
 - The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.
@@ -55,7 +64,7 @@ First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20
 Found while scoring:
 - Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
 - Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
-- ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+- ministral-3:14b crashes the workstation's Ollama: a setting that avoids it was measured on a temporary Ollama (#523, above) and is not yet applied to the workstation's own.
 
 Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
 Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).

@@ -38,6 +38,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Fantom karşılaştırmasında dördüncü model de ölçüldü (#523):** `ministral-3:14b`, `GGML_CUDA_DISABLE_FUSION=1` ayarıyla açılan geçici bir Ollama'da çökmeden ölçüldü (iş istasyonunun kendi Ollama'sında bu ayar henüz yok); Model Performansı kartında hatalı partiler yerine gerçek sonucu görünür.
 - **Yeniden yazılan taslak doğru bulguyu kaynak gösterir:** radyologun çelişki kararı bir bulguyu çıkarınca kalan bulguların `[F#]` numaraları kayıyordu; önceki taslaktan alınan cümle başka bir bulguyu gösterebiliyordu. Önceki taslaktaki ve radyologun notundaki numaralar artık yeni listeye çevrilir, çıkarılan bulgunun numarası silinir. Kaynak numaraları (`[S#]`) için de aynısı geçerlidir.
 - **Olumsuz kayma fiilleri "kayma yok" okunur:** "orta hat kaymamış / kaymamıştır / kaymadı / kaymıyor", "şift göstermiyor" ve "şift olmaksızın" artık kayma var sayılmaz ("kayma", "kaymamış"ın başı olduğu için tersine okunuyordu). "Orta hat normal konumda değil" normal okunmaz.
 - **Orta hat, modellerin yazdığı gibi okunur:** "şift izlenmiyor", "orta hat düzdür / düzgün", "orta hat yapısı korunmuş", "kayma izlenmemektedir" artık "kayma yok" sayılır; uygulamanın kendi istediği "orta hat şifti izlenmedi" de. Böylece kesitler arasında orta hat bir yerde kaymış, bir yerde bu sözlerle yerinde okunduğunda çelişki yakalanır ve taslakta kodun sabit cümlesiyle yazılır. Bulgu fantom karşılaştırmasından geldi.
