@@ -16,7 +16,7 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `feat/structured-readings`
 Goal (owner 2026-12-25): the vision model answers lateral ventricle symmetry, size, wider side and midline shift as fields of a finding, so the cross-slice conflict check does not depend on reading prose (the English rules could not be made safe, #546).
 Criteria:
-- `Finding` has four optional fields (`ventricle_symmetry`, `ventricle_size`, `wider_ventricle`, `midline_shift`), default empty; findings stored before read unchanged (no migration: findings live in the JSON payload). Schema version 1.4.0.
+- `Finding` has four optional fields (`ventricle_symmetry`, `ventricle_size`, `wider_ventricle`, `midline_shift`), default empty; findings stored before read unchanged (no migration: findings live in the JSON payload). Schema version stays 1.3.0: a bump would warn "unexpected schema version" on every stored case (`report_validator.py`).
 - The VLM prompt asks for them on findings about the lateral ventricles or the midline, `UNCLEAR` when the pixels do not settle it; the mapper keeps only allowed values (case and common synonyms), anything else is empty. Merged duplicates keep a field only when they agree.
 - The detector takes a filled field before the text; when the finding's own text reads the other way, the finding gives no reading. Empty or `UNCLEAR` fields fall back to today's text rules. Language does not matter for fields.
 - The phantom benchmark scores the fields when a model gives them, so the school workstation run can show whether models fill them right.

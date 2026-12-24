@@ -17,6 +17,12 @@ from app.schemas.enums import (
 FINDINGS_SCHEMA_VERSION = "1.3.0"
 
 Laterality = Literal["LEFT", "RIGHT", "MIDLINE", "UNKNOWN"]
+# Readings the vision model answers as fields, so the cross-slice check does not read prose.
+# UNCLEAR: the pixels do not settle it. None: the model did not answer (older answers, other models).
+VentricleSymmetry = Literal["SYMMETRIC", "ASYMMETRIC", "UNCLEAR"]
+VentricleSize = Literal["NORMAL", "ENLARGED", "UNCLEAR"]
+WiderVentricle = Literal["RIGHT", "LEFT", "NONE", "UNCLEAR"]
+MidlineShift = Literal["ABSENT", "PRESENT", "UNCLEAR"]
 EvidenceOrigin = Literal["ai_proposed", "vet_manual"]
 EvidenceReviewStatus = Literal["pending", "accepted", "rejected", "edited"]
 # Accepting an annotation for the report ≠ expert verification for training export.
@@ -140,6 +146,12 @@ class Finding(BaseModel):
     synthetic: bool = False
     conflict_group_id: Optional[str] = None
     laterality: Laterality = "UNKNOWN"
+    # Lateral ventricles and midline, as the model answered them; None when it did not. Added
+    # without a schema version change: optional, and findings stored before read unchanged.
+    ventricle_symmetry: Optional[VentricleSymmetry] = None
+    ventricle_size: Optional[VentricleSize] = None
+    wider_ventricle: Optional[WiderVentricle] = None
+    midline_shift: Optional[MidlineShift] = None
     # Model-provided confidence only — never fabricate. Reject out-of-range when present.
     model_confidence: Optional[float] = None
 
