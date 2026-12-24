@@ -1190,6 +1190,12 @@
     "confirmDelete": "Yes, hide",
     "workspace": {
       "loading": "Loading workspace…",
+      "loadFailed": "Could not load the case",
+      "keptRestored": "Your unsaved text was restored",
+      "keptOutdated": "Your unsaved text was not restored",
+      "keptOutdatedBody": "The report changed or was closed meanwhile. You are seeing its current version.",
+      "keptOnLeave": "Your last changes could not be saved",
+      "keptOnLeaveBody": "The text is kept in this tab. Open the case again before closing the tab.",
       "notFound": "Case not found",
       "backToQueue": "Back to worklist",
       "noDraftTitle": "No editable draft",
