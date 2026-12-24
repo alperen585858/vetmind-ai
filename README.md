@@ -768,7 +768,9 @@ solda küçük T2 hiperintens odak; `app/evaluation/phantoms.py`) uygulamanın k
 gizlilik kontrolü, ayrıştırıcı) modellere sırayla gönderir. Okumalar uygulamanın kesitler arası çelişki kurallarıyla
 çıkarılır: doğru / yanlış / iki okuma (kendisiyle çelişme) / ters taraf / okuma yok; lezyonun tarafı ve kutusu,
 uydurma lezyon, normal vakada bulgu, "gerçek görüntü değil" diye reddetme, hata ve süre. Sonuç
-`eval/results/phantom-<zaman>.{json,md}`; Model Performansı sayfasındaki kart en yenisini gösterir.
+`eval/results/phantom-<zaman>.{json,md}`; Model Performansı sayfasındaki kart en yenisini gösterir. Model okumaları
+ayrıca alan olarak verirse (aşağıda "Okuma alanları") bunlar metinden ayrı, yalnız verildikleri yerde sayılır; raporda alan
+doğruluğu ve alanın metinle farklı okuduğu yer sayısı ayrı bir bölümde çıkar.
 **Kontrollü bir testtir, klinik doğruluk değildir; gerçek hasta verisi kullanılmaz.**
 
 ```bash
@@ -777,12 +779,21 @@ VETMIND_TRUSTED_MODEL_ORIGINS=http://<iş-istasyonu>:11434 python scripts/phanto
 python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json   # kaydedilmiş yanıtları bugünkü kurallarla
 ```
 
+**Okuma alanları.** Görüntü modelinden lateral ventrikül veya orta hat bulgusunda dört alan istenir:
+`ventricle_symmetry` (SYMMETRIC / ASYMMETRIC / UNCLEAR), `ventricle_size` (NORMAL / ENLARGED / UNCLEAR),
+`wider_ventricle` (RIGHT / LEFT / NONE / UNCLEAR; hayvanın tarafı) ve `midline_shift` (ABSENT / PRESENT / UNCLEAR)
+(prompt `vlm-v6-structured-readings`). Ayrıştırıcı yalnız izin verilen cevapları (büyük/küçük harf, birkaç İngilizce ve Türkçe
+eş anlamlı) tutar, gerisini boş bırakır (`app/models/structured_readings.py`). Kesitler arası çelişki kontrolü dolu bir alanı
+metinden önce okur, dil fark etmez; bulgunun kendi metni ters okursa o bulgu okuma vermez. Alan boşsa ya da UNCLEAR ise
+aşağıdaki metin kuralları eskisi gibi okur. Partiler arasında aynı bulgunun alanları zıtsa iki bulgu birleştirilmez, çelişki
+görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
+
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
 `VETMIND_LLM_REPORT_LANGUAGE=en` ile model bulguları İngilizce yazar. İngilizce okuma kuralları (`app/models/reading_consistency_en.py`)
 yazıldı ama **kapalıdır** (`reading_consistency.ENGLISH_READINGS = False`): dört bağımsız denetim, kuralların bazı İngilizce cümleleri
-ters okuduğunu gösterdi ("There is no mass effect, midline shift or herniation." kayma var diye). Bu yüzden İngilizce bir bulgu okuma
-vermez ve İngilizce metinden çelişki uyarısı çıkmaz. İçinde yalnız İngilizce bir cümle bulunan bulgu (Türkçe cümlelerle karışık
+ters okuduğunu gösterdi ("There is no mass effect, midline shift or herniation." kayma var diye). Bu yüzden İngilizce bir bulgu metni okuma
+vermez ve İngilizce metinden çelişki uyarısı çıkmaz; İngilizce raporda çelişkiler yalnız okuma alanlarından gelir. İçinde yalnız İngilizce bir cümle bulunan bulgu (Türkçe cümlelerle karışık
 olsa da) hiç okunmaz; main bu cümleleri Türkçe kurallarla okuyordu ("not dilated" genişlemiş okunuyordu). Bunun dışında okumalar,
 çelişkiler ve taslak metnindeki sabit cümle main ile aynıdır: main'e göre her fark yalnız kaybolan bir okumadır.
 `scripts/reading_rules_eval.py` bu kuralları cevabı bilinen sentetik rapor cümlelerinde (`eval/reading_rules/sentences.txt`
