@@ -475,8 +475,8 @@ The right olfactory bulb is larger; the lateral ventricles are symmetric. | sime
 The lateral ventricles are symmetric, the right kidney is enlarged. | simetri=simetrik
 
 # group: en-denied-comparison
-The right lateral ventricle is not wider than the left. | simetri=simetrik
-The left lateral ventricle is not larger than the right. | simetri=simetrik
+The right lateral ventricle is not wider than the left. |
+The left lateral ventricle is not larger than the right. |
 Neither the right nor the left lateral ventricle is larger. | simetri=simetrik
 The right lateral ventricle is as wide as the left. | simetri=simetrik
 The left lateral ventricle is the same size as the right. | simetri=simetrik
@@ -700,3 +700,103 @@ The lateral ventricles are not symmetric, the left is larger. | simetri=asimetri
 The lateral ventricles are not enlarged; the midline is shifted to the right. | boyut=normal orta=var
 The midline is shifted to the left; no lateral ventricular dilatation. | boyut=normal orta=var
 The lateral ventricles are dilated, but no midline shift is present. | boyut=genis orta=yok
+
+# group: en-audit-1
+Negative for midline shift. | orta=yok
+Absence of midline shift. | orta=yok
+Lack of midline shift. | orta=yok
+Free of midline shift. | orta=yok
+Midline shift is within normal limits. | orta=yok
+Midline shift is ruled out. | orta=yok
+Midline shift was excluded. | orta=yok
+Midline shift can be excluded. | orta=yok
+Midline shift is not likely. | orta=yok
+Midline shift is unlikely. | orta=yok
+Midline shift is improbable. | orta=yok
+Midline shift (mm): 0. |
+Midline shift measures 0 mm. |
+Midline shift and herniation are absent. | orta=yok
+Midline shift and herniation are not seen. | orta=yok
+Absence of lateral ventricular asymmetry. | simetri=simetrik
+Cannot rule out midline shift. |
+Cannot exclude midline shift. |
+Can not exclude a midline shift. |
+Unable to assess midline shift. |
+Midline shift is difficult to assess. |
+Midline shift is hard to evaluate. |
+Unable to determine whether the lateral ventricles are symmetric. |
+It is unclear whether the midline is shifted. |
+It is unclear if the lateral ventricles are dilated. |
+Whether the ventricles are asymmetric is uncertain. | kod=VENTRICLE-SYMMETRY
+The right lateral ventricle is not larger, but the left is. |
+The left lateral ventricle is not smaller than the right. |
+The lateral ventricles are not symmetrically dilated. | simetri=asimetrik boyut=genis
+Midline shift has resolved. |
+Midline shift has improved. |
+Midline shift is unchanged. |
+Minimal midline shift. | orta=var
+Midline shift less than 1 mm. | orta=var
+
+# Written by us after audit round 1, measured once before fixing: 224/244 right, 2 reversed, 18 invented.
+# group: en-adv-3
+There is no evidence of a midline shift. | orta=yok
+No convincing midline shift. | orta=yok
+No definite midline shift is identified. | orta=yok
+Midline shift is not appreciated. | orta=yok
+Midline shift is not demonstrated. | orta=yok
+Midline shift is not detected. | orta=yok
+Midline shift: not present. | orta=yok
+Midline shift: negative. | orta=yok
+Midline shift: absent (0 mm). |
+Midline is without deviation. | orta=yok
+Midline remains undisturbed. |
+The midline is unremarkable. |
+No mass effect or midline shift. | orta=yok
+No mass effect, no midline shift. | orta=yok
+No hydrocephalus or midline shift is identified. | orta=yok
+Neither midline shift nor ventricular asymmetry is seen. | orta=yok
+Midline shift is suspected but not confirmed. |
+Possible subtle midline shift, not confirmed on other sequences. |
+Midline shift may be present. | orta=var
+Midline shift could be present. | orta=var
+Midline shift is equivocal. |
+Questionable midline shift versus positioning. |
+Apparent midline shift is likely due to head rotation. |
+Midline shift cannot be confidently assessed due to obliquity. |
+Midline assessment is limited. |
+Midline shift was previously present. |
+Midline shift is no longer seen. | orta=yok
+Midline shift has decreased. |
+There is a new midline shift to the left. | orta=var
+The midline shift has increased to 5 mm. |
+Lateral ventricular asymmetry is absent. | simetri=simetrik
+Lateral ventricular asymmetry is not significant. | simetri=simetrik
+Asymmetry of the lateral ventricles is within normal variation. | simetri=asimetrik
+No clinically significant ventricular asymmetry. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+Lateral ventricles without asymmetry. | simetri=simetrik
+Lateral ventricles without dilation. | boyut=normal
+Lateral ventricular dilation is not present. | boyut=normal
+Lateral ventricular dilation is not evident. | boyut=normal
+Lateral ventricular dilation is unlikely. | boyut=normal
+Absence of lateral ventricular dilation. | boyut=normal
+Negative for hydrocephalus; lateral ventricles are normal in size. | boyut=normal
+Lateral ventricular dilation has resolved. |
+Lateral ventricular dilation is unchanged from prior. |
+Lateral ventricles are unchanged. |
+Hydrocephalus is not ruled out; the lateral ventricles are mildly dilated. | boyut=genis
+It is not clear whether the lateral ventricles are enlarged. |
+The lateral ventricles may or may not be enlarged. |
+The lateral ventricles are equivocally enlarged. |
+The lateral ventricles are possibly enlarged. | boyut=genis
+The lateral ventricles are probably enlarged. | boyut=genis
+The lateral ventricles are borderline in size. |
+The left lateral ventricle is no larger than the right. |
+The left lateral ventricle is not significantly larger than the right. |
+The right lateral ventricle is not much larger than the left. |
+The right lateral ventricle is not wider; the left is wider. | simetri=asimetrik taraf=sol
+The left lateral ventricle is not compressed. |
+There is no compression of the right lateral ventricle. |
+No effacement of the lateral ventricles. |
+The lateral ventricles are not effaced. |
+The lateral ventricles are not asymmetric and not dilated. | simetri=simetrik boyut=normal
+The lateral ventricles are neither enlarged nor asymmetric; the midline is centered. | simetri=simetrik boyut=normal orta=yok

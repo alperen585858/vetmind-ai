@@ -534,3 +534,31 @@ def test_english_rules_do_not_read_a_turkish_clause() -> None:
     assert finding_reading(_f("x", "Orta hat kayması izlenmedi."), midline) == "normal"
     assert finding_reading(_f("x", "Lateral ventriküller symmetric."), symmetry) == "normal"
     assert finding_reading(_f("x", "Lateral ventriküller normal."), size) is None
+
+
+def test_english_denials_in_other_words_and_unsure_findings_never_read_as_a_shift() -> None:
+    """Audit round 1: each of these read as the opposite, or as a firm reading of a doubt."""
+    symmetry, size, midline = ASPECTS
+    for text in (
+        "Negative for midline shift.",
+        "Absence of midline shift.",
+        "Midline shift is ruled out.",
+        "Midline shift is unlikely.",
+        "Midline shift and herniation are absent.",
+        "Midline shift: negative.",
+        "Midline shift is no longer seen.",
+    ):
+        assert finding_reading(_f("x", text, location="Brain"), midline) == "normal", text
+    for text in (
+        "Cannot rule out midline shift.",
+        "Unable to assess midline shift.",
+        "It is unclear whether the midline is shifted.",
+        "Midline shift has resolved.",
+        "Midline shift is suspected but not confirmed.",
+        "Midline shift (mm): 0.",
+    ):
+        assert finding_reading(_f("x", text, location="Brain"), midline) is None, text
+    assert finding_reading(_f("x", "Absence of lateral ventricular asymmetry."), symmetry) == "normal"
+    assert finding_reading(_f("x", "The left lateral ventricle is not smaller than the right."), symmetry) is None
+    assert finding_reading(_f("x", "The left lateral ventricle is not compressed."), symmetry) is None
+    assert finding_reading(_f("x", "The lateral ventricles are not symmetrically dilated."), size) == "abnormal"

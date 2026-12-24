@@ -84,6 +84,22 @@ F = {
     "no dilatation or asymmetry of the lateral ventricles": (N, N, None, None),
     "the lateral ventricles do not appear enlarged": (None, N, None, None),
     "the midline structures do not deviate": (None, None, N, None),
+    # audit round 1: other ways of denying, being unsure, or speaking of a previous study
+    "negative for midline shift": (None, None, N, None),
+    "absence of lateral ventricular asymmetry": (N, None, None, None),
+    "midline shift is ruled out": (None, None, N, None),
+    "midline shift is unlikely": (None, None, N, None),
+    "midline shift and herniation are absent": (None, None, N, None),
+    "midline shift is no longer seen": (None, None, N, None),
+    "midline shift: negative": (None, None, N, None),
+    "cannot rule out midline shift": (None, None, Q, None),
+    "unable to assess the midline": (None, None, Q, None),
+    "it is unclear whether the lateral ventricles are dilated": (Q, Q, Q, Q),
+    "midline shift has resolved": (None, None, Q, None),
+    "midline shift is suspected but not confirmed": (None, None, Q, None),
+    "the left lateral ventricle is not larger than the right": (Q, None, None, None),
+    "the left lateral ventricle is not compressed": (Q, None, None, None),
+    "the lateral ventricles are not symmetrically dilated": (A, A, None, Q),
 }
 SEPARATORS = (", ", " and ", "; ", " but ", ". ", " while ")
 

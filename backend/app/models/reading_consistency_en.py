@@ -40,6 +40,7 @@ _CONTRACTIONS = re.compile(r"\b(is|are|was|were|do|does|did|has|have|had)n['’]
 _AUX_NOT = re.compile(r"\b(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\s+not\b")
 _NOT_APPEAR = re.compile(r"\bnot\s+(?:appear|seem|look|show|demonstrate|reveal|exhibit)s?(?:\s+to\s+be)?\b")
 # "unremarkable in size and symmetry": one statement, not two parts.
+_NOT_EVENLY = re.compile(r"\b(?:is\s+|are\s+)?not\s+(?:symmetrically|equally|evenly|uniformly)\b")
 _SIZE_AND = re.compile(r"\b(size|width)\s+and\s+(symmetry|shape|configuration|morphology)\b")
 
 
@@ -48,17 +49,30 @@ def _normalise(clause: str) -> str:
     text = re.sub(r"\bcannot\b", "can not", text)
     text = _NOT_APPEAR.sub("not", text)
     text = _SIZE_AND.sub(r"\1 \2", text)
+    text = _NOT_EVENLY.sub("asymmetrically", text)
     # "can not be assessed" keeps its verb: _UNREADABLE and _DOUBT read it before the denial is folded.
     return text
 
 
 # --- what a clause cannot be read for -------------------------------------------------------------
 
+# Not a reading of this study: unsure, cannot be judged, or a change since a previous study
+# ("has resolved", "is unchanged"). The whole clause gives nothing.
+_UNSURE = re.compile(
+    r"\bunable\s+to\b|\b(?:difficult|hard)\s+to\b|\bunclear\b|\bnot\s+clear\b|\buncertain\b|\bwhether\b"
+    r"|\bif\s+(?:the|there)\b|\bmay\s+or\s+may\s+not\b|\bequivocal\w*|\bversus\b|\bvs\b|\bnot\s+confirmed\b|\bunconfirmed\b"
+    r"|\bapparent\b|\b(?:head\s+)?rotation\b|\bpositioning\b|\bobliquity\b|\boblique\b"
+    r"|\b(?:resolved|resolving|improved|improving|unchanged|stable|decreased|reduced|worsened|progressed|regressed)\b"
+    r"|\b(?:has|have|had)\s+(?:increased|grown|enlarged)\b|\bpersist\w*|\b(?:prior|previous\w*)\b|\b0(?:\.0+)?\s*mm\b|:\s*0\b|\b0(?:\.0+)?\s*$"
+)
 _UNREADABLE = re.compile(
-    r"\b(can|could)\s+not\s+be\s+(assessed|evaluated|determined|visuali[sz]ed|seen)"
+    r"\b(can|could)\s+not\s+be\s+(\w+ly\s+)?(assessed|evaluated|determined|visuali[sz]ed|seen)|\blimited\b"
     r"|\bnot\s+(visuali[sz]ed|assessable|evaluable|well\s+seen)|\bobscured\b|\bnon-?diagnostic\b"
 )
-_DOUBT = re.compile(r"\b(can|could)\s+not\s+be\s+(excluded|ruled\s+out)|\bnot\s+(be\s+)?excluded\b")
+_DOUBT = re.compile(
+    r"\b(can|could)\s+not\s+be\s+(excluded|ruled\s+out)|\bnot\s+(be\s+)?excluded\b"
+    r"|\b(can|could)\s+not\s+(rule\s+out|exclude)\b"  # "cannot rule out midline shift"
+)
 _ADVICE = re.compile(
     r"recommend\w*|\badvis\w*|\bsuggest\w*|follow[-\s]?up|should\s+be\s+(followed|monitored|re-?evaluated)"
     r"|\bconsider\w*|\bcorrelation\b|\bwarranted\b"
@@ -145,24 +159,26 @@ def _parts(clause: str, topic: set[str]) -> list[_Part]:
 
 # --- denial -----------------------------------------------------------------------------------------
 
-_NEGATOR = re.compile(r"\b(no|not|without|neither|nor|non)\b")
+_NEGATOR = re.compile(r"\b(no|not|without|neither|nor|non)\b|\b(?:negative\s+for|absence\s+of|lack\s+of|free\s+of)\b")
 # A verb between a denial and the word ends the denial's reach: "no midline shift, the lateral
 # ventricles are dilated" is cut at the comma anyway; "no evidence that … is" is rare.
 _VERB = re.compile(r"\b(is|are|was|were|appears?|seems?|shows?|has|have|measures?)\b")
 _LIST_DENIAL = re.compile(r"(?:there\s+)?(?:no|without|neither)\b")
 _DENIED_AFTER = re.compile(
     r"\bnot\s+(seen|present|observed|identified|noted|evident|appreciated|demonstrated|detected|visible)\b"
-    r"|\babsent\b|\bnone\b|:\s*no\b"
+    r"|\babsent\b|\bnone\b|:\s*(?:no|negative|not\s+present)\b|\bno\s+longer\s+(?:seen|present|visible|evident|identified)"
+    r"|\bnot\s+significant\b"
+    r"|\b(?:ruled\s+out|excluded|unlikely|improbable|not\s+likely)\b|\bwithin\s+(?:the\s+)?normal\s+(?:limits|range)\b"
 )
 
 
-def _denied(part: str, start: int, end: int) -> bool:
+def _denied(part: str, start: int, end: int, tail: str = "") -> bool:
     before = part[:start]
     for neg in _NEGATOR.finditer(before):
         between = before[neg.end() :]
-        if neg.group(1) in {"neither", "nor"} or not _VERB.search(between):
+        if neg.group(0) in {"neither", "nor"} or not _VERB.search(between):
             return True
-    return bool(_DENIED_AFTER.search(part, end))
+    return bool(_DENIED_AFTER.search(part, end) or (tail and _DENIED_AFTER.search(tail)))
 
 
 # --- the aspects ---------------------------------------------------------------------------------------
@@ -216,11 +232,19 @@ _MIDLINE_ABNORMAL = re.compile(
 )
 
 
+_ONE_SIDE_WORD = re.compile(r"compress|effac|collapsed|narrowed|unilateral")
+_COMPARISON = re.compile(r"(?:wider|larger|bigger|greater|narrower|smaller)|(?:more|less)\s+\w+")
 _DENIAL_IN_MATCH = re.compile(r"\b(no|not)\b")  # "the midline not preserved"; "non-dilated" is a normal word
 
 
 def _part_reading(
-    part: str, normal: re.Pattern[str], abnormal: re.Pattern[str], *, size: bool = False, denied_is_abnormal: bool = False
+    part: str,
+    normal: re.Pattern[str],
+    abnormal: re.Pattern[str],
+    *,
+    size: bool = False,
+    denied_is_abnormal: bool = False,
+    tail: str = "",
 ) -> set[str]:
     """The readings a part gives. A denied normal word ("not normal in size", "the midline is not
     preserved") says neither way, except for symmetry: "not symmetric" is asymmetric."""
@@ -228,13 +252,20 @@ def _part_reading(
     taken: list[tuple[int, int]] = []
     for m in abnormal.finditer(part):
         taken.append(m.span())
-        readings.add("normal" if _denied(part, m.start(), m.end()) else "abnormal")
+        if not _denied(part, m.start(), m.end(), tail):
+            readings.add("abnormal")
+        elif _COMPARISON.fullmatch(m.group(0)) and not re.search(r"\b(neither|nor)\b", part[: m.start()]):
+            readings.add("denied-normal")  # "the left is not larger": it may be smaller
+        elif _ONE_SIDE_WORD.match(m.group(0)):
+            readings.add("denied-normal")  # "not compressed" does not say the two are equal
+        else:
+            readings.add("normal")
     for m in normal.finditer(part):
         if any(m.start() < e and s < m.end() for s, e in taken):
             continue
         if size and _EXCEEDS_BEFORE.search(part[: m.start()]):
             continue  # "above normal size": the size word belongs to the excess
-        if _DENIAL_IN_MATCH.search(m.group(0)) or _denied(part, m.start(), m.end()):
+        if _DENIAL_IN_MATCH.search(m.group(0)) or _denied(part, m.start(), m.end(), tail):
             readings.add("abnormal" if denied_is_abnormal else "denied-normal")
             continue
         readings.add("normal")
@@ -338,7 +369,7 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
     for raw in clauses:
         reading = ClauseReading()
         out.append(reading)
-        if _UNREADABLE.search(_normalise(raw)):
+        if _UNREADABLE.search(_normalise(raw)) or _UNSURE.search(raw):
             topic.clear()
             continue
         symmetry: set[str] = set()
@@ -349,7 +380,13 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
                 continue
             text = _normalise(_without_hedges(_normalise(sub)))
             denied_list = False
-            for part in _parts(text, topic):
+            parts = _parts(text, topic)
+            for i, part in enumerate(parts):
+                # "midline shift and herniation are absent": a noun phrase takes the denial of the
+                # statement it is joined to.
+                # Not across a part about something else: "R > L while mass effect is not seen".
+                after = parts[i + 1] if i + 1 < len(parts) else None
+                tail = after.text if after and not part.verb and not after.named else ""
                 # "no midline shift, asymmetry" / "no hydrocephalus and dilatation": a noun phrase
                 # after a denied one may be denied too or not. It gives no reading either way.
                 ambiguous = denied_list and not part.verb and not _NEGATOR.search(part.text)
@@ -357,15 +394,15 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
                 if ambiguous:
                     continue
                 if part.ventricle:
-                    sym = _part_reading(part.text, _SYMMETRY_NORMAL, _SYMMETRY_ABNORMAL, denied_is_abnormal=True)
+                    sym = _part_reading(part.text, _SYMMETRY_NORMAL, _SYMMETRY_ABNORMAL, denied_is_abnormal=True, tail=tail)
                     sides = _part_sides(part.text)
                     reading.sides |= sides
                     if sides and "abnormal" not in sym and "normal" not in sym:
                         sym.add("abnormal")  # a wider side is an asymmetry
                     symmetry |= sym
-                    size |= _part_reading(part.text, _SIZE_NORMAL, _SIZE_ABNORMAL, size=True)
+                    size |= _part_reading(part.text, _SIZE_NORMAL, _SIZE_ABNORMAL, size=True, tail=tail)
                 if part.midline and not part.spine:
-                    midline |= _part_reading(part.text, _MIDLINE_NORMAL, _MIDLINE_ABNORMAL)
+                    midline |= _part_reading(part.text, _MIDLINE_NORMAL, _MIDLINE_ABNORMAL, tail=tail)
         reading.symmetry = _one(symmetry)
         reading.size = _one(size)
         reading.midline = _one(midline)
