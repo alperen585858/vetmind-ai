@@ -123,14 +123,23 @@ export function createReviewActions(ctx: ReviewActionContext) {
       }
 
       if (action === 'approve') {
-        const fresh = await hydrateBackendCase(caseKey)
-        if (fresh?.status === 'onaylandi' || fresh?.backendDraft?.immutable) {
+        let loadError: unknown
+        const fresh = await hydrateBackendCase(caseKey, (err) => {
+          loadError = err
+        })
+        if (!fresh) {
+          // Could not be checked now: that says nothing about the draft, and the editor keeps its text.
+          pushToast({ tone: 'error', title: t('review.workspace.toastOpFailed'), body: toastErrorBody(loadError, t) })
+          setModal(null)
+          return false
+        }
+        if (fresh.status === 'onaylandi' || fresh.backendDraft?.immutable) {
           setModal(null)
           goToApprovedReport(caseKey)
           return
         }
-        if (!fresh?.backendDraft) {
-          setText(fresh?.report ?? fresh?.aiDraft)
+        if (!fresh.backendDraft) {
+          setText(fresh.report ?? fresh.aiDraft)
           pushToast({
             tone: 'error',
             title: t('review.workspace.toastOpFailed'),
@@ -183,7 +192,7 @@ export function createReviewActions(ctx: ReviewActionContext) {
       const mapped = await hydrateBackendCase(caseKey)
       if (action === 'request_revision') {
         await maybeSaveLesson(reason, reasonCodes)
-        setText(mapped?.report ?? mapped?.aiDraft)
+        if (mapped) setText(mapped.report ?? mapped.aiDraft)
         await refreshVersions(caseKey)
       }
       setModal(null)
@@ -204,12 +213,14 @@ export function createReviewActions(ctx: ReviewActionContext) {
       })
       if (action === 'reject') nav('/kuyruk')
       // request_revision: stay in workspace
+      return true
     } catch (err) {
       pushToast({
         tone: 'error',
         title: t('review.workspace.toastOpFailed'),
         body: toastErrorBody(err, t),
       })
+      return false
     }
   }
 
