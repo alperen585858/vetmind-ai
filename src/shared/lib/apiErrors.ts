@@ -96,11 +96,11 @@ export function isOutage(err: unknown): boolean {
 
 /** Resolve a user-facing error from ApiError / Error / unknown. */
 export function presentApiError(err: unknown, t: TranslateFn): PresentedError {
-  if (err instanceof BackendTimeoutError) {
-    const key = err.mayBeStored ? 'auth.backendTimeoutChange' : 'auth.backendTimeout'
-    return { message: t(key), technical: err.message, code: 'backend_timeout' }
-  }
   if (err instanceof BackendUnavailableError) {
+    if (err instanceof BackendTimeoutError) {
+      const key = err.mayBeStored ? 'auth.backendTimeoutChange' : 'auth.backendTimeout'
+      return { message: t(key), technical: err.message, code: 'backend_timeout' }
+    }
     return { message: t('auth.backendUnreachable'), technical: err.message, code: 'backend_unavailable' }
   }
 
