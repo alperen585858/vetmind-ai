@@ -11,10 +11,11 @@ from app.routing.capabilities import (
     default_capabilities,
 )
 from app.schemas.case import CaseRecord
-from app.schemas.enums import AnatomicalRegion, Modality
+from app.schemas.enums import AnatomicalRegion, Modality, SourceKind
 from app.schemas.model_input import ModelInputFrameRef, ModelInputSeriesRef
 
 MANUAL_REVIEW_MODEL = "manual-review"
+INPUT_UNSUITABLE = "INPUT_UNSUITABLE"
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,28 @@ class RouteDecision:
     reason: str
     rule_id: str | None = None
     matched_capabilities: tuple[str, ...] = ()
+    # Real models that cover this study but may not read it, and why (``blocking_reasons``).
+    blocked_real_ids: tuple[str, ...] = ()
+    blocked_reasons: tuple[str, ...] = ()
+
+
+def blocking_reasons(
+    caps: list[ModelCapability], case: CaseRecord, *, pixel_analysis_opt_in: bool = False
+) -> tuple[str, ...]:
+    """Reason codes for models whose input needs are not met, for the reader of the case."""
+    from app.models.pixel_authorization import evaluate_pixel_access
+
+    codes: list[str] = []
+    for cap in caps:
+        needs_pixels = bool(cap.input_requirements & {INPUT_PIXELS_2D, INPUT_PIXELS_3D})
+        decision = evaluate_pixel_access(
+            case,
+            model_id=cap.model_id,
+            capability=cap,
+            pixel_analysis_opt_in=pixel_analysis_opt_in if needs_pixels else True,
+        )
+        codes += [INPUT_UNSUITABLE] if decision.authorized else decision.reason_codes
+    return tuple(dict.fromkeys(codes))
 
 
 def cap_input_compatible(
@@ -198,6 +221,9 @@ class ModelRouter:
             )
 
         compatible = [cap for cap in anatomy_matches if self._input_compatible(cap, case)]
+        blocked = [c for c in anatomy_matches if c.source_kind == SourceKind.REAL and c not in compatible]
+        blocked_ids = tuple(dict.fromkeys(c.model_id for c in blocked))
+        reasons = blocking_reasons(blocked, case, pixel_analysis_opt_in=self._pixel_analysis_opt_in)
         if not compatible:
             ids = ", ".join(c.model_id for c in anatomy_matches)
             return RouteDecision(
@@ -209,6 +235,8 @@ class ModelRouter:
                 ),
                 rule_id="fallback.manual_review.unsupported_input",
                 matched_capabilities=tuple(c.model_id for c in anatomy_matches),
+                blocked_real_ids=blocked_ids,
+                blocked_reasons=reasons,
             )
 
         model_ids = list(dict.fromkeys(c.model_id for c in compatible))
@@ -221,6 +249,8 @@ class ModelRouter:
             ),
             rule_id=f"capability.{case.modality.value}.{case.anatomical_region.value}",
             matched_capabilities=tuple(c.model_id for c in compatible),
+            blocked_real_ids=blocked_ids,
+            blocked_reasons=reasons,
         )
 
     @staticmethod

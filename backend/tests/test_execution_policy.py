@@ -1,5 +1,6 @@
 """F2: exclusive real vs explicit mixed Vision execution policy."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from app.container import AppContainer
@@ -7,7 +8,8 @@ from app.routing.capabilities import ModelCapability, default_capabilities
 from app.routing.execution_policy import ModelExecutionPolicy, VisionExecutionMode
 from app.routing.model_router import ModelRouter, RouteDecision
 from app.schemas.case import CaseRecord
-from app.schemas.enums import AnatomicalRegion, Modality, SourceKind, Species
+from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, Modality, SourceKind, Species
+from app.schemas.jobs import AnalysisJob
 from app.services.repository import InMemoryCaseRepository
 from app.settings import Settings
 
@@ -149,3 +151,41 @@ def test_execution_policy_noop_on_unsupported() -> None:
         rule_id="fallback.manual_review",
     )
     assert policy.apply(decision) is decision or policy.apply(decision).model_ids == ["manual-review"]
+
+
+def _vlm_cap() -> ModelCapability:
+    return replace(_remote_cap("vlm-real"), adapter_kind="vlm", allows_pixel_analysis=True)
+
+
+def test_a_mock_does_not_stand_in_for_a_real_model_without_consent() -> None:
+    caps = [_vlm_cap(), *default_capabilities()]
+    case = _case(classification_confirmed=True, imaging_source_permission_verified=True)
+    routed = ModelRouter(capabilities=caps).route(case)
+    assert routed.model_ids == ["mock-brain-mri-v1"]
+    decision = ModelExecutionPolicy(capabilities=caps).apply(routed)
+    assert (decision.supported, decision.model_ids) == (False, ["manual-review"])
+    assert "DENIED_CONSENT_UNVERIFIED" in decision.blocked_reasons
+    assert "DENIED_SOURCE_PERMISSION_UNVERIFIED" not in decision.blocked_reasons
+    mixed = ModelExecutionPolicy(mode=VisionExecutionMode.MIXED, capabilities=caps).apply(routed)
+    assert mixed.model_ids == ["mock-brain-mri-v1"]
+
+
+def test_a_blocked_case_waits_for_a_reader_without_example_findings(tmp_path: Path) -> None:
+    settings = Settings(
+        storage_backend="memory",
+        sqlite_path=Path("unused.sqlite3"),
+        quarantine_root=tmp_path / "q",
+        async_analyze_delay_ms=0,
+    )
+    container = AppContainer(repo=InMemoryCaseRepository(), settings=settings)
+    caps = [_vlm_cap(), *container.router.list_capabilities()]
+    container.router.replace_capabilities(caps)
+    container.execution_policy.replace_capabilities(caps)
+    case = _case()
+    result = container.orchestrator.run(case, AnalysisJob(job_id="job-1", case_id=case.case_id))
+    assert case.status == CaseLifecycleStatus.MANUAL_REVIEW
+    assert case.draft_report is None and result.report is None
+    assert case.structured_findings is not None
+    assert case.structured_findings.findings == []
+    assert "DENIED_CONSENT_UNVERIFIED" in case.structured_findings.not_analyzed_reasons
+    assert not any("desteklenmiyor" in w for w in case.structured_findings.warnings)

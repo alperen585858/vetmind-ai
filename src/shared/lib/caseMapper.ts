@@ -446,6 +446,7 @@ export function recordToVetCase(r: BackendCaseRecord): VetCase {
     // Only a real note from the radiologist: the banners show it as the rejection /
     // revision reason, so a modality label ("MR · BRAIN") must never stand in for it.
     statusNote: r.draft_report?.reviewer_comment?.trim() || undefined,
+    notAnalyzedReasons: r.structured_findings?.not_analyzed_reasons,
     modality: r.modality,
     anatomicalRegion: r.anatomical_region,
     classificationConfirmed: r.classification_confirmed,

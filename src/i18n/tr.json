@@ -759,6 +759,15 @@
       "revisionRequest": "Uzman revizyon talebi:",
       "analysisFailedTitle": "Yapay zekâ analizi başarısız:",
       "manualReviewTitle": "Manuel inceleme:",
+      "notRead": "Görüntü modeli bu vakayı okumadı: {reasons}. Manuel taslak başlatılabilir.",
+      "notReadReason": {
+        "DENIED_SOURCE_PERMISSION_UNVERIFIED": "görüntülerin kullanım izni doğrulanmamış",
+        "DENIED_CONSENT_UNVERIFIED": "görüntü analizi onayı verilmemiş",
+        "DENIED_CLASSIFICATION_UNCONFIRMED": "çekim türü ve bölge onaylanmamış",
+        "DENIED_STUDY_INTEGRITY": "görüntü dosyaları eksik ya da okunamıyor",
+        "DENIED_PIXEL_OPT_IN": "görüntü okuma bu kurulumda kapalı",
+        "INPUT_UNSUITABLE": "görüntüler modele uygun değil"
+      },
       "rejectReason": "Ret gerekçesi:",
       "slaOverdue": "Süresi geçmiş",
       "slaHoursMins": "{h} sa {m} dk",

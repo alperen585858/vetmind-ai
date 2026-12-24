@@ -42,6 +42,7 @@ import { CaseMessages } from './CaseMessages'
 import { CaseOutcomeCard } from './CaseOutcomeCard'
 import { CaseResult } from './CaseResult'
 import { OwnerSummaryCard } from './OwnerSummaryCard'
+import { manualReviewText } from './lib/manualReviewText'
 import { usePageParts } from '../../shared/shell/PageParts'
 export { AssessmentView }
 
@@ -445,7 +446,7 @@ export default function CaseDetail() {
           <div>
             <p>
               <strong>{t('cases.detail.manualReviewTitle')}</strong>{' '}
-              {c.statusNote?.trim() || t('cases.detail.manualReviewDefault')}
+              {c.statusNote?.trim() || manualReviewText(c.notAnalyzedReasons, t)}
             </p>
             {role === 'expert' && (
               <Button className="mt-2" size="sm" onClick={() => nav(`/vakalar/${c.id}/calisma`)}>

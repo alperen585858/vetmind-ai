@@ -759,6 +759,15 @@
       "revisionRequest": "Specialist revision request:",
       "analysisFailedTitle": "AI analysis failed:",
       "manualReviewTitle": "Manual review:",
+      "notRead": "The image model did not read this case: {reasons}. You may start a manual draft.",
+      "notReadReason": {
+        "DENIED_SOURCE_PERMISSION_UNVERIFIED": "the right to use the images is not confirmed",
+        "DENIED_CONSENT_UNVERIFIED": "consent to image analysis is missing",
+        "DENIED_CLASSIFICATION_UNCONFIRMED": "modality and region are not confirmed",
+        "DENIED_STUDY_INTEGRITY": "image files are missing or unreadable",
+        "DENIED_PIXEL_OPT_IN": "image reading is switched off on this installation",
+        "INPUT_UNSUITABLE": "the images do not suit the model"
+      },
       "rejectReason": "Rejection reason:",
       "slaOverdue": "Overdue",
       "slaHoursMins": "{h}h {m}m",

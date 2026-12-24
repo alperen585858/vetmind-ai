@@ -9,6 +9,7 @@ from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProviderError
 from app.models.errors import InferenceTimeoutError
 from app.models.interfaces import ImagingAdapterError, ImagingModel
+from app.models.mock_vision import BLOCKED_WARNING, UNSUPPORTED_WARNING
 from app.models.normalizer import normalize_outputs
 from app.orchestration.model_runs import ModelRunRecorder, reading_trace_of
 from app.orchestration.progress import apply_pipeline_progress
@@ -390,6 +391,11 @@ class AIOrchestrator:
 
             if findings.execution_status == ModelExecutionStatus.UNSUPPORTED or not decision.supported:
                 apply_pipeline_progress(job, "finalize", done=True)
+                if decision.blocked_reasons and not decision.supported:
+                    findings.not_analyzed_reasons = list(decision.blocked_reasons)
+                    findings.warnings = [
+                        BLOCKED_WARNING if w == UNSUPPORTED_WARNING else w for w in findings.warnings
+                    ]
                 job.status = JobStatus.COMPLETED
                 job.outcome = PipelineOutcome.UNSUPPORTED
                 job.completed_at = _now()

@@ -6,10 +6,11 @@ configuring a remote (REAL) adapter never silently co-runs overlapping mocks.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from enum import Enum
 
 from app.routing.capabilities import ModelCapability
-from app.routing.model_router import RouteDecision
+from app.routing.model_router import MANUAL_REVIEW_MODEL, RouteDecision
 from app.schemas.enums import SourceKind
 
 
@@ -64,8 +65,23 @@ class ModelExecutionPolicy:
             else:
                 mock_ids.append(mid)
 
-        if self._mode == VisionExecutionMode.MIXED or not real_ids:
+        if self._mode == VisionExecutionMode.MIXED:
             return decision
+        if not real_ids:
+            if not decision.blocked_real_ids:
+                return decision
+            # A real model covers this study but may not read it (no consent, for example).
+            # Example findings of a mock must not stand in for its reading.
+            return replace(
+                decision,
+                supported=False,
+                model_ids=[MANUAL_REVIEW_MODEL],
+                reason=(
+                    f"Real model(s) {list(decision.blocked_real_ids)} may not read this case "
+                    f"({', '.join(decision.blocked_reasons)}). Routed to manual review."
+                ),
+                rule_id="policy.real_model_blocked",
+            )
 
         # Exclusive real: when any REAL capability matched, drop MOCK overlaps
         # and unknown ids (not declared in the capability table) — fail-closed.

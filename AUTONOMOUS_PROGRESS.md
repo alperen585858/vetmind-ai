@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/midline-negated-verbs` (on top of #525)
+## Current batch: `fix/531-no-example-findings`
+Goal (owner 2026-12-24, #531): a case the real image model may not read does not look finished with example findings.
+Criteria:
+- `exclusive_real`: when a real model covers the study but is blocked (consent, source permission, classification, integrity, input), no mock runs; the case goes to manual review without findings or draft.
+- The case page names the reason in Turkish and English (`StructuredFindings.not_analyzed_reasons`, codes only).
+- Demo with mocks only, `mixed`, and a study no real model covers behave as before.
+Not done: a study outside the real model's regions still gets example findings (existing test keeps it on purpose).
+
+## Before it: `fix/midline-negated-verbs` (on top of #525)
 Goal (owner 2026-12-24): a denied shift verb reads as "kayma yok", not the opposite. Found by the #525 audit: "Orta hat kaymamış / kaymamıştır / kaymamaktadır / sağa kaymamıştır" read as "kayma var", because "kayma" is a prefix of "kaymamış". Common in Turkish reports.
 Criteria:
 - Read as "kayma yok": "kaymamış", "kaymamıştır", "kaymamaktadır", "kaymadı", "kaymıyor", "kaymaz"; "şift göstermiyor / göstermemektedir"; "belirgin şift olmaksızın düzdür".

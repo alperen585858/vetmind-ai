@@ -387,6 +387,8 @@ export interface VetCase {
   corrections: Correction[]
   timeline: TimelineEvent[]
   statusNote?: string
+  /** Codes: why no real model read the study (manual review). */
+  notAnalyzedReasons?: string[]
   approvedBy?: string
   approvedAt?: string
   reportNo?: string
