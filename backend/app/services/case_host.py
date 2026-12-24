@@ -26,7 +26,7 @@ from app.security.audit import AuditOutcome
 from app.services.host_bound import HostBound
 from app.services.repository import CaseRepository
 from app.validation.report_validator import ReportValidator
-from app.workers.analyze_gate import AnalyzeGate
+from app.workers.analyze_gate import AnalyzeGate, StartQueue
 from app.workers.job_backend import JobBackend
 
 if TYPE_CHECKING:  # these modules import this one
@@ -49,6 +49,7 @@ class CaseHostMembers:
     _evidence_store: EvidenceArtifactStore | None
     _max_concurrent_analyze: int
     _analyze_gate: AnalyzeGate
+    _start_queue: StartQueue
     _mailer: object | None
     _report_view_tokens: object | None
     _smtp_configured: bool

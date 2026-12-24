@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { loginAs } from './helpers/auth'
-import { fillRegister, signOutFromSettings, uniqueEmail } from './helpers/accounts'
+import { fillRegister, signOutFromSettings, uniqueEmail, withMailServer } from './helpers/accounts'
 
 /**
  * Issue #31 — server-side accounts in the browser (demo mode, auth off).
@@ -39,6 +39,7 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
   })
 
   test('vet sign-up asks to verify the email and cannot sign in yet', async ({ page }) => {
+    await withMailServer(page)
     const email = uniqueEmail('vet')
     await fillRegister(page, { email, password: 'Patiler2026' })
     await expect(page.getByRole('heading', { name: 'E-postanızı kontrol edin' })).toBeVisible()
@@ -53,13 +54,23 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
     await expect(page).toHaveURL(/\/giris$/)
   })
 
+  test('without a mail server the sign-up says so and offers no second email', async ({ page }) => {
+    await page.goto('/kayit')
+    await expect(page.getByText('Bu kurulum şu anda e-posta gönderemiyor')).toBeVisible()
+    await fillRegister(page, { email: uniqueEmail('no-mail'), password: 'Patiler2026' })
+    await expect(page.getByRole('heading', { name: 'Kaydınız alındı' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Doğrulama e-postasını yeniden gönder' })).toHaveCount(0)
+  })
+
   test('duplicate email gets the same answer (issue #41)', async ({ page }) => {
+    await withMailServer(page)
     await fillRegister(page, { email: 'vet@demo.local', password: 'Patiler2026' })
     await expect(page.getByRole('heading', { name: 'E-postanızı kontrol edin' })).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
   test('resend after sign-up confirms without revealing the account and then waits', async ({ page }) => {
+    await withMailServer(page)
     await fillRegister(page, { email: uniqueEmail('resend'), password: 'Patiler2026' })
     await page.getByRole('button', { name: 'Doğrulama e-postasını yeniden gönder' }).click()
     await expect(page.getByText('Bu adreste doğrulanmamış bir hesap varsa')).toBeVisible()
@@ -79,7 +90,7 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
   test('admin marks a new vet verified, activates, and the vet signs in', async ({ page }) => {
     const email = uniqueEmail('verify-admin')
     await fillRegister(page, { email, password: 'Patiler2026' })
-    await expect(page.getByRole('heading', { name: 'E-postanızı kontrol edin' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kaydınız alındı' })).toBeVisible()
 
     await loginAs(page, 'admin@demo.local')
     await page.goto('/kullanicilar')
@@ -95,7 +106,14 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
     await loginAs(page, email, 'Patiler2026')
   })
 
+  test('without a mail server the reset page sends the user to the administrator', async ({ page }) => {
+    await page.goto('/sifremi-unuttum')
+    await expect(page.getByText('sıfırlama bağlantısı gelmez')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Bağlantı gönder' })).toHaveCount(0)
+  })
+
   test('forgot password gives the same answer for any address', async ({ page }) => {
+    await withMailServer(page)
     await page.goto('/giris')
     await page.getByRole('link', { name: 'Şifremi unuttum' }).click()
     await expect(page).toHaveURL(/\/sifremi-unuttum$/)
@@ -105,7 +123,6 @@ test.describe('Accounts: sign-up, sign-in, password recovery', () => {
       await page.getByLabel('E-posta').fill(email)
       await page.getByRole('button', { name: 'Bağlantı gönder' }).click()
       await expect(page.getByRole('heading', { name: 'E-postanızı kontrol edin' })).toBeVisible()
-      await expect(page.getByText('Demo modda e-posta gönderilmez')).toBeVisible()
     }
   })
 

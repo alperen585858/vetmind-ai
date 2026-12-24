@@ -6,6 +6,8 @@ import { RagCitations } from '../../../shared/ui/RagCitations'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import type { VetCase } from '../../../shared/types'
 
+const LIMITED = 'readingRoom.sources.limited'
+
 export function SourcesView({ c }: { c: VetCase }) {
   const { t } = useLocale()
   const ai = c.ai
@@ -42,7 +44,7 @@ export function SourcesView({ c }: { c: VetCase }) {
           <EmptyState
             icon={<BookOpen className="h-6 w-6" />}
             title={t('cases.detail.noCitations')}
-            text={t('cases.detail.noCitationsBody')}
+            text={t(c.backendDraft?.generation?.rag_search_limited ? LIMITED : 'cases.detail.noCitationsBody')}
           />
         </div>
       )}

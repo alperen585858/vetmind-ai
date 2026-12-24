@@ -25,3 +25,11 @@ export async function signOutFromSettings(page: Page) {
   await button.click()
   await page.waitForURL(/\/giris$/, { timeout: 15_000 })
 }
+
+/** The e2e servers have no mail server; this shows the screens of an installation that has one. */
+export async function withMailServer(page: Page) {
+  await page.route('**/api/v1/auth/status', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), email_delivery: true } })
+  })
+}

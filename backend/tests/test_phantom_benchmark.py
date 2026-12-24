@@ -307,7 +307,7 @@ def test_latest_run_is_for_admins_without_texts_and_empty_is_not_an_error(tmp_pa
             created_at=stamp, provider="ollama", label=label, prompt_version="v", slices=8, images_per_batch=4,
             edge=512, seed=0, cases=[case_info(p) for p in PHANTOMS], models=[score_model("m", _perfect_answers())],
         )
-        (results / f"phantom-{stamp}.json").write_text(run.model_dump_json())
+        (results / f"phantom-{stamp}.json").write_text(run.model_dump_json(), encoding="utf-8")
     (results / "cls-20261230-000000.json").write_text("{}")  # another kind of result is not read
     got = client.get(url, headers=admin).json()
     assert (got["label"], got["file"]) == ("new", "phantom-20261224-100000.json")
