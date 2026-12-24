@@ -9,6 +9,7 @@
  "images_per_batch": 4,
  "edge": 512,
  "seed": 0,
+ "reasoning_effort": null,
  "disclaimer_tr": "Kodla çizilmiş fantom görüntülerle kontrollü bir test; klinik doğruluk ölçüsü değildir. Gerçek hasta verisi kullanılmadı.",
  "disclaimer_en": "A controlled test on drawn phantom images; not a measure of clinical accuracy. No patient data was used.",
  "cases": [
@@ -70,6 +71,8 @@
  "models": [
   {
    "model": "qwen3.5:9b",
+   "measured_at": "2026-12-23T23:41:39Z",
+   "setup": "",
    "summary": {
     "batches": 10,
     "answered": 10,
@@ -1112,6 +1115,8 @@
   },
   {
    "model": "gemma4:12b",
+   "measured_at": "2026-12-23T23:41:39Z",
+   "setup": "",
    "summary": {
     "batches": 10,
     "answered": 10,
@@ -2141,6 +2146,8 @@
   },
   {
    "model": "ministral-3:14b",
+   "measured_at": "2026-12-24T10:09:53Z",
+   "setup": "GGML_CUDA_DISABLE_FUSION=1",
    "summary": {
     "batches": 10,
     "answered": 10,
@@ -3199,6 +3206,8 @@
   },
   {
    "model": "gemma4:26b",
+   "measured_at": "2026-12-23T23:41:39Z",
+   "setup": "",
    "summary": {
     "batches": 10,
     "answered": 10,

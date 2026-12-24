@@ -177,15 +177,20 @@ def test_one_model_measured_again_keeps_the_other_models(
     assert code == 0
     after = PhantomBenchmarkRun.model_validate_json(second.read_text(encoding="utf-8"))
     assert [m.model for m in after.models] == ["eye-1", "eye-2"]
-    assert after.models[0] == before.models[0]
+    assert after.models[0].cases == before.models[0].cases
+    assert [m.measured_at for m in after.models] == [before.created_at, after.created_at]
     assert after.models[1].summary.failed == 0
 
 
-def test_runs_of_different_tests_are_not_put_in_one_table(
-    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize("extra", [["--seed", "1"], ["--reasoning-effort", "high"], ["--label", "another machine"]])
+def test_another_test_is_not_merged_and_its_answers_are_kept_off_the_page(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, extra: list[str]
 ) -> None:
     state = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
-    _, first = _run(runner, monkeypatch, tmp_path / "a", state, "--models", "eye-1")
-    run = PhantomBenchmarkRun.model_validate_json(first.read_text(encoding="utf-8"))
-    with pytest.raises(ValueError, match="seed"):
-        runner.merge_into(run, run.model_copy(update={"seed": 1}))
+    _, first = _run(runner, monkeypatch, tmp_path, state, "--models", "eye-1")
+
+    code, newest = _run(runner, monkeypatch, tmp_path, state, "--models", "eye-1", "--into", str(first), *extra)
+    assert code == 1
+    assert newest == first  # what the page would show
+    kept = PhantomBenchmarkRun.model_validate_json(next(tmp_path.glob("unmerged-phantom-*.json")).read_text(encoding="utf-8"))
+    assert kept.models[0].summary.answered == kept.models[0].summary.batches > 0

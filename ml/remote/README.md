@@ -64,7 +64,7 @@ ml/remote/gpu.sh fetch NAME [best.pt ...]    # copy the run (or some files) to t
 `backend/scripts/vlm_bench.py` sends drawn slices (no patient data) through the slice-reading step itself and
 measures time, card memory, tokens and whether the answer parses. Measured on the workstation on 2026-12-23:
 Ollama 0.40.25, context 16384, 6 slices of 1024 px per request, thinking off, 2 batches after the loading one.
-The `ministral-3:14b` row and the 99 s are from a first run the day before.
+The 99 s is from a first run the day before.
 
 | Model | 6 slices | First batch, with loading | Card memory | Tokens in | Readable |
 |---|---:|---:|---:|---:|---:|

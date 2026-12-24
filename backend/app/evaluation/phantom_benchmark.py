@@ -240,6 +240,8 @@ class ModelSummary(BaseModel):
 
 class ModelResult(BaseModel):
     model: str
+    measured_at: str = ""  # "" = when the run was made; set on rows of a merged run (merge_into)
+    setup: str = ""  # server setting this model needed, in words
     summary: ModelSummary
     cases: list[CaseScore]
 
@@ -270,6 +272,7 @@ class PhantomBenchmarkRun(BaseModel):
     images_per_batch: int
     edge: int
     seed: int
+    reasoning_effort: str | None = None  # None: not sent, the server decides
     disclaimer_tr: str = DISCLAIMER_TR
     disclaimer_en: str = DISCLAIMER_EN
     cases: list[PhantomCaseInfo]
@@ -452,11 +455,17 @@ def score_model(model: str, answers: dict[str, list[BatchAnswer]]) -> ModelResul
 
 def rescore(run: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
     """The same answers scored with today's rules (after a rule changes, old runs stay comparable)."""
-    models = [score_model(m.model, {c.case_id: c.batches for c in m.cases}) for m in run.models]
+    models = [
+        score_model(m.model, {c.case_id: c.batches for c in m.cases}).model_copy(
+            update={"measured_at": m.measured_at, "setup": m.setup}
+        )
+        for m in run.models
+    ]
     return run.model_copy(update={"models": models})
 
 
-_SAME_TEST = ("provider", "prompt_version", "slices", "images_per_batch", "edge", "seed")
+# The label is the machine: timings from two machines do not belong in one column.
+_SAME_TEST = ("provider", "label", "prompt_version", "slices", "images_per_batch", "edge", "seed", "reasoning_effort")
 
 
 def merge_into(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
@@ -469,8 +478,11 @@ def merge_into(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> PhantomBe
         different.append("cases")
     if different:
         raise ValueError(f"not the same test: {', '.join(different)}")
-    fresh = {m.model: m for m in new.models}
-    models = [fresh.pop(m.model, m) for m in base.models] + list(fresh.values())
+
+    def dated(run: PhantomBenchmarkRun) -> dict[str, ModelResult]:
+        return {m.model: m.model_copy(update={"measured_at": m.measured_at or run.created_at}) for m in run.models}
+
+    models = list({**dated(base), **dated(new)}.values())
     return rescore(base.model_copy(update={"models": models, "created_at": new.created_at}))
 
 
@@ -488,6 +500,7 @@ class CaseView(BaseModel):
 
 class ModelView(BaseModel):
     model: str
+    measured_at: str = ""
     summary: ModelSummary
     cases: list[CaseView]
 
@@ -523,6 +536,7 @@ def view(run: PhantomBenchmarkRun, file: str) -> PhantomBenchmarkView:
         models=[
             ModelView(
                 model=m.model,
+                measured_at=m.measured_at,
                 summary=m.summary,
                 cases=[CaseView(**c.model_dump(exclude={"batches"})) for c in m.cases],
             )
