@@ -23,9 +23,11 @@ Criteria:
 - The scorecard and the admin card count each language on its own; older scorecards still read.
 Done:
 - `app/models/reading_consistency_en.py`; `reading_consistency.py` reads a clause with no Turkish word in English only, and mixed text the Turkish rules are silent on in English as well.
-- `eval/reading_rules/sentences_en.txt`: 729 sentences, 31 groups. Sets written after the rules and measured once before fixing: 488/504 (2 reversed), 214/224 (0 reversed), after audit round 1 224/244 (2 reversed, 18 invented); all kept, with the auditor's 34 probes (`en-audit-1`).
+- `eval/reading_rules/sentences_en.txt`: 810 sentences, 33 groups. Sets written after the rules and measured once before fixing: 488/504 (2 reversed), 214/224 (0 reversed), after audit round 1 224/244 (2 reversed, 18 invented), after audit round 2 144/160 (2 reversed, 8 invented; 7 misses kept); all kept, with the auditor's probes (`en-audit-1`, `en-audit-2`).
 - Scorecards: before `reading-rules-20261224-204651` (English 1304/1812, only unnamed aspects right), after `reading-rules-20261224-205606` (English 2536/2536, Turkish 2649/2664, 0 reversed).
 - Audit round 1 REJECT: other denials ("negative for", "absence of", "ruled out", "unlikely", "no longer seen") read as a shift; "cannot rule out", "unable to", "unclear whether", "has resolved", "0 mm" gave a firm reading; a denied comparison or "not compressed" read as symmetric. Fixed: more denials, a clause that is unsure or about a previous study gives nothing, a denied comparison or one-sided word gives nothing.
+- Audit round 2 REJECT: more denial and doubt words ("not found", "not ruled out", "not certain", "if any"), "twice as wide as", "the right is not dilated, the left is". Fixed by a general rule: a part with an abnormal word and a word of denial or doubt the rules do not read gives nothing, so an unknown wording is missed, not reversed. Gate-change: the before-fix guard compares only groups the baseline measured, so held-out misses can stay in the set.
+- Newest scorecard `reading-rules-20261224-214216`: English 810 sentences, 3233/3240 right, 0 reversed, 0 invented; Turkish unchanged.
 Not done: `reading_parts` (the draft's fixed sentence, the phantom benchmark) still reads Turkish report sentences only. Real English VLM output has not been measured; the set is written by us.
 
 ## Before it: `fix/528-queue-survives-restart`
