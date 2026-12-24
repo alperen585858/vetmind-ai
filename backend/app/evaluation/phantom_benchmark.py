@@ -273,6 +273,7 @@ class PhantomBenchmarkRun(BaseModel):
     edge: int
     seed: int
     reasoning_effort: str | None = None  # None: not sent, the server decides
+    timeout_s: float = 900.0  # per batch; runs saved before this field used the script's default
     disclaimer_tr: str = DISCLAIMER_TR
     disclaimer_en: str = DISCLAIMER_EN
     cases: list[PhantomCaseInfo]
@@ -465,7 +466,10 @@ def rescore(run: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
 
 
 # The label is the machine: timings from two machines do not belong in one column.
-_SAME_TEST = ("provider", "label", "prompt_version", "slices", "images_per_batch", "edge", "seed", "reasoning_effort")
+_SAME_TEST = (
+    "provider", "label", "prompt_version", "slices", "images_per_batch", "edge", "seed", "reasoning_effort",
+    "timeout_s",
+)
 
 
 def merge_into(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> PhantomBenchmarkRun:

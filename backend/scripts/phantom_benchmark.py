@@ -248,6 +248,8 @@ def main() -> int:
         "--into", type=Path, help="saved run whose other models are kept: the page shows the newest file only",
     )
     args = parser.parse_args()
+    if args.into and args.models and not args.label:
+        parser.error("--into needs --label: it tells whether both runs are from the same machine")
     base = _load(args.into) if args.into else None  # a wrong path fails before the long run
 
     if args.rescore:
@@ -275,7 +277,8 @@ def main() -> int:
     run = PhantomBenchmarkRun(
         created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), provider=args.provider, label=args.label[:80],
         prompt_version=VLM_PROMPT_VERSION, slices=args.slices, images_per_batch=args.images, edge=args.edge,
-        seed=args.seed, reasoning_effort=args.reasoning_effort, cases=[case_info(p) for p in phantoms], models=results,
+        seed=args.seed, reasoning_effort=args.reasoning_effort,
+        timeout_s=args.timeout, cases=[case_info(p) for p in phantoms], models=results,
     )
     if base:
         try:

@@ -54,7 +54,7 @@ First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20
 Found while scoring:
 - Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
 - Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
-- ministral-3:14b crashed the workstation's Ollama: solved in #523, see above.
+- ministral-3:14b crashes the workstation's Ollama: a setting that avoids it was measured on a temporary Ollama (#523, above) and is not yet applied to the workstation's own.
 
 Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
 Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).

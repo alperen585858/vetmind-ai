@@ -131,7 +131,7 @@ def test_a_saved_run_is_scored_again(runner: Any, monkeypatch: pytest.MonkeyPatc
 
 
 def test_bad_arguments_are_refused(runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for argv in (["--cases", "nope", "--models", "m"], ["--images", "9", "--models", "m"], []):
+    for argv in (["--cases", "nope", "--models", "m"], ["--images", "9", "--models", "m"], ["--models", "m", "--into", "x.json"], []):
         monkeypatch.setattr(sys, "argv", ["phantom_benchmark.py", "--out", str(tmp_path), *argv])
         with pytest.raises(SystemExit):
             runner.main()
@@ -182,7 +182,7 @@ def test_one_model_measured_again_keeps_the_other_models(
     assert after.models[1].summary.failed == 0
 
 
-@pytest.mark.parametrize("extra", [["--seed", "1"], ["--reasoning-effort", "high"], ["--label", "another machine"]])
+@pytest.mark.parametrize("extra", [["--seed", "1"], ["--reasoning-effort", "high"], ["--label", "another machine"], ["--timeout", "9"]])
 def test_another_test_is_not_merged_and_its_answers_are_kept_off_the_page(
     runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, extra: list[str]
 ) -> None:

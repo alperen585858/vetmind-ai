@@ -10,6 +10,7 @@
  "edge": 512,
  "seed": 0,
  "reasoning_effort": null,
+ "timeout_s": 900.0,
  "disclaimer_tr": "Kodla çizilmiş fantom görüntülerle kontrollü bir test; klinik doğruluk ölçüsü değildir. Gerçek hasta verisi kullanılmadı.",
  "disclaimer_en": "A controlled test on drawn phantom images; not a measure of clinical accuracy. No patient data was used.",
  "cases": [
