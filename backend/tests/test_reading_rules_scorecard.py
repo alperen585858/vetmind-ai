@@ -1,0 +1,130 @@
+"""The reading-rules scorecard: sentence file, outcomes, tallies. Synthetic sentences only."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.evaluation.reading_rules import (
+    SentenceFileError,
+    outcome,
+    parse_sentences,
+    read,
+    render,
+    score,
+)
+
+FILE = """
+# a comment
+# group: negation
+Orta hat kayması izlenmedi. | orta=yok
+Lateral ventriküller simetrik ve normal boyutta. | simetri=simetrik boyut=normal
+
+# group: side
+Lateral ventriküllerde asimetri; sağ taraf daha geniş. | simetri=asimetrik taraf=sag
+Beyin sapında T2 hiperintensite.
+"""
+
+
+def test_the_file_is_read_with_groups_and_answers() -> None:
+    sentences = parse_sentences(FILE)
+    assert [(s.group, s.line_no) for s in sentences] == [("negation", 4), ("negation", 5), ("side", 8), ("side", 9)]
+    assert sentences[0].expected == {"midline": "normal"}
+    assert sentences[2].expected == {"symmetry": "abnormal", "wider_side": "sağ"}
+    assert sentences[3].expected == {}
+
+
+@pytest.mark.parametrize(
+    ("content", "line", "reason"),
+    [
+        ("Orta hat korunmuş. | orta=yok", 1, "before the first"),
+        ("# group: a\nOrta hat korunmuş. | orta=belki", 2, "must be one of"),
+        ("# group: a\nOrta hat korunmuş. | renk=yok", 2, "unknown key"),
+        ("# group: a\nOrta hat korunmuş. | orta", 2, "not key=value"),
+        ("# group: a\nOrta hat korunmuş. | orta=yok orta=var", 2, "given twice"),
+        ("# group: a\n | orta=yok", 2, "empty sentence"),
+        ("# group: a\nA. | orta=yok\nA. | orta=var", 3, "same sentence as line 2"),
+        ("# group: a\nA | orta=yok | x", 2, "more than one"),
+        ("# group:\nA.", 1, "empty group"),
+        ("# group: a\n", 0, "no sentences"),
+    ],
+)
+def test_a_broken_line_is_refused_with_its_number(content: str, line: int, reason: str) -> None:
+    with pytest.raises(SentenceFileError) as err:
+        parse_sentences(content)
+    assert err.value.line_no == line
+    assert reason in err.value.reason
+
+
+def test_outcomes_tell_a_reversed_reading_from_a_missed_or_invented_one() -> None:
+    assert outcome("normal", "normal") == "right"
+    assert outcome(None, None) == "right"
+    assert outcome("normal", "abnormal") == "reversed"
+    assert outcome("sağ", "sol") == "reversed"
+    assert outcome("normal", None) == "missed"
+    assert outcome(None, "abnormal") == "invented"
+
+
+def test_the_rules_are_run_as_one_finding_per_sentence() -> None:
+    (s,) = parse_sentences("# group: g\nLateral ventriküllerde asimetri; sağ taraf daha geniş. | simetri=asimetrik taraf=sag")
+    assert read(s) == {"symmetry": "abnormal", "size": None, "wider_side": "sağ", "midline": None}
+
+
+def test_the_scorecard_counts_per_aspect_and_group_and_lists_each_miss() -> None:
+    content = FILE + "\n# group: trap\nOrta hat korunmuştur. | orta=var\nOrta hat sağa kaymış.\n"
+    card = score(parse_sentences(content), source="test.txt")
+    midline = next(a for a in card.aspects if a.aspect == "midline")
+    assert (midline.tally.sentences, midline.tally.right, midline.tally.reversed, midline.tally.invented) == (6, 4, 1, 1)
+    assert card.sentences == 6 and card.sentences_all_right == 4 and card.reversed == 1
+    trap = next(g for g in card.groups if g.group == "trap")
+    assert (trap.sentences, trap.wrong_sentences) == (2, 2)
+    assert [(m.line, m.aspect, m.expected, m.got, m.outcome) for m in card.misses] == [
+        (12, "midline", "kayma var", "kayma yok", "reversed"),
+        (13, "midline", "-", "kayma var", "invented"),
+    ]
+    text = render(card)
+    assert "| Orta hat kayması | 4/6 (67%) | 1 | 0 | 1 |" in text
+    assert text.index("tersine") < text.index("uydurdu")
+
+
+def _script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "reading_rules_eval.py"
+    spec = importlib.util.spec_from_file_location("reading_rules_eval", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_script_writes_a_scorecard_and_can_fail_on_a_reversed_reading(tmp_path) -> None:
+    script = _script()
+    sentences = tmp_path / "s.txt"
+    sentences.write_text("# group: g\nOrta hat korunmuştur. | orta=var\n", encoding="utf-8")
+    out = tmp_path / "out"
+    assert script.main(["--sentences", str(sentences), "--out", str(out)]) == 0
+    assert script.main(["--sentences", str(sentences), "--out", str(out), "--fail-on-reversed"]) == 1
+    (json_file,) = sorted(out.glob("reading-rules-*.json"))[:1]
+    assert json_file.with_suffix(".md").exists()
+    assert '"source": "s.txt"' in json_file.read_text(encoding="utf-8")
+
+
+def test_another_sentence_file_never_writes_into_the_repository(tmp_path) -> None:
+    script = _script()
+    sentences = tmp_path / "vrm.txt"
+    sentences.write_text("# group: g\nOrta hat korunmuştur. | orta=yok\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        script.main(["--sentences", str(sentences)])
+    with pytest.raises(SystemExit):
+        script.main(["--sentences", str(sentences), "--out", str(script.RESULTS_DIR)])
+    assert not any(script.RESULTS_DIR.glob("reading-rules-*vrm*"))
+
+
+def test_a_broken_file_stops_with_its_line_number(tmp_path, capsys) -> None:
+    script = _script()
+    sentences = tmp_path / "bad.txt"
+    sentences.write_text("# group: g\nOrta hat korunmuştur. | orta=belki\n", encoding="utf-8")
+    assert script.main(["--sentences", str(sentences), "--out", str(tmp_path)]) == 2
+    assert "line 2" in capsys.readouterr().err
+    assert not list(tmp_path.glob("reading-rules-*"))
