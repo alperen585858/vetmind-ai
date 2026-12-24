@@ -38,6 +38,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Orta hat, modellerin yazdığı gibi okunur:** "şift izlenmiyor", "orta hat düzdür / düzgün", "orta hat yapısı korunmuş", "kayma izlenmemektedir" artık "kayma yok" sayılır; uygulamanın kendi istediği "orta hat şifti izlenmedi" de. Böylece kesitler arasında orta hat bir yerde kaymış, bir yerde bu sözlerle yerinde okunduğunda çelişki yakalanır ve taslakta kodun sabit cümlesiyle yazılır. Bulgu fantom karşılaştırmasından geldi.
 - **Ayarlar:** kayıt sürerken ya da dil değiştirilirken yapılan başka bir değişiklik artık silinmez; "Kaydet" açık kalır ve değişiklik kaydedilebilir.
 - **Küçük telefon (320 px):** üst çubuk ve veteriner ana sayfası ekrana sığar; bildirim paneli artık ekranın dışına taşmaz.
 - Ayırıcı tanı listesi, model tanı adını başka bir alan adıyla döndürdüğünde artık boş kalmaz.

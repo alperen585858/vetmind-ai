@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/phantom-model-benchmark`
+## Current batch: `fix/midline-normal-wording`
+Goal (owner 2026-12-24): the slice-reading rules read the midline the way models write it. Found by the phantom benchmark (#524): gemma4 and qwen3.5 wrote "Orta hat düzdür, şift izlenmemektedir", "Orta hat düzgün", "Orta hat yapısı korunmuş", "kayma izlenmemektedir"; the rules read none of them, so a midline conflict in these words is neither flagged nor worded by the #485 fix. The app's own prompts ask for "orta hat şifti izlenmedi", which was not read either.
+Criteria:
+- Read as "kayma yok": "orta hat şifti izlenmedi", "şift izlenmiyor/izlenmemektedir/yok", "kayma izlenmemektedir", "belirgin kayma yok", "orta hat düz/düzdür/düzgün", "orta hat yapısı korunmuş", "orta hatta yerleşmiştir".
+- Read as "kayma var": "orta hat sağa kaymış" (as before), "orta hat şifti", "sola şift", "orta hatta kayma".
+- No new false readings: "orta hat düzensiz" is not "kayma yok"; "kayma" or "şift" in a sentence not about the midline (spine "L7-S1 kayma") gives nothing; ventricle symmetry in the same sentence does not become a midline reading.
+- Two batches that say "şift izlenmiyor" and "orta hat sağa kaymış" are a midline conflict, and the #485 fix words it.
+- Each new reading has a test that fails on the old rules.
+## Before it: `feat/phantom-model-benchmark`
 Goal (owner 2026-12-24): compare the school workstation's vision models by measurement, on synthetic images whose answer is known.
 Criteria:
 - Drawn brain MR phantoms (no patient data, no text in the pixels), each with its answer in code: normal, right ventricle wider, both ventricles enlarged, left mass with midline shift, small left focal lesion. Same seed, same pixels.
@@ -30,6 +38,11 @@ Found while scoring:
 - Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
 - Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
 - ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+
+Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
+Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).
+Rescoring showed one more, older gap: "gözlemlenmemektedir" was not a denial (qwen3.5 on the normal phantom read as a shift). Added with "tespit edilmedi"; it applies to every aspect.
+Effect: #524 is on main, so the committed run is re-scored here (`--rescore`, same answers, file replaced): gemma4:12b 7 → 10/14, gemma4:26b 5 → 9/14, qwen3.5:9b 7 → 9/14 with 2 self-contradictions (normal case no longer one; mass case is a real one: "orta hat sol tarafa kaymış" in one batch, "belirgin kayma yok" in the other).
 
 ## Before it: `fix/485-reading-contradictions-fixed-wording`
 Goal (#485, owner 2026-12-23): an aspect read two opposite ways across slices is worded by the code, not the writer model.

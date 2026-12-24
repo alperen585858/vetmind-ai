@@ -271,3 +271,25 @@ def test_two_conflicts_on_the_same_structure_keep_both_fixed_wordings() -> None:
 def test_the_codes_own_wording_raises_no_uncited_warning() -> None:
     report = _write(f"Lateral ventriküllerde asimetri vardır [F2].\n{OTHER}", "Beyin sapı sinyali değerlendirilmelidir [F3].")
     assert not [w for w in check_grounding(report) if "uncited" in w]
+
+
+def test_a_midline_conflict_in_the_models_own_words_is_worded_by_the_code() -> None:
+    """The phantom benchmark (#524): models write "şift izlenmemektedir", "orta hat düzdür"."""
+    out = MockBrainMriModel().analyze(_case()).model_copy(update={"findings": [
+        _f("f1", "Orta hat düzdür, şift izlenmemektedir.", code="MIDLINE", series="s1"),
+        _f("f2", "Orta hat sağa kaymış.", code="MIDLINE", series="s2"),
+        _f("f3", "Beyin sapında T2 hiperintensite.", code="BRAINSTEM-SIGNAL", series="s3"),
+    ]})
+    merged = normalize_outputs([out])
+    draft = _report(
+        f"Şift izlenmemektedir [F1].\n{OTHER}",
+        "Belirgin kayma yok. Beyin sapı lezyonu [F3].",
+        {"F1": "f1", "F2": "f2", "F3": "f3"},
+    )
+    report = LLMGateway(ScriptedProvider(draft), auto_revise=False).generate_draft(_case(), merged)
+    assert "Orta hat kayması kesitler arasında farklı okunmuştur: kayma var [F2] / kayma yok [F1]." in report.findings.text
+    assert "Şift izlenmemektedir" not in report.findings.text
+    assert "Belirgin kayma yok" not in report.impression.text
+    assert "Orta hat kayması için kesitler arasında tutarsız okuma vardır" in report.impression.text
+    assert "Beyin sapı lezyonu [F3]." in report.impression.text
+    assert report.generation.fixed_reading_conflicts == ["midline_shift"]
