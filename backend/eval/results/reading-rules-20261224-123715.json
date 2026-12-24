@@ -1,59 +1,59 @@
 {
  "kind": "reading-rules-scorecard",
  "schema_version": 1,
- "created_at": "2026-12-24T12:27:10Z",
+ "created_at": "2026-12-24T12:37:15Z",
  "label": "düzeltmeden sonra",
  "source": "sentences.txt",
- "sentences": 642,
- "sentences_all_right": 607,
+ "sentences": 652,
+ "sentences_all_right": 617,
  "aspects": [
   {
    "aspect": "symmetry",
    "label_tr": "Lateral ventrikül simetrisi",
    "tally": {
-    "sentences": 642,
-    "right": 632,
+    "sentences": 652,
+    "right": 642,
     "reversed": 0,
     "missed": 10,
     "invented": 0
    },
-   "accuracy": 0.9844
+   "accuracy": 0.9847
   },
   {
    "aspect": "size",
    "label_tr": "Ventrikül boyutu",
    "tally": {
-    "sentences": 642,
-    "right": 634,
+    "sentences": 652,
+    "right": 644,
     "reversed": 0,
     "missed": 8,
     "invented": 0
    },
-   "accuracy": 0.9875
+   "accuracy": 0.9877
   },
   {
    "aspect": "wider_side",
    "label_tr": "Geniş taraf",
    "tally": {
-    "sentences": 642,
-    "right": 636,
+    "sentences": 652,
+    "right": 646,
     "reversed": 0,
     "missed": 6,
     "invented": 0
    },
-   "accuracy": 0.9907
+   "accuracy": 0.9908
   },
   {
    "aspect": "midline",
    "label_tr": "Orta hat kayması",
    "tally": {
-    "sentences": 642,
-    "right": 624,
+    "sentences": 652,
+    "right": 634,
     "reversed": 0,
     "missed": 17,
     "invented": 1
    },
-   "accuracy": 0.972
+   "accuracy": 0.9724
   }
  ],
  "groups": [
@@ -484,6 +484,30 @@
    "tally": {
     "sentences": 24,
     "right": 24,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "oneri-ve-ile",
+   "sentences": 6,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 24,
+    "right": 24,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "baska-yapinin-tarafi",
+   "sentences": 4,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 16,
+    "right": 16,
     "reversed": 0,
     "missed": 0,
     "invented": 0

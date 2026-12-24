@@ -59,6 +59,11 @@ F = {
     "sağ lateral ventrikül soldan daha geniş izlenmemektedir": (Q, Q, None, None),
     "lateral ventriküller asimetrik, kitle etkisi izlenmedi": (A, None, None, Q),
     "lateral ventriküller genişlemiş olup orta hat kayması yok": (None, A, N, None),
+    # audit round 12: a hedge joined by "ve" / "olup", and a side of something else
+    "orta hat sola kaymıştır ve kontrol önerilir": (None, None, A, None),
+    "lateral ventriküller asimetrik olup takip önerilir": (A, None, None, None),
+    "lateral ventriküller dilate, sağ maksiller sinüste mukozal kalınlaşma": (None, A, None, Q),
+    "lateral ventriküller dilate, sol tarafta daha az belirgin": (None, A, None, Q),
     # audit round 11: two sides after the enlargement, and the horns
     "lateral ventriküller geniş, sol tarafta hafif, sağ tarafta belirgin": (None, A, None, Q),
     "ventriküller geniş, sol tarafta 12 mm, sağ tarafta 15 mm": (None, A, None, Q),

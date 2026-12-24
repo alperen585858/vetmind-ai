@@ -718,3 +718,17 @@ Lateral ventriküller geniş, sol tarafta 12 mm, sağ tarafta 15 mm. | boyut=gen
 Lateral ventriküller geniş, sol tarafta daha az belirgin ve sağ tarafta belirgin. | boyut=genis
 Lateral ventriküller geniş, sağ temporal horn belirgin. | boyut=genis taraf=sag
 Lateral ventriküller geniş, sağ oksipital hornu belirgin. | boyut=genis taraf=sag
+
+# group: oneri-ve-ile
+Orta hat sola kaymıştır ve kontrol önerilir. | orta=var
+Orta hat sola kaymış olup takip edilmelidir. | orta=var
+Orta hat düzdür ve kontrol önerilir. | orta=yok
+Lateral ventriküller asimetrik ve kontrol önerilir. | simetri=asimetrik
+Sağ lateral ventrikül daha geniş olup takip önerilir. | simetri=asimetrik taraf=sag
+Sol lateral ventrikül daha geniş (klinik korelasyon önerilir). | simetri=asimetrik taraf=sol
+
+# group: baska-yapinin-tarafi
+Lateral ventriküller dilate, sağ maksiller sinüste mukozal kalınlaşma. | boyut=genis
+Lateral ventriküller dilate, sağ koroid pleksusta kalsifikasyon. | boyut=genis
+Ventriküller dilate, sağ subdural kolleksiyon. | kod=VENTRICLE boyut=genis
+Lateral ventriküller dilate, sol tarafta daha az belirgin. | boyut=genis

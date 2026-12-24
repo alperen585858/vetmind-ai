@@ -38,8 +38,18 @@ _HEDGE = re.compile(r"dışlanama|ekarte\s+edilem|önerilir|takip\s+edilmeli")
 def _without_hedges(clause: str) -> str:
     if not _HEDGE.search(clause):
         return clause
-    # the dropped part leaves an empty place, so nothing reads across it as if it were next door
-    return ",".join("" if _HEDGE.search(part) else part for part in clause.split(","))
+    # Only the piece that holds the hedge goes ("kaymıştır ve kontrol önerilir" keeps "kaymıştır");
+    # it leaves an empty place, so nothing reads across it as if it were next door.
+    kept = []
+    for part in clause.split(","):
+        if _HEDGE.search(part):
+            pieces = _HEDGE_PIECE_SPLIT.split(part)
+            part = " , ".join("" if _HEDGE.search(piece) else piece for piece in pieces)
+        kept.append(part)
+    return ",".join(kept)
+
+
+_HEDGE_PIECE_SPLIT = re.compile(r"\s+(?:ve|olup)\s+|\s*[()]\s*")
 _CLAUSE_SPLIT = re.compile(r"[.;]\s*|\s+(?:ancak|fakat|ama)\s+")
 
 
@@ -221,7 +231,7 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
 # "asimetri, kitle etkisi veya şift izlenmedi", "genişleme ve asimetri yok" deny them all.
 _STATEMENT_END = re.compile(
     r"(\w+(m[ıiuü][sş]|[dt][ıiuü]r)|\b(a?simetrik|geniş|dar|büyük|küçük|belirgin|var|mevcut|dilate?"
-    r"|üzerinde|üstünde|dışında|fazla|sınır(lar)?[ıi]nda|normal|sınırlarda))\s*$"
+    r"|üzerinde|üstünde|dışında|fazla|sınır(lar)?[ıi]nda|normal|sınırlarda|düz|ortada))\s*$"
 )
 _PART_BOUNDARY = re.compile(r",|\s+(ve|olup|ile\s+birlikte)\s+")
 _LIST_GOES_ON = re.compile(r"\b(veya|ya\s+da|ve|ile)\b")
@@ -349,12 +359,10 @@ def _wider_sides(clauses: list[str]) -> set[str]:
                 side is None
                 and i
                 and not _NEGATION.search(part)
-                and not (_OTHER_STRUCTURE.search(part) and not _HORN.search(part))
-                and not _OWN_STATE.search(part)
+                and _ONLY_WHERE.fullmatch(part.strip())
                 # "geniş, sol tarafta hafif, sağ tarafta belirgin": more than one side follows, and
                 # which is wider is a matter of degree that is not read here.
                 and not any(_named_sides(later) for later in parts[i + 1 :])
-                and not _SIDE_TO_SIDE.search(part)
             ):
                 # "lateral ventriküller geniş, sol daha belirgin / sağ tarafta belirgin / özellikle
                 # sağda": a part that only names a side, right after an enlargement, says where it is.
@@ -367,16 +375,15 @@ def _wider_sides(clauses: list[str]) -> set[str]:
     return sides
 
 
-# A part that says how its own side is ("sol normal", "sağ dar") is not where the enlargement is.
-_OWN_STATE = re.compile(r"normal|olağan|simetri|\bdar|küçük|daral|korun")
-_SIDE_TO_SIDE = re.compile(r"\b(sağ|sol)dan\s+(sağ|sol)a\b")  # "sağdan sola": a direction, not a side
-# "sağ temporal horn", "sol oksipital boynuz": a part of the ventricle itself.
-_HORN = re.compile(r"horn|boynuz")
-# A part about something else names that thing's side, not the ventricles': "sağ frontal kitle".
-_OTHER_STRUCTURE = re.compile(
-    r"frontal|parietal|temporal|oksipital|kitle|lezyon|hemisfer|\blob|talamus|serebel|beyin\s*sap|"
-    r"orta\s*hat|şift|kay|falx|sulkus|sulk|ödem|kanama|infarkt|kist|tümör|hidrosefal|kafatas|kemik"
+# A part that only says where: every word is a side, "taraf", a horn, or "more / marked". Anything
+# else ("sağ maksiller sinüste", "sol normal", "sol tarafta daha az") names no side here.
+_WHERE_WORD = (
+    r"(sağ|sol)(da|daki|dan|a\s+doğru)?|taraf(ta|ı|tadır)?|lateral|yan|ventrikül(de|ün|ü)?|"
+    r"(frontal|temporal|oksipital|ön|arka)|horn(u|ları|da)?|boynuz(u|ları|unda)?|"
+    r"daha|özellikle|belirgin(dir|leşmiş)?|fazla(dır)?|ön\s+plan(da|dadır)|"
+    r"(izlen|gözlen)(mekte(dir)?|miştir|mektedir)|olarak|hafif|minimal"
 )
+_ONLY_WHERE = re.compile(rf"(?!.*\bdaha\s+(hafif|minimal))(({_WHERE_WORD})\s*)+")
 _ENLARGED_BEFORE = re.compile(r"geniş(?!li[kğ])(?!le(me(mi[sş]|di|z)|miyor))|dilat|büyü")
 
 
