@@ -22,7 +22,8 @@ from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
 # but not "izlenmektedir".
 _NEGATION = re.compile(
-    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil)(m[iıuü][yr]|m[ea][dmz])"
+    r"\b(yok|değil)(t[uü]r|d[iıuü]r|d[iıuü])?\b|(izlen|görül|saptan|gözlen|gözlemlen|rastlan|bulun|tespit\s+edil|göster)(m[iıuü][yr]|m[ea][dmz])"
+    r"|\bolmaksızın\b"
 )
 # A clause that cannot be read says nothing either way.
 _UNREADABLE = re.compile(r"değerlendiril[ea]m|mümkün değil|görünmüyor|seçilemiyor|izlenemiyor")
@@ -88,11 +89,13 @@ ASPECTS: tuple[_Aspect, ...] = (
             r"orta\s*hat\w*\s+((yapı\w*|çizgi\w*|konum\w*|\([^)]*\))\s+)?"
             r"(korun(?!m[aı])|normal|yerinde|düz(gün|dür)?\b|simetrik)"
             r"|orta\s*hatta\s+yerleş|\bşiftsiz|\bkaymasız"
+            # Denied shift verbs: "kaymamış / kaymamıştır / kaymamaktadır / kaymadı / kaymıyor / kaymaz".
+            r"|\bkay(ma(m|d[ıi]|z\b)|m[ıi]yor)"
         ),
         # A denial later in the clause turns these into "kayma yok" ("şift izlenmemektedir").
         abnormal=re.compile(
-            r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"
-            r"|\bşift(?!siz)\w*|\bkay(ma|mış|dı)(?!sız)\w*"
+            r"orta\s*hat\w*\s+(\S+\s+){0,3}((?!kay(ma(m|d[ıi]|z\b)|m[ıi]yor))kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"
+            r"|\bşift(?!siz)\w*|\b(?!kay(ma(m|d[ıi]|z\b)|m[ıi]yor))kay(ma|mış|dı)(?!sız)\w*"
         ),
         # "T2" alone is the sequence, so thoracic levels only as a range ("T12-L1").
         elsewhere=re.compile(r"\b[lcs]\d|\bt\d+\s*-\s*[lt]?\d|lomber|torakal|servikal|sakral|vertebra|omur|\bdisk|spondil"),
@@ -131,7 +134,7 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     return None
 
 
-_DENIED_WORD = re.compile(r"\w*\s+değil")
+_DENIED_WORD = re.compile(r"\w*(\s+\w+)?\s+değil")  # "normal değil", "normal konumda değil"
 
 
 def _elsewhere(clause: str, match: re.Match[str], aspect: _Aspect) -> bool:
