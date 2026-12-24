@@ -523,7 +523,9 @@ def test_english_hedges_and_unreadable_clauses_give_no_reading() -> None:
     assert finding_reading(_f("x", "Midline shift cannot be excluded."), midline) is None
     assert finding_reading(_f("x", "Further imaging is recommended to rule out midline shift."), midline) is None
     assert finding_reading(_f("x", "The lateral ventricles cannot be assessed due to motion."), symmetry) is None
-    assert finding_reading(_f("x", "The lateral ventricles are dilated, hydrocephalus cannot be excluded."), size) == "abnormal"
+    # A doubt in the same finding leaves the firm part unread too (audit round 3: "the midline is
+    # preserved; however, a subtle shift cannot be excluded" read as no shift).
+    assert finding_reading(_f("x", "The lateral ventricles are dilated, hydrocephalus cannot be excluded."), size) is None
     assert finding_reading(_f("x", "The midline is preserved but shifted to the left."), midline) is None
     assert finding_reading(_f("x", "No midline shift, asymmetric lateral ventricles."), symmetry) is None  # open
 
@@ -587,4 +589,26 @@ def test_english_words_of_doubt_or_denial_the_rules_do_not_know_give_no_reading(
     elliptic = _f("x", "The right lateral ventricle is not dilated, the left is.")
     assert finding_reading(elliptic, size) is None
     assert finding_reading(_f("x", "The lateral ventricles are three times normal size."), size) != "normal"
-    assert finding_reading(_f("x", "The midline is shifted due to a stable mass.", location="Brain"), midline) == "abnormal"
+    # "stable" is not in the list of known words: the finding is left unread, not read as no shift.
+    assert finding_reading(_f("x", "The midline is shifted due to a stable mass.", location="Brain"), midline) is None
+
+
+def test_an_english_finding_with_a_word_the_rules_do_not_know_or_half_a_claim_gives_no_reading() -> None:
+    """Audit round 3: exceptions, other structures and open contrasts read as the opposite."""
+    symmetry, size, midline = ASPECTS
+    for text, aspect in (
+        ("The lateral ventricles are of normal size apart from the right.", size),
+        ("The right lateral ventricle is normal in size, unlike the left.", size),
+        ("The left lateral ventricle is normal in size; the right is not.", size),
+        ("The lateral ventricles are symmetric, but the right occipital horn is enlarged.", symmetry),
+        ("The right lateral ventricle is normal in size, while the left lateral ventricle is prominent.", size),
+        ("The lateral ventricles are normal in size. The temporal horns are dilated.", size),
+        ("The falx is off midline.", midline),
+        ("The midline is not shifted to the right but to the left.", midline),
+        ("Midline shift is absent on slice 3 but present on slice 5.", midline),
+        ("The midline is preserved; however, a subtle shift cannot be excluded.", midline),
+        ("The lateral ventricles are less than symmetric.", symmetry),
+        ("The lateral ventricles are symmetric?", symmetry),
+    ):
+        assert finding_reading(_f("x", text, location="Brain"), aspect) is None, text
+    assert finding_reading(_f("x", "The left lateral ventricle is not dilated; neither is the right."), size) == "normal"

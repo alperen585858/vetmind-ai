@@ -73,14 +73,14 @@ def _normalise(clause: str) -> str:
 # ("has resolved", "is unchanged"). The whole clause gives nothing.
 _UNSURE = re.compile(
     r"\bunable\s+to\b|\b(?:difficult|hard)\s+to\b|\bunclear\b|\bnot\s+clear\b|\buncertain\b|\bwhether\b"
-    r"|\bif\s+(?:the|there|present|any|real|true)\b"
+    r"|\bif\s+(?:the|there|present|any|real|true)\b|\b(?:less|more|other)\s+than\s+(?:symmetric\w*|normal|equal\w*)"
     r"|\bnot\s+(?:obviously|clearly|definitely|definitively|convincingly|markedly|substantially|appreciably|particularly|overtly|grossly)\b|\bmay\s+or\s+may\s+not\b|\bequivocal\w*|\bversus\b|\bvs\b|\bnot\s+confirmed\b|\bunconfirmed\b"
     r"|\bapparent\b|\b(?:head\s+)?rotation\b|\bpositioning\b|\bobliquity\b|\boblique\b"
     r"|\b(?:resolved|resolving|improved|improving|worsened|regressed)\b|\bunchanged\s+(?:from|since|compared|to|in\s+comparison)\b"
     r"|\b(?:has|have|had)\s+(?:increased|grown|enlarged|decreased|reduced|progressed)\b|\b(?:prior|previous\w*)\b|\b0(?:\.0+)?\s*mm\b|:\s*0\b|\b0(?:\.0+)?\s*$"
 )
 _ELLIPSIS = re.compile(
-    r"(?:\b(?:but|while|whereas)\s+)?\b(?:the\s+)?(?:right|left)(?:\s+one|\s+side|\s+lateral\s+ventricle)?\s+(?:is|are)\s*(?:[.;,]|$)"
+    r"(?:\b(?:but|while|whereas)\s+)?\b(?:the\s+)?(?:right|left)(?:\s+one|\s+side|\s+lateral\s+ventricle)?\s+(?:is|are)(?:\s+not)?\s*(?:[.;,]|$)"
 )
 _UNREADABLE = re.compile(
     r"\b(can|could)\s+not\s+be\s+(\w+ly\s+)?(assessed|evaluated|determined|visuali[sz]ed|seen|confirmed|verified)"
@@ -394,11 +394,66 @@ def _without_hedges(clause: str) -> str:
 _CLAUSE_SPLIT = re.compile(r"\s+(?:but|however|although|whereas|yet)\s+|^(?:however|but)\s*,?\s*")
 
 
+# --- the words a finding may use --------------------------------------------------------------------------
+# A finding is read only when every word in it is one of these. A word the rules were not written
+# for ("apart from the right", "off midline", "temporal horns", "so is the right") may turn the
+# sentence around, so such a finding gives no reading at all: a conflict may be missed, but the
+# sentence is never read for something it did not say. Grow the list only with a sentence in
+# eval/reading_rules/sentences_en.txt that shows the word read right.
+_KNOWN = frozenset(
+    """
+    a an the is are was were be being been has have had do does there it its this these of in on at to
+    with without by for from as than and or nor neither either both no not none nothing non any only one
+    each side sides remains remain appear appears appeared appearance seem seems show shows
+    seen noted observed identified evident visible present absent detected demonstrated appreciated
+    appreciable demonstrable discernible found lacking lack absence free negative nil yes
+    can could may evidence suggest suggests suggestive convincing definite clearly obviously
+    lateral ventricle ventricles ventricular ventriculomegaly hydrocephalus midline mid-line falx cerebri
+    shift shifted shifting displaced displacement deviated deviation deviate deviates undeviated undisplaced
+    structures structure brain mass effect herniation subfalcine
+    symmetric symmetrical symmetrically symmetry asymmetric asymmetrical asymmetrically asymmetry unequal
+    equal equally similar same size sized normal-sized normal normally unremarkable preserved maintained
+    intact central centrally centered centred straight position positioned place
+    dilated dilation dilatation enlarged enlargement distended increased non-dilated nondilated
+    wide wider larger bigger greater narrower smaller compressed compression compresses collapsed narrowed
+    effaced effacement unilateral bilateral bilaterally width dimensions within limits limit range
+    expected usual exceed exceeds above beyond times twice double three
+    mild mildly moderate moderately marked markedly severe slight slightly minimal subtle significant
+    significantly clinically much more less approximately about measures measure measuring mm r l
+    right left right-sided left-sided rightward leftward toward towards side-to-side compared relative
+    consistent possible possibly probably likely unlikely improbable suspected questionable
+    excluded exclude ruled rule out
+    but however although though while whereas yet
+    image images slice slices plane planes transverse sagittal dorsal weighted flair t mri ct imaging
+    sequence sequences recommended recommend follow-up recheck correlation correlate clinical
+    between difference differ due variant variation breed configuration shape morphology pronounced
+    demonstrate anatomy longer
+    """.split()
+)
+_WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*|\?")
+_TURKISH_LETTER = re.compile(r"[çğıöşü]")
+
+
+def _unknown_words(clauses: list[str]) -> set[str]:
+    """Words of these clauses that are not in the list; a word with a Turkish letter is the Turkish rules' part."""
+    out: set[str] = set()
+    for clause in clauses:
+        for word in _WORD.findall(_normalise(clause).lower()):
+            if word not in _KNOWN and not _TURKISH_LETTER.search(word):
+                out.add(word)
+    return out
+
+
 def clause_readings(clauses: list[str]) -> list[ClauseReading]:
     """One reading per English clause (folded text), with the subject carried across clauses.
 
     A clause that cannot be assessed gives nothing; a hedge drops only its own comma part."""
     out: list[ClauseReading] = []
+    nothing = [ClauseReading() for _ in clauses]
+    # "The midline is preserved; however, a subtle shift cannot be excluded." A doubt about the same
+    # finding in another sentence makes the firm one unsafe too.
+    if _unknown_words(clauses) or any(_DOUBT.search(_normalise(c)) for c in clauses):
+        return nothing
     topic: set[str] = set()
     # "… is not enlarged; the left lateral ventricle is.": the clause before a bare "the left is" is half a claim.
     elliptic = {i - 1 for i, raw in enumerate(clauses) if _ELLIPSIS.fullmatch(raw.strip(" .;,"))}
@@ -406,14 +461,14 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
         reading = ClauseReading()
         out.append(reading)
         if i in elliptic or _UNREADABLE.search(_normalise(raw)) or _UNSURE.search(raw) or _ELLIPSIS.search(raw):
-            topic.clear()
-            continue
+            return nothing  # one unsure or half sentence leaves the whole finding unread
         symmetry: set[str] = set()
         size: set[str] = set()
         midline: set[str] = set()
-        for sub in _CLAUSE_SPLIT.split(raw):
-            if not sub or not sub.strip():
-                continue
+        subs = [sub for sub in _CLAUSE_SPLIT.split(raw) if sub and sub.strip()]
+        half_said = False  # a part about the ventricles or the midline that says nothing readable
+        for sub in subs:
+            sub_said = False
             text = _normalise(_without_hedges(_normalise(sub)))
             denied_list = False
             parts = _parts(text, topic)
@@ -429,6 +484,7 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
                 denied_list = not part.verb and bool(_LIST_DENIAL.match(part.text))
                 if ambiguous:
                     continue
+                said: set[str] = set()
                 if part.ventricle:
                     sym = _part_reading(part.text, _SYMMETRY_NORMAL, _SYMMETRY_ABNORMAL, denied_is_abnormal=True, tail=tail)
                     sides = _part_sides(part.text)
@@ -436,9 +492,23 @@ def clause_readings(clauses: list[str]) -> list[ClauseReading]:
                     if sides and "abnormal" not in sym and "normal" not in sym:
                         sym.add("abnormal")  # a wider side is an asymmetry
                     symmetry |= sym
-                    size |= _part_reading(part.text, _SIZE_NORMAL, _SIZE_ABNORMAL, size=True, tail=tail)
+                    part_size = _part_reading(part.text, _SIZE_NORMAL, _SIZE_ABNORMAL, size=True, tail=tail)
+                    size |= part_size
+                    said |= sym | part_size | sides
                 if part.midline and not part.spine:
-                    midline |= _part_reading(part.text, _MIDLINE_NORMAL, _MIDLINE_ABNORMAL, tail=tail)
+                    part_midline = _part_reading(part.text, _MIDLINE_NORMAL, _MIDLINE_ABNORMAL, tail=tail)
+                    midline |= part_midline
+                    said |= part_midline
+                part_said = bool(said)
+                sub_said = sub_said or part_said
+                # "the left lateral ventricle is prominent", "the midline is not shifted to the right but
+                # to the left": a statement whose words give nothing leaves the clause half read.
+                if not part_said and part.verb and part.named and (part.ventricle or part.midline and not part.spine):
+                    half_said = True
+            if len(subs) > 1 and not sub_said:
+                half_said = True
+        if half_said:
+            return nothing
         reading.symmetry = _one(symmetry)
         reading.size = _one(size)
         reading.midline = _one(midline)
