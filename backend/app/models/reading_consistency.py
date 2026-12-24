@@ -41,6 +41,8 @@ class _Aspect:
     abnormal_label: str
     normal: re.Pattern[str]
     abnormal: re.Pattern[str]
+    # A comma-separated part about something else ("L7-S1 kayma"): its abnormal word is not this aspect's.
+    elsewhere: re.Pattern[str] | None = None
 
 
 _LATERAL_VENTRICLES = re.compile(r"lateral\s+ventrik|yan\s+ventrik")
@@ -77,15 +79,22 @@ ASPECTS: tuple[_Aspect, ...] = (
         structure=re.compile(r"orta\s*hat|\bşift"),
         normal_label="kayma yok",
         abnormal_label="kayma var",
-        # "orta hat korunmuş / normal / yerinde / düz / düzgün / düzdür / simetrik", one word may sit
-        # between ("orta hat yapısı korunmuş"); "orta hatta yerleşmiş". Not "düzensiz".
+        # "orta hat korunmuş / normal / yerinde / düz / düzgün / düzdür / simetrik"; only the midline's
+        # own words may sit between ("orta hat yapısı / çizgisi / (falx)"), not "ventriküller";
+        # "orta hatta yerleşmiş"; "şiftsiz". Not "düzensiz", not "korunmamış"; "… değil" in
+        # _clause_reading.
         normal=re.compile(
-            r"orta\s*hat\w*\s+(\S+\s+)?(korun|normal|yerinde|düz(gün|dür)?\b|simetrik)|orta\s*hatta\s+yerleş"
+            r"orta\s*hat\w*\s+((yapı\w*|çizgi\w*|konum\w*|\([^)]*\))\s+)?"
+            r"(korun(?!m[aı])|normal|yerinde|düz(gün|dür)?\b|simetrik)"
+            r"|orta\s*hatta\s+yerleş|\bşiftsiz|\bkaymasız"
         ),
         # A denial later in the clause turns these into "kayma yok" ("şift izlenmemektedir").
         abnormal=re.compile(
-            r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])|\bşift\w*|\bkay(ma|mış|dı)\w*"
+            r"orta\s*hat\w*\s+(\S+\s+){0,3}(kay(ma|mış)|yer\s+değiştir|deviasyon|devi[ey])"
+            r"|\bşift(?!siz)\w*|\bkay(ma|mış|dı)(?!sız)\w*"
         ),
+        # "T2" alone is the sequence, so thoracic levels only as a range ("T12-L1").
+        elsewhere=re.compile(r"\b[lcs]\d|\bt\d+\s*-\s*[lt]?\d|lomber|torakal|servikal|sakral|vertebra|omur|\bdisk|spondil"),
     ),
 )
 
@@ -108,15 +117,30 @@ def _clause_reading(clause: str, aspect: _Aspect) -> str | None:
     """'normal', 'abnormal' or None for one clause."""
     if _UNREADABLE.search(clause):
         return None
-    abnormal = aspect.abnormal.search(clause)
+    abnormal = next((m for m in aspect.abnormal.finditer(clause) if not _elsewhere(clause, m, aspect)), None)
     if abnormal:
         # "genişleme veya asimetri yok": the abnormal word is denied later in the clause.
         if _NEGATION.search(clause, abnormal.end()):
             return "normal"
         return "abnormal"
-    if aspect.normal.search(clause):
-        return "normal"
+    normal = aspect.normal.search(clause)
+    if normal:
+        # "orta hat düz değil", "normal değildir": the normal word itself is denied, so neither way.
+        return None if _DENIED_WORD.match(clause, normal.end()) else "normal"
     return None
+
+
+_DENIED_WORD = re.compile(r"\w*\s+değil")
+
+
+def _elsewhere(clause: str, match: re.Match[str], aspect: _Aspect) -> bool:
+    """The abnormal word sits in a comma-separated part about another structure."""
+    if aspect.elsewhere is None:
+        return False
+    end = match.end() - 1
+    start = clause.rfind(",", 0, end) + 1
+    stop = clause.find(",", end)
+    return bool(aspect.elsewhere.search(clause[start : stop if stop != -1 else len(clause)]))
 
 
 def _about(finding: Finding, aspect: _Aspect) -> bool:

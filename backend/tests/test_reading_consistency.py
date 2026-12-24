@@ -253,3 +253,31 @@ def test_a_midline_read_both_ways_in_model_words_is_a_conflict() -> None:
     (conflict,) = detect_reading_conflicts(findings)
     assert conflict.group_key == "reading:midline_shift"
     assert conflict.readings == {"kayma var": ["f2"], "kayma yok": ["f1"]}
+
+
+def test_a_denied_midline_word_is_not_read_as_no_shift() -> None:
+    """Audit: "orta hat düz değil" said "kayma yok", the opposite of what it says."""
+    for text in (
+        "Orta hat düz değil.",
+        "Orta hat düzgün değildir.",
+        "Orta hat simetrik değil.",
+        "Orta hat korunmamış.",
+        "Orta hat normal değil.",
+        "Orta hat yerinde değildir.",
+    ):
+        assert finding_reading(_f("a", text, code="MIDLINE"), MIDLINE) is None, text
+
+
+def test_only_the_midline_itself_sits_between_orta_hat_and_its_reading() -> None:
+    # Ventricles after "orta hat" are the ventricles' reading, not the midline's.
+    assert finding_reading(_f("a", "Orta hat ventriküller simetrik.", code="MIDLINE"), MIDLINE) is None
+    assert finding_reading(_f("b", "Orta hat çizgisi düzgün.", code="MIDLINE"), MIDLINE) == "normal"
+
+
+def test_a_shift_elsewhere_in_a_midline_finding_is_not_a_midline_shift() -> None:
+    assert finding_reading(_f("a", "Orta hat düzdür, L7-S1 kayma mevcut.", code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("b", "Orta hat: ventrikül asimetrisi, lomber kayma mevcut.", code="MIDLINE"), MIDLINE) is None
+    assert finding_reading(_f("c", "Orta hat şiftsiz.", code="MIDLINE"), MIDLINE) == "normal"
+    # "T2" is a sequence, not a thoracic vertebra: the shift stays the midline's.
+    assert finding_reading(_f("d", "Orta hat, T2 sekansta sağa kaymış.", code="MIDLINE"), MIDLINE) == "abnormal"
+    assert finding_reading(_f("e", "Orta hat korunmuş, T12-L1 kayma.", code="MIDLINE"), MIDLINE) == "normal"
