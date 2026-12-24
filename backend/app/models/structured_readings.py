@@ -8,9 +8,9 @@ list of words per field; anything else counts as not answered.
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict, cast
 
-from app.schemas.findings import Finding
+from app.schemas.findings import Finding, MidlineShift, VentricleSize, VentricleSymmetry, WiderVentricle
 
 FIELDS: tuple[str, ...] = ("ventricle_symmetry", "ventricle_size", "wider_ventricle", "midline_shift")
 
@@ -85,9 +85,16 @@ def normalize_field(field: str, value: Any) -> str | None:
     return allowed.get(word)
 
 
-def reading_fields(item: dict[str, Any]) -> dict[str, str | None]:
+class ReadingFields(TypedDict):
+    ventricle_symmetry: VentricleSymmetry | None
+    ventricle_size: VentricleSize | None
+    wider_ventricle: WiderVentricle | None
+    midline_shift: MidlineShift | None
+
+
+def reading_fields(item: dict[str, Any]) -> ReadingFields:
     """The four fields of one finding as the model returned it, each checked."""
-    return {field: normalize_field(field, item.get(field)) for field in FIELDS}
+    return cast(ReadingFields, {field: normalize_field(field, item.get(field)) for field in FIELDS})
 
 
 _READING = {
@@ -133,10 +140,10 @@ def fields_disagree(a: Finding, b: Finding) -> bool:
     return False
 
 
-def merged_fields(a: Finding, b: Finding) -> dict[str, str | None]:
+def merged_fields(a: Finding, b: Finding) -> ReadingFields:
     """Fields of two answers that do not disagree: the definite answer, else UNCLEAR, else None."""
     out: dict[str, str | None] = {}
     for field in FIELDS:
         values = [getattr(a, field), getattr(b, field)]
         out[field] = next((v for v in values if _definite(v)), UNCLEAR if UNCLEAR in values else None)
-    return out
+    return cast(ReadingFields, out)
