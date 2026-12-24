@@ -147,7 +147,10 @@ def _sentences(count: int, seed: int):
 
 
 @pytest.mark.parametrize("seed", [5, 11])
-def test_no_combination_of_known_english_parts_is_read_the_wrong_way(seed: int) -> None:
+def test_no_combination_of_known_english_parts_is_read_the_wrong_way(seed: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.models.reading_consistency as rc
+
+    monkeypatch.setattr(rc, "ENGLISH_READINGS", True)  # switched off in the product; the rules are tested on
     wrong: list[tuple[str, str, str | None, str]] = []
     for text, keys in _sentences(4000, seed=seed):
         finding = _finding(text)

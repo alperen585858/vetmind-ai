@@ -5,6 +5,8 @@ Descriptions follow the wording local VLMs wrote on real brain MR studies.
 
 from __future__ import annotations
 
+import pytest
+
 from app.llm.gateway import build_generation_input, conflict_notes
 from app.llm.prompts import _conflicts_block
 from app.models.mock_vision import MockBrainMriModel
@@ -485,7 +487,32 @@ def test_a_lesion_side_or_advice_with_icin_does_not_change_the_reading() -> None
 # --- English findings (VETMIND_LLM_REPORT_LANGUAGE=en) ---------------------------------------
 
 
-def test_english_findings_that_disagree_across_slices_become_a_conflict() -> None:
+@pytest.fixture
+def english_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The English rules are switched off in the product; these tests read them switched on."""
+    import app.models.reading_consistency as rc
+
+    monkeypatch.setattr(rc, "ENGLISH_READINGS", True)
+
+
+def test_english_findings_give_no_reading_while_the_english_rules_are_off() -> None:
+    """Audit round 4: "There is no mass effect, midline shift or herniation." read as a shift even
+    with the word list. Off, an English finding gives no reading and no conflict; an English
+    description under a Turkish location is no longer read by the Turkish rules ("not dilated"
+    was read as dilated on main)."""
+    symmetry, size, midline = ASPECTS
+    text = "There is no mass effect, midline shift or herniation."
+    assert finding_reading(_f("x", text, location="Brain"), midline) is None
+    assert finding_reading(_f("x", "The lateral ventricles are not dilated.", location="Lateral ventriküller"), size) is None
+    a = _f("a", "The lateral ventricles are symmetric.", series="s1")
+    b = _f("b", "The right lateral ventricle is wider than the left.", series="s2")
+    assert finding_reading(a, symmetry) is None and wider_side(b) is None
+    assert detect_reading_conflicts([a, b]) == []
+    # Turkish reads as before.
+    assert finding_reading(_f("x", "Lateral ventriküller simetrik."), symmetry) == "normal"
+
+
+def test_english_findings_that_disagree_across_slices_become_a_conflict(english_on: None) -> None:
     findings = [
         _f("a", "The lateral ventricles are symmetric. No midline shift.", location="Brain", series="s1"),
         _f("b", "The right lateral ventricle is wider than the left. The midline is shifted to the left.", location="Brain", series="s2"),
@@ -497,7 +524,7 @@ def test_english_findings_that_disagree_across_slices_become_a_conflict() -> Non
     assert by_key["reading:lateral_ventricle_wider_side"].readings == {"sağ daha geniş": ["b"], "sol daha geniş": ["c"]}
 
 
-def test_english_denials_read_as_normal_not_as_the_word_they_deny() -> None:
+def test_english_denials_read_as_normal_not_as_the_word_they_deny(english_on: None) -> None:
     symmetry, size, midline = ASPECTS
     # The Turkish "dilat" would read "not dilated" as enlarged.
     assert finding_reading(_f("x", "The lateral ventricles are not dilated."), size) == "normal"
@@ -509,7 +536,7 @@ def test_english_denials_read_as_normal_not_as_the_word_they_deny() -> None:
     assert finding_reading(_f("x", "NO MIDLINE SHIFT."), midline) == "normal"
 
 
-def test_english_side_comes_from_the_ventricle_not_from_another_structure() -> None:
+def test_english_side_comes_from_the_ventricle_not_from_another_structure(english_on: None) -> None:
     assert wider_side(_f("x", "The lateral ventricles are asymmetric, left larger than right.")) == "sol"
     assert wider_side(_f("x", "Compression of the left lateral ventricle.")) == "sağ"
     assert wider_side(_f("x", "Lateral ventricles asymmetric (right > left).")) == "sağ"
@@ -518,7 +545,7 @@ def test_english_side_comes_from_the_ventricle_not_from_another_structure() -> N
     assert wider_side(_f("x", "The right lateral ventricle is not wider than the left.")) is None
 
 
-def test_english_hedges_and_unreadable_clauses_give_no_reading() -> None:
+def test_english_hedges_and_unreadable_clauses_give_no_reading(english_on: None) -> None:
     symmetry, size, midline = ASPECTS
     assert finding_reading(_f("x", "Midline shift cannot be excluded."), midline) is None
     assert finding_reading(_f("x", "Further imaging is recommended to rule out midline shift."), midline) is None
@@ -530,7 +557,7 @@ def test_english_hedges_and_unreadable_clauses_give_no_reading() -> None:
     assert finding_reading(_f("x", "No midline shift, asymmetric lateral ventricles."), symmetry) is None  # open
 
 
-def test_english_rules_do_not_read_a_turkish_clause() -> None:
+def test_english_rules_do_not_read_a_turkish_clause(english_on: None) -> None:
     symmetry, size, midline = ASPECTS
     # Turkish wording keeps the Turkish reading; mixed text the Turkish rules miss is read in English.
     assert finding_reading(_f("x", "Orta hat kayması izlenmedi."), midline) == "normal"
@@ -538,7 +565,7 @@ def test_english_rules_do_not_read_a_turkish_clause() -> None:
     assert finding_reading(_f("x", "Lateral ventriküller normal."), size) is None
 
 
-def test_english_denials_in_other_words_and_unsure_findings_never_read_as_a_shift() -> None:
+def test_english_denials_in_other_words_and_unsure_findings_never_read_as_a_shift(english_on: None) -> None:
     """Audit round 1: each of these read as the opposite, or as a firm reading of a doubt."""
     symmetry, size, midline = ASPECTS
     for text in (
@@ -566,7 +593,7 @@ def test_english_denials_in_other_words_and_unsure_findings_never_read_as_a_shif
     assert finding_reading(_f("x", "The lateral ventricles are not symmetrically dilated."), size) == "abnormal"
 
 
-def test_english_words_of_doubt_or_denial_the_rules_do_not_know_give_no_reading() -> None:
+def test_english_words_of_doubt_or_denial_the_rules_do_not_know_give_no_reading(english_on: None) -> None:
     """Audit round 2: each of these read as the opposite, or as a firm reading of a doubt."""
     symmetry, size, midline = ASPECTS
     for text in ("Midline shift is not found.", "Midline shift is lacking.", "Nothing to suggest midline shift."):
@@ -593,7 +620,7 @@ def test_english_words_of_doubt_or_denial_the_rules_do_not_know_give_no_reading(
     assert finding_reading(_f("x", "The midline is shifted due to a stable mass.", location="Brain"), midline) is None
 
 
-def test_an_english_finding_with_a_word_the_rules_do_not_know_or_half_a_claim_gives_no_reading() -> None:
+def test_an_english_finding_with_a_word_the_rules_do_not_know_or_half_a_claim_gives_no_reading(english_on: None) -> None:
     """Audit round 3: exceptions, other structures and open contrasts read as the opposite."""
     symmetry, size, midline = ASPECTS
     for text, aspect in (

@@ -323,6 +323,15 @@ def _elsewhere(clause: str, match: re.Match[str], aspect: _Aspect) -> bool:
     return bool(aspect.elsewhere.search(clause[start : stop if stop != -1 else len(clause)]))
 
 
+# English readings are switched off. Four independent reviews found English wordings the rules
+# read the opposite way ("There is no mass effect, midline shift or herniation." as a shift), and
+# patching wordings did not end. Until the model gives these answers as fields instead of prose,
+# an English finding gives no reading here, so no conflict is raised from English text. The
+# English rules stay in reading_consistency_en.py, tested and measured
+# (scripts/reading_rules_eval.py --english); switch them on only with that scorecard showing no
+# reversed reading on text they were not written against.
+ENGLISH_READINGS = False
+
 # The structures in English: "lateral ventricles", "midline" / "falx".
 _EN_LATERAL_VENTRICLES = re.compile(r"lateral\s+ventric")
 _EN_MIDLINE = re.compile(r"\bmidline\b|\bfalx\b")
@@ -333,15 +342,15 @@ def _about(finding: Finding, aspect: _Aspect) -> bool:
     if aspect.structure.search(text):
         return True
     english = _EN_LATERAL_VENTRICLES if aspect.structure is _LATERAL_VENTRICLES else _EN_MIDLINE
-    if english.search(_dotted(text)):
+    if ENGLISH_READINGS and english.search(_dotted(text)):
         return True
     # "Beyin" location + VENTRICLE-* code: the lateral ventricles unless 3rd / 4th are named.
     return (
         aspect.structure is _LATERAL_VENTRICLES
         and finding.finding_code.upper().startswith("VENTRIC")
-        and ("ventrik" in text or "ventric" in text)
+        and ("ventrik" in text or (ENGLISH_READINGS and "ventric" in text))
         and not _OTHER_VENTRICLES.search(text)
-        and not _ENGLISH_OTHER_VENTRICLES.search(text)
+        and not (ENGLISH_READINGS and _ENGLISH_OTHER_VENTRICLES.search(text))
     )
 
 
@@ -383,6 +392,8 @@ def _turkish_silent(clause: str) -> bool:
 
 def _english(clauses: list[str]) -> list[ClauseReading | None]:
     """English readings for the clauses the Turkish rules are silent on; None for the others."""
+    if not ENGLISH_READINGS:
+        return [None] * len(clauses)
     if not any(_turkish_silent(c) for c in clauses):
         return [None] * len(clauses)
     readings = clause_readings([_dotted(c) for c in clauses])

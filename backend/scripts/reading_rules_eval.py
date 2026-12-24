@@ -63,7 +63,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, help=f"default {RESULTS_DIR.relative_to(REPO)} for the bundled set")
     parser.add_argument("--label", default="", help="a few words for the scorecard header")
     parser.add_argument("--fail-on-reversed", action="store_true", help="exit 1 if any reading is reversed")
+    parser.add_argument(
+        "--english", action="store_true", help="measure the English rules switched on (off in the product); needs --out"
+    )
     args = parser.parse_args(argv)
+    if args.english:
+        # The committed scorecards and the admin card show what runs; a measurement of rules that are
+        # switched off goes elsewhere, so it is never taken for the product's.
+        if args.out is None or args.out.resolve() == RESULTS_DIR.resolve():
+            parser.error(f"--english needs --out other than {RESULTS_DIR.relative_to(REPO)}")
+        import app.models.reading_consistency as rc
+
+        rc.ENGLISH_READINGS = True
+        args.label = (args.label + " " if args.label else "") + "(İngilizce kurallar açık)"
 
     bundled = args.sentences is None or any(args.sentences.resolve() == path.resolve() for path, _ in BUNDLED)
     if args.out is None:
