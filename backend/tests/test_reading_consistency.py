@@ -290,3 +290,49 @@ def test_gozlemlenmemektedir_denies_like_gozlenmiyor() -> None:
     assert finding_reading(_f("b", "Lateral ventriküllerde genişleme tespit edilmedi."), SIZE) == "normal"
     # Not a denial: "gözlemlenmektedir".
     assert finding_reading(_f("c", "Orta hatta sağa kayma gözlemlenmektedir.", code="MIDLINE"), MIDLINE) == "abnormal"
+
+
+def test_a_denied_shift_verb_is_no_shift() -> None:
+    """Audit of #525: "kayma" is a prefix of "kaymamış", so the denial read as a shift."""
+    for text in (
+        "Orta hat kaymamış.",
+        "Orta hat kaymamıştır.",
+        "Orta hat sağa kaymamıştır.",
+        "Orta hat kaymamaktadır.",
+        "Orta hat kaymadı.",
+        "Orta hat kaymıyor.",
+        "Orta hat kaymaz konumda.",
+        "Orta hat şift göstermiyor.",
+        "Orta hatta şift göstermemektedir.",
+        "Orta hat belirgin şift olmaksızın düzdür.",
+    ):
+        assert finding_reading(_f("n", text, code="MIDLINE"), MIDLINE) == "normal", text
+
+
+def test_a_shift_verb_still_reads_as_a_shift() -> None:
+    for text in (
+        "Orta hat kaymış.",
+        "Orta hat sola kaymıştır.",
+        "Orta hat sağa kaydı.",
+        "Orta hat kayması mevcut.",
+        "Orta hatta kayma izlenmektedir.",
+        # The denial is about the mass effect, before the shift.
+        "Orta hat: kitle etkisi olmaksızın sola şift.",
+    ):
+        assert finding_reading(_f("s", text, code="MIDLINE"), MIDLINE) == "abnormal", text
+
+
+def test_two_words_before_degil_still_deny_the_normal_word() -> None:
+    assert finding_reading(_f("a", "Orta hat normal konumda değil.", code="MIDLINE"), MIDLINE) is None
+
+
+def test_olmaksizin_after_a_shift_does_not_deny_the_shift() -> None:
+    """Audit: "olmaksızın" denied every shift word before it in the clause."""
+    for text in (
+        "Orta hat sağa kaymış, belirgin kitle etkisi olmaksızın.",
+        "Orta hat sola şift ile kitle etkisi olmaksızın.",
+        "Orta hat sağa kaymış ve herniasyon olmaksızın izlenmektedir.",
+    ):
+        assert finding_reading(_f("s", text, code="MIDLINE"), MIDLINE) == "abnormal", text
+    assert finding_reading(_f("n", "Orta hat kayma olmaksızın yerinde.", code="MIDLINE"), MIDLINE) == "normal"
+    assert finding_reading(_f("k", "Orta hat kaymasız.", code="MIDLINE"), MIDLINE) == "normal"
