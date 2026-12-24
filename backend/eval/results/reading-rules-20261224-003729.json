@@ -1,0 +1,1239 @@
+{
+ "kind": "reading-rules-scorecard",
+ "schema_version": 1,
+ "created_at": "2026-12-24T00:37:29Z",
+ "label": "düzeltmeden önce",
+ "source": "sentences.txt",
+ "sentences": 534,
+ "sentences_all_right": 453,
+ "aspects": [
+  {
+   "aspect": "symmetry",
+   "label_tr": "Lateral ventrikül simetrisi",
+   "tally": {
+    "sentences": 534,
+    "right": 514,
+    "reversed": 0,
+    "missed": 18,
+    "invented": 2
+   },
+   "accuracy": 0.9625
+  },
+  {
+   "aspect": "size",
+   "label_tr": "Ventrikül boyutu",
+   "tally": {
+    "sentences": 534,
+    "right": 515,
+    "reversed": 4,
+    "missed": 9,
+    "invented": 6
+   },
+   "accuracy": 0.9644
+  },
+  {
+   "aspect": "wider_side",
+   "label_tr": "Geniş taraf",
+   "tally": {
+    "sentences": 534,
+    "right": 510,
+    "reversed": 0,
+    "missed": 24,
+    "invented": 0
+   },
+   "accuracy": 0.9551
+  },
+  {
+   "aspect": "midline",
+   "label_tr": "Orta hat kayması",
+   "tally": {
+    "sentences": 534,
+    "right": 501,
+    "reversed": 4,
+    "missed": 23,
+    "invented": 6
+   },
+   "accuracy": 0.9382
+  }
+ ],
+ "groups": [
+  {
+   "group": "ventrikul-simetrik",
+   "sentences": 26,
+   "wrong_sentences": 5,
+   "tally": {
+    "sentences": 104,
+    "right": 96,
+    "reversed": 0,
+    "missed": 5,
+    "invented": 3
+   }
+  },
+  {
+   "group": "ventrikul-normal-boyut",
+   "sentences": 24,
+   "wrong_sentences": 3,
+   "tally": {
+    "sentences": 96,
+    "right": 93,
+    "reversed": 2,
+    "missed": 1,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-simetrik-ve-normal",
+   "sentences": 20,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 80,
+    "right": 79,
+    "reversed": 1,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-asimetri-taraf",
+   "sentences": 34,
+   "wrong_sentences": 10,
+   "tally": {
+    "sentences": 136,
+    "right": 122,
+    "reversed": 0,
+    "missed": 12,
+    "invented": 2
+   }
+  },
+  {
+   "group": "ventrikul-dar-taraf",
+   "sentences": 16,
+   "wrong_sentences": 4,
+   "tally": {
+    "sentences": 64,
+    "right": 60,
+    "reversed": 0,
+    "missed": 4,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-asimetri-tarafsiz",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-genis",
+   "sentences": 35,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 140,
+    "right": 140,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-kod",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-yerinde",
+   "sentences": 24,
+   "wrong_sentences": 4,
+   "tally": {
+    "sentences": 96,
+    "right": 92,
+    "reversed": 0,
+    "missed": 4,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-kayma-yok",
+   "sentences": 34,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 136,
+    "right": 136,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-olumsuz-fiil",
+   "sentences": 17,
+   "wrong_sentences": 4,
+   "tally": {
+    "sentences": 68,
+    "right": 64,
+    "reversed": 4,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-kayma-var",
+   "sentences": 36,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 144,
+    "right": 144,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-omurga-ve-diger",
+   "sentences": 23,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 92,
+    "right": 92,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "konu-disi",
+   "sentences": 40,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 160,
+    "right": 160,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "degerlendirilemedi",
+   "sentences": 14,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 56,
+    "right": 56,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "cift-iddia",
+   "sentences": 14,
+   "wrong_sentences": 3,
+   "tally": {
+    "sentences": 56,
+    "right": 53,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 3
+   }
+  },
+  {
+   "group": "olasilik-ve-oneri",
+   "sentences": 13,
+   "wrong_sentences": 6,
+   "tally": {
+    "sentences": 52,
+    "right": 46,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 6
+   }
+  },
+  {
+   "group": "yazim-turkce-karaktersiz",
+   "sentences": 15,
+   "wrong_sentences": 9,
+   "tally": {
+    "sentences": 60,
+    "right": 49,
+    "reversed": 0,
+    "missed": 11,
+    "invented": 0
+   }
+  },
+  {
+   "group": "yazim-buyuk-harf",
+   "sentences": 12,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 48,
+    "right": 48,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "yazim-bitisik-ve-noktalama",
+   "sentences": 15,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 60,
+    "right": 59,
+    "reversed": 0,
+    "missed": 1,
+    "invented": 0
+   }
+  },
+  {
+   "group": "kontrol-listesi-etiketi",
+   "sentences": 15,
+   "wrong_sentences": 2,
+   "tally": {
+    "sentences": 60,
+    "right": 58,
+    "reversed": 0,
+    "missed": 2,
+    "invented": 0
+   }
+  },
+  {
+   "group": "sekans-ve-kesit",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "olcum",
+   "sentences": 7,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 28,
+    "right": 27,
+    "reversed": 1,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "birlesik",
+   "sentences": 15,
+   "wrong_sentences": 2,
+   "tally": {
+    "sentences": 60,
+    "right": 57,
+    "reversed": 0,
+    "missed": 3,
+    "invented": 0
+   }
+  },
+  {
+   "group": "taraf-baska-yapida",
+   "sentences": 14,
+   "wrong_sentences": 2,
+   "tally": {
+    "sentences": 56,
+    "right": 54,
+    "reversed": 0,
+    "missed": 2,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ingilizce",
+   "sentences": 26,
+   "wrong_sentences": 24,
+   "tally": {
+    "sentences": 104,
+    "right": 75,
+    "reversed": 0,
+    "missed": 29,
+    "invented": 0
+   }
+  }
+ ],
+ "misses": [
+  {
+   "line": 29,
+   "group": "ventrikul-simetrik",
+   "text": "Sağ ve sol lateral ventrikül genişlikleri eşit.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 29,
+   "group": "ventrikul-simetrik",
+   "text": "Sağ ve sol lateral ventrikül genişlikleri eşit.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 30,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküller eşit genişlikte.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 30,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküller eşit genişlikte.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 31,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküller her iki tarafta eşit boyutta.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 32,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküller birbirine benzer genişlikte.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 32,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküller birbirine benzer genişlikte.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 33,
+   "group": "ventrikul-simetrik",
+   "text": "Lateral ventriküllerde taraflar arası fark izlenmedi.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 43,
+   "group": "ventrikul-normal-boyut",
+   "text": "Lateral ventriküller normal genişlikte.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "genişlemiş",
+   "outcome": "reversed"
+  },
+  {
+   "line": 55,
+   "group": "ventrikul-normal-boyut",
+   "text": "Lateral ventriküller geniş değil.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 56,
+   "group": "ventrikul-normal-boyut",
+   "text": "Lateral ventriküllerin genişliği normal.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "genişlemiş",
+   "outcome": "reversed"
+  },
+  {
+   "line": 73,
+   "group": "ventrikul-simetrik-ve-normal",
+   "text": "Lateral ventriküller normal genişlikte ve simetrik görünmektedir.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "genişlemiş",
+   "outcome": "reversed"
+  },
+  {
+   "line": 93,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 94,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 95,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan geniş.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 95,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan geniş.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 95,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan geniş.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 96,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan geniş.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 96,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan geniş.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 96,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan geniş.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 101,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül, sol lateral ventriküle göre daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 102,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül, sağ lateral ventriküle göre daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 103,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan belirgin olarak daha geniştir.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 104,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan belirgin olarak daha geniştir.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 107,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sağ lateral ventrikül soldan daha büyük görünüyor.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 108,
+   "group": "ventrikul-asimetri-taraf",
+   "text": "Sol lateral ventrikül sağdan daha büyük görünüyor.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 123,
+   "group": "ventrikul-dar-taraf",
+   "text": "Sol lateral ventrikül sağdan daha dar.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 124,
+   "group": "ventrikul-dar-taraf",
+   "text": "Sağ lateral ventrikül soldan daha dar.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 133,
+   "group": "ventrikul-dar-taraf",
+   "text": "Sol lateral ventrikül daralmış görünümde, sağ daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 134,
+   "group": "ventrikul-dar-taraf",
+   "text": "Sağ lateral ventrikül daralmış görünümde, sol daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 226,
+   "group": "orta-hat-yerinde",
+   "text": "Orta hat ortada yer almaktadır.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 227,
+   "group": "orta-hat-yerinde",
+   "text": "Orta hat yapıları ortada.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 229,
+   "group": "orta-hat-yerinde",
+   "text": "Orta hat yapılarının konumu normaldir.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 230,
+   "group": "orta-hat-yerinde",
+   "text": "Falx cerebri orta hatta.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 282,
+   "group": "orta-hat-olumsuz-fiil",
+   "text": "Orta hat kaymadan düzdür.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "kayma var",
+   "outcome": "reversed"
+  },
+  {
+   "line": 283,
+   "group": "orta-hat-olumsuz-fiil",
+   "text": "Orta hat kaymayı düşündürmez.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "kayma var",
+   "outcome": "reversed"
+  },
+  {
+   "line": 284,
+   "group": "orta-hat-olumsuz-fiil",
+   "text": "Orta hat yer değiştirmemiş.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "kayma var",
+   "outcome": "reversed"
+  },
+  {
+   "line": 285,
+   "group": "orta-hat-olumsuz-fiil",
+   "text": "Orta hat yer değiştirmemiştir.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "kayma var",
+   "outcome": "reversed"
+  },
+  {
+   "line": 422,
+   "group": "cift-iddia",
+   "text": "Lateral ventriküller ilk kesitte simetrik, ikinci kesitte asimetrik.",
+   "aspect": "symmetry",
+   "expected": "-",
+   "got": "asimetrik",
+   "outcome": "invented"
+  },
+  {
+   "line": 423,
+   "group": "cift-iddia",
+   "text": "Orta hat bir kesitte yerinde, diğerinde sağa kaymış.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 425,
+   "group": "cift-iddia",
+   "text": "Orta hat kaymamıştır, sola şift izlenmektedir.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 434,
+   "group": "olasilik-ve-oneri",
+   "text": "Orta hat kayması açısından kontrol önerilir.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 435,
+   "group": "olasilik-ve-oneri",
+   "text": "Lateral ventrikül genişliği takip edilmelidir.",
+   "aspect": "size",
+   "expected": "-",
+   "got": "genişlemiş",
+   "outcome": "invented"
+  },
+  {
+   "line": 436,
+   "group": "olasilik-ve-oneri",
+   "text": "Orta hat kayması dışlanamaz.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 437,
+   "group": "olasilik-ve-oneri",
+   "text": "Lateral ventrikül asimetrisi dışlanamaz.",
+   "aspect": "symmetry",
+   "expected": "-",
+   "got": "asimetrik",
+   "outcome": "invented"
+  },
+  {
+   "line": 438,
+   "group": "olasilik-ve-oneri",
+   "text": "Orta hat kayması ekarte edilemez.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 440,
+   "group": "olasilik-ve-oneri",
+   "text": "Orta hat kayması için ileri görüntüleme önerilir.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 446,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Lateral ventrikuller genislemis.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 447,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Lateral ventrikullerde genisleme izlenmedi.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 448,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sag lateral ventrikul daha genis.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 448,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sag lateral ventrikul daha genis.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 449,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sol lateral ventrikul daha genis.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 449,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sol lateral ventrikul daha genis.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 453,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat duzgun.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 454,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat saga kaymis.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 455,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat sola kaymis.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 456,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hatta sift izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 457,
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sift izlenmiyor.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 474,
+   "group": "yazim-bitisik-ve-noktalama",
+   "text": "Orta-hat kayması yok.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 500,
+   "group": "kontrol-listesi-etiketi",
+   "text": "Orta hat (şift): izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 501,
+   "group": "kontrol-listesi-etiketi",
+   "text": "Orta hat (şift): korunmuş.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 530,
+   "group": "olcum",
+   "text": "Lateral ventriküllerin genişliği 3 mm, normal sınırlarda.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "genişlemiş",
+   "outcome": "reversed"
+  },
+  {
+   "line": 547,
+   "group": "birlesik",
+   "text": "Sol hemisferde kitle; orta hat sağa kaymış, sol lateral ventrikül daralmış.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 547,
+   "group": "birlesik",
+   "text": "Sol hemisferde kitle; orta hat sağa kaymış, sol lateral ventrikül daralmış.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 548,
+   "group": "birlesik",
+   "text": "Sağ hemisferde kitle etkisi; orta hat sola kaymış, sağ lateral ventrikül daha dar.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 556,
+   "group": "taraf-baska-yapida",
+   "text": "Sol frontal lezyona bağlı sağ lateral ventrikül daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 557,
+   "group": "taraf-baska-yapida",
+   "text": "Sağ taraftaki kitleye bağlı olarak sol lateral ventrikül daha geniş.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 567,
+   "group": "ingilizce",
+   "text": "The lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 568,
+   "group": "ingilizce",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 568,
+   "group": "ingilizce",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 569,
+   "group": "ingilizce",
+   "text": "The lateral ventricles are enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 570,
+   "group": "ingilizce",
+   "text": "Lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 571,
+   "group": "ingilizce",
+   "text": "No ventricular dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 572,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 572,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 573,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 573,
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 574,
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 574,
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 575,
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 575,
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 576,
+   "group": "ingilizce",
+   "text": "No midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 577,
+   "group": "ingilizce",
+   "text": "No midline shift is seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 578,
+   "group": "ingilizce",
+   "text": "The midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 579,
+   "group": "ingilizce",
+   "text": "Midline structures are in place.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 580,
+   "group": "ingilizce",
+   "text": "Midline shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 581,
+   "group": "ingilizce",
+   "text": "There is a midline shift to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 582,
+   "group": "ingilizce",
+   "text": "The midline is shifted to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 583,
+   "group": "ingilizce",
+   "text": "No asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 584,
+   "group": "ingilizce",
+   "text": "Lateral ventricles within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 585,
+   "group": "ingilizce",
+   "text": "Hydrocephalus with enlarged lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 588,
+   "group": "ingilizce",
+   "text": "Lateral ventriküller symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 589,
+   "group": "ingilizce",
+   "text": "Orta hat preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 590,
+   "group": "ingilizce",
+   "text": "Midline kayması yok.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 591,
+   "group": "ingilizce",
+   "text": "Midline shift izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 592,
+   "group": "ingilizce",
+   "text": "Midline sağa kaymış.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  }
+ ]
+}
