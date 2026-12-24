@@ -13,7 +13,17 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/revision-citation-numbers`
+## Current batch: `chore/auditor-coverage`
+Goal (owner 2026-12-24): the auditor says for every changed file whether it was reviewed, and reads the rules of the changed areas. Two ideas from alibaba/open-code-review; the tool itself is not used.
+Criteria:
+- An approval that leaves a changed code file out, or gives no reason for "not reviewed", is not filed; the auditor is told which files. A rejection needs no list.
+- This also holds when the reviewed content is in another checkout.
+- Files left out with a reason show in `npm run verify -- --status`. Verdicts filed before this keep counting.
+- `npm run verify -- --files` prints the area rules and the files to name.
+Limit: the hook checks that a file is named, not that it was read.
+Also: the session hook self-test failed on Windows, on main too (it overwrote a hidden file). Fixed in the test.
+
+## Before it: `fix/revision-citation-numbers`
 Goal: after a radiologist's conflict decision (#520), sentences the writer copies from the previous draft cite the right findings. `[F#]`/`[S#]` are positions; a removed finding moves the rest up, and the old draft went to the writer with its old numbers.
 Criteria:
 - The previous draft reaches the writer in today's numbers, through its `citation_map`; a removed finding's or passage's number is gone, not reused.

@@ -47,6 +47,22 @@ export function readVerdict(message, id) {
   return { verdict }
 }
 
+/**
+ * An approval speaks for every changed code file, so each one is named: read, or left out with a reason.
+ * Without this a file nobody opened is approved with the rest. `missing` has no usable line.
+ */
+export function coverage(report, paths) {
+  const said = new Map()
+  for (const [, line] of (report || '').matchAll(/^\W*FILE:[ \t]*(.+)$/gm)) {
+    const [, path, state] = line.replace(/[`*]/g, '').trim().match(/^(.+?)\s+[-–—]\s+(reviewed|not reviewed:\s*\S.*)$/i) || []
+    if (path) said.set(path, state)
+  }
+  return {
+    missing: paths.filter((p) => !said.has(p)),
+    skipped: paths.filter((p) => /^not/i.test(said.get(p) || '')).map((p) => `${p} - ${said.get(p)}`),
+  }
+}
+
 /** The fingerprint of another checkout, worked out in a process of its own so that several run at once. */
 const idInChild = (path, signal) => new Promise((done, fail) => {
   execFile(process.execPath, [fileURLToPath(import.meta.url), 'id', path], { signal }, (error, out) => (error ? fail(error) : done(out.trim())))
@@ -69,8 +85,9 @@ export async function heldElsewhere(named, paths, { idOf = idInChild, limitMs = 
   const late = new Promise((done) => { timer = setTimeout(() => done({ found: false, late: true }), limitMs) })
   const ask = async (found) => {
     while (queue.length && !stop.signal.aborted) {
-      const id = await idOf(queue.shift(), stop.signal).catch(() => null)
-      if (id === named) found({ found: true, late: false })
+      const path = queue.shift()
+      const id = await idOf(path, stop.signal).catch(() => null)
+      if (id === named) found({ found: true, late: false, path })
     }
   }
   const search = new Promise((found) => {
@@ -141,14 +158,19 @@ async function main(event) {
     const named = report.match(/^\W*FINGERPRINT:\W*([0-9a-f]{16})\b/m)?.[1]
     const held = named && named !== id ? await heldElsewhere(named, namedFirst(worktrees(cwd).map((w) => w.path).filter((p) => p !== cwd), transcript)) : { found: false, late: false }
     const reviewed = held.found ? named : id
-    const { verdict, error } = held.late
+    const read = held.late
       ? { error: `The checkout that holds ${named} was not found in time. End with the same two lines again; if that fails too, the main session has to enter the reviewed checkout and start the audit there.` }
       : reviewed || !named ? readVerdict(report, reviewed) : { error: `No checkout holds ${named} now. Review the current content, then report its fingerprint.` }
+    const { verdict } = read
+    const { missing, skipped } = coverage(report, (held.path ? changedFiles({ cwd: held.path }) : files).map((f) => f.path).filter(isCode))
+    const error = read.error || (verdict === 'APPROVE' && missing.length
+      ? `The approval does not name ${missing.length} changed file(s): ${missing.slice(0, 20).join(', ')}${missing.length > 20 ? ', ...' : ''}. Review them, then send the whole report again with one line per file from "npm run -s verify -- --files": "FILE: <path> - reviewed" or "FILE: <path> - not reviewed: <why>".`
+      : null)
     if (error) {
       console.log(JSON.stringify(input.stop_hook_active ? { systemMessage: `No audit verdict was filed. ${error}` } : { decision: 'block', reason: error }))
       return
     }
-    writeState(`audit-${reviewed}`, { id: reviewed, verdict, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
+    writeState(`audit-${reviewed}`, { id: reviewed, verdict, skipped, agent: input.agent_id, report: report.slice(0, 6000), at: new Date().toISOString() })
     return
   }
   const seen = readState(key)

@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { judgeCommand, judgeFile, judgeLookup, judgeRead, mergeVerdict } from '../../.claude/hooks/guard.mjs'
-import { batchNotes, brief, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
+import { batchNotes, brief, coverage, heldElsewhere, namedFirst, readVerdict, stopDecision } from '../../.claude/hooks/session.mjs'
 import { choosePorts, isFree } from '../e2e-ports.mjs'
 import { problems, routesIn, specsFor } from './app-map.mjs'
 import { compare, violation } from './architecture.mjs'
@@ -17,7 +17,7 @@ import { inspect, parseDiff } from './integrity.mjs'
 import { ROOT, changedFiles, checkoutOf, classify, fingerprint, readState } from './lib.mjs'
 import { claimed, conflicts, overview } from './parallel.mjs'
 import { keyLines, outline, report, sections } from './where.mjs'
-import { backendTests, keepsReceipt, plan, protectedE2eEnv, quickSteps, status } from './verify.mjs'
+import { auditList, backendTests, keepsReceipt, plan, protectedE2eEnv, quickSteps, rulesFor, status } from './verify.mjs'
 
 const file = (path, state = 'M') => ({ path, status: state, blob: 'x' })
 const decision = (line, options) => judgeCommand(line, { branch: () => 'fix/a', ...options })?.decision ?? 'allow'
@@ -213,6 +213,23 @@ test('audit: a verdict without the current fingerprint does not count', () => {
   assert.ok(readVerdict('VERDICT: APPROVE\nFINGERPRINT: ffffffffffffffff', id).error)
 })
 
+test('audit: an approval names every changed file, and what was left out stays visible', () => {
+  const paths = ['src/a.ts', 'backend/app/b c.py', 'e2e/c.spec.ts']
+  const report = '- FILE: `src/a.ts` - reviewed\r\n**FILE: backend/app/b c.py — reviewed**\nFILE: e2e/c.spec.ts - not reviewed: generated'
+  assert.deepEqual(coverage(report, paths), { missing: [], skipped: ['e2e/c.spec.ts - not reviewed: generated'] })
+  assert.deepEqual(coverage('FILE: src/a.ts - not reviewed:\nFILE: e2e/c.spec.ts\nI read backend/app/b c.py', paths).missing, paths, 'no reason, no state, or only mentioned')
+  assert.deepEqual(coverage('', paths).missing, paths)
+  const risk = { level: 'high', reasons: ['x'] }
+  assert.match(status({ id: 'n', risk }, null, { id: 'n', verdict: 'APPROVE', skipped: ['a.ts - not reviewed: big'] }).text, /NOT REVIEWED: a\.ts/)
+  assert.doesNotMatch(status({ id: 'n', risk }, null, { id: 'n', verdict: 'APPROVE' }).text, /NOT REVIEWED/, 'filed before this rule')
+})
+test('audit: the rules of the changed areas are named', () => {
+  assert.deepEqual(rulesFor(['backend/app/api/cases.py']), ['.claude/rules/backend.md'])
+  assert.deepEqual(rulesFor(['src/shared/lib/a.test.ts']), ['.claude/rules/frontend.md', '.claude/rules/tests.md'])
+  assert.deepEqual(rulesFor(['README.md']), [])
+  assert.deepEqual(auditList([file('README.md'), file('backend/app/api/cases.py'), file('src/gone.ts', 'D')]), ['RULES: .claude/rules/backend.md', 'RULES: .claude/rules/frontend.md', 'FILE: backend/app/api/cases.py', 'FILE: src/gone.ts'])
+})
+
 test('integrity: blocks secrets and patient files', () => {
   // Built from parts so this file does not trip the check itself.
   const key = ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('')
@@ -321,9 +338,11 @@ test('session hook, as a process: unverified work returns once, then the verdict
   try {
     for (const path of ['scripts/quality/lib.mjs', 'scripts/quality/parallel.mjs', '.claude/hooks/session.mjs']) r.write(path, readFileSync(join(ROOT, path), 'utf8'))
     r.run('add', '-A'); r.run('commit', '-qm', 'gates'); r.run('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    let said = ''
     const hook = (event, extra = {}) => {
       const out = spawnSync('node', [join(r.dir, '.claude/hooks/session.mjs'), event], { input: JSON.stringify({ session_id: 's1', ...extra }), encoding: 'utf8' })
       assert.equal(out.status, 0, out.stderr)
+      said = out.stdout
       return out.stdout ? JSON.parse(out.stdout).decision : null
     }
     const id = () => fingerprint(changedFiles({ cwd: r.dir }))
@@ -336,11 +355,13 @@ test('session hook, as a process: unverified work returns once, then the verdict
     assert.equal(hook('audit', { last_assistant_message: 'All good' }), 'block', 'no verdict given')
     hook('audit', { last_assistant_message: `bad\nVERDICT: REJECT\nFINGERPRINT: ${id()}` })
     assert.equal(stored('audit').verdict, 'REJECT')
-    hook('audit', { last_assistant_message: `fine\nVERDICT: APPROVE\nFINGERPRINT: ${id()}` })
+    assert.equal(hook('audit', { last_assistant_message: `fine\nVERDICT: APPROVE\nFINGERPRINT: ${id()}` }), 'block', 'approved without naming the file')
+    assert.equal(stored('audit').verdict, 'REJECT', 'the earlier verdict stands')
+    hook('audit', { last_assistant_message: `fine\nFILE: src/features/expert/a.ts - reviewed\nVERDICT: APPROVE\nFINGERPRINT: ${id()}` })
     assert.equal(stored('audit').verdict, 'APPROVE')
     // The desktop app: the report is in a SubagentHandback call, the last message has no verdict.
     const row = (...content) => JSON.stringify({ type: 'assistant', message: { content } })
-    const handback = (verdict) => row({ type: 'tool_use', name: 'SubagentHandback', input: { message: `VERDICT: ${verdict}\nFINGERPRINT: ${id()}` } })
+    const handback = (verdict) => row({ type: 'tool_use', name: 'SubagentHandback', input: { message: `FILE: src/features/expert/a.ts - reviewed\nVERDICT: ${verdict}\nFINGERPRINT: ${id()}` } })
     const transcript = join(r.dir, '.git', 'agent.jsonl')
     const tree = `${r.dir}-tree`
     try {
@@ -348,25 +369,29 @@ test('session hook, as a process: unverified work returns once, then the verdict
       writeFileSync(join(tree, 'src/features/expert/a.ts'), 'in the other checkout\n')
       const there = fingerprint(changedFiles({ cwd: tree }))
       assert.notEqual(there, id())
-      hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` })
+      hook('audit', { last_assistant_message: `ok\nFILE: src/features/expert/a.ts - reviewed\nVERDICT: APPROVE\nFINGERPRINT: ${there}` })
       assert.equal(readState(`audit-${there}`, r.dir).verdict, 'APPROVE')
       // From a clean main, and with a checkout git cannot read: the verdict is still filed (issue 486).
       const broken = `${r.dir}-broken`
       try {
         r.run('worktree', 'add', '-q', '-b', 'feat/broken', broken)
+        rmSync(join(broken, '.git')) // hidden on Windows, where a hidden file cannot be overwritten
         writeFileSync(join(broken, '.git'), 'gitdir: /nowhere\n')
         writeFileSync(join(tree, 'src/features/expert/a.ts'), 'a second review\n')
         const second = fingerprint(changedFiles({ cwd: tree }))
         r.write('src/features/expert/a.ts', 'one\n')
         assert.equal(id(), null, 'the session itself has no changes')
-        assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), null)
+        assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), 'block', 'the files of the other checkout count, not those of the session')
+        assert.match(said, /src\/features\/expert\/a\.ts/, 'the missing file is named')
+        assert.equal(readState(`audit-${second}`, r.dir), null)
+        assert.equal(hook('audit', { last_assistant_message: `ok\nFILE: src/features/expert/a.ts - reviewed\nVERDICT: APPROVE\nFINGERPRINT: ${second}` }), null)
         assert.equal(readState(`audit-${second}`, r.dir).verdict, 'APPROVE')
         assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE\nFINGERPRINT: 0123456789abcdef' }), 'block', 'said, not dropped')
         assert.equal(readState('audit-0123456789abcdef', r.dir), null)
         assert.equal(hook('audit', { last_assistant_message: 'ok\nVERDICT: APPROVE' }), 'block', 'no fingerprint named: said as well')
       } finally { rmSync(broken, { recursive: true, force: true }); r.write('src/features/expert/a.ts', 'two\n') }
       writeFileSync(join(tree, 'src/features/expert/a.ts'), 'edited after the review\n')
-      assert.equal(hook('audit', { last_assistant_message: `ok\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
+      assert.equal(hook('audit', { last_assistant_message: `ok\nFILE: src/features/expert/a.ts - reviewed\nVERDICT: APPROVE\nFINGERPRINT: ${there}` }), 'block', 'content no checkout holds any more')
     } finally { rmSync(tree, { recursive: true, force: true }); r.run('worktree', 'prune') }
     const viaApp = (...rows) => { writeFileSync(transcript, rows.join('\n') + '\n'); return hook('audit', { last_assistant_message: '', agent_transcript_path: transcript }) }
     viaApp(handback('APPROVE'), handback('REJECT'), JSON.stringify({ type: 'user', message: { content: 'delivered' } }))
@@ -385,7 +410,7 @@ test('audit verdict: 30 slow checkouts are searched in time, wherever the review
     setTimeout(() => (path === paths[4] ? fail(new Error('unreadable')) : done(path === paths[29] ? 'wanted' : 'other')), 40)
   })
   // One after the other: 30 x 40 ms, and never past the one that hangs.
-  assert.deepEqual(await heldElsewhere('wanted', paths, { idOf: slow, limitMs: 900 }), { found: true, late: false })
+  assert.deepEqual(await heldElsewhere('wanted', paths, { idOf: slow, limitMs: 900 }), { found: true, late: false, path: paths[29] })
   assert.deepEqual(await heldElsewhere('nobody', paths.slice(5), { idOf: slow, limitMs: 900 }), { found: false, late: false })
   assert.deepEqual(await heldElsewhere('nobody', paths, { idOf: slow, limitMs: 400 }), { found: false, late: true })
 })
