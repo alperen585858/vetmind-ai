@@ -114,6 +114,10 @@ class HttpRemoteVisionModel:
         self._timeout_s = timeout_s
         self._api_key = api_key
 
+    @property
+    def has_endpoint(self) -> bool:
+        return bool(self._endpoint)
+
     def analyze(self, case: CaseRecord) -> StructuredFindings:
         # Read-only: orchestrator must have attached ImagingModelInput already.
         model_input = require_model_input(case)

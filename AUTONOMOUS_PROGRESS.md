@@ -333,6 +333,12 @@ Goal (owner, 2026-12-22): be ready to try larger vision models; measure speed an
 - Not known: which model reads better (needs labelled cases).
 - Memory comes from `nvidia-smi`, because Ollama's own figure leaves out part of the Gemma models.
 
+## Before it: `fix/readiness-false-blockers`
+Goal (review finding, 2026-12-23): the model inventory must not call a value missing when it is configured.
+- `ModelRegistryEntry` now carries `has_weights`, `has_endpoint`, `has_ct_window`, read from the adapter; only yes/no, so no path or address reaches the response. A weights path whose file is absent still counts as missing.
+- A fully configured real model now has no blockers, so `ready_for_real_integration` can be true for the first time. It says these values are set, nothing more: pixel opt-in, the SHA pin and whether the entrypoint or checkpoint loads are not checked, and it is no clinical validation. Whether a switched-off pixel opt-in should be a blocker is open.
+- Known: the CT window is asked only of CT-only models; a model for CT and another modality without a window is not reported (as before).
+
 ## Before it: `feat/model-conflict-resolution`
 Goal (owner, 2026-12-22): when the models disagree, the radiologist records which reading holds, and a report is not approved past an undecided conflict without saying so.
 - Conflict rows: `conflict_rows` / `conflict_key` in `orchestration/model_runs.py` (rows = conflicts sharing a finding, between two or more answering models; key = hash of the (model, finding) pairs). `conflicting_findings` counts these rows; the frontend matches its rows to them by members (`compareRows` → `conflictKey`).
