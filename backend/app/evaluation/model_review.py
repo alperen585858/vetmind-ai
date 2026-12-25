@@ -13,6 +13,7 @@ from statistics import median
 from typing import Any
 
 from app.models.ontology import code_family, is_known_finding_code
+from app.models.reading_consistency import field_answered, field_text_disagrees
 from app.orchestration.model_runs import conflict_rows
 from app.schemas.enums import SourceKind
 from app.schemas.model_decisions import DecisionVerdict, ModelDecision, current_decisions
@@ -100,6 +101,10 @@ def _conflict_call(decision: ModelDecision, model_id: str) -> str:
     return "neither" if decision.conflict_choice == "none" else "cannot_tell"
 
 
+def _newer(run: ModelRun, old: ModelRun | None) -> bool:
+    return old is None or bool(run.started_at and old.started_at and run.started_at > old.started_at)
+
+
 def _newest_job(job_ids: set[str], runs_by_job: dict[str, list[ModelRun]]) -> str | None:
     """The analysis among ``job_ids`` whose runs started last (ties: the larger id)."""
     def started(job: str) -> float:
@@ -144,20 +149,36 @@ def summarize_reviews(
                 by_run[r.run_id].append(d)
         # A re-analysed case counts once per model: the newest run that was reviewed.
         newest: dict[tuple[str, str, str], ModelRun] = {}
+        # Self-check needs no decision: the newest answered run per model of this case.
+        newest_answered: dict[tuple[str, str, str], ModelRun] = {}
         for runs in review.runs_by_job.values():
             for run in runs:
                 key = (run.model_id, run.model_version or "", source_label(run.declared_source_kind, run.source_kind))
                 g = groups.setdefault(key, {
                     "outcomes": Counter(), "durations": [], "verdicts": Counter(), "missed": 0,
                     "cases": set(), "complete_cases": 0, "reviewers": set(), "areas": defaultdict(Counter),
+                    "self_check": {"cases": 0, "with_fields": 0, "against_text": 0, "cases_against": 0},
                 })
                 g["outcomes"][run.outcome.value] += 1
                 if run.duration_ms is not None:
                     g["durations"].append(run.duration_ms)
+                if run.output is not None and run.outcome in _ANSWERED and _newer(run, newest_answered.get(key)):
+                    newest_answered[key] = run
                 if by_run.get(run.run_id) and run.outcome in _ANSWERED:
                     old = newest.get(key)
                     if old is None or (run.started_at and old.started_at and run.started_at > old.started_at):
                         newest[key] = run
+        for key, run in newest_answered.items():
+            assert run.output is not None
+            with_fields = [f for f in run.output.findings if field_answered(f)]
+            if not with_fields:
+                continue
+            against = sum(field_text_disagrees(f) for f in with_fields)
+            check = groups[key]["self_check"]
+            check["cases"] += 1
+            check["with_fields"] += len(with_fields)
+            check["against_text"] += against
+            check["cases_against"] += bool(against)
         tallies: dict[tuple[str, str, str], tuple[ModelRun, _Tally]] = {}
         for key, run in newest.items():
             tally = _run_tally(run, by_run[run.run_id])
@@ -202,6 +223,9 @@ def summarize_reviews(
             "missed_records": g["missed"],
             # Radiologist decisions on conflicts this model was part of. Counts only, no share.
             "conflicts": {k: calls[k] for k in _CONFLICT_CALLS},
+            # The model's own output, no decision needed: findings whose reading fields the check
+            # uses, and those whose field went against the finding's own text (newest analysis per case).
+            "self_check": g["self_check"],
             # Share of rated findings called correct. Needs enough real data; says nothing about misses.
             "correct_share": round(correct / rated, 3) if enough else None,
             "correct_share_ci95": [round(x, 3) for x in wilson(correct, rated)] if enough else None,

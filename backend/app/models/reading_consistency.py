@@ -454,6 +454,11 @@ def field_text_disagrees(finding: Finding) -> bool:
     return answered and side is None and field_side(finding) is not None
 
 
+def field_answered(finding: Finding) -> bool:
+    """The model filled a reading field the check uses on this finding (agreeing or not)."""
+    return any(_field_result(finding, a)[0] for a in ASPECTS) or _side_result(finding)[0]
+
+
 def field_text_disagreements(findings: list[Finding]) -> int:
     """How many findings' fields disagree with their own text or with each other."""
     return sum(field_text_disagrees(f) for f in findings)
