@@ -64,6 +64,35 @@ def test_outcomes_tell_a_reversed_reading_from_a_missed_or_invented_one() -> Non
     assert outcome(None, "abnormal") == "invented"
 
 
+def test_each_language_is_counted_on_its_own_and_a_miss_names_its_language() -> None:
+    sentences = parse_sentences("# group: g\nOrta hat korunmuştur. | orta=yok\n")
+    sentences += parse_sentences("# group: en-g\nThe midline is preserved. | orta=var\nThe kidney is normal.\n", "en")
+    card = score(sentences, source="s.txt + s_en.txt")
+    by_language = {lang.language: lang for lang in card.languages}
+    assert set(by_language) == {"tr", "en"}
+    assert (by_language["tr"].sentences, by_language["tr"].sentences_all_right) == (1, 1)
+    assert by_language["en"].sentences == 2
+    assert by_language["tr"].tally.sentences == 4  # four aspects per sentence
+    assert sum(lang.tally.right for lang in card.languages) == sum(a.tally.right for a in card.aspects)
+    assert {m.language for m in card.misses} == {"en"}
+    assert "## Diller" in render(card) and "| İngilizce | 2 |" in render(card)
+
+
+def test_a_scorecard_from_before_the_english_set_still_reads() -> None:
+    from app.evaluation.reading_rules import Scorecard, view
+
+    card = score(parse_sentences("# group: g\nOrta hat korunmuştur. | orta=yok\n"), source="sentences.txt")
+    old = card.model_dump()
+    old.pop("languages")
+    old["schema_version"] = 1
+    for m in old["misses"]:
+        m.pop("language")
+    loaded = Scorecard.model_validate(old)
+    assert loaded.languages == []
+    assert view(loaded, "reading-rules-x.json").languages == []
+    assert "## Diller" not in render(loaded)
+
+
 def test_the_rules_are_run_as_one_finding_per_sentence() -> None:
     (s,) = parse_sentences("# group: g\nLateral ventriküllerde asimetri; sağ taraf daha geniş. | simetri=asimetrik taraf=sag")
     assert read(s) == {"symmetry": "abnormal", "size": None, "wider_side": "sağ", "midline": None}
@@ -130,6 +159,9 @@ def test_a_broken_file_stops_with_its_line_number(tmp_path, capsys) -> None:
     assert not list(tmp_path.glob("reading-rules-*"))
 
 
+BEFORE_LABELS = {"tr": "düzeltmeden önce", "en": "İngilizce kurallardan önce"}
+
+
 # The bundled set: no reading may be reversed, and nothing that read right before the fixes
 # (the committed "düzeltmeden önce" scorecard) may read wrong now.
 def _bundled():
@@ -137,10 +169,14 @@ def _bundled():
     from pathlib import Path
 
     backend = Path(__file__).resolve().parents[1]
-    sentences = parse_sentences((backend / "eval" / "reading_rules" / "sentences.txt").read_text(encoding="utf-8"))
+    sets = backend / "eval" / "reading_rules"
+    sentences = parse_sentences((sets / "sentences.txt").read_text(encoding="utf-8"))
+    sentences += parse_sentences((sets / "sentences_en.txt").read_text(encoding="utf-8"), "en")
     cards = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((backend / "eval" / "results").glob("reading-rules-*.json"))]
-    (before,) = [c for c in cards if c.get("label") == "düzeltmeden önce"]
-    return score(sentences, source="sentences.txt"), before
+    # Each language against the scorecard written before its rules were fixed or written.
+    before = {lang: [c for c in cards if c.get("label") == label] for lang, label in BEFORE_LABELS.items()}
+    assert all(len(found) == 1 for found in before.values()), before.keys()
+    return score(sentences, source="sentences.txt + sentences_en.txt"), {k: v[0] for k, v in before.items()}
 
 
 def test_no_reading_in_the_bundled_set_is_reversed() -> None:
@@ -162,11 +198,20 @@ def test_nothing_that_reads_right_in_the_newest_committed_scorecard_reads_wrong_
     assert new == []
 
 
-def test_nothing_that_read_right_before_the_fixes_reads_wrong_now() -> None:
+@pytest.mark.parametrize("language", ["tr", "en"])
+def test_nothing_that_read_right_before_the_fixes_reads_wrong_now(language: str) -> None:
     card, before = _bundled()
-    was_wrong = {(m["text"], m["aspect"]) for m in before["misses"]}
-    new = [(m.line, m.aspect, m.outcome, m.text) for m in card.misses if (m.text, m.aspect) not in was_wrong]
+    was_wrong = {(m["text"], m["aspect"]) for m in before[language]["misses"]}
+    # A group written after that scorecard (a held-out set) was never read right before; its misses
+    # stay in the set on purpose and are guarded by the newest-scorecard test instead.
+    measured = {g["group"] for g in before[language]["groups"]}
+    new = [
+        (m.line, m.aspect, m.outcome, m.text)
+        for m in card.misses
+        if m.language == language and m.group in measured and (m.text, m.aspect) not in was_wrong
+    ]
     assert new == []
+    assert measured, "the scorecard before the fixes lists its groups"
 
 
 # --- the admin endpoint -----------------------------------------------------------------------
@@ -217,3 +262,21 @@ def test_the_view_puts_reversed_readings_first_and_caps_the_list() -> None:
     assert shown.misses[0].outcome == "reversed"
     assert len(shown.misses) == MAX_MISSES_SHOWN and shown.misses_total == MAX_MISSES_SHOWN + 6
     assert shown.previous is None
+
+
+def test_the_english_rules_are_measured_switched_on_only_outside_the_committed_results(tmp_path, monkeypatch) -> None:
+    import app.models.reading_consistency as rc
+
+    monkeypatch.setattr(rc, "ENGLISH_READINGS", False)
+    script = _script()
+    sentences = tmp_path / "en.txt"
+    sentences.write_text("# group: g\nThe midline is preserved. | orta=yok\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        script.main(["--english", "--sentences", str(sentences), "--language", "en"])
+    off, on = tmp_path / "off", tmp_path / "on"
+    assert script.main(["--sentences", str(sentences), "--language", "en", "--out", str(off)]) == 0
+    assert script.main(["--english", "--sentences", str(sentences), "--language", "en", "--out", str(on)]) == 0
+    off_card = sorted(off.glob("reading-rules-*.json"))[0].read_text(encoding="utf-8")
+    on_card = sorted(on.glob("reading-rules-*.json"))[0].read_text(encoding="utf-8")
+    assert '"sentences_all_right": 0' in off_card and '"sentences_all_right": 1' in on_card
+    assert "(İngilizce kurallar açık)" in on_card and "açık" not in off_card

@@ -1,6 +1,7 @@
 import type {
   ReadingRulesAspect,
   ReadingRulesGroupScore,
+  ReadingRulesLanguage,
   ReadingRulesMiss,
   ReadingRulesScorecard,
 } from '../../../shared/types'
@@ -64,6 +65,29 @@ export function weakGroups(groups: ReadingRulesGroupScore[], limit = 6): Reading
     .sort((a, b) => b.wrong_sentences - a.wrong_sentences || a.group.localeCompare(b.group))
     .slice(0, limit)
 }
+
+export interface LanguageRow {
+  language: ReadingRulesLanguage
+  sentences: number
+  right: number
+  readings: number
+  percent: number
+  reversed: number
+}
+
+/** Turkish first, then English; none for a scorecard of one language (the aspect rows say it all). */
+export function languageRows(card: ReadingRulesScorecard): LanguageRow[] {
+  const rows = (['tr', 'en'] as const).flatMap((language) => {
+    const l = (card.languages ?? []).find((x) => x.language === language)
+    if (!l) return []
+    const t = l.tally
+    return [{ language, sentences: l.sentences, right: t.right, readings: t.sentences, percent: percent(t.right, t.sentences), reversed: t.reversed }]
+  })
+  return rows.length > 1 ? rows : []
+}
+
+/** A list key that stays unique when both languages have the same line number. */
+export const missKey = (m: ReadingRulesMiss): string => `${m.language ?? 'tr'}-${m.line}-${m.aspect}`
 
 /** Reversed readings are the dangerous ones: they say the opposite of the sentence. */
 export const reversedMisses = (misses: ReadingRulesMiss[]): ReadingRulesMiss[] =>
