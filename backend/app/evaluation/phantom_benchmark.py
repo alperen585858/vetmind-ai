@@ -354,7 +354,8 @@ def _as_finding(f: AnswerFinding) -> Finding:
         finding_id="phantom",
         finding_code=f.finding_code or "VLM-FINDING",
         description=f.description,
-        anatomical_location=f.anatomical_location,
+        # As the real mapper does: an empty location is the case region (the phantoms are brains).
+        anatomical_location=f.anatomical_location if f.anatomical_location.strip() else "BRAIN",
         finding_status=FindingStatus.UNCERTAIN,
         source_model="phantom",
         ventricle_symmetry=f.ventricle_symmetry,  # type: ignore[arg-type]
