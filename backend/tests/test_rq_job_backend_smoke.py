@@ -68,26 +68,31 @@ def _waiting_case(tmp_path: Path) -> tuple[AppContainer, str, str, list]:
     return container, case_id, container.analysis.enqueue_analyze(case_id).job_id, queued
 
 
-def test_the_time_limit_starts_when_the_analysis_starts(tmp_path: Path) -> None:
+def test_the_time_limit_covers_the_analysis_and_not_the_wait(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     container, case_id, job_id, _ = _waiting_case(tmp_path)
     gate = container.cases._analyze_gate
     assert gate.try_acquire()  # another analysis runs
-    status_at_start: list[JobStatus] = []
+    steps: list[object] = []
+    run = container.orchestrator.run
+    monkeypatch.setattr(container.orchestrator, "run", lambda *a, **k: (steps.append("runs"), run(*a, **k))[1])
 
     @contextmanager
     def limit() -> Iterator[None]:
-        status_at_start.append(container.repo.get_job(job_id).status)
+        steps.append(container.repo.get_job(job_id).status)
         yield
+        steps.append("limit ends")
 
     waiting = threading.Thread(
         target=container.analysis.run_queued_analyze, args=(case_id, job_id), kwargs={"time_limit": limit}
     )
     waiting.start()
     time.sleep(0.7)
-    assert status_at_start == []
+    assert steps == []
     gate.release()
     waiting.join(timeout=20)
-    assert status_at_start == [JobStatus.RUNNING]
+    assert steps == [JobStatus.RUNNING, "runs", "limit ends"]
     assert container.repo.get_job(job_id).status == JobStatus.COMPLETED
 
 

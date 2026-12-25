@@ -257,6 +257,11 @@ def _sides(text: str) -> set[str]:
     return _place_sides(text) or _shift_sides(text)
 
 
+def sides_in(text: str) -> set[str]:
+    """Sides ("left" / "right") a text puts something on; both for bilateral."""
+    return _sides(text)
+
+
 def side_slip(said: list[str], known: list[str]) -> tuple[str, str] | None:
     """(side said, side known) when ``said`` names one side and ``known`` only the other.
 
@@ -349,6 +354,11 @@ def _levels(text: str) -> list[tuple[str, int, int]]:
     return out
 
 
+def levels_in(text: str) -> set[tuple[int, int]]:
+    """Vertebral spans (first, last) a text names, in column order."""
+    return {(first, last) for _, first, last in _levels(text)}
+
+
 def _finding_text(f: object) -> str:
     return " ".join(filter(None, (getattr(f, "anatomical_location", ""), getattr(f, "description", ""))))
 
@@ -360,7 +370,7 @@ def finding_sides(f: object) -> set[str]:
 
 def finding_levels(f: object) -> list[tuple[int, int]]:
     """Vertebral spans (first, last) a finding's location and description name, in column order."""
-    return sorted({(first, last) for _, first, last in _levels(_finding_text(f))})
+    return sorted(levels_in(_finding_text(f)))
 
 
 def _positive_clauses(sentence: str) -> list[str]:
@@ -708,6 +718,13 @@ _HEDGED_RE = re.compile(
     r"|\bsuspect\w*|\bpossib\w*|\bmay\b|\bmight\b|\blikely\b|\bsuggest\w*",
     re.I,
 )
+
+
+def is_hedged(text: str) -> bool:
+    """The text words something as suspected or possible."""
+    return bool(_HEDGED_RE.search(text))
+
+
 _UNCERTAIN = {"suspected", "possible", "uncertain"}
 
 

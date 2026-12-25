@@ -117,6 +117,7 @@ def test_given_mode_measures_judge_against_expert() -> None:
     judge = FakeJudge(
         # cervical: expert = 1 matched; wrong_location, wrong_severity, false_finding (all significant)
         {"matched_findings": ["protrüzyon"], "errors": [_err("wrong_location"), _err("false_finding")]},
+        {"abnormality": "x", "same": 0},  # not the same mistake
         # normal brain: expert = nothing; judge agrees
         {"matched_findings": [], "errors": []},
     )

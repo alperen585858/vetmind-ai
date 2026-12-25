@@ -20,7 +20,19 @@ Criteria:
 - However the process of an RQ analysis ends (over its limit, out of memory), the worker closes the job and its case.
 - The thread backend behaves as before.
 Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
-Not done: when the RQ worker itself is killed, or stopped a second time while it still finishes its job, the case stays "analyzing", as before. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
+Not done: when the RQ worker itself is killed, or stopped a second time while it still finishes its job, the case stays "analyzing", as before; also when the database is away at the moment the worker closes the case. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
+
+## Before it: `fix/459-one-mistake-once`
+Goal (owner 2026-12-25): finish the assigned issues that do not wait for data. Of #459 two limits were left.
+Criteria:
+- A mistake the judge lists twice (invented or missed, and also as wrong location or severity) counts once in GREEN and in the shares; an unusable answer never removes an error.
+- A wrong side, level, grade or certainty gets its source from the values in the three texts, compared by rule; anything else stays unclear.
+- Existing result files still open; the page explains the rule in both languages.
+Done: `evaluation/repeated_errors.py`, `value_source.py`, `quotes.py`; tests in `test_error_values.py`; `docs/VRM_TEST_SETI.md`.
+Audit round 1 REJECT, fixed: status "uncertain" read as a fact; a size error got its source from certainty (now a value counts only when the comment is about it); a disc missed at one level was folded into a severity error at another (now the code refuses when one names a side or level the other does not share, and one item per kind repeats a mistake).
+Audit round 2 REJECT, fixed: a hedge or level that only names the finding still decided the source. Now a value is compared only when the comment states both ends of the contrast; more errors stay unclear for it.
+Measured with `qwen3.5:9b` on made-up sentences (scratch script, not in the repository): repeats 24/26, the other two stay counted twice and no separate error was dropped; values 21/21, one expected answer corrected afterwards from unclear to writing (reading and expert "severe", draft "mild"). 14 questions were written after the prompts were final. First wording of the repeat question found 12/18: the judge stumbled over "not in the reference", so it now names the abnormality first.
+Not done: the same on real long reports; it waits for the reference cases (#130). GREEN before 2026-12-25 is not directly comparable.
 
 ## Before it: `feat/reading-rules-english`
 Goal (owner 2026-12-24): the slice-reading rules read English findings too, measured the same way as the Turkish ones.

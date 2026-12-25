@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **Referans değerlendirmesi yanlış konum ve ciddiyetin kaynağını da ayırır:** taraf, vertebra seviyesi, derece ve kesinlik uzman raporu, taslak ve okuma arasında kuralla karşılaştırılır; karşılaştırılamayan hata belirsiz kalır. Hakemin iki kez yazdığı aynı yanlış artık bir kez sayılır, bu yüzden GREEN önceki ölçümlerle doğrudan karşılaştırılmaz.
 - **Yanıt vermeyen sunucu ekranı artık süresiz bekletmiyor:** 60 saniye hiç veri gelmezse istek bırakılır ve ekran bunu söyler; bir değişiklik gönderilmişse kaydedilmiş olabileceğini de ekler. Rapor yeniden yazımı, PDF ve toplu işler gibi uzun süren istekler 11 dakika bekler; dosya yüklemede sınır yoktur, yavaş hatta süren indirme kesilmez.
 - **Okuma kuralları karnesi iki dili ayrı gösterir:** 872 cümlelik sentetik İngilizce set eklendi; Model Performansı kartı Türkçe ve İngilizceyi ayrı satırlarda sayar. İngilizce bulguları okuyan kurallar yazıldı ama kapalı: denetimde bazı İngilizce cümleleri ters okudular, bu yüzden İngilizce rapor modunda kesitler arası çelişki uyarısı önceki gibi çıkmaz. İçinde yalnız İngilizce bir cümle bulunan bulgu artık Türkçe kurallarla da okunmaz ("not dilated" genişlemiş okunuyordu).
 - **Okuma kuralları karnesi:** çelişki uyarılarının dayandığı okuma kuralları 666 sentetik rapor cümlesinde ölçülür; Model Performansı sayfasında konu başına doğru, tersine, kaçan ve uydurulan okumalar ve bir önceki karneyle fark görünür. Gerçek vakalarda doğruluk değildir.
@@ -31,7 +32,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
-- Redis (RQ) ile çalışan kurulumda sırada bekleme artık analizin süre sınırından düşmüyor (#528).
+- Redis (RQ) ile çalışan kurulumda sırada bekleme artık analizin süre sınırından düşmüyor; süresi dolan ya da yarıda kesilen analizin vakası kapanıyor. `VETMIND_RQ_JOB_TIMEOUT_S` artık işçinin ortamında verilir, API'de değil (#528).
 - Sunucu yeniden başlayınca sırada bekleyen analizler kapanmıyor, aynı sırayla devam ediyor. Yalnız başlamış analizler yeniden başlatılmalı (#528).
 - Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz; şifre `.pgpass` gibi bir dosyadan gelse de fark edilir. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
 - **Yoğunlukta analiz sıraya girer:** aynı anda çok analiz istenince fazlası hata vermez, sırasını bekler ve kendiliğinden başlar. Bekleme ekranı önünüzde kaç analiz olduğunu gösterir; beklerken durdurulabilir. Aynı anda çalışan analiz sayısı varsayılan olarak 2'dir (önceden 8).
