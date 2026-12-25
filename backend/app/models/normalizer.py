@@ -4,7 +4,7 @@ from typing import cast
 from app.models.evidence_validation import validate_evidence_references
 from app.models.mock_vision import ABSENCE_WARNING, MOCK_DISCLAIMER
 from app.models.ontology import code_family, codes_oppose, is_technique_code
-from app.models.reading_consistency import detect_reading_conflicts
+from app.models.reading_consistency import detect_reading_conflicts, field_text_disagreements
 from app.schemas.enums import FindingStatus, ModelExecutionStatus, SourceKind
 from app.schemas.findings import ConflictReasonCode, Finding, Laterality, PotentialConflict, StructuredFindings
 from app.schemas.model_input import ImagingModelInput
@@ -13,6 +13,14 @@ AGREEMENT_NOTE = (
     "Birden fazla model aynı konumda bulgu bildirdi. "
     "Modellerin uyuşması klinik doğruluğu kanıtlamaz."
 )
+
+def field_text_warning(n: int) -> str:
+    """The vision model's own reading fields and its text disagreed in ``n`` findings."""
+    return (
+        f"Görüntü modeli {n} bulguda okuma alanında kendi metnine (ya da başka bir alanına) ters bir şey söyledi; "
+        "bu bulgulardan kesitler arası kontrol için okuma alınmadı. Bu bulgulara dikkatle bakın."
+    )
+
 
 _OPPOSING_LATERALITY = {
     frozenset({"LEFT", "RIGHT"}),
@@ -384,6 +392,9 @@ def normalize_outputs(
     for conflict in conflicts:
         warnings.append(conflict.reason)
         warnings.append(conflict.note)
+    disagreeing = field_text_disagreements(merged_findings)
+    if disagreeing:
+        warnings.append(field_text_warning(disagreeing))
 
     # Same location + same code from multiple models: agreement is not clinical proof.
     loc_code_models: dict[tuple[str, str], set[str]] = defaultdict(set)
