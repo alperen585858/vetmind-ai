@@ -44,6 +44,9 @@ export function PhantomBenchmarkCard() {
   }, [load]);
 
   const rows = data ? phantomRows(data) : [];
+  // Set only when the models of one table were measured at different times.
+  const measuredAt = new Map(data?.models.map((m) => [m.model, m.measured_at]));
+  const setup = new Map(data?.models.map((m) => [m.model, m.setup]));
   return (
     <div data-testid="phantom-benchmark">
       <Card className="mb-8">
@@ -131,6 +134,18 @@ export function PhantomBenchmarkCard() {
                             ) : null}
                             {r.model}
                           </span>
+                          {measuredAt.get(r.model) ? (
+                            <span className="block font-sans text-[11px] text-slate-500">
+                              {when(measuredAt.get(r.model)!, locale)}
+                            </span>
+                          ) : null}
+                          {setup.get(r.model) ? (
+                            <span className="block break-all font-sans text-[11px] text-slate-500">
+                              {t("phantomBench.setup", {
+                                setup: setup.get(r.model)!,
+                              })}
+                            </span>
+                          ) : null}
                           {r.status === "failed" || r.status === "declined" ? (
                             <span className="block font-sans text-[11px] text-rose-700">
                               {t(`phantomBench.status.${r.status}`)}

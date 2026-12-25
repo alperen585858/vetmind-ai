@@ -1899,7 +1899,7 @@
     },
     "refEvalSource": {
       "title": "Where the errors come from — {label} ({n} case(s))",
-      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. A wrong location or severity counts as unclear. The source rests on the judge model's answer. Numbers: significant · minor.",
+      "intro": "An error is a reading error when it is already in the findings of the image reading, and a writing error when it first appears in the report. For a wrong location or severity, it is a reading error when the reading gives the same wrong value as the report, a writing error when it gives the right one, and unclear when they cannot be compared. The source rests on the judge model's answer. Numbers: significant · minor.",
       "type": "Error type",
       "case": "Case",
       "total": "Total",
@@ -3329,6 +3329,7 @@
     "empty": "No phantom comparison has been run yet.",
     "meta": "{when} · {where} · {cases} phantoms, {slices} slices, {images} images per batch",
     "best": "Reads best",
+    "setup": "Server setting: {setup}",
     "silent": "no reading on {n} points",
     "lesionCell": "{right}/{n} right side · {boxed} box on it",
     "inventedCell": "{lesions} invented lesions · {normal} findings on the normal case",

@@ -131,7 +131,7 @@ def test_a_saved_run_is_scored_again(runner: Any, monkeypatch: pytest.MonkeyPatc
 
 
 def test_bad_arguments_are_refused(runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for argv in (["--cases", "nope", "--models", "m"], ["--images", "9", "--models", "m"], []):
+    for argv in (["--cases", "nope", "--models", "m"], ["--images", "9", "--models", "m"], ["--models", "m", "--into", "x.json"], []):
         monkeypatch.setattr(sys, "argv", ["phantom_benchmark.py", "--out", str(tmp_path), *argv])
         with pytest.raises(SystemExit):
             runner.main()
@@ -190,3 +190,81 @@ def test_a_run_without_fields_has_no_field_section(runner: Any, monkeypatch: pyt
     _code, path = _run(runner, monkeypatch, tmp_path, state, "--models", "good:1", "--cases", "normal")
     report = path.with_suffix(".md").read_text(encoding="utf-8")
     assert "Alan olarak" not in report and "alan:" not in report
+
+
+def test_one_model_measured_again_keeps_the_other_models(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    broken = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
+    code, first = _run(runner, monkeypatch, tmp_path / "a", broken, "--models", "eye-1,eye-2")
+    assert code == 0
+    before = PhantomBenchmarkRun.model_validate_json(first.read_text(encoding="utf-8"))
+    assert before.models[1].summary.failed == before.models[1].summary.batches
+
+    fixed = OllamaState(models=[local_model("eye-2")], chat_content=ANSWER)
+    code, second = _run(runner, monkeypatch, tmp_path / "b", fixed, "--models", "eye-2", "--into", str(first))
+    assert code == 0
+    after = PhantomBenchmarkRun.model_validate_json(second.read_text(encoding="utf-8"))
+    assert [m.model for m in after.models] == ["eye-1", "eye-2"]
+    assert after.models[0].cases == before.models[0].cases
+    assert [m.measured_at for m in after.models] == [before.created_at, after.created_at]
+    assert after.models[1].summary.failed == 0
+
+
+def test_a_run_that_got_no_reply_does_not_replace_a_measured_row(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    up = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
+    _, first = _run(runner, monkeypatch, tmp_path, up, "--models", "eye-1")
+
+    down = OllamaState(models=[], chat_content=ANSWER)  # the model does not load: every batch fails
+    code, newest = _run(runner, monkeypatch, tmp_path, down, "--models", "eye-1", "--into", str(first))
+    assert code == 1
+    assert newest == first  # what the page would show
+    kept = PhantomBenchmarkRun.model_validate_json(next(tmp_path.glob("unmerged-phantom-*.json")).read_text(encoding="utf-8"))
+    assert kept.models[0].summary.failed == kept.models[0].summary.batches > 0
+
+
+def test_the_model_that_replied_is_merged_when_another_did_not(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    both = OllamaState(models=[local_model("eye-1"), local_model("eye-2")], chat_content=ANSWER)
+    _, first = _run(runner, monkeypatch, tmp_path / "a", both, "--models", "eye-1,eye-2")
+    one = OllamaState(models=[local_model("eye-2")], chat_content=ANSWER)
+    code, merged = _run(runner, monkeypatch, tmp_path / "b", one, "--models", "eye-1,eye-2", "--into", str(first))
+    unmerged = next((tmp_path / "b").glob("unmerged-phantom-*.json"))
+    # The kept answers can be merged later too, without a traceback.
+    code_later, later = _run(runner, monkeypatch, tmp_path / "c", one, "--rescore", str(unmerged), "--into", str(first))
+
+    assert (code, code_later) == (1, 1)  # eye-1 still has to be measured
+    for path in (merged, later):
+        run = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
+        assert [(m.model, m.summary.failed) for m in run.models] == [("eye-1", 0), ("eye-2", 0)]
+
+
+def test_the_setup_of_a_model_survives_a_merge_and_a_rescore(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    state = OllamaState(models=[local_model("eye-1"), local_model("eye-2")], chat_content=ANSWER)
+    _, first = _run(runner, monkeypatch, tmp_path / "a", state, "--models", "eye-1", "--setup", "FLAG=1")
+    _, merged = _run(runner, monkeypatch, tmp_path / "b", state, "--models", "eye-2", "--into", str(first))
+    _, again = _run(runner, monkeypatch, tmp_path / "c", state, "--rescore", str(merged))
+    for path in (first, merged, again):
+        run = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
+        assert {m.model: m.setup for m in run.models}.items() >= {"eye-1": "FLAG=1"}.items()
+        assert "FLAG=1" in path.with_suffix(".md").read_text(encoding="utf-8")
+    assert [m.setup for m in run.models] == ["FLAG=1", ""]  # only on the model that was measured with it
+
+
+@pytest.mark.parametrize("extra", [["--seed", "1"], ["--reasoning-effort", "high"], ["--label", "another machine"], ["--timeout", "9"]])
+def test_another_test_is_not_merged_and_its_answers_are_kept_off_the_page(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, extra: list[str]
+) -> None:
+    state = OllamaState(models=[local_model("eye-1")], chat_content=ANSWER)
+    _, first = _run(runner, monkeypatch, tmp_path, state, "--models", "eye-1")
+
+    code, newest = _run(runner, monkeypatch, tmp_path, state, "--models", "eye-1", "--into", str(first), *extra)
+    assert code == 1
+    assert newest == first  # what the page would show
+    kept = PhantomBenchmarkRun.model_validate_json(next(tmp_path.glob("unmerged-phantom-*.json")).read_text(encoding="utf-8"))
+    assert kept.models[0].summary.answered == kept.models[0].summary.batches > 0

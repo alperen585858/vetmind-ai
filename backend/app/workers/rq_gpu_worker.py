@@ -21,6 +21,8 @@ from __future__ import annotations
 import os
 import sys
 
+from app.workers.rq_tasks import build_worker
+
 
 def _log_device() -> str:
     device = os.getenv("VETMIND_LOCAL_TORCH_DEVICE", "cuda").strip() or "cuda"
@@ -42,8 +44,8 @@ def _log_device() -> str:
 
 def main() -> int:
     try:
+        import rq  # noqa: F401
         from redis import Redis
-        from rq import Worker
     except ImportError:
         print("Install optional deps: pip install redis rq", file=sys.stderr)
         return 1
@@ -52,7 +54,7 @@ def main() -> int:
     queue = os.getenv("VETMIND_RQ_QUEUE", "vetmind-gpu")
     conn = Redis.from_url(redis_url)
     print(f"Starting GPU RQ worker on queue={queue!r}", file=sys.stderr)
-    Worker([queue], connection=conn).work(with_scheduler=False)
+    build_worker(queue, conn).work(with_scheduler=False)
     return 0
 
 

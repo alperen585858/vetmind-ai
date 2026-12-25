@@ -93,7 +93,7 @@ switch ($Cmd) {
         if ($LASTEXITCODE) { throw "llama-server does not start: exit $LASTEXITCODE" }
     }
     "configure" {
-        # ROLE chat|embed: writes <role>.conf, registers a SYSTEM startup task and a Tailscale-only firewall rule.
+        # ROLE chat|embed: writes <role>.conf, registers a startup task and a Tailscale-only firewall rule.
         $role = Role (Need 0 "role"); $build = SafeFile (Need 1 "build"); $model = SafeFile (Need 2 "model file")
         $ctx = [int](Need 3 "context"); $port = [int](Need 4 "port"); $alias = SafeFile (Need 5 "alias")
         if (-not (Test-Path "$Root\bin\$build\llama-server.exe")) { throw "build $build not installed" }
@@ -127,7 +127,8 @@ switch ($Cmd) {
         ) | Set-Content "$Root\server\serve.ps1" -Encoding ascii
         $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File $Root\server\serve.ps1 -Role $role"
         $trigger = New-ScheduledTaskTrigger -AtStartup
-        $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+        # Not SYSTEM: every account of this shared machine may write to $Root.
+        $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\LOCAL SERVICE" -LogonType ServiceAccount -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         Register-ScheduledTask -TaskName (TaskName $role) -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
         $rule = "VetMind LLM $role (Tailscale only)"

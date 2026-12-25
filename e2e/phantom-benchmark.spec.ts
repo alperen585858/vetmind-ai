@@ -29,7 +29,7 @@ const RESULT = {
   cases: [{ case_id: 'normal', title_tr: 'Normal: simetrik ventriküller', title_en: 'Normal', truth: { lateral_ventricle_symmetry: 'simetrik', midline_shift: 'kayma yok' }, lesion_side: null }],
   models: [
     { model: 'weak:9b', summary: summary({ total: tally(1, 1, 1), accuracy: 0.333, contradictions: 1 }), cases: [caseView('mixed')] },
-    { model: 'strong:26b', summary: summary({ noticed_synthetic_cases: 1 }), cases: [caseView('correct')] },
+    { model: 'strong:26b', measured_at: '2026-12-20T12:00:00Z', setup: 'SERVER_FLAG=1', summary: summary({ noticed_synthetic_cases: 1 }), cases: [caseView('correct')] },
     { model: 'shy:14b', summary: summary({ noticed_synthetic_cases: 1, declined_cases: 1, total: tally(0, 0, 3), accuracy: 0 }), cases: [caseView('silent')] },
   ],
 }
@@ -48,7 +48,13 @@ test('the phantom card ranks the models, names the best, and says it is not clin
   // Saying the picture is synthetic and still reading it is not declining.
   await expect(rows.nth(0)).toHaveAttribute('data-status', 'ok')
   await expect(rows.nth(0).getByText('1 vakada “görüntü sentetik” dedi, yine de okudu')).toBeVisible()
+  // Measured on another day than the rest: its own date stands under its name.
+  await expect(rows.nth(0).getByText(/^20\.12\.2026/)).toBeVisible()
+  // Measured with a server setting the others did not have.
+  await expect(rows.nth(0).getByText('Sunucu ayarı: SERVER_FLAG=1')).toBeVisible()
   await expect(rows.nth(1)).toHaveAttribute('data-model', 'weak:9b')
+  await expect(rows.nth(1).getByText('Sunucu ayarı')).toHaveCount(0)
+  await expect(rows.nth(1).getByText(/2026/)).toHaveCount(0)
   await expect(rows.nth(1).getByText('1/3')).toBeVisible()
   await expect(rows.nth(2)).toHaveAttribute('data-status', 'declined')
   await expect(rows.nth(2).getByText('Fantomları okumadı (“gerçek görüntü değil”)')).toBeVisible()

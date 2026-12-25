@@ -608,7 +608,7 @@ Saklanan başlıca varlıklar: `CaseRecord`, `AnalysisJob`, `DicomIngestionRecor
 
 Job alanları (özet): `status`, `outcome`, `cancel_requested`, `idempotency_key`, `timeout_s`, `routed_model_versions`, `analysis_mode`.
 
-**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken sırada bekleyen analizler aynı sırayla yeniden sıraya girer (#528). Başlamış (`running`) ya da iptali istenmiş işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz kaydı (`data/analyze_gate.count`, tutulan her yer için bir satır) da boşaltılır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır).
+**Yeniden başlatma (#118):** thread arka ucunda analiz yalnızca onu başlatan süreçte yaşar. Backend açılırken sırada bekleyen analizler aynı sırayla yeniden sıraya girer (#528); iki süreç aynı anda açılırsa sıra her sürecin kendi içinde korunur. Başlamış (`running`) ya da iptali istenmiş işler `failed` ("sunucu yeniden başladı") olarak kapatılır; vaka önceki taslağa (varsa "İncelemede") veya "Başarısız"a döner ve tekrar analiz edilebilir. Diskteki eşzamanlı analiz kaydı (`data/analyze_gate.count`, tutulan her yer için bir satır) da boşaltılır. RQ arka ucunda bu adım çalışmaz (işler Redis'te kalır); orada süre sınırı (`VETMIND_RQ_JOB_TIMEOUT_S`, varsayılan 7200 sn, işçinin ortamında verilir) analiz başlayınca işlemeye başlar, sırada bekleme sayılmaz. Süresi dolan ya da belleği yetmeyen analizin süreci biter; işçi vakayı kapatır, yeniden analiz edilebilir. İşçinin kendisi öldürülürse (ya da işi bitmeden ikinci kez durdurulursa) ya da vaka kapatılırken veritabanına ulaşılamazsa vaka "analiz ediliyor" kalır; işçi kapsayıcısı yenilenirse eski analiz yeri boşalmayabilir ve sıradakiler iptal edilene kadar bekler.
 
 **Birden fazla API süreci (aynı SQLite/PostgreSQL):** her süreç her 30 sn'de bir kalp atışı yazar ve başlattığı işi kendi kimliğiyle işaretler (`runner_id`). Açılan bir süreç yalnızca kalp atışı 2 dakikadır gelmeyen sürecin işlerini kapatır; canlı bir kopyanın analizine dokunmaz. Düzgün kapanan süreç kalp atışını siler, beklenmez. Sırada bekleyen işi, sahibi susunca zamanlayıcı da devralır; bir işi yalnızca üzerinde kimliği yazan süreç başlatabilir. Kapanan sürecin analiz yeri kendiliğinden boşalır (kayıt aynı makinedeki süreçler için ortaktır; farklı makinelerde her biri kendi sınırını uygular). Aynı anda çalışan kopyaların makine adları (hostname) farklı olmalıdır; Docker bunu kendiliğinden sağlar. MFA biletinin tek kullanımlığı ortak `job_leases` tablosunda tutulur. Canlı bildirimler için `VETMIND_LIVE_EVENT_BUS=db` verin: olaylar `live_events` tablosu üzerinden ~1 sn gecikmeyle diğer süreçlere ulaşır, akış biletleri imzalı olur ve bir süreçte alınan bilet diğerinde bir kez açılır, mesajlardaki "çevrimiçi" bilgisi diğer süreçleri de sayar. Varsayılan `local` tek süreç içindir.
 
@@ -778,6 +778,9 @@ doğruluğu ve alanın metinle farklı okuduğu yer sayısı ayrı bir bölümde
 VETMIND_TRUSTED_MODEL_ORIGINS=http://<iş-istasyonu>:11434 python scripts/phantom_benchmark.py \
   --models gemma4:12b,qwen3.5:9b --base-url http://<iş-istasyonu>:11434/v1 --label "okul iş istasyonu"
 python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json   # kaydedilmiş yanıtları bugünkü kurallarla
+# Tek modeli yeniden ölçerken --into diğer modellerin satırlarını korur (sayfa yalnız en yeni dosyayı gösterir).
+# Hiç yanıt vermeyen model ölçülmüş satırının yerine geçmez; yanıtlar unmerged-phantom-* dosyasında kalır:
+python scripts/phantom_benchmark.py --models <model> --into eval/results/phantom-<zaman>.json --base-url … --label "…"
 ```
 
 **Okuma alanları.** Görüntü modelinden lateral ventrikül veya orta hat bulgusunda dört alan istenir:
@@ -1285,10 +1288,11 @@ Backend özeti: [backend/README.md](backend/README.md).
 | `VETMIND_ALLOW_TEST_SCANNER` | off | Protected modda her dosyayı temiz sayan test tarayıcısına izin (yalnızca CI / readiness, gerçek veri yok) |
 | `VETMIND_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Tarayıcıdan API'yi çağırabilecek adresler (virgülle). Docker/nginx aynı adresten sunduğu için gerekmez; frontend ayrı domaindeyse onu yazın. Protected modda `*` kabul edilmez |
 | `VETMIND_TRUST_PROXY_HEADERS` | `0` (Docker compose: `1`) | İstemci IP'si için `X-Forwarded-For`'un son halkası (nginx'in eklediği). Yalnızca güvenilir proxy arkasında açın; kapalıyken nginx arkasındaki tüm kullanıcılar tek IP sayılır |
+| `VETMIND_TRUSTED_PROXY` | – (kapalı) | Yalnız Docker web kapsayıcısı: önündeki TLS vekilinin adresi; `gateway` (aynı makine) ya da bir IPv4 adresi. Giriş sınırları o zaman gerçek ziyaretçi adresine göre işler ([runbook](docs/OPERASYON_RUNBOOK.md) §0) |
 | `VETMIND_AUDIT_LOG_PATH` | `./data/audit/security.jsonl` | Audit JSONL |
 | `VETMIND_ENCRYPTION_AT_REST` / `VETMIND_BLOB_KEY` | `none` / — | `aes-gcm` → karantina dosyaları AES-256-GCM ile şifreli (anahtar: 32 bayt, url-safe base64; üretmek için `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`). Geçersiz anahtarla uygulama açılmaz |
 | `VETMIND_DICOM_MAX_FILES` / `VETMIND_DICOM_MAX_FILE_MB` / `VETMIND_DICOM_MAX_TOTAL_MB` | `1000` / `64` / `512` | Bir DICOM yüklemesinin sınırları (#125). Büyütürseniz nginx `client_max_body_size` ve `src/shared/lib/dicomFolder.ts` sabitlerini de eşitleyin; dosyalar karantinaya yazılana kadar bellekte tutulur |
-| `VETMIND_MAX_CONCURRENT_ANALYZE` | `2` | Aynı anda çalışan analiz sayısı; fazlası sırada bekler. Yerel modeller tek ekran kartını paylaşır: büyük sayı analizleri hızlandırmaz, birbirini bekletir |
+| `VETMIND_MAX_CONCURRENT_ANALYZE` | `2` | Aynı anda çalışan analiz sayısı; fazlası sırada bekler. Yerel modeller tek ekran kartını paylaşır: büyük sayı analizleri hızlandırmaz, birbirini bekletir (ölçüm: `ml/remote/README.md`) |
 
 ---
 

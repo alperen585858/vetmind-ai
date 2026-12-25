@@ -57,5 +57,5 @@ export interface PhantomBenchmarkResult {
   disclaimer_tr: string
   disclaimer_en: string
   cases: { case_id: string; title_tr: string; title_en: string; truth: Record<string, string>; lesion_side: string | null }[]
-  models: { model: string; summary: PhantomModelSummary; cases: PhantomCaseView[] }[]
+  models: { model: string; measured_at?: string; setup?: string; summary: PhantomModelSummary; cases: PhantomCaseView[] }[]
 }

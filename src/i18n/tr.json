@@ -1899,7 +1899,7 @@
     },
     "refEvalSource": {
       "title": "Hatalar nereden geliyor — {label} ({n} vaka)",
-      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Yanlış konum ve yanlış ciddiyet belirsiz sayılır. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
+      "intro": "Hata, görüntü okumanın bulgu listesinde zaten varsa okuma, ilk kez raporda çıktıysa yazım hatasıdır. Yanlış konum ve ciddiyette okuma raporla aynı yanlış değeri veriyorsa okuma, doğru değeri veriyorsa yazım hatasıdır; karşılaştırılamıyorsa belirsizdir. Kaynak, hakem modelin yanıtına dayanır. Sayılar: ciddi · küçük.",
       "type": "Hata türü",
       "case": "Vaka",
       "total": "Toplam",
@@ -3329,6 +3329,7 @@
     "empty": "Henüz fantom karşılaştırması yapılmadı.",
     "meta": "{when} · {where} · {cases} fantom, {slices} kesit, partide {images} görüntü",
     "best": "En iyi okuyan",
+    "setup": "Sunucu ayarı: {setup}",
     "silent": "{n} konuda hiç okuma yok",
     "lesionCell": "{right}/{n} doğru taraf · {boxed} kutu yerinde",
     "inventedCell": "{lesions} uydurma lezyon · normal vakada {normal} bulgu",

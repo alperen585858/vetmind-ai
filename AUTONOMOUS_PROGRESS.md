@@ -25,6 +25,58 @@ Not in this batch: readings from `systematic_review` items (negatives live there
 Outcome: all criteria met in code and tests (`tests/test_structured_readings.py`, schema, phantom and runner tests). Prompt `vlm-v6-structured-readings`. A field counts only on a finding that names its structure (lateral ventricles / midline, Turkish or English; audit round 3); a ventricle field on a finding that names only the 3rd / 4th ventricle is not taken. Symmetry and wider side are cross-checked between field and Turkish text. An English text that contradicts its field cannot be caught (English text rules are off): the field wins there. Audit round 4: the phantom benchmark scores fields through the check's own function (`field_check_reading`); a midline field on a spine finding does not count; stray UNCLEAR fields on a finding about something else do not keep duplicates apart (a stray definite field does since round 11: at worst a duplicate, never a changed reading). Its differential against origin/main found findings without fields identical (readings, conflicts, merge, trace). Audit round 5: the wider side field also gives the symmetry (one side wider is asymmetric, NONE symmetric), so "symmetric" in one batch and "left wider" in another stay apart and conflict; NONE against a text naming a wider side gives no side. Audit round 6: fields that contradict each other give no reading and the text is not read; UNCLEAR symmetry does not hide what the wider side says; English spine, abdomen and heart findings do not take the midline or ventricle fields. Audit round 7: Turkish body words (karın, batın, pelvis, mesane, mediasten, boyun), septal defects, and "mid-line" spellings. Audit round 8: a brain finding keeps its midline field when it also names herniation or another body word (brain anchor); two answers merge only with the same four fields (UNCLEAR counts as empty), so the kept finding always carries every answer's fields (audit round 11: a fieldless finding could absorb an answer's fields and then merge with anything); the trace follows the merge record (tested). Audit round 9: a symmetric field gives no wider side even when the text names one; a heart finding never takes the midline field, and a bare ventricle word no longer counts as the brain; trachea, sternum and cord findings are excluded. Audit round 10: lobe, fossa, cerebellum and other brain-part names count as the brain; the phantom benchmark fills an empty location with the region as the mapper does. Audit round 11: Turkish spine words next to a brain word keep the midline field; chest, lung, liver, kidney, larynx, pharynx and esophagus findings are excluded; septum pellucidum is not a heart word; the phantom benchmark normalises the finding code as the mapper does. Audit round 12: the brain anchor keeps only words that name the brain in any veterinary report ("frontal lob", "posterior fossa", "tonsiller herniasyon"; not "kraniyal", "lob" or "tonsil" alone, which name body parts too); chest, pleura, rib, diaphragm and stomach findings are excluded; an answer whose only fields are UNCLEAR merges as one without fields; the phantom benchmark skips a finding with no description, as the mapper does. Audit round 13: a strong spine or organ word (disk, omur, lomber, abdomen, chest…) or cerebrospinal fluid keeps the midline field from counting even next to a brain word; only weak words (herniation, protrusion, cervical, neck…) give way to a brain word. When in doubt the field is ignored and the text rules read the finding as on main, which never adds a reading; a brain finding that names the spine itself therefore loses its field (round 11 had kept it).
 Not done / not verified: no real model has answered the new prompt yet, so whether models fill the fields right (and agree with their own text) is unmeasured; next step is the phantom run on the school workstation (synthetic only). `http_vision.py` (remote adapter) does not pass the fields on. The fields are not shown on screen.
 
+## Before it: `fix/532-client-address-behind-proxy`
+Goal (owner 2026-12-25, found by the audit of #550): behind a TLS proxy one person's wrong passwords do not keep everybody from signing in.
+Criteria:
+- `VETMIND_TRUSTED_PROXY` names one proxy; the backend then sees the visitor's address. An address the visitor writes into the header is not believed.
+- Not set: as before. A range, a name or anything unreadable stops the web server at start.
+Tried with the real nginx image and backend on a throwaway install: unset, 20 wrong sign-ins block another visitor too (429); with `gateway` only the one who tried; a made-up entry in the header does not help. Also with a second nginx in front, trusted by its address. Not tried: TLS itself, a proxy on another machine. #532 stays open for the real mail provider.
+
+## Before it: `chore/533-vision-server-autostart`
+Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.
+Criteria:
+- #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. The task runs as LOCAL SERVICE and its script lies in `C:\Program Files\VetMind`, because every account may write to `C:\vetmind-train`; the two llama.cpp tasks were moved to LOCAL SERVICE too (owner, 2026-12-25). Tried on the workstation: install, crash, stop, start.
+- #529: 1, 2 and 4 at once with drawn images; table in `ml/remote/README.md`. The default of 2 stays: 23 % less time than 1, while 4 gains 5 % and makes each analysis wait. A first run with other work on the machine gave wrong numbers and was measured again. The setting did not reach the container before.
+- #532: every step of the runbook's section 0 tried on a throwaway protected install with a local mail server (STARTTLS and login required), ClamAV, backup, loss of all data and restore; then once more with only the values section 0 names. Backup and restore also run from Git Bash on Windows.
+Not done, so #532 and #533 stay open: a real reboot of the workstation (somebody is signed in there); a real mail provider (the team has to choose the account).
+
+## Before it: `fix/phantom-into-keeps-good-row`
+Goal (owner 2026-12-25): the three minor audit findings of #535 are fixed.
+- A model with no reply (every batch failed or timed out) keeps its measured row in `--into`; the models that replied are merged, all new answers also go to `unmerged-phantom-*`, exit 1. A model that never replied before may still get such a row.
+- Audit 1 REJECT (checks had not finished); its minor findings are fixed too: one silent model blocked the others, `--rescore --into` ended in a traceback, two missing tests, `setup` was not cleaned of addresses on load.
+- The card shows `setup`, the server setting a model was measured with.
+- Tests: the refusal, `setup` in the page's data and on the card, `setup` after a merge and a rescore (this last one already worked and had no test).
+
+## Before it: `fix/528-rq-wait-not-counted`
+Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
+Criteria:
+- A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.
+- However the process of an RQ analysis ends (over its limit, out of memory), the worker closes the job and its case.
+- The thread backend behaves as before.
+Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
+Not done: when the RQ worker itself is killed, or stopped a second time while it still finishes its job, the case stays "analyzing", as before; also when the database is away at the moment the worker closes the case. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
+
+## Before it: `fix/523-ministral-pascal`
+Goal (#523, owner 2026-12-24): `ministral-3:14b` answers on the school workstation and its phantom result is on the page.
+Criteria: the text check answers without a crash; the phantom run is repeated for this model only and committed; the other models stay on the card.
+- Cause: a known llama.cpp regression on Pascal cards (merged RMSNorm kernel, ggml-org/llama.cpp#34667), in Ollama 0.40.23 to 0.40.25. `GGML_CUDA_DISABLE_FUSION=1` avoids it; nothing was downloaded.
+- Measured on a temporary Ollama on the workstation with that setting: 10/10 batches answered, 48 to 86 s each (median 62), 6/14 right, 7 self-contradictions, both lesions boxed, neither on the right side. The weakest of the four on this test.
+  The single run was labelled "okul iş istasyonu"; its label was changed by hand to the saved run's "okul iş istasyonu (Tailscale)" before merging, as it is the same machine.
+- `phantom_benchmark.py --into <run>` keeps the other models' rows (the page shows the newest file only), each with its own date; another machine, prompt or setting is refused and the answers go to `unmerged-phantom-*`, which the page does not read.
+- Applied 2026-12-24: the setting is in the workstation's own `ollama-serve.ps1` and its Ollama was restarted. Text check there: `ministral-3:14b` and `gemma4:26b` answer. Not repeated there: requests with images, the phantom run. Not in `VETMIND_VLM_MODELS`.
+
+## Before it: `fix/459-one-mistake-once`
+Goal (owner 2026-12-25): finish the assigned issues that do not wait for data. Of #459 two limits were left.
+Criteria:
+- A mistake the judge lists twice (invented or missed, and also as wrong location or severity) counts once in GREEN and in the shares; an unusable answer never removes an error.
+- A wrong side, level, grade or certainty gets its source from the values in the three texts, compared by rule; anything else stays unclear.
+- Existing result files still open; the page explains the rule in both languages.
+Done: `evaluation/repeated_errors.py`, `value_source.py`, `quotes.py`; tests in `test_error_values.py`; `docs/VRM_TEST_SETI.md`.
+Audit round 1 REJECT, fixed: status "uncertain" read as a fact; a size error got its source from certainty (now a value counts only when the comment is about it); a disc missed at one level was folded into a severity error at another (now the code refuses when one names a side or level the other does not share, and one item per kind repeats a mistake).
+Audit round 2 REJECT, fixed: a hedge or level that only names the finding still decided the source. Now a value is compared only when the comment states both ends of the contrast; more errors stay unclear for it.
+Measured with `qwen3.5:9b` on made-up sentences (scratch script, not in the repository): repeats 24/26, the other two stay counted twice and no separate error was dropped; values 21/21, one expected answer corrected afterwards from unclear to writing (reading and expert "severe", draft "mild"). 14 questions were written after the prompts were final. First wording of the repeat question found 12/18: the judge stumbled over "not in the reference", so it now names the abnormality first.
+Not done: the same on real long reports; it waits for the reference cases (#130). GREEN before 2026-12-25 is not directly comparable.
+
 ## Before it: `feat/reading-rules-english`
 Goal (owner 2026-12-24): the slice-reading rules read English findings too, measured the same way as the Turkish ones.
 Why: with `VETMIND_LLM_REPORT_LANGUAGE=en` the VLM writes findings in English (`vlm_vision.py`: "Write finding descriptions in English") and no reading was taken, so cross-slice conflicts were never flagged.
@@ -57,7 +109,7 @@ Criteria:
 - A database that is away for a moment when an analysis' turn comes does not fail it: it goes back to its place and the scheduler starts it again.
 - Slots name their holder (`analyze_gate.py`): the slot of a process that is gone frees itself, and nobody gives back a slot of somebody else.
 - One failure while taking jobs over neither loses nor blocks the others.
-Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
+RQ was left for the batch above.
 
 ## Before it: `feat/request-timeout`
 Goal (owner 2026-12-24): a server that takes a request and never answers does not leave the screen loading for ever.
@@ -204,7 +256,7 @@ First real run (school workstation, 2026-12-24, `backend/eval/results/phantom-20
 Found while scoring:
 - Models write "sentetik / placeholder" and still read: counted as noticed, not declined (fixed before the result was committed).
 - Many "silent" midline readings are the app's detector, not the model: "şift izlenmiyor", "kayma izlenmemektedir", "orta hat düzdür/düzgün", "orta hat yapısı korunmuş" are not read as "kayma yok" (`reading_consistency` midline patterns). That also means a midline conflict in these words is not caught in the app (#485). Clinical behaviour: its own batch, then `--rescore` this run.
-- ministral-3:14b with images crashes the workstation's Ollama: check there (version, memory) before using it.
+- ministral-3:14b crashes the workstation's Ollama: fixed with a setting on 2026-12-24 (#523, above).
 
 Done: `reading_consistency` midline structure, readings and topic words (`kayma` only for the strict impression of a midline conflict). Tests for every wording above fail on the old rules; 16 test files that use these rules pass.
 Audit 1 REJECT (f5399f24): "orta hat düz değil / korunmamış / normal değil" read as "kayma yok"; "orta hat ventriküller simetrik" as a midline reading; "Orta hat düzdür, L7-S1 kayma" and "şiftsiz" as a shift. Fixed with tests: a normal word followed by "değil" gives no reading; only the midline's own words (yapısı, çizgisi, konumu, a parenthesis) stand between; an abnormal word in a comma part naming a spinal level or region is not the midline's ("T2" alone is the sequence).
