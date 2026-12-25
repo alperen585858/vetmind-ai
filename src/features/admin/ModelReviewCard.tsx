@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { conflictCallsText } from './lib/conflictCalls'
+import { selfCheckText } from './lib/selfCheck'
 import { UsersRound } from 'lucide-react'
 import { fetchModelReviewSummary } from '../../shared/api'
 import { useLocale } from '../../shared/shell/LocaleContext'
@@ -48,6 +49,7 @@ export function ModelReviewCard() {
                     ))}
                     <th className="px-2 py-2">{t('modelReview.missed')}</th>
                     <th className="px-2 py-2">{t('modelReview.conflicts')}</th>
+                    <th className="px-2 py-2">{t('modelReview.selfCheck')}</th>
                     <th className="px-2 py-2">{t('modelReview.duration')}</th>
                     <th className="px-2 py-2">{t('modelReview.share')}</th>
                     <th className="px-2 py-2">{t('modelReview.runs')}</th>
@@ -79,6 +81,14 @@ export function ModelReviewCard() {
                         return (
                           <td className="whitespace-nowrap px-2 py-2 tabular-nums" title={calls.full}>
                             {calls.short}
+                          </td>
+                        )
+                      })()}
+                      {(() => {
+                        const check = selfCheckText(m.self_check, t)
+                        return (
+                          <td className="whitespace-nowrap px-2 py-2 tabular-nums" title={check.full} data-cell="self-check">
+                            {check.short}
                           </td>
                         )
                       })()}

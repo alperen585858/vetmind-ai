@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- Model Performansı her görüntü modelinin okuma alanının kaç bulguda kendi metnine ters düştüğünü gösterir.
 - Görüntü modelinin okuma alanı kendi metnine ters düştüğünde analiz uyarılarında kaç bulguda olduğu yazılır.
 
 - **TLS vekili arkasında giriş sınırı kişi başına kalır:** `VETMIND_TRUSTED_PROXY` verilince birinin yanlış şifre denemeleri başkalarını bekletmez.

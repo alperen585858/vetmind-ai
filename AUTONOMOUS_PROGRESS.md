@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/field-text-warning`
+## Current batch: `feat/self-contradiction-stats`
+Goal (owner 2026-12-25): Model Performance shows, per vision model, how often its reading fields went against its own text, from real use.
+Criteria:
+- `/models/review-summary` gives each model `self_check` {cases, with_fields, against_text, cases_against}: the newest answered analysis of each case, findings whose fields the check uses, and those that went against their own text (same rule as the analysis warning). No radiologist decision needed; mock, real and unverified rows stay apart as before.
+- The card shows "Kendi metniyle çelişme" as against / with-fields, details in the tooltip; a dash for a model without fields or an older backend.
+- Other review counts are unchanged.
+Outcome: `tests/test_model_self_contradiction.py`, `selfCheck.test.ts`. Not seen on the page: the demo sign-in is not an admin, and demo models give no fields. Built on `feat/field-text-warning` (PR 554).
+
+## Before it: `feat/field-text-warning`
 Goal (owner 2026-12-25): when the vision model's own reading fields disagree with its text, the analysis says so, so the expert sees how often the model contradicted itself.
 Criteria:
 - `field_text_disagreements(findings)` counts findings whose counting field says the opposite of the finding's Turkish text or of another field (the check took no reading from them). Agreeing, empty, UNCLEAR and stray fields, and English text (not read) are not counted.

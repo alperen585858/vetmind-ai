@@ -805,6 +805,9 @@ görünür kalır. Alansız cevaplar eskisi gibi birleşir. Alanlar isteğe bağ
 Modelin bir alanı kendi metnine ya da başka bir alanına ters düştüğünde (bulgu okuma vermez) analiz uyarılarına tek
 satır eklenir: "Görüntü modeli N bulguda okuma alanında kendi metnine … ters bir şey söyledi"; uzman bunu Modeller
 sekmesinde görür (`field_text_disagreements`, `app/models/normalizer.py`). Alanı olmayan bulgular bunu hiç tetiklemez.
+Model Performansı'ndaki "Uzman kararlarına göre modeller" kartında "Kendi metniyle çelişme" sütunu bunu model
+başına toplar (`/models/review-summary` → `self_check`): her vakanın son analizinde alan dolduran bulgulardan kaçının
+kendi metnine ters düştüğü. Uzman kararı gerekmez; klinik doğruluk ölçüsü değildir.
 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.

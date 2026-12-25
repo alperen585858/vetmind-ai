@@ -3267,7 +3267,11 @@
     "conflicts": "Çelişkilerde",
     "conflictsShort": "{held} haklı · {notHeld} haksız",
     "conflictsFull": "Radyoloğun karar verdiği model çelişkilerinde: {held} kez bu model haklı, {notHeld} kez diğeri haklı, {neither} kez hiçbiri, {cannotTell} kez karar verilemedi.",
-    "conflictsNone": "Bu modelin yer aldığı bir çelişkiye henüz karar verilmedi."
+    "conflictsNone": "Bu modelin yer aldığı bir çelişkiye henüz karar verilmedi.",
+    "selfCheck": "Kendi metniyle çelişme",
+    "selfCheckShort": "{n} / {of} bulgu",
+    "selfCheckFull": "Modelin okuma alanı doldurduğu {of} bulgudan {n} tanesinde alan, bulgunun kendi metnine ters düştü ({cases} vakanın {casesAgainst} tanesinde). Uzman kararı gerekmez; her vakanın son analizi sayılır. Klinik doğruluk ölçüsü değildir.",
+    "selfCheckNone": "Bu model henüz okuma alanı doldurmadı."
   },
   "modelAreas": {
     "title": "Modeller nerede yanılıyor?",

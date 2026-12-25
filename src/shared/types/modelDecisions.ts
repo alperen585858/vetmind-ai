@@ -60,6 +60,14 @@ export interface ModelConflictCalls {
   cannot_tell: number
 }
 
+/** The model's own output: findings whose reading fields the check uses, and those against their own text. */
+export interface ModelSelfCheck {
+  cases: number
+  with_fields: number
+  against_text: number
+  cases_against: number
+}
+
 export interface ModelReviewSummary {
   min_decided_for_rate: number
   min_cases_for_rate: number
@@ -76,6 +84,8 @@ export interface ModelReviewSummary {
     missed_records: number
     /** Radiologist decisions on conflicts this model was part of (counts only). Older backends leave it out. */
     conflicts?: ModelConflictCalls
+    /** Older backends leave it out. */
+    self_check?: ModelSelfCheck
     correct_share: number | null
     correct_share_ci95: [number, number] | null
     areas?: ModelReviewArea[]
