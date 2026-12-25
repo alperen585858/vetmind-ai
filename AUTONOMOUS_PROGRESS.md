@@ -13,7 +13,19 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/reading-rules-english`
+## Current batch: `fix/459-one-mistake-once`
+Goal (owner 2026-12-25): finish the assigned issues that do not wait for data. Of #459 two limits were left.
+Criteria:
+- A mistake the judge lists twice (invented or missed, and also as wrong location or severity) counts once in GREEN and in the shares; an unusable answer never removes an error.
+- A wrong side, level, grade or certainty gets its source from the values in the three texts, compared by rule; anything else stays unclear.
+- Existing result files still open; the page explains the rule in both languages.
+Done: `evaluation/repeated_errors.py`, `value_source.py`, `quotes.py`; tests in `test_error_values.py`; `docs/VRM_TEST_SETI.md`.
+Audit round 1 REJECT, fixed: status "uncertain" read as a fact; a size error got its source from certainty (now a value counts only when the comment is about it); a disc missed at one level was folded into a severity error at another (now the code refuses when one names a side or level the other does not share, and one item per kind repeats a mistake).
+Audit round 2 REJECT, fixed: a hedge or level that only names the finding still decided the source. Now a value is compared only when the comment states both ends of the contrast; more errors stay unclear for it.
+Measured with `qwen3.5:9b` on made-up sentences (scratch script, not in the repository): repeats 24/26, the other two stay counted twice and no separate error was dropped; values 21/21, one expected answer corrected afterwards from unclear to writing (reading and expert "severe", draft "mild"). 14 questions were written after the prompts were final. First wording of the repeat question found 12/18: the judge stumbled over "not in the reference", so it now names the abnormality first.
+Not done: the same on real long reports; it waits for the reference cases (#130). GREEN before 2026-12-25 is not directly comparable.
+
+## Before it: `feat/reading-rules-english`
 Goal (owner 2026-12-24): the slice-reading rules read English findings too, measured the same way as the Turkish ones.
 Why: with `VETMIND_LLM_REPORT_LANGUAGE=en` the VLM writes findings in English (`vlm_vision.py`: "Write finding descriptions in English") and no reading was taken, so cross-slice conflicts were never flagged.
 Criteria:
