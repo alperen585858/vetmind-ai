@@ -389,7 +389,7 @@ def test_no_merge_loses_a_reading_any_answer_gave() -> None:
         for answer in answers:
             # every answer with fields reads exactly as the finding it went to (answers without
             # fields merge as on main: test_answers_without_fields_merge_as_before...)
-            if any(getattr(answer, k) for k in values):
+            if any(getattr(answer, k) not in (None, "UNCLEAR") for k in values):  # UNCLEAR reads as empty
                 assert check_readings(by_id[into[answer.finding_id]]) == check_readings(answer)
 
 
@@ -586,7 +586,7 @@ def test_no_merge_changes_any_reading_with_stray_and_counting_fields_mixed() -> 
         into: dict[str, str] = {}
         by_id = {f.finding_id: f for f in _dedupe_findings(answers, into)}
         for answer in answers:
-            if any(getattr(answer, k) for k in values):
+            if any(getattr(answer, k) not in (None, "UNCLEAR") for k in values):  # UNCLEAR reads as empty
                 assert check_readings(by_id[into[answer.finding_id]]) == check_readings(answer)
 
 
@@ -615,3 +615,34 @@ def test_a_midline_field_on_a_chest_or_neck_finding_does_not_count(location: str
 def test_septum_pellucidum_does_not_make_a_ventricle_finding_a_heart_finding() -> None:
     f = _other("a", "VENTRICLE-ENLARGEMENT", "Beyin", "Ventriküller genişlemiş, septum pellucidum ince.", ventricle_size="ENLARGED")
     assert field_check_reading(f, "lateral_ventricle_size") == "abnormal"
+
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [
+        ("Omurga", "Kraniyal torakal orta hat disk"),
+        ("Spine", "Cranial cervical midline disc herniation"),
+        ("Spine", "midline disc extrusion cranial to T13"),
+        ("Cranial abdomen", "midline mass effect, midline shift of stomach"),
+        ("Cranial thorax", "midline shift"),
+        ("Cranial mediastinum", "midline shift to the right"),
+        ("Thorax", "Right middle lung lobe consolidation with midline shift of the mediastinum"),
+        ("Akciğer", "sağ orta lob konsolidasyonu, orta hat kayması"),
+        ("Abdomen", "liver lobe, midline shift"),
+        ("Boyun", "tonsil, orta hat şişlik"),
+        ("Chest", "midline shift"),
+        ("Chest wall", "midline mass"),
+        ("Diaphragm", "midline shift"),
+        ("Rib cage", "midline"),
+    ],
+)
+def test_body_words_that_also_name_a_brain_part_elsewhere_do_not_make_a_brain_finding(location: str, description: str) -> None:
+    f = _other("a", "MASS", location, description, midline_shift="PRESENT")
+    assert field_check_reading(f, "midline_shift") is None
+
+
+def test_a_spine_finding_with_a_midline_field_raises_no_conflict_with_a_brain_finding() -> None:
+    spine = _other("s", "DISC-EXTRUSION", "Omurga", "Kraniyal torakal omurgada orta hat disk ekstrüzyonu", midline_shift="PRESENT")
+    brain = _other("b", "MIDLINE", "Beyin", "Orta hat yerinde", midline_shift="ABSENT")
+    assert detect_reading_conflicts([spine, brain]) == []

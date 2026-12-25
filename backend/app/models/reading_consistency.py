@@ -460,16 +460,20 @@ _NOT_BRAIN_MIDLINE = re.compile(
     r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
     r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
     r"|thorax|toraks|kalp|heart|cardiac|trache\w*|trake\w*|sternum|cord|esophag\w*|[oö]zofag\w*|hemithorax|g[oö][gğ][uü]s\w*"
-    r"|lung\w*|akci[gğ]er\w*|liver|karaci[gğ]er\w*|kidney\w*|b[oö]brek\w*|laryn\w*|larenks|pharyn\w*|farenks)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+    r"|lung\w*|akci[gğ]er\w*|liver|karaci[gğ]er\w*|kidney\w*|b[oö]brek\w*|laryn\w*|larenks|pharyn\w*|farenks"
+    r"|chest|pleura\w*|plevra\w*|rib|ribs|rib\s+cage|kaburga\w*|diaphragm\w*|diyafram\w*|stomach|mide\w*)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
 # A finding about the brain keeps its midline field even when it also names one of the words above
 # ("midline shift with subfalcine herniation", "cervical region not assessed").
 _BRAIN = re.compile(
     r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
-    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|cranium|kranyum|kafa\w*|foramen\s+magnum|tentori\w*"
-    r"|lob|lobe|lobu|lobda|lobunda|loblar\w*|frontal|parietal|temporal|occipital|oksipital|fossa\w*"
+    r"|intra-?cranial|intrakraniyal|cranium|kranyum|kafa\s*i[cç]\w*|foramen\s+magnum|tentori\w*"
+    r"|(frontal|parietal|temporal|occipital|oksipital|piriform)\s+(lobe|lob\w*|cortex|korteks)"
+    r"|(posterior|caudal|kaudal|rostral|middle|orta|arka)\s+(cranial\s+|kraniyal\s+)?fossa\w*"
     r"|cerebell\w*|serebell\w*|telencephal\w*|telensefal\w*|diencephal\w*|diensefal\w*|thalam\w*|talam\w*"
-    r"|basal\s+ganglia|bazal\s+gangli\w*|brainstem|brain\s+stem|beyin\s+sap\w*|uncal|unkal|tonsil\w*)\b"
+    r"|mesencephal\w*|mezensefal\w*|midbrain|pons|medulla\s+oblongata|pituitar\w*|hipofiz\w*"
+    r"|basal\s+ganglia|bazal\s+gangli\w*|brainstem|brain\s+stem|beyin\s+sap\w*"
+    r"|uncal\s+hernia\w*|unkal\s+hernia\w*|tonsillar\s+hernia\w*|tonsiller\s+hernia\w*)\b"
 )
 # A heart finding is never about the brain's midline, whatever ventricle it names ("sağ ventrikül").
 _CARDIAC = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*)\b")
