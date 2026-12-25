@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/phantom-v6-results`
+## Current batch: `feat/field-text-warning`
+Goal (owner 2026-12-25): when the vision model's own reading fields disagree with its text, the analysis says so, so the expert sees how often the model contradicted itself.
+Criteria:
+- `field_text_disagreements(findings)` counts findings whose counting field says the opposite of the finding's Turkish text or of another field (the check took no reading from them). Agreeing, empty, UNCLEAR and stray fields, and English text (not read) are not counted.
+- The analysis gets one Turkish warning with the count (shown in the Models tab with the other warnings); none when there is no such finding. No new screen, no schema change.
+- Findings without fields behave as before.
+Outcome: `tests/test_field_text_warning.py` (16 tests, fail on main). Not verified with a real model run.
+
+## Before it: `feat/phantom-v6-results`
 Goal (owner 2026-12-25): the phantom run with prompt v6 is on the Model Performance page, with how well each model filled the reading fields.
 Criteria:
 - The saved v6 answers (school workstation, synthetic phantoms only) are scored with the final field rules and added to `backend/eval/results/`; no address in the file.
