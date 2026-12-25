@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from app.models.reading_consistency_en import ClauseReading, clause_readings, is_english
-from app.models.structured_readings import field_reading, field_side, symmetry_of
+from app.models.structured_readings import field_reading, field_side, self_contradicting
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
@@ -413,9 +413,13 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
 
 
 def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
-    """(the model answered a field the check uses, the reading it gives). A field against the
-    finding's own text gives no reading."""
-    field = field_reading(finding, aspect.key) if _field_applies(finding, aspect) else None
+    """(the model answered a field the check uses, the reading it gives). Fields that contradict
+    each other or the finding's own text give no reading; the text is then not read either."""
+    if not _field_applies(finding, aspect):
+        return False, None
+    if aspect is ASPECTS[0] and self_contradicting(finding):
+        return True, None
+    field = field_reading(finding, aspect.key)
     if field is None:
         return False, None
     if aspect is ASPECTS[0] and field == "normal" and _text_side(finding):
@@ -425,10 +429,11 @@ def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
 
 
 def _side_result(finding: Finding) -> tuple[bool, str | None]:
-    applies = _field_applies(finding, ASPECTS[0])
-    if applies and finding.wider_ventricle == "NONE":
-        return True, None  # neither side wider: no side, also when the text names one
-    field = field_side(finding) if applies else None
+    if not _field_applies(finding, ASPECTS[0]):
+        return False, None
+    if self_contradicting(finding) or finding.wider_ventricle == "NONE":
+        return True, None  # contradicting fields, or neither side wider (also when the text names one)
+    field = field_side(finding)
     if field is None:
         return False, None
     if _text_reading(finding, ASPECTS[0]) == "normal":
@@ -445,30 +450,12 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
     return _field_result(finding, ASPECTS_BY_KEY[key])[1]
 
 
-_DEFINITE_SYMMETRY = {"SYMMETRIC", "ASYMMETRIC"}
-
-_TOPIC_OF_FIELD = {
-    "ventricle_symmetry": "lateral_ventricle_symmetry",
-    "ventricle_size": "lateral_ventricle_size",
-    "wider_ventricle": "lateral_ventricle_symmetry",
-    "midline_shift": "midline_shift",
-}
-
-
-def topic_fields_disagree(a: Finding, b: Finding) -> bool:
-    """Opposite answers in a field the check would use on both findings. Stray fields on a
-    finding about something else do not keep two answers apart."""
-    lateral = all(_field_applies(f, ASPECTS[0]) for f in (a, b))
-    sym_a, sym_b = symmetry_of(a), symmetry_of(b)
-    if lateral and sym_a in _DEFINITE_SYMMETRY and sym_b in _DEFINITE_SYMMETRY and sym_a != sym_b:
-        return True  # "symmetric" in one answer, "left wider" in the other
-    for field, topic in _TOPIC_OF_FIELD.items():
-        va, vb = getattr(a, field), getattr(b, field)
-        if va in (None, "UNCLEAR") or vb in (None, "UNCLEAR") or va == vb:
-            continue
-        if all(field_applies(f.finding_code, f.anatomical_location, f.description, topic) for f in (a, b)):
-            return True
-    return False
+# English (and a few more Turkish) words of a finding outside the brain, for the fields only.
+_NOT_BRAIN_MIDLINE = re.compile(
+    r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
+    r"|protrusion|extrusion|bulg\w*|abdom\w*|karın|thorax|toraks|kalp|heart|cardiac)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+)
+_HEART = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*)\b")
 
 
 def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
@@ -484,8 +471,9 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
     dotted = _dotted(text)
     if aspect_key == "midline_shift":
         midline = ASPECTS_BY_KEY["midline_shift"]
-        # Not a spine finding ("L4-L5 orta hat disk protrüzyonu"): its midline is not the brain's.
-        if midline.elsewhere is not None and midline.elsewhere.search(text):
+        # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
+        # spine", "midline abdominal mass"): its midline is not the brain's.
+        if (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(dotted):
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
@@ -495,6 +483,7 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
     return (
         code.upper().startswith("VENTRIC")
         and ("ventrik" in text or "ventric" in dotted)
+        and not _HEART.search(dotted)
         and not _OTHER_VENTRICLES.search(text)
         and not _ENGLISH_OTHER_VENTRICLES.search(dotted)
     )
