@@ -174,7 +174,13 @@ def test_the_prompt_asks_for_the_fields_and_names_its_new_version() -> None:
 
 # --- the cross-slice check -------------------------------------------------------------------
 
-from app.models.reading_consistency import ASPECTS, detect_reading_conflicts, finding_reading, wider_side  # noqa: E402
+from app.models.reading_consistency import (  # noqa: E402
+    ASPECTS,
+    check_readings,
+    detect_reading_conflicts,
+    finding_reading,
+    wider_side,
+)
 
 
 def _aspect(key: str):
@@ -373,7 +379,66 @@ def test_no_merge_loses_a_reading_any_answer_gave() -> None:
 
     for _ in range(3000):
         answers = [
-            _finding(f"x{i}", "Lateral ventriküller ve orta hat.", **{k: v for k, v in rng.choice(combos).items() if v})
+            _finding(f"x{i}", rng.choice(_TEXTS), **{k: v for k, v in rng.choice(combos).items() if v})
             for i in range(rng.randint(2, 4))
         ]
-        assert readings(_dedupe_findings(answers)) == readings(answers)
+        into: dict[str, str] = {}
+        out = _dedupe_findings(answers, into)
+        by_id = {f.finding_id: f for f in out}
+        for answer in answers:
+            # every answer with fields reads exactly as the finding it went to (answers without
+            # fields merge as on main: test_answers_without_fields_merge_as_before...)
+            if any(getattr(answer, k) for k in values):
+                assert check_readings(by_id[into[answer.finding_id]]) == check_readings(answer)
+
+
+_TEXTS = [
+    "Lateral ventriküller ve orta hat.",
+    "Orta hat yerinde, kayma izlenmedi.",
+    "Lateral ventriküller simetrik, normal boyutta.",
+    "Sağ lateral ventrikül daha geniş, ventriküller genişlemiş.",
+    "Sol lateral ventrikül sağdan geniş; orta hat sağa kaymış.",
+    "The lateral ventricles and the midline were assessed on this slice.",
+    "Sentetik değerlendirme.",
+]
+
+
+def test_answers_without_fields_merge_as_before_even_when_the_text_would_read_differently() -> None:
+    a = _finding("a", "Orta hat yerinde, kayma izlenmedi.")
+    b = _finding("b", "Lateral ventriküller simetrik, normal boyutta.")
+    assert [f.finding_id for f in _dedupe_findings([a, b])] == ["a"]
+
+
+def test_answers_with_the_same_fields_stay_apart_when_the_kept_text_would_change_a_reading() -> None:
+    fields = {"ventricle_symmetry": "SYMMETRIC", "ventricle_size": "NORMAL", "wider_ventricle": "NONE", "midline_shift": "ABSENT"}
+    a = _finding("a", "Orta hat yerinde, kayma izlenmedi.", **fields)
+    b = _finding("b", "Lateral ventriküller simetrik, normal boyutta.", **fields)
+    assert finding_reading(a, _aspect("midline_shift")) == "normal"
+    out = _dedupe_findings([a, b])
+    assert [f.finding_id for f in out] == ["a", "b"]
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [("Karın", "Orta hat kitle"), ("Karın boşluğu", "Orta hatta kitle"), ("Batın", "Orta hat lezyonu"),
+     ("Pelvis", "Orta hat kitle"), ("Mesane", "Orta hat duvar kalınlaşması"), ("Mediasten", "Orta hat kitle"),
+     ("Boyun", "Orta hat şişlik")],
+)
+def test_a_midline_field_on_a_turkish_body_finding_gives_no_reading(location: str, description: str) -> None:
+    f = _other("k", "MASS", location, description, midline_shift="PRESENT")
+    assert finding_reading(f, _aspect("midline_shift")) is None
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [("Thorax", "Ventricular septal defect"), ("Toraks", "Ventriküler septal defekt")],
+)
+def test_a_ventricle_field_on_a_septal_defect_is_not_about_the_brain(location: str, description: str) -> None:
+    f = _other("v", "VENTRICLE-ENLARGEMENT", location, description, ventricle_size="ENLARGED")
+    assert finding_reading(f, _aspect("lateral_ventricle_size")) is None
+
+
+@pytest.mark.parametrize("text", ["Mid-line shift to the right.", "Mid line shift to the right."])
+def test_a_midline_field_counts_on_mid_line_spellings(text: str) -> None:
+    f = _other("m", "MASS", "brain", text, midline_shift="PRESENT")
+    assert finding_reading(f, _aspect("midline_shift")) == "abnormal"

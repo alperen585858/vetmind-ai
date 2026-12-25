@@ -80,6 +80,7 @@ class ReadingTraceBuilder:
     def __init__(self, batches: Sequence[Sequence[InventoryFrame]]) -> None:
         self._batches = [_Batch(planned=list(frames)) for frames in batches]
         self._kept: list[Finding] = []
+        self._into: dict[str, str] | None = None
 
     def decoded(self, i: int, sent: list[SentFrame], held: set[FrameKey]) -> None:
         batch = self._batches[i]
@@ -101,21 +102,28 @@ class ReadingTraceBuilder:
         batch = self._batches[i]
         batch.outcome, batch.chat_model, batch.findings = "read", chat_model, list(findings)
 
-    def merged(self, kept: list[Finding]) -> None:
-        """The findings the run returns: tells where each batch finding went."""
+    def merged(self, kept: list[Finding], into: dict[str, str] | None = None) -> None:
+        """The findings the run returns: tells where each batch finding went. ``into``: the
+        merge's own record, answer id → id of the finding it went to."""
         self._kept = list(kept)
+        self._into = dict(into) if into is not None else None
 
     def build(self) -> ReadingTrace:
         # One key can hold two kept findings: answers whose reading fields say opposite things stay
         # apart (vlm_parsing._dedupe_findings). A batch finding goes to the one with its own fields.
+        position = {f.finding_id: n for n, f in enumerate(self._kept)}
         place: dict[tuple[str, str, str], list[int]] = {}
         for n, f in enumerate(self._kept):
             place.setdefault(dedupe_key(f), []).append(n)
 
         def trace(finding: Finding, link: SliceLink, from_checklist: bool) -> TraceFinding:
-            index = next(
-                (n for n in place.get(dedupe_key(finding), []) if field_values(self._kept[n]) == field_values(finding)), None
-            )
+            if self._into is not None:
+                index = position.get(self._into.get(finding.finding_id, ""))
+            else:
+                index = next(
+                    (n for n in place.get(dedupe_key(finding), []) if field_values(self._kept[n]) == field_values(finding)),
+                    None,
+                )
             same_text = index is not None and self._kept[index].description == finding.description
             return TraceFinding(
                 finding_code=finding.finding_code,

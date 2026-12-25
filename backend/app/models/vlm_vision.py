@@ -597,7 +597,8 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 "; ".join(all_warnings) or "VLM Vision: all batches failed."
             )
 
-        merged_findings = _dedupe_findings(all_findings)
+        merged_into: dict[str, str] = {}
+        merged_findings = _dedupe_findings(all_findings, merged_into)
         merged_findings, moved_notes = split_technique_findings(merged_findings)
         all_warnings.extend(moved_notes)
 
@@ -697,7 +698,7 @@ class OpenAiCompatibleVlmVisionModel(VlmImageCollectionMixin, VlmFindingsMapperM
                 else:
                     cleaned.append(f)
             merged_findings = cleaned
-        trace.merged(merged_findings)
+        trace.merged(merged_findings, merged_into)
 
         meta = {
             "adapter": "openai_compatible_vlm",

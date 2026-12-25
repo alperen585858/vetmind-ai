@@ -442,6 +442,11 @@ def _side_result(finding: Finding) -> tuple[bool, str | None]:
     return True, field if text in (None, field) else None
 
 
+def check_readings(finding: Finding) -> tuple[str | None, ...]:
+    """Every reading the cross-slice check takes from one finding (fields and text)."""
+    return (*(finding_reading(finding, a) for a in ASPECTS), wider_side(finding))
+
+
 def field_check_reading(finding: Finding, key: str) -> str | None:
     """The reading the cross-slice check takes from the finding's fields alone ("normal" /
     "abnormal", or "sağ" / "sol" for the wider side); None when it takes none from them."""
@@ -453,9 +458,14 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
 # English (and a few more Turkish) words of a finding outside the brain, for the fields only.
 _NOT_BRAIN_MIDLINE = re.compile(
     r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
-    r"|protrusion|extrusion|bulg\w*|abdom\w*|karın|thorax|toraks|kalp|heart|cardiac)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+    r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
+    r"|thorax|toraks|kalp|heart|cardiac)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
-_HEART = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*)\b")
+_MID_LINE = re.compile(r"\bmid[\s-]+line\b")
+_HEART = re.compile(
+    r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|sept\w*"
+    r"|thorax|toraks)\b"
+)
 
 
 def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
@@ -468,12 +478,12 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
     the fields on a mass in the frontal lobe gives no reading there. Naming the structure is a much
     narrower question than reading what the text says about it, so this works in both languages."""
     text = _fold(f"{location} {description}")
-    dotted = _dotted(text)
+    dotted = _MID_LINE.sub("midline", _dotted(text))  # "mid-line", "mid line"
     if aspect_key == "midline_shift":
         midline = ASPECTS_BY_KEY["midline_shift"]
         # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
         # spine", "midline abdominal mass"): its midline is not the brain's.
-        if (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(dotted):
+        if (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(_dotted(text)):
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
