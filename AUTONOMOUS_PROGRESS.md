@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/phantom-into-keeps-good-row`
+## Current batch: `chore/533-vision-server-autostart`
+Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.
+Criteria:
+- #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. The task runs as LOCAL SERVICE and its script lies in `C:\Program Files\VetMind`, because every account may write to `C:\vetmind-train`; the two llama.cpp tasks were moved to LOCAL SERVICE too (owner, 2026-12-25). Tried on the workstation: install, crash, stop, start.
+- #529: 1, 2 and 4 at once with drawn images; table in `ml/remote/README.md`. The default of 2 stays: 23 % less time than 1, while 4 gains 5 % and makes each analysis wait. A first run with other work on the machine gave wrong numbers and was measured again. The setting did not reach the container before.
+- #532: every step of the runbook's section 0 tried on a throwaway protected install with a local mail server (STARTTLS and login required), ClamAV, backup, loss of all data and restore; then once more with only the values section 0 names. Backup and restore also run from Git Bash on Windows.
+Not done, so #532 and #533 stay open: a real reboot of the workstation (somebody is signed in there); a real mail provider (the team has to choose the account).
+
+## Before it: `fix/phantom-into-keeps-good-row`
 Goal (owner 2026-12-25): the three minor audit findings of #535 are fixed.
 - A model with no reply (every batch failed or timed out) keeps its measured row in `--into`; the models that replied are merged, all new answers also go to `unmerged-phantom-*`, exit 1. A model that never replied before may still get such a row.
 - Audit 1 REJECT (checks had not finished); its minor findings are fixed too: one silent model blocked the others, `--rescore --into` ended in a traceback, two missing tests, `setup` was not cleaned of addresses on load.

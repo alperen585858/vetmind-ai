@@ -5,7 +5,7 @@
 #   scripts/backup.sh [BACKUP_ROOT]            default BACKUP_ROOT: ./backups
 #
 # Environment:
-#   COMPOSE_FILE            compose file(s), as for docker compose (e.g. docker-compose.protected.yml)
+#   COMPOSE_FILE            compose file(s), as for docker compose (e.g. docker-compose.yml:docker-compose.protected.yml)
 #   VETMIND_DB_USER / VETMIND_DB_NAME           default vetmind / vetmind
 #   BACKUP_GPG_RECIPIENT    if set, every file is encrypted to this GPG key and the plain copy removed
 #   BACKUP_KEEP_DAYS        if set, backup folders older than this many days are deleted afterwards
@@ -22,7 +22,8 @@ db_name="${VETMIND_DB_NAME:-vetmind}"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 dest="${root%/}/vetmind-backup-${stamp}"
 
-dc() { docker compose "$@"; }
+# MSYS_NO_PATHCONV: Git Bash on Windows would turn /app/data into a Windows path. No effect elsewhere.
+dc() { MSYS_NO_PATHCONV=1 docker compose "$@"; }
 
 mkdir -p "$dest"
 chmod 700 "$dest"

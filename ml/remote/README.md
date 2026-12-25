@@ -87,12 +87,25 @@ The 99 s is from a first run the day before.
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed and does not start by itself. Start it on the workstation after a
-reboot. The script is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes:
+installed. The startup task `VetMind Ollama vision` starts it with the machine and 10 s after a crash, as LOCAL SERVICE
+and not as SYSTEM: every account of the machine may write to the folder with `ollama.exe`.
+The script there is a copy of `ml/remote/ollama-serve.ps1` in `C:\Program Files\VetMind`, where only administrators
+can change it. When it changes, copy it to the home folder and run `install` from there, then `stop` and `start`
+with the installed one (all as administrator, `status` excepted):
 
 ```powershell
-powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1
+powershell -ExecutionPolicy RemoteSigned -File "C:\Program Files\VetMind\ollama-serve.ps1" status
 ```
+
+| Command | Does |
+|---|---|
+| `install` | copies the script to `C:\Program Files\VetMind` and registers the startup task |
+| `start` | starts the server now |
+| `stop` | ends the server and the loaded models, which frees the card; stays off until `start` or the next boot |
+| `status` | task, process, address, models in memory, card |
+| `uninstall` | stops it and removes the task |
+
+While it is off, an analysis goes on with the other models and the case names the one that could not be reached.
 
 It listens on the Tailscale address only, port 11434. It has no password: everybody on the tailnet can use it,
 so no real case is sent to it. To measure again, run the script from the repository on the workstation, with
@@ -103,6 +116,25 @@ so no real case is sent to it. To measure again, run the script from the reposit
 python backend\scripts\vlm_bench.py --base-url http://<ip>:11434/v1 --models qwen3.5:9b,gemma4:12b --json result.json
 ```
 
+### Several analyses at the same time
+
+`VETMIND_MAX_CONCURRENT_ANALYZE` (default 2) says how many run at once; the rest wait in line. Measured on
+2026-12-25 with `backend/scripts/bench_concurrent_analyses.py`: 4 analyses asked for at the same moment, 6 drawn
+images each, models already loaded, nothing else running. One laptop card (RTX 5060, 8 GB) held `qwen3.5:9b` for
+images and text and `bge-m3` for the search; `gemma4:26b` read the same images on the workstation.
+
+| Limit | All 4 done | One analysis takes | The last one waits | Laptop card | Errors |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 479 s | 114-125 s | 357 s | 6.2 GB | 0 |
+| 2 | 370 s | 138-218 s | 219 s | 7.0 GB | 0 |
+| 4 | 352 s | 119-349 s | 0 s | 7.0 GB | 0 |
+
+- **2 stays the default:** it saves 23 % of the time. 4 saves 5 % more, and most analyses then take far longer:
+  the models answer one after the other, so the wait only moves into the analysis.
+- **No memory error** with all three models in use. Ollama keeps the part that does not fit in main memory: 17 % of
+  `qwen3.5:9b` at limits 2 and 4, none at limit 1.
+- One run per limit, so a few percent may be chance. Bigger studies send more requests and take longer.
+
 ## Private LLM server (llama.cpp)
 
 Report generation (Qwen3 8B Q4_K_M, non-thinking, 8192-token context) and RAG embeddings (bge-m3)
@@ -112,7 +144,10 @@ run on the workstation with llama.cpp's `llama-server`, reachable only over Tail
   (570+ for Pascal). The driver is now 582.67 and Ollama 0.40.25 runs too (see "Vision models on this card").
 - **Pinned and checked:** build `b13413` and both models are sha256-verified (`gpu.sh` constants). bge-m3 is
   the exact GGUF Ollama serves, so its vectors match the ones the retrieval floors were tuned on.
-- **Two servers, two startup tasks (SYSTEM):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)
+- **Before anybody gets an account without administrator rights:** `gpu.sh` runs its scripts as administrator from
+  `C:\vetmind-train`, where every account may write. Take that right away first. On 2026-12-25 both accounts of the
+  machine were administrators.
+- **Two servers, two startup tasks (LOCAL SERVICE):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)
   and `embed` on port 8081 (alias `bge-m3`). Each binds only to the Tailscale address; the firewall rule
   admits only 100.64.0.0/10. No API key: access is the tailnet.
 
