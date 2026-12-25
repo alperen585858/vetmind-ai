@@ -10,8 +10,13 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[2] / "docker" / "trusted-proxy.sh"
-SH = shutil.which("sh")
-pytestmark = pytest.mark.skipif(SH is None, reason="needs a POSIX shell")
+
+
+def _shell() -> str:
+    """On Windows ``sh`` comes with Git and is often not on the PATH."""
+    git = shutil.which("git")
+    beside_git = Path(git).resolve().parents[1] / "bin" / "sh.exe" if git else Path("sh")
+    return shutil.which("sh") or str(beside_git)
 
 
 def _run(tmp_path: Path, proxy: str | None) -> tuple[int, str | None]:
@@ -21,7 +26,7 @@ def _run(tmp_path: Path, proxy: str | None) -> tuple[int, str | None]:
     env.pop("VETMIND_TRUSTED_PROXY", None)
     if proxy is not None:
         env["VETMIND_TRUSTED_PROXY"] = proxy
-    done = subprocess.run([str(SH), SCRIPT.as_posix()], env=env, capture_output=True, timeout=30, check=False)
+    done = subprocess.run([_shell(), SCRIPT.as_posix()], env=env, capture_output=True, timeout=30, check=False)
     return done.returncode, conf.read_text(encoding="utf-8") if conf.exists() else None
 
 
