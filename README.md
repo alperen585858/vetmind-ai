@@ -775,6 +775,8 @@ uydurma lezyon, normal vakada bulgu, "gerçek görüntü değil" diye reddetme, 
 VETMIND_TRUSTED_MODEL_ORIGINS=http://<iş-istasyonu>:11434 python scripts/phantom_benchmark.py \
   --models gemma4:12b,qwen3.5:9b --base-url http://<iş-istasyonu>:11434/v1 --label "okul iş istasyonu"
 python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json   # kaydedilmiş yanıtları bugünkü kurallarla
+# Tek modeli yeniden ölçerken --into diğer modellerin satırlarını korur (sayfa yalnız en yeni dosyayı gösterir):
+python scripts/phantom_benchmark.py --models <model> --into eval/results/phantom-<zaman>.json --base-url … --label "…"
 ```
 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül

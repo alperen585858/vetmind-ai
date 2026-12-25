@@ -13,6 +13,7 @@ from app.evaluation.phantom_benchmark import (
     BatchAnswer,
     PhantomBenchmarkRun,
     case_info,
+    merge_into,
     rescore,
     score_case,
     score_model,
@@ -283,6 +284,19 @@ def test_a_run_round_trips_and_the_view_has_no_model_texts() -> None:
     shown = view(again, "phantom-x.json").model_dump_json()
     assert "modelin metni" not in shown and "simetrik, normal boyutta\"" not in shown
     assert view(again, "phantom-x.json").models[0].summary.accuracy == 1.0
+
+
+def test_the_page_gets_each_models_own_date_after_a_merge() -> None:
+    def run(model: str, day: str) -> PhantomBenchmarkRun:
+        return PhantomBenchmarkRun(
+            created_at=day, provider="ollama", label="test", prompt_version="v", slices=8, images_per_batch=4,
+            edge=512, seed=0, cases=[case_info(p) for p in PHANTOMS], models=[score_model(model, _perfect_answers())],
+        )
+
+    merged = merge_into(run("a", "2026-12-23T12:00:00Z"), run("b", "2026-12-24T12:00:00Z"))
+    assert [(m.model, m.measured_at) for m in view(merged, "phantom-x.json").models] == [
+        ("a", "2026-12-23T12:00:00Z"), ("b", "2026-12-24T12:00:00Z"),
+    ]
 
 
 # --- the admin endpoint -----------------------------------------------------------------------
