@@ -5,7 +5,7 @@ import { useLocale } from "../../shared/shell/LocaleContext";
 import type { PhantomBenchmarkResult } from "../../shared/types";
 import { Button } from "../../shared/ui/Button";
 import { Card, CardHeader } from "../../shared/ui/Card";
-import { caseOutcomes, phantomRows, type CellTone } from "./lib/phantomRanking";
+import { caseOutcomes, hasFieldReadings, phantomRows, type CellTone } from "./lib/phantomRanking";
 
 const TONE: Record<CellTone, string> = {
   good: "bg-emerald-50 text-emerald-900",
@@ -44,6 +44,7 @@ export function PhantomBenchmarkCard() {
   }, [load]);
 
   const rows = data ? phantomRows(data) : [];
+  const withFields = hasFieldReadings(rows);
   // Set only when the models of one table were measured at different times.
   const measuredAt = new Map(data?.models.map((m) => [m.model, m.measured_at]));
   const setup = new Map(data?.models.map((m) => [m.model, m.setup]));
@@ -97,6 +98,11 @@ export function PhantomBenchmarkCard() {
                       <th className="px-2 py-2">
                         {t("phantomBench.col.right")}
                       </th>
+                      {withFields ? (
+                        <th className="px-2 py-2">
+                          {t("phantomBench.col.fields")}
+                        </th>
+                      ) : null}
                       <th className="px-2 py-2">
                         {t("phantomBench.col.contradictions")}
                       </th>
@@ -166,6 +172,28 @@ export function PhantomBenchmarkCard() {
                             </span>
                           ) : null}
                         </td>
+                        {withFields ? (
+                          <td className="px-2 py-2 tabular-nums" data-cell="fields">
+                            {r.fieldGraded ? (
+                              <>
+                                {r.fieldCorrect}/{r.fieldGraded}
+                                {r.fieldAccuracy != null ? (
+                                  <span className="text-slate-500">
+                                    {" "}
+                                    ({Math.round(r.fieldAccuracy * 100)}%)
+                                  </span>
+                                ) : null}
+                                {r.fieldTextDisagree ? (
+                                  <span className="block text-[11px] text-slate-500">
+                                    {t("phantomBench.fieldCell", { n: r.fieldTextDisagree })}
+                                  </span>
+                                ) : null}
+                              </>
+                            ) : (
+                              <span className="text-slate-500">{t("phantomBench.noFields")}</span>
+                            )}
+                          </td>
+                        ) : null}
                         <td className="px-2 py-2 tabular-nums">
                           {r.contradictions}
                         </td>
