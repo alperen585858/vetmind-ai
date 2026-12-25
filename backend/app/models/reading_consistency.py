@@ -459,7 +459,8 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
 _NOT_BRAIN_MIDLINE = re.compile(
     r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
     r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
-    r"|thorax|toraks|kalp|heart|cardiac|trachea|trake\w*|sternum|cord)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+    r"|thorax|toraks|kalp|heart|cardiac|trache\w*|trake\w*|sternum|cord|esophag\w*|[oö]zofag\w*|hemithorax|g[oö][gğ][uü]s\w*"
+    r"|lung\w*|akci[gğ]er\w*|liver|karaci[gğ]er\w*|kidney\w*|b[oö]brek\w*|laryn\w*|larenks|pharyn\w*|farenks)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
 # A finding about the brain keeps its midline field even when it also names one of the words above
 # ("midline shift with subfalcine herniation", "cervical region not assessed").
@@ -474,7 +475,7 @@ _BRAIN = re.compile(
 _CARDIAC = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*)\b")
 _MID_LINE = re.compile(r"\bmid[\s-]+line\b")
 _HEART = re.compile(
-    r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|sept\w*"
+    r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|septal"
     r"|thorax|toraks)\b"
 )
 
@@ -494,10 +495,9 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
         midline = ASPECTS_BY_KEY["midline_shift"]
         # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
         # spine", "midline abdominal mass"): its midline is not the brain's.
-        if midline.elsewhere is not None and midline.elsewhere.search(text):
-            return False
         brain = _BRAIN.search(_dotted(text)) or _LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted)
-        if _CARDIAC.search(_dotted(text)) or (_NOT_BRAIN_MIDLINE.search(_dotted(text)) and not brain):
+        elsewhere = (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(_dotted(text))
+        if _CARDIAC.search(_dotted(text)) or (elsewhere and not brain):
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))

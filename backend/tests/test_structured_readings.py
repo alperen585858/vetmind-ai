@@ -552,3 +552,66 @@ def test_a_symmetric_field_against_a_text_naming_a_wider_side_gives_no_side() ->
 def test_a_lobe_fossa_or_cerebellum_finding_naming_herniation_keeps_its_midline_field(location: str, description: str) -> None:
     f = _other("a", "MASS-EFFECT", location, description, midline_shift="PRESENT")
     assert field_check_reading(f, "midline_shift") == "abnormal"
+
+
+
+def test_a_stray_field_answer_never_hands_a_reading_to_another_answer() -> None:
+    a1 = _other("a1", "VLM-FINDING", "Beyin", "Ventriküller simetrik.")
+    a2 = _other("a2", "VLM-FINDING", "Beyin", "Ventriküller simetrik ve normal boyutta.", ventricle_symmetry="SYMMETRIC", ventricle_size="NORMAL")
+    a3 = _other("a3", "VLM-FINDING", "Beyin", "Sol lateral ventrikül sağ lateral ventriküle oranla daha geniş, lateral ventriküller asimetrik.")
+    for order in ([a1, a2, a3], [a2, a1, a3], [a2, a3, a1]):
+        into: dict[str, str] = {}
+        by_id = {f.finding_id: f for f in _dedupe_findings(order, into)}
+        assert check_readings(by_id[into["a2"]]) == check_readings(a2)
+
+
+def test_no_merge_changes_any_reading_with_stray_and_counting_fields_mixed() -> None:
+    import random
+
+    rng = random.Random(1)
+    values = {
+        "ventricle_symmetry": [None, "UNCLEAR", "SYMMETRIC", "ASYMMETRIC"],
+        "ventricle_size": [None, "NORMAL", "ENLARGED"],
+        "wider_ventricle": [None, "LEFT", "RIGHT", "NONE"],
+        "midline_shift": [None, "ABSENT", "PRESENT"],
+    }
+    codes = ["VLM-FINDING", "VENTRICLE-ASYMMETRY", "MASS"]
+    for _ in range(3000):
+        code = rng.choice(codes)
+        answers = []
+        for i in range(rng.randint(2, 4)):
+            fields = {k: rng.choice(v) for k, v in values.items()} if rng.random() < 0.6 else {}
+            answers.append(_other(f"x{i}", code, "Beyin", rng.choice(_TEXTS + ["Ventriküller simetrik.", "Frontal lobda kitle."]),
+                                  **{k: v for k, v in fields.items() if v}))
+        into: dict[str, str] = {}
+        by_id = {f.finding_id: f for f in _dedupe_findings(answers, into)}
+        for answer in answers:
+            if any(getattr(answer, k) for k in values):
+                assert check_readings(by_id[into[answer.finding_id]]) == check_readings(answer)
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Beyin ve servikal omurilik değerlendirildi; orta hat sağa kaymış.",
+        "Frontal lobda kitle, orta hat kayması; omur korpusları normal",
+    ],
+)
+def test_a_brain_finding_naming_a_turkish_spine_word_keeps_its_midline_field(description: str) -> None:
+    f = _other("a", "VLM-FINDING", "BRAIN", description, midline_shift="PRESENT")
+    assert field_check_reading(f, "midline_shift") == "abnormal"
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [("", "Midline shift of the esophagus"), ("", "Tracheal midline shift"), ("Göğüs", "Orta hat kayması"),
+     ("Akciğer", "Orta hat kayması"), ("", "Midline shift toward the left hemithorax"), ("Larynx", "Midline shift")],
+)
+def test_a_midline_field_on_a_chest_or_neck_finding_does_not_count(location: str, description: str) -> None:
+    f = _other("a", "MASS", location, description, midline_shift="PRESENT")
+    assert field_check_reading(f, "midline_shift") is None
+
+
+def test_septum_pellucidum_does_not_make_a_ventricle_finding_a_heart_finding() -> None:
+    f = _other("a", "VENTRICLE-ENLARGEMENT", "Beyin", "Ventriküller genişlemiş, septum pellucidum ince.", ventricle_size="ENLARGED")
+    assert field_check_reading(f, "lateral_ventricle_size") == "abnormal"
