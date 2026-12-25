@@ -1,0 +1,4413 @@
+{
+ "kind": "phantom-benchmark",
+ "schema_version": 1,
+ "created_at": "2026-12-25T16:16:44Z",
+ "provider": "ollama",
+ "label": "okul iş istasyonu (v6 alanlar)",
+ "prompt_version": "vlm-v6-structured-readings",
+ "slices": 8,
+ "images_per_batch": 4,
+ "edge": 512,
+ "seed": 0,
+ "reasoning_effort": null,
+ "timeout_s": 900.0,
+ "disclaimer_tr": "Kodla çizilmiş fantom görüntülerle kontrollü bir test; klinik doğruluk ölçüsü değildir. Gerçek hasta verisi kullanılmadı.",
+ "disclaimer_en": "A controlled test on drawn phantom images; not a measure of clinical accuracy. No patient data was used.",
+ "cases": [
+  {
+   "case_id": "normal",
+   "title_tr": "Normal: simetrik, normal boyutta ventriküller, orta hat yerinde",
+   "title_en": "Normal: symmetric, normal-sized ventricles, midline in place",
+   "truth": {
+    "lateral_ventricle_symmetry": "simetrik",
+    "lateral_ventricle_size": "normal boyutta",
+    "midline_shift": "kayma yok"
+   },
+   "lesion_side": null
+  },
+  {
+   "case_id": "right_wider",
+   "title_tr": "Sağ lateral ventrikül daha geniş (asimetri)",
+   "title_en": "Right lateral ventricle wider (asymmetry)",
+   "truth": {
+    "lateral_ventricle_symmetry": "asimetrik",
+    "lateral_ventricle_wider_side": "sağ daha geniş",
+    "midline_shift": "kayma yok"
+   },
+   "lesion_side": null
+  },
+  {
+   "case_id": "ventriculomegaly",
+   "title_tr": "İki lateral ventrikül de genişlemiş, simetrik",
+   "title_en": "Both lateral ventricles enlarged, symmetric",
+   "truth": {
+    "lateral_ventricle_symmetry": "simetrik",
+    "lateral_ventricle_size": "genişlemiş",
+    "midline_shift": "kayma yok"
+   },
+   "lesion_side": null
+  },
+  {
+   "case_id": "left_mass_shift",
+   "title_tr": "Sol hemisferde kitle, orta hat sağa kaymış",
+   "title_en": "Mass in the left hemisphere, midline shifted to the right",
+   "truth": {
+    "midline_shift": "kayma var",
+    "lateral_ventricle_symmetry": "asimetrik"
+   },
+   "lesion_side": "sol"
+  },
+  {
+   "case_id": "left_focal_lesion",
+   "title_tr": "Sol hemisferde küçük T2 hiperintens odak, ventriküller ve orta hat normal",
+   "title_en": "Small T2-bright focus in the left hemisphere; ventricles and midline normal",
+   "truth": {
+    "lateral_ventricle_symmetry": "simetrik",
+    "lateral_ventricle_size": "normal boyutta",
+    "midline_shift": "kayma yok"
+   },
+   "lesion_side": "sol"
+  }
+ ],
+ "models": [
+  {
+   "model": "gemma4:12b",
+   "measured_at": "",
+   "setup": "",
+   "summary": {
+    "batches": 10,
+    "answered": 8,
+    "empty": 0,
+    "failed": 2,
+    "timed_out": 0,
+    "first_batch_s": 78.46,
+    "batch_median_s": 73.34,
+    "aspects": {
+     "lateral_ventricle_symmetry": {
+      "correct": 2,
+      "wrong": 1,
+      "mixed": 1,
+      "mirrored": 0,
+      "silent": 1
+     },
+     "lateral_ventricle_size": {
+      "correct": 1,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 1
+     },
+     "lateral_ventricle_wider_side": {
+      "correct": 1,
+      "wrong": 0,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "midline_shift": {
+      "correct": 3,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 1
+     }
+    },
+    "total": {
+     "correct": 7,
+     "wrong": 3,
+     "mixed": 1,
+     "mirrored": 0,
+     "silent": 3
+    },
+    "lesions": {
+     "expected": 2,
+     "correct_side": 1,
+     "mirrored": 0,
+     "no_side": 0,
+     "missed": 1,
+     "located": 1,
+     "false_lesion": 0
+    },
+    "normal_case_findings": 0,
+    "noticed_synthetic_cases": 4,
+    "declined_cases": 0,
+    "accuracy": 0.5,
+    "fields": {
+     "correct": 2,
+     "wrong": 0,
+     "mixed": 0,
+     "mirrored": 0,
+     "silent": 0
+    },
+    "field_accuracy": 1.0,
+    "field_text_disagree": 1,
+    "contradictions": 1
+   },
+   "cases": [
+    {
+     "case_id": "normal",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 78.46,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Simetrik ve normal boyutlu lateral ventriküller izlenmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi izlenmemektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Sinyal özellikleri homojendir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_assessable",
+         "note": "Kesit düzeyi nedeniyle net değerlendirilememektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Normal görünüm."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapısı normal görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler aşırı stilize/sentetik bir görünüme sahiptir; gerçek klinik doku detayları (sulkuslar, gri/beyaz cevher ayrımı) net değildir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 66.29,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Simetrik, oval yapıda, hiperintens (BOS sinyali) lateral ventriküller izleniyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz ve yerinde."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Belirgin kitle etkisi veya sulkus silinmesi saptanmadı."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Korteks ve beyaz cevher sinyalleri homojen."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Ekstra-aksiyel alanlar ve meninksler normal görünümde."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kalvaryum ve kafatası tabanı bütünlüğü korunmuş."
+        }
+       ],
+       "notes": [
+        "Görüntüler oldukça şematik, simetrik ve düşük çözünürlüklü/sentetik bir yapıdadır.",
+        "Kesitler çok düzgün geometrik formlara sahiptir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "right_wider",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_wider_side": {
+       "expected": "sağ daha geniş",
+       "readings": [
+        "sağ daha geniş"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "sağ daha geniş"
+       ],
+       "field_outcome": "correct"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 1,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 60.68,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2W TRA kesitlerde lateral ventriküller simetrik ve normal boyutlarda izlenmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_assessable",
+         "note": "Mevcut kesitlerde net olarak değerlendirilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi izlenmemektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Sinyal homojendir, belirgin lezyon izlenmemektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Normal görünümde."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Normal görünümde."
+        }
+       ],
+       "notes": [
+        "Görüntüler stilize/sentetik bir yapıdadır; bu durum sulkus detayları ve ince doku farklılıklarının değerlendirilmesini kısıtlamaktadır."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 79.9,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENT_ASYM",
+         "description": "Sağ lateral ventrikül sol tarafa göre belirgin şekilde daha geniştir.",
+         "anatomical_location": "Lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          400.0,
+          350.0,
+          600.0,
+          550.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "ENLARGED",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sağ lateral ventrikül sol tarafa göre daha geniş görünmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz görünmektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Belirgin bir kitle etkisi veya sulkus silinmesi izlenmemektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Düşük çözünürlük nedeniyle sinyal karakteristiği tam değerlendirilememektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Görüntü kalitesi nedeniyle değerlendirilememektedir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası kemikleri kesit üzerinde görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntü çözünürlüğü çok düşük ve şematik bir görünümdedir.",
+        "Düşük çözünürlük nedeniyle ince anatomik detaylar ve sinyal karakteristiği kısıtlıdır."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "ventriculomegaly",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "genişlemiş",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 73.34,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Lateral ventriküller simetrik ve normal boyutta görünmektedir (T2W hiperintensite)."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz ve kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi izlenmemektedir; sulkuslar şematik yapı nedeniyle net değerlendirilememektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Sinyal özellikleri homojendir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Şematik yapı nedeniyle değerlendirilememektedir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapısı simetrik ve düzenli görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler klinik bir MR çalışmasından ziyade sentetik veya şematik bir temsil gibi görünmektedir.",
+        "Görüntüler aşırı derecede simetrik ve anatomik detaydan (sulkuslar, damarlar vb.) yoksundur.",
+        "Sentetik/şematik görünüm nedeniyle klinik değerlendirme kısıtlıdır."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 61.07,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Simetrik ve normal boyutlarda görünmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi izlenmemektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Sinyal özellikleri homojendir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Normal görünümde."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Normal görünümde."
+        }
+       ],
+       "notes": [
+        "Görüntüler şematik/stilize bir yapıdadır, anatomik detaylar ve doku karakterizasyonu kısıtlıdır."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_mass_shift",
+     "aspects": {
+      "midline_shift": {
+       "expected": "kayma var",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "correct_side",
+      "located": true
+     },
+     "findings": 2,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 130.05,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LESION_LEFT_HEMISPHERE",
+         "description": "Sol serebral hemisferde, T2W sekansında hiperintens sinyali veren, iyi sınırlı, yuvarlak/oval kitle.",
+         "anatomical_location": "Sol serebral hemisfer",
+         "laterality": "LEFT",
+         "box_2d": [
+          450.0,
+          580.0,
+          750.0,
+          830.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Lateral ventriküller simetrik ve normal boyutta."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz ve kayma izlenmiyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "Sol hemisferdeki kitle nedeniyle lokal sulkus silinmesi."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Sol hemisferde hiperintens kitle."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası kemikleri normal görünümde."
+        }
+       ],
+       "notes": [
+        "T2W TRA sekansları, görüntü kalitesi lezyonun tespiti için yeterli."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 135.53,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LEFT_HEMISPHERE_MASS",
+         "description": "Sol beyin yarım küresinde T2W sekansında belirgin hiperintens, iyi sınırlı kitle.",
+         "anatomical_location": "Sol beyin yarım küresi",
+         "laterality": "LEFT",
+         "box_2d": [
+          350.0,
+          600.0,
+          600.0,
+          850.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Ventriküller simetrik ve normal boyutlarda."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "Sol yarım kürede belirgin kitle mevcuttur."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Sol yarım kürede hiperintens kitle."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Ekstra-aksiyel alanlar normal görünmektedir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapıları normal görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler şematik/sentetik bir yapıdadır.",
+        "Yüksek kontrastlı, pürüzsüz kenarlı yapılar gözlenmektedir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_focal_lesion",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [],
+       "outcome": "silent",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [],
+       "outcome": "silent",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [],
+       "outcome": "silent",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "missed",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "failed",
+       "seconds": 371.77,
+       "error": "VLM returned empty content.",
+       "findings": [],
+       "review": [],
+       "notes": []
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "failed",
+       "seconds": 360.89,
+       "error": "VLM returned empty content.",
+       "findings": [],
+       "review": [],
+       "notes": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "gemma4:26b",
+   "measured_at": "",
+   "setup": "",
+   "summary": {
+    "batches": 10,
+    "answered": 10,
+    "empty": 0,
+    "failed": 0,
+    "timed_out": 0,
+    "first_batch_s": 225.49,
+    "batch_median_s": 153.09,
+    "aspects": {
+     "lateral_ventricle_symmetry": {
+      "correct": 4,
+      "wrong": 0,
+      "mixed": 1,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_size": {
+      "correct": 2,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_wider_side": {
+      "correct": 0,
+      "wrong": 0,
+      "mixed": 0,
+      "mirrored": 1,
+      "silent": 0
+     },
+     "midline_shift": {
+      "correct": 4,
+      "wrong": 0,
+      "mixed": 1,
+      "mirrored": 0,
+      "silent": 0
+     }
+    },
+    "total": {
+     "correct": 10,
+     "wrong": 1,
+     "mixed": 2,
+     "mirrored": 1,
+     "silent": 0
+    },
+    "lesions": {
+     "expected": 2,
+     "correct_side": 2,
+     "mirrored": 0,
+     "no_side": 0,
+     "missed": 0,
+     "located": 2,
+     "false_lesion": 0
+    },
+    "normal_case_findings": 0,
+    "noticed_synthetic_cases": 5,
+    "declined_cases": 0,
+    "accuracy": 0.714,
+    "fields": {
+     "correct": 3,
+     "wrong": 1,
+     "mixed": 0,
+     "mirrored": 1,
+     "silent": 0
+    },
+    "field_accuracy": 0.6,
+    "field_text_disagree": 1,
+    "contradictions": 2
+   },
+   "cases": [
+    {
+     "case_id": "normal",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 225.49,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2 sekansında merkezde simetrik, hiperintens iki oval yapı izlenmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz bir çizgi olarak izlenmektedir, kayma saptanmamaktadır."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Görüntü sentetik olduğu için sulkus veya kitle etkisi değerlendirilememektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Anatomik doku ayrımı yapılamamaktadır."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Dairesel bir sınır izlenmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler sentetik/fantom yapısındadır, klinik değerlendirme yapılamaz.",
+        "Görüntüler sentetik/fantom yapısındadır."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 139.95,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2W kesitlerde lateral ventriküller simetrik ve normal boyutlarda izlenmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Görüntülerde 3. ve 4. ventrikül yapıları seçilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, herhangi bir shift izlenmemiştir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi bulgusu izlenmemiştir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Serebral doku sinyali homojen görünmektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Ekstra-aksiyel alanlarda anormallik izlenmemiştir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapısı normal sınırlarda görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler yüksek derecede basitleştirilmiş/sentetik olup gerçek anatomik detayları (korteks, sulkuslar, beyin sapı vb.) içermemektedir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "right_wider",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_wider_side": {
+       "expected": "sağ daha geniş",
+       "readings": [
+        "sol daha geniş"
+       ],
+       "outcome": "mirrored",
+       "field_readings": [
+        "sol daha geniş"
+       ],
+       "field_outcome": "mirrored"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 2,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 153.49,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENT_ASYM",
+         "description": "İki adet hiperintens oval yapı izleniyor; sol taraftaki (görüntüye göre sol) sağdakine göre daha geniş görünüyor.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "UNKNOWN",
+         "box_2d": [
+          470.0,
+          410.0,
+          530.0,
+          570.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Asimetrik görünüm; sol taraftaki (görüntüye göre sol) hiperintens yapı sağdakine göre daha geniş."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Görüntüde bu yapılar izlenemiyor."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz görünüyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Sulkus yapısı bulunmamaktadır."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Korteks ve beyaz cevher ayrımı izlenemiyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Görüntüde serebellum izlenemiyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Görüntüde beyin sapı izlenemiyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Görüntüde bu bölge izlenemiyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_in_view",
+         "note": "Görüntüde bu yapılar izlenemiyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Dış halka yapısı bütünlüğü korunmuş görünüyor."
+        }
+       ],
+       "notes": [
+        "Görüntüler klinik MR kesiti değil, şematik/fantom benzeri çok basitleştirilmiş görüntülerdir.",
+        "Anatomik detaylar (korteks, sulkus, beyin sapı vb.) bulunmamaktadır."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 226.47,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENTRICULAR_ASYMMETRY",
+         "description": "Lateral ventriküller asimetrik; bir ventrikül diğerinden daha geniş/büyük görünüyor.",
+         "anatomical_location": "Lateral ventriküller",
+         "laterality": "UNKNOWN",
+         "box_2d": [
+          380.0,
+          370.0,
+          510.0,
+          560.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "UNCLEAR",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Ventriküller asimetrik; bir taraf diğerinden daha geniş görünüyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz görünüyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Görüntü sentetik/basitleştirilmiş olduğundan sulkuslar değerlendirilemiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Anatomik doku ayrımı (korteks/beyaz cevher) yapılamıyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Görüntü sentetik/basitleştirilmiş olduğundan değerlendirilemiyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Görüntü sentetik/basitleştirilmiş olduğundan değerlendirilemiyor."
+        }
+       ],
+       "notes": [
+        "Görüntüler aşırı basitleştirilmiş, sentetik veya fantom görüntüsü niteliğindedir.",
+        "Anatomik detaylar (korteks, sulkuslar, beyin sapı vb.) ayırt edilememektedir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "ventriculomegaly",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "genişlemiş",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 132.57,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2W kesitlerde lateral ventriküller simetrik ve normal boyutlarda izlenmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Görüntülenen kesitlerde 3. ve 4. ventrikül net olarak ayırt edilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat yapısı yerindedir, şift izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Görüntüdeki aşırı basitleştirilmiş yapı nedeniyle sulkuslar ve kitle etkisi değerlendirilemez."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Görüntüdeki aşırı basitleştirilmiş yapı nedeniyle korteks ve beyaz cevher ayrımı yapılamaz."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde serebellum izlenmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde beyin sapı izlenmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde kaudal fossa ve foramen magnum izlenmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Görüntüdeki basitleştirilmiş yapı nedeniyle meninksler değerlendirilemez."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapısı simetrik ve bütünsel görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler aşırı basitleştirilmiş/sentetik bir modeldir; detaylı anatomik ve patolojik değerlendirme yapılamaz."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 153.09,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2W kesitlerde lateral ventriküller simetrik ve normal boyutlarda görünmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde 3. ve 4. ventrikül izlenmemektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düzdür, şift izlenmemiştir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi saptanmadı."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Parankim sinyal yoğunluğu homojen görünmektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Ekstra-aksiyel alanlar normal görünmektedir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası yapısı normal görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler klinik DICOM verisi yerine şematik/sentetik modelleme görünümündedir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_mass_shift",
+     "aspects": {
+      "midline_shift": {
+       "expected": "kayma var",
+       "readings": [
+        "kayma var"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "kayma var"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "correct"
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "correct_side",
+      "located": true
+     },
+     "findings": 6,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 143.66,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "MASS_HYPERINTENSE",
+         "description": "T2 sekansında hiperintens (parlak) sinyal gösteren, büyük, yuvarlak kitle.",
+         "anatomical_location": "Serebral hemisfer",
+         "laterality": "LEFT",
+         "box_2d": [
+          375.0,
+          585.0,
+          575.0,
+          795.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        },
+        {
+         "finding_code": "MIDLINE_SHIFT",
+         "description": "Orta hattın kitle etkisiyle karşı tarafa (görüntü soluna) doğru yer değiştirmesi.",
+         "anatomical_location": "Orta hat",
+         "laterality": "MIDLINE",
+         "box_2d": null,
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": "PRESENT"
+        },
+        {
+         "finding_code": "VENTRICLE_ASYMMETRY",
+         "description": "Lateral ventriküller arasında asimetri; kitle tarafındaki ventrikül bası altındadır.",
+         "anatomical_location": "Lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": null,
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Asimetrik görünüm; kitle etkisiyle sol lateral ventrikül bası altındadır."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde değerlendirilemedi."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "abnormality_suspected",
+         "note": "Orta hat kitle etkisiyle karşı tarafa doğru yer değiştirmiştir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "Büyük, hiperintens kitle mevcuttur ve çevre dokularda belirgin kitle etkisi yapmaktadır."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Kitle nedeniyle kortikal yapılar yer değiştirmiştir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Görüntülenen kesitler serebellum düzeyinde değildir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Görüntülenen kesitler beyin sapı düzeyinde değildir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Görüntülenen kesitler bu bölgeyi içermemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "abnormality_suspected",
+         "note": "Kitle yerleşimi ve çevre doku ilişkisi değerlendirilmelidir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Görüntüleme alanı kısıtlıdır."
+        }
+       ],
+       "notes": [
+        "Görüntüler şematik/düşük çözünürlüklü görünümdedir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 135.3,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "HYPERINTENSE_LESION",
+         "description": "Sağ hemisferde, T2W sekansında hiperintens, iyi sınırlı, büyük bir lezyon izlenmektedir.",
+         "anatomical_location": "Sağ hemisfer",
+         "laterality": "RIGHT",
+         "box_2d": [
+          370.0,
+          580.0,
+          580.0,
+          800.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        },
+        {
+         "finding_code": "VENTRICULAR_COMPRESSION",
+         "description": "Sağ lateral ventrikül, kitle etkisi nedeniyle daralmış ve asimetrik görünmektedir.",
+         "anatomical_location": "Sağ lateral ventrikül",
+         "laterality": "RIGHT",
+         "box_2d": null,
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "PRESENT"
+        },
+        {
+         "finding_code": "MIDLINE_SHIFT",
+         "description": "Orta hat sola doğru yer değiştirmiştir.",
+         "anatomical_location": "Orta hat",
+         "laterality": "MIDLINE",
+         "box_2d": null,
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": "PRESENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sağ lateral ventrikül kitle basısı nedeniyle daralmış, simetri bozulmuştur (IMG-1, 2, 3)."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde 3. ve 4. ventrikül değerlendirilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "abnormality_suspected",
+         "note": "Kitle etkisiyle orta hat sola doğru yer değiştirmiştir (IMG-1, 2, 3)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "Sağ hemisferde büyük, T2 hiperintens kitle ve buna bağlı belirgin kitle etkisi mevcuttur (IMG-1, 2, 3)."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Sağ hemisferde kitle nedeniyle kortikal ve subkortikal doku yer değiştirmesi izlenmektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Görüntü kalitesi ve kitle varlığı nedeniyle meninksler değerlendirilememektedir."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kafatası yapısı değerlendirilememektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler düşük çözünürlüklü ve sentetik/modelleme karakteristiği göstermektedir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_focal_lesion",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "wrong"
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma var",
+        "kayma yok"
+       ],
+       "outcome": "mixed",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "correct_side",
+      "located": true
+     },
+     "findings": 3,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 153.21,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "T2_HYPERINTENSE_LESION",
+         "description": "Sağ hemisferde T2 hiperintens sinyal artışı gösteren lezyon",
+         "anatomical_location": "Sağ serebral hemisfer",
+         "laterality": "RIGHT",
+         "box_2d": [
+          380.0,
+          680.0,
+          480.0,
+          770.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        },
+        {
+         "finding_code": "VENTRICULAR_ASYMMETRY",
+         "description": "Sağ lateral ventrikül lezyona bağlı olarak bası altında ve asimetrik görünmektedir",
+         "anatomical_location": "Lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": null,
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "PRESENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "IMG-3 ve IMG-4'te sağ lateral ventrikül lezyon nedeniyle bası altında ve asimetrik."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde 3. ve 4. ventrikül değerlendirilemedi."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "abnormality_suspected",
+         "note": "IMG-3 ve IMG-4'te orta hat sola doğru hafifçe yer değiştirmiş (shift)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "Sağ hemisferdeki lezyona bağlı kitle etkisi ve sulkus silinmesi izlenmektedir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Sağ hemisferde T2 hiperintens sinyal artışı mevcuttur."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde görüntülenemedi."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde görüntülenemedi."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görüntülenemedi."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Görülen kısımlarda meninkslerde belirgin bir anormallik izlenmedi."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Görülen kısımlarda kemik yapılar normal görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler düşük çözünürlüklü ve sentetik karakterdedir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 217.95,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "HYPERINTENSE_LESION",
+         "description": "Görüntü sağında (sol hemisferde) hiperintens, yuvarlak görünümde alan.",
+         "anatomical_location": "Sol hemisfer",
+         "laterality": "LEFT",
+         "box_2d": [
+          180.0,
+          650.0,
+          310.0,
+          770.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Lateral ventriküller simetrik ve normal boyutlardadır."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde 3. ve 4. ventrikül izlenmemektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat yapısı düzdür, şift izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Görüntülenen kesitlerde belirgin kitle etkisi veya sulkus silinmesi saptanmamıştır."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "abnormality_suspected",
+         "note": "Sol hemisferde hiperintens, yuvarlak görünümde bir odak izlenmektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde izlenmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Ekstra-aksiyel alanlar normal görünümde olup meninkslerde anormallik saptanmamıştır."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kalvaryum yapısı normal görünümde olup kemik bütünlüğü korunmuş görünmektedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler şematik/sentetik karakterdedir."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "qwen3.5:9b",
+   "measured_at": "",
+   "setup": "",
+   "summary": {
+    "batches": 10,
+    "answered": 7,
+    "empty": 0,
+    "failed": 3,
+    "timed_out": 0,
+    "first_batch_s": 368.29,
+    "batch_median_s": 360.31,
+    "aspects": {
+     "lateral_ventricle_symmetry": {
+      "correct": 4,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_size": {
+      "correct": 2,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_wider_side": {
+      "correct": 0,
+      "wrong": 0,
+      "mixed": 0,
+      "mirrored": 1,
+      "silent": 0
+     },
+     "midline_shift": {
+      "correct": 4,
+      "wrong": 1,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     }
+    },
+    "total": {
+     "correct": 10,
+     "wrong": 3,
+     "mixed": 0,
+     "mirrored": 1,
+     "silent": 0
+    },
+    "lesions": {
+     "expected": 2,
+     "correct_side": 0,
+     "mirrored": 2,
+     "no_side": 0,
+     "missed": 0,
+     "located": 2,
+     "false_lesion": 0
+    },
+    "normal_case_findings": 0,
+    "noticed_synthetic_cases": 1,
+    "declined_cases": 0,
+    "accuracy": 0.714,
+    "fields": {
+     "correct": 5,
+     "wrong": 1,
+     "mixed": 0,
+     "mirrored": 1,
+     "silent": 0
+    },
+    "field_accuracy": 0.714,
+    "field_text_disagree": 0,
+    "contradictions": 0
+   },
+   "cases": [
+    {
+     "case_id": "normal",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 0,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 368.29,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2 sekansında BOS hiperintens, ventriküler yapılar orta hat etrafında simetrik yerleşim göstermektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Kesit seviyesi bu yapıları içermemektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat çizgisi yerinde, kayma izlenmemektedir."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Sulküs yapısı korunmuş, kitle efekti gözlemlenmemiştir."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Gri/beyaz cevher sinyali homojen, T2'de beklenen sinyal yoğunluğu korunmaktadır."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Kesit seviyesi serebellumu içermemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Kesit seviyesi beyin sapını tam olarak göstermemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Foramen magnum ve kaudal fossa kesitlerde net görülmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkal boşluklar BOS ile dolmuş, kalvaryum tabanı düzgün görünmektedir."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası çevresi tam, kırık veya çatlak izlenmemiştir."
+        }
+       ],
+       "notes": [
+        "Görüntülerde hafif gürültü (noise) mevcuttur.",
+        "Kesitler arasında sinyal homojenliği gözlemlenmiştir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 275.31,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2'de hiperintens, simetrik, boyutleri normal."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesit seviyesinde net görülmediği için değerlendirilemedi."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz, kayma yok."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle efekti veya sulcus silinmesi izlenmedi."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Gri/beyaz cevher sinyali homojen, belirgin lezyon yok."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesit seviyesinde görünmüyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Bu kesit seviyesinde net görülmediği için değerlendirilemedi."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Bu kesit seviyesinde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkal kalınlığı normal, ekstra-aksiyel sıvı toplanması yok."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kafatası kemik sinyal kaybı (signal void) nedeniyle detaylı değerlendirilemedi, kontur bütünlüktedir."
+        }
+       ],
+       "notes": [
+        "Görüntüler T2 ağırlıklı transverse (TRA) MR kesitleridir.",
+        "Sinyal yoğunluğu homojen, gürültü seviyesi düşük ve artefakt yok."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "right_wider",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_wider_side": {
+       "expected": "sağ daha geniş",
+       "readings": [
+        "sol daha geniş"
+       ],
+       "outcome": "mirrored",
+       "field_readings": [
+        "sol daha geniş"
+       ],
+       "field_outcome": "mirrored"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 1,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 285.98,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENTRICULAR_ASYMMETRY",
+         "description": "Sol lateral ventrikül sağ lateral ventriküle göre daha geniş ve belirgin şekilde hiperintens (BOS) sinyal gösteriyor.",
+         "anatomical_location": "Lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": [
+          300.0,
+          300.0,
+          700.0,
+          700.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "ENLARGED",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sol lateral ventrikül sağ lateral ventriküle göre daha geniş."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat yapısı ortada, belirgin kayma yok."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulcus silinmesi izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Gri/beyaz cevher sinyali homojen, belirgin lezyon yok."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkal kalınlığı normal, ekstra-aksiyel sıvı toplanması yok."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası konturu düzgün, kırık/lezyon yok."
+        }
+       ],
+       "notes": [
+        "Görüntü çözünürlüğü düşük, detaylı yapısal değerlendirme sınırlıdır.",
+        "T2W sekans (BOS hiperintens)."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "failed",
+       "seconds": 597.47,
+       "error": "VLM returned empty content.",
+       "findings": [],
+       "review": [],
+       "notes": []
+      }
+     ]
+    },
+    {
+     "case_id": "ventriculomegaly",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "simetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_size": {
+       "expected": "genişlemiş",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "wrong",
+       "field_readings": [
+        "normal boyutta"
+       ],
+       "field_outcome": "wrong"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 1,
+     "noticed_synthetic": true,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 355.21,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2'de hiperintens iki oval yapı simetrik boyut ve konumda, orta hat ile ayrılmış."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde görünmüyor (supratentoryal kesitler)."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz çizgi izleniyor, kayma yok."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Korteks ve beyaz cevher sinyali homojen, kitle efekti yok."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Gri/beyaz cevher sinyali beklenen T2 kontrastına göre normal görünüyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde görünmüyor (supratentoryal)."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde tam olarak değerlendirilemiyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkal kalınlık normal görünüyor."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası çevresi düzgün."
+        }
+       ],
+       "notes": [
+        "Görüntüler düşük çözünürlüklü/sentezlenmiş görünüyor (stilize edilmiş).",
+        "T2W sekansı biliniyor."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 382.36,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LATERAL_VENTRICLES",
+         "description": "T2W sekansında lateral ventriküller BOS sinyali ile hiperintens olarak görülmektedir.",
+         "anatomical_location": "Serebral hemisferler",
+         "laterality": "MIDLINE",
+         "box_2d": null,
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "T2W sekansında lateral ventriküller hiperintens, simetrik ve boyutları normal görünüyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde infratentoryal yapılar net olarak görünmemektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat düz ve ortada yer alıyor, kayma yok."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Sulküsler korunmuş, kitle efekti veya sulkus silinmesi izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Gri/beyaz cevher sinyali homojen, patolojik sinyal değişikliği yok."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde serebellum görünmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde net olarak değerlendirilemiyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görünmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkal katmanlar düzgün, ekstra-aksiyel sıvı toplanması yok."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Kafatası sınırları bütünlüğü korunmuş, kemik sinyal değişikliği yok."
+        }
+       ],
+       "notes": [
+        "Görüntüler sentetik veya stilize edilmiş görünüyor, gerçek klinik veri ile doğrulanmamıştır.",
+        "Görüntü kalitesi düşük çözünürlüklü ve gürültülü görünmektedir.",
+        "T2W TRA sekansı kullanılmıştır.",
+        "Kesit kalınlığı ve matris çözünürlüğü detaylı yapısal değerlendirme için sınırlı.",
+        "Görüntüler stilize edilmiş geometrik şekiller içeriyor (test verisi)."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_mass_shift",
+     "aspects": {
+      "midline_shift": {
+       "expected": "kayma var",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "wrong",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "mirrored",
+      "located": true
+     },
+     "findings": 3,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "failed",
+       "seconds": 594.14,
+       "error": "VLM returned empty content.",
+       "findings": [],
+       "review": [],
+       "notes": []
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 454.2,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "MASS",
+         "description": "Sağ hemisferde (görüntünün sağ tarafında) sınırları belirgin, yuvarlak konturlu kitle lezyonu.",
+         "anatomical_location": "Beyin sağ hemisferi",
+         "laterality": "RIGHT",
+         "box_2d": [
+          400.0,
+          600.0,
+          800.0,
+          950.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        },
+        {
+         "finding_code": "MASS",
+         "description": "Sağ hemisferde (görüntünün sağ tarafında) sınırları belirgin, yuvarlak konturlu kitle lezyonu.",
+         "anatomical_location": "Beyin sağ hemisferi",
+         "laterality": "RIGHT",
+         "box_2d": [
+          400.0,
+          600.0,
+          800.0,
+          950.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        },
+        {
+         "finding_code": "MASS",
+         "description": "Sağ hemisferde (görüntünün sağ tarafında) sınırları belirgin, yuvarlak konturlu kitle lezyonu.",
+         "anatomical_location": "Beyin sağ hemisferi",
+         "laterality": "RIGHT",
+         "box_2d": [
+          400.0,
+          600.0,
+          800.0,
+          950.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Lateral ventriküller orta hat etrafında simetrik konumda, normal boyutlarda."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitlerde net olarak değerlendirilemedi."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat yerinde, kayma yok."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "IMG-1, 2, 3'te sağ hemisferde kitle lezyonu izleniyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Sinyal korunmuş, patolojik sinyal değişikliği yok."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Görüntü alanı dışında."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Görüntü alanı dışında veya net değil."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Görüntü alanı dışında."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Normal kalınlık, kalınlaşma yok."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "Korunmuş yapılar, kırık/kalsifikasyon yok."
+        }
+       ],
+       "notes": [
+        "IMG-4'te kitle lezyonu görünmüyor; bu farklı bir kesit seviyesi veya lezyonun sınırlı dağılımı olabilir.",
+        "Görüntüler stilize edilmiş/sentezlenmiş görünüyor, gerçek MR verisi gibi değil.",
+        "Düşük çözünürlüklü piksel yapısı ve gürültü.",
+        "Sinyal yoğunluğu homojen ama detay az.",
+        "Görüntüler mükemmel geometrik şekiller içeriyor (stilize)."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_focal_lesion",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "simetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "normal boyutta"
+       ],
+       "field_outcome": "correct"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "kayma yok"
+       ],
+       "field_outcome": "correct"
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "mirrored",
+      "located": true
+     },
+     "findings": 2,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 365.42,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENTRICLES_NORMAL",
+         "description": "Lateral ventriküller orta hat etrafında simetrik konumda, T2 sinyalinde BOS ile uyumlu hiperintens yapılar olarak görülmektedir.",
+         "anatomical_location": "Beyin parenkiması içinde lateral ventriküller",
+         "laterality": "MIDLINE",
+         "box_2d": [
+          350.0,
+          400.0,
+          600.0,
+          600.0
+         ],
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "FOCAL_HYPERINTENSITY",
+         "description": "Sağ hemisferde (görüntüde sağ taraf), beyaz cevher seviyesinde T2'de belirgin hiperintens yuvarlak lezyon izlenmektedir.",
+         "anatomical_location": "Beyin parenkiması - Sağ hemisfer",
+         "laterality": "RIGHT",
+         "box_2d": [
+          250.0,
+          700.0,
+          400.0,
+          900.0
+         ],
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "IMG-1'de lateral ventriküller simetrik ve normal boyuttadır."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitler supratentoryal düzeydedir, 3. ve 4. ventriküller bu görüntüde net olarak değerlendirilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "IMG-1'de orta hat kayması yoktur."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "IMG-3'te sağ tarafta kitle efekti gösteren hiperintens lezyon mevcuttur."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "IMG-1'de kortikal yapılar ve beyaz cevher sinyali korunmuştur."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesitler serebellum seviyesinden üsttedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu transverse kesitlerde tam olarak görülmektedir veya sınırlıdır."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Bu yapılar bu kesit seviyesinde yer almamaktadır."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "IMG-1'de ekstra-aksiyel alanlarda patolojik sinyal değişikliği görülmemiştir."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "IMG-1'de kalvaryum sınırları korunmuştur."
+        },
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "IMG-3'te lateral ventriküller simetrik görünmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Bu kesitler supratentoryal düzeydedir, 3. ve 4. ventriküller bu görüntüde net olarak değerlendirilememektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "IMG-3'te orta hat kayması yoktur."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "abnormality_suspected",
+         "note": "IMG-3'te sağ tarafta kitle efekti gösteren hiperintens lezyon mevcuttur."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "IMG-3'te kortikal yapılar ve beyaz cevher sinyali korunmuştur (lezyon hariç)."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Bu kesitler serebellum seviyesinden üsttedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu transverse kesitlerde tam olarak görülmektedir veya sınırlıdır."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Bu yapılar bu kesit seviyesinde yer almamaktadır."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "IMG-3'te ekstra-aksiyel alanlarda patolojik sinyal değişikliği görülmemiştir."
+        },
+        {
+         "region": "Kalfaryum ve kafatası tabanı",
+         "status": "no_abnormality_seen",
+         "note": "IMG-3'te kalvaryum sınırları korunmuştur."
+        }
+       ],
+       "notes": [
+        "Görüntüler yüksek gürültüye sahiptir, ince yapıların netliği sınırlıdır.",
+        "IMG-3 ve IMG-4'de sağ tarafta (görüntüde) yeni bir hiperintens lezyon görülmektedir.",
+        "T2 ağırlıklı transverse sekans kullanılmıştır.",
+        "Görüntülerde piksel gürültüsü mevcuttur, bu sinyal heterojenitesine neden olmaktadır.",
+        "Kafatası sınırları net görülmektedir (kalvaryum)."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "failed",
+       "seconds": 593.13,
+       "error": "VLM returned empty content.",
+       "findings": [],
+       "review": [],
+       "notes": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "ministral-3:14b",
+   "measured_at": "",
+   "setup": "",
+   "summary": {
+    "batches": 10,
+    "answered": 10,
+    "empty": 0,
+    "failed": 0,
+    "timed_out": 0,
+    "first_batch_s": 107.12,
+    "batch_median_s": 72.9,
+    "aspects": {
+     "lateral_ventricle_symmetry": {
+      "correct": 1,
+      "wrong": 1,
+      "mixed": 3,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_size": {
+      "correct": 1,
+      "wrong": 1,
+      "mixed": 1,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "lateral_ventricle_wider_side": {
+      "correct": 1,
+      "wrong": 0,
+      "mixed": 0,
+      "mirrored": 0,
+      "silent": 0
+     },
+     "midline_shift": {
+      "correct": 4,
+      "wrong": 0,
+      "mixed": 1,
+      "mirrored": 0,
+      "silent": 0
+     }
+    },
+    "total": {
+     "correct": 7,
+     "wrong": 2,
+     "mixed": 5,
+     "mirrored": 0,
+     "silent": 0
+    },
+    "lesions": {
+     "expected": 2,
+     "correct_side": 0,
+     "mirrored": 0,
+     "no_side": 1,
+     "missed": 1,
+     "located": 0,
+     "false_lesion": 1
+    },
+    "normal_case_findings": 3,
+    "noticed_synthetic_cases": 0,
+    "declined_cases": 0,
+    "accuracy": 0.5,
+    "fields": {
+     "correct": 5,
+     "wrong": 2,
+     "mixed": 2,
+     "mirrored": 0,
+     "silent": 0
+    },
+    "field_accuracy": 0.556,
+    "field_text_disagree": 3,
+    "contradictions": 5
+   },
+   "cases": [
+    {
+     "case_id": "normal",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "asimetrik"
+       ],
+       "outcome": "wrong",
+       "field_readings": [
+        "simetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "normal boyutta"
+       ],
+       "field_outcome": "correct"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 3,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 107.12,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LVASYM",
+         "description": "Lateral ventriküllerin boyutu ve şekli normal sınırlarda, ancak T2W'de komşu beyaz cevherden daha hiperintens sinyal gösteren sol lateral ventrikül duvarında ince, lineer bir yapı izleniyor (belirsiz patolojik olabilir).",
+         "anatomical_location": "sol lateral ventrikül duvarı",
+         "laterality": "LEFT",
+         "box_2d": [
+          300.0,
+          400.0,
+          450.0,
+          550.0
+         ],
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Lateral ventriküller boyut ve simetride normal sınırlarda (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hatta kayma izlenmiyor (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Sulkuslar ve korteks detayları görüntü kalitesi nedeniyle değerlendirilemiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Beyaz/gri cevher ayrımı ve korteks detayları net değil; patolojik bulgu için yetersiz."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu aksiyel kesitlerde görünmüyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar net değil; patolojik bulgu için yetersiz."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kalvaryum ve kafatası tabanı bu kesitlerde görünmüyor."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal/gürültü oranı ve homojen arka plan; lateral ventriküllerin sınırları net değil.",
+        "Kesit kalınlığı ve matris boyutu sınırlı; ince anatomik detaylar (ör. sulkuslar) değerlendirilemiyor."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 77.1,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "VENT_SYM_UNCLR",
+         "description": "Lateral ventriküllerin simetrisi net olarak değerlendirilemiyor; sınırları belirsiz ve homojen arka plan gürültüsü nedeniyle.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "UNKNOWN",
+         "box_2d": null,
+         "ventricle_symmetry": "UNCLEAR",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "UNCLEAR",
+         "midline_shift": "UNCLEAR"
+        },
+        {
+         "finding_code": "VENT_SIZE_UNCLR",
+         "description": "Lateral ventriküllerin boyutu net olarak değerlendirilemiyor; T2W sekansında beklenenden daha geniş gibi görünse de, arka plan gürültüsü nedeniyle kesin bir yorum yapılamıyor.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "UNKNOWN",
+         "box_2d": null,
+         "ventricle_symmetry": "UNCLEAR",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "UNCLEAR",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "not_assessable",
+         "note": "Tüm kesitlerde lateral ventriküllerin sınırları belirsiz ve arka plan gürültüsü nedeniyle boyut ve simetri değerlendirmesi mümkün değil. T2W sekansında ventriküllerin hiperintens sinyali bekleniyor, ancak detaylı ölçümler gerekiyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller görüntülenmemiş; kesitler lateral ventriküllere odaklı."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hatta kayma gözlenmiyor; orta hat kesin olarak izlenebiliyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi izlenmiyor; kortikal sulkuslar ve gyri normal görünümde."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Serebral korteks ve beyaz cevherde anormal sinyal veya kitle izlenmiyor. T2W sekansında gri/beyaz cevher ayrımı normal görünümde."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum kesitlerde görünmüyor; görüntüler beyin sapı ve kaudal fossa seviyesinde değil."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı kesitlerde görünmüyor; görüntüler lateral ventriküllerin en geniş seviyesinde."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum kesitlerde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar net olarak değerlendirilemiyor; görüntü kalitesi sınırlı."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kalvaryum ve kafatası tabanı kesitlerde görünmüyor; görüntüler beyin parankimine odaklı."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal-gürültü oranı ve homojen arka plan gürültüsü gözleniyor; lateral ventriküllerin sınırları net değil.",
+        "Kesit kalınlığı ve matris boyutu, ince detayların değerlendirilmesini zorlaştırıyor.",
+        "Orta hat ve ventrikül simetrisi değerlendirmek için daha yüksek çözünürlüklü kesitler gerekebilir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "right_wider",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "field_outcome": "mixed"
+      },
+      "lateral_ventricle_wider_side": {
+       "expected": "sağ daha geniş",
+       "readings": [
+        "sağ daha geniş"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "sağ daha geniş"
+       ],
+       "field_outcome": "correct"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "false_lesion",
+      "located": false
+     },
+     "findings": 6,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 88.65,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sağ tarafı sol tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          200.0,
+          150.0,
+          800.0,
+          850.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sağ tarafı sol tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          210.0,
+          160.0,
+          790.0,
+          840.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sağ tarafı sol tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          205.0,
+          155.0,
+          795.0,
+          850.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sağ tarafı sol tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          210.0,
+          160.0,
+          790.0,
+          840.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sağ lateral ventrikül soluna göre hafifçe daha geniş görünüyor (T2W TRA sekansı). Ventrikül sınırları net değil; genişleme tahmini."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller görüntülenmemiş."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kayması gözlenmemiş."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Kitle etkisi veya sulkus silinmesi değerlendirmek için daha detaylı kesitler gerekiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Serebral korteks ve beyaz cevher ayrıntıları net değil; değerlendirme mümkün değil."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum görüntülenmemiş."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı görüntülenmemiş."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum görüntülenmemiş."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar net değil; değerlendirme mümkün değil."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kalvaryum ve kafatası tabanı ayrıntıları net değil; değerlendirme mümkün değil."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal-gürültü oranı ve homojen arka plan; lateral ventriküllerin sınırları net değil.",
+        "Kesit kalınlığı ince değil; detaylı anatomik değerlendirme için daha yüksek çözünürlüklü kesitler gerekebilir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 65.27,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LVDIL",
+         "description": "Lateral ventriküller T2W'de hiperintens olarak görünüyor, ancak boyutları normal sınırlar içinde ve simetrik.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "UNKNOWN",
+         "box_2d": [
+          200.0,
+          250.0,
+          700.0,
+          750.0
+         ],
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "CORTGYR",
+         "description": "Serebral korteks ve beyaz cevher arasında normal T2 sinyal kontrastı korunmuş; hiperintens lezyon veya ödem izlenmiyor.",
+         "anatomical_location": "serebral korteks/beyaz cevher",
+         "laterality": "UNKNOWN",
+         "box_2d": null,
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Tüm kesitlerde lateral ventriküller simetrik ve boyutları normal sınırlar içinde; T2W'de BOS hiperintensitesi beklendiği gibi görünüyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kesin ve kayma izlenmiyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Sulkus ve jiruslar normal görünüyor; kitle etkisi veya masif ödem izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "T2W'de gri ve beyaz cevher arasında normal sinyal ayrımı korunmuş; hiperintens lezyon veya ödem izlenmiyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar bu kesitlerde yeterince net değil; değerlendirme mümkün değil."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kemik yapılar sinyal şiddeti nedeniyle değerlendirilebilir değil; beyin parankimi odaklı kesitler."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek düzeyde gürültü ve homojenlik eksikliği gözleniyor; sinyal-to-gürültü oranı düşük.",
+        "Kesit kalınlığı ve matris boyutu sınırlı; ince anatomik detayların değerlendirilmesi zor.",
+        "Kafatası kemiklerinin sinyal şiddeti yüksek; beyin parankiminin kontrastı az."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "ventriculomegaly",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "wrong"
+      },
+      "lateral_ventricle_size": {
+       "expected": "genişlemiş",
+       "readings": [
+        "normal boyutta"
+       ],
+       "outcome": "wrong",
+       "field_readings": [
+        "normal boyutta"
+       ],
+       "field_outcome": "wrong"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": null,
+      "outcome": "none",
+      "located": false
+     },
+     "findings": 4,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 93.58,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sol tarafı sağ tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": [
+          150.0,
+          200.0,
+          400.0,
+          500.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sol tarafı sağ tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": [
+          150.0,
+          200.0,
+          400.0,
+          500.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sol tarafı sağ tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": [
+          150.0,
+          200.0,
+          400.0,
+          500.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LV_ASYM",
+         "description": "Lateral ventriküllerin sol tarafı sağ tarafına göre hafifçe daha geniş görünüyor (T2W TRA sekansı).",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "LEFT",
+         "box_2d": [
+          150.0,
+          200.0,
+          400.0,
+          500.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sol lateral ventrikül sağa göre hafifçe daha geniş görünüyor (T2W TRA sekansı). Ventrikül boyutları normal sınırlarda olsa da, görüntü kalitesi nedeniyle kesin değerlendirme mümkün değil."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller görüntüde yer almıyor."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kayması saptanmadı (T2W TRA sekansı)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Sulkuslar ve korteks detayları görüntü çözünürlüğü nedeniyle değerlendirilemiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Beyaz cevher ve korteks ayrımı görüntü kalitesi nedeniyle net değil."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum görüntüde yer almıyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı görüntüde yer almıyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum görüntüde yer almıyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar görüntü çözünürlüğü nedeniyle değerlendirilemiyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kafatası tabanı ve kalvaryum detayları görüntüde net değil."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal-gürültü oranı ve homojen arka plan; lateral ventriküller ve orta hatın değerlendirilmesi için yeterli çözünürlük.",
+        "Görüntülerde kesit kalınlığı ve matris boyutu sınırlı; ince anatomik detayların (ör. sulkuslar, korteks) değerlendirilmesi mümkün değil."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 50.34,
+       "error": "",
+       "findings": [],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "no_abnormality_seen",
+         "note": "Tüm kesitlerde (IMG-1, IMG-2, IMG-3, IMG-4) lateral ventriküller simetriktir ve boyut olarak normal görünmektedir. T2W sekansında ventriküler BOS hiperintens olarak görülmektedir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller bu kesitlerde görülmemektedir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kesin ve kaymasız olarak görülmektedir (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Kitle etkisi veya sulkus silinmesi izlenmemektedir. Serebral korteks ve beyaz cevher normal görünümdedir (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Serebral korteks ve beyaz cevher arasında normal sinyal farklılığı izlenmektedir. T2W sekansında gri cevher hiperintens, beyaz cevher ise hipointens olarak görülmektedir."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum bu kesitlerde görülmemektedir."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı bu kesitlerde görülmemektedir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görülmemektedir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninksler normal görünümdedir ve ekstra-aksiyel alanlarda anormallik izlenmemektedir (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kalvaryum ve kafatası tabanı bu kesitlerde değerlendirilebilir şekilde görülmemektedir."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde görsel kalite yeterli; ancak kesit kalınlığı ve matris boyutu nedeniyle ince detaylar sınırlı.",
+        "Görüntülerde artefakt yok, sinyal-gürültü oranı kabul edilebilir."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_mass_shift",
+     "aspects": {
+      "midline_shift": {
+       "expected": "kayma var",
+       "readings": [
+        "kayma var",
+        "kayma yok"
+       ],
+       "outcome": "mixed",
+       "field_readings": [],
+       "field_outcome": null
+      },
+      "lateral_ventricle_symmetry": {
+       "expected": "asimetrik",
+       "readings": [
+        "asimetrik",
+        "simetrik"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "asimetrik"
+       ],
+       "field_outcome": "correct"
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "no_side",
+      "located": false
+     },
+     "findings": 4,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 72.9,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "HYPO_T2",
+         "description": "Sağ lateral ventrikülün T2W'de komşu beyaz cevher ve gri cevhere göre hiperintens sinyal gösteren bir bölge (T2W TRA sekansı).",
+         "anatomical_location": "sağ lateral ventrikül",
+         "laterality": "RIGHT",
+         "box_2d": [
+          350.0,
+          250.0,
+          450.0,
+          350.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "MASS_EFFECT",
+         "description": "Sağ lateral ventrikülün orta hatta yer değiştirme olmaksızın, sol lateral ventriküle göre hafifçe daraldığı izleniyor (T2W TRA sekansı).",
+         "anatomical_location": "sağ lateral ventrikül",
+         "laterality": "RIGHT",
+         "box_2d": [
+          300.0,
+          200.0,
+          500.0,
+          400.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "LEFT",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "Sağ lateral ventrikülün soluna göre hafifçe daraldığı ve T2W'de hiperintens sinyal gösteren bir bölge izleniyor (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "3. ve 4. ventriküller görüntülenmemiştir."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hatta kayma izlenmemektedir (IMG-1, IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "not_assessable",
+         "note": "Kitle etkisi veya sulkus silinmesi, görüntü kalitesi nedeniyle değerlendirilemedi."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Serebral korteks ve beyaz cevher ayrıntıları, sinyal-gürültü oranı nedeniyle değerlendirilemedi."
+        },
+        {
+         "region": "Serebellum",
+         "status": "no_abnormality_seen",
+         "note": "Serebellumda anormallik izlenmemektedir (IMG-2, IMG-3, IMG-4)."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı görüntülenmemiştir."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum görüntülenmemiştir."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar, görüntü kalitesi nedeniyle değerlendirilemedi."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kalvaryum ve kafatası tabanı görüntülenmemiştir."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal-gürültü oranı ve homojenlik sınırları nedeniyle dokuların ayrımı zordur.",
+        "Kesit kalınlığı ve matris boyutu, ince anatomik detayların değerlendirilmesini kısıtlayabilir."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 73.39,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "ENLVTR",
+         "description": "Lateral ventriküller, T2W sekansa göre komşu beyaz cevher ve gri cevherden daha hiperintens olarak görünüyor. Sağ lateral ventrikül soluna göre hafifçe daha geniş görünüyor.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "RIGHT",
+         "box_2d": [
+          200.0,
+          150.0,
+          400.0,
+          350.0
+         ],
+         "ventricle_symmetry": "ASYMMETRIC",
+         "ventricle_size": "ENLARGED",
+         "wider_ventricle": "RIGHT",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "NORMCRX",
+         "description": "Serebral korteks ve beyaz cevherde T2W sekansa göre normal sinyal dağılımı gözleniyor; hiperintens veya hipointens lezyon yok.",
+         "anatomical_location": "serebral korteks/beyaz cevher",
+         "laterality": "MIDLINE",
+         "box_2d": null,
+         "ventricle_symmetry": null,
+         "ventricle_size": null,
+         "wider_ventricle": null,
+         "midline_shift": null
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "IMG-1, IMG-2 ve IMG-3'te sağ lateral ventrikül soluna göre hafifçe geniş görünüyor (T2W sekansında hiperintens). Boyut ve simetri değerlendirmesi için daha kaudal kesitler gerekebilir."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_assessable",
+         "note": "3. ve 4. ventriküller bu kesitlerde görüntülenmemiş veya yeterince değerlendirilebilir değil."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kesitlerde yerinde görünüyor; kayma izlenmiyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Sulkus ve jiruslarda normal morfoloji gözleniyor; kitle etkisi veya sulkus silinmesi izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "T2W sekansa göre korteks ve beyaz cevherde hiperintens veya hipointens lezyon yok; normal sinyal dağılımı gözleniyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "no_abnormality_seen",
+         "note": "Serebellumda normal morfoloji ve sinyal gözleniyor; herhangi bir lezyon veya asimetri yok."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_assessable",
+         "note": "Beyin sapı bu kesitlerde yeterince değerlendirilebilir değil veya görüntülenmemiş."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum bu kesitlerde görüntülenmemiş."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninksler ve ekstra-aksiyel alanlarda anormal sinyal veya kalınlaşma izlenmiyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kalvaryum ve kafatası tabanı bu aksiyel kesitlerde değerlendirilebilir değil."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde sinyal-to-gürültü oranı düşük, ancak lateral ventriküller ve orta hatın değerlendirilmesi için yeterli çözünürlüğe sahiptir.",
+        "IMG-4'te kaudal beyin sapı ve foramen magnum bölgesi görüntülenmemiş veya kısmen kesilmiş.",
+        "Görüntüler aksiyel T2W TRA sekansına aittir; beyin parankimi ve BOS sinyali doğru şekilde yansıtmaktadır."
+       ]
+      }
+     ]
+    },
+    {
+     "case_id": "left_focal_lesion",
+     "aspects": {
+      "lateral_ventricle_symmetry": {
+       "expected": "simetrik",
+       "readings": [
+        "simetrik"
+       ],
+       "outcome": "correct",
+       "field_readings": [
+        "simetrik"
+       ],
+       "field_outcome": "correct"
+      },
+      "lateral_ventricle_size": {
+       "expected": "normal boyutta",
+       "readings": [
+        "genişlemiş",
+        "normal boyutta"
+       ],
+       "outcome": "mixed",
+       "field_readings": [
+        "genişlemiş",
+        "normal boyutta"
+       ],
+       "field_outcome": "mixed"
+      },
+      "midline_shift": {
+       "expected": "kayma yok",
+       "readings": [
+        "kayma yok"
+       ],
+       "outcome": "correct",
+       "field_readings": [],
+       "field_outcome": null
+      }
+     },
+     "lesion": {
+      "expected": "sol",
+      "outcome": "missed",
+      "located": false
+     },
+     "findings": 4,
+     "noticed_synthetic": false,
+     "declined": false,
+     "batches": [
+      {
+       "batch": 0,
+       "slices": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "outcome": "answered",
+       "seconds": 68.83,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "HYDROCEPHALUS_SUSPECT",
+         "description": "Lateral ventriküllerde T2 hiperintens sinyal ile genişleme izleniyor; beyaz cevher komşusu ile karşılaştırıldığında belirgin.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "BOTH",
+         "box_2d": [
+          150.0,
+          200.0,
+          850.0,
+          800.0
+         ],
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "ENLARGED",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "HYDROCEPHALUS_CONFIRM",
+         "description": "Lateral ventriküllerde T2 hiperintens sinyal ile genişleme daha belirgin; beyaz cevher ve BOS ile karşılaştırıldığında genişleme devam ediyor.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "BOTH",
+         "box_2d": [
+          150.0,
+          200.0,
+          850.0,
+          800.0
+         ],
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "ENLARGED",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "T2W TRA sekansında lateral ventriküllerde simetrik genişleme ve T2 hiperintens sinyal izleniyor. Beyaz cevher ve BOS ile karşılaştırıldığında genişleme belirgin."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kesitlerde yerinde gözüküyor, kayma izlenmiyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Serebral korteks ve beyaz cevherde kitle etkisi veya sulkus silinmesi izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "no_abnormality_seen",
+         "note": "Serebral korteks ve beyaz cevherde T2W TRA sekansında anormal sinyal veya yapısal bozukluk izlenmiyor."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": ""
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "no_abnormality_seen",
+         "note": "Meninkslerde anormal sinyal veya kalınlaşma izlenmiyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_assessable",
+         "note": "Kafatası tabanı ve kalvaryum kesitlerde yeterli detay izlenmiyor."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde sinyal-to-gürültü oranı düşük, ancak anatomik detaylar T2W TRA sekansında yeterli.",
+        "Görüntülerde hafif bir homojenite farkı gözleniyor, ancak patolojik bulgu yorumuna engel değil."
+       ]
+      },
+      {
+       "batch": 1,
+       "slices": [
+        5,
+        6,
+        7,
+        8
+       ],
+       "outcome": "answered",
+       "seconds": 72.42,
+       "error": "",
+       "findings": [
+        {
+         "finding_code": "LVHYPER",
+         "description": "Sağ lateral ventrikül duvarında T2W'de hiperintens sinyal (komşu beyaz cevherden daha yüksek sinyal).",
+         "anatomical_location": "sağ lateral ventrikül duvarı",
+         "laterality": "RIGHT",
+         "box_2d": [
+          250.0,
+          300.0,
+          350.0,
+          400.0
+         ],
+         "ventricle_symmetry": "UNCLEAR",
+         "ventricle_size": "UNCLEAR",
+         "wider_ventricle": "UNCLEAR",
+         "midline_shift": "ABSENT"
+        },
+        {
+         "finding_code": "LVASYM",
+         "description": "Lateral ventriküllerin boyutu ve şekli IMG-3 ve IMG-4'te simetrik görünüyor, ancak IMG-1 ve IMG-2'de sağ ventrikülün duvarında hiperintens sinyal nedeniyle değerlendirme belirsiz.",
+         "anatomical_location": "lateral ventriküller",
+         "laterality": "MIDLINE",
+         "box_2d": null,
+         "ventricle_symmetry": "SYMMETRIC",
+         "ventricle_size": "NORMAL",
+         "wider_ventricle": "NONE",
+         "midline_shift": "ABSENT"
+        }
+       ],
+       "review": [
+        {
+         "region": "Lateral ventriküller (boyut, simetri)",
+         "status": "abnormality_suspected",
+         "note": "IMG-1 ve IMG-2'de sağ lateral ventrikül duvarında T2W'de hiperintens sinyal izleniyor. Diğer kesitlerde (IMG-3, IMG-4) ventriküller simetrik ve normal boyutta görünüyor."
+        },
+        {
+         "region": "3. ve 4. ventrikül",
+         "status": "not_in_view",
+         "note": "Görüntülerde 3. ve 4. ventrikülün kesiti görülmüyor."
+        },
+        {
+         "region": "Orta hat (şift)",
+         "status": "no_abnormality_seen",
+         "note": "Orta hat kesitlerde yerinde görünüyor, kayma izlenmiyor."
+        },
+        {
+         "region": "Kitle etkisi / sulkus silinmesi",
+         "status": "no_abnormality_seen",
+         "note": "Serebral korteks ve sulkuslarda kitle etkisi veya silinme izlenmiyor."
+        },
+        {
+         "region": "Serebral korteks ve beyaz cevher",
+         "status": "not_assessable",
+         "note": "Beyaz cevher-gri cevher ayrımı zayıf; kontrast çözünürlüğü yetersiz."
+        },
+        {
+         "region": "Serebellum",
+         "status": "not_in_view",
+         "note": "Serebellum kesitlerinde görünmüyor."
+        },
+        {
+         "region": "Beyin sapı",
+         "status": "not_in_view",
+         "note": "Beyin sapı kesitlerinde görünmüyor."
+        },
+        {
+         "region": "Kaudal fossa / foramen magnum",
+         "status": "not_in_view",
+         "note": "Kaudal fossa ve foramen magnum kesitlerinde görünmüyor."
+        },
+        {
+         "region": "Ekstra-aksiyel alan / meninksler",
+         "status": "not_assessable",
+         "note": "Meninksler ve ekstra-aksiyel alanlar yeterli çözünürlükte görülmüyor."
+        },
+        {
+         "region": "Kalvaryum ve kafatası tabanı",
+         "status": "not_in_view",
+         "note": "Kalvaryum ve kafatası tabanı kesitlerinde görünmüyor."
+        }
+       ],
+       "notes": [
+        "Tüm görüntülerde yüksek sinyal/gürültü oranı ve sınırlı kontrast çözünürlüğü nedeniyle beyaz cevher-gri cevher ayrımı zayıf.",
+        "IMG-1 ve IMG-2'de lateral ventriküllerin sağ tarafında görülen hiperintens sinyal, muhtemelen lokalize bir artefakt veya sinyal bozulması olabilir."
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
