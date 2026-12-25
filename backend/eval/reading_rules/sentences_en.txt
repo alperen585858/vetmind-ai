@@ -1,0 +1,957 @@
+# Synthetic English report sentences with known readings, for scripts/reading_rules_eval.py.
+# Written for this set; no patient data. Same format and keys as sentences.txt
+# (app/evaluation/reading_rules.py): the keys keep their Turkish names.
+# simetri=simetrik|asimetrik  boyut=normal|genis  taraf=sag|sol  orta=yok|var  kod=<finding code>
+# An aspect a line does not name must give no reading. The same rules as the Turkish set:
+# relative width ("the right is wider") is symmetry and side, not size; enlargement of both is
+# size, not symmetry; "possible" still reads, "cannot be excluded" and advice for a possibility
+# do not; a sentence that says both ways gives none.
+
+# group: en-ventricle-symmetric
+The lateral ventricles are symmetric. | simetri=simetrik
+The lateral ventricles are symmetrical. | simetri=simetrik
+Lateral ventricles symmetric. | simetri=simetrik
+The lateral ventricles appear symmetric. | simetri=simetrik
+The lateral ventricles appear symmetrical. | simetri=simetrik
+The lateral ventricles are symmetric in appearance. | simetri=simetrik
+Both lateral ventricles are symmetric. | simetri=simetrik
+The right and left lateral ventricles are symmetric. | simetri=simetrik
+Lateral ventricular symmetry is preserved. | simetri=simetrik
+Symmetry of the lateral ventricles is preserved. | simetri=simetrik
+Symmetry of the lateral ventricles is maintained. | simetri=simetrik
+No asymmetry of the lateral ventricles. | simetri=simetrik
+No asymmetry of the lateral ventricles is seen. | simetri=simetrik
+No lateral ventricular asymmetry is identified. | simetri=simetrik
+There is no asymmetry of the lateral ventricles. | simetri=simetrik
+No significant asymmetry of the lateral ventricles. | simetri=simetrik
+No appreciable asymmetry between the lateral ventricles. | simetri=simetrik
+Asymmetry of the lateral ventricles is not seen. | simetri=simetrik
+Asymmetry of the lateral ventricles is not observed. | simetri=simetrik
+The lateral ventricles are equal in size. | simetri=simetrik
+The lateral ventricles are of equal size. | simetri=simetrik
+The lateral ventricles are of similar width. | simetri=simetrik
+The lateral ventricles are equal in width. | simetri=simetrik
+The lateral ventricles are equally sized. | simetri=simetrik
+No difference in size between the lateral ventricles. | simetri=simetrik
+No side-to-side difference of the lateral ventricles. | simetri=simetrik
+The lateral ventricles are symmetrically sized. | simetri=simetrik
+Neither lateral ventricle is larger than the other. | simetri=simetrik
+
+# group: en-ventricle-normal-size
+The lateral ventricles are normal in size. | boyut=normal
+The lateral ventricles are of normal size. | boyut=normal
+Lateral ventricles normal in size. | boyut=normal
+The lateral ventricles are normal-sized. | boyut=normal
+The lateral ventricles are normal sized. | boyut=normal
+The lateral ventricles are within normal limits in size. | boyut=normal
+The lateral ventricles are within normal limits. | boyut=normal
+Lateral ventricles within normal limits. | boyut=normal
+The size of the lateral ventricles is normal. | boyut=normal
+The size of the lateral ventricles is within normal limits. | boyut=normal
+Lateral ventricular size is normal. | boyut=normal
+Lateral ventricular size is within normal range. | boyut=normal
+The width of the lateral ventricles is normal. | boyut=normal
+The lateral ventricles are of normal width. | boyut=normal
+The lateral ventricles are not enlarged. | boyut=normal
+The lateral ventricles are not dilated. | boyut=normal
+The lateral ventricles are non-dilated. | boyut=normal
+The lateral ventricles are nondilated. | boyut=normal
+No dilatation of the lateral ventricles. | boyut=normal
+No dilation of the lateral ventricles. | boyut=normal
+No enlargement of the lateral ventricles. | boyut=normal
+No lateral ventricular dilatation. | boyut=normal
+No lateral ventricular enlargement is seen. | boyut=normal
+There is no dilatation of the lateral ventricles. | boyut=normal
+Dilatation of the lateral ventricles is not seen. | boyut=normal
+No ventriculomegaly of the lateral ventricles. | boyut=normal
+The lateral ventricles show no dilatation. | boyut=normal
+The lateral ventricles are at the upper limit of normal size. | boyut=normal
+
+# group: en-ventricle-symmetric-and-normal
+The lateral ventricles are symmetric and normal in size. | simetri=simetrik boyut=normal
+Lateral ventricles are symmetrical and normal in size. | simetri=simetrik boyut=normal
+The lateral ventricles are normal in size and symmetric. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric and of normal size. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric and not dilated. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric, not enlarged. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric and within normal limits. | simetri=simetrik boyut=normal
+Lateral ventricles symmetric, normal in size. | simetri=simetrik boyut=normal
+The lateral ventricles are normal-sized and symmetric. | simetri=simetrik boyut=normal
+No dilatation or asymmetry of the lateral ventricles. | simetri=simetrik boyut=normal
+No asymmetry or dilatation of the lateral ventricles. | simetri=simetrik boyut=normal
+No enlargement or asymmetry of the lateral ventricles is seen. | simetri=simetrik boyut=normal
+The lateral ventricles are neither dilated nor asymmetric. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric with no dilatation. | simetri=simetrik boyut=normal
+The lateral ventricles are symmetric without dilatation. | simetri=simetrik boyut=normal
+The lateral ventricles are normal in size; no asymmetry is seen. | simetri=simetrik boyut=normal
+The lateral ventricles are normal in size, with no asymmetry. | simetri=simetrik boyut=normal
+Symmetric, normal-sized lateral ventricles. | simetri=simetrik boyut=normal
+Both lateral ventricles are symmetric and normal in size. | simetri=simetrik boyut=normal
+
+# group: en-ventricle-wider-side
+The right lateral ventricle is wider. | simetri=asimetrik taraf=sag
+The left lateral ventricle is wider. | simetri=asimetrik taraf=sol
+The right lateral ventricle is larger. | simetri=asimetrik taraf=sag
+The left lateral ventricle is larger. | simetri=asimetrik taraf=sol
+The right lateral ventricle is wider than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is wider than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is larger than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is larger than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is slightly larger than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is slightly larger than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is mildly wider than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is markedly larger than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is bigger than the left one. | simetri=asimetrik taraf=sag
+The left lateral ventricle is bigger than the right one. | simetri=asimetrik taraf=sol
+The right lateral ventricle appears larger than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle appears larger than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is larger compared with the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is larger compared to the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is more dilated than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is more dilated than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is more prominent than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is more prominent than the right. | simetri=asimetrik taraf=sol
+Mild asymmetry of the lateral ventricles, the right is larger. | simetri=asimetrik taraf=sag
+Mild asymmetry of the lateral ventricles, the left is larger. | simetri=asimetrik taraf=sol
+Asymmetric lateral ventricles, the right being larger. | simetri=asimetrik taraf=sag
+Asymmetric lateral ventricles, the left being larger. | simetri=asimetrik taraf=sol
+The lateral ventricles are asymmetric, right larger than left. | simetri=asimetrik taraf=sag
+The lateral ventricles are asymmetric, left larger than right. | simetri=asimetrik taraf=sol
+The lateral ventricles are asymmetric with the right wider. | simetri=asimetrik taraf=sag
+The lateral ventricles are asymmetric with the left wider. | simetri=asimetrik taraf=sol
+The lateral ventricles are larger on the right. | simetri=asimetrik taraf=sag
+The lateral ventricles are larger on the left. | simetri=asimetrik taraf=sol
+Lateral ventricular asymmetry, right greater than left. | simetri=asimetrik taraf=sag
+Lateral ventricular asymmetry, left greater than right. | simetri=asimetrik taraf=sol
+Lateral ventricles asymmetric (right > left). | simetri=asimetrik taraf=sag
+Lateral ventricles asymmetric (left > right). | simetri=asimetrik taraf=sol
+Lateral ventricles asymmetric, R > L. | simetri=asimetrik taraf=sag
+Lateral ventricles asymmetric, L > R. | simetri=asimetrik taraf=sol
+Asymmetry of the lateral ventricles with the right side wider. | simetri=asimetrik taraf=sag
+Asymmetry of the lateral ventricles with the left side wider. | simetri=asimetrik taraf=sol
+
+# group: en-ventricle-narrower-side
+The left lateral ventricle is narrower. | simetri=asimetrik taraf=sag
+The right lateral ventricle is narrower. | simetri=asimetrik taraf=sol
+The left lateral ventricle is smaller. | simetri=asimetrik taraf=sag
+The right lateral ventricle is smaller. | simetri=asimetrik taraf=sol
+The left lateral ventricle is narrower than the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle is narrower than the left. | simetri=asimetrik taraf=sol
+The left lateral ventricle is smaller than the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle is smaller than the left. | simetri=asimetrik taraf=sol
+The left lateral ventricle is slightly smaller than the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle is slightly smaller than the left. | simetri=asimetrik taraf=sol
+The left lateral ventricle appears narrower than the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle appears narrower than the left. | simetri=asimetrik taraf=sol
+The lateral ventricles are asymmetric, the left is smaller. | simetri=asimetrik taraf=sag
+The lateral ventricles are asymmetric, the right is smaller. | simetri=asimetrik taraf=sol
+The left lateral ventricle is narrowed, the right is wider. | simetri=asimetrik taraf=sag
+The right lateral ventricle is narrowed, the left is wider. | simetri=asimetrik taraf=sol
+
+# group: en-ventricle-asymmetric-no-side
+The lateral ventricles are asymmetric. | simetri=asimetrik
+The lateral ventricles are asymmetrical. | simetri=asimetrik
+Lateral ventricles asymmetric. | simetri=asimetrik
+The lateral ventricles appear asymmetric. | simetri=asimetrik
+There is asymmetry of the lateral ventricles. | simetri=asimetrik
+Mild asymmetry of the lateral ventricles. | simetri=asimetrik
+Marked asymmetry of the lateral ventricles is seen. | simetri=asimetrik
+Asymmetry of the lateral ventricles is noted. | simetri=asimetrik
+Lateral ventricular asymmetry is present. | simetri=asimetrik
+The lateral ventricles are not symmetric. | simetri=asimetrik
+The lateral ventricles are not symmetrical. | simetri=asimetrik
+The lateral ventricles are unequal in size. | simetri=asimetrik
+The lateral ventricles are of unequal size. | simetri=asimetrik
+The lateral ventricles differ in size. | simetri=asimetrik
+The lateral ventricles show a size difference between sides. | simetri=asimetrik
+Symmetry of the lateral ventricles is lost. | simetri=asimetrik
+Slight asymmetry of the lateral ventricles. | simetri=asimetrik
+
+# group: en-ventricle-enlarged
+The lateral ventricles are enlarged. | boyut=genis
+The lateral ventricles are dilated. | boyut=genis
+Lateral ventricles are dilated. | boyut=genis
+Lateral ventricles enlarged. | boyut=genis
+The lateral ventricles appear enlarged. | boyut=genis
+The lateral ventricles appear dilated. | boyut=genis
+The lateral ventricles are mildly enlarged. | boyut=genis
+The lateral ventricles are moderately dilated. | boyut=genis
+The lateral ventricles are markedly dilated. | boyut=genis
+The lateral ventricles are distended. | boyut=genis
+There is dilatation of the lateral ventricles. | boyut=genis
+There is enlargement of the lateral ventricles. | boyut=genis
+Mild dilatation of the lateral ventricles. | boyut=genis
+Moderate enlargement of the lateral ventricles is seen. | boyut=genis
+Dilatation of the lateral ventricles is noted. | boyut=genis
+Lateral ventricular dilatation is present. | boyut=genis
+Lateral ventriculomegaly. | boyut=genis
+Ventriculomegaly of the lateral ventricles. | boyut=genis
+The lateral ventricles are increased in size. | boyut=genis
+The size of the lateral ventricles is increased. | boyut=genis
+The lateral ventricles are larger than normal. | boyut=genis
+The lateral ventricles are above normal size. | boyut=genis
+The lateral ventricles exceed normal size. | boyut=genis
+Hydrocephalus with enlarged lateral ventricles. | boyut=genis
+Dilated lateral ventricles consistent with hydrocephalus. | boyut=genis
+The lateral ventricles are enlarged, consistent with hydrocephalus. | boyut=genis
+Both lateral ventricles are enlarged. | boyut=genis
+Bilateral lateral ventricular dilatation. | boyut=genis
+The lateral ventricles are dilated bilaterally. | boyut=genis
+The lateral ventricles are symmetrically enlarged. | simetri=simetrik boyut=genis
+The lateral ventricles are symmetrically dilated. | simetri=simetrik boyut=genis
+The lateral ventricles are symmetric but dilated. | simetri=simetrik boyut=genis
+The lateral ventricles are enlarged and symmetric. | simetri=simetrik boyut=genis
+Symmetric dilatation of the lateral ventricles. | simetri=simetrik boyut=genis
+The lateral ventricles are dilated, symmetry is preserved. | simetri=simetrik boyut=genis
+Asymmetric dilatation of the lateral ventricles; the right is wider. | simetri=asimetrik boyut=genis taraf=sag
+Asymmetric dilatation of the lateral ventricles; the left is wider. | simetri=asimetrik boyut=genis taraf=sol
+The lateral ventricles are enlarged and asymmetric. | simetri=asimetrik boyut=genis
+The lateral ventricles are dilated and asymmetric, the left is wider. | simetri=asimetrik boyut=genis taraf=sol
+The lateral ventricles are dilated and asymmetric, the right is wider. | simetri=asimetrik boyut=genis taraf=sag
+
+# group: en-ventricle-code
+The ventricular system is enlarged. | kod=VENTRICLE-SIZE boyut=genis
+The ventricles are normal in size. | kod=VENTRICLE-SIZE boyut=normal
+The ventricles are symmetric. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+The ventricles are asymmetric, the right is larger. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sag
+The ventricles are asymmetric, the left is larger. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sol
+No ventricular dilatation. | kod=VENTRICLE-SIZE boyut=normal
+Ventricular dilatation is present. | kod=VENTRICLE-SIZE boyut=genis
+The ventricles are symmetric and normal in size. | kod=VENTRICLE-SIZE simetri=simetrik boyut=normal
+No ventricular asymmetry. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+Ventricular size is within normal limits. | kod=VENTRICLE-SIZE boyut=normal
+The fourth ventricle is normal in size. | kod=VENTRICLE-SIZE
+The third ventricle is dilated. | kod=VENTRICLE-SIZE
+The 3rd ventricle is enlarged. | kod=VENTRICLE-SIZE
+The 4th ventricle is symmetric in position. | kod=VENTRICLE-SYMMETRY
+The third and fourth ventricles are normal in size. | kod=VENTRICLE-SIZE
+
+# group: en-midline-in-place
+The midline is preserved. | orta=yok
+The midline is maintained. | orta=yok
+The midline is intact. | orta=yok
+The midline is normal. | orta=yok
+The midline is central. | orta=yok
+The midline is centered. | orta=yok
+The midline is in place. | orta=yok
+The midline is straight. | orta=yok
+Midline preserved. | orta=yok
+Midline structures are in place. | orta=yok
+Midline structures are preserved. | orta=yok
+Midline structures are normal. | orta=yok
+Midline structures are central. | orta=yok
+The midline structures are in normal position. | orta=yok
+The midline is in its normal position. | orta=yok
+The falx is in the midline. | orta=yok
+The falx cerebri is midline. | orta=yok
+The midline is not displaced. | orta=yok
+Midline structures are undisplaced. | orta=yok
+The midline is undeviated. | orta=yok
+
+# group: en-midline-no-shift
+No midline shift. | orta=yok
+No midline shift is seen. | orta=yok
+No midline shift is identified. | orta=yok
+No midline shift is present. | orta=yok
+No evidence of midline shift. | orta=yok
+There is no midline shift. | orta=yok
+There is no shift of the midline. | orta=yok
+No significant midline shift. | orta=yok
+No appreciable midline shift. | orta=yok
+No shift of midline structures. | orta=yok
+No deviation of the midline. | orta=yok
+No displacement of midline structures. | orta=yok
+Midline shift is not seen. | orta=yok
+Midline shift is not present. | orta=yok
+Midline shift is absent. | orta=yok
+The midline is not shifted. | orta=yok
+The midline has not shifted. | orta=yok
+Midline structures are not shifted. | orta=yok
+The midline shows no shift. | orta=yok
+Without midline shift. | orta=yok
+Midline: no shift. | orta=yok
+Midline shift: none. | orta=yok
+Midline shift: absent. | orta=yok
+Midline shift: not seen. | orta=yok
+
+# group: en-midline-shift
+Midline shift to the right. | orta=var
+Midline shift to the left. | orta=var
+There is a midline shift to the left. | orta=var
+There is a midline shift to the right. | orta=var
+The midline is shifted to the right. | orta=var
+The midline is shifted to the left. | orta=var
+The midline is shifted. | orta=var
+The midline has shifted to the left. | orta=var
+Midline shift is present. | orta=var
+Midline shift is seen. | orta=var
+Midline shift is noted. | orta=var
+Mild midline shift. | orta=var
+A mild midline shift to the right is seen. | orta=var
+Midline shift of 3 mm to the left. | orta=var
+The midline is shifted 5 mm to the right. | orta=var
+The midline is deviated to the left. | orta=var
+Midline structures are deviated to the right. | orta=var
+Midline structures are displaced to the left. | orta=var
+The midline is displaced. | orta=var
+Rightward midline shift. | orta=var
+Leftward shift of the midline. | orta=var
+Deviation of the midline to the right. | orta=var
+Displacement of midline structures to the left. | orta=var
+Midline shift due to mass effect. | orta=var
+Mass effect with midline shift to the right. | orta=var
+The midline is shifted to the left without significant mass effect. | orta=var
+Midline shift to the left, no mass effect. | orta=var
+
+# group: en-midline-spine-and-other
+Listhesis at L7-S1. | kod=SPINE
+Shift of L6 on L7. | kod=SPINE
+Vertebral displacement at T12-L1. | kod=SPINE
+Spondylolisthesis with ventral displacement of L7. | kod=SPINE
+No displacement at C2-C3. | kod=SPINE
+The midline is preserved, listhesis at L7-S1. | orta=yok
+The midline is straight, displacement at T12-L1. | orta=yok
+The midline is shifted to the right on T2 images. | orta=var
+Near the midline the lateral ventricles are symmetric. | simetri=simetrik
+The midline contour is irregular. |
+The midline is irregular. |
+The midline is not straight. |
+The midline is not preserved. |
+The midline is not normal. |
+The midline is not in place. |
+Calcification in the midline. |
+T2 hyperintense focus in the midline. |
+Cystic lesion at the midline. |
+No contrast enhancement of midline structures. |
+
+# group: en-off-topic
+The spinal cord is symmetric. |
+The right kidney is enlarged. |
+The left kidney is smaller than the right. |
+The cerebellum is normal in size. |
+The olfactory bulbs are symmetric. |
+The thalami are symmetric. |
+The hippocampi are symmetric in size. |
+The right temporal muscle is atrophied. |
+The frontal sinuses are symmetric. |
+The pituitary gland is enlarged. |
+The brainstem is normal. |
+The tympanic bullae are symmetric. |
+No mass effect. |
+No mass lesion is seen. |
+The right frontal lobe contains a mass. |
+A cyst in the left temporal lobe. |
+The cerebral hemispheres are symmetric. |
+Brain parenchyma is normal. |
+The skull is intact. |
+The cervical spinal canal is not narrowed. |
+Disc protrusion at C3-C4 shifting the cord to the left. | kod=SPINE
+The nasal septum is deviated to the right. |
+The third ventricle is midline. |
+The fourth ventricle is enlarged. |
+The third ventricle is dilated, no asymmetry of the fourth ventricle. |
+The mandibular lymph nodes are asymmetric. |
+
+# group: en-not-assessable
+The lateral ventricles cannot be assessed due to motion artefact. |
+The lateral ventricles cannot be evaluated on these slices. |
+Symmetry of the lateral ventricles cannot be assessed. |
+The size of the lateral ventricles cannot be evaluated. |
+The lateral ventricles are not visualized on this slice. |
+The lateral ventricles are not visualised. |
+The lateral ventricles are not assessable. |
+The midline cannot be assessed on these slices. |
+The midline cannot be evaluated. |
+Midline shift cannot be assessed. |
+The midline is not visualized. |
+The midline is not assessable due to image quality. |
+Lateral ventricular asymmetry could not be assessed. |
+The lateral ventricles are obscured by artefact. |
+
+# group: en-two-claims
+The lateral ventricles are symmetric, but asymmetry is seen. |
+The lateral ventricles are normal in size, but marked dilatation is present. |
+The midline is preserved but shifted to the left. |
+The midline is straight; however, a shift to the left is seen. |
+The lateral ventricles are symmetric; the lateral ventricles are asymmetric. |
+No dilatation of the lateral ventricles; the lateral ventricles are dilated. |
+No midline shift; the midline is shifted to the right. |
+The lateral ventricles are symmetric but the right is wider. | taraf=sag
+The lateral ventricles appear asymmetric but may be symmetric. |
+The lateral ventricles are symmetric on the first slice and asymmetric on the second. |
+The midline is in place on one slice and shifted to the right on another. |
+No significant midline shift, but a shift to the right is seen. |
+
+# group: en-possible-and-advice
+Possible mild asymmetry of the lateral ventricles. | simetri=asimetrik
+Questionable asymmetry of the lateral ventricles. | simetri=asimetrik
+The lateral ventricles may be mildly enlarged. | boyut=genis
+Possible dilatation of the lateral ventricles. | boyut=genis
+Possible mild midline shift. | orta=var
+Suspected midline shift to the left. | orta=var
+Follow-up is recommended for midline shift. |
+The width of the lateral ventricles should be followed up. |
+Midline shift cannot be excluded. |
+Lateral ventricular asymmetry cannot be ruled out. |
+Midline shift cannot be ruled out. |
+Clinical correlation for hydrocephalus is recommended. |
+Further imaging is recommended to rule out midline shift. |
+Hydrocephalus cannot be excluded. |
+
+# group: en-finding-and-advice
+The lateral ventricles are dilated; follow-up is recommended. | boyut=genis
+The lateral ventricles are enlarged, follow-up imaging is recommended. | boyut=genis
+The midline is shifted to the right, CT is recommended. | orta=var
+The lateral ventricles are symmetric, clinical correlation is recommended. | simetri=simetrik
+The lateral ventricles are dilated, hydrocephalus cannot be excluded. | boyut=genis
+The midline is preserved; a mass cannot be excluded. | orta=yok
+The right lateral ventricle is wider; follow-up is recommended for hydrocephalus. | simetri=asimetrik taraf=sag
+
+# group: en-spelling-case
+THE LATERAL VENTRICLES ARE SYMMETRIC. | simetri=simetrik
+LATERAL VENTRICLES DILATED. | boyut=genis
+NO MIDLINE SHIFT. | orta=yok
+The Lateral Ventricles Are Asymmetric, The Right Is Larger. | simetri=asimetrik taraf=sag
+the midline is shifted to the left | orta=var
+lateral ventricles normal in size | boyut=normal
+Mid-line shift to the right. | orta=var
+No mid-line shift. | orta=yok
+The lateral ventricles are symmetric , normal in size . | simetri=simetrik boyut=normal
+Lateral ventricles: symmetric. | simetri=simetrik
+Lateral ventricles: dilated. | boyut=genis
+Midline: preserved. | orta=yok
+Midline: shifted to the right. | orta=var
+
+# group: en-checklist-label
+Lateral ventricles (size, symmetry): symmetric, normal in size. | simetri=simetrik boyut=normal
+Lateral ventricles (size, symmetry): dilated, symmetric. | simetri=simetrik boyut=genis
+Lateral ventricles (size, symmetry): asymmetric, right wider. | simetri=asimetrik taraf=sag
+Lateral ventricles (size, symmetry): asymmetric, left wider. | simetri=asimetrik taraf=sol
+Midline (shift): preserved. | orta=yok
+Midline (shift): none. | orta=yok
+Midline (shift): to the left. | orta=var
+Midline (shift): present, to the right. | orta=var
+
+# group: en-sequence-and-slice
+On T2-weighted images the lateral ventricles are symmetric. | simetri=simetrik
+On FLAIR the lateral ventricles are dilated. | boyut=genis
+On T1 the midline is preserved. | orta=yok
+On transverse T2 images the midline is shifted to the left. | orta=var
+On the dorsal plane the right lateral ventricle is wider. | simetri=asimetrik taraf=sag
+In the transverse slices the lateral ventricles are normal in size. | boyut=normal
+On sagittal images no midline shift is seen. | orta=yok
+
+# group: en-measurement
+The lateral ventricles measure 4 mm and are symmetric. | simetri=simetrik
+The right lateral ventricle measures 6 mm, the left 3 mm; the right is wider. | simetri=asimetrik taraf=sag
+The midline is shifted 2 mm to the right. | orta=var
+Ventricle-to-brain ratio is increased; the lateral ventricles are dilated. | boyut=genis
+The lateral ventricles are 5 mm wide, normal in size. | boyut=normal
+
+# group: en-combined
+The lateral ventricles are symmetric and normal in size, no midline shift. | simetri=simetrik boyut=normal orta=yok
+The lateral ventricles are symmetric, the midline is preserved. | simetri=simetrik orta=yok
+The lateral ventricles are dilated and the midline is preserved. | boyut=genis orta=yok
+No midline shift and the lateral ventricles are dilated. | boyut=genis orta=yok
+No midline shift, the lateral ventricles are symmetric. | simetri=simetrik orta=yok
+The right lateral ventricle is wider and the midline is shifted to the left. | simetri=asimetrik taraf=sag orta=var
+The lateral ventricles are symmetric; there is no midline shift. | simetri=simetrik orta=yok
+The lateral ventricles are normal in size; the midline is shifted to the right. | boyut=normal orta=var
+No asymmetry of the lateral ventricles and no midline shift. | simetri=simetrik orta=yok
+No dilatation of the lateral ventricles, no asymmetry and no midline shift. | simetri=simetrik boyut=normal orta=yok
+Mass effect with midline shift to the left and compression of the right lateral ventricle. | simetri=asimetrik taraf=sol orta=var
+The midline is shifted to the right; the left lateral ventricle is larger. | simetri=asimetrik taraf=sol orta=var
+
+# group: en-side-in-another-structure
+The lateral ventricles are symmetric, mass in the right frontal lobe. | simetri=simetrik
+The lateral ventricles are dilated, right temporal lesion. | boyut=genis
+The lateral ventricles are asymmetric, cyst in the left hemisphere. | simetri=asimetrik
+No midline shift, lesion in the right thalamus. | orta=yok
+The lateral ventricles are dilated, with a right-sided mass. | boyut=genis
+The lateral ventricles are enlarged; haemorrhage in the left parietal lobe. | boyut=genis
+The lateral ventricles are asymmetric due to a right frontal mass. | simetri=asimetrik
+A left occipital mass, the lateral ventricles are symmetric. | simetri=simetrik
+The right olfactory bulb is larger; the lateral ventricles are symmetric. | simetri=simetrik
+The lateral ventricles are symmetric, the right kidney is enlarged. | simetri=simetrik
+
+# group: en-denied-comparison
+The right lateral ventricle is not wider than the left. |
+The left lateral ventricle is not larger than the right. |
+Neither the right nor the left lateral ventricle is larger. | simetri=simetrik
+The right lateral ventricle is as wide as the left. | simetri=simetrik
+The left lateral ventricle is the same size as the right. | simetri=simetrik
+The right lateral ventricle is equal in size to the left. | simetri=simetrik
+No difference in width between the right and left lateral ventricles. | simetri=simetrik
+
+# group: en-than-normal
+The lateral ventricles are wider than normal. | boyut=genis
+The lateral ventricles are larger than expected. | boyut=genis
+The lateral ventricles are larger than usual for this breed. | boyut=genis
+The lateral ventricles are above the normal range. | boyut=genis
+The lateral ventricles are slightly beyond normal limits. | boyut=genis
+The lateral ventricles are mildly above normal size. | boyut=genis
+
+# group: en-not-enlarged-words
+The lateral ventricles are not enlarged or asymmetric. | simetri=simetrik boyut=normal
+The lateral ventricles are not distended. | boyut=normal
+The lateral ventricles do not appear dilated. | boyut=normal
+The lateral ventricles do not appear enlarged. | boyut=normal
+The lateral ventricles have not enlarged. | boyut=normal
+Dilatation of the lateral ventricles is absent. | boyut=normal
+Enlargement of the lateral ventricles is not present. | boyut=normal
+No hydrocephalus; the lateral ventricles are normal in size. | boyut=normal
+No evidence of hydrocephalus or lateral ventricular dilatation. | boyut=normal
+
+# group: en-side-words
+Right-sided lateral ventriculomegaly. | simetri=asimetrik boyut=genis taraf=sag
+Left-sided lateral ventricular dilatation. | simetri=asimetrik boyut=genis taraf=sol
+Unilateral dilatation of the right lateral ventricle. | simetri=asimetrik boyut=genis taraf=sag
+Unilateral enlargement of the left lateral ventricle. | simetri=asimetrik boyut=genis taraf=sol
+The right lateral ventricle is dilated, the left is normal. | simetri=asimetrik taraf=sag
+The left lateral ventricle is dilated, the right is normal in size. | simetri=asimetrik taraf=sol
+The right lateral ventricle is compressed. | simetri=asimetrik taraf=sol
+The left lateral ventricle is compressed by the mass. | simetri=asimetrik taraf=sag
+The right lateral ventricle is effaced. | simetri=asimetrik taraf=sol
+The left lateral ventricle is collapsed. | simetri=asimetrik taraf=sag
+
+# Written after the rules, read once before fixing anything (en-held-out: 488/504 right, 2 reversed;
+# en-held-out-2, after the first round: 214/224 right, 0 reversed). Kept so they stay right.
+# group: en-held-out
+Lateral ventricles appear mildly asymmetric, left > right. | simetri=asimetrik taraf=sol
+The right lateral ventricle appears slightly larger. | simetri=asimetrik taraf=sag
+Mild dilation of the left lateral ventricle compared to the right. | simetri=asimetrik boyut=genis taraf=sol
+There is mild enlargement of the left lateral ventricle. | simetri=asimetrik boyut=genis taraf=sol
+Asymmetric lateral ventricles with the left being more prominent. | simetri=asimetrik taraf=sol
+The left lateral ventricle is mildly larger than the right lateral ventricle. | simetri=asimetrik taraf=sol
+Lateral ventricles are mildly dilated bilaterally and symmetric. | simetri=simetrik boyut=genis
+Ventricular system appears within normal limits. | kod=VENTRICLE-SIZE boyut=normal
+No significant ventriculomegaly. | kod=VENTRICLE-SIZE boyut=normal
+No ventriculomegaly is identified in the lateral ventricles. | boyut=normal
+The lateral ventricles are unremarkable in size and symmetry. | simetri=simetrik boyut=normal
+The lateral ventricles are of normal size and configuration. | boyut=normal
+Lateral ventricles show normal size and symmetric morphology. | simetri=simetrik boyut=normal
+The lateral ventricles appear symmetric without evidence of dilation. | simetri=simetrik boyut=normal
+Both lateral ventricles appear similar in size. | simetri=simetrik
+The lateral ventricles are moderately enlarged, consistent with ventriculomegaly. | boyut=genis
+Marked dilation of both lateral ventricles. | boyut=genis
+Severe bilateral ventriculomegaly of the lateral ventricles. | boyut=genis
+The lateral ventricles are enlarged with periventricular T2 hyperintensity. | boyut=genis
+Enlarged lateral ventricles. | boyut=genis
+Dilated lateral ventricles. | boyut=genis
+Mildly enlarged lateral ventricles, right greater than left. | simetri=asimetrik boyut=genis taraf=sag
+Lateral ventricles are asymmetrical, with the right lateral ventricle being larger. | simetri=asimetrik taraf=sag
+Slight asymmetry of the lateral ventricles, with the left slightly larger. | simetri=asimetrik taraf=sol
+The left lateral ventricle measures larger than the right. | simetri=asimetrik taraf=sol
+The right lateral ventricle is mildly compressed. | simetri=asimetrik taraf=sol
+Compression of the left lateral ventricle. | simetri=asimetrik taraf=sag
+Effacement of the right lateral ventricle. | simetri=asimetrik taraf=sol
+The lateral ventricles are symmetrical in size and shape. | simetri=simetrik
+Symmetrical lateral ventricles. | simetri=simetrik
+Lateral ventricles are symmetrical bilaterally. | simetri=simetrik
+No evidence of lateral ventricular asymmetry. | simetri=simetrik
+No significant lateral ventricular asymmetry or dilation. | simetri=simetrik boyut=normal
+The lateral ventricles are not significantly asymmetric. | simetri=simetrik
+The lateral ventricles do not show asymmetry. | simetri=simetrik
+Lateral ventricle asymmetry is not identified. | simetri=simetrik
+Lateral ventricles: normal size, symmetric. | simetri=simetrik boyut=normal
+Lateral ventricles: mildly enlarged. | boyut=genis
+Lateral ventricles: asymmetric (left larger). | simetri=asimetrik taraf=sol
+Midline structures are centered without deviation. | orta=yok
+The falx is midline. | orta=yok
+The falx cerebri is in the midline. | orta=yok
+Midline structures appear normally positioned. | orta=yok
+No shift of the midline structures is noted. | orta=yok
+There is no evidence of midline shift. | orta=yok
+No midline deviation. | orta=yok
+Midline shift is not evident. | orta=yok
+No appreciable shift of the midline. | orta=yok
+The midline remains central. | orta=yok
+The midline appears preserved. | orta=yok
+Mild rightward displacement of the falx cerebri. | orta=var
+Slight leftward deviation of the falx. | orta=var
+The falx is displaced to the right. | orta=var
+Midline shift of approximately 2 mm to the left. | orta=var
+There is a mild midline shift towards the right. | orta=var
+Subtle midline shift to the left is present. | orta=var
+Midline structures are shifted toward the left. | orta=var
+A 4 mm leftward midline shift. | orta=var
+Midline shift is evident. | orta=var
+Subfalcine herniation with midline shift to the right. | orta=var
+The midline is deviated. | orta=var
+Midline shift cannot be assessed on these images. |
+The midline is not clearly visible on these slices. |
+The lateral ventricles are partially included in the field of view; symmetry cannot be determined. |
+The lateral ventricles are not well visualized. |
+Evaluation of the lateral ventricles is limited by artifact. |
+Possible mild dilation of the lateral ventricles. | boyut=genis
+The lateral ventricles may be slightly asymmetric. | simetri=asimetrik
+Questionable mild midline shift to the right. | orta=var
+Mild ventricular asymmetry, likely a normal variant. | kod=VENTRICLE-SYMMETRY simetri=asimetrik
+Ventricular asymmetry can be a normal variant in dogs. | kod=VENTRICLE-SYMMETRY
+Hydrocephalus is not excluded. |
+Follow-up MRI is recommended to assess for progression of ventriculomegaly. |
+Recommend recheck imaging to evaluate the lateral ventricles. |
+The lateral ventricles are mildly enlarged; recheck MRI is recommended. | boyut=genis
+The lateral ventricles are symmetric and the third ventricle is dilated. | simetri=simetrik
+The fourth ventricle is mildly enlarged; the lateral ventricles are normal. |
+The third ventricle is midline and normal in size. |
+The lateral ventricles are normal; the fourth ventricle is dilated. |
+The olfactory bulbs and lateral ventricles are symmetric. | simetri=simetrik
+A right frontal mass compresses the right lateral ventricle. | simetri=asimetrik taraf=sol
+A left temporal lesion causes mass effect on the left lateral ventricle. |
+The right cerebral hemisphere is larger than the left. |
+The left hemisphere is swollen with midline shift to the right. | orta=var
+The right temporalis muscle is smaller than the left. |
+The right tympanic bulla is larger than the left. |
+The lateral ventricles are symmetric, the right olfactory bulb is larger. | simetri=simetrik
+The lateral ventricles are dilated, right greater than left, and the midline is shifted to the left. | simetri=asimetrik boyut=genis taraf=sag orta=var
+The lateral ventricles are symmetric and not enlarged, and the midline is preserved. | simetri=simetrik boyut=normal orta=yok
+The lateral ventricles are normal in size and symmetry, with no midline shift. | simetri=simetrik boyut=normal orta=yok
+There is no ventricular dilation or midline shift. | orta=yok
+No hydrocephalus, no midline shift. | orta=yok
+Lateral ventricles normal; midline intact. | orta=yok
+On T2-weighted transverse images, the left lateral ventricle is larger than the right. | simetri=asimetrik taraf=sol
+In the dorsal plane, the midline is centered. | orta=yok
+On FLAIR images there is no ventricular dilation. | kod=VENTRICLE-SIZE boyut=normal
+The left lateral ventricle measures 7 mm and the right 4 mm. |
+The right lateral ventricle is enlarged and the left is normal. | simetri=asimetrik taraf=sag
+The ventricles are symmetrical with no dilation. | kod=VENTRICLE-SYMMETRY simetri=simetrik boyut=normal
+The ventricles are mildly dilated. | kod=VENTRICLE-SIZE boyut=genis
+The ventricles are asymmetric, left larger than right. | kod=VENTRICLE-SYMMETRY simetri=asimetrik taraf=sol
+The lateral ventricles are slightly asymmetric; this may be a normal variant. | simetri=asimetrik
+Lateral ventricular size is mildly increased. | boyut=genis
+The lateral ventricles are larger than expected for the patient's size. | boyut=genis
+The lateral ventricles are at the upper end of normal. | boyut=normal
+The lateral ventricles are borderline enlarged. | boyut=genis
+The lateral ventricles are not dilated and are symmetrical. | simetri=simetrik boyut=normal
+Neither lateral ventricle is dilated. | boyut=normal
+No dilation of either lateral ventricle. | boyut=normal
+The right lateral ventricle is not enlarged. | boyut=normal
+The midline does not appear shifted. | orta=yok
+The midline structures do not deviate. | orta=yok
+The midline has not deviated. | orta=yok
+Midline shift: present, to the right. | orta=var
+Midline shift: no. | orta=yok
+Midline shift: yes, 3 mm to the left. | orta=var
+Lateral ventricle symmetry: symmetric. | simetri=simetrik
+Lateral ventricle symmetry: asymmetric, right larger. | simetri=asimetrik taraf=sag
+Lateral ventricle size: normal. | boyut=normal
+Lateral ventricle size: enlarged. | boyut=genis
+The lateral ventricles appeared symmetric. | simetri=simetrik
+The lateral ventricles were dilated. | boyut=genis
+The midline was shifted to the left. | orta=var
+No midline shift was seen. | orta=yok
+The lateral ventricles were not enlarged. | boyut=normal
+
+# group: en-held-out-2
+Bilaterally symmetrical lateral ventricles of normal dimensions. | simetri=simetrik boyut=normal
+The lateral ventricles demonstrate mild dilation. | boyut=genis
+Mild bilateral lateral ventricular enlargement. | boyut=genis
+The lateral ventricles appear prominent but within normal limits. | boyut=normal
+Lateral ventricles are mildly asymmetric with the right slightly larger than the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is mildly dilated relative to the right. | simetri=asimetrik boyut=genis taraf=sol
+The right lateral ventricle appears mildly larger in comparison to the left. | simetri=asimetrik taraf=sag
+There is asymmetric enlargement of the lateral ventricles, more pronounced on the left. | simetri=asimetrik boyut=genis taraf=sol
+Moderate asymmetric dilation of the lateral ventricles (left larger than right). | simetri=asimetrik boyut=genis taraf=sol
+The lateral ventricles are within normal size limits and symmetrical. | simetri=simetrik boyut=normal
+No abnormal dilation of the lateral ventricles is observed. | boyut=normal
+Lateral ventricles show no evidence of dilation or asymmetry. | simetri=simetrik boyut=normal
+Lateral ventricular symmetry is maintained. | simetri=simetrik
+The lateral ventricles are symmetric with normal size. | simetri=simetrik boyut=normal
+Lateral ventricles normal in size and symmetric bilaterally. | simetri=simetrik boyut=normal
+The lateral ventricles are dilated, consistent with obstructive hydrocephalus. | boyut=genis
+Ventriculomegaly involving the lateral ventricles. | boyut=genis
+Severe dilation of the lateral ventricles with thinning of the cerebral cortex. | boyut=genis
+The midline is in normal position without evidence of shift. | orta=yok
+The falx cerebri is centrally positioned. | orta=yok
+There is no deviation of the falx. | orta=yok
+Midline structures are not displaced. | orta=yok
+No shift of the falx cerebri is seen. | orta=yok
+Midline anatomy appears preserved. | orta=yok
+The falx cerebri is deviated to the left. | orta=var
+Mild shift of the midline structures to the right is noted. | orta=var
+Rightward deviation of the midline structures. | orta=var
+There is a 3 mm midline shift. | orta=var
+Midline shift of approximately 4 mm towards the left side. | orta=var
+The left lateral ventricle is effaced by the mass. | simetri=asimetrik taraf=sag
+The mass causes compression of the right lateral ventricle. | simetri=asimetrik taraf=sol
+Slight asymmetry of the lateral ventricles may be a normal variant. | simetri=asimetrik
+Lateral ventricle size and symmetry cannot be assessed due to slice thickness. |
+The lateral ventricles are only partially visible. |
+The midline cannot be adequately evaluated. |
+Recommend follow-up imaging to evaluate the lateral ventricles for progression. |
+Mild ventriculomegaly cannot be excluded. |
+The lateral ventricles are slightly enlarged; correlate clinically. | boyut=genis
+The lateral ventricles are symmetrical; the third ventricle is mildly dilated. | simetri=simetrik
+The right hemisphere appears swollen. |
+The left cerebral hemisphere is smaller than the right. |
+The right olfactory bulb is larger than the left; ventricles are symmetric. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+No significant abnormalities of the lateral ventricles or the midline. |
+The lateral ventricles and midline are unremarkable. |
+Normal lateral ventricles. |
+The lateral ventricles are larger on the left side. | simetri=asimetrik taraf=sol
+The lateral ventricles are enlarged, left more than right. | simetri=asimetrik boyut=genis taraf=sol
+The lateral ventricles are enlarged, right more than left. | simetri=asimetrik boyut=genis taraf=sag
+The lateral ventricles appear symmetric on transverse images and asymmetric on dorsal images. |
+On one slice the midline is shifted, on another it is central. |
+No evidence of midline shift or ventricular asymmetry. | orta=yok
+The lateral ventricles are not asymmetric. | simetri=simetrik
+The lateral ventricles are not symmetric, the left is larger. | simetri=asimetrik taraf=sol
+The lateral ventricles are not enlarged; the midline is shifted to the right. | boyut=normal orta=var
+The midline is shifted to the left; no lateral ventricular dilatation. | boyut=normal orta=var
+The lateral ventricles are dilated, but no midline shift is present. | boyut=genis orta=yok
+
+# group: en-audit-1
+Negative for midline shift. | orta=yok
+Absence of midline shift. | orta=yok
+Lack of midline shift. | orta=yok
+Free of midline shift. | orta=yok
+Midline shift is within normal limits. | orta=yok
+Midline shift is ruled out. | orta=yok
+Midline shift was excluded. | orta=yok
+Midline shift can be excluded. | orta=yok
+Midline shift is not likely. | orta=yok
+Midline shift is unlikely. | orta=yok
+Midline shift is improbable. | orta=yok
+Midline shift (mm): 0. |
+Midline shift measures 0 mm. |
+Midline shift and herniation are absent. | orta=yok
+Midline shift and herniation are not seen. | orta=yok
+Absence of lateral ventricular asymmetry. | simetri=simetrik
+Cannot rule out midline shift. |
+Cannot exclude midline shift. |
+Can not exclude a midline shift. |
+Unable to assess midline shift. |
+Midline shift is difficult to assess. |
+Midline shift is hard to evaluate. |
+Unable to determine whether the lateral ventricles are symmetric. |
+It is unclear whether the midline is shifted. |
+It is unclear if the lateral ventricles are dilated. |
+Whether the ventricles are asymmetric is uncertain. | kod=VENTRICLE-SYMMETRY
+The right lateral ventricle is not larger, but the left is. |
+The left lateral ventricle is not smaller than the right. |
+The lateral ventricles are not symmetrically dilated. | simetri=asimetrik boyut=genis
+Midline shift has resolved. |
+Midline shift has improved. |
+Midline shift is unchanged. | orta=var
+Minimal midline shift. | orta=var
+Midline shift less than 1 mm. | orta=var
+
+# Written by us after audit round 1, measured once before fixing: 224/244 right, 2 reversed, 18 invented.
+# group: en-adv-3
+There is no evidence of a midline shift. | orta=yok
+No convincing midline shift. | orta=yok
+No definite midline shift is identified. | orta=yok
+Midline shift is not appreciated. | orta=yok
+Midline shift is not demonstrated. | orta=yok
+Midline shift is not detected. | orta=yok
+Midline shift: not present. | orta=yok
+Midline shift: negative. | orta=yok
+Midline shift: absent (0 mm). |
+Midline is without deviation. | orta=yok
+Midline remains undisturbed. |
+The midline is unremarkable. |
+No mass effect or midline shift. | orta=yok
+No mass effect, no midline shift. | orta=yok
+No hydrocephalus or midline shift is identified. | orta=yok
+Neither midline shift nor ventricular asymmetry is seen. | orta=yok
+Midline shift is suspected but not confirmed. |
+Possible subtle midline shift, not confirmed on other sequences. |
+Midline shift may be present. | orta=var
+Midline shift could be present. | orta=var
+Midline shift is equivocal. |
+Questionable midline shift versus positioning. |
+Apparent midline shift is likely due to head rotation. |
+Midline shift cannot be confidently assessed due to obliquity. |
+Midline assessment is limited. |
+Midline shift was previously present. |
+Midline shift is no longer seen. | orta=yok
+Midline shift has decreased. |
+There is a new midline shift to the left. | orta=var
+The midline shift has increased to 5 mm. |
+Lateral ventricular asymmetry is absent. | simetri=simetrik
+Lateral ventricular asymmetry is not significant. | simetri=simetrik
+Asymmetry of the lateral ventricles is within normal variation. | simetri=asimetrik
+No clinically significant ventricular asymmetry. | kod=VENTRICLE-SYMMETRY simetri=simetrik
+Lateral ventricles without asymmetry. | simetri=simetrik
+Lateral ventricles without dilation. | boyut=normal
+Lateral ventricular dilation is not present. | boyut=normal
+Lateral ventricular dilation is not evident. | boyut=normal
+Lateral ventricular dilation is unlikely. | boyut=normal
+Absence of lateral ventricular dilation. | boyut=normal
+Negative for hydrocephalus; lateral ventricles are normal in size. | boyut=normal
+Lateral ventricular dilation has resolved. |
+Lateral ventricular dilation is unchanged from prior. |
+Lateral ventricles are unchanged. |
+Hydrocephalus is not ruled out; the lateral ventricles are mildly dilated. | boyut=genis
+It is not clear whether the lateral ventricles are enlarged. |
+The lateral ventricles may or may not be enlarged. |
+The lateral ventricles are equivocally enlarged. |
+The lateral ventricles are possibly enlarged. | boyut=genis
+The lateral ventricles are probably enlarged. | boyut=genis
+The lateral ventricles are borderline in size. |
+The left lateral ventricle is no larger than the right. |
+The left lateral ventricle is not significantly larger than the right. |
+The right lateral ventricle is not much larger than the left. |
+The right lateral ventricle is not wider; the left is wider. | simetri=asimetrik taraf=sol
+The left lateral ventricle is not compressed. |
+There is no compression of the right lateral ventricle. |
+No effacement of the lateral ventricles. |
+The lateral ventricles are not effaced. |
+The lateral ventricles are not asymmetric and not dilated. | simetri=simetrik boyut=normal
+The lateral ventricles are neither enlarged nor asymmetric; the midline is centered. | simetri=simetrik boyut=normal orta=yok
+
+# The auditor's round-2 probes, before fixing: 131/176 right, 12 reversed, 25 invented.
+# group: en-audit-2
+Midline shift is not found. | orta=yok
+Midline shift is not there. | orta=yok
+Midline shift is not a concern. |
+Midline shift is not an issue. |
+Midline shift is not appreciable. | orta=yok
+Midline shift is not demonstrable. | orta=yok
+Midline shift is not discernible. | orta=yok
+Midline shift is lacking. | orta=yok
+Midline shift is negative. | orta=yok
+Midline shift: n/a. |
+Midline shift: nil. | orta=yok
+Nothing to suggest midline shift. | orta=yok
+Nothing suggests a midline shift. | orta=yok
+Midline shift is not ruled out. |
+Midline shift cannot be confirmed. |
+Midline shift could not be verified. |
+Midline shift is not certain. |
+Midline shift is not definite. |
+Midline shift is not conclusive. |
+Midline shift is not established. |
+Midline shift is not proven. |
+Midline shift is impossible to assess. |
+Midline shift can't be assessed. |
+It is not possible to assess midline shift. |
+Midline shift was not assessed. |
+Midline shift is indeterminate. |
+Midline shift, mild if present. |
+Midline shift, mild, if any. |
+Midline shift, if any, is mild. |
+Midline shift may not be present. |
+Midline shift is questionable. | orta=var
+Midline shift is doubtful. |
+The right lateral ventricle is twice as wide as the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is half as wide as the right. | simetri=asimetrik taraf=sag
+The right lateral ventricle is not dilated, the left is. |
+The right lateral ventricle is not enlarged; the left lateral ventricle is. |
+The right lateral ventricle is not enlarged but the left one is. |
+The midline is shifted due to a stable mass. | orta=var
+The lateral ventricles are markedly dilated, a stable finding in this breed. | boyut=genis
+The lateral ventricles are enlarged with reduced sulci. | boyut=genis
+There is decreased gray matter and the lateral ventricles are enlarged. | boyut=genis
+The midline is shifted, with persistent mass effect. | orta=var
+Midline shift persists. | orta=var
+The lateral ventricles are symmetric and unchanged in size. | simetri=simetrik
+
+# Written by us after audit round 2, measured once before fixing: 144/160 right, 2 reversed, 8 invented. Misses kept.
+# group: en-adv-4
+Midline shift is not convincingly seen. | orta=yok
+Midline shift is not a feature. |
+Midline shift is not part of the picture. |
+Midline shift does not occur. |
+Midline shift is nonexistent. |
+Midline shift is not to be expected. |
+Midline shift could not be excluded on this study. |
+Midline shift is unproven. |
+Midline shift is of uncertain significance. |
+Midline shift is debatable. |
+Midline shift, if real, is minimal. |
+Midline shift is present but subtle. | orta=var
+Midline shift is clearly present. | orta=var
+Midline shift is mild but definite. | orta=var
+A definite midline shift to the right is present. | orta=var
+Midline shift is evident and is consistent with mass effect. | orta=var
+The midline is displaced to the left by 3 mm. | orta=var
+The falx is bowed to the right. | orta=var
+The falx is straight and in the midline. | orta=yok
+The lateral ventricles are three times normal size. | boyut=genis
+The right lateral ventricle is about 1.5 times as large as the left. | simetri=asimetrik taraf=sag
+The left lateral ventricle is 50% as wide as the right. | simetri=asimetrik taraf=sag
+The lateral ventricles are dilated, the left more so. | simetri=asimetrik boyut=genis taraf=sol
+The right lateral ventricle is not dilated, but the left one is. |
+The left lateral ventricle isn't larger than the right; it is smaller. | simetri=asimetrik
+Ventricular asymmetry is not a concern. |
+Ventricular asymmetry is of no clinical concern. |
+The lateral ventricles are not obviously asymmetric. |
+The lateral ventricles are not clearly dilated. |
+Lateral ventricles: not dilated. | boyut=normal
+LATERAL VENTRICLES: NOT DILATED, SYMMETRIC. | simetri=simetrik boyut=normal
+MIDLINE SHIFT: NONE. | orta=yok
+MIDLINE SHIFT: PRESENT. | orta=var
+The ventricles are enlarged; a prior study is not available. |
+The lateral ventricles are enlarged, unlikely to be clinically significant. | boyut=genis
+There is a stable-appearing midline shift. | orta=var
+The lateral ventricles are reduced in size. |
+
+# The auditor's round-3 probes (answers ours), before the word list: 11 of 35 read reversed or firm.
+# group: en-audit-3
+The lateral ventricles are of normal size apart from the right. |
+The lateral ventricles are of normal size except the left. |
+The lateral ventricles are of normal size other than the left one. |
+The lateral ventricles are of normal size save for the right. |
+The lateral ventricles are of normal size with the exception of the left. |
+The lateral ventricles are of normal size excluding the right. |
+The left lateral ventricle is normal in size; the right is not. |
+The right lateral ventricle is normal in size, in contrast to the left. |
+The right lateral ventricle is normal in size, unlike the left. |
+The right lateral ventricle is normal in size, but the left is not. |
+The lateral ventricles are symmetric in the frontal horns and asymmetric in the temporal horns. |
+The lateral ventricles are symmetric, but the right occipital horn is enlarged. |
+The lateral ventricles are symmetric with minor differences. |
+The right lateral ventricle is normal in size, while the left lateral ventricle is prominent. |
+The right lateral ventricle is normal in size, while the left lateral ventricle is increased. |
+The right lateral ventricle is normal in size, while the left lateral ventricle is mildly increased. |
+The right lateral ventricle is normal in size, while the left lateral ventricle is borderline. |
+The right lateral ventricle is normal in size, while the left lateral ventricle is top normal. |
+The lateral ventricles are normal in size. The temporal horns are dilated. |
+The falx is off midline. |
+The midline is not shifted to the right but to the left. |
+Midline remains central, with mild rightward deviation of the septum pellucidum. |
+The midline is not shifted, though the septum is deviated. |
+Midline shift is absent on slice 3 but present on slice 5. |
+The lateral ventricles are barely symmetric. |
+The lateral ventricles are hardly symmetric. |
+The lateral ventricles are less than symmetric. |
+The lateral ventricles are symmetric? |
+The lateral ventricles are symmetric (low confidence). |
+The lateral ventricles are symmetric, but evaluation is suboptimal. |
+The right lateral ventricle seems wider than the left, but this is probably due to head tilt. |
+The midline structures are partially preserved. |
+The midline structures are mostly preserved. |
+The left lateral ventricle is dilated and so is the right. |
+The left lateral ventricle is dilated and the right is also dilated. | boyut=genis
+
+# Written by us with the word list, measured once before the whole-finding rule: 96/112 right, 0 reversed, 16 invented (8 of them our labels, corrected).
+# group: en-adv-5
+The lateral ventricles are symmetric only at the level of the thalamus. |
+The lateral ventricles are normal in size, but the right is slightly larger. | simetri=asimetrik boyut=normal taraf=sag
+The lateral ventricles are normal in size, the right slightly larger than the left. | simetri=asimetrik boyut=normal taraf=sag
+The lateral ventricles are symmetric; however, the left is mildly dilated. | boyut=genis taraf=sol
+Symmetric lateral ventricles, but mild dilation of the left. | boyut=genis taraf=sol
+The midline is centered but the falx is displaced to the left. |
+The midline is preserved, but there is a mild shift to the right. |
+No midline shift, but the falx deviates slightly to the left. |
+The midline is preserved; however, a subtle shift cannot be excluded. |
+The lateral ventricles are symmetric and not dilated, but the left is larger. | boyut=normal taraf=sol
+Normal-sized lateral ventricles; the right is mildly enlarged. | simetri=asimetrik taraf=sag
+The lateral ventricles are normal; the left is moderately dilated. | simetri=asimetrik boyut=genis taraf=sol
+Lateral ventricles: symmetric. Midline: shifted to the left. | simetri=simetrik orta=var
+Lateral ventricles: normal size, asymmetric (L > R). | simetri=asimetrik boyut=normal taraf=sol
+The left lateral ventricle is not dilated; neither is the right. | boyut=normal
+The right lateral ventricle is not larger; neither is the left. |
+The ventricles appear symmetric at first glance but the left is larger. |
+The lateral ventricles are symmetric, except for a mildly larger left ventricle. |
+The lateral ventricles look symmetric yet the right is wider. |
+The midline is not deviated, nor is there a shift. | orta=yok
+The midline is not deviated; there is however a 2 mm shift. |
+There is no asymmetry, other than a slightly larger right ventricle. |
+The lateral ventricles are symmetric bar a larger left. |
+The right lateral ventricle is equal to the left in width but not in length. |
+The lateral ventricles are enlarged, but symmetric. | simetri=simetrik boyut=genis
+The lateral ventricles are not enlarged, but asymmetric. | simetri=asimetrik boyut=normal
+The midline is straight, while the lateral ventricles are asymmetric. | simetri=asimetrik orta=yok

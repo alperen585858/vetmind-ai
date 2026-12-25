@@ -17,6 +17,10 @@ Keys: ``simetri`` (simetrik | asimetrik), ``boyut`` (normal | genis), ``taraf`` 
 ``orta`` (yok | var), ``kod`` (the finding code, default ``BRAIN-FINDING``). An aspect that a
 line does not name must give no reading. A line that cannot be read is refused with its
 number, never skipped.
+
+A file holds one language: ``sentences.txt`` Turkish, ``sentences_en.txt`` English (the VLM writes
+its findings in English when ``VETMIND_LLM_REPORT_LANGUAGE=en``). The keys keep their Turkish
+names in both. A scorecard counts each language on its own as well.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ from app.schemas.enums import FindingStatus
 from app.schemas.findings import EvidenceReference, Finding
 
 AspectKey = Literal["symmetry", "size", "wider_side", "midline"]
+Language = Literal["tr", "en"]
 Outcome = Literal["right", "reversed", "missed", "invented"]
 
 ASPECT_KEYS: tuple[AspectKey, ...] = ("symmetry", "size", "wider_side", "midline")
@@ -75,9 +80,10 @@ class Sentence:
     text: str
     expected: dict[AspectKey, str]
     code: str = DEFAULT_CODE
+    language: Language = "tr"
 
 
-def parse_sentences(content: str) -> list[Sentence]:
+def parse_sentences(content: str, language: Language = "tr") -> list[Sentence]:
     """Read a sentence file; raise SentenceFileError on the first line that cannot be read."""
     group = ""
     sentences: list[Sentence] = []
@@ -121,7 +127,7 @@ def parse_sentences(content: str) -> list[Sentence]:
             if aspect in expected:
                 raise SentenceFileError(line_no, f"'{key}' given twice")
             expected[aspect] = values[value]
-        sentences.append(Sentence(line_no, group, text, expected, code))
+        sentences.append(Sentence(line_no, group, text, expected, code, language))
     if not sentences:
         raise SentenceFileError(0, "no sentences")
     return sentences
@@ -184,6 +190,7 @@ class Tally(BaseModel):
 
 class Miss(BaseModel):
     line: int
+    language: Language = "tr"
     group: str
     text: str
     aspect: AspectKey
@@ -206,9 +213,16 @@ class AspectScore(BaseModel):
     accuracy: float
 
 
+class LanguageScore(BaseModel):
+    language: Language
+    sentences: int
+    sentences_all_right: int
+    tally: Tally = Field(description="all four aspects of this language's sentences together")
+
+
 class Scorecard(BaseModel):
     kind: Literal["reading-rules-scorecard"] = "reading-rules-scorecard"
-    schema_version: int = 1
+    schema_version: int = 2
     created_at: str
     label: str = ""
     source: str = Field(description="which sentence file, as a name and not a path")
@@ -217,6 +231,8 @@ class Scorecard(BaseModel):
     aspects: list[AspectScore]
     groups: list[GroupScore]
     misses: list[Miss]
+    # Empty in scorecards from before the English set (schema 1): all Turkish.
+    languages: list[LanguageScore] = Field(default_factory=list)
 
     @property
     def reversed(self) -> int:
@@ -233,11 +249,14 @@ class _GroupAcc:
 def score(sentences: list[Sentence], *, source: str, label: str = "") -> Scorecard:
     by_aspect = {key: Tally() for key in ASPECT_KEYS}
     by_group: dict[str, _GroupAcc] = {}
+    by_language: dict[Language, _GroupAcc] = {}
     misses: list[Miss] = []
     all_right = 0
     for sentence in sentences:
         got = read(sentence)
         acc = by_group.setdefault(sentence.group, _GroupAcc())
+        lang = by_language.setdefault(sentence.language, _GroupAcc())
+        lang.sentences += 1
         acc.sentences += 1
         wrong = False
         for key in ASPECT_KEYS:
@@ -245,11 +264,13 @@ def score(sentences: list[Sentence], *, source: str, label: str = "") -> Scoreca
             result = outcome(expected, got[key])
             by_aspect[key].add(result)
             acc.tally.add(result)
+            lang.tally.add(result)
             if result != "right":
                 wrong = True
                 misses.append(
                     Miss(
                         line=sentence.line_no,
+                        language=sentence.language,
                         group=sentence.group,
                         text=sentence.text,
                         aspect=key,
@@ -259,6 +280,7 @@ def score(sentences: list[Sentence], *, source: str, label: str = "") -> Scoreca
                     )
                 )
         acc.wrong += wrong
+        lang.wrong += wrong
         all_right += not wrong
     return Scorecard(
         created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -275,10 +297,15 @@ def score(sentences: list[Sentence], *, source: str, label: str = "") -> Scoreca
             for name, a in by_group.items()
         ],
         misses=misses,
+        languages=[
+            LanguageScore(language=name, sentences=a.sentences, sentences_all_right=a.sentences - a.wrong, tally=a.tally)
+            for name, a in by_language.items()
+        ],
     )
 
 
 _OUTCOME_TR = {"reversed": "tersine", "missed": "kaçtı", "invented": "uydurdu"}
+_LANGUAGE_TR = {"tr": "Türkçe", "en": "İngilizce"}
 
 
 def render(card: Scorecard) -> str:
@@ -297,16 +324,24 @@ def render(card: Scorecard) -> str:
         lines.append(
             f"| {a.label_tr} | {t.right}/{t.sentences} ({round(a.accuracy * 100)}%) | {t.reversed} | {t.missed} | {t.invented} |"
         )
+    if len(card.languages) > 1:
+        lines += ["", "## Diller", "", "| Dil | Cümle | Dördü de doğru | Doğru okuma | Tersine | Kaçtı | Uydurdu |", "|---|---|---|---|---|---|---|"]
+        for lang in card.languages:
+            t = lang.tally
+            lines.append(
+                f"| {_LANGUAGE_TR[lang.language]} | {lang.sentences} | {lang.sentences_all_right} | {t.right}/{t.sentences} | {t.reversed} | {t.missed} | {t.invented} |"
+            )
     lines += ["", "## Gruplar", "", "| Grup | Cümle | Hatalı cümle | Tersine |", "|---|---|---|---|"]
     for g in card.groups:
         lines.append(f"| {g.group} | {g.sentences} | {g.wrong_sentences} | {g.tally.reversed} |")
     if card.misses:
         lines += ["", "## Hatalar", "", "| Satır | Grup | Konu | Beklenen | Okunan | Tür | Cümle |", "|---|---|---|---|---|---|---|"]
         order = {"reversed": 0, "invented": 1, "missed": 2}
-        for m in sorted(card.misses, key=lambda m: (order[m.outcome], m.line)):
+        for m in sorted(card.misses, key=lambda m: (order[m.outcome], m.language != "tr", m.line)):
             text = m.text.replace("|", "/")
+            where = m.line if m.language == "tr" else f"en {m.line}"
             lines.append(
-                f"| {m.line} | {m.group} | {ASPECT_LABELS_TR[m.aspect]} | {m.expected} | {m.got} | {_OUTCOME_TR[m.outcome]} | {text} |"
+                f"| {where} | {m.group} | {ASPECT_LABELS_TR[m.aspect]} | {m.expected} | {m.got} | {_OUTCOME_TR[m.outcome]} | {text} |"
             )
     return "\n".join(lines) + "\n"
 
@@ -333,6 +368,7 @@ class ScorecardView(BaseModel):
     sentences_all_right: int
     aspects: list[AspectScore]
     groups: list[GroupScore]
+    languages: list[LanguageScore] = Field(description="empty for a scorecard from before the English set")
     misses: list[Miss] = Field(description="reversed first, then invented, then missed; at most MAX_MISSES_SHOWN")
     misses_total: int
 
@@ -350,7 +386,7 @@ def totals(card: Scorecard, file: str) -> ScorecardTotals:
 
 def view(card: Scorecard, file: str, previous: tuple[Scorecard, str] | None = None) -> ScorecardView:
     order = {"reversed": 0, "invented": 1, "missed": 2}
-    misses = sorted(card.misses, key=lambda m: (order[m.outcome], m.line))
+    misses = sorted(card.misses, key=lambda m: (order[m.outcome], m.language != "tr", m.line))
     return ScorecardView(
         latest=totals(card, file),
         previous=totals(*previous) if previous else None,
@@ -358,6 +394,7 @@ def view(card: Scorecard, file: str, previous: tuple[Scorecard, str] | None = No
         sentences_all_right=card.sentences_all_right,
         aspects=card.aspects,
         groups=card.groups,
+        languages=card.languages,
         misses=misses[:MAX_MISSES_SHOWN],
         misses_total=len(misses),
     )

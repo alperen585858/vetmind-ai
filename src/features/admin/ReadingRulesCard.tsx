@@ -8,6 +8,8 @@ import { Card, CardHeader } from "../../shared/ui/Card";
 import {
   aspectRows,
   change,
+  languageRows,
+  missKey,
   readingKey,
   reversedMisses,
   weakGroups,
@@ -129,6 +131,25 @@ export function ReadingRulesCard() {
                   </tbody>
                 </table>
               </div>
+              {languageRows(data).length ? (
+                <ul className="flex flex-wrap gap-2 text-xs" aria-label={t("readingRules.languages")}>
+                  {languageRows(data).map((l) => (
+                    <li
+                      key={l.language}
+                      className={`rounded-full px-2.5 py-1 ${l.reversed ? "bg-rose-50 text-rose-900" : "bg-slate-100 text-slate-700"}`}
+                    >
+                      {t("readingRules.languageLine", {
+                        language: t(`readingRules.language.${l.language}`),
+                        sentences: l.sentences,
+                        right: l.right,
+                        readings: l.readings,
+                        percent: l.percent,
+                        reversed: l.reversed,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {reversed.length === 0 ? (
                 <p className="text-xs font-medium text-emerald-800">
                   {t("readingRules.noReversed")}
@@ -140,7 +161,7 @@ export function ReadingRulesCard() {
                   </p>
                   <ul className="mt-1 space-y-1 text-xs">
                     {reversed.map((m) => (
-                      <li key={`${m.line}-${m.aspect}`} className="rounded bg-rose-50 px-2 py-1 text-rose-900">
+                      <li key={missKey(m)} className="rounded bg-rose-50 px-2 py-1 text-rose-900">
                         “{m.text}” —{" "}
                         {t("readingRules.missLine", {
                           aspect: t(`readingRules.aspect.${m.aspect}`),
@@ -180,7 +201,7 @@ export function ReadingRulesCard() {
                   </summary>
                   <ul className="mt-2 space-y-1">
                     {others.map((m) => (
-                      <li key={`${m.line}-${m.aspect}`} className="text-slate-700">
+                      <li key={missKey(m)} className="text-slate-700">
                         <span className="text-slate-500">
                           [{t(`readingRules.outcome.${m.outcome}`)}]
                         </span>{" "}

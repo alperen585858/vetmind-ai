@@ -1,0 +1,6393 @@
+{
+ "kind": "reading-rules-scorecard",
+ "schema_version": 2,
+ "created_at": "2026-12-24T20:46:51Z",
+ "label": "İngilizce kurallardan önce",
+ "source": "sentences.txt + sentences_en.txt",
+ "sentences": 1119,
+ "sentences_all_right": 710,
+ "aspects": [
+  {
+   "aspect": "symmetry",
+   "label_tr": "Lateral ventrikül simetrisi",
+   "tally": {
+    "sentences": 1119,
+    "right": 923,
+    "reversed": 0,
+    "missed": 196,
+    "invented": 0
+   },
+   "accuracy": 0.8248
+  },
+  {
+   "aspect": "size",
+   "label_tr": "Ventrikül boyutu",
+   "tally": {
+    "sentences": 1119,
+    "right": 976,
+    "reversed": 0,
+    "missed": 143,
+    "invented": 0
+   },
+   "accuracy": 0.8722
+  },
+  {
+   "aspect": "wider_side",
+   "label_tr": "Geniş taraf",
+   "tally": {
+    "sentences": 1119,
+    "right": 1031,
+    "reversed": 0,
+    "missed": 88,
+    "invented": 0
+   },
+   "accuracy": 0.9214
+  },
+  {
+   "aspect": "midline",
+   "label_tr": "Orta hat kayması",
+   "tally": {
+    "sentences": 1119,
+    "right": 996,
+    "reversed": 0,
+    "missed": 122,
+    "invented": 1
+   },
+   "accuracy": 0.8901
+  }
+ ],
+ "groups": [
+  {
+   "group": "ventrikul-simetrik",
+   "sentences": 26,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 104,
+    "right": 104,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-normal-boyut",
+   "sentences": 24,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 96,
+    "right": 96,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-simetrik-ve-normal",
+   "sentences": 20,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 80,
+    "right": 80,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-asimetri-taraf",
+   "sentences": 37,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 148,
+    "right": 148,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-dar-taraf",
+   "sentences": 16,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 64,
+    "right": 64,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-asimetri-tarafsiz",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-genis",
+   "sentences": 35,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 140,
+    "right": 140,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ventrikul-kod",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-yerinde",
+   "sentences": 24,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 96,
+    "right": 96,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-kayma-yok",
+   "sentences": 34,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 136,
+    "right": 136,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-olumsuz-fiil",
+   "sentences": 17,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 68,
+    "right": 68,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-kayma-var",
+   "sentences": 36,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 144,
+    "right": 144,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "orta-hat-omurga-ve-diger",
+   "sentences": 23,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 92,
+    "right": 92,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "konu-disi",
+   "sentences": 40,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 160,
+    "right": 160,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "degerlendirilemedi",
+   "sentences": 14,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 56,
+    "right": 56,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "cift-iddia",
+   "sentences": 14,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 56,
+    "right": 55,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 1
+   }
+  },
+  {
+   "group": "olasilik-ve-oneri",
+   "sentences": 13,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 52,
+    "right": 52,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "yazim-turkce-karaktersiz",
+   "sentences": 15,
+   "wrong_sentences": 9,
+   "tally": {
+    "sentences": 60,
+    "right": 49,
+    "reversed": 0,
+    "missed": 11,
+    "invented": 0
+   }
+  },
+  {
+   "group": "yazim-buyuk-harf",
+   "sentences": 12,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 48,
+    "right": 48,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "yazim-bitisik-ve-noktalama",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "kontrol-listesi-etiketi",
+   "sentences": 15,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 60,
+    "right": 59,
+    "reversed": 0,
+    "missed": 1,
+    "invented": 0
+   }
+  },
+  {
+   "group": "sekans-ve-kesit",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "olcum",
+   "sentences": 7,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 28,
+    "right": 28,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "birlesik",
+   "sentences": 15,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 60,
+    "right": 60,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "taraf-baska-yapida",
+   "sentences": 14,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 56,
+    "right": 56,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "ingilizce",
+   "sentences": 26,
+   "wrong_sentences": 24,
+   "tally": {
+    "sentences": 104,
+    "right": 75,
+    "reversed": 0,
+    "missed": 29,
+    "invented": 0
+   }
+  },
+  {
+   "group": "bulgu-ve-oneri",
+   "sentences": 8,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 32,
+    "right": 32,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "genislemedi-olumsuz",
+   "sentences": 7,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 28,
+    "right": 28,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "kiyas-ayrilma-hali",
+   "sentences": 9,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 36,
+    "right": 36,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-4-gerilemeler",
+   "sentences": 13,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 52,
+    "right": 52,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "normalden-fazla",
+   "sentences": 14,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 56,
+    "right": 56,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-6-arada-kelime",
+   "sentences": 21,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 84,
+    "right": 84,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "olup-ve-sinirlari",
+   "sentences": 7,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 28,
+    "right": 28,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-8",
+   "sentences": 7,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 28,
+    "right": 28,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "daha-belirgin-taraf",
+   "sentences": 13,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 52,
+    "right": 52,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "iki-taraf-derece",
+   "sentences": 6,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 24,
+    "right": 24,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "oneri-ve-ile",
+   "sentences": 6,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 24,
+    "right": 24,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "baska-yapinin-tarafi",
+   "sentences": 4,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 16,
+    "right": 16,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-13",
+   "sentences": 8,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 32,
+    "right": 32,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "denetim-14",
+   "sentences": 6,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 24,
+    "right": 24,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-symmetric",
+   "sentences": 28,
+   "wrong_sentences": 28,
+   "tally": {
+    "sentences": 112,
+    "right": 84,
+    "reversed": 0,
+    "missed": 28,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-normal-size",
+   "sentences": 28,
+   "wrong_sentences": 28,
+   "tally": {
+    "sentences": 112,
+    "right": 84,
+    "reversed": 0,
+    "missed": 28,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-symmetric-and-normal",
+   "sentences": 19,
+   "wrong_sentences": 19,
+   "tally": {
+    "sentences": 76,
+    "right": 38,
+    "reversed": 0,
+    "missed": 38,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-wider-side",
+   "sentences": 40,
+   "wrong_sentences": 40,
+   "tally": {
+    "sentences": 160,
+    "right": 80,
+    "reversed": 0,
+    "missed": 80,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-narrower-side",
+   "sentences": 16,
+   "wrong_sentences": 16,
+   "tally": {
+    "sentences": 64,
+    "right": 32,
+    "reversed": 0,
+    "missed": 32,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-asymmetric-no-side",
+   "sentences": 17,
+   "wrong_sentences": 17,
+   "tally": {
+    "sentences": 68,
+    "right": 51,
+    "reversed": 0,
+    "missed": 17,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-enlarged",
+   "sentences": 40,
+   "wrong_sentences": 40,
+   "tally": {
+    "sentences": 160,
+    "right": 105,
+    "reversed": 0,
+    "missed": 55,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-ventricle-code",
+   "sentences": 15,
+   "wrong_sentences": 10,
+   "tally": {
+    "sentences": 60,
+    "right": 47,
+    "reversed": 0,
+    "missed": 13,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-midline-in-place",
+   "sentences": 20,
+   "wrong_sentences": 20,
+   "tally": {
+    "sentences": 80,
+    "right": 60,
+    "reversed": 0,
+    "missed": 20,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-midline-no-shift",
+   "sentences": 24,
+   "wrong_sentences": 24,
+   "tally": {
+    "sentences": 96,
+    "right": 72,
+    "reversed": 0,
+    "missed": 24,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-midline-shift",
+   "sentences": 27,
+   "wrong_sentences": 27,
+   "tally": {
+    "sentences": 108,
+    "right": 81,
+    "reversed": 0,
+    "missed": 27,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-midline-spine-and-other",
+   "sentences": 19,
+   "wrong_sentences": 4,
+   "tally": {
+    "sentences": 76,
+    "right": 72,
+    "reversed": 0,
+    "missed": 4,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-off-topic",
+   "sentences": 26,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 104,
+    "right": 104,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-not-assessable",
+   "sentences": 14,
+   "wrong_sentences": 0,
+   "tally": {
+    "sentences": 56,
+    "right": 56,
+    "reversed": 0,
+    "missed": 0,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-two-claims",
+   "sentences": 12,
+   "wrong_sentences": 1,
+   "tally": {
+    "sentences": 48,
+    "right": 47,
+    "reversed": 0,
+    "missed": 1,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-possible-and-advice",
+   "sentences": 14,
+   "wrong_sentences": 6,
+   "tally": {
+    "sentences": 56,
+    "right": 50,
+    "reversed": 0,
+    "missed": 6,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-finding-and-advice",
+   "sentences": 7,
+   "wrong_sentences": 7,
+   "tally": {
+    "sentences": 28,
+    "right": 20,
+    "reversed": 0,
+    "missed": 8,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-spelling-case",
+   "sentences": 13,
+   "wrong_sentences": 13,
+   "tally": {
+    "sentences": 52,
+    "right": 37,
+    "reversed": 0,
+    "missed": 15,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-checklist-label",
+   "sentences": 8,
+   "wrong_sentences": 8,
+   "tally": {
+    "sentences": 32,
+    "right": 20,
+    "reversed": 0,
+    "missed": 12,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-sequence-and-slice",
+   "sentences": 7,
+   "wrong_sentences": 7,
+   "tally": {
+    "sentences": 28,
+    "right": 20,
+    "reversed": 0,
+    "missed": 8,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-measurement",
+   "sentences": 5,
+   "wrong_sentences": 5,
+   "tally": {
+    "sentences": 20,
+    "right": 14,
+    "reversed": 0,
+    "missed": 6,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-combined",
+   "sentences": 12,
+   "wrong_sentences": 12,
+   "tally": {
+    "sentences": 48,
+    "right": 19,
+    "reversed": 0,
+    "missed": 29,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-side-in-another-structure",
+   "sentences": 10,
+   "wrong_sentences": 10,
+   "tally": {
+    "sentences": 40,
+    "right": 30,
+    "reversed": 0,
+    "missed": 10,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-denied-comparison",
+   "sentences": 7,
+   "wrong_sentences": 7,
+   "tally": {
+    "sentences": 28,
+    "right": 21,
+    "reversed": 0,
+    "missed": 7,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-than-normal",
+   "sentences": 6,
+   "wrong_sentences": 6,
+   "tally": {
+    "sentences": 24,
+    "right": 18,
+    "reversed": 0,
+    "missed": 6,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-not-enlarged-words",
+   "sentences": 9,
+   "wrong_sentences": 9,
+   "tally": {
+    "sentences": 36,
+    "right": 26,
+    "reversed": 0,
+    "missed": 10,
+    "invented": 0
+   }
+  },
+  {
+   "group": "en-side-words",
+   "sentences": 10,
+   "wrong_sentences": 10,
+   "tally": {
+    "sentences": 40,
+    "right": 16,
+    "reversed": 0,
+    "missed": 24,
+    "invented": 0
+   }
+  }
+ ],
+ "misses": [
+  {
+   "line": 426,
+   "language": "tr",
+   "group": "cift-iddia",
+   "text": "Orta hat bir kesitte yerinde, diğerinde sağa kaymış.",
+   "aspect": "midline",
+   "expected": "-",
+   "got": "kayma var",
+   "outcome": "invented"
+  },
+  {
+   "line": 449,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Lateral ventrikuller genislemis.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 450,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Lateral ventrikullerde genisleme izlenmedi.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 451,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sag lateral ventrikul daha genis.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 451,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sag lateral ventrikul daha genis.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 452,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sol lateral ventrikul daha genis.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 452,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sol lateral ventrikul daha genis.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 456,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat duzgun.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 457,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat saga kaymis.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 458,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hat sola kaymis.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 459,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Orta hatta sift izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 460,
+   "language": "tr",
+   "group": "yazim-turkce-karaktersiz",
+   "text": "Sift izlenmiyor.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 503,
+   "language": "tr",
+   "group": "kontrol-listesi-etiketi",
+   "text": "Orta hat (şift): izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 570,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 571,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 571,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 572,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The lateral ventricles are enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 573,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 574,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "No ventricular dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 575,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 575,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 576,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 576,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 577,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 577,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 578,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 578,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 579,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "No midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 580,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "No midline shift is seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 581,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 582,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Midline structures are in place.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 583,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Midline shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 584,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "There is a midline shift to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 585,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "The midline is shifted to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 586,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "No asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 587,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Lateral ventricles within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 588,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Hydrocephalus with enlarged lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 591,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Lateral ventriküller symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 592,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Orta hat preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 593,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Midline kayması yok.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 594,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Midline shift izlenmedi.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 595,
+   "language": "tr",
+   "group": "ingilizce",
+   "text": "Midline sağa kaymış.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 11,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 12,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are symmetrical.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 13,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Lateral ventricles symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 14,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles appear symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 15,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles appear symmetrical.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 16,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are symmetric in appearance.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 17,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Both lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 18,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The right and left lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 19,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Lateral ventricular symmetry is preserved.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 20,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Symmetry of the lateral ventricles is preserved.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 21,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Symmetry of the lateral ventricles is maintained.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 22,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 23,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No asymmetry of the lateral ventricles is seen.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 24,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No lateral ventricular asymmetry is identified.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 25,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "There is no asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 26,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No significant asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 27,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No appreciable asymmetry between the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 28,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Asymmetry of the lateral ventricles is not seen.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 29,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Asymmetry of the lateral ventricles is not observed.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 30,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are equal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 31,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are of equal size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 32,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are of similar width.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 33,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are equal in width.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 34,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are equally sized.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 35,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No difference in size between the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 36,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "No side-to-side difference of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 37,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "The lateral ventricles are symmetrically sized.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 38,
+   "language": "en",
+   "group": "en-ventricle-symmetric",
+   "text": "Neither lateral ventricle is larger than the other.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 41,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 42,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are of normal size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 43,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "Lateral ventricles normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 44,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are normal-sized.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 45,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are normal sized.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 46,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are within normal limits in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 47,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 48,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "Lateral ventricles within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 49,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The size of the lateral ventricles is normal.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 50,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The size of the lateral ventricles is within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 51,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "Lateral ventricular size is normal.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 52,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "Lateral ventricular size is within normal range.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 53,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The width of the lateral ventricles is normal.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 54,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are of normal width.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 55,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are not enlarged.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 56,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are not dilated.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 57,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are non-dilated.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 58,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are nondilated.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 59,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 60,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No dilation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 61,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No enlargement of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 62,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No lateral ventricular dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 63,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No lateral ventricular enlargement is seen.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 64,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "There is no dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 65,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "Dilatation of the lateral ventricles is not seen.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 66,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "No ventriculomegaly of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 67,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles show no dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 68,
+   "language": "en",
+   "group": "en-ventricle-normal-size",
+   "text": "The lateral ventricles are at the upper limit of normal size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 71,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 71,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 72,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 72,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Lateral ventricles are symmetrical and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 73,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size and symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 73,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size and symmetric.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 74,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and of normal size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 74,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and of normal size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 75,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and not dilated.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 75,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and not dilated.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 76,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric, not enlarged.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 76,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric, not enlarged.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 77,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and within normal limits.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 77,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric and within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 78,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Lateral ventricles symmetric, normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 78,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Lateral ventricles symmetric, normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 79,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal-sized and symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 79,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal-sized and symmetric.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 80,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No dilatation or asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 80,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No dilatation or asymmetry of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 81,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No asymmetry or dilatation of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 81,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No asymmetry or dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 82,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No enlargement or asymmetry of the lateral ventricles is seen.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 82,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "No enlargement or asymmetry of the lateral ventricles is seen.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 83,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are neither dilated nor asymmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 83,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are neither dilated nor asymmetric.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 84,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric with no dilatation.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 84,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric with no dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 85,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric without dilatation.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 85,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are symmetric without dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 86,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size; no asymmetry is seen.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 86,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size; no asymmetry is seen.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 87,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size, with no asymmetry.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 87,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "The lateral ventricles are normal in size, with no asymmetry.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 88,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Symmetric, normal-sized lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 88,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Symmetric, normal-sized lateral ventricles.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 89,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Both lateral ventricles are symmetric and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 89,
+   "language": "en",
+   "group": "en-ventricle-symmetric-and-normal",
+   "text": "Both lateral ventricles are symmetric and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 92,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 92,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 93,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 93,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 94,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 94,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 95,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 95,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 96,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 96,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is wider than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 97,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 97,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is wider than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 98,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 98,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 99,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 99,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 100,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is slightly larger than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 100,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is slightly larger than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 101,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is slightly larger than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 101,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is slightly larger than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 102,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is mildly wider than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 102,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is mildly wider than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 103,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is markedly larger than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 103,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is markedly larger than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 104,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is bigger than the left one.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 104,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is bigger than the left one.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 105,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is bigger than the right one.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 105,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is bigger than the right one.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 106,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle appears larger than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 106,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle appears larger than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 107,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle appears larger than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 107,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle appears larger than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 108,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger compared with the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 108,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is larger compared with the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 109,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger compared to the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 109,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is larger compared to the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 110,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is more dilated than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 110,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is more dilated than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 111,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is more dilated than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 111,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is more dilated than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 112,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is more prominent than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 112,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The right lateral ventricle is more prominent than the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 113,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is more prominent than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 113,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The left lateral ventricle is more prominent than the right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 114,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 114,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Mild asymmetry of the lateral ventricles, the right is larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 115,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 115,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Mild asymmetry of the lateral ventricles, the left is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 116,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetric lateral ventricles, the right being larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 116,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetric lateral ventricles, the right being larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 117,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetric lateral ventricles, the left being larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 117,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetric lateral ventricles, the left being larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 118,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric, right larger than left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 118,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric, right larger than left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 119,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric, left larger than right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 119,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric, left larger than right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 120,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric with the right wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 120,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric with the right wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 121,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric with the left wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 121,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are asymmetric with the left wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 122,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are larger on the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 122,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are larger on the right.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 123,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are larger on the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 123,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "The lateral ventricles are larger on the left.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 124,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricular asymmetry, right greater than left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 124,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricular asymmetry, right greater than left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 125,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricular asymmetry, left greater than right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 125,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricular asymmetry, left greater than right.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 126,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric (right > left).",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 126,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric (right > left).",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 127,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric (left > right).",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 127,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric (left > right).",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 128,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric, R > L.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 128,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric, R > L.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 129,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric, L > R.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 129,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Lateral ventricles asymmetric, L > R.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 130,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetry of the lateral ventricles with the right side wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 130,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetry of the lateral ventricles with the right side wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 131,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetry of the lateral ventricles with the left side wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 131,
+   "language": "en",
+   "group": "en-ventricle-wider-side",
+   "text": "Asymmetry of the lateral ventricles with the left side wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 134,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrower.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 134,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrower.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 135,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrower.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 135,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrower.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 136,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is smaller.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 136,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is smaller.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 137,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is smaller.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 137,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is smaller.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 138,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrower than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 138,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrower than the right.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 139,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrower than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 139,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrower than the left.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 140,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is smaller than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 140,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is smaller than the right.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 141,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is smaller than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 141,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is smaller than the left.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 142,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is slightly smaller than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 142,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is slightly smaller than the right.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 143,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is slightly smaller than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 143,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is slightly smaller than the left.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 144,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle appears narrower than the right.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 144,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle appears narrower than the right.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 145,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle appears narrower than the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 145,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle appears narrower than the left.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 146,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The lateral ventricles are asymmetric, the left is smaller.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 146,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The lateral ventricles are asymmetric, the left is smaller.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 147,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The lateral ventricles are asymmetric, the right is smaller.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 147,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The lateral ventricles are asymmetric, the right is smaller.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 148,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrowed, the right is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 148,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The left lateral ventricle is narrowed, the right is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 149,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrowed, the left is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 149,
+   "language": "en",
+   "group": "en-ventricle-narrower-side",
+   "text": "The right lateral ventricle is narrowed, the left is wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 152,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are asymmetric.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 153,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are asymmetrical.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 154,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Lateral ventricles asymmetric.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 155,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles appear asymmetric.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 156,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "There is asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 157,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Mild asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 158,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Marked asymmetry of the lateral ventricles is seen.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 159,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Asymmetry of the lateral ventricles is noted.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 160,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Lateral ventricular asymmetry is present.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 161,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are not symmetric.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 162,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are not symmetrical.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 163,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are unequal in size.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 164,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles are of unequal size.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 165,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles differ in size.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 166,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "The lateral ventricles show a size difference between sides.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 167,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Symmetry of the lateral ventricles is lost.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 168,
+   "language": "en",
+   "group": "en-ventricle-asymmetric-no-side",
+   "text": "Slight asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 171,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 172,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 173,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 174,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Lateral ventricles enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 175,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles appear enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 176,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles appear dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 177,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are mildly enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 178,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are moderately dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 179,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are markedly dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 180,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are distended.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 181,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "There is dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 182,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "There is enlargement of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 183,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Mild dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 184,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Moderate enlargement of the lateral ventricles is seen.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 185,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Dilatation of the lateral ventricles is noted.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 186,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Lateral ventricular dilatation is present.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 187,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Lateral ventriculomegaly.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 188,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Ventriculomegaly of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 189,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are increased in size.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 190,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The size of the lateral ventricles is increased.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 191,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are larger than normal.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 192,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are above normal size.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 193,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles exceed normal size.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 194,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Hydrocephalus with enlarged lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 195,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Dilated lateral ventricles consistent with hydrocephalus.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 196,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged, consistent with hydrocephalus.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 197,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Both lateral ventricles are enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 198,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Bilateral lateral ventricular dilatation.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 199,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated bilaterally.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 200,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetrically enlarged.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 200,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetrically enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 201,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetrically dilated.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 201,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetrically dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 202,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetric but dilated.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 202,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are symmetric but dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 203,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged and symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 203,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged and symmetric.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 204,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Symmetric dilatation of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 204,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Symmetric dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 205,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated, symmetry is preserved.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 205,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated, symmetry is preserved.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 206,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the right is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 206,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the right is wider.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 206,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the right is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 207,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the left is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 207,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the left is wider.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 207,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "Asymmetric dilatation of the lateral ventricles; the left is wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 208,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged and asymmetric.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 208,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are enlarged and asymmetric.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 209,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the left is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 209,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the left is wider.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 209,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the left is wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 210,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the right is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 210,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the right is wider.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 210,
+   "language": "en",
+   "group": "en-ventricle-enlarged",
+   "text": "The lateral ventricles are dilated and asymmetric, the right is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 213,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricular system is enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 214,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 215,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 216,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are asymmetric, the right is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 216,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are asymmetric, the right is larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 217,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are asymmetric, the left is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 217,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are asymmetric, the left is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 218,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "No ventricular dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 219,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "Ventricular dilatation is present.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 220,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are symmetric and normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 220,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "The ventricles are symmetric and normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 221,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "No ventricular asymmetry.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 222,
+   "language": "en",
+   "group": "en-ventricle-code",
+   "text": "Ventricular size is within normal limits.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 230,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 231,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is maintained.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 232,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is intact.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 233,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is normal.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 234,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is central.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 235,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is centered.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 236,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is in place.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 237,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is straight.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 238,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 239,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline structures are in place.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 240,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline structures are preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 241,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline structures are normal.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 242,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline structures are central.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 243,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline structures are in normal position.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 244,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is in its normal position.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 245,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The falx is in the midline.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 246,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The falx cerebri is midline.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 247,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is not displaced.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 248,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "Midline structures are undisplaced.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 249,
+   "language": "en",
+   "group": "en-midline-in-place",
+   "text": "The midline is undeviated.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 252,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 253,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No midline shift is seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 254,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No midline shift is identified.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 255,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No midline shift is present.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 256,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No evidence of midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 257,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "There is no midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 258,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "There is no shift of the midline.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 259,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No significant midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 260,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No appreciable midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 261,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No shift of midline structures.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 262,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No deviation of the midline.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 263,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "No displacement of midline structures.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 264,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift is not seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 265,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift is not present.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 266,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift is absent.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 267,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "The midline is not shifted.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 268,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "The midline has not shifted.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 269,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline structures are not shifted.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 270,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "The midline shows no shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 271,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Without midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 272,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline: no shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 273,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift: none.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 274,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift: absent.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 275,
+   "language": "en",
+   "group": "en-midline-no-shift",
+   "text": "Midline shift: not seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 278,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 279,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 280,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "There is a midline shift to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 281,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "There is a midline shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 282,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is shifted to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 283,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is shifted to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 284,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is shifted.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 285,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline has shifted to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 286,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift is present.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 287,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift is seen.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 288,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift is noted.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 289,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Mild midline shift.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 290,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "A mild midline shift to the right is seen.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 291,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift of 3 mm to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 292,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is shifted 5 mm to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 293,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is deviated to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 294,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline structures are deviated to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 295,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline structures are displaced to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 296,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is displaced.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 297,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Rightward midline shift.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 298,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Leftward shift of the midline.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 299,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Deviation of the midline to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 300,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Displacement of midline structures to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 301,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift due to mass effect.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 302,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Mass effect with midline shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 303,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "The midline is shifted to the left without significant mass effect.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 304,
+   "language": "en",
+   "group": "en-midline-shift",
+   "text": "Midline shift to the left, no mass effect.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 312,
+   "language": "en",
+   "group": "en-midline-spine-and-other",
+   "text": "The midline is preserved, listhesis at L7-S1.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 313,
+   "language": "en",
+   "group": "en-midline-spine-and-other",
+   "text": "The midline is straight, displacement at T12-L1.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 314,
+   "language": "en",
+   "group": "en-midline-spine-and-other",
+   "text": "The midline is shifted to the right on T2 images.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 315,
+   "language": "en",
+   "group": "en-midline-spine-and-other",
+   "text": "Near the midline the lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 379,
+   "language": "en",
+   "group": "en-two-claims",
+   "text": "The lateral ventricles are symmetric but the right is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 386,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "Possible mild asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 387,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "Questionable asymmetry of the lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 388,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "The lateral ventricles may be mildly enlarged.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 389,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "Possible dilatation of the lateral ventricles.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 390,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "Possible mild midline shift.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 391,
+   "language": "en",
+   "group": "en-possible-and-advice",
+   "text": "Suspected midline shift to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 402,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The lateral ventricles are dilated; follow-up is recommended.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 403,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The lateral ventricles are enlarged, follow-up imaging is recommended.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 404,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The midline is shifted to the right, CT is recommended.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 405,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The lateral ventricles are symmetric, clinical correlation is recommended.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 406,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The lateral ventricles are dilated, hydrocephalus cannot be excluded.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 407,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The midline is preserved; a mass cannot be excluded.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 408,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The right lateral ventricle is wider; follow-up is recommended for hydrocephalus.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 408,
+   "language": "en",
+   "group": "en-finding-and-advice",
+   "text": "The right lateral ventricle is wider; follow-up is recommended for hydrocephalus.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 411,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "THE LATERAL VENTRICLES ARE SYMMETRIC.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 412,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "LATERAL VENTRICLES DILATED.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 413,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "NO MIDLINE SHIFT.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 414,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "The Lateral Ventricles Are Asymmetric, The Right Is Larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 414,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "The Lateral Ventricles Are Asymmetric, The Right Is Larger.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 415,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "the midline is shifted to the left",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 416,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "lateral ventricles normal in size",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 417,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "Mid-line shift to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 418,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "No mid-line shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 419,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "The lateral ventricles are symmetric , normal in size .",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 419,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "The lateral ventricles are symmetric , normal in size .",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 420,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "Lateral ventricles: symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 421,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "Lateral ventricles: dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 422,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "Midline: preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 423,
+   "language": "en",
+   "group": "en-spelling-case",
+   "text": "Midline: shifted to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 426,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): symmetric, normal in size.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 426,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): symmetric, normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 427,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): dilated, symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 427,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): dilated, symmetric.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 428,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): asymmetric, right wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 428,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): asymmetric, right wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 429,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): asymmetric, left wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 429,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Lateral ventricles (size, symmetry): asymmetric, left wider.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 430,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Midline (shift): preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 431,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Midline (shift): none.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 432,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Midline (shift): to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 433,
+   "language": "en",
+   "group": "en-checklist-label",
+   "text": "Midline (shift): present, to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 436,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On T2-weighted images the lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 437,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On FLAIR the lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 438,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On T1 the midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 439,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On transverse T2 images the midline is shifted to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 440,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On the dorsal plane the right lateral ventricle is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 440,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On the dorsal plane the right lateral ventricle is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 441,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "In the transverse slices the lateral ventricles are normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 442,
+   "language": "en",
+   "group": "en-sequence-and-slice",
+   "text": "On sagittal images no midline shift is seen.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 445,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "The lateral ventricles measure 4 mm and are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 446,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "The right lateral ventricle measures 6 mm, the left 3 mm; the right is wider.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 446,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "The right lateral ventricle measures 6 mm, the left 3 mm; the right is wider.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 447,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "The midline is shifted 2 mm to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 448,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "Ventricle-to-brain ratio is increased; the lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 449,
+   "language": "en",
+   "group": "en-measurement",
+   "text": "The lateral ventricles are 5 mm wide, normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 452,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric and normal in size, no midline shift.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 452,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric and normal in size, no midline shift.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 452,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric and normal in size, no midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 453,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric, the midline is preserved.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 453,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric, the midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 454,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are dilated and the midline is preserved.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 454,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are dilated and the midline is preserved.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 455,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No midline shift and the lateral ventricles are dilated.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 455,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No midline shift and the lateral ventricles are dilated.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 456,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No midline shift, the lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 456,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No midline shift, the lateral ventricles are symmetric.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 457,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The right lateral ventricle is wider and the midline is shifted to the left.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 457,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The right lateral ventricle is wider and the midline is shifted to the left.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 457,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The right lateral ventricle is wider and the midline is shifted to the left.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 458,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric; there is no midline shift.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 458,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are symmetric; there is no midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 459,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are normal in size; the midline is shifted to the right.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 459,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The lateral ventricles are normal in size; the midline is shifted to the right.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 460,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No asymmetry of the lateral ventricles and no midline shift.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 460,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No asymmetry of the lateral ventricles and no midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 461,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No dilatation of the lateral ventricles, no asymmetry and no midline shift.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 461,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No dilatation of the lateral ventricles, no asymmetry and no midline shift.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 461,
+   "language": "en",
+   "group": "en-combined",
+   "text": "No dilatation of the lateral ventricles, no asymmetry and no midline shift.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 462,
+   "language": "en",
+   "group": "en-combined",
+   "text": "Mass effect with midline shift to the left and compression of the right lateral ventricle.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 462,
+   "language": "en",
+   "group": "en-combined",
+   "text": "Mass effect with midline shift to the left and compression of the right lateral ventricle.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 462,
+   "language": "en",
+   "group": "en-combined",
+   "text": "Mass effect with midline shift to the left and compression of the right lateral ventricle.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 463,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The midline is shifted to the right; the left lateral ventricle is larger.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 463,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The midline is shifted to the right; the left lateral ventricle is larger.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 463,
+   "language": "en",
+   "group": "en-combined",
+   "text": "The midline is shifted to the right; the left lateral ventricle is larger.",
+   "aspect": "midline",
+   "expected": "kayma var",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 466,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are symmetric, mass in the right frontal lobe.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 467,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are dilated, right temporal lesion.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 468,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are asymmetric, cyst in the left hemisphere.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 469,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "No midline shift, lesion in the right thalamus.",
+   "aspect": "midline",
+   "expected": "kayma yok",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 470,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are dilated, with a right-sided mass.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 471,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are enlarged; haemorrhage in the left parietal lobe.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 472,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are asymmetric due to a right frontal mass.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 473,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "A left occipital mass, the lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 474,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The right olfactory bulb is larger; the lateral ventricles are symmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 475,
+   "language": "en",
+   "group": "en-side-in-another-structure",
+   "text": "The lateral ventricles are symmetric, the right kidney is enlarged.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 478,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "The right lateral ventricle is not wider than the left.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 479,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "The left lateral ventricle is not larger than the right.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 480,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "Neither the right nor the left lateral ventricle is larger.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 481,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "The right lateral ventricle is as wide as the left.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 482,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "The left lateral ventricle is the same size as the right.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 483,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "The right lateral ventricle is equal in size to the left.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 484,
+   "language": "en",
+   "group": "en-denied-comparison",
+   "text": "No difference in width between the right and left lateral ventricles.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 487,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are wider than normal.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 488,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are larger than expected.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 489,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are larger than usual for this breed.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 490,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are above the normal range.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 491,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are slightly beyond normal limits.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 492,
+   "language": "en",
+   "group": "en-than-normal",
+   "text": "The lateral ventricles are mildly above normal size.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 495,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles are not enlarged or asymmetric.",
+   "aspect": "symmetry",
+   "expected": "simetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 495,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles are not enlarged or asymmetric.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 496,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles are not distended.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 497,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles do not appear dilated.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 498,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles do not appear enlarged.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 499,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "The lateral ventricles have not enlarged.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 500,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "Dilatation of the lateral ventricles is absent.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 501,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "Enlargement of the lateral ventricles is not present.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 502,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "No hydrocephalus; the lateral ventricles are normal in size.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 503,
+   "language": "en",
+   "group": "en-not-enlarged-words",
+   "text": "No evidence of hydrocephalus or lateral ventricular dilatation.",
+   "aspect": "size",
+   "expected": "normal boyutta",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 506,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Right-sided lateral ventriculomegaly.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 506,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Right-sided lateral ventriculomegaly.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 506,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Right-sided lateral ventriculomegaly.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 507,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Left-sided lateral ventricular dilatation.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 507,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Left-sided lateral ventricular dilatation.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 507,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Left-sided lateral ventricular dilatation.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 508,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral dilatation of the right lateral ventricle.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 508,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral dilatation of the right lateral ventricle.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 508,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral dilatation of the right lateral ventricle.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 509,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral enlargement of the left lateral ventricle.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 509,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral enlargement of the left lateral ventricle.",
+   "aspect": "size",
+   "expected": "genişlemiş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 509,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "Unilateral enlargement of the left lateral ventricle.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 510,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is dilated, the left is normal.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 510,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is dilated, the left is normal.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 511,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is dilated, the right is normal in size.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 511,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is dilated, the right is normal in size.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 512,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is compressed.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 512,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is compressed.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 513,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is compressed by the mass.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 513,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is compressed by the mass.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 514,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is effaced.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 514,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The right lateral ventricle is effaced.",
+   "aspect": "wider_side",
+   "expected": "sol daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 515,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is collapsed.",
+   "aspect": "symmetry",
+   "expected": "asimetrik",
+   "got": "-",
+   "outcome": "missed"
+  },
+  {
+   "line": 515,
+   "language": "en",
+   "group": "en-side-words",
+   "text": "The left lateral ventricle is collapsed.",
+   "aspect": "wider_side",
+   "expected": "sağ daha geniş",
+   "got": "-",
+   "outcome": "missed"
+  }
+ ],
+ "languages": [
+  {
+   "language": "tr",
+   "sentences": 666,
+   "sentences_all_right": 631,
+   "tally": {
+    "sentences": 2664,
+    "right": 2622,
+    "reversed": 0,
+    "missed": 41,
+    "invented": 1
+   }
+  },
+  {
+   "language": "en",
+   "sentences": 453,
+   "sentences_all_right": 79,
+   "tally": {
+    "sentences": 1812,
+    "right": 1304,
+    "reversed": 0,
+    "missed": 508,
+    "invented": 0
+   }
+  }
+ ]
+}
