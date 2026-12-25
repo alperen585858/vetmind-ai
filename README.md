@@ -789,8 +789,9 @@ sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla; 
 kitlesine yazılmış bir ventrikül alanı okuma vermez ve partiler arasında iki bulguyu ayrı tutmaz. Kesitler arası çelişki kontrolü dolu bir alanı metinden önce okur, dil fark etmez; bulgunun kendi Türkçe metni ters
 okursa (simetri ile geniş taraf arasında da) o bulgu okuma vermez. İngilizce metin okunmadığı için alanla çelişen İngilizce
 metin yakalanamaz; orada alan geçerlidir. Alan boşsa ya da UNCLEAR ise
-aşağıdaki metin kuralları eskisi gibi okur. Partiler arasında aynı bulgunun alanları zıtsa iki bulgu birleştirilmez, çelişki
-görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
+aşağıdaki metin kuralları eskisi gibi okur. Geniş taraf alanı simetriyi de söyler (RIGHT / LEFT asimetrik, NONE simetrik; metin kurallarının "sağ daha geniş"i
+okuduğu gibi). Partiler arasında aynı bulgunun alanları zıtsa (bir cevapta "simetrik", ötekinde "sol geniş" de) iki bulgu
+birleştirilmez, çelişki görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
