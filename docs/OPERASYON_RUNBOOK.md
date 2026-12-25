@@ -3,6 +3,38 @@
 Canlı ortamı izleme, hata ayıklama, yedekleme ve geri yükleme. Ortam değişkenlerinin tamamı:
 [backend/.env.example](../backend/.env.example).
 
+## 0. Korumalı kurulumu ilk kez açma
+
+Gerçek kullanıcıdan önce bir kez baştan sona deneyin. Demo kurulumunda giriş zorunlu değildir ve rol değiştirme
+herkese açıktır; korumalı kurulumda ikisi de yoktur.
+
+1. **Ayarlar.** `cp docker-compose.protected.example.yml docker-compose.protected.yml`. Kök `.env` dosyasına yazın
+   (repoya girmez): `VETMIND_DB_PASSWORD`, `VETMIND_JWT_SECRET` (en az 32 karakter), `VETMIND_BLOB_KEY`,
+   `VETMIND_MFA_ENCRYPTION_KEY` (ilk kullanıcıdan önce; üretme komutu örnek dosyada),
+   `VETMIND_PUBLIC_BASE_URL` (postalardaki bağlantılar bu adresi kullanır) ve `VETMIND_SMTP_HOST`, `_PORT`,
+   `_USERNAME`, `_PASSWORD`, `_FROM`. Posta bağlantısı şifrelidir (`VETMIND_SMTP_STARTTLS=1`, 587).
+   `VETMIND_BLOB_KEY` kaybolursa dosyalar bir daha açılmaz: yedekten ayrı, güvenli bir yerde de saklayın.
+   Anahtar üretmek: `python -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`.
+2. **İlk yönetici.** Hazır hesap yoktur ve kayıt formu yönetici açmaz. `.env` içine geçici, uzun ve rastgele bir
+   `VETMIND_API_KEY` yazın, kurulumu açın ve hesabı oluşturun:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.protected.yml up -d --build
+   curl -X POST http://localhost:8080/api/v1/admin/users -H "X-API-Key: <anahtar>" \
+     -H "Content-Type: application/json" \
+     -d '{"email":"<yönetici e-postası>","password":"<geçici şifre>","role":"admin","must_change_password":true}'
+   ```
+
+   Sonra `VETMIND_API_KEY` satırını **silin** ve aynı `up -d` komutuyla yeniden açın: bu anahtar girişsiz tam yetkidir.
+3. **Yönetici girişi.** İlk girişte iki adımlı doğrulama istenir. Yedek kodları saklayın.
+4. **Kayıt (isteğe bağlı).** Kapalı gelir. Açmak için `docker-compose.protected.yml` içinde
+   `VETMIND_SELF_REGISTRATION: "1"` ve kendi klinik kimliğinizle `VETMIND_SELF_REGISTRATION_OWNER_CLINIC` verin.
+   Yeni veteriner önce postadaki bağlantıyla adresini doğrular, sonra yönetici klinik atayıp hesabı açar.
+5. **Deneyin.** Kayıt ve doğrulama postası, "şifremi unuttum" postası, sentetik bir çalışmayı yükleme (ClamAV ilk
+   açılışta imzaları indirir, o sırada yükleme 503 verir), uzman onayı ve veterinere giden "rapor hazır" postası.
+   Postalarda hasta bilgisi bulunmaz.
+6. **Yedek.** §5 ve §6'yı bir kez uygulayın; geri yükledikten sonra giriş yapıp bir vakayı açın.
+
 ## 1. Bir hata bildirildiğinde
 
 1. Kullanıcıdan hata mesajındaki **istek numarasını** isteyin (ör. `İstek no: 3f9a1c2b7d4e`). Sunucu hatalarında
@@ -71,7 +103,10 @@ scripts/backup.sh /yedek/klasoru
 
 > Canlı dosyalar (DICOM karantinası) hâlâ sunucunun diskinde durur (ISS-ING-04). Sunucu kaybolursa son yedekten
 > geri dönülür; bu yüzden yedeği hem şifreli hem makine dışında tutmak önemlidir.
-- Korumalı kurulumda: `COMPOSE_FILE=docker-compose.protected.yml scripts/backup.sh …`
+- Korumalı kurulumda iki dosya birden verilir, geri yüklemede de:
+  `COMPOSE_FILE=docker-compose.yml:docker-compose.protected.yml scripts/backup.sh …`
+- Dosyalar şifreliyse (`VETMIND_BLOB_KEY`) yedekteki kopyaları da şifrelidir: o anahtar olmadan geri yüklenen
+  görüntüler açılmaz. Anahtar yedeğin içinde değildir.
 
 Önerilen zamanlama (cron, her gece 03:00):
 ```
