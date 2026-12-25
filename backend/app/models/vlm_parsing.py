@@ -18,7 +18,7 @@ from app.models.ontology import (
     is_technique_code,
 )
 from app.models.reading_consistency import check_readings
-from app.models.structured_readings import FIELDS, field_values
+from app.models.structured_readings import FIELDS, UNCLEAR, field_values
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -122,7 +122,7 @@ def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
         }
     )
     # A field that does not count on either answer may still count on the merged (longer) text.
-    raw_fields = any(getattr(x, k) is not None for x in (prev, f) for k in FIELDS)
+    raw_fields = any(getattr(x, k) not in (None, UNCLEAR) for x in (prev, f) for k in FIELDS)
     if raw_fields and not (check_readings(merged) == check_readings(prev) == check_readings(f)):
         return None
     return merged
