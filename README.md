@@ -791,7 +791,7 @@ kitlesine yazılmış bir ventrikül alanı okuma vermez ve partiler arasında i
 okursa (simetri ile geniş taraf arasında da) o bulgu okuma vermez. İngilizce metin okunmadığı için alanla çelişen İngilizce
 metin yakalanamaz; orada alan geçerlidir. Alan boşsa ya da UNCLEAR ise
 aşağıdaki metin kuralları eskisi gibi okur. Geniş taraf alanı simetriyi de söyler (RIGHT / LEFT asimetrik, NONE simetrik; metin kurallarının "sağ daha geniş"i
-okuduğu gibi). Simetri ve geniş taraf alanları birbiriyle çelişen bulgu ("simetrik" ve "sağ geniş") simetri ve geniş taraf okuması vermez, metni de okunmaz. Partiler arasında aynı
+okuduğu gibi). Simetri ve geniş taraf alanları birbiriyle çelişen bulgu ("simetrik" ve "sağ geniş") simetri ve geniş taraf okuması vermez, metni de okunmaz. "Simetrik" alanı olan bulgu, metni bir tarafı geniş dese de geniş taraf okuması vermez. Partiler arasında aynı
 bulgunun alanlı iki cevabı yalnız dört alanı aynıysa ve birleşik bulgu (uzun olan metin kalır) her ikisiyle aynı okunuyorsa
 birleştirilir; aksi hâlde ayrı bulgu kalırlar, böylece birleştirme alanlı hiçbir cevabın okumasını değiştirmez ve çelişki
 görünür kalır. Alansız cevaplar eskisi gibi birleşir. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
