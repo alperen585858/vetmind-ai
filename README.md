@@ -800,6 +800,9 @@ okuduğu gibi). Simetri ve geniş taraf alanları birbiriyle çelişen bulgu ("s
 bulgunun alanlı iki cevabı yalnız dört alanı aynıysa (UNCLEAR boş sayılır) ve birleşik bulgu (uzun olan metin kalır) her ikisiyle aynı okunuyorsa
 birleştirilir; aksi hâlde ayrı bulgu kalırlar, böylece birleştirme alanlı hiçbir cevabın okumasını değiştirmez ve çelişki
 görünür kalır. Alansız cevaplar eskisi gibi birleşir. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
+Modelin bir alanı kendi metnine ya da başka bir alanına ters düştüğünde (bulgu okuma vermez) analiz uyarılarına tek
+satır eklenir: "Görüntü modeli N bulguda okuma alanında kendi metnine … ters bir şey söyledi"; uzman bunu Modeller
+sekmesinde görür (`field_text_disagreements`, `app/models/normalizer.py`). Alanı olmayan bulgular bunu hiç tetiklemez.
 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.

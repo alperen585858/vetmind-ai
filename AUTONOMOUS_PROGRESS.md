@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/structured-readings`
+## Current batch: `feat/field-text-warning`
+Goal (owner 2026-12-25): when the vision model's own reading fields disagree with its text, the analysis says so, so the expert sees how often the model contradicted itself.
+Criteria:
+- `field_text_disagreements(findings)` counts findings whose counting field says the opposite of the finding's Turkish text or of another field (the check took no reading from them). Agreeing, empty, UNCLEAR and stray fields, and English text (not read) are not counted.
+- The analysis gets one Turkish warning with the count (shown in the Models tab with the other warnings); none when there is no such finding. No new screen, no schema change.
+- Findings without fields behave as before.
+Outcome: `tests/test_field_text_warning.py` (16 tests, fail on main). Not verified with a real model run.
+
+## Before it: `feat/structured-readings`
 Goal (owner 2026-12-25): the vision model answers lateral ventricle symmetry, size, wider side and midline shift as fields of a finding, so the cross-slice conflict check does not depend on reading prose (the English rules could not be made safe, #546).
 Criteria:
 - `Finding` has four optional fields (`ventricle_symmetry`, `ventricle_size`, `wider_ventricle`, `midline_shift`), default empty; findings stored before read unchanged (no migration: findings live in the JSON payload). Schema version stays 1.3.0: a bump would warn "unexpected schema version" on every stored case (`report_validator.py`).

@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- Görüntü modelinin okuma alanı kendi metnine ters düştüğünde analiz uyarılarında kaç bulguda olduğu yazılır.
 
 - **TLS vekili arkasında giriş sınırı kişi başına kalır:** `VETMIND_TRUSTED_PROXY` verilince birinin yanlış şifre denemeleri başkalarını bekletmez.
 - **Referans değerlendirmesi yanlış konum ve ciddiyetin kaynağını da ayırır:** taraf, vertebra seviyesi, derece ve kesinlik uzman raporu, taslak ve okuma arasında kuralla karşılaştırılır; karşılaştırılamayan hata belirsiz kalır. Hakemin iki kez yazdığı aynı yanlış artık bir kez sayılır, bu yüzden GREEN önceki ölçümlerle doğrudan karşılaştırılmaz.
