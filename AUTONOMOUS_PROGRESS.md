@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/structured-readings`
+## Current batch: `feat/phantom-v6-results`
+Goal (owner 2026-12-25): the phantom run with prompt v6 is on the Model Performance page, with how well each model filled the reading fields.
+Criteria:
+- The saved v6 answers (school workstation, synthetic phantoms only) are scored with the final field rules and added to `backend/eval/results/`; no address in the file.
+- The card shows an "Alan olarak doğru" column (right / graded, and how often a field said the opposite of its own text) only when a model gave fields; older runs look as before.
+Outcome: rescoring gave the same numbers as the run itself (qwen3.5:9b 5/7, gemma4:26b 3/5, gemma4:12b 2/2, ministral-3:14b 5/9). Seen on the page in the browser. The run used the workstation's Ollama with its own settings; the file's `setup` is empty.
+
+## Before it: `feat/structured-readings`
 Goal (owner 2026-12-25): the vision model answers lateral ventricle symmetry, size, wider side and midline shift as fields of a finding, so the cross-slice conflict check does not depend on reading prose (the English rules could not be made safe, #546).
 Criteria:
 - `Finding` has four optional fields (`ventricle_symmetry`, `ventricle_size`, `wider_ventricle`, `midline_shift`), default empty; findings stored before read unchanged (no migration: findings live in the JSON payload). Schema version stays 1.3.0: a bump would warn "unexpected schema version" on every stored case (`report_validator.py`).
