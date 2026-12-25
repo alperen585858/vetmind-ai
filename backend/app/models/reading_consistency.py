@@ -442,6 +442,23 @@ def _side_result(finding: Finding) -> tuple[bool, str | None]:
     return True, field if text in (None, field) else None
 
 
+def field_text_disagrees(finding: Finding) -> bool:
+    """The model filled a reading field that counts here, and it says the opposite of the
+    finding's own Turkish text or of another field: the check then took no reading from it."""
+    for aspect in ASPECTS:
+        answered, reading = _field_result(finding, aspect)
+        if answered and reading is None:
+            return True
+    # A wider side in the field against the text's own wider side (or its "symmetric").
+    answered, side = _side_result(finding)
+    return answered and side is None and field_side(finding) is not None
+
+
+def field_text_disagreements(findings: list[Finding]) -> int:
+    """How many findings' fields disagree with their own text or with each other."""
+    return sum(field_text_disagrees(f) for f in findings)
+
+
 def check_readings(finding: Finding) -> tuple[str | None, ...]:
     """Every reading the cross-slice check takes from one finding (fields and text)."""
     return (*(finding_reading(finding, a) for a in ASPECTS), wider_side(finding))
