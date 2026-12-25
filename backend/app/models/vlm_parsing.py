@@ -17,8 +17,7 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
-from app.models.reading_consistency import topic_fields_disagree
-from app.models.structured_readings import merged_fields
+from app.models.structured_readings import field_values
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -68,17 +67,17 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
     """Merge duplicate code+location+side across batches; keep evidence refs.
 
     Technique codes (e.g. IMAGE-QUALITY) collapse to a single entry regardless of
-    location. Status merge never upgrades certainty. Two answers whose reading fields say
-    opposite things stay apart, so the cross-slice check sees both.
+    location. Status merge never upgrades certainty. Two answers merge only when their four
+    reading fields are the same; otherwise both stay, so the cross-slice check sees each.
     """
     out: list[Finding] = []
-    # One key can hold several kept findings: answers with opposite reading fields. A later answer
-    # merges into the first of them it does not disagree with.
+    # One key can hold several kept findings: answers whose reading fields differ. Two answers
+    # merge only with the same four fields, so a merge never changes what either one read.
     index: dict[tuple[str, str, str], list[int]] = {}
     for f in findings:
         key = dedupe_key(f)
         kept = index.setdefault(key, [])
-        target = next((n for n in kept if not topic_fields_disagree(out[n], f)), None)
+        target = next((n for n in kept if field_values(out[n]) == field_values(f)), None)
         if target is None:
             kept.append(len(out))
             out.append(f)
@@ -100,7 +99,6 @@ def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
                 "evidence_references": refs[:8],
                 "finding_status": status,
                 "uncertainty_note": note,
-                **merged_fields(prev, f),
             }
         )
     return out

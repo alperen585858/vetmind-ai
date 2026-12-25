@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
-from app.models.reading_consistency import topic_fields_disagree
+from app.models.structured_readings import field_values
 from app.models.study_inventory import InventoryFrame
 from app.models.vlm_grounding import SentFrame, resolve_source_frame, source_image_named
 from app.models.vlm_parsing import dedupe_key
@@ -107,14 +107,14 @@ class ReadingTraceBuilder:
 
     def build(self) -> ReadingTrace:
         # One key can hold two kept findings: answers whose reading fields say opposite things stay
-        # apart (vlm_parsing._dedupe_findings). A batch finding goes to the one its fields agree with.
+        # apart (vlm_parsing._dedupe_findings). A batch finding goes to the one with its own fields.
         place: dict[tuple[str, str, str], list[int]] = {}
         for n, f in enumerate(self._kept):
             place.setdefault(dedupe_key(f), []).append(n)
 
         def trace(finding: Finding, link: SliceLink, from_checklist: bool) -> TraceFinding:
             index = next(
-                (n for n in place.get(dedupe_key(finding), []) if not topic_fields_disagree(self._kept[n], finding)), None
+                (n for n in place.get(dedupe_key(finding), []) if field_values(self._kept[n]) == field_values(finding)), None
             )
             same_text = index is not None and self._kept[index].description == finding.description
             return TraceFinding(

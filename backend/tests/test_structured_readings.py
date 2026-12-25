@@ -75,11 +75,17 @@ def test_field_readings_use_the_checks_words() -> None:
 
 
 def test_unclear_or_none_gives_no_reading() -> None:
-    f = _finding(ventricle_symmetry="UNCLEAR", wider_ventricle="NONE", midline_shift="UNCLEAR")
+    f = _finding(ventricle_symmetry="UNCLEAR", wider_ventricle="UNCLEAR", midline_shift="UNCLEAR")
     assert field_reading(f, "lateral_ventricle_symmetry") is None
     assert field_reading(f, "midline_shift") is None
     assert field_reading(f, "lateral_ventricle_size") is None
     assert field_side(f) is None
+    assert field_side(_finding(wider_ventricle="NONE")) is None
+
+
+def test_unclear_symmetry_does_not_hide_what_the_wider_side_says() -> None:
+    assert field_reading(_finding(ventricle_symmetry="UNCLEAR", wider_ventricle="NONE"), "lateral_ventricle_symmetry") == "normal"
+    assert field_reading(_finding(ventricle_symmetry="UNCLEAR", wider_ventricle="RIGHT"), "lateral_ventricle_symmetry") == "abnormal"
 
 
 def test_symmetric_with_a_wider_side_gives_neither() -> None:
@@ -141,11 +147,13 @@ def test_the_mapper_keeps_checked_fields_and_drops_the_rest(tmp_path) -> None:
     )
 
 
-def test_duplicates_that_agree_merge_their_fields() -> None:
-    a = _finding("a", ventricle_symmetry="ASYMMETRIC", midline_shift="UNCLEAR")
-    b = _finding("b", "Daha uzun sentetik açıklama", wider_ventricle="LEFT", midline_shift="ABSENT")
+def test_duplicates_merge_only_with_the_same_fields() -> None:
+    a = _finding("a", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT")
+    b = _finding("b", "Daha uzun sentetik açıklama", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT")
     (merged,) = _dedupe_findings([a, b])
-    assert (merged.ventricle_symmetry, merged.wider_ventricle, merged.midline_shift) == ("ASYMMETRIC", "LEFT", "ABSENT")
+    assert (merged.description, merged.ventricle_symmetry, merged.wider_ventricle) == ("Daha uzun sentetik açıklama", "ASYMMETRIC", "LEFT")
+    c = _finding("c", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT", midline_shift="ABSENT")
+    assert [f.finding_id for f in _dedupe_findings([a, c])] == ["a", "c"]
 
 
 def test_duplicates_with_opposite_fields_stay_apart() -> None:
@@ -153,8 +161,7 @@ def test_duplicates_with_opposite_fields_stay_apart() -> None:
     b = _finding("b", wider_ventricle="RIGHT")
     c = _finding("c", wider_ventricle="UNCLEAR")
     out = _dedupe_findings([a, b, c])
-    assert [f.finding_id for f in out] == ["a", "b"]
-    assert [f.wider_ventricle for f in out] == ["LEFT", "RIGHT"]
+    assert [f.wider_ventricle for f in out] == ["LEFT", "RIGHT", "UNCLEAR"]
 
 
 def test_the_prompt_asks_for_the_fields_and_names_its_new_version() -> None:
@@ -235,10 +242,10 @@ def test_the_slice_trace_points_each_batch_at_its_own_finding_when_opposite_fiel
 def test_a_later_answer_merges_into_the_kept_finding_it_agrees_with() -> None:
     a = _finding("a", wider_ventricle="LEFT")
     b = _finding("b", wider_ventricle="RIGHT")
-    c = _finding("c", "Daha uzun sentetik açıklama", wider_ventricle="RIGHT", midline_shift="ABSENT")
+    c = _finding("c", "Daha uzun sentetik açıklama", wider_ventricle="RIGHT")
     out = _dedupe_findings([a, b, c])
     assert [(f.finding_id, f.wider_ventricle) for f in out] == [("a", "LEFT"), ("b", "RIGHT")]
-    assert (out[1].description, out[1].midline_shift) == ("Daha uzun sentetik açıklama", "ABSENT")
+    assert out[1].description == "Daha uzun sentetik açıklama"
 
 
 def test_asymmetric_with_neither_side_wider_gives_neither() -> None:
@@ -284,9 +291,9 @@ def test_a_midline_field_on_a_spine_finding_gives_no_reading() -> None:
     assert detect_reading_conflicts([disc, brain]) == []
 
 
-def test_stray_opposite_fields_on_a_finding_about_something_else_still_merge() -> None:
+def test_the_same_stray_fields_on_a_finding_about_something_else_merge() -> None:
     a = _other("a", "MASS", "frontal lob", "Frontal lobda kitle.", midline_shift="PRESENT")
-    b = _other("b", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", midline_shift="ABSENT")
+    b = _other("b", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", midline_shift="PRESENT")
     assert [f.finding_id for f in _dedupe_findings([a, b])] == ["a"]
 
 
@@ -310,3 +317,63 @@ def test_a_wider_side_field_alone_reads_as_asymmetric_and_neither_as_symmetric()
     assert field_reading(_finding(wider_ventricle="RIGHT"), "lateral_ventricle_symmetry") == "abnormal"
     assert field_reading(_finding(wider_ventricle="NONE"), "lateral_ventricle_symmetry") == "normal"
     assert field_reading(_finding(wider_ventricle="UNCLEAR"), "lateral_ventricle_symmetry") is None
+
+
+@pytest.mark.parametrize(
+    "fields,description",
+    [
+        ({"ventricle_symmetry": "SYMMETRIC", "wider_ventricle": "RIGHT"}, "Sağ lateral ventrikül sola göre daha geniş."),
+        ({"ventricle_symmetry": "ASYMMETRIC", "wider_ventricle": "NONE"}, "Lateral ventriküller asimetrik."),
+    ],
+)
+def test_fields_that_contradict_each_other_give_no_reading_and_the_text_is_not_read(fields, description) -> None:
+    f = _finding("a", description, **fields)
+    assert finding_reading(f, _aspect("lateral_ventricle_symmetry")) is None
+    assert wider_side(f) is None
+
+
+@pytest.mark.parametrize(
+    "code,location,description",
+    [
+        ("DISC", "Spine", "Midline disc extrusion at the lumbar spine"),
+        ("DISC", "Lumbar spine", "Midline disc bulge"),
+        ("HERNIATION", "Spinal cord", "Midline herniation of the nucleus pulposus"),
+        ("DISC", "Spine", "Midline protrusion at T13-L1"),
+        ("MASS", "Abdomen", "Midline abdominal mass"),
+    ],
+)
+def test_a_midline_field_on_an_english_spine_or_body_finding_gives_no_reading(code, location, description) -> None:
+    f = _other("s", code, location, description, midline_shift="PRESENT")
+    assert finding_reading(f, _aspect("midline_shift")) is None
+
+
+def test_a_ventricle_field_on_a_heart_finding_is_not_about_the_brain() -> None:
+    heart = _other("h", "VENTRICLE-X", "kalp", "Sol ventrikül hipertrofisi.", ventricle_size="ENLARGED")
+    assert finding_reading(heart, _aspect("lateral_ventricle_size")) is None
+
+
+def test_no_merge_loses_a_reading_any_answer_gave() -> None:
+    import itertools
+    import random
+
+    values = {
+        "ventricle_symmetry": [None, "UNCLEAR", "SYMMETRIC", "ASYMMETRIC"],
+        "ventricle_size": [None, "UNCLEAR", "NORMAL", "ENLARGED"],
+        "wider_ventricle": [None, "UNCLEAR", "LEFT", "RIGHT", "NONE"],
+        "midline_shift": [None, "UNCLEAR", "ABSENT", "PRESENT"],
+    }
+    combos = [dict(zip(values, c)) for c in itertools.product(*values.values())]
+    rng = random.Random(0)
+    keys = ("lateral_ventricle_symmetry", "lateral_ventricle_size", "midline_shift")
+
+    def readings(findings):
+        out = {k: {finding_reading(f, _aspect(k)) for f in findings} - {None} for k in keys}
+        out["side"] = {wider_side(f) for f in findings} - {None}
+        return out
+
+    for _ in range(3000):
+        answers = [
+            _finding(f"x{i}", "Lateral ventriküller ve orta hat.", **{k: v for k, v in rng.choice(combos).items() if v})
+            for i in range(rng.randint(2, 4))
+        ]
+        assert readings(_dedupe_findings(answers)) == readings(answers)

@@ -108,47 +108,50 @@ _READING = {
 
 
 def field_reading(finding: Finding, aspect_key: str) -> Literal["normal", "abnormal"] | None:
-    """"normal" / "abnormal" from the finding's field for an aspect; None when not answered."""
+    """"normal" / "abnormal" from the finding's field for an aspect; None when not answered or,
+    for the symmetry, when the fields contradict each other."""
     field = ASPECT_FIELD.get(aspect_key)
     if field is None:
         return None
-    value = getattr(finding, field) or (symmetry_of(finding) if field == "ventricle_symmetry" else None)
-    reading = _READING.get(value) if value else None
-    if field == "ventricle_symmetry" and _self_contradicting(finding):
-        return None
-    return reading  # type: ignore[return-value]
+    if field == "ventricle_symmetry":
+        if self_contradicting(finding):
+            return None
+        value = symmetry_of(finding)
+    else:
+        value = getattr(finding, field)
+    return _READING.get(value) if value else None  # type: ignore[return-value]
+
+
+_IMPLIED_SYMMETRY = {"RIGHT": "ASYMMETRIC", "LEFT": "ASYMMETRIC", "NONE": "SYMMETRIC"}
 
 
 def symmetry_of(finding: Finding) -> str | None:
-    """The symmetry a finding answered, or the one its wider side says: one side wider is
-    asymmetric, neither is symmetric (as the text rules read "sağ daha geniş")."""
-    if finding.ventricle_symmetry:
-        return finding.ventricle_symmetry
-    return {"RIGHT": "ASYMMETRIC", "LEFT": "ASYMMETRIC", "NONE": "SYMMETRIC"}.get(finding.wider_ventricle or "")
+    """The symmetry a finding answered, else the one its wider side says: one side wider is
+    asymmetric, neither is symmetric (as the text rules read "sağ daha geniş"). UNCLEAR symmetry
+    does not hide what the wider side says."""
+    symmetry = finding.ventricle_symmetry
+    if symmetry in ("SYMMETRIC", "ASYMMETRIC"):
+        return symmetry
+    return _IMPLIED_SYMMETRY.get(finding.wider_ventricle or "") or symmetry
 
 
-def _self_contradicting(finding: Finding) -> bool:
+def self_contradicting(finding: Finding) -> bool:
     """Symmetric with one side wider, or asymmetric with neither side wider."""
-    symmetry, wider = finding.ventricle_symmetry, finding.wider_ventricle
-    return (symmetry == "SYMMETRIC" and wider in {"RIGHT", "LEFT"}) or (symmetry == "ASYMMETRIC" and wider == "NONE")
+    implied = _IMPLIED_SYMMETRY.get(finding.wider_ventricle or "")
+    return finding.ventricle_symmetry in ("SYMMETRIC", "ASYMMETRIC") and implied is not None and (
+        implied != finding.ventricle_symmetry
+    )
 
 
 def field_side(finding: Finding) -> Literal["sağ", "sol"] | None:
-    """The wider lateral ventricle from the field, in the check's words; None when not named."""
-    side = {"RIGHT": "sağ", "LEFT": "sol"}.get(finding.wider_ventricle or "")
-    if side and finding.ventricle_symmetry == "SYMMETRIC":
+    """The wider lateral ventricle from the field, in the check's words; None when not named or
+    when the fields contradict each other."""
+    if self_contradicting(finding):
         return None
-    return side  # type: ignore[return-value]
+    return {"RIGHT": "sağ", "LEFT": "sol"}.get(finding.wider_ventricle or "")  # type: ignore[return-value]
 
 
-def _definite(value: str | None) -> bool:
-    return value is not None and value != UNCLEAR
-
-
-def merged_fields(a: Finding, b: Finding) -> ReadingFields:
-    """Fields of two answers that do not disagree: the definite answer, else UNCLEAR, else None."""
-    out: dict[str, str | None] = {}
-    for field in FIELDS:
-        values = [getattr(a, field), getattr(b, field)]
-        out[field] = next((v for v in values if _definite(v)), UNCLEAR if UNCLEAR in values else None)
-    return cast(ReadingFields, out)
+def field_values(finding: Finding) -> tuple[str | None, ...]:
+    """The four fields as one value: two answers merge only when this is the same, so a merge
+    never changes what either answer read."""
+    return tuple(getattr(finding, field) for field in FIELDS)
