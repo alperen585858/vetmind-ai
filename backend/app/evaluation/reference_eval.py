@@ -47,6 +47,7 @@ from app.evaluation.error_source import (
     totals,
 )
 from app.evaluation.llm_eval import EvalCase, to_pipeline_inputs
+from app.evaluation.repeated_errors import merge_repeated
 from app.llm.gateway import LLMGateway
 from app.llm.interfaces import LLMProvider, LLMProviderError
 from app.rag.retriever import RagRetriever
@@ -242,6 +243,8 @@ class JudgeError:
     category: str
     significant: bool
     explanation: str
+    # Items of the judge's answer about the same mistake, not counted again (``repeated_errors``).
+    also_listed_as: list[dict[str, Any]] = field(default_factory=list)
 
 
 def parse_judgement(payload: dict[str, Any]) -> tuple[Judgement, list[str], list[JudgeError]]:
@@ -267,12 +270,16 @@ def parse_judgement(payload: dict[str, Any]) -> tuple[Judgement, list[str], list
                 explanation=str(item.get("explanation", "")).strip()[:300],
             )
         )
+    return _counted(matched, errors), matched, errors
+
+
+def _counted(matched: list[str], errors: list[JudgeError]) -> Judgement:
     significant: dict[str, int] = {}
     minor: dict[str, int] = {}
     for e in errors:
         bucket = significant if e.significant else minor
         bucket[e.category] = bucket.get(e.category, 0) + 1
-    return Judgement(matched=len(matched), significant=significant, minor=minor), matched, errors
+    return Judgement(matched=len(matched), significant=significant, minor=minor)
 
 
 class JsonJudge(Protocol):
@@ -288,7 +295,9 @@ def judge_case(judge: JsonJudge, case: ReferenceCase, candidate: ReportText) -> 
         JUDGE_JSON_SCHEMA,
         tool_name=JUDGE_TOOL_NAME,
     )
-    return parse_judgement(payload)
+    _, matched, errors = parse_judgement(payload)
+    errors = merge_repeated(judge, errors)
+    return _counted(matched, errors), matched, errors
 
 
 def _judge_repeated(
@@ -341,6 +350,8 @@ class RefCaseResult:
     # Errors by category and source (``error_source.count_sources``); None when it is not known what
     # the reading step had found. Counts only, so the page may show them.
     sources: Optional[dict[str, dict[str, dict[str, int]]]] = None
+    # Items of the judge's answer that repeated another error and were not counted.
+    n_repeated: int = 0
 
 
 def _std(values: list[float]) -> Optional[float]:
@@ -506,6 +517,7 @@ class RefRunResult:
             "judge_agreement": judge_agreement(self.cases),
             "judge_noise": judge_noise(self.cases),
             "second_judge_agreement": second_judge_agreement(self.cases),
+            "repeated_errors": sum(c.n_repeated for c in ok),
             "error_sources": summarize_sources([c.sources for c in ok]),
         }
 
@@ -524,12 +536,15 @@ class RefRunResult:
 
 
 def _with_sources(
-    judge: JsonJudge, case: ReferenceCase, errors: list[JudgeError]
+    judge: JsonJudge, case: ReferenceCase, candidate: ReportText, errors: list[JudgeError]
 ) -> tuple[list[dict[str, Any]], Optional[dict[str, dict[str, dict[str, int]]]]]:
     """The errors with their source. A failed question costs the source, never the score."""
     if case.candidate_findings is None:
         return [asdict(e) for e in errors], None
-    found = find_sources(judge, case.candidate_findings, errors)
+    found = find_sources(
+        judge, case.candidate_findings, errors,
+        reference=_reference_of(case).as_text(), candidate=candidate.as_text(),
+    )
     rows = [
         {**asdict(e), "source": source, "finding_id": finding_id}
         for e, (source, finding_id) in zip(errors, found, strict=True)
@@ -578,7 +593,7 @@ def run_reference_eval(
             candidates[rc.id] = candidate
             judgement, matched, errors, judge_runs = _judge_repeated(judge, rc, candidate, judge_repeats)
             # In "generate" mode the findings are the set's own: no image was read.
-            rows, sources = _with_sources(judge, rc, errors) if mode == "given" else ([asdict(e) for e in errors], None)
+            rows, sources = _with_sources(judge, rc, candidate, errors) if mode == "given" else ([asdict(e) for e in errors], None)
             res = RefCaseResult(
                 case_id=rc.id,
                 ok=True,
@@ -592,6 +607,7 @@ def run_reference_eval(
                 errors=rows,
                 sources=sources,
                 judge_runs=judge_runs,
+                n_repeated=sum(len(e.also_listed_as) for e in errors),
                 expert=(
                     rc.expert_judgement.model_dump() if mode == "given" and rc.expert_judgement else None
                 ),
@@ -727,7 +743,8 @@ def _render_sources(run: RefRunResult, summary: Optional[dict[str, Any]]) -> lis
         "",
         "Hata, görüntü okumanın bulgu listesinde zaten varsa **okuma**, ilk kez taslakta çıktıysa **yazım** "
         "hatasıdır. Kaynağı hakem modelin yanıtı belirler; yanıt kullanılamıyorsa **belirsiz** yazılır; "
-        "yanlış konum ve yanlış ciddiyet hep belirsizdir. "
+        "yanlış konum ve ciddiyette taslak uzman raporundan ayrılıp okumayla aynı değeri veriyorsa **okuma**, okuma doğru "
+        "değeri veriyorsa **yazım**, değerler karşılaştırılamıyorsa **belirsiz** yazılır. "
         "Sayılar: ciddi · küçük.",
     ]
     if summary["n_unknown"]:
@@ -789,6 +806,13 @@ def render_markdown(runs: list[RefRunResult], ref_set: ReferenceSet) -> str:
             lines.append(f"| {name} | " + " | ".join(f"`{r.judge_model}`" for r in runs) + " |")
         else:
             lines.append(f"| {name} | " + " | ".join(fn(s) for s in sums) + " |")
+
+    for r, s in zip(runs, sums):
+        if s["repeated_errors"]:
+            lines += [
+                "",
+                f"`{r.label}`: hakemin aynı yanlış için ikinci kez yazdığı {s['repeated_errors']} madde sayılmadı.",
+            ]
 
     for r, s in zip(runs, sums):
         agr = s["judge_agreement"]
