@@ -1,0 +1,43 @@
+"""docker/trusted-proxy.sh: whose X-Forwarded-For the web server believes (#532)."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "docker" / "trusted-proxy.sh"
+SH = shutil.which("sh")
+pytestmark = pytest.mark.skipif(SH is None, reason="needs a POSIX shell")
+
+
+def _run(tmp_path: Path, proxy: str | None) -> tuple[int, str | None]:
+    conf = tmp_path / "proxy.conf"
+    conf.write_text("set_real_ip_from 192.0.2.99;\n", encoding="utf-8")  # left by an earlier start
+    env = {**os.environ, "TRUSTED_PROXY_CONF": conf.as_posix()}
+    env.pop("VETMIND_TRUSTED_PROXY", None)
+    if proxy is not None:
+        env["VETMIND_TRUSTED_PROXY"] = proxy
+    done = subprocess.run([str(SH), SCRIPT.as_posix()], env=env, capture_output=True, timeout=30, check=False)
+    return done.returncode, conf.read_text(encoding="utf-8") if conf.exists() else None
+
+
+@pytest.mark.parametrize("proxy", [None, ""])
+def test_nobody_is_trusted_by_default(tmp_path: Path, proxy: str | None) -> None:
+    assert _run(tmp_path, proxy) == (0, None)
+
+
+def test_the_named_proxy_is_trusted(tmp_path: Path) -> None:
+    code, conf = _run(tmp_path, "10.0.0.5")
+    assert code == 0
+    assert conf == "set_real_ip_from 10.0.0.5;\nreal_ip_header X-Forwarded-For;\n"
+
+
+@pytest.mark.parametrize("proxy", ["0.0.0.0", "0.0.0.0/0", "10.0.0.0/8", "proxy.local", "10.0.0.5;", "10.0.0.5\nx"])
+def test_anything_wider_or_unreadable_stops_the_start(tmp_path: Path, proxy: str) -> None:
+    code, conf = _run(tmp_path, proxy)
+    assert code != 0
+    assert conf is None

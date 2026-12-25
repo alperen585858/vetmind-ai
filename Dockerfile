@@ -13,5 +13,6 @@ FROM nginx:1.31-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY docker/api-proxy.conf /etc/nginx/snippets/api-proxy.conf
+COPY --chmod=755 docker/trusted-proxy.sh /docker-entrypoint.d/15-trusted-proxy.sh
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 80

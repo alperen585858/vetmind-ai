@@ -41,8 +41,10 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
 7. **Dışarı açma.** `VETMIND_API_KEY` satırının silindiğini denetleyin. Önüne TLS (https) sunan bir vekil sunucu
    koyun ve `VETMIND_PUBLIC_BASE_URL` değerini asıl https adresine çevirip aynı `up -d` komutunu çalıştırın. Vekil bu
    makinedeyse `VETMIND_WEB_BIND=127.0.0.1` kalsın; başka makinedeyse yalnız ona açık iç ağ adresini yazın. 8080
-   şifresizdir, internete açılmaz. Bilinen sınır: vekilin arkasında bütün kullanıcılar tek adresten geliyor görünür;
-   adres başına giriş sınırı (15 dakikada 20 deneme) ortaklaşır ve bir kişinin yanlış denemeleri herkesi bekletebilir.
+   şifresizdir, internete açılmaz. Vekilin
+   adresini `VETMIND_TRUSTED_PROXY` ile verin: vekil bu makinedeyse `gateway`, başka makinedeyse IPv4 adresi. Verilmezse
+   bütün kullanıcılar tek adresten geliyor görünür ve birinin yanlış şifre denemeleri herkesi bekletir. Vekil,
+   ziyaretçinin adresini `X-Forwarded-For` başlığına eklemelidir (nginx: `$proxy_add_x_forwarded_for`).
 
 ## 1. Bir hata bildirildiğinde
 
