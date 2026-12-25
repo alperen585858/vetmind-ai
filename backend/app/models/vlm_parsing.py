@@ -17,8 +17,8 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
-from app.models.reading_consistency import applied_field_values, check_readings
-from app.models.structured_readings import field_values
+from app.models.reading_consistency import check_readings
+from app.models.structured_readings import FIELDS, field_values
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -97,11 +97,11 @@ def _dedupe_findings(findings: list[Finding], into: dict[str, str] | None = None
 
 
 def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
-    """``prev`` with ``f`` merged in, or None when answers with reading fields would read
-    differently merged (findings without fields merge as they always did)."""
-    values_prev, values_f = applied_field_values(prev), applied_field_values(f)
-    with_fields = any(v is not None for v in (*values_prev, *values_f))
-    if with_fields and values_prev != values_f:
+    """``prev`` with ``f`` merged in, or None. Two answers merge only with the very same four
+    fields, so the kept finding always carries every answer's fields; with any field set, the
+    merged finding must also read exactly as each of them. Findings without fields merge as
+    they always did."""
+    if field_values(prev) != field_values(f):
         return None
     refs = list(prev.evidence_references) + [
         r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
@@ -121,8 +121,8 @@ def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
             "uncertainty_note": note,
         }
     )
-    # Any field, even one that does not count on either answer, may count on the merged text.
-    raw_fields = any(v is not None for v in (*field_values(prev), *field_values(f)))
+    # A field that does not count on either answer may still count on the merged (longer) text.
+    raw_fields = any(getattr(x, k) is not None for x in (prev, f) for k in FIELDS)
     if raw_fields and not (check_readings(merged) == check_readings(prev) == check_readings(f)):
         return None
     return merged

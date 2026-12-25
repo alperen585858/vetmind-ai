@@ -154,4 +154,9 @@ def field_side(finding: Finding) -> Literal["sağ", "sol"] | None:
 def field_values(finding: Finding) -> tuple[str | None, ...]:
     """The four fields as one value: two answers merge only when this is the same, so a merge
     never changes what either answer read."""
-    return tuple(getattr(finding, field) for field in FIELDS)
+    return tuple(_definite_or_none(getattr(finding, field)) for field in FIELDS)
+
+
+def _definite_or_none(value: str | None) -> str | None:
+    """UNCLEAR reads exactly as an empty field everywhere, so it does not keep answers apart."""
+    return None if value == UNCLEAR else value
