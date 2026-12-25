@@ -21,6 +21,11 @@ export interface PhantomRow {
   timedOut: number
   firstS: number | null
   medianS: number | null
+  /** Readings given as fields: right / graded, and how often a field said the opposite of its own text. */
+  fieldCorrect: number
+  fieldGraded: number
+  fieldAccuracy: number | null
+  fieldTextDisagree: number
   status: PhantomRowStatus
   /** Reads the phantoms best, clearly ahead of the next model; never for a model that failed or declined. */
   best: boolean
@@ -35,6 +40,8 @@ function status(s: PhantomModelSummary, cases: number): PhantomRowStatus {
 
 function row(model: string, s: PhantomModelSummary, cases: number): PhantomRow {
   const graded = s.total.correct + s.total.wrong + s.total.mixed + s.total.mirrored + s.total.silent
+  const f = s.fields
+  const fieldGraded = f ? f.correct + f.wrong + f.mixed + f.mirrored + f.silent : 0
   return {
     model,
     correct: s.total.correct,
@@ -54,6 +61,10 @@ function row(model: string, s: PhantomModelSummary, cases: number): PhantomRow {
     timedOut: s.timed_out,
     firstS: s.first_batch_s,
     medianS: s.batch_median_s,
+    fieldCorrect: f?.correct ?? 0,
+    fieldGraded,
+    fieldAccuracy: fieldGraded ? (s.field_accuracy ?? null) : null,
+    fieldTextDisagree: s.field_text_disagree ?? 0,
     status: status(s, cases),
     best: false,
   }
@@ -118,4 +129,9 @@ export function caseOutcomes(
     cells.push({ key: 'lesion', outcome: view.lesion.outcome, tone: toneOf(view.lesion.outcome) })
   }
   return cells
+}
+
+/** Whether any model gave readings as fields: only then does the card show the field column. */
+export function hasFieldReadings(rows: PhantomRow[]): boolean {
+  return rows.some((r) => r.fieldGraded > 0)
 }

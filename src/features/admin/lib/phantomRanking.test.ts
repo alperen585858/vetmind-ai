@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhantomBenchmarkResult, PhantomModelSummary } from '../../../shared/types'
-import { caseOutcomes, phantomRows, toneOf } from './phantomRanking'
+import { caseOutcomes, hasFieldReadings, phantomRows, toneOf } from './phantomRanking'
 
 const tally = (correct: number, other = 0) => ({ correct, wrong: other, mixed: 0, mirrored: 0, silent: 0 })
 
@@ -87,6 +87,22 @@ describe('phantomRows', () => {
     s.total.mirrored = 1
     s.lesions.mirrored = 2
     expect(phantomRows(result([['a', s]]))[0].mirrored).toBe(3)
+  })
+})
+
+describe('field readings', () => {
+  it('counts the readings given as fields and how often a field said the opposite of its text', () => {
+    const withFields = summary({ correct: 5, graded: 7, fields: { correct: 5, wrong: 1, mixed: 0, mirrored: 1, silent: 0 }, field_accuracy: 5 / 7, field_text_disagree: 2 })
+    const rows = phantomRows(result([['m', withFields]]))
+    expect(rows[0]).toMatchObject({ fieldCorrect: 5, fieldGraded: 7, fieldTextDisagree: 2 })
+    expect(rows[0].fieldAccuracy).toBeCloseTo(5 / 7)
+    expect(hasFieldReadings(rows)).toBe(true)
+  })
+
+  it('shows no field column for a run from before the fields (older saved results)', () => {
+    const rows = phantomRows(result([['old', summary({ correct: 3, graded: 4 })]]))
+    expect(rows[0]).toMatchObject({ fieldGraded: 0, fieldAccuracy: null, fieldTextDisagree: 0 })
+    expect(hasFieldReadings(rows)).toBe(false)
   })
 })
 

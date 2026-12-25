@@ -771,7 +771,9 @@ uydurma lezyon, normal vakada bulgu, "gerçek görüntü değil" diye reddetme, 
 `eval/results/phantom-<zaman>.{json,md}`; Model Performansı sayfasındaki kart en yenisini gösterir. Model okumaları
 ayrıca alan olarak verirse (aşağıda "Okuma alanları") bunlar metinden ayrı, yalnız çelişki kontrolünün kullanacağı yerde
 sayılır (aynı fonksiyonla: yapısından söz etmeyen, birbiriyle ya da metniyle çelişen alan sayılmaz); raporda alan
-doğruluğu ve alanın metinle farklı okuduğu yer sayısı ayrı bir bölümde çıkar.
+doğruluğu ve alanın metinle farklı okuduğu yer sayısı ayrı bir bölümde çıkar; karttaki "Alan olarak doğru" sütunu da
+bunu gösterir (yalnız alan veren bir model varsa; eski ölçümlerde sütun çıkmaz). İlk v6 ölçümü (2026-12-25, okul iş
+istasyonu): dört model de alanları doldurdu.
 **Kontrollü bir testtir, klinik doğruluk değildir; gerçek hasta verisi kullanılmaz.**
 
 ```bash

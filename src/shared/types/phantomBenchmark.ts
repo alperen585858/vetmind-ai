@@ -35,6 +35,10 @@ export interface PhantomModelSummary {
   declined_cases: number
   accuracy: number | null
   contradictions: number
+  /** Readings the model gave as fixed fields (prompt v6 on); absent in older runs. */
+  fields?: PhantomAspectTally
+  field_accuracy?: number | null
+  field_text_disagree?: number
 }
 
 export interface PhantomCaseView {
