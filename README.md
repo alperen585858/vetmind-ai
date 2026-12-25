@@ -785,13 +785,15 @@ python scripts/phantom_benchmark.py --rescore eval/results/phantom-<zaman>.json 
 `wider_ventricle` (RIGHT / LEFT / NONE / UNCLEAR; hayvanın tarafı) ve `midline_shift` (ABSENT / PRESENT / UNCLEAR)
 (prompt `vlm-v6-structured-readings`). Ayrıştırıcı yalnız izin verilen cevapları (büyük/küçük harf, birkaç İngilizce ve Türkçe
 eş anlamlı) tutar, gerisini boş bırakır (`app/models/structured_readings.py`). Alan yalnız kendi yapısından söz eden bulguda
-sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla; omurga bulgusundaki "orta hat" sayılmaz); frontal lob
+sayılır (lateral ventrikül veya orta hat, Türkçe ya da İngilizce adıyla; omurga, karın ya da kalp bulgusundaki "orta hat" /
+"ventrikül" sayılmaz); frontal lob
 kitlesine yazılmış bir ventrikül alanı okuma vermez ve partiler arasında iki bulguyu ayrı tutmaz. Kesitler arası çelişki kontrolü dolu bir alanı metinden önce okur, dil fark etmez; bulgunun kendi Türkçe metni ters
 okursa (simetri ile geniş taraf arasında da) o bulgu okuma vermez. İngilizce metin okunmadığı için alanla çelişen İngilizce
 metin yakalanamaz; orada alan geçerlidir. Alan boşsa ya da UNCLEAR ise
 aşağıdaki metin kuralları eskisi gibi okur. Geniş taraf alanı simetriyi de söyler (RIGHT / LEFT asimetrik, NONE simetrik; metin kurallarının "sağ daha geniş"i
-okuduğu gibi). Partiler arasında aynı bulgunun alanları zıtsa (bir cevapta "simetrik", ötekinde "sol geniş" de) iki bulgu
-birleştirilmez, çelişki görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
+okuduğu gibi). Alanları birbiriyle çelişen bulgu ("simetrik" ve "sağ geniş") hiç okuma vermez, metni de okunmaz. Partiler arasında aynı
+bulgunun iki cevabı yalnız dört alanı aynıysa birleştirilir; alanı farklı cevaplar ayrı bulgu kalır, böylece birleştirme
+hiçbir cevabın okumasını değiştirmez ve çelişki görünür kalır. Alanlar isteğe bağlıdır; önceden kaydedilmiş bulgular aynen okunur (geçiş gerekmez).
 
 **Okuma kuralları karnesi.** Kesitler arası çelişki uyarıları ve taslaktaki sabit cümle, bulgu metninden ventrikül
 simetrisi, boyutu, geniş taraf ve orta hat kaymasını okuyan kurallara (`app/models/reading_consistency.py`) dayanır.
