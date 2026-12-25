@@ -165,20 +165,22 @@ doğrular ve değerleri karşılaştırır (`backend/app/evaluation/value_source
 | ikisinden de farklı ya da değer okunamıyor | belirsiz |
 
 Karşılaştırılan değerler: sağ / sol, vertebra seviyesi, hafif / orta / şiddetli derece, şüpheli / kesin ifade.
-Bir değer ancak hakemin yazdığı hata onunla ilgiliyse kullanılır; boyut ve yaygınlık karşılaştırılmaz.
+Bir değer ancak hakemin yorumu iki ucu da söylüyorsa karşılaştırılır ("solda değil sağda", "hafif yerine şiddetli");
+yorumda tek taraf ya da seviye geçmesi yetmez. Boyut, sayı ve yaygınlık karşılaştırılmaz.
 Yanlış lob ya da organ gibi başka konum hataları belirsiz kalır; bunlara elle bakılır.
 Yanıt eksikse ya da alıntı metinde yoksa hata "belirsiz" sayılır.
 
 **Aynı yanlış bir kez sayılır.** Hakem bazen yanlış taraf ya da ciddiyetle yazılmış bulguyu ayrıca uydurma veya atlanan
 bulgu olarak da listeler. Konum ya da ciddiyet hatası olan her yanıtta hakeme bunların aynı bulgu olup olmadığı sorulur;
-aynıysa yalnızca konum / ciddiyet hatası kalır (`repeated_errors.py`). İki madde ortak bir taraf ya da seviye söylemiyorsa kod birleştirmez:
+aynıysa yalnızca konum / ciddiyet hatası kalır (`repeated_errors.py`). Maddelerden biri taraf ya da seviye söylüyor ve öteki aynısını söylemiyorsa kod birleştirmez:
 L4-L5'te atlanan disk, L1-L2'de derecesi yanlış yazılan disk değildir. Yanıt kullanılamıyorsa ikisi de sayılır.
 Sayılmayan madde sayısı raporda yazar.
 
 Kaynak tahmini hakem kadar iyidir. Yanıtı elle belirlenmiş 26 soruluk denemede `qwen3.5:9b` 21 doğru, 3 belirsiz,
 2 yanlış; `qwen2.5:7b` 15 doğru, 3 belirsiz, 8 yanlış verdi. Kaynak için küçük hakem kullanmayın, payları birkaç hatadan
 yorumlamayın. Bu deneme uydurma ve atlanan bulgu sorusu içindir. Tekrar ve değer soruları `qwen3.5:9b` ile uydurma kısa
-cümlelerde denendi (2026-12-25): tekrar 24/26 (kalan ikisi iki kez sayılı kaldı, ayrı bir hata silinmedi), değer 21/21;
+cümlelerde denendi (2026-12-25): tekrar 24/26 (kalan ikisi iki kez sayılı kaldı, ayrı bir hata silinmedi), değer 21/21 (bir sorunun
+beklenen yanıtı denemeden sonra düzeltildi: belirsiz değil yazım);
 bunların 14'ü istem son halini aldıktan sonra yazıldı. Sorular depoda değildir.
 Gerçek uzun raporlarda doğruluk ölçülmedi.
 

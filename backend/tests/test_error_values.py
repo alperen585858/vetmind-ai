@@ -23,7 +23,10 @@ def _finding(description: str, laterality: str = "", status: str = "suspected") 
     return CandidateFinding(finding_id="x-1", description=description, laterality=laterality, status=status)
 
 
-COMMENTS = {"wrong_location": "taraf ya da seviye yanlış", "wrong_severity": "şiddet ya da kesinlik yanlış"}
+COMMENTS = {
+    "wrong_location": "solda değil sağda; C5-C6 yerine C3-C4",
+    "wrong_severity": "hafif yerine şiddetli, şüpheli yerine kesin",
+}
 
 
 def _source(
@@ -90,11 +93,35 @@ def test_a_hedge_left_out_of_the_quote_is_not_read_as_a_fact() -> None:
         ("wrong_location", "kitle frontal değil parietal lobda", ("Sol frontal lobda kitle", "Sağ frontal lobda kitle", "Kitle. (RIGHT")),
         # Certainty differs too, but the comment is about the size.
         ("wrong_severity", "boyut 3 cm değil 1 cm", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+        ("wrong_severity", "Ödemin yayılımı abartılmış, şüpheli alan kesin geniş", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+        ("wrong_severity", "Şüpheli tek kitle birden fazla yazılmış", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+        ("wrong_severity", "şüpheli kitle farklı anlatılmış", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+        # One side only says which finding is meant.
+        ("wrong_location", "sağdaki kitle frontal değil parietal lobda", ("Sol frontal lobda kitle", "Sağ frontal lobda kitle", "Kitle. (RIGHT")),
         ("wrong_severity", "kitle farklı anlatılmış", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
     ],
 )
 def test_a_value_the_comment_is_not_about_decides_nothing(category: str, comment: str, quotes: tuple[str, str, str]) -> None:
     assert _source(category, _finding("Kitle.", "RIGHT"), *quotes, comment=comment) == ("unclear", "x-1")
+
+
+@pytest.mark.parametrize(
+    ("reference", "candidate"),
+    [("T13-L1 ve L1-L2 düzeylerinde ventral bası", "L1-L2 düzeyinde dorsal bası"), ("L1-L2 düzeyinde ventral bası", "L1/L2 disk dorsal bası")],
+)
+def test_a_level_that_only_names_the_finding_decides_nothing(reference: str, candidate: str) -> None:
+    judge = FakeJudge({"reference": reference, "candidate": candidate, "list": "L1-L2 düzeyinde dorsal"})
+    errors = [JudgeError("wrong_location", True, "L1-L2 basısı dorsal değil ventral")]
+    got = find_sources(judge, [_finding("L1-L2 düzeyinde dorsal bası")], errors, reference=reference, candidate=candidate)
+    assert got == [("unclear", "x-1")]
+
+
+def test_kuskulu_is_a_doubt() -> None:
+    draft = "Menenjiyom kuşkulu görünüm."
+    judge = FakeJudge({"reference": "Menenjiyom mevcuttur", "candidate": "Menenjiyom kuşkulu", "list": "Menenjiyom. (suspected"})
+    errors = [JudgeError("wrong_severity", True, "kesin iken kuşkulu yazılmış")]
+    got = find_sources(judge, [_finding("Menenjiyom.")], errors, reference="Menenjiyom mevcuttur.", candidate=draft)
+    assert got == [("reading", "x-1")]
 
 
 def test_a_capital_dotted_i_is_read() -> None:
@@ -106,6 +133,7 @@ def test_a_capital_dotted_i_is_read() -> None:
     [
         ("L4-L5 disk protrüzyonu atlanmış", "L1-L2 disk protrüzyonu daha şiddetli"),
         ("L4-L5 disk protrüzyonu atlanmış", "disk protrüzyonu daha şiddetli"),
+        ("L4 hizasında disk protrüzyonu atlanmış", "L1 hizasındaki disk protrüzyonu daha şiddetli"),
         ("sol böbrekte kist atlanmış", "sağ böbrekteki kist daha büyük"),
     ],
 )

@@ -13,6 +13,7 @@ the judge says.
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING, Any, Sequence
 
@@ -65,10 +66,20 @@ def _same_as(judge: Any, error: "JudgeError", others: Sequence["JudgeError"]) ->
     return same - 1
 
 
+_LEVEL_NAME = re.compile(r"\b(?:TH?|[CLS])\s?\d{1,2}\b", re.I)
+
+
+def _level_names(text: str) -> set[str]:
+    """Every level as written. ``levels_in`` leaves some wordings out ("L4 hizasında"); here one read too
+    many ("T2 sinyali") only keeps two items apart."""
+    return {m.replace(" ", "").upper() for m in _LEVEL_NAME.findall(text)}
+
+
 def _may_be_one(error: "JudgeError", other: "JudgeError") -> bool:
     """No place speaks against it: both name a common side and level, or neither names any."""
-    for places in (sides_in, levels_in):
-        a, b = places(error.explanation), places(other.explanation)
+    for places in (sides_in, levels_in, _level_names):
+        a: set[Any] = set(places(error.explanation))
+        b: set[Any] = set(places(other.explanation))
         if (a or b) and not a & b:
             return False
     return True

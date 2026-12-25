@@ -8,7 +8,8 @@ The code looks the words up, reads the value in each, and compares:
 - the draft differs from the expert and the reading said it right   -> writing
 - anything else (a quote that is nowhere, no readable value, values that point both ways) -> unclear
 
-A value counts only when the comment is about it: a size error says nothing about who chose "suspected".
+A value counts only when the judge's comment states the contrast itself, the expert's value and the draft's
+("sol değil sağ"). A side or level that only says which finding is meant decides nothing.
 Only what can be read by rule is decided: left / right, vertebral level, mild / moderate / severe and
 suspected / stated as fact. A wrong lobe, for example, stays unclear.
 """
@@ -40,13 +41,16 @@ _GRADES: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
-_UNSURE_STATUS = re.compile(r"\buncertain\b", re.I)  # a finding status; "suspected" / "possible" are hedges
-# What a comment is about.
-_SIZE = re.compile(r"\bboyut|\bçap|\bbüyüklü|\bhac[im]|\byaygın|\buzan|\b\d[\d.,]*\s?(?:mm|cm)\b|\bsize|\bdiameter|\bextent|\bvolume", re.I)
-_SIDE_WORD = re.compile(r"\btaraf|\bside\b", re.I)
-_LEVEL_WORD = re.compile(r"\bseviye|\bdüzey(?!de\s+(?:hafif|orta|şiddet))|\bvertebra|\bomur|\blevel", re.I)
-_GRADE_WORD = re.compile(r"\bşiddet|\bciddiyet|\bderece|\bseverity\b|\bgrade\b", re.I)
-_CERTAINTY_WORD = re.compile(r"\bkesin|\bbelirsiz|\bdefinit|\bcertain|\buncertain|\bconfirmed", re.I)
+# Doubt that the report rules do not list: a finding status, and "kuşkulu".
+_UNSURE = re.compile(r"\buncertain\b|\bkuşku", re.I)
+_FACT_WORD = re.compile(r"\bkesin(?!lik)|\bdefinit|\bcertain|\bconfirmed", re.I)
+# Size, number and extent: no rule compares them, and a hedge next to them is not what the comment is about.
+_SIZE = re.compile(
+    r"\bboyut|\bçap|\bbüyü|\bküçü|\bhac[im]|\byay[ıg]|\buzan|\bsayı|\btek\b|\bbirden|\bbirkaç|\bçok\b|\bgeniş|\b\d[\d.,]*\s?(?:mm|cm)\b"
+    r"|\bsize|\blarge|\bsmall|\bdiameter|\bexten|\bvolume|\bnumber|\bmultiple|\bsingle",
+    re.I,
+)
+_WORD = re.compile(r"[\w'’]+")
 
 
 def build_value_system_prompt() -> str:
@@ -65,25 +69,50 @@ def build_value_user_prompt(comment: str, *, reference: str, candidate: str, lis
     )
 
 
+def _unsure(text: str) -> bool:
+    return is_hedged(text) or bool(_UNSURE.search(text))
+
+
 def _side(words: str, around: str) -> Optional[Hashable]:
     return frozenset(sides_in(words)) or None
 
 
-def _level(words: str, around: str) -> Optional[Hashable]:
+def _levels(text: str) -> frozenset[tuple[int, int]]:
     # Quotes come in lower case; the level rules read "C5", not "c5".
-    return frozenset(levels_in(_LEVEL_LETTER.sub(lambda m: m.group(0).upper(), words))) or None
+    return frozenset(levels_in(_LEVEL_LETTER.sub(lambda m: m.group(0).upper(), text)))
+
+
+def _level(words: str, around: str) -> Optional[Hashable]:
+    return _levels(words) or None
+
+
+def _grades(text: str) -> set[Hashable]:
+    return {name for name, pattern in _GRADES if pattern.search(text)}
 
 
 def _grade(words: str, around: str) -> Optional[Hashable]:
-    named = {name for name, pattern in _GRADES if pattern.search(words)}
+    named = _grades(words)
     return next(iter(named)) if len(named) == 1 else None
 
 
 def _certainty(words: str, around: str) -> Optional[Hashable]:
     """A quote often leaves the hedge of its sentence out; then nothing is known."""
-    if is_hedged(words) or _UNSURE_STATUS.search(words):
+    if _unsure(words):
         return "hedged"
-    return None if is_hedged(around) else "fact"
+    return None if _unsure(around) else "fact"
+
+
+def _stated(value: Callable[[str, str], Optional[Hashable]], comment: str) -> set[Hashable]:
+    """The values of one kind that the comment itself names."""
+    if value is _side:
+        return {side for word in _WORD.findall(comment) if (side := _side(word, ""))}
+    if value is _level:
+        return {frozenset({span}) for span in _levels(comment)}
+    if value is _grade:
+        return _grades(comment)
+    if _SIZE.search(comment):
+        return set()
+    return ({"hedged"} if _unsure(comment) else set()) | ({"fact"} if _FACT_WORD.search(comment) else set())
 
 
 _READ: dict[str, tuple[Callable[[str, str], Optional[Hashable]], ...]] = {
@@ -92,29 +121,16 @@ _READ: dict[str, tuple[Callable[[str, str], Optional[Hashable]], ...]] = {
 }
 
 
-def _topics(category: str, comment: str) -> list[Callable[[str, str], Optional[Hashable]]]:
-    """The values the comment is about. None for a size or an extent: no rule compares those."""
-    if category == "wrong_severity" and _SIZE.search(comment):
-        return []
-    named = {
-        _side: bool(sides_in(comment)) or bool(_SIDE_WORD.search(comment)),
-        _level: bool(levels_in(comment)) or bool(_LEVEL_WORD.search(comment)),
-        _grade: any(p.search(comment) for _, p in _GRADES) or bool(_GRADE_WORD.search(comment)),
-        _certainty: is_hedged(comment) or bool(_CERTAINTY_WORD.search(comment)),
-    }
-    return [value for value in _READ[category] if named[value]]
-
-
 def compare_values(category: str, comment: str, reference: tuple[str, str], candidate: tuple[str, str],
                    read: tuple[str, str]) -> Literal["reading", "writing", "unclear"]:
     """Each text as (quoted words, what stands around them)."""
     votes: set[Literal["reading", "writing"]] = set()
-    for value in _topics(category, comment):
+    for value in _READ[category]:
         right, said, seen = value(*reference), value(*candidate), value(*read)
-        if value is _certainty and seen == "fact":
-            seen = None  # no finding of the reading is ever more than suspected; its status was not quoted
-        if right is None or said is None or seen is None or said == right:
+        if right == said or not {right, said} <= _stated(value, comment):
             continue
+        if seen is None or (value is _certainty and seen == "fact"):
+            continue  # no finding of the reading is ever more than suspected: its status was not quoted
         if seen == said:
             votes.add("reading")
         elif seen == right:
