@@ -18,7 +18,7 @@ Goal (owner 2026-12-25, found by the audit of #550): behind a TLS proxy one pers
 Criteria:
 - `VETMIND_TRUSTED_PROXY` names one proxy; the backend then sees the visitor's address. An address the visitor writes into the header is not believed.
 - Not set: as before. A range, a name or anything unreadable stops the web server at start.
-Tried with the real nginx image and backend on a throwaway install: unset, 20 wrong sign-ins block another visitor too (429); with `gateway` only the one who tried; a made-up entry in the header does not help. Not tried: a separate TLS proxy in front. #532 stays open for the real mail provider.
+Tried with the real nginx image and backend on a throwaway install: unset, 20 wrong sign-ins block another visitor too (429); with `gateway` only the one who tried; a made-up entry in the header does not help. Also with a second nginx in front, trusted by its address. Not tried: TLS itself, a proxy on another machine. #532 stays open for the real mail provider.
 
 ## Before it: `chore/533-vision-server-autostart`
 Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.

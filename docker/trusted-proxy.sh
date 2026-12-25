@@ -21,4 +21,4 @@ refuse() {
 case "$proxy" in *[!0-9.]* | 0.0.0.0) refuse ;; esac
 printf '%s\n' "$proxy" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || refuse
 printf 'set_real_ip_from %s;\nreal_ip_header X-Forwarded-For;\n' "$proxy" > "$conf"
-echo "client addresses are taken from the proxy at $proxy"
+echo "requests from $proxy: the client address is taken from X-Forwarded-For"
