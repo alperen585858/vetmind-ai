@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/523-ministral-pascal`
+## Current batch: `fix/phantom-into-keeps-good-row`
+Goal (owner 2026-12-25): the three minor audit findings of #535 are fixed.
+- A model with no reply (every batch failed or timed out) keeps its measured row in `--into`; the models that replied are merged, all new answers also go to `unmerged-phantom-*`, exit 1. A model that never replied before may still get such a row.
+- Audit 1 REJECT (checks had not finished); its minor findings are fixed too: one silent model blocked the others, `--rescore --into` ended in a traceback, two missing tests, `setup` was not cleaned of addresses on load.
+- The card shows `setup`, the server setting a model was measured with.
+- Tests: the refusal, `setup` in the page's data and on the card, `setup` after a merge and a rescore (this last one already worked and had no test).
+
+## Before it: `fix/523-ministral-pascal`
 Goal (#523, owner 2026-12-24): `ministral-3:14b` answers on the school workstation and its phantom result is on the page.
 Criteria: the text check answers without a crash; the phantom run is repeated for this model only and committed; the other models stay on the card.
 - Cause: a known llama.cpp regression on Pascal cards (merged RMSNorm kernel, ggml-org/llama.cpp#34667), in Ollama 0.40.23 to 0.40.25. `GGML_CUDA_DISABLE_FUSION=1` avoids it; nothing was downloaded.

@@ -3329,6 +3329,7 @@
     "empty": "Henüz fantom karşılaştırması yapılmadı.",
     "meta": "{when} · {where} · {cases} fantom, {slices} kesit, partide {images} görüntü",
     "best": "En iyi okuyan",
+    "setup": "Sunucu ayarı: {setup}",
     "silent": "{n} konuda hiç okuma yok",
     "lesionCell": "{right}/{n} doğru taraf · {boxed} kutu yerinde",
     "inventedCell": "{lesions} uydurma lezyon · normal vakada {normal} bulgu",
