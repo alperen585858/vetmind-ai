@@ -3267,7 +3267,11 @@
     "conflicts": "In conflicts",
     "conflictsShort": "{held} right · {notHeld} not",
     "conflictsFull": "In model conflicts a radiologist decided: this model right {held}, the other right {notHeld}, neither {neither}, cannot tell {cannotTell}.",
-    "conflictsNone": "No conflict with this model has been decided yet."
+    "conflictsNone": "No conflict with this model has been decided yet.",
+    "selfCheck": "Against own text",
+    "selfCheckShort": "{n} / {of} findings",
+    "selfCheckFull": "Of {of} findings where the model filled reading fields, {n} had a field against the finding's own text (in {casesAgainst} of {cases} cases). No specialist decision needed; the newest analysis of each case counts. Not a measure of clinical accuracy.",
+    "selfCheckNone": "This model has not filled reading fields yet."
   },
   "modelAreas": {
     "title": "Where do the models go wrong?",
