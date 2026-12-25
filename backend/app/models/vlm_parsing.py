@@ -18,6 +18,7 @@ from app.models.ontology import (
     is_technique_code,
 )
 from app.models.reading_consistency import applied_field_values, check_readings
+from app.models.structured_readings import field_values
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -120,7 +121,9 @@ def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
             "uncertainty_note": note,
         }
     )
-    if with_fields and not (check_readings(merged) == check_readings(prev) == check_readings(f)):
+    # Any field, even one that does not count on either answer, may count on the merged text.
+    raw_fields = any(v is not None for v in (*field_values(prev), *field_values(f)))
+    if raw_fields and not (check_readings(merged) == check_readings(prev) == check_readings(f)):
         return None
     return merged
 
