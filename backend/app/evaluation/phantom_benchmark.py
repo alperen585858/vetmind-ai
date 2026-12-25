@@ -337,8 +337,8 @@ def _field_readings(batches: list[BatchAnswer], key: str) -> set[str]:
     found: set[str] = set()
     for b in batches:
         for f in b.findings:
-            if is_technique_finding_code(f.finding_code):
-                continue
+            if is_technique_finding_code(f.finding_code) or not f.description.strip():
+                continue  # the mapper drops a finding with no description
             reading = field_check_reading(_as_finding(f), key)
             if reading is None:
                 continue
