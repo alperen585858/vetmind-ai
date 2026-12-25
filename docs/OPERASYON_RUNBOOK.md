@@ -13,6 +13,9 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
    `VETMIND_MFA_ENCRYPTION_KEY` (ilk kullanıcıdan önce; üretme komutu örnek dosyada),
    `VETMIND_PUBLIC_BASE_URL` (postalardaki bağlantılar bu adresi kullanır) ve `VETMIND_SMTP_HOST`, `_PORT`,
    `_USERNAME`, `_PASSWORD`, `_FROM`. Posta bağlantısı şifrelidir (`VETMIND_SMTP_STARTTLS=1`, 587).
+   Şimdilik `VETMIND_WEB_BIND=127.0.0.1` da yazın: site yalnız bu makineden açılır (7. adıma kadar).
+   Yapay zekâ ayarı verilmezse taslaklar örnek metindir ve öyle işaretlenir; gerçek model için `VETMIND_LLM_PROVIDER`
+   ile birlikte `VETMIND_LLM_MODEL_ID` da gerekir (README §13).
    `VETMIND_BLOB_KEY` kaybolursa dosyalar bir daha açılmaz: yedekten ayrı, güvenli bir yerde de saklayın.
    Anahtar üretmek: `python -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`.
 2. **İlk yönetici.** Hazır hesap yoktur ve kayıt formu yönetici açmaz. `.env` içine geçici, uzun ve rastgele bir
@@ -27,13 +30,15 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
 
    Sonra `VETMIND_API_KEY` satırını **silin** ve aynı `up -d` komutuyla yeniden açın: bu anahtar girişsiz tam yetkidir.
 3. **Yönetici girişi.** İlk girişte iki adımlı doğrulama istenir. Yedek kodları saklayın.
-4. **Kayıt (isteğe bağlı).** Kapalı gelir. Açmak için `docker-compose.protected.yml` içinde
-   `VETMIND_SELF_REGISTRATION: "1"` ve kendi klinik kimliğinizle `VETMIND_SELF_REGISTRATION_OWNER_CLINIC` verin.
+4. **Kayıt (isteğe bağlı).** Kapalı gelir. Açmak için `docker-compose.protected.yml` içindeki
+   `VETMIND_SELF_REGISTRATION: "0"` satırını `"1"` yapın (ikinci bir satır eklemeyin) ve kendi klinik kimliğinizle `VETMIND_SELF_REGISTRATION_OWNER_CLINIC` verin.
    Yeni veteriner önce postadaki bağlantıyla adresini doğrular, sonra yönetici klinik atayıp hesabı açar.
 5. **Deneyin.** Kayıt ve doğrulama postası, "şifremi unuttum" postası, sentetik bir çalışmayı yükleme (ClamAV ilk
    açılışta imzaları indirir, o sırada yükleme 503 verir), uzman onayı ve veterinere giden "rapor hazır" postası.
    Postalarda hasta bilgisi bulunmaz.
 6. **Yedek.** §5 ve §6'yı bir kez uygulayın; geri yükledikten sonra giriş yapıp bir vakayı açın.
+7. **Dışarı açma.** Önüne TLS (https) koyun, `VETMIND_API_KEY` satırının silindiğini denetleyin, sonra
+   `VETMIND_WEB_BIND` satırını kaldırıp aynı `up -d` komutunu çalıştırın.
 
 ## 1. Bir hata bildirildiğinde
 
@@ -105,8 +110,9 @@ scripts/backup.sh /yedek/klasoru
 > geri dönülür; bu yüzden yedeği hem şifreli hem makine dışında tutmak önemlidir.
 - Korumalı kurulumda iki dosya birden verilir, geri yüklemede de:
   `COMPOSE_FILE=docker-compose.yml:docker-compose.protected.yml scripts/backup.sh …`
-- Dosyalar şifreliyse (`VETMIND_BLOB_KEY`) yedekteki kopyaları da şifrelidir: o anahtar olmadan geri yüklenen
-  görüntüler açılmaz. Anahtar yedeğin içinde değildir.
+  (Windows'ta iki dosyanın arasına `:` yerine `;` yazılır ve bütün değer tırnağa alınır.)
+- Anahtarlar yedeğin içinde değildir, `.env` dosyasını ayrıca saklayın. `VETMIND_BLOB_KEY` olmadan geri yüklenen
+  görüntüler açılmaz; `VETMIND_MFA_ENCRYPTION_KEY` (yoksa `VETMIND_JWT_SECRET`) olmadan iki adımlı giriş çalışmaz.
 
 Önerilen zamanlama (cron, her gece 03:00):
 ```

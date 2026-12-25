@@ -1,6 +1,7 @@
 # Portable Ollama for the VetMind demo: vision models over Tailscale only. Runs on the Windows GPU
 # workstation as C:\vetmind-train\llm\ollama-serve.ps1. Windows PowerShell 5.1, ASCII only.
-#   install    startup task (SYSTEM): the server starts with the machine and again after a crash
+# Run it as administrator (a session over SSH is one); only `status` works without.
+#   install    startup task: the server starts with the machine and again after a crash
 #   start      start it now
 #   stop       stop it and free the card, until `start` or the next boot
 #   status     task, process, address, models in memory
@@ -16,8 +17,9 @@ $stopped = "$r\ollama.stopped"
 $log = "$r\ollama-serve.log"
 
 function TailscaleIp() {
+    # Only 100.64.0.0/10: before it is connected the adapter can have a 169.254 address.
     return (Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Tailscale*' -ErrorAction SilentlyContinue |
-        Select-Object -First 1).IPAddress
+        Where-Object { $_.IPAddress -match '^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.' } | Select-Object -First 1).IPAddress
 }
 # Only this Ollama and the model processes it started, by path: not an Ollama somebody installed.
 function Ours() { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$r\ollama\*" } }
@@ -31,10 +33,15 @@ function StopAll() {
     if (@(Ours).Count) { throw 'Ollama is still running' }
 }
 
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $admin -and $Cmd -notin 'status', 'run') { throw "run '$Cmd' as administrator" }
+
 switch ($Cmd) {
     'install' {
         $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File $r\ollama-serve.ps1 run"
-        $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        # Not SYSTEM: every account of this shared machine may write to $r, so whoever changes a file there
+        # would get the rights of the task.
+        $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         Register-ScheduledTask -TaskName $task -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $principal -Settings $settings -Force | Out-Null
         'installed: starts with the machine; start it now with: start'
@@ -54,7 +61,7 @@ switch ($Cmd) {
     'status' {
         $t = Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
         'task   : ' + $(if ($t) { $t.State } else { 'not installed' })
-        'process: ' + $(if (@(Ours).Count) { 'pid ' + ((Ours | ForEach-Object { $_.ProcessId }) -join ', ') } else { 'not running' })
+        'process: ' + $(if (@(Ours).Count) { 'pid ' + ((Ours | ForEach-Object { $_.ProcessId }) -join ', ') } elseif ($admin) { 'not running' } else { 'only an administrator can see it' })
         $ip = TailscaleIp
         try {
             $loaded = (Invoke-RestMethod "http://${ip}:11434/api/ps" -TimeoutSec 5).models

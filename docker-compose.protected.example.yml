@@ -73,8 +73,9 @@ services:
       VETMIND_SMTP_FROM: ${VETMIND_SMTP_FROM:-VetMind <no-reply@vetmind.example>}
       # 1 = encrypted connection (STARTTLS, usual port 587). 0 only for a mail server on this machine.
       VETMIND_SMTP_STARTTLS: ${VETMIND_SMTP_STARTTLS:-1}
-      # Real AI (optional — omit to keep mock LLM but still run protected auth)
-      VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-openai}
+      # Real AI (optional). mock = marked example drafts; any other provider needs a model id, and the
+      # backend does not start without it.
+      VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-mock}
       VETMIND_LLM_API_KEY: ${VETMIND_LLM_API_KEY:-}
       VETMIND_LLM_MODEL_ID: ${VETMIND_LLM_MODEL_ID:-}
       VETMIND_VLM_ENABLED: ${VETMIND_VLM_ENABLED:-0}

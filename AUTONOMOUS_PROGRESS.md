@@ -16,9 +16,9 @@ On hold by the owner: owner confirmation for merges that change gates; the criti
 ## Current batch: `chore/533-vision-server-autostart`
 Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.
 Criteria:
-- #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. Tried on the workstation: install, crash, stop, start.
+- #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. The task runs as LOCAL SERVICE, because every account may write to its folder. Tried on the workstation: install, crash, stop, start.
 - #529: 1, 2 and 4 at once with drawn images; table in `ml/remote/README.md`. The default of 2 stays: 23 % less time than 1, while 4 gains 5 % and makes each analysis wait. A first run with other work on the machine gave wrong numbers and was measured again. The setting did not reach the container before.
-- #532: every step of the runbook's section 0 tried on a throwaway protected install with a local mail server (STARTTLS and login required), ClamAV, backup, loss of all data and restore.
+- #532: every step of the runbook's section 0 tried on a throwaway protected install with a local mail server (STARTTLS and login required), ClamAV, backup, loss of all data and restore; then once more with only the values section 0 names.
 Not done, so #532 and #533 stay open: a real reboot of the workstation (somebody is signed in there); a real mail provider (the team has to choose the account).
 
 ## Before it: `fix/528-rq-wait-not-counted`

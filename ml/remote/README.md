@@ -87,9 +87,10 @@ The 99 s is from a first run the day before.
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed. The startup task `VetMind Ollama vision` (SYSTEM) starts it with the machine and 10 s after a crash.
+installed. The startup task `VetMind Ollama vision` starts it with the machine and 10 s after a crash, as LOCAL SERVICE:
+every account of the machine may write to this folder, so the task must not have more rights than they do.
 The script on the workstation is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes, then
-`stop` and `start`:
+`stop` and `start` (as administrator, `status` excepted):
 
 ```powershell
 powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1 status
@@ -131,8 +132,7 @@ images and text and `bge-m3` for the search; `gemma4:26b` read the same images o
   the models answer one after the other, so the wait only moves into the analysis.
 - **No memory error** with all three models in use. Ollama keeps the part that does not fit in main memory: 17 % of
   `qwen3.5:9b` at limits 2 and 4, none at limit 1. So the gain of 2 over 1 is, if anything, larger than shown.
-- One run per limit; single analyses differ by up to a minute. Bigger studies send more requests and take longer.
-- With the workstation off, one analysis took 97 s, loading included, with one reading instead of two.
+- One run per limit, so a few percent may be chance. Bigger studies send more requests and take longer.
 
 ## Private LLM server (llama.cpp)
 

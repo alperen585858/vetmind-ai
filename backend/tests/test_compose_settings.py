@@ -22,6 +22,12 @@ def test_compose_passes_the_setting_to_the_backend(file: str, setting: str) -> N
     assert f"{setting}: ${{{setting}:-" in (ROOT / file).read_text(encoding="utf-8")
 
 
+def test_a_protected_install_starts_without_an_ai_setting() -> None:
+    """Every other provider needs a model id, and the backend does not start without it."""
+    overlay = (ROOT / "docker-compose.protected.example.yml").read_text(encoding="utf-8")
+    assert "VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-mock}" in overlay
+
+
 def test_the_overlay_is_never_documented_alone() -> None:
     """It names no image: ``docker compose`` refuses it without docker-compose.yml."""
     for file in ("docs/OPERASYON_RUNBOOK.md", "scripts/backup.sh"):
