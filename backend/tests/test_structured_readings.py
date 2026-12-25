@@ -534,3 +534,21 @@ def test_a_symmetric_field_against_a_text_naming_a_wider_side_gives_no_side() ->
     g = _finding("b", "Sol lateral ventrikül daha geniş.")
     assert check_readings(f) == (None, None, None, None)
     assert not any("wider_side" in c.key for c in detect_reading_conflicts([f, g]))
+
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [
+        ("Frontal lobe", "Mass with midline shift and herniation"),
+        ("Left temporal lobe", "Midline shift to the right with uncal herniation"),
+        ("Posterior fossa", "Midline shift with tonsillar herniation"),
+        ("Cerebellum", "Cerebellar mass with midline shift and herniation through the foramen"),
+        ("Cranium", "Midline shift with bulging"),
+        ("Parietal lobe", "Midline shift with extrusion of tissue"),
+        ("Sol temporal lob", "Orta hat sağa kaymış, unkal herniasyon"),
+    ],
+)
+def test_a_lobe_fossa_or_cerebellum_finding_naming_herniation_keeps_its_midline_field(location: str, description: str) -> None:
+    f = _other("a", "MASS-EFFECT", location, description, midline_shift="PRESENT")
+    assert field_check_reading(f, "midline_shift") == "abnormal"

@@ -465,7 +465,10 @@ _NOT_BRAIN_MIDLINE = re.compile(
 # ("midline shift with subfalcine herniation", "cervical region not assessed").
 _BRAIN = re.compile(
     r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
-    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|kafa\w*|foramen\s+magnum|tentori\w*)\b"
+    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|cranium|kranyum|kafa\w*|foramen\s+magnum|tentori\w*"
+    r"|lob|lobe|lobu|lobda|lobunda|loblar\w*|frontal|parietal|temporal|occipital|oksipital|fossa\w*"
+    r"|cerebell\w*|serebell\w*|telencephal\w*|telensefal\w*|diencephal\w*|diensefal\w*|thalam\w*|talam\w*"
+    r"|basal\s+ganglia|bazal\s+gangli\w*|brainstem|brain\s+stem|beyin\s+sap\w*|uncal|unkal|tonsil\w*)\b"
 )
 # A heart finding is never about the brain's midline, whatever ventricle it names ("sağ ventrikül").
 _CARDIAC = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*)\b")
