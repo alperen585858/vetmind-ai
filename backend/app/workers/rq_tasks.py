@@ -74,7 +74,13 @@ def build_worker(queue: str, connection: Any) -> Worker:
 def main() -> int:
     from app.container import AppContainer
 
-    AppContainer().analysis.close_ended_run(sys.argv[1], sys.argv[2], _ENDED)
+    case_id, job_id = sys.argv[1:]
+    try:
+        AppContainer().analysis.close_ended_run(case_id, job_id, _ENDED)
+    except Exception as exc:  # noqa: BLE001
+        # Only the type: a database message can hold report text.
+        print(f"case {case_id} of job {job_id} could not be closed ({type(exc).__name__})", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import signal
 import subprocess
@@ -100,6 +101,52 @@ def test_the_time_limit_ends_the_process_even_if_the_code_catches_everything() -
     )
     ended = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=60)
     assert ended.returncode == 1
+
+
+def test_the_worker_runs_an_analysis_with_the_time_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RQ itself has no limit any more, so without this one an analysis could run for ever."""
+    import app.container
+
+    seen: dict[str, object] = {}
+    analysis = SimpleNamespace(run_queued_analyze=lambda *args, **kwargs: seen.update(kwargs, args=args))
+    monkeypatch.setattr(app.container, "AppContainer", lambda: SimpleNamespace(analysis=analysis))
+    rq_tasks.run_analyze_job("case-1", "job-1")
+    assert seen == {"args": ("case-1", "job-1"), "time_limit": rq_tasks.analysis_time_limit}
+
+
+@pytest.mark.parametrize("module", ["rq_worker", "rq_gpu_worker"])
+def test_both_workers_close_the_case_of_an_ended_job(monkeypatch: pytest.MonkeyPatch, module: str) -> None:
+    seen: dict[str, object] = {}
+
+    def _worker(queues: list[str], **kwargs: object) -> SimpleNamespace:
+        seen.update(kwargs, queues=queues)
+        return SimpleNamespace(work=lambda **_kwargs: None)
+
+    monkeypatch.setitem(sys.modules, "rq", SimpleNamespace(Worker=_worker))
+    monkeypatch.setitem(
+        sys.modules, "redis", SimpleNamespace(Redis=SimpleNamespace(from_url=lambda _url: "connection"))
+    )
+    monkeypatch.setenv("VETMIND_RQ_QUEUE", "q")
+    monkeypatch.setenv("VETMIND_LOCAL_TORCH_DEVICE", "cpu")
+    assert importlib.import_module(f"app.workers.{module}").main() == 0
+    assert seen == {
+        "queues": ["q"], "connection": "connection", "work_horse_killed_handler": rq_tasks.close_killed_job,
+    }
+
+
+def test_closing_a_case_writes_no_database_message(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    import app.container
+
+    def _away() -> None:
+        raise RuntimeError("report text")
+
+    monkeypatch.setattr(app.container, "AppContainer", _away)
+    monkeypatch.setattr(sys, "argv", ["rq_tasks", "case-1", "job-1"])
+    assert rq_tasks.main() == 1
+    err = capfd.readouterr().err
+    assert "RuntimeError" in err and "report text" not in err
 
 
 def test_an_analysis_within_its_limit_is_left_alone(monkeypatch: pytest.MonkeyPatch) -> None:

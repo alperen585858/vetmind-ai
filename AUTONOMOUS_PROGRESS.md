@@ -20,7 +20,7 @@ Criteria:
 - However the process of an RQ analysis ends (over its limit, out of memory), the worker closes the job and its case.
 - The thread backend behaves as before.
 Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
-Not done: when the RQ worker itself is killed (not only the process of its job), the case stays "analyzing", as before. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
+Not done: when the RQ worker itself is killed, or stopped a second time while it still finishes its job, the case stays "analyzing", as before. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
 
 ## Before it: `fix/528-queue-survives-restart`
 Goal (owner 2026-12-24, #528): analyses that wait for their turn survive a server restart.
