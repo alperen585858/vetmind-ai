@@ -29,6 +29,13 @@ Criteria:
 - Findings without fields behave as before.
 Outcome: `tests/test_field_text_warning.py` (16 tests, fail on main). Not verified with a real model run.
 
+## Before it: `feat/phantom-v6-results`
+Goal (owner 2026-12-25): the phantom run with prompt v6 is on the Model Performance page, with how well each model filled the reading fields.
+Criteria:
+- The saved v6 answers (school workstation, synthetic phantoms only) are scored with the final field rules and added to `backend/eval/results/`; no address in the file.
+- The card shows an "Alan olarak doğru" column (right / graded, and how often a field said the opposite of its own text) only when a model gave fields; older runs look as before.
+Outcome: rescoring gave the same numbers as the run itself (qwen3.5:9b 5/7, gemma4:26b 3/5, gemma4:12b 2/2, ministral-3:14b 5/9). Seen on the page in the browser. The run used the workstation's Ollama with its own settings; the file's `setup` is empty.
+
 ## Before it: `feat/structured-readings`
 Goal (owner 2026-12-25): the vision model answers lateral ventricle symmetry, size, wider side and midline shift as fields of a finding, so the cross-slice conflict check does not depend on reading prose (the English rules could not be made safe, #546).
 Criteria:
