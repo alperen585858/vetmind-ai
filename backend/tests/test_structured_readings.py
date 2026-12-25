@@ -178,6 +178,7 @@ from app.models.reading_consistency import (  # noqa: E402
     ASPECTS,
     check_readings,
     detect_reading_conflicts,
+    field_check_reading,
     finding_reading,
     wider_side,
 )
@@ -485,3 +486,51 @@ def test_the_trace_follows_the_merge_record_when_two_kept_findings_share_key_and
     builder.merged(kept, into)
     second = builder.build().batches[1].findings[0]
     assert second.output_index == 1  # without the record it would guess the first, index 0
+
+
+
+def test_a_stray_field_that_would_count_on_the_merged_text_keeps_the_answers_apart() -> None:
+    a = _other("a", "BRAIN-MASS", "Beyin", "Frontal lobda kitle.", midline_shift="PRESENT")
+    b = _other("b", "BRAIN-MASS", "Beyin", "Frontal lobda kitle; orta hat kayması izlenmiyor, ventrikül sistemi normal.")
+    assert finding_reading(b, _aspect("midline_shift")) == "normal"
+    into: dict[str, str] = {}
+    out = _dedupe_findings([a, b], into)
+    by_id = {f.finding_id: f for f in out}
+    assert finding_reading(by_id[into["b"]], _aspect("midline_shift")) == "normal"
+
+
+def test_stray_fields_never_add_a_reading_neither_answer_gave() -> None:
+    x0 = _finding("x0", "Orta hat yerinde, kayma izlenmiyor.", ventricle_symmetry="ASYMMETRIC", ventricle_size="ENLARGED", wider_ventricle="LEFT")
+    x1 = _finding("x1", "The lateral ventricles are asymmetric with the left wider.", midline_shift="ABSENT")
+    into: dict[str, str] = {}
+    out = _dedupe_findings([x0, x1], into)
+    by_id = {f.finding_id: f for f in out}
+    for answer in (x0, x1):
+        assert check_readings(by_id[into[answer.finding_id]]) == check_readings(answer)
+
+
+@pytest.mark.parametrize(
+    "location,description",
+    [
+        ("Kalp", "Kalp gölgesi orta hattan sağa kaymış, sağ ventrikül belirgin."),
+        ("Heart", "Cardiac silhouette shifted from the midline; right ventricle enlarged."),
+        ("Heart", "Right ventricular enlargement with midline cardiac shift"),
+        ("Mediastinum", "Mediastinal shift away from the midline; left ventricle small"),
+        ("Karın", "Orta hatta kitle; ventriküloperitoneal şant"),
+        ("Cord", "Midline cord lesion"),
+        ("Neck", "Trachea deviated from midline"),
+    ],
+)
+def test_a_midline_field_on_a_body_finding_naming_a_ventricle_adds_nothing(location: str, description: str) -> None:
+    # The field does not count; whatever the Turkish text rules read stays as on main.
+    f = _other("h", "MASS", location, description, midline_shift="PRESENT")
+    assert field_check_reading(f, "midline_shift") is None
+    plain = _other("h", "MASS", location, description)
+    assert finding_reading(f, _aspect("midline_shift")) == finding_reading(plain, _aspect("midline_shift"))
+
+
+def test_a_symmetric_field_against_a_text_naming_a_wider_side_gives_no_side() -> None:
+    f = _finding("a", "Sağ lateral ventrikül sola göre daha geniş.", ventricle_symmetry="SYMMETRIC")
+    g = _finding("b", "Sol lateral ventrikül daha geniş.")
+    assert check_readings(f) == (None, None, None, None)
+    assert not any("wider_side" in c.key for c in detect_reading_conflicts([f, g]))

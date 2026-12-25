@@ -431,8 +431,8 @@ def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
 def _side_result(finding: Finding) -> tuple[bool, str | None]:
     if not _field_applies(finding, ASPECTS[0]):
         return False, None
-    if self_contradicting(finding) or finding.wider_ventricle == "NONE":
-        return True, None  # contradicting fields, or neither side wider (also when the text names one)
+    if self_contradicting(finding) or finding.wider_ventricle == "NONE" or finding.ventricle_symmetry == "SYMMETRIC":
+        return True, None  # contradicting fields, or symmetric / neither side wider (also when the text names one)
     field = field_side(finding)
     if field is None:
         return False, None
@@ -459,14 +459,16 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
 _NOT_BRAIN_MIDLINE = re.compile(
     r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
     r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
-    r"|thorax|toraks|kalp|heart|cardiac)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+    r"|thorax|toraks|kalp|heart|cardiac|trachea|trake\w*|sternum|cord)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
 # A finding about the brain keeps its midline field even when it also names one of the words above
 # ("midline shift with subfalcine herniation", "cervical region not assessed").
 _BRAIN = re.compile(
     r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
-    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|kafa\w*|foramen\s+magnum|tentori\w*|ventric\w*|ventrik\w*)\b"
+    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|kafa\w*|foramen\s+magnum|tentori\w*)\b"
 )
+# A heart finding is never about the brain's midline, whatever ventricle it names ("sağ ventrikül").
+_CARDIAC = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*)\b")
 _MID_LINE = re.compile(r"\bmid[\s-]+line\b")
 _HEART = re.compile(
     r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|sept\w*"
@@ -491,7 +493,8 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
         # spine", "midline abdominal mass"): its midline is not the brain's.
         if midline.elsewhere is not None and midline.elsewhere.search(text):
             return False
-        if _NOT_BRAIN_MIDLINE.search(_dotted(text)) and not _BRAIN.search(_dotted(text)):
+        brain = _BRAIN.search(_dotted(text)) or _LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted)
+        if _CARDIAC.search(_dotted(text)) or (_NOT_BRAIN_MIDLINE.search(_dotted(text)) and not brain):
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
