@@ -14,9 +14,10 @@ SCRIPT = Path(__file__).resolve().parents[2] / "docker" / "trusted-proxy.sh"
 
 def _shell() -> str:
     """On Windows ``sh`` comes with Git and is often not on the PATH."""
-    git = shutil.which("git")
-    beside_git = Path(git).resolve().parents[1] / "bin" / "sh.exe" if git else Path("sh")
-    return shutil.which("sh") or str(beside_git)
+    if found := shutil.which("sh"):
+        return found
+    beside_git = [folder / "bin" / "sh.exe" for folder in Path(shutil.which("git") or "").resolve().parents]
+    return next((str(shell) for shell in beside_git if shell.is_file()), "sh")
 
 
 def _run(tmp_path: Path, proxy: str | None) -> tuple[int, str | None]:
