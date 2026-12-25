@@ -11,6 +11,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Eklenenler
 
+- **TLS vekili arkasında giriş sınırı kişi başına kalır:** `VETMIND_TRUSTED_PROXY` verilince birinin yanlış şifre denemeleri başkalarını bekletmez.
 - **Referans değerlendirmesi yanlış konum ve ciddiyetin kaynağını da ayırır:** taraf, vertebra seviyesi, derece ve kesinlik uzman raporu, taslak ve okuma arasında kuralla karşılaştırılır; karşılaştırılamayan hata belirsiz kalır. Hakemin iki kez yazdığı aynı yanlış artık bir kez sayılır, bu yüzden GREEN önceki ölçümlerle doğrudan karşılaştırılmaz.
 - **Yanıt vermeyen sunucu ekranı artık süresiz bekletmiyor:** 60 saniye hiç veri gelmezse istek bırakılır ve ekran bunu söyler; bir değişiklik gönderilmişse kaydedilmiş olabileceğini de ekler. Rapor yeniden yazımı, PDF ve toplu işler gibi uzun süren istekler 11 dakika bekler; dosya yüklemede sınır yoktur, yavaş hatta süren indirme kesilmez.
 - **Okuma kuralları karnesi iki dili ayrı gösterir:** 872 cümlelik sentetik İngilizce set eklendi; Model Performansı kartı Türkçe ve İngilizceyi ayrı satırlarda sayar. İngilizce bulguları okuyan kurallar yazıldı ama kapalı: denetimde bazı İngilizce cümleleri ters okudular, bu yüzden İngilizce rapor modunda kesitler arası çelişki uyarısı önceki gibi çıkmaz. İçinde yalnız İngilizce bir cümle bulunan bulgu artık Türkçe kurallarla da okunmaz ("not dilated" genişlemiş okunuyordu).

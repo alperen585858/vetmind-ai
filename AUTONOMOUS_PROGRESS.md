@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `chore/533-vision-server-autostart`
+## Current batch: `fix/532-client-address-behind-proxy`
+Goal (owner 2026-12-25, found by the audit of #550): behind a TLS proxy one person's wrong passwords do not keep everybody from signing in.
+Criteria:
+- `VETMIND_TRUSTED_PROXY` names one proxy; the backend then sees the visitor's address. An address the visitor writes into the header is not believed.
+- Not set: as before. A range, a name or anything unreadable stops the web server at start.
+Tried with the real nginx image and backend on a throwaway install: unset, 20 wrong sign-ins block another visitor too (429); with `gateway` only the one who tried; a made-up entry in the header does not help. Also with a second nginx in front, trusted by its address. Not tried: TLS itself, a proxy on another machine. #532 stays open for the real mail provider.
+
+## Before it: `chore/533-vision-server-autostart`
 Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.
 Criteria:
 - #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. The task runs as LOCAL SERVICE and its script lies in `C:\Program Files\VetMind`, because every account may write to `C:\vetmind-train`; the two llama.cpp tasks were moved to LOCAL SERVICE too (owner, 2026-12-25). Tried on the workstation: install, crash, stop, start.

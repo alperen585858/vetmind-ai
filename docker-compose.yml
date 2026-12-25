@@ -113,6 +113,9 @@ services:
     # visitor an admin. Set VETMIND_WEB_BIND=0.0.0.0 only for a protected deployment.
     ports:
       - "${VETMIND_WEB_BIND:-127.0.0.1}:${VETMIND_WEB_PORT:-8080}:80"
+    environment:
+      # A TLS proxy in front: "gateway" (on this machine) or its IPv4 address (docker/trusted-proxy.sh).
+      VETMIND_TRUSTED_PROXY: ${VETMIND_TRUSTED_PROXY:-}
     depends_on:
       backend:
         condition: service_healthy

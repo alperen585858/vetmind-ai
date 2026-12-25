@@ -38,11 +38,18 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
    açılışta imzaları indirir, o sırada yükleme 503 verir), uzman onayı ve veterinere giden "rapor hazır" postası.
    Postalarda hasta bilgisi bulunmaz.
 6. **Yedek.** §5 ve §6'yı bir kez uygulayın; geri yükledikten sonra giriş yapıp bir vakayı açın.
-7. **Dışarı açma.** `VETMIND_API_KEY` satırının silindiğini denetleyin. Önüne TLS (https) sunan bir vekil sunucu
-   koyun ve `VETMIND_PUBLIC_BASE_URL` değerini asıl https adresine çevirip aynı `up -d` komutunu çalıştırın. Vekil bu
-   makinedeyse `VETMIND_WEB_BIND=127.0.0.1` kalsın; başka makinedeyse yalnız ona açık iç ağ adresini yazın. 8080
-   şifresizdir, internete açılmaz. Bilinen sınır: vekilin arkasında bütün kullanıcılar tek adresten geliyor görünür;
-   adres başına giriş sınırı (15 dakikada 20 deneme) ortaklaşır ve bir kişinin yanlış denemeleri herkesi bekletebilir.
+7. **Dışarı açma.** `VETMIND_API_KEY` satırının silindiğini denetleyin ve önüne TLS (https) sunan bir vekil sunucu
+   koyun. Vekil, ziyaretçinin adresini `X-Forwarded-For` başlığına eklemelidir (nginx: `$proxy_add_x_forwarded_for`).
+   Sonra `.env` içinde şu üç değeri yazıp aynı `up -d` komutunu çalıştırın:
+   - `VETMIND_PUBLIC_BASE_URL`: asıl https adresi.
+   - `VETMIND_WEB_BIND`: vekil bu makinedeyse `127.0.0.1` kalsın; başka makinedeyse yalnız ona açık iç ağ adresi. 8080
+     şifresizdir, internete açılmaz.
+   - `VETMIND_TRUSTED_PROXY`: vekil bu makinedeyse `gateway`, başka makinedeyse vekilin IPv4 adresi. Verilmezse bütün
+     kullanıcılar tek adresten geliyor görünür ve birinin yanlış şifre denemeleri herkesi bekletir.
+
+   Denetleyin: siteyi başka bir bilgisayardan açın, sonra `docker compose -f docker-compose.yml -f docker-compose.protected.yml logs --tail 20 web`
+   satırlarının başında o bilgisayarın adresi olmalı. Vekilin ya da Docker ağının adresi (172.… gibi) görünüyorsa
+   ayar işlememiştir: `VETMIND_TRUSTED_PROXY` değerini ve vekilin eklediği başlığı düzeltip `up -d` ile yeniden deneyin.
 
 ## 1. Bir hata bildirildiğinde
 

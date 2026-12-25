@@ -1,2 +1,3 @@
 # Entries from two branches both stay; replayed on five real conflicts, the result equalled the hand-made one.
 CHANGELOG.md merge=union
+docker/*.sh text eol=lf
