@@ -3334,6 +3334,8 @@
     "lesionCell": "{right}/{n} doğru taraf · {boxed} kutu yerinde",
     "inventedCell": "{lesions} uydurma lezyon · normal vakada {normal} bulgu",
     "first": "ilk parti {s}",
+    "fieldCell": "{n} kez alan ile metin farklı",
+    "noFields": "alan yok",
     "byCase": "Vaka vaka sonuçlar",
     "note": "Okumalar uygulamanın kendi kurallarıyla (kesitler arası çelişki dedektörü) çıkarılır. Taraf, transvers MR'daki radyolojik düzene göre hayvanın tarafıdır; görüntü tarafını söyleyen model “ters taraf” sayılır. Sonuç dosyası: backend/eval/results/phantom-*.json.",
     "status": {
@@ -3348,7 +3350,8 @@
       "lesion": "Lezyon",
       "invented": "Uydurma",
       "failures": "Hata / zaman aşımı",
-      "speed": "Parti süresi (medyan)"
+      "speed": "Parti süresi (medyan)",
+      "fields": "Alan olarak doğru"
     },
     "aspect": {
       "lateral_ventricle_symmetry": "Simetri",
