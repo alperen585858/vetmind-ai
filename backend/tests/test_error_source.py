@@ -28,7 +28,7 @@ SEEN = [
         ("missed_finding", True, "writing"),  # read, then dropped
         ("missed_finding", False, "reading"),  # never read
         ("wrong_location", False, "unclear"),
-        # Read wrong or written wrong: the judge cannot tell reliably, so nobody is blamed.
+        # Decided by the values in the texts, not by this rule (test_error_values.py).
         ("wrong_location", True, "unclear"),
         ("wrong_severity", True, "unclear"),
     ],
@@ -85,11 +85,12 @@ def test_nothing_read_needs_no_question_and_unknown_is_not_counted() -> None:
 
 def test_a_failed_question_keeps_the_score_and_the_other_sources() -> None:
     errors = [_err("false_finding"), _err("wrong_location"), _err("false_finding")]
-    run, judge, _ = _scored(SEEN, {"matched_findings": ["a"], "errors": errors}, LLMTimeoutError(), {"quote": "", "finding": 0})
+    run, judge, _ = _scored(SEEN, {"matched_findings": ["a"], "errors": errors}, {"same": 0}, {"same": 0},
+                            LLMTimeoutError(), LLMTimeoutError(), {"quote": "", "finding": 0})
     (case,) = run.cases
     assert case.ok and case.green == 0.25
     assert [e["source"] for e in case.errors] == ["unclear", "unclear", "writing"]
-    assert len(judge.users) == 3  # the wrong location is not asked
+    assert not judge.answers
 
 
 def test_old_style_errors_need_no_judge_when_nothing_was_read() -> None:

@@ -153,17 +153,39 @@ alıntının listede geçtiğini kod doğrular. Kaynağı bu yanıttan sabit kur
 |---|---|---|
 | Uydurma bulgu | okuma | yazım |
 | Atlanan bulgu | yazım | okuma |
-| Yanlış konum / ciddiyet | belirsiz | belirsiz |
 
-Yanıt eksikse ya da alıntı listede yoksa hata "belirsiz" sayılır. Konum ve ciddiyet hataları
-hep belirsizdir: küçük yerel hakem, listedeki değerin mi yoksa taslağın mı yanlış olduğunu ayıramadı. Bunlara elle bakılır.
+Yanlış konum ve ciddiyette hakeme "hangisi yanlış" diye sorulmaz; küçük yerel hakem bunu ayıramıyor. Hakem yalnızca
+aynı bulgunun uzman raporundaki, taslaktaki ve okumanın listesindeki sözlerini kopyalar. Kod sözlerin gerçekten geçtiğini
+doğrular ve değerleri karşılaştırır (`backend/app/evaluation/value_source.py`):
+
+| Taslak uzmandan ayrılıyor ve okuma… | Kaynak |
+|---|---|
+| taslakla aynı yanlış değeri veriyor | okuma |
+| uzmanla aynı doğru değeri veriyor | yazım |
+| ikisinden de farklı ya da değer okunamıyor | belirsiz |
+
+Karşılaştırılan değerler: sağ / sol, vertebra seviyesi, hafif / orta / şiddetli derece, şüpheli / kesin ifade.
+Bir değer ancak hakemin yorumu iki ucu da söylüyorsa karşılaştırılır ("solda değil sağda", "hafif yerine şiddetli");
+yorumda tek taraf ya da seviye geçmesi yetmez. Boyut, sayı ve yaygınlık karşılaştırılmaz.
+Yanlış lob ya da organ gibi başka konum hataları belirsiz kalır; bunlara elle bakılır.
+Yanıt eksikse ya da alıntı metinde yoksa hata "belirsiz" sayılır.
+
+**Aynı yanlış bir kez sayılır.** Hakem bazen yanlış taraf ya da ciddiyetle yazılmış bulguyu ayrıca uydurma veya atlanan
+bulgu olarak da listeler. Konum ya da ciddiyet hatası olan her yanıtta hakeme bunların aynı bulgu olup olmadığı sorulur;
+aynıysa yalnızca konum / ciddiyet hatası kalır (`repeated_errors.py`). Maddelerden biri taraf ya da seviye söylüyor ve öteki aynısını söylemiyorsa kod birleştirmez:
+L4-L5'te atlanan disk, L1-L2'de derecesi yanlış yazılan disk değildir. Yanıt kullanılamıyorsa ikisi de sayılır.
+Sayılmayan madde sayısı raporda yazar.
 
 Kaynak tahmini hakem kadar iyidir. Yanıtı elle belirlenmiş 26 soruluk denemede `qwen3.5:9b` 21 doğru, 3 belirsiz,
 2 yanlış; `qwen2.5:7b` 15 doğru, 3 belirsiz, 8 yanlış verdi. Kaynak için küçük hakem kullanmayın, payları birkaç hatadan
-yorumlamayın.
+yorumlamayın. Bu deneme uydurma ve atlanan bulgu sorusu içindir. Tekrar ve değer soruları `qwen3.5:9b` ile uydurma kısa
+cümlelerde denendi (2026-12-25): tekrar 24/26 (kalan ikisi iki kez sayılı kaldı, ayrı bir hata silinmedi), değer 21/21 (bir sorunun
+beklenen yanıtı denemeden sonra düzeltildi: belirsiz değil yazım);
+bunların 14'ü istem son halini aldıktan sonra yazıldı. Sorular depoda değildir.
+Gerçek uzun raporlarda doğruluk ölçülmedi.
 
- İlk soru değişmediği için GREEN eski ölçümlerle
-karşılaştırılabilir. "Yazım" bulgulardan sonraki her şeydir: yazar model, düzeltme turu, bilgi bankası, öykü.
+GREEN, 2026-12-25'ten önceki ölçümlerle doğrudan karşılaştırılmaz: o ölçümlerde aynı yanlış iki kez sayılmış olabilir.
+Karşılaştırmak için eski taslaklar yeniden notlanır. "Yazım" bulgulardan sonraki her şeydir: yazar model, düzeltme turu, bilgi bankası, öykü.
 Sonuç raporda ve Model Performansı sayfasında hata türü ve vaka bazında görünür. Bulguları bilinmeyen vaka
 tabloya girmez; `generate` modunda görüntü okunmadığı için tablo çıkmaz.
 
