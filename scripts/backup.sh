@@ -22,7 +22,8 @@ db_name="${VETMIND_DB_NAME:-vetmind}"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 dest="${root%/}/vetmind-backup-${stamp}"
 
-dc() { docker compose "$@"; }
+# MSYS_NO_PATHCONV: Git Bash on Windows would turn /app/data into a Windows path. No effect elsewhere.
+dc() { MSYS_NO_PATHCONV=1 docker compose "$@"; }
 
 mkdir -p "$dest"
 chmod 700 "$dest"

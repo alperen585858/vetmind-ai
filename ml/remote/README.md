@@ -87,18 +87,19 @@ The 99 s is from a first run the day before.
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed. The startup task `VetMind Ollama vision` starts it with the machine and 10 s after a crash, as LOCAL SERVICE:
-every account of the machine may write to this folder, so the task must not have more rights than they do.
-The script on the workstation is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes, then
-`stop` and `start` (as administrator, `status` excepted):
+installed. The startup task `VetMind Ollama vision` starts it with the machine and 10 s after a crash, as LOCAL SERVICE
+and not as SYSTEM: every account of the machine may write to the folder with `ollama.exe`.
+The script there is a copy of `ml/remote/ollama-serve.ps1` in `C:\Program Files\VetMind`, where only administrators
+can change it. When it changes, copy it to the home folder and run `install` from there, then `stop` and `start`
+with the installed one (all as administrator, `status` excepted):
 
 ```powershell
-powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1 status
+powershell -ExecutionPolicy RemoteSigned -File "C:\Program Files\VetMind\ollama-serve.ps1" status
 ```
 
 | Command | Does |
 |---|---|
-| `install` | registers the startup task (once) |
+| `install` | copies the script to `C:\Program Files\VetMind` and registers the startup task |
 | `start` | starts the server now |
 | `stop` | ends the server and the loaded models, which frees the card; stays off until `start` or the next boot |
 | `status` | task, process, address, models in memory, card |
@@ -131,7 +132,7 @@ images and text and `bge-m3` for the search; `gemma4:26b` read the same images o
 - **2 stays the default:** it saves 23 % of the time. 4 saves 5 % more, and most analyses then take far longer:
   the models answer one after the other, so the wait only moves into the analysis.
 - **No memory error** with all three models in use. Ollama keeps the part that does not fit in main memory: 17 % of
-  `qwen3.5:9b` at limits 2 and 4, none at limit 1. So the gain of 2 over 1 is, if anything, larger than shown.
+  `qwen3.5:9b` at limits 2 and 4, none at limit 1.
 - One run per limit, so a few percent may be chance. Bigger studies send more requests and take longer.
 
 ## Private LLM server (llama.cpp)
@@ -143,7 +144,10 @@ run on the workstation with llama.cpp's `llama-server`, reachable only over Tail
   (570+ for Pascal). The driver is now 582.67 and Ollama 0.40.25 runs too (see "Vision models on this card").
 - **Pinned and checked:** build `b13413` and both models are sha256-verified (`gpu.sh` constants). bge-m3 is
   the exact GGUF Ollama serves, so its vectors match the ones the retrieval floors were tuned on.
-- **Two servers, two startup tasks (SYSTEM):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)
+- **Before anybody gets an account without administrator rights:** `gpu.sh` runs its scripts as administrator from
+  `C:\vetmind-train`, where every account may write. Take that right away first. On 2026-12-25 both accounts of the
+  machine were administrators.
+- **Two servers, two startup tasks (LOCAL SERVICE):** `chat` on port 8080 (alias `qwen3-8b`, `--reasoning-budget 0`)
   and `embed` on port 8081 (alias `bge-m3`). Each binds only to the Tailscale address; the firewall rule
   admits only 100.64.0.0/10. No API key: access is the tailnet.
 

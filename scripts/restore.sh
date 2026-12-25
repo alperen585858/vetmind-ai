@@ -10,7 +10,8 @@ set -euo pipefail
 src="${1:?Kullanım: scripts/restore.sh BACKUP_DIR}"
 db_user="${VETMIND_DB_USER:-vetmind}"
 db_name="${VETMIND_DB_NAME:-vetmind}"
-dc() { docker compose "$@"; }
+# MSYS_NO_PATHCONV: Git Bash on Windows would turn /app/data into a Windows path. No effect elsewhere.
+dc() { MSYS_NO_PATHCONV=1 docker compose "$@"; }
 
 [[ -d "$src" ]] || { echo "Klasör yok: $src" >&2; exit 1; }
 work="$(mktemp -d)"

@@ -11,11 +11,11 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
 1. **Ayarlar.** `cp docker-compose.protected.example.yml docker-compose.protected.yml`. Kök `.env` dosyasına yazın
    (repoya girmez): `VETMIND_DB_PASSWORD`, `VETMIND_JWT_SECRET` (en az 32 karakter), `VETMIND_BLOB_KEY`,
    `VETMIND_MFA_ENCRYPTION_KEY` (ilk kullanıcıdan önce; üretme komutu örnek dosyada),
-   `VETMIND_PUBLIC_BASE_URL` (postalardaki bağlantılar bu adresi kullanır) ve `VETMIND_SMTP_HOST`, `_PORT`,
+   `VETMIND_PUBLIC_BASE_URL` (postalardaki bağlantılar bu adresi kullanır; deneme bitene kadar `http://localhost:8080`) ve `VETMIND_SMTP_HOST`, `_PORT`,
    `_USERNAME`, `_PASSWORD`, `_FROM`. Posta bağlantısı şifrelidir (`VETMIND_SMTP_STARTTLS=1`, 587).
    Şimdilik `VETMIND_WEB_BIND=127.0.0.1` da yazın: site yalnız bu makineden açılır (7. adıma kadar).
    Yapay zekâ ayarı verilmezse taslaklar örnek metindir ve öyle işaretlenir; gerçek model için `VETMIND_LLM_PROVIDER`
-   ile birlikte `VETMIND_LLM_MODEL_ID` da gerekir (README §13).
+   yanında sağlayıcının istediği model adı, anahtar ya da adres de gerekir (README §13), yoksa uygulama açılmaz.
    `VETMIND_BLOB_KEY` kaybolursa dosyalar bir daha açılmaz: yedekten ayrı, güvenli bir yerde de saklayın.
    Anahtar üretmek: `python -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`.
 2. **İlk yönetici.** Hazır hesap yoktur ve kayıt formu yönetici açmaz. `.env` içine geçici, uzun ve rastgele bir
@@ -37,8 +37,10 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
    açılışta imzaları indirir, o sırada yükleme 503 verir), uzman onayı ve veterinere giden "rapor hazır" postası.
    Postalarda hasta bilgisi bulunmaz.
 6. **Yedek.** §5 ve §6'yı bir kez uygulayın; geri yükledikten sonra giriş yapıp bir vakayı açın.
-7. **Dışarı açma.** Önüne TLS (https) koyun, `VETMIND_API_KEY` satırının silindiğini denetleyin, sonra
-   `VETMIND_WEB_BIND` satırını kaldırıp aynı `up -d` komutunu çalıştırın.
+7. **Dışarı açma.** `VETMIND_API_KEY` satırının silindiğini denetleyin. Önüne TLS (https) sunan bir vekil sunucu
+   koyun ve `VETMIND_PUBLIC_BASE_URL` değerini asıl https adresine çevirip aynı `up -d` komutunu çalıştırın. Vekil bu
+   makinedeyse `VETMIND_WEB_BIND=127.0.0.1` kalsın; başka makinedeyse yalnız ona açık iç ağ adresini yazın. 8080
+   şifresizdir, internete açılmaz.
 
 ## 1. Bir hata bildirildiğinde
 
@@ -110,7 +112,7 @@ scripts/backup.sh /yedek/klasoru
 > geri dönülür; bu yüzden yedeği hem şifreli hem makine dışında tutmak önemlidir.
 - Korumalı kurulumda iki dosya birden verilir, geri yüklemede de:
   `COMPOSE_FILE=docker-compose.yml:docker-compose.protected.yml scripts/backup.sh …`
-  (Windows'ta iki dosyanın arasına `:` yerine `;` yazılır ve bütün değer tırnağa alınır.)
+  (Windows'ta iki dosyanın arasına `:` yerine `;` yazılır ve bütün değer tırnağa alınır; yedek klasörünü `./yedek` gibi göreli verin.)
 - Anahtarlar yedeğin içinde değildir, `.env` dosyasını ayrıca saklayın. `VETMIND_BLOB_KEY` olmadan geri yüklenen
   görüntüler açılmaz; `VETMIND_MFA_ENCRYPTION_KEY` (yoksa `VETMIND_JWT_SECRET`) olmadan iki adımlı giriş çalışmaz.
 

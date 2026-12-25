@@ -1,16 +1,19 @@
 # Portable Ollama for the VetMind demo: vision models over Tailscale only. Runs on the Windows GPU
-# workstation as C:\vetmind-train\llm\ollama-serve.ps1. Windows PowerShell 5.1, ASCII only.
+# workstation. Windows PowerShell 5.1, ASCII only. Copy it to a folder only administrators can write to
+# (the home folder) and run `install` there: it puts itself into C:\Program Files\VetMind. Never run a copy
+# from C:\vetmind-train as administrator: every account of this shared machine may write to that folder.
 # Run it as administrator (a session over SSH is one); only `status` works without.
-#   install    startup task: the server starts with the machine and again after a crash
+#   install    copy itself, and a startup task: the server starts with the machine and again after a crash
 #   start      start it now
 #   stop       stop it and free the card, until `start` or the next boot
 #   status     task, process, address, models in memory
 #   uninstall  stop it and remove the startup task
 #   run        what the task runs; do not call it yourself
-# powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1 status
+# powershell -ExecutionPolicy RemoteSigned -File "C:\Program Files\VetMind\ollama-serve.ps1" status
 param([Parameter(Position = 0)][ValidateSet('install', 'start', 'stop', 'status', 'uninstall', 'run')][string]$Cmd = 'status')
 $ErrorActionPreference = 'Stop'
 $r = 'C:\vetmind-train\llm'
+$self = "$env:ProgramFiles\VetMind\ollama-serve.ps1"  # a normal account cannot change it
 $task = 'VetMind Ollama vision'
 $exe = "$r\ollama\ollama.exe"
 $stopped = "$r\ollama.stopped"
@@ -38,9 +41,10 @@ if (-not $admin -and $Cmd -notin 'status', 'run') { throw "run '$Cmd' as adminis
 
 switch ($Cmd) {
     'install' {
-        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File $r\ollama-serve.ps1 run"
-        # Not SYSTEM: every account of this shared machine may write to $r, so whoever changes a file there
-        # would get the rights of the task.
+        New-Item (Split-Path $self) -ItemType Directory -Force | Out-Null
+        if ($PSCommandPath -ne $self) { Copy-Item $PSCommandPath $self -Force }
+        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$self`" run"
+        # Not SYSTEM: ollama.exe is in $r, so whoever changes it there gets the rights of the task.
         $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCAL SERVICE' -LogonType ServiceAccount -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         Register-ScheduledTask -TaskName $task -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $principal -Settings $settings -Force | Out-Null

@@ -23,7 +23,7 @@ def test_compose_passes_the_setting_to_the_backend(file: str, setting: str) -> N
 
 
 def test_a_protected_install_starts_without_an_ai_setting() -> None:
-    """Every other provider needs a model id, and the backend does not start without it."""
+    """A provider that needs a model id or a key stops the backend at start when they are missing."""
     overlay = (ROOT / "docker-compose.protected.example.yml").read_text(encoding="utf-8")
     assert "VETMIND_LLM_PROVIDER: ${VETMIND_LLM_PROVIDER:-mock}" in overlay
 
