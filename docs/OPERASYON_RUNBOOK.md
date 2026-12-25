@@ -31,7 +31,8 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
    Sonra `VETMIND_API_KEY` satırını **silin** ve aynı `up -d` komutuyla yeniden açın: bu anahtar girişsiz tam yetkidir.
 3. **Yönetici girişi.** İlk girişte iki adımlı doğrulama istenir. Yedek kodları saklayın.
 4. **Kayıt (isteğe bağlı).** Kapalı gelir. Açmak için `docker-compose.protected.yml` içindeki
-   `VETMIND_SELF_REGISTRATION: "0"` satırını `"1"` yapın (ikinci bir satır eklemeyin) ve kendi klinik kimliğinizle `VETMIND_SELF_REGISTRATION_OWNER_CLINIC` verin.
+   `VETMIND_SELF_REGISTRATION: "0"` satırını `"1"` yapın (ikinci bir satır eklemeyin) ve kendi klinik kimliğinizle `VETMIND_SELF_REGISTRATION_OWNER_CLINIC` verin,
+   sonra aynı `up -d` komutunu çalıştırın.
    Yeni veteriner önce postadaki bağlantıyla adresini doğrular, sonra yönetici klinik atayıp hesabı açar.
 5. **Deneyin.** Kayıt ve doğrulama postası, "şifremi unuttum" postası, sentetik bir çalışmayı yükleme (ClamAV ilk
    açılışta imzaları indirir, o sırada yükleme 503 verir), uzman onayı ve veterinere giden "rapor hazır" postası.
@@ -40,7 +41,8 @@ herkese açıktır; korumalı kurulumda ikisi de yoktur.
 7. **Dışarı açma.** `VETMIND_API_KEY` satırının silindiğini denetleyin. Önüne TLS (https) sunan bir vekil sunucu
    koyun ve `VETMIND_PUBLIC_BASE_URL` değerini asıl https adresine çevirip aynı `up -d` komutunu çalıştırın. Vekil bu
    makinedeyse `VETMIND_WEB_BIND=127.0.0.1` kalsın; başka makinedeyse yalnız ona açık iç ağ adresini yazın. 8080
-   şifresizdir, internete açılmaz.
+   şifresizdir, internete açılmaz. Bilinen sınır: vekilin arkasında bütün kullanıcılar tek adresten geliyor görünür;
+   adres başına giriş sınırı (15 dakikada 20 deneme) ortaklaşır ve bir kişinin yanlış denemeleri herkesi bekletebilir.
 
 ## 1. Bir hata bildirildiğinde
 
