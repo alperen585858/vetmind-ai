@@ -13,7 +13,14 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/528-rq-wait-not-counted`
+## Current batch: `fix/phantom-into-keeps-good-row`
+Goal (owner 2026-12-25): the three minor audit findings of #535 are fixed.
+- A model with no reply (every batch failed or timed out) keeps its measured row in `--into`; the models that replied are merged, all new answers also go to `unmerged-phantom-*`, exit 1. A model that never replied before may still get such a row.
+- Audit 1 REJECT (checks had not finished); its minor findings are fixed too: one silent model blocked the others, `--rescore --into` ended in a traceback, two missing tests, `setup` was not cleaned of addresses on load.
+- The card shows `setup`, the server setting a model was measured with.
+- Tests: the refusal, `setup` in the page's data and on the card, `setup` after a merge and a rescore (this last one already worked and had no test).
+
+## Before it: `fix/528-rq-wait-not-counted`
 Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
 Criteria:
 - A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.

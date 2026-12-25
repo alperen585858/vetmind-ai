@@ -46,6 +46,7 @@ from app.evaluation.phantom_benchmark import (  # noqa: E402
     rescore,
     score_model,
     scrub,
+    without_reply,
 )
 from app.evaluation.phantoms import PHANTOMS, PHANTOMS_BY_ID, Phantom, draw_slice  # noqa: E402
 from app.imaging.burned_in_text import assess_frame  # noqa: E402
@@ -228,6 +229,25 @@ def _load(path: Path) -> PhantomBenchmarkRun:
     return PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+def write_into(base: PhantomBenchmarkRun, run: PhantomBenchmarkRun, out_dir: Path) -> int:
+    """Merge ``run`` into ``base``. What cannot be merged took long to get: it is kept under a name the page does not read."""
+    refused, merged = "", None
+    try:
+        merged = merge_into(base, run)
+        if silent := without_reply(base, run):
+            refused = f"no reply from {', '.join(silent)}, their saved rows stay"
+    except ValueError as exc:
+        refused = str(exc)
+    if refused:
+        path = write(run, out_dir, prefix=f"unmerged-{RESULT_PREFIX}")
+        print(f"--into refused, {refused}; the answers are in {path}", file=sys.stderr)
+    if merged:
+        path = write(merged, out_dir)
+        print(render(merged))
+        print(path)
+    return 1 if refused else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--models", help="comma-separated model names")
@@ -255,7 +275,7 @@ def main() -> int:
     if args.rescore:
         run = rescore(_load(args.rescore))
         if base:
-            run = merge_into(base, run)
+            return write_into(base, run, args.out)
         print(write(run, args.out))
         return 0
     if not args.models:
@@ -281,13 +301,7 @@ def main() -> int:
         timeout_s=args.timeout, cases=[case_info(p) for p in phantoms], models=results,
     )
     if base:
-        try:
-            run = merge_into(base, run)
-        except ValueError as exc:
-            # The answers took long to get: keep them, under a name the page does not pick up.
-            path = write(run, args.out, prefix=f"unmerged-{RESULT_PREFIX}")
-            print(f"--into refused, {exc}; the answers are in {path}", file=sys.stderr)
-            return 1
+        return write_into(base, run, args.out)
     path = write(run, args.out)
     print(render(run))
     print(path)

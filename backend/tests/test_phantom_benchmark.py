@@ -286,6 +286,50 @@ def test_a_run_round_trips_and_the_view_has_no_model_texts() -> None:
     assert view(again, "phantom-x.json").models[0].summary.accuracy == 1.0
 
 
+def _saved(day: str, **models: dict[str, list[BatchAnswer]]) -> PhantomBenchmarkRun:
+    return PhantomBenchmarkRun(
+        created_at=day, provider="ollama", label="test", prompt_version="v", slices=8, images_per_batch=4, edge=512,
+        seed=0, cases=[case_info(p) for p in PHANTOMS], models=[score_model(m, a) for m, a in models.items()],
+    )
+
+
+def _no_reply(outcome: str) -> dict[str, list[BatchAnswer]]:
+    return {p.case_id: [BatchAnswer(batch=0, slices=[1], outcome=outcome)] for p in PHANTOMS}
+
+
+@pytest.mark.parametrize("outcome", ["failed", "timed_out"])
+def test_a_model_without_a_reply_keeps_its_measured_row(outcome: str) -> None:
+    base = _saved("day-1", a=_perfect_answers(), b=_perfect_answers())
+    with pytest.raises(ValueError, match="no reply from a"):
+        merge_into(base, _saved("day-2", a=_no_reply(outcome)))
+
+    # The other model of the same run replied: its new row counts.
+    merged = merge_into(base, _saved("day-2", a=_no_reply(outcome), b=_perfect_answers()))
+    assert [(m.model, m.measured_at, m.summary.accuracy) for m in merged.models] == [("a", "day-1", 1.0), ("b", "day-2", 1.0)]
+
+
+def test_a_model_without_a_measured_row_is_added_even_when_it_gave_no_reply() -> None:
+    base = _saved("day-1", a=_perfect_answers(), c=_no_reply("failed"))
+    merged = merge_into(base, _saved("day-2", b=_no_reply("failed"), c=_no_reply("timed_out")))
+    assert [(m.model, m.measured_at) for m in merged.models] == [("a", "day-1"), ("c", "day-2"), ("b", "day-2")]
+
+
+def test_the_setup_of_a_saved_file_never_shows_an_address() -> None:
+    raw = _saved("day-1", a=_perfect_answers()).model_dump()
+    raw["models"][0]["setup"] = "FLAG=1 on http://100.64.0.1:11434"
+    setup = view(PhantomBenchmarkRun.model_validate(raw), "phantom-x.json").models[0].setup
+    assert setup.startswith("FLAG=1") and "100.64" not in setup
+
+
+def test_the_page_gets_the_server_setting_a_model_was_measured_with() -> None:
+    model = score_model("a", _perfect_answers()).model_copy(update={"setup": "FLAG=1"})
+    run = PhantomBenchmarkRun(
+        created_at="2026-12-24T12:00:00Z", provider="ollama", label="test", prompt_version="v", slices=8,
+        images_per_batch=4, edge=512, seed=0, cases=[case_info(p) for p in PHANTOMS], models=[model],
+    )
+    assert view(run, "phantom-x.json").models[0].setup == "FLAG=1"
+
+
 def test_the_page_gets_each_models_own_date_after_a_merge() -> None:
     def run(model: str, day: str) -> PhantomBenchmarkRun:
         return PhantomBenchmarkRun(

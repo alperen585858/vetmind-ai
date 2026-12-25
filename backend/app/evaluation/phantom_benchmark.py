@@ -241,9 +241,14 @@ class ModelSummary(BaseModel):
 class ModelResult(BaseModel):
     model: str
     measured_at: str = ""  # "" = when the run was made; set on rows of a merged run (merge_into)
-    setup: str = ""  # server setting this model needed, in words
+    setup: str = ""  # server setting this model needed, in words; shown on the page, never an address
     summary: ModelSummary
     cases: list[CaseScore]
+
+    @field_validator("setup")
+    @classmethod
+    def _setup_is_not_an_address(cls, value: str) -> str:
+        return scrub(value)[:120]
 
 
 class PhantomCaseInfo(BaseModel):
@@ -472,16 +477,31 @@ _SAME_TEST = (
 )
 
 
+def _replied(result: ModelResult) -> bool:
+    return result.summary.failed + result.summary.timed_out < result.summary.batches
+
+
+def without_reply(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> list[str]:
+    """Models of ``new`` that gave no reply (server down, crash, only timeouts) but have replies in ``base``."""
+    measured = {m.model for m in base.models if _replied(m)}
+    return [m.model for m in new.models if m.model in measured and not _replied(m)]
+
+
 def merge_into(base: PhantomBenchmarkRun, new: PhantomBenchmarkRun) -> PhantomBenchmarkRun:
     """``base`` with the models of ``new`` in place of their old rows (or added), scored with today's rules.
 
     The page shows the newest file only, so a run of one model alone would hide the others. Only runs
-    of the same test can stand in one table; anything else raises ValueError."""
+    of the same test can stand in one table; anything else raises ValueError. A model that gave no reply
+    keeps its measured row (without_reply names it); ValueError when that leaves nothing to merge."""
     different = [name for name in _SAME_TEST if getattr(base, name) != getattr(new, name)]
     if [c.model_dump() for c in base.cases] != [c.model_dump() for c in new.cases]:
         different.append("cases")
     if different:
         raise ValueError(f"not the same test: {', '.join(different)}")
+    silent = without_reply(base, new)
+    if silent and len(silent) == len(new.models):
+        raise ValueError(f"no reply from {', '.join(silent)}, already measured in the saved run")
+    new = new.model_copy(update={"models": [m for m in new.models if m.model not in silent]})
 
     def dated(run: PhantomBenchmarkRun) -> dict[str, ModelResult]:
         return {m.model: m.model_copy(update={"measured_at": m.measured_at or run.created_at}) for m in run.models}
@@ -505,6 +525,7 @@ class CaseView(BaseModel):
 class ModelView(BaseModel):
     model: str
     measured_at: str = ""
+    setup: str = ""
     summary: ModelSummary
     cases: list[CaseView]
 
@@ -541,6 +562,7 @@ def view(run: PhantomBenchmarkRun, file: str) -> PhantomBenchmarkView:
             ModelView(
                 model=m.model,
                 measured_at=m.measured_at,
+                setup=m.setup,
                 summary=m.summary,
                 cases=[CaseView(**c.model_dump(exclude={"batches"})) for c in m.cases],
             )
@@ -561,4 +583,5 @@ __all__ = [
     "score_case",
     "score_model",
     "view",
+    "without_reply",
 ]

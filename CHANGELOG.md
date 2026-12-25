@@ -49,6 +49,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Fantom karşılaştırmasında iyi sonuç boş sonuçla değişmez:** `phantom_benchmark.py --into`, bütün partileri hata veren ya da zaman aşımına uğrayan bir modeli ölçülmüş satırının yerine koymaz; aynı ölçümde yanıt veren diğer modeller yine birleşir. Model Performansı kartı, bir modelin hangi sunucu ayarıyla ölçüldüğünü de gösterir.
 - **Fantom karşılaştırmasında dördüncü model de ölçüldü (#523):** `ministral-3:14b`, `GGML_CUDA_DISABLE_FUSION=1` ayarıyla açılan geçici bir Ollama'da çökmeden ölçüldü (ayar artık iş istasyonunun kendi Ollama'sında da var); Model Performansı kartında hatalı partiler yerine gerçek sonucu görünür.
 - Gerçek görüntü modeli kuruluyken izni ya da onayı eksik bir vaka artık örnek bulgularla tamamlanmış görünmüyor. Elle incelemeye düşüyor; vaka ve işlem sayfası nedenini vakayı yükleyen veterinere de yazıyor (#531).
 - Analiz kapsamı uyarılarındaki "VLM", "decode", "bütçe", "metadata/envanter" gibi teknik kelimeler sadeleşti; programın eklediği notlar İngilizce raporda İngilizce çıkıyor (#530).
