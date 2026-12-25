@@ -456,15 +456,24 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
 
 
 # English (and a few more Turkish) words of a finding outside the brain, for the fields only.
-_NOT_BRAIN_MIDLINE = re.compile(
-    r"\b(spine|spinal|vertebra\w*|dis[ck]s?|lumbar|thoracic|cervical|sacral|herniat\w*|nucleus\s+pulposus"
-    r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
-    r"|thorax|toraks|kalp|heart|cardiac|trache\w*|trake\w*|sternum|cord|esophag\w*|[oö]zofag\w*|hemithorax|g[oö][gğ][uü]s\w*"
+# Words of a finding outside the brain, for the fields only. A strong one (the spine itself, an
+# organ) always keeps the field from counting, even next to a brain word: when in doubt the field
+# is ignored and today's text rules read the finding, which never adds a reading.
+_STRONG_NOT_BRAIN = re.compile(
+    r"\b(spine|spinal|omurga\w*|omur\w*|vertebra\w*|dis[ck]\w*|ivdd|lumbar|lomber|thoracolumbar|torakolomber"
+    r"|sacral|sakral|spondil\w*|nucleus\s+pulposus|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder"
+    r"|mediast\w*|thorax|toraks|sternum|trache\w*|trake\w*|esophag\w*|[oö]zofag\w*|hemithorax|g[oö][gğ][uü]s\w*"
     r"|lung\w*|akci[gğ]er\w*|liver|karaci[gğ]er\w*|kidney\w*|b[oö]brek\w*|laryn\w*|larenks|pharyn\w*|farenks"
-    r"|chest|pleura\w*|plevra\w*|rib|ribs|rib\s+cage|kaburga\w*|diaphragm\w*|diyafram\w*|stomach|mide\w*)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
+    r"|chest|pleura\w*|plevra\w*|rib|ribs|kaburga\w*|diaphragm\w*|diyafram\w*|stomach|mide\w*)\b"
+    r"|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
-# A finding about the brain keeps its midline field even when it also names one of the words above
-# ("midline shift with subfalcine herniation", "cervical region not assessed").
+# Weak ones also appear in brain findings ("midline shift with subfalcine herniation", "cervical
+# region not assessed"): a word that names only the brain outweighs them.
+_WEAK_NOT_BRAIN = re.compile(
+    r"\b(herniat\w*|protrusion|extrusion|bulg\w*|cervical|servikal|torakal|thoracic|neck|boyun\w*|cord)\b"
+)
+# Cerebrospinal fluid is named in spine findings too: it is not a brain word.
+_CSF = re.compile(r"\b(cerebro-?spinal|serebro-?spinal|beyin\s*-?\s*omurilik)\w*")
 _BRAIN = re.compile(
     r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
     r"|intra-?cranial|intrakraniyal|cranium|kranyum|kafa\s*i[cç]\w*|foramen\s+magnum|tentori\w*"
@@ -499,9 +508,12 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
         midline = ASPECTS_BY_KEY["midline_shift"]
         # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
         # spine", "midline abdominal mass"): its midline is not the brain's.
-        brain = _BRAIN.search(_dotted(text)) or _LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted)
-        elsewhere = (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(_dotted(text))
-        if _CARDIAC.search(_dotted(text)) or (elsewhere and not brain):
+        plain = _dotted(text)
+        brain = _BRAIN.search(_CSF.sub(" ", plain)) or _LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted)
+        if _CARDIAC.search(plain) or _STRONG_NOT_BRAIN.search(plain) or _CSF.search(plain):
+            return False
+        weak = (midline.elsewhere is not None and midline.elsewhere.search(text)) or _WEAK_NOT_BRAIN.search(plain)
+        if weak and not brain:
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))

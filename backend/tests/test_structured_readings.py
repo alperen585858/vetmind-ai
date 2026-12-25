@@ -597,9 +597,28 @@ def test_no_merge_changes_any_reading_with_stray_and_counting_fields_mixed() -> 
         "Frontal lobda kitle, orta hat kayması; omur korpusları normal",
     ],
 )
-def test_a_brain_finding_naming_a_turkish_spine_word_keeps_its_midline_field(description: str) -> None:
+def test_a_finding_naming_the_spine_itself_ignores_its_midline_field_even_next_to_a_brain_word(description: str) -> None:
+    # When in doubt the field is ignored and the text rules read the finding as on main: no
+    # reading is ever added.
     f = _other("a", "VLM-FINDING", "BRAIN", description, midline_shift="PRESENT")
-    assert field_check_reading(f, "midline_shift") == "abnormal"
+    assert field_check_reading(f, "midline_shift") is None
+    plain = _other("a", "VLM-FINDING", "BRAIN", description)
+    assert finding_reading(f, _aspect("midline_shift")) == finding_reading(plain, _aspect("midline_shift"))
+
+
+@pytest.mark.parametrize(
+    "location,description,value",
+    [
+        ("Lomber omurga L4-L5", "Orta hatta disk ekstrüzyonu, serebrospinal sıvı sinyali kaybı.", "PRESENT"),
+        ("Lumbar spine", "Midline disc extrusion with loss of cerebrospinal fluid signal.", "ABSENT"),
+        ("Omurga", "Orta hat disk, beyin omurilik sıvısı kaybı.", "PRESENT"),
+        ("Cervical spine", "Midline disc extrusion; medulla oblongata compressed", "PRESENT"),
+        ("Spinal cord", "Midline lesion, brain stem not involved", "PRESENT"),
+    ],
+)
+def test_a_spine_finding_naming_csf_or_the_brainstem_takes_no_midline_field(location: str, description: str, value: str) -> None:
+    f = _other("s", "IVDD", location, description, midline_shift=value)
+    assert field_check_reading(f, "midline_shift") is None
 
 
 @pytest.mark.parametrize(
