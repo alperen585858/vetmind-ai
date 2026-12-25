@@ -87,12 +87,23 @@ The 99 s is from a first run the day before.
   gets images only when it runs with `OLLAMA_NO_CLOUD=1`.
 
 Ollama is unpacked in `C:\vetmind-train\llm\ollama` with the four models in `ollama-models`. It is not
-installed and does not start by itself. Start it on the workstation after a
-reboot. The script is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes:
+installed. The startup task `VetMind Ollama vision` (SYSTEM) starts it with the machine and 10 s after a crash.
+The script on the workstation is a copy of `ml/remote/ollama-serve.ps1`; copy it there again when it changes, then
+`stop` and `start`:
 
 ```powershell
-powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1
+powershell -ExecutionPolicy RemoteSigned -File C:\vetmind-train\llm\ollama-serve.ps1 status
 ```
+
+| Command | Does |
+|---|---|
+| `install` | registers the startup task (once) |
+| `start` | starts the server now |
+| `stop` | ends the server and the loaded models, which frees the card; stays off until `start` or the next boot |
+| `status` | task, process, address, models in memory, card |
+| `uninstall` | stops it and removes the task |
+
+While it is off, an analysis goes on with the other models and the case names the one that could not be reached.
 
 It listens on the Tailscale address only, port 11434. It has no password: everybody on the tailnet can use it,
 so no real case is sent to it. To measure again, run the script from the repository on the workstation, with
@@ -102,6 +113,26 @@ so no real case is sent to it. To measure again, run the script from the reposit
 ```powershell
 python backend\scripts\vlm_bench.py --base-url http://<ip>:11434/v1 --models qwen3.5:9b,gemma4:12b --json result.json
 ```
+
+### Several analyses at the same time
+
+`VETMIND_MAX_CONCURRENT_ANALYZE` (default 2) says how many run at once; the rest wait in line. Measured on
+2026-12-25 with `backend/scripts/bench_concurrent_analyses.py`: 4 analyses asked for at the same moment, 6 drawn
+images each, models already loaded, nothing else running. One laptop card (RTX 5060, 8 GB) held `qwen3.5:9b` for
+images and text and `bge-m3` for the search; `gemma4:26b` read the same images on the workstation.
+
+| Limit | All 4 done | One analysis takes | The last one waits | Laptop card | Errors |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 479 s | 114-125 s | 357 s | 6.2 GB | 0 |
+| 2 | 370 s | 138-218 s | 219 s | 7.0 GB | 0 |
+| 4 | 352 s | 119-349 s | 0 s | 7.0 GB | 0 |
+
+- **2 stays the default:** it saves 23 % of the time. 4 saves 5 % more, and most analyses then take far longer:
+  the models answer one after the other, so the wait only moves into the analysis.
+- **No memory error** with all three models in use. Ollama keeps the part that does not fit in main memory: 17 % of
+  `qwen3.5:9b` at limits 2 and 4, none at limit 1. So the gain of 2 over 1 is, if anything, larger than shown.
+- One run per limit; single analyses differ by up to a minute. Bigger studies send more requests and take longer.
+- With the workstation off, one analysis took 97 s, loading included, with one reading instead of two.
 
 ## Private LLM server (llama.cpp)
 

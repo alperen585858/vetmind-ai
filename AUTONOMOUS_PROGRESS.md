@@ -13,7 +13,15 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/528-rq-wait-not-counted`
+## Current batch: `chore/533-vision-server-autostart`
+Goal (owner 2026-12-24, #533 #529 #532): the workstation's vision server starts by itself, the limit of analyses at once rests on a measurement, and a protected install can be opened from the runbook alone.
+Criteria:
+- #533: startup task, Tailscale address only, `OLLAMA_NO_CLOUD=1` kept; `stop` frees the card; while it is off the analysis goes on and names the model it could not reach. Tried on the workstation: install, crash, stop, start.
+- #529: 1, 2 and 4 at once with drawn images; table in `ml/remote/README.md`. The default of 2 stays: 23 % less time than 1, while 4 gains 5 % and makes each analysis wait. A first run with other work on the machine gave wrong numbers and was measured again. The setting did not reach the container before.
+- #532: every step of the runbook's section 0 tried on a throwaway protected install with a local mail server (STARTTLS and login required), ClamAV, backup, loss of all data and restore.
+Not done, so #532 and #533 stay open: a real reboot of the workstation (somebody is signed in there); a real mail provider (the team has to choose the account).
+
+## Before it: `fix/528-rq-wait-not-counted`
 Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
 Criteria:
 - A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.

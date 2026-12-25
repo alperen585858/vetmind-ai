@@ -32,6 +32,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
+- İş istasyonundaki görüntü modeli sunucusu makineyle birlikte kendiliğinden açılır, çökerse yeniden başlar (#533).
 - Redis (RQ) ile çalışan kurulumda sırada bekleme artık analizin süre sınırından düşmüyor; süresi dolan ya da yarıda kesilen analizin vakası kapanıyor. `VETMIND_RQ_JOB_TIMEOUT_S` artık işçinin ortamında verilir, API'de değil (#528).
 - Sunucu yeniden başlayınca sırada bekleyen analizler kapanmıyor, aynı sırayla devam ediyor. Yalnız başlamış analizler yeniden başlatılmalı (#528).
 - Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz; şifre `.pgpass` gibi bir dosyadan gelse de fark edilir. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
@@ -49,6 +50,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- `VETMIND_MAX_CONCURRENT_ANALYZE` Docker kurulumunda etkisizdi; artık `.env` dosyasından okunur (#529).
+- Korumalı kurulumun belgesi tamamlandı: ilk yöneticiyi açma, e-posta ayarları ve çalışan yedekleme komutu (#532).
 - **Fantom karşılaştırmasında dördüncü model de ölçüldü (#523):** `ministral-3:14b`, `GGML_CUDA_DISABLE_FUSION=1` ayarıyla açılan geçici bir Ollama'da çökmeden ölçüldü (ayar artık iş istasyonunun kendi Ollama'sında da var); Model Performansı kartında hatalı partiler yerine gerçek sonucu görünür.
 - Gerçek görüntü modeli kuruluyken izni ya da onayı eksik bir vaka artık örnek bulgularla tamamlanmış görünmüyor. Elle incelemeye düşüyor; vaka ve işlem sayfası nedenini vakayı yükleyen veterinere de yazıyor (#531).
 - Analiz kapsamı uyarılarındaki "VLM", "decode", "bütçe", "metadata/envanter" gibi teknik kelimeler sadeleşti; programın eklediği notlar İngilizce raporda İngilizce çıkıyor (#530).
