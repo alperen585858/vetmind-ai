@@ -9,6 +9,7 @@ _UNIT_END = re.compile(r"[.!?](?=\s)|[\n|;]")
 
 
 def plain(text: str) -> str:
+    text = text.replace("İ", "i")  # str.lower() would add a combining dot
     return " ".join(text.replace("–", "-").replace("—", "-").lower().split()).strip(" .…\"'")
 
 

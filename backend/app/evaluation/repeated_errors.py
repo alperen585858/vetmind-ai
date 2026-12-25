@@ -6,7 +6,9 @@ mistake then counted twice in GREEN and in the shares of reading and writing.
 
 For each invented or missed finding one short question asks whether a location or severity error of the
 same answer speaks about the same abnormality. The more exact item stays. Without a usable answer both
-stay: a doubled error is a smaller fault than a lost one.
+stay: a doubled error is a smaller fault than a lost one. For the same reason the code has the last
+word about places: a disc missed at L4-L5 is not the disc whose severity is wrong at L1-L2, whatever
+the judge says.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING, Any, Sequence
 
+from app.llm.consistency import levels_in, sides_in
 from app.llm.interfaces import LLMProviderError
 
 if TYPE_CHECKING:
@@ -62,6 +65,15 @@ def _same_as(judge: Any, error: "JudgeError", others: Sequence["JudgeError"]) ->
     return same - 1
 
 
+def _may_be_one(error: "JudgeError", other: "JudgeError") -> bool:
+    """No place speaks against it: both name a common side and level, or neither names any."""
+    for places in (sides_in, levels_in):
+        a, b = places(error.explanation), places(other.explanation)
+        if (a or b) and not a & b:
+            return False
+    return True
+
+
 def merge_repeated(judge: Any, errors: Sequence["JudgeError"]) -> list["JudgeError"]:
     """The errors with each repeat folded into the location or severity error it repeats. That one
     becomes significant when either was, and keeps the folded item in ``also_listed_as``."""
@@ -73,9 +85,13 @@ def merge_repeated(judge: Any, errors: Sequence["JudgeError"]) -> list["JudgeErr
     for i, error in enumerate(errors):
         if error.category not in _IN_ONE or not error.explanation:
             continue
-        same = _same_as(judge, error, kept)
-        if same is not None:
-            folded.setdefault(id(kept[same]), []).append(error)
+        possible = [k for k in kept if _may_be_one(error, k)]
+        same = _same_as(judge, error, possible) if possible else None
+        if same is None:
+            continue
+        repeats = folded.setdefault(id(possible[same]), [])
+        if all(r.category != error.category for r in repeats):  # a second one is another finding
+            repeats.append(error)
             dropped.add(i)
     out = []
     for i, error in enumerate(errors):

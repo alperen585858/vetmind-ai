@@ -130,7 +130,7 @@ def _source_by_value(
     ref, cand, read, n = quoted_values(
         payload, reference=reference, candidate=candidate, lines=[(f.as_text(), f.details()) for f in findings]
     )
-    return compare_values(error.category, ref, cand, read), findings[n].finding_id
+    return compare_values(error.category, error.explanation, ref, cand, read), findings[n].finding_id
 
 
 def find_sources(

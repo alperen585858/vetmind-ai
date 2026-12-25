@@ -8,6 +8,7 @@ The code looks the words up, reads the value in each, and compares:
 - the draft differs from the expert and the reading said it right   -> writing
 - anything else (a quote that is nowhere, no readable value, values that point both ways) -> unclear
 
+A value counts only when the comment is about it: a size error says nothing about who chose "suspected".
 Only what can be read by rule is decided: left / right, vertebral level, mild / moderate / severe and
 suspected / stated as fact. A wrong lobe, for example, stays unclear.
 """
@@ -37,6 +38,15 @@ _GRADES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("moderate", re.compile(rf"\borta\s+(?:derece|şiddet|düzey)\w*{_NOT}|\bmoderate(?:ly)?\b", re.I)),
     ("severe", re.compile(rf"\b(?:şiddetli|ağır|ileri\s+derece\w*)\b{_NOT}|\b(?:severe|marked)(?:ly)?\b", re.I)),
 )
+
+
+_UNSURE_STATUS = re.compile(r"\buncertain\b", re.I)  # a finding status; "suspected" / "possible" are hedges
+# What a comment is about.
+_SIZE = re.compile(r"\bboyut|\bçap|\bbüyüklü|\bhac[im]|\byaygın|\buzan|\b\d[\d.,]*\s?(?:mm|cm)\b|\bsize|\bdiameter|\bextent|\bvolume", re.I)
+_SIDE_WORD = re.compile(r"\btaraf|\bside\b", re.I)
+_LEVEL_WORD = re.compile(r"\bseviye|\bdüzey(?!de\s+(?:hafif|orta|şiddet))|\bvertebra|\bomur|\blevel", re.I)
+_GRADE_WORD = re.compile(r"\bşiddet|\bciddiyet|\bderece|\bseverity\b|\bgrade\b", re.I)
+_CERTAINTY_WORD = re.compile(r"\bkesin|\bbelirsiz|\bdefinit|\bcertain|\buncertain|\bconfirmed", re.I)
 
 
 def build_value_system_prompt() -> str:
@@ -71,7 +81,7 @@ def _grade(words: str, around: str) -> Optional[Hashable]:
 
 def _certainty(words: str, around: str) -> Optional[Hashable]:
     """A quote often leaves the hedge of its sentence out; then nothing is known."""
-    if is_hedged(words):
+    if is_hedged(words) or _UNSURE_STATUS.search(words):
         return "hedged"
     return None if is_hedged(around) else "fact"
 
@@ -82,12 +92,27 @@ _READ: dict[str, tuple[Callable[[str, str], Optional[Hashable]], ...]] = {
 }
 
 
-def compare_values(category: str, reference: tuple[str, str], candidate: tuple[str, str],
+def _topics(category: str, comment: str) -> list[Callable[[str, str], Optional[Hashable]]]:
+    """The values the comment is about. None for a size or an extent: no rule compares those."""
+    if category == "wrong_severity" and _SIZE.search(comment):
+        return []
+    named = {
+        _side: bool(sides_in(comment)) or bool(_SIDE_WORD.search(comment)),
+        _level: bool(levels_in(comment)) or bool(_LEVEL_WORD.search(comment)),
+        _grade: any(p.search(comment) for _, p in _GRADES) or bool(_GRADE_WORD.search(comment)),
+        _certainty: is_hedged(comment) or bool(_CERTAINTY_WORD.search(comment)),
+    }
+    return [value for value in _READ[category] if named[value]]
+
+
+def compare_values(category: str, comment: str, reference: tuple[str, str], candidate: tuple[str, str],
                    read: tuple[str, str]) -> Literal["reading", "writing", "unclear"]:
     """Each text as (quoted words, what stands around them)."""
     votes: set[Literal["reading", "writing"]] = set()
-    for value in _READ[category]:
+    for value in _topics(category, comment):
         right, said, seen = value(*reference), value(*candidate), value(*read)
+        if value is _certainty and seen == "fact":
+            seen = None  # no finding of the reading is ever more than suspected; its status was not quoted
         if right is None or said is None or seen is None or said == right:
             continue
         if seen == said:

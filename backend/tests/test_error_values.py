@@ -23,9 +23,14 @@ def _finding(description: str, laterality: str = "", status: str = "suspected") 
     return CandidateFinding(finding_id="x-1", description=description, laterality=laterality, status=status)
 
 
-def _source(category: str, finding: CandidateFinding, reference: str, candidate: str, listed: str) -> tuple[str, str | None]:
+COMMENTS = {"wrong_location": "taraf ya da seviye yanlış", "wrong_severity": "şiddet ya da kesinlik yanlış"}
+
+
+def _source(
+    category: str, finding: CandidateFinding, reference: str, candidate: str, listed: str, comment: str = ""
+) -> tuple[str, str | None]:
     judge = FakeJudge({"reference": reference, "candidate": candidate, "list": listed})
-    (out,) = find_sources(judge, [finding], [JudgeError(category, True, "x")], reference=REFERENCE, candidate=DRAFT)
+    (out,) = find_sources(judge, [finding], [JudgeError(category, True, comment or COMMENTS[category])], reference=REFERENCE, candidate=DRAFT)
     return out
 
 
@@ -45,6 +50,8 @@ def _source(category: str, finding: CandidateFinding, reference: str, candidate:
         ("wrong_severity", _finding("Hafif kord basısı"), ("hafif kord basısı", "şiddetli kord basısı", "Hafif kord"), "writing"),
         # certainty: the draft states as fact what the reading only suspected
         ("wrong_severity", _finding("Menenjiyom."), ("Menenjiyom şüphesi vardır", "Menenjiyom mevcuttur", "Menenjiyom. (suspected"), "writing"),
+        ("wrong_severity", _finding("Menenjiyom.", status="uncertain"), ("Menenjiyom şüphesi vardır", "Menenjiyom mevcuttur", "Menenjiyom."), "writing"),
+        ("wrong_severity", _finding("Menenjiyom.", status="not_assessed"), ("Menenjiyom şüphesi vardır", "Menenjiyom mevcuttur", "Menenjiyom."), "unclear"),
         # the quoted words agree with the expert: there is nothing to compare
         ("wrong_location", _finding("Kitle.", "RIGHT"), ("frontal lobda kitle", "frontal lobda kitle", "Kitle. (RIGHT"), "unclear"),
     ],
@@ -74,6 +81,49 @@ def test_a_hedge_left_out_of_the_quote_is_not_read_as_a_fact() -> None:
     got = _source("wrong_severity", _finding("Menenjiyom."), "Menenjiyom", "Menenjiyom mevcuttur", "Menenjiyom. (suspected")
     assert got == ("unclear", "x-1")
     assert find_quote("Menenjiyom", REFERENCE) == ("menenjiyom", "menenjiyom şüphesi vardır")
+
+
+@pytest.mark.parametrize(
+    ("category", "comment", "quotes"),
+    [
+        # Side differs and the reading has the draft's side, but the comment is about the lobe.
+        ("wrong_location", "kitle frontal değil parietal lobda", ("Sol frontal lobda kitle", "Sağ frontal lobda kitle", "Kitle. (RIGHT")),
+        # Certainty differs too, but the comment is about the size.
+        ("wrong_severity", "boyut 3 cm değil 1 cm", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+        ("wrong_severity", "kitle farklı anlatılmış", ("Sol frontal lobda kitle izleniyor", "Sağ frontal lobda kitle şüphesi", "Kitle. (RIGHT")),
+    ],
+)
+def test_a_value_the_comment_is_not_about_decides_nothing(category: str, comment: str, quotes: tuple[str, str, str]) -> None:
+    assert _source(category, _finding("Kitle.", "RIGHT"), *quotes, comment=comment) == ("unclear", "x-1")
+
+
+def test_a_capital_dotted_i_is_read() -> None:
+    assert find_quote("ileri derecede bası", "İleri derecede bası.") == ("ileri derecede bası", "ileri derecede bası")
+
+
+@pytest.mark.parametrize(
+    ("listed", "other"),
+    [
+        ("L4-L5 disk protrüzyonu atlanmış", "L1-L2 disk protrüzyonu daha şiddetli"),
+        ("L4-L5 disk protrüzyonu atlanmış", "disk protrüzyonu daha şiddetli"),
+        ("sol böbrekte kist atlanmış", "sağ böbrekteki kist daha büyük"),
+    ],
+)
+def test_another_place_is_another_mistake_whatever_the_judge_says(listed: str, other: str) -> None:
+    errors = [JudgeError("missed_finding", True, listed), JudgeError("wrong_severity", True, other)]
+    judge = FakeJudge({"same": 1})
+    assert merge_repeated(judge, errors) == errors and judge.answers  # not even asked
+
+
+def test_only_one_invented_and_one_missed_item_repeat_a_mistake() -> None:
+    errors = [
+        JudgeError("missed_finding", True, "kist atlanmış"),
+        JudgeError("missed_finding", True, "ikinci kist atlanmış"),
+        JudgeError("false_finding", True, "kist uydurma"),
+        JudgeError("wrong_severity", True, "kist daha büyük"),
+    ]
+    out = merge_repeated(FakeJudge(*[{"same": 1}] * 3), errors)
+    assert [e.explanation for e in out] == ["ikinci kist atlanmış", "kist daha büyük"]
 
 
 def _errors() -> list[JudgeError]:
