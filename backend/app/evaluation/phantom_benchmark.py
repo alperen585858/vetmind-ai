@@ -29,6 +29,7 @@ from app.evaluation.phantoms import ASPECT_KEYS, MIDLINE, PHANTOMS_BY_ID, WIDER_
 from app.models.reading_consistency import ASPECTS_BY_KEY, field_check_reading, reading_parts
 from app.models.structured_readings import reading_fields
 from app.models.vlm_grounding import is_technique_finding_code
+from app.models.vlm_parsing import _normalize_vlm_code
 from app.schemas.enums import FindingStatus
 from app.schemas.findings import Finding
 
@@ -352,7 +353,8 @@ def _field_readings(batches: list[BatchAnswer], key: str) -> set[str]:
 def _as_finding(f: AnswerFinding) -> Finding:
     return Finding(
         finding_id="phantom",
-        finding_code=f.finding_code or "VLM-FINDING",
+        # As the real mapper does: an unknown code becomes VLM-UNSPECIFIED, aliases are resolved.
+        finding_code=_normalize_vlm_code(f.finding_code or "VLM-FINDING")[0],
         description=f.description,
         # As the real mapper does: an empty location is the case region (the phantoms are brains).
         anatomical_location=f.anatomical_location if f.anatomical_location.strip() else "BRAIN",

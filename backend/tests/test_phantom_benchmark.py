@@ -411,3 +411,13 @@ def test_fields_the_check_would_drop_are_not_scored() -> None:
     case = score_case(PHANTOMS_BY_ID["right_wider"], [_batch(_answer(contradicting))])
     assert case.aspects[SYMMETRY].field_outcome is None
     assert case.aspects[WIDER_SIDE].field_outcome is None
+
+
+def test_the_phantom_benchmark_reads_a_field_with_the_code_the_mapper_would_give() -> None:
+    from app.evaluation.phantom_benchmark import BatchAnswer, _as_finding
+    from app.models.reading_consistency import field_check_reading
+
+    item = {"finding_code": "VENTRICULAR_ASYMMETRY", "description": "Ventriküller asimetrik.", "ventricle_symmetry": "ASYMMETRIC"}
+    (invented,) = BatchAnswer.from_answer(0, [0], 1.0, {"findings": [item]}).findings
+    # The app maps an unknown code to VLM-UNSPECIFIED, where a bare "ventriküller" does not count.
+    assert field_check_reading(_as_finding(invented), "lateral_ventricle_symmetry") is None
