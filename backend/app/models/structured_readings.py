@@ -112,11 +112,19 @@ def field_reading(finding: Finding, aspect_key: str) -> Literal["normal", "abnor
     field = ASPECT_FIELD.get(aspect_key)
     if field is None:
         return None
-    value = getattr(finding, field)
+    value = getattr(finding, field) or (symmetry_of(finding) if field == "ventricle_symmetry" else None)
     reading = _READING.get(value) if value else None
     if field == "ventricle_symmetry" and _self_contradicting(finding):
         return None
     return reading  # type: ignore[return-value]
+
+
+def symmetry_of(finding: Finding) -> str | None:
+    """The symmetry a finding answered, or the one its wider side says: one side wider is
+    asymmetric, neither is symmetric (as the text rules read "sağ daha geniş")."""
+    if finding.ventricle_symmetry:
+        return finding.ventricle_symmetry
+    return {"RIGHT": "ASYMMETRIC", "LEFT": "ASYMMETRIC", "NONE": "SYMMETRIC"}.get(finding.wider_ventricle or "")
 
 
 def _self_contradicting(finding: Finding) -> bool:

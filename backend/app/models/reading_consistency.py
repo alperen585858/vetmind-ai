@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from app.models.reading_consistency_en import ClauseReading, clause_readings, is_english
-from app.models.structured_readings import field_reading, field_side
+from app.models.structured_readings import field_reading, field_side, symmetry_of
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
@@ -425,7 +425,10 @@ def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
 
 
 def _side_result(finding: Finding) -> tuple[bool, str | None]:
-    field = field_side(finding) if _field_applies(finding, ASPECTS[0]) else None
+    applies = _field_applies(finding, ASPECTS[0])
+    if applies and finding.wider_ventricle == "NONE":
+        return True, None  # neither side wider: no side, also when the text names one
+    field = field_side(finding) if applies else None
     if field is None:
         return False, None
     if _text_reading(finding, ASPECTS[0]) == "normal":
@@ -442,6 +445,8 @@ def field_check_reading(finding: Finding, key: str) -> str | None:
     return _field_result(finding, ASPECTS_BY_KEY[key])[1]
 
 
+_DEFINITE_SYMMETRY = {"SYMMETRIC", "ASYMMETRIC"}
+
 _TOPIC_OF_FIELD = {
     "ventricle_symmetry": "lateral_ventricle_symmetry",
     "ventricle_size": "lateral_ventricle_size",
@@ -453,6 +458,10 @@ _TOPIC_OF_FIELD = {
 def topic_fields_disagree(a: Finding, b: Finding) -> bool:
     """Opposite answers in a field the check would use on both findings. Stray fields on a
     finding about something else do not keep two answers apart."""
+    lateral = all(_field_applies(f, ASPECTS[0]) for f in (a, b))
+    sym_a, sym_b = symmetry_of(a), symmetry_of(b)
+    if lateral and sym_a in _DEFINITE_SYMMETRY and sym_b in _DEFINITE_SYMMETRY and sym_a != sym_b:
+        return True  # "symmetric" in one answer, "left wider" in the other
     for field, topic in _TOPIC_OF_FIELD.items():
         va, vb = getattr(a, field), getattr(b, field)
         if va in (None, "UNCLEAR") or vb in (None, "UNCLEAR") or va == vb:

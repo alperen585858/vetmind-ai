@@ -288,3 +288,25 @@ def test_stray_opposite_fields_on_a_finding_about_something_else_still_merge() -
     a = _other("a", "MASS", "frontal lob", "Frontal lobda kitle.", midline_shift="PRESENT")
     b = _other("b", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", midline_shift="ABSENT")
     assert [f.finding_id for f in _dedupe_findings([a, b])] == ["a"]
+
+
+def test_symmetric_in_one_answer_and_a_wider_side_in_another_stay_apart_and_conflict() -> None:
+    a = _finding("a", "Lateral ventriküller.", ventricle_symmetry="SYMMETRIC")
+    b = _finding("b", "Lateral ventriküller.", wider_ventricle="LEFT")
+    out = _dedupe_findings([a, b])
+    assert [f.finding_id for f in out] == ["a", "b"]
+    assert {c.group_key for c in detect_reading_conflicts(out)} == {"reading:lateral_ventricle_symmetry"}
+    c = _finding("c", "Lateral ventriküller.", ventricle_symmetry="ASYMMETRIC")
+    d = _finding("d", "Lateral ventriküller.", wider_ventricle="NONE")
+    assert [f.finding_id for f in _dedupe_findings([c, d])] == ["c", "d"]
+
+
+def test_a_neither_side_field_against_a_text_naming_a_wider_side_gives_no_side() -> None:
+    f = _finding("a", "Sağ lateral ventrikül daha geniş.", wider_ventricle="NONE")
+    assert wider_side(f) is None
+
+
+def test_a_wider_side_field_alone_reads_as_asymmetric_and_neither_as_symmetric() -> None:
+    assert field_reading(_finding(wider_ventricle="RIGHT"), "lateral_ventricle_symmetry") == "abnormal"
+    assert field_reading(_finding(wider_ventricle="NONE"), "lateral_ventricle_symmetry") == "normal"
+    assert field_reading(_finding(wider_ventricle="UNCLEAR"), "lateral_ventricle_symmetry") is None
