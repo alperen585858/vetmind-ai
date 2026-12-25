@@ -32,6 +32,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Değişenler
 
+- Redis (RQ) ile çalışan kurulumda sırada bekleme artık analizin süre sınırından düşmüyor; süresi dolan ya da yarıda kesilen analizin vakası kapanıyor. `VETMIND_RQ_JOB_TIMEOUT_S` artık işçinin ortamında verilir, API'de değil (#528).
 - Sunucu yeniden başlayınca sırada bekleyen analizler kapanmıyor, aynı sırayla devam ediyor. Yalnız başlamış analizler yeniden başlatılmalı (#528).
 - Korumalı kurulum, herkesçe bilinen varsayılan veritabanı şifresiyle (`vetmind`) artık başlamaz; şifre `.pgpass` gibi bir dosyadan gelse de fark edilir. Bu şifreyi kullanan kurulumda önce veritabanındaki şifre (`ALTER USER vetmind PASSWORD '...'`), sonra `VETMIND_DB_PASSWORD` ya da `VETMIND_DATABASE_URL` değiştirilir.
 - **Yoğunlukta analiz sıraya girer:** aynı anda çok analiz istenince fazlası hata vermez, sırasını bekler ve kendiliğinden başlar. Bekleme ekranı önünüzde kaç analiz olduğunu gösterir; beklerken durdurulabilir. Aynı anda çalışan analiz sayısı varsayılan olarak 2'dir (önceden 8).
