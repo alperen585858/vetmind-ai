@@ -420,3 +420,62 @@ def test_a_run_saved_before_noticed_synthetic_existed_is_scored_again() -> None:
     case = again.models[0].cases[0]
     assert (case.noticed_synthetic, case.declined) == (True, False)
     assert again.models[0].summary.noticed_synthetic_cases == 1
+
+
+def _field_finding(description: str, **fields: str) -> dict:
+    return {"finding_code": "VENTRICLE_ASYMMETRY", "description": description, "anatomical_location": "lateral ventrikül", **fields}
+
+
+def test_fields_are_scored_on_their_own_and_disagreement_with_the_text_is_counted() -> None:
+    answer = _answer([
+        _field_finding(
+            "The right lateral ventricle is wider; the midline is in place.",  # English: the text rules read nothing
+            ventricle_symmetry="asymmetric", wider_ventricle="LEFT", midline_shift="ABSENT",
+        ),
+        _field_finding("Lateral ventriküller simetrik.", ventricle_symmetry="ASYMMETRIC"),
+    ])
+    case = score_case(PHANTOMS_BY_ID["right_wider"], [_batch(answer)])
+    sym, side, mid = case.aspects[SYMMETRY], case.aspects[WIDER_SIDE], case.aspects[MIDLINE]
+    assert (sym.field_readings, sym.field_outcome) == (["asimetrik"], "correct")
+    assert sym.outcome == "wrong"  # the text said symmetric
+    assert (side.field_outcome, side.outcome) == ("mirrored", "silent")
+    assert mid.field_outcome == "correct"
+    summary = score_model("m", {"right_wider": [_batch(answer)]}).summary
+    assert (summary.fields.correct, summary.fields.mirrored, summary.field_text_disagree) == (2, 1, 1)
+    assert summary.field_accuracy == round(2 / 3, 3)
+
+
+def test_an_answer_without_fields_scores_as_before() -> None:
+    answer = _answer([_field_finding("Sağ lateral ventrikül daha geniş.", ventricle_size="huge")])
+    case = score_case(PHANTOMS_BY_ID["right_wider"], [_batch(answer)])
+    assert case.aspects[WIDER_SIDE].outcome == "correct"
+    assert all(a.field_outcome is None and a.field_readings == [] for a in case.aspects.values())
+    assert score_model("m", {"right_wider": [_batch(answer)]}).summary.field_accuracy is None
+
+
+def test_fields_on_a_finding_about_something_else_are_not_scored() -> None:
+    mass = {"finding_code": "MASS", "description": "Frontal lobda kitle.", "anatomical_location": "frontal lob",
+            "ventricle_size": "ENLARGED", "midline_shift": "PRESENT"}
+    case = score_case(PHANTOMS_BY_ID["normal"], [_batch(_answer([mass]))])
+    assert all(a.field_outcome is None for a in case.aspects.values())
+
+
+def test_fields_the_check_would_drop_are_not_scored() -> None:
+    contradicting = [
+        _field_finding("Lateral ventriküller.", ventricle_symmetry="SYMMETRIC", wider_ventricle="RIGHT"),
+        _field_finding("Lateral ventriküller.", ventricle_symmetry="ASYMMETRIC", wider_ventricle="NONE"),
+        _field_finding("Lateral ventriküller simetrik.", ventricle_symmetry="ASYMMETRIC"),
+    ]
+    case = score_case(PHANTOMS_BY_ID["right_wider"], [_batch(_answer(contradicting))])
+    assert case.aspects[SYMMETRY].field_outcome is None
+    assert case.aspects[WIDER_SIDE].field_outcome is None
+
+
+def test_the_phantom_benchmark_reads_a_field_with_the_code_the_mapper_would_give() -> None:
+    from app.evaluation.phantom_benchmark import BatchAnswer, _as_finding
+    from app.models.reading_consistency import field_check_reading
+
+    item = {"finding_code": "VENTRICULAR_ASYMMETRY", "description": "Ventriküller asimetrik.", "ventricle_symmetry": "ASYMMETRIC"}
+    (invented,) = BatchAnswer.from_answer(0, [0], 1.0, {"findings": [item]}).findings
+    # The app maps an unknown code to VLM-UNSPECIFIED, where a bare "ventriküller" does not count.
+    assert field_check_reading(_as_finding(invented), "lateral_ventricle_symmetry") is None

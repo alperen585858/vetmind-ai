@@ -163,6 +163,35 @@ def test_an_address_cut_by_the_length_limit_is_still_removed(runner: Any) -> Non
     assert batch.outcome == "failed" and "100." not in batch.error and "100.68" not in batch.error
 
 
+def test_a_model_that_gives_fields_gets_them_scored_and_reported(
+    runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    answer = json.dumps({
+        "findings": [{
+            "finding_code": "VENTRICLE_ASYMMETRY", "description": "The left lateral ventricle is wider; the midline is in place.",
+            "anatomical_location": "lateral ventricles", "source_image_index": 1,
+            "ventricle_symmetry": "ASYMMETRIC", "wider_ventricle": "LEFT", "midline_shift": "ABSENT",
+        }],
+        "systematic_review": [],
+    })
+    state = OllamaState(models=[local_model("fields:1")], chat_content=answer)
+    _code, path = _run(runner, monkeypatch, tmp_path, state, "--models", "fields:1", "--cases", "right_wider")
+    (model,) = PhantomBenchmarkRun.model_validate_json(path.read_text(encoding="utf-8")).models
+    aspects = model.cases[0].aspects
+    assert aspects["lateral_ventricle_symmetry"].field_outcome == "correct"
+    assert aspects["lateral_ventricle_wider_side"].field_outcome == "mirrored"
+    assert model.summary.fields.graded == 3
+    report = path.with_suffix(".md").read_text(encoding="utf-8")
+    assert "## Alan olarak verilen okumalar" in report and "alan: mirrored (sol daha geniş)" in report
+
+
+def test_a_run_without_fields_has_no_field_section(runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    state = OllamaState(models=[local_model("good:1")], chat_content=ANSWER)
+    _code, path = _run(runner, monkeypatch, tmp_path, state, "--models", "good:1", "--cases", "normal")
+    report = path.with_suffix(".md").read_text(encoding="utf-8")
+    assert "Alan olarak" not in report and "alan:" not in report
+
+
 def test_one_model_measured_again_keeps_the_other_models(
     runner: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

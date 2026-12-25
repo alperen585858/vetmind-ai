@@ -85,3 +85,49 @@ def test_finding_model_roundtrip() -> None:
         source_model="adapter",
     )
     assert bare.synthetic is False
+
+
+def _finding_payload(**extra: object) -> dict[str, object]:
+    return {
+        "finding_id": "f1",
+        "finding_code": "VENTRICLE_ASYMMETRY",
+        "description": "Sentetik bulgu",
+        "anatomical_location": "lateral ventrikül",
+        "finding_status": "suspected",
+        "source_model": "vlm",
+        **extra,
+    }
+
+
+def test_a_finding_stored_before_the_reading_fields_reads_with_them_empty() -> None:
+    finding = Finding.model_validate(_finding_payload())
+    assert (finding.ventricle_symmetry, finding.ventricle_size, finding.wider_ventricle, finding.midline_shift) == (
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+def test_a_finding_keeps_the_readings_the_model_answered() -> None:
+    stored = Finding.model_validate(
+        _finding_payload(
+            ventricle_symmetry="ASYMMETRIC", ventricle_size="ENLARGED", wider_ventricle="LEFT", midline_shift="UNCLEAR"
+        )
+    ).model_dump_json()
+    again = Finding.model_validate_json(stored)
+    assert (again.ventricle_symmetry, again.ventricle_size, again.wider_ventricle, again.midline_shift) == (
+        "ASYMMETRIC",
+        "ENLARGED",
+        "LEFT",
+        "UNCLEAR",
+    )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("ventricle_symmetry", "maybe"), ("ventricle_size", "big"), ("wider_ventricle", "both"), ("midline_shift", "yes")],
+)
+def test_a_reading_field_takes_only_its_own_answers(field: str, value: str) -> None:
+    with pytest.raises(ValidationError):
+        Finding.model_validate(_finding_payload(**{field: value}))

@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 
 from app.models.reading_consistency_en import ClauseReading, clause_readings, is_english
+from app.models.structured_readings import field_reading, field_side, self_contradicting
 from app.schemas.findings import ConflictReasonCode, Finding, PotentialConflict
 
 # "izlenmiyor / izlenmemektedir / izlenmedi / görülmüyor / gözlemlenmemektedir / tespit edilmedi …"
@@ -180,6 +181,7 @@ ASPECTS: tuple[_Aspect, ...] = (
         elsewhere=re.compile(r"\b[lcs]\d|\bt\d+\s*-\s*[lt]?\d|lomber|torakal|servikal|sakral|vertebra|omur|\bdisk|spondil"),
     ),
 )
+ASPECTS_BY_KEY: dict[str, _Aspect] = {a.key: a for a in ASPECTS}
 
 _SIDE_TOKEN = re.compile(r"\b(sağ|sol)\w*")
 # The side compared with: "sol tarafa göre", "sol lateral ventriküle kıyasla / oranla", "sola nazaran",
@@ -402,7 +404,145 @@ def _english(clauses: list[str]) -> list[ClauseReading | None]:
 
 
 def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
-    """One reading per finding; a finding that says both ways (or neither) gives none."""
+    """One reading per finding; a finding that says both ways (or neither) gives none.
+
+    A field the model answered comes first, in any language; when the finding's own text reads
+    the other way it gives none. Without a field, the text rules read it as before."""
+    answered, reading = _field_result(finding, aspect)
+    return reading if answered else _text_reading(finding, aspect)
+
+
+def _field_result(finding: Finding, aspect: _Aspect) -> tuple[bool, str | None]:
+    """(the model answered a field the check uses, the reading it gives). Fields that contradict
+    each other or the finding's own text give no reading; the text is then not read either."""
+    if not _field_applies(finding, aspect):
+        return False, None
+    if aspect is ASPECTS[0] and self_contradicting(finding):
+        return True, None
+    field = field_reading(finding, aspect.key)
+    if field is None:
+        return False, None
+    if aspect is ASPECTS[0] and field == "normal" and _text_side(finding):
+        return True, None  # symmetric field, the text names a wider side
+    text = _text_reading(finding, aspect)
+    return True, field if text in (None, field) else None
+
+
+def _side_result(finding: Finding) -> tuple[bool, str | None]:
+    if not _field_applies(finding, ASPECTS[0]):
+        return False, None
+    if self_contradicting(finding) or finding.wider_ventricle == "NONE" or finding.ventricle_symmetry == "SYMMETRIC":
+        return True, None  # contradicting fields, or symmetric / neither side wider (also when the text names one)
+    field = field_side(finding)
+    if field is None:
+        return False, None
+    if _text_reading(finding, ASPECTS[0]) == "normal":
+        return True, None  # a wider side in the field, symmetric in the text
+    text = _text_side(finding)
+    return True, field if text in (None, field) else None
+
+
+def check_readings(finding: Finding) -> tuple[str | None, ...]:
+    """Every reading the cross-slice check takes from one finding (fields and text)."""
+    return (*(finding_reading(finding, a) for a in ASPECTS), wider_side(finding))
+
+
+def field_check_reading(finding: Finding, key: str) -> str | None:
+    """The reading the cross-slice check takes from the finding's fields alone ("normal" /
+    "abnormal", or "sağ" / "sol" for the wider side); None when it takes none from them."""
+    if key == "lateral_ventricle_wider_side":
+        return _side_result(finding)[1]
+    return _field_result(finding, ASPECTS_BY_KEY[key])[1]
+
+
+# English (and a few more Turkish) words of a finding outside the brain, for the fields only.
+# Words of a finding outside the brain, for the fields only. A strong one (the spine itself, an
+# organ) always keeps the field from counting, even next to a brain word: when in doubt the field
+# is ignored and today's text rules read the finding, which never adds a reading.
+_STRONG_NOT_BRAIN = re.compile(
+    r"\b(spine|spinal|omurga\w*|omur\w*|vertebra\w*|dis[ck]\w*|ivdd|lumbar|lomber|thoracolumbar|torakolomber"
+    r"|sacral|sakral|spondil\w*|nucleus\s+pulposus|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder"
+    r"|mediast\w*|thorax|toraks|sternum|trache\w*|trake\w*|esophag\w*|[oö]zofag\w*|hemithorax|g[oö][gğ][uü]s\w*"
+    r"|lung\w*|akci[gğ]er\w*|liver|karaci[gğ]er\w*|kidney\w*|b[oö]brek\w*|laryn\w*|larenks|pharyn\w*|farenks"
+    r"|chest|pleura\w*|plevra\w*|rib|ribs|kaburga\w*|diaphragm\w*|diyafram\w*|stomach|mide\w*)\b"
+    r"|\b[lcst]\d+\s*-\s*[lcst]?\d"
+)
+# Weak ones also appear in brain findings ("midline shift with subfalcine herniation", "cervical
+# region not assessed"): a word that names only the brain outweighs them.
+_WEAK_NOT_BRAIN = re.compile(
+    r"\b(herniat\w*|protrusion|extrusion|bulg\w*|cervical|servikal|torakal|thoracic|neck|boyun\w*|cord)\b"
+)
+# Cerebrospinal fluid is named in spine findings too: it is not a brain word.
+_CSF = re.compile(r"\b(cerebro-?spinal|serebro-?spinal|beyin\s*-?\s*omurilik)\w*")
+_BRAIN = re.compile(
+    r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
+    r"|intra-?cranial|intrakraniyal|cranium|kranyum|kafa\s*i[cç]\w*|foramen\s+magnum|tentori\w*"
+    r"|(frontal|parietal|temporal|occipital|oksipital|piriform)\s+(lobe|lob\w*|cortex|korteks)"
+    r"|(posterior|caudal|kaudal|rostral|middle|orta|arka)\s+(cranial\s+|kraniyal\s+)?fossa\w*"
+    r"|cerebell\w*|serebell\w*|telencephal\w*|telensefal\w*|diencephal\w*|diensefal\w*|thalam\w*|talam\w*"
+    r"|mesencephal\w*|mezensefal\w*|midbrain|pons|medulla\s+oblongata|pituitar\w*|hipofiz\w*"
+    r"|basal\s+ganglia|bazal\s+gangli\w*|brainstem|brain\s+stem|beyin\s+sap\w*"
+    r"|uncal\s+hernia\w*|unkal\s+hernia\w*|tonsillar\s+hernia\w*|tonsiller\s+hernia\w*)\b"
+)
+# A heart finding is never about the brain's midline, whatever ventricle it names ("sağ ventrikül").
+_CARDIAC = re.compile(r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*)\b")
+_MID_LINE = re.compile(r"\bmid[\s-]+line\b")
+_HEART = re.compile(
+    r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|septal"
+    r"|thorax|toraks)\b"
+)
+
+
+def _field_applies(finding: Finding, aspect: _Aspect) -> bool:
+    return field_applies(finding.finding_code, finding.anatomical_location, finding.description, aspect.key)
+
+
+def field_applies(code: str, location: str, description: str, aspect_key: str) -> bool:
+    """A field counts only on a finding about its structure, named in Turkish or English: the
+    lateral ventricles for the ventricle fields, the midline for midline_shift. A model that fills
+    the fields on a mass in the frontal lobe gives no reading there. Naming the structure is a much
+    narrower question than reading what the text says about it, so this works in both languages."""
+    text = _fold(f"{location} {description}")
+    dotted = _MID_LINE.sub("midline", _dotted(text))  # "mid-line", "mid line"
+    if aspect_key == "midline_shift":
+        midline = ASPECTS_BY_KEY["midline_shift"]
+        # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
+        # spine", "midline abdominal mass"): its midline is not the brain's.
+        plain = _dotted(text)
+        brain = _BRAIN.search(_CSF.sub(" ", plain)) or _LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted)
+        if _CARDIAC.search(plain) or _STRONG_NOT_BRAIN.search(plain) or _CSF.search(plain):
+            return False
+        weak = (midline.elsewhere is not None and midline.elsewhere.search(text)) or _WEAK_NOT_BRAIN.search(plain)
+        if weak and not brain:
+            return False
+        return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
+    lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
+    if lateral:
+        return True
+    # "Beyin" location + VENTRICLE-* code naming the ventricles, unless the 3rd / 4th are named.
+    return (
+        code.upper().startswith("VENTRIC")
+        and ("ventrik" in text or "ventric" in dotted)
+        and not _HEART.search(dotted)
+        and not _OTHER_VENTRICLES.search(text)
+        and not _ENGLISH_OTHER_VENTRICLES.search(dotted)
+    )
+
+
+def applied_field_values(finding: Finding) -> tuple[str | None, ...]:
+    """The four fields, each only where it counts on this finding: a stray field on a finding
+    about something else is left out, so it does not keep two answers apart."""
+    lateral = _field_applies(finding, ASPECTS[0])
+    midline = _field_applies(finding, ASPECTS_BY_KEY["midline_shift"])
+    return (
+        finding.ventricle_symmetry if lateral else None,
+        finding.ventricle_size if lateral else None,
+        finding.wider_ventricle if lateral else None,
+        finding.midline_shift if midline else None,
+    )
+
+
+def _text_reading(finding: Finding, aspect: _Aspect) -> str | None:
     if not _about(finding, aspect):
         return None
     clauses = _clauses(finding.description)
@@ -417,7 +557,13 @@ def finding_reading(finding: Finding, aspect: _Aspect) -> str | None:
 
 
 def wider_side(finding: Finding) -> str | None:
-    """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one."""
+    """'sağ' / 'sol': the lateral ventricle a finding calls the wider one, if it names exactly one.
+    The model's field first, as in finding_reading."""
+    answered, side = _side_result(finding)
+    return side if answered else _text_side(finding)
+
+
+def _text_side(finding: Finding) -> str | None:
     if not _about(finding, ASPECTS[0]):
         return None
     clauses = _clauses(finding.description)

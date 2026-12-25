@@ -95,6 +95,11 @@ export interface BackendFinding {
   synthetic: boolean
   laterality?: 'LEFT' | 'RIGHT' | 'MIDLINE' | 'UNKNOWN'
   conflict_group_id?: string | null
+  // Lateral ventricles and midline as the vision model answered them; absent or null when it did not.
+  ventricle_symmetry?: 'SYMMETRIC' | 'ASYMMETRIC' | 'UNCLEAR' | null
+  ventricle_size?: 'NORMAL' | 'ENLARGED' | 'UNCLEAR' | null
+  wider_ventricle?: 'RIGHT' | 'LEFT' | 'NONE' | 'UNCLEAR' | null
+  midline_shift?: 'ABSENT' | 'PRESENT' | 'UNCLEAR' | null
   model_confidence?: number | null
   evidence_references?: BackendEvidenceReference[]
   uncertainty_note?: string | null

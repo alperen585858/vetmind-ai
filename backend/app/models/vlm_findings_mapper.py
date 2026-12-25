@@ -14,6 +14,7 @@ from app.models.empty_answer_notes import (
 from app.models.interfaces import ImagingAdapterError
 from app.models.normalizer import normalize_laterality
 from app.models.reading_trace import SliceLink
+from app.models.structured_readings import reading_fields
 from app.models.vlm_grounding import (
     SentFrame,
     box_2d_to_bbox_norm,
@@ -240,6 +241,7 @@ class VlmFindingsMapperMixin:
                     synthetic=False,
                     laterality=normalize_laterality(item.get("laterality")),
                     model_confidence=confidence,
+                    **reading_fields(item),
                 )
             )
 

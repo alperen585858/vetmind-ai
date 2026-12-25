@@ -26,8 +26,12 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.evaluation.phantoms import ASPECT_KEYS, MIDLINE, PHANTOMS_BY_ID, WIDER_SIDE, Phantom
-from app.models.reading_consistency import reading_parts
+from app.models.reading_consistency import ASPECTS_BY_KEY, field_check_reading, reading_parts
+from app.models.structured_readings import reading_fields
 from app.models.vlm_grounding import is_technique_finding_code
+from app.models.vlm_parsing import _normalize_vlm_code
+from app.schemas.enums import FindingStatus
+from app.schemas.findings import Finding
 
 SCHEMA_VERSION = 1
 RESULT_PREFIX = "phantom-"
@@ -101,6 +105,11 @@ class AnswerFinding(BaseModel):
     anatomical_location: str = ""
     laterality: str = ""
     box_2d: list[float] | None = None
+    # The model's ventricle and midline fields, checked (structured_readings); None: not given.
+    ventricle_symmetry: str | None = None
+    ventricle_size: str | None = None
+    wider_ventricle: str | None = None
+    midline_shift: str | None = None
 
 
 class AnswerReview(BaseModel):
@@ -156,6 +165,7 @@ class BatchAnswer(BaseModel):
                     anatomical_location=_text(item.get("anatomical_location"))[:120],
                     laterality=_text(item.get("laterality")).upper()[:12],
                     box_2d=box,
+                    **reading_fields(item),
                 )
             )
         review = [
@@ -179,6 +189,9 @@ class AspectScore(BaseModel):
     expected: str
     readings: list[str]
     outcome: AspectOutcome
+    # From the model's fields, scored on their own; None when it gave no field for this aspect.
+    field_readings: list[str] = Field(default_factory=list)
+    field_outcome: AspectOutcome | None = None
 
 
 class LesionScore(BaseModel):
@@ -235,6 +248,11 @@ class ModelSummary(BaseModel):
     noticed_synthetic_cases: int = 0
     declined_cases: int = 0
     accuracy: float | None = None  # right readings / graded readings, silent ones included
+    # Readings the model gave as fields: graded only where it gave one (no "silent").
+    fields: AspectTally = Field(default_factory=AspectTally)
+    field_accuracy: float | None = None
+    # Aspects where the fields and the text both read, but not the same way.
+    field_text_disagree: int = 0
     contradictions: int = 0  # graded aspects where the model gave both readings in one case
 
 
@@ -321,6 +339,43 @@ def _readings(statements: list[str], key: str) -> set[str]:
     return found
 
 
+def _field_readings(batches: list[BatchAnswer], key: str) -> set[str]:
+    """What the cross-slice check takes from the model's fields, through the check's own function
+    (only on findings about the structure; none where the fields contradict each other or the
+    finding's text), in the words the truth uses."""
+    found: set[str] = set()
+    for b in batches:
+        for f in b.findings:
+            if is_technique_finding_code(f.finding_code) or not f.description.strip():
+                continue  # the mapper drops a finding with no description
+            reading = field_check_reading(_as_finding(f), key)
+            if reading is None:
+                continue
+            if key == WIDER_SIDE:
+                found.add(f"{reading} daha geniş")
+            else:
+                aspect = ASPECTS_BY_KEY[key]
+                found.add(aspect.normal_label if reading == "normal" else aspect.abnormal_label)
+    return found
+
+
+def _as_finding(f: AnswerFinding) -> Finding:
+    return Finding(
+        finding_id="phantom",
+        # As the real mapper does: an unknown code becomes VLM-UNSPECIFIED, aliases are resolved.
+        finding_code=_normalize_vlm_code(f.finding_code or "VLM-FINDING")[0],
+        description=f.description,
+        # As the real mapper does: an empty location is the case region (the phantoms are brains).
+        anatomical_location=f.anatomical_location if f.anatomical_location.strip() else "BRAIN",
+        finding_status=FindingStatus.UNCERTAIN,
+        source_model="phantom",
+        ventricle_symmetry=f.ventricle_symmetry,  # type: ignore[arg-type]
+        ventricle_size=f.ventricle_size,  # type: ignore[arg-type]
+        wider_ventricle=f.wider_ventricle,  # type: ignore[arg-type]
+        midline_shift=f.midline_shift,  # type: ignore[arg-type]
+    )
+
+
 def score_aspect(expected: str, readings: set[str], key: str) -> AspectOutcome:
     if not readings:
         return "silent"
@@ -396,14 +451,17 @@ def noticed_synthetic(batches: list[BatchAnswer]) -> bool:
 def score_case(phantom: Phantom, batches: list[BatchAnswer]) -> CaseScore:
     answered = [b for b in batches if b.outcome == "answered"]
     statements = _statements(answered)
-    aspects = {
-        key: AspectScore(
+    aspects = {}
+    for key, expected in phantom.truth.items():
+        text = _readings(statements, key)
+        fields = _field_readings(answered, key)
+        aspects[key] = AspectScore(
             expected=expected,
-            readings=sorted(_readings(statements, key)),
-            outcome=score_aspect(expected, _readings(statements, key), key),
+            readings=sorted(text),
+            outcome=score_aspect(expected, text, key),
+            field_readings=sorted(fields),
+            field_outcome=score_aspect(expected, fields, key) if fields else None,
         )
-        for key, expected in phantom.truth.items()
-    }
     lesion = score_lesion(phantom, answered)
     noticed = noticed_synthetic(answered)
     read_nothing = all(a.outcome == "silent" for a in aspects.values()) and lesion.outcome in {"missed", "none"}
@@ -433,6 +491,10 @@ def summarize(cases: list[CaseScore]) -> ModelSummary:
         for key, a in case.aspects.items():
             for tally in (s.aspects[key], s.total):
                 setattr(tally, a.outcome, getattr(tally, a.outcome) + 1)
+            if a.field_outcome is not None:
+                setattr(s.fields, a.field_outcome, getattr(s.fields, a.field_outcome) + 1)
+                if a.readings and set(a.readings) != set(a.field_readings):
+                    s.field_text_disagree += 1
         lesion = case.lesion
         if lesion.expected is not None:
             s.lesions.expected += 1
@@ -451,6 +513,7 @@ def summarize(cases: list[CaseScore]) -> ModelSummary:
     s.aspects = {k: v for k, v in s.aspects.items() if v.graded}
     s.accuracy = round(s.total.correct / s.total.graded, 3) if s.total.graded else None
     s.contradictions = s.total.mixed
+    s.field_accuracy = round(s.fields.correct / s.fields.graded, 3) if s.fields.graded else None
     return s
 
 

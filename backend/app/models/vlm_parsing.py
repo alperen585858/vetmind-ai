@@ -17,6 +17,8 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
+from app.models.reading_consistency import check_readings
+from app.models.structured_readings import FIELDS, UNCLEAR, field_values
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -62,40 +64,68 @@ def dedupe_key(f: Finding) -> tuple[str, str, str]:
     return f.finding_code.strip().upper(), loc, f.laterality if loc else ""
 
 
-def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
+def _dedupe_findings(findings: list[Finding], into: dict[str, str] | None = None) -> list[Finding]:
     """Merge duplicate code+location+side across batches; keep evidence refs.
 
     Technique codes (e.g. IMAGE-QUALITY) collapse to a single entry regardless of
-    location. Status merge never upgrades certainty.
+    location. Status merge never upgrades certainty. Answers with reading fields merge only when
+    their four fields are the same and the merged finding reads exactly as each of them did
+    (the longer text is kept, and it must not change a reading); otherwise both stay, so the
+    cross-slice check sees each. ``into`` receives, per answer, the id of the finding it went to.
     """
-    by_key: dict[tuple[str, str, str], Finding] = {}
-    order: list[tuple[str, str, str]] = []
+    out: list[Finding] = []
+    index: dict[tuple[str, str, str], list[int]] = {}
     for f in findings:
         key = dedupe_key(f)
-        if key not in by_key:
-            by_key[key] = f
-            order.append(key)
+        kept = index.setdefault(key, [])
+        target, merged = None, None
+        for n in kept:
+            candidate = _merge_pair(out[n], f)
+            if candidate is not None:
+                target, merged = n, candidate
+                break
+        if target is None or merged is None:
+            kept.append(len(out))
+            out.append(f)
+            if into is not None:
+                into[f.finding_id] = f.finding_id
             continue
-        prev = by_key[key]
-        refs = list(prev.evidence_references) + [
-            r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
-        ]
-        desc = prev.description if len(prev.description) >= len(f.description) else f.description
-        prev_rank = _STATUS_UNCERTAINTY_RANK.get(prev.finding_status, 0)
-        new_rank = _STATUS_UNCERTAINTY_RANK.get(f.finding_status, 0)
-        status = f.finding_status if new_rank > prev_rank else prev.finding_status
-        note = prev.uncertainty_note or f.uncertainty_note
-        if new_rank > prev_rank and f.uncertainty_note:
-            note = f.uncertainty_note
-        by_key[key] = prev.model_copy(
-            update={
-                "description": desc,
-                "evidence_references": refs[:8],
-                "finding_status": status,
-                "uncertainty_note": note,
-            }
-        )
-    return [by_key[k] for k in order]
+        out[target] = merged
+        if into is not None:
+            into[f.finding_id] = merged.finding_id
+    return out
+
+
+def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
+    """``prev`` with ``f`` merged in, or None. Two answers merge only with the very same four
+    fields, so the kept finding always carries every answer's fields; with any field set, the
+    merged finding must also read exactly as each of them. Findings without fields merge as
+    they always did."""
+    if field_values(prev) != field_values(f):
+        return None
+    refs = list(prev.evidence_references) + [
+        r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
+    ]
+    desc = prev.description if len(prev.description) >= len(f.description) else f.description
+    prev_rank = _STATUS_UNCERTAINTY_RANK.get(prev.finding_status, 0)
+    new_rank = _STATUS_UNCERTAINTY_RANK.get(f.finding_status, 0)
+    status = f.finding_status if new_rank > prev_rank else prev.finding_status
+    note = prev.uncertainty_note or f.uncertainty_note
+    if new_rank > prev_rank and f.uncertainty_note:
+        note = f.uncertainty_note
+    merged = prev.model_copy(
+        update={
+            "description": desc,
+            "evidence_references": refs[:8],
+            "finding_status": status,
+            "uncertainty_note": note,
+        }
+    )
+    # A field that does not count on either answer may still count on the merged (longer) text.
+    raw_fields = any(getattr(x, k) not in (None, UNCLEAR) for x in (prev, f) for k in FIELDS)
+    if raw_fields and not (check_readings(merged) == check_readings(prev) == check_readings(f)):
+        return None
+    return merged
 
 # Bump when the prompt or the expected JSON shape changes: part of the batch cache key.
 def _review_locus(frame: SentFrame) -> str:
