@@ -152,7 +152,7 @@ def test_duplicates_merge_only_with_the_same_fields() -> None:
     b = _finding("b", "Daha uzun sentetik açıklama", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT")
     (merged,) = _dedupe_findings([a, b])
     assert (merged.description, merged.ventricle_symmetry, merged.wider_ventricle) == ("Daha uzun sentetik açıklama", "ASYMMETRIC", "LEFT")
-    c = _finding("c", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT", midline_shift="ABSENT")
+    c = _finding("c", ventricle_symmetry="ASYMMETRIC", wider_ventricle="LEFT", ventricle_size="ENLARGED")
     assert [f.finding_id for f in _dedupe_findings([a, c])] == ["a", "c"]
 
 
@@ -442,3 +442,46 @@ def test_a_ventricle_field_on_a_septal_defect_is_not_about_the_brain(location: s
 def test_a_midline_field_counts_on_mid_line_spellings(text: str) -> None:
     f = _other("m", "MASS", "brain", text, midline_shift="PRESENT")
     assert finding_reading(f, _aspect("midline_shift")) == "abnormal"
+
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Midline shift to the left with subfalcine herniation",
+        "Mass effect with midline shift and subfalcine herniation",
+        "Falx bulging to the right, midline shifted",
+        "Midline shift with protrusion of cerebellum",
+        "Midline shift, cervical region not assessed",
+    ],
+)
+def test_a_brain_midline_finding_naming_herniation_or_a_body_word_still_counts(description: str) -> None:
+    shifted = _other("a", "MIDLINE-SHIFT", "Brain", description, midline_shift="PRESENT")
+    kept = _other("b", "MIDLINE-SHIFT", "Brain", "The midline is preserved", midline_shift="ABSENT")
+    assert finding_reading(shifted, _aspect("midline_shift")) == "abnormal"
+    assert detect_reading_conflicts([shifted, kept]) != []
+
+
+def test_a_stray_unclear_field_on_a_mass_does_not_keep_two_answers_apart() -> None:
+    a = _other("a", "MASS", "frontal lob", "Frontal lobda kitle.")
+    b = _other("b", "MASS", "frontal lob", "Frontal lobda kitle lezyonu.", ventricle_symmetry="UNCLEAR")
+    assert [f.finding_id for f in _dedupe_findings([a, b])] == ["a"]
+
+
+def test_the_trace_follows_the_merge_record_when_two_kept_findings_share_key_and_fields() -> None:
+    from app.models.reading_trace import ReadingTraceBuilder, SliceLink
+
+    fields = {"ventricle_symmetry": "SYMMETRIC", "ventricle_size": "NORMAL", "wider_ventricle": "NONE", "midline_shift": "ABSENT"}
+    a = _finding("a", "Orta hat yerinde, kayma izlenmedi.", **fields)
+    b = _finding("b", "Lateral ventriküller simetrik, normal boyutta.", **fields)
+    c = _finding("c", "Lateral ventriküller simetrik, normal boyutta.", **fields)
+    into: dict[str, str] = {}
+    kept = _dedupe_findings([a, b, c], into)
+    assert [f.finding_id for f in kept] == ["a", "b"] and into["c"] == "b"
+    link = SliceLink(image=None, named=False)
+    builder = ReadingTraceBuilder([[], []])
+    builder.read(0, "vlm-test", [(a, link, False), (b, link, False)])
+    builder.read(1, "vlm-test", [(c, link, False)])
+    builder.merged(kept, into)
+    second = builder.build().batches[1].findings[0]
+    assert second.output_index == 1  # without the record it would guess the first, index 0

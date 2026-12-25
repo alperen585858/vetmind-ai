@@ -461,6 +461,12 @@ _NOT_BRAIN_MIDLINE = re.compile(
     r"|protrusion|extrusion|bulg\w*|abdom\w*|karin\w*|batin\w*|pelvi\w*|mesane\w*|bladder|mediast\w*|boyun\w*|neck"
     r"|thorax|toraks|kalp|heart|cardiac)\b|\b[lcst]\d+\s*-\s*[lcst]?\d"
 )
+# A finding about the brain keeps its midline field even when it also names one of the words above
+# ("midline shift with subfalcine herniation", "cervical region not assessed").
+_BRAIN = re.compile(
+    r"\b(brain|beyin\w*|cerebr\w*|serebr\w*|falx|falks\w*|subfalc\w*|subfalks\w*|hemispher\w*|hemisfer\w*"
+    r"|intra-?cranial|intrakraniyal|cranial|kraniyal|kafa\w*|foramen\s+magnum|tentori\w*|ventric\w*|ventrik\w*)\b"
+)
 _MID_LINE = re.compile(r"\bmid[\s-]+line\b")
 _HEART = re.compile(
     r"\b(kalp|kardiy\w*|heart|cardiac|myocard\w*|miyokard\w*|hipertrofi\w*|hypertroph\w*|atri\w*|sept\w*"
@@ -483,7 +489,9 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
         midline = ASPECTS_BY_KEY["midline_shift"]
         # Not a spine or body finding ("L4-L5 orta hat disk", "midline disc extrusion, lumbar
         # spine", "midline abdominal mass"): its midline is not the brain's.
-        if (midline.elsewhere is not None and midline.elsewhere.search(text)) or _NOT_BRAIN_MIDLINE.search(_dotted(text)):
+        if midline.elsewhere is not None and midline.elsewhere.search(text):
+            return False
+        if _NOT_BRAIN_MIDLINE.search(_dotted(text)) and not _BRAIN.search(_dotted(text)):
             return False
         return bool(midline.structure.search(text) or _EN_MIDLINE.search(dotted))
     lateral = bool(_LATERAL_VENTRICLES.search(text) or _EN_LATERAL_VENTRICLES.search(dotted))
@@ -496,6 +504,19 @@ def field_applies(code: str, location: str, description: str, aspect_key: str) -
         and not _HEART.search(dotted)
         and not _OTHER_VENTRICLES.search(text)
         and not _ENGLISH_OTHER_VENTRICLES.search(dotted)
+    )
+
+
+def applied_field_values(finding: Finding) -> tuple[str | None, ...]:
+    """The four fields, each only where it counts on this finding: a stray field on a finding
+    about something else is left out, so it does not keep two answers apart."""
+    lateral = _field_applies(finding, ASPECTS[0])
+    midline = _field_applies(finding, ASPECTS_BY_KEY["midline_shift"])
+    return (
+        finding.ventricle_symmetry if lateral else None,
+        finding.ventricle_size if lateral else None,
+        finding.wider_ventricle if lateral else None,
+        finding.midline_shift if midline else None,
     )
 
 
