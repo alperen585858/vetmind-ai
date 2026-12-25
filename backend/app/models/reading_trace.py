@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
-from app.models.structured_readings import field_values
+from app.models.reading_consistency import applied_field_values
 from app.models.study_inventory import InventoryFrame
 from app.models.vlm_grounding import SentFrame, resolve_source_frame, source_image_named
 from app.models.vlm_parsing import dedupe_key
@@ -121,7 +121,7 @@ class ReadingTraceBuilder:
                 index = position.get(self._into.get(finding.finding_id, ""))
             else:
                 index = next(
-                    (n for n in place.get(dedupe_key(finding), []) if field_values(self._kept[n]) == field_values(finding)),
+                    (n for n in place.get(dedupe_key(finding), []) if applied_field_values(self._kept[n]) == applied_field_values(finding)),
                     None,
                 )
             same_text = index is not None and self._kept[index].description == finding.description

@@ -17,8 +17,7 @@ from app.models.ontology import (
     is_known_finding_code,
     is_technique_code,
 )
-from app.models.reading_consistency import check_readings
-from app.models.structured_readings import field_values
+from app.models.reading_consistency import applied_field_values, check_readings
 from app.models.vlm_grounding import (
     SentFrame,
 )
@@ -99,8 +98,9 @@ def _dedupe_findings(findings: list[Finding], into: dict[str, str] | None = None
 def _merge_pair(prev: Finding, f: Finding) -> Finding | None:
     """``prev`` with ``f`` merged in, or None when answers with reading fields would read
     differently merged (findings without fields merge as they always did)."""
-    with_fields = any(v is not None for v in (*field_values(prev), *field_values(f)))
-    if with_fields and field_values(prev) != field_values(f):
+    values_prev, values_f = applied_field_values(prev), applied_field_values(f)
+    with_fields = any(v is not None for v in (*values_prev, *values_f))
+    if with_fields and values_prev != values_f:
         return None
     refs = list(prev.evidence_references) + [
         r for r in f.evidence_references if r.evidence_id not in {x.evidence_id for x in prev.evidence_references}
