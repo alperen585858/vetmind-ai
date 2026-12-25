@@ -13,7 +13,16 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `fix/523-ministral-pascal`
+## Current batch: `fix/528-rq-wait-not-counted`
+Goal (owner 2026-12-24, #528): with Redis (RQ), waiting for a turn costs an analysis none of its time.
+Criteria:
+- A job that waits longer than `VETMIND_RQ_JOB_TIMEOUT_S` still runs; an analysis that runs longer is ended and its case is closed as failed.
+- However the process of an RQ analysis ends (over its limit, out of memory), the worker closes the job and its case.
+- The thread backend behaves as before.
+Tried with a real Redis and a forking worker in Linux containers (`tests/test_rq_job_backend_smoke.py`, skipped where there is no Redis; CI has none).
+Not done: when the RQ worker itself is killed, or stopped a second time while it still finishes its job, the case stays "analyzing", as before; also when the database is away at the moment the worker closes the case. If a worker container is replaced and its slot stays taken in a shared gate file, waiting RQ jobs now wait until they are cancelled; before, they failed after the limit.
+
+## Before it: `fix/523-ministral-pascal`
 Goal (#523, owner 2026-12-24): `ministral-3:14b` answers on the school workstation and its phantom result is on the page.
 Criteria: the text check answers without a crash; the phantom run is repeated for this model only and committed; the other models stay on the card.
 - Cause: a known llama.cpp regression on Pascal cards (merged RMSNorm kernel, ggml-org/llama.cpp#34667), in Ollama 0.40.23 to 0.40.25. `GGML_CUDA_DISABLE_FUSION=1` avoids it; nothing was downloaded.
@@ -66,7 +75,7 @@ Criteria:
 - A database that is away for a moment when an analysis' turn comes does not fail it: it goes back to its place and the scheduler starts it again.
 - Slots name their holder (`analyze_gate.py`): the slot of a process that is gone frees itself, and nobody gives back a slot of somebody else.
 - One failure while taking jobs over neither loses nor blocks the others.
-Not done: RQ, where the wait still counts against `VETMIND_RQ_JOB_TIMEOUT_S`; it needs a real Redis to test.
+RQ was left for the batch above.
 
 ## Before it: `feat/request-timeout`
 Goal (owner 2026-12-24): a server that takes a request and never answers does not leave the screen loading for ever.
