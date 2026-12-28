@@ -313,6 +313,7 @@ class AppContainer:
             self.settings.lessons_path,
             conn=connect_from_settings(self.settings) if self.storage_backend != "memory" else None,
         )
+        self.lessons.claim_unscoped(self._clinic_of_case)
         anatomy_path = self.settings.report_anatomy_dictionary_path or (
             Path(__file__).resolve().parent / "llm" / "data" / "VetMind_AI_Search_Dictionary.json"
         )
@@ -583,6 +584,10 @@ class AppContainer:
             if isinstance(gate, HealthGate):
                 gates[name] = gate
         return gates
+
+    def _clinic_of_case(self, case_id: str) -> str | None:
+        case = self.repo.get_case(case_id)
+        return case.clinic_id if case is not None else None
 
     def _watch_preferred_servers(self) -> None:
         """Check the preferred servers in the background, so they take over as soon as they pass

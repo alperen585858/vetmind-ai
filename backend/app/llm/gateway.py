@@ -347,7 +347,7 @@ class LLMGateway:
         """Attach matching expert lessons; returns (generation, lesson_ids)."""
         if self._lessons is None:
             return generation, []
-        matched = self._lessons.match(build_lesson_context(case, findings))
+        matched = self._lessons.match(build_lesson_context(case, findings), clinic_id=case.clinic_id)
         if not matched:
             return generation, []
         updated = generation.model_copy(update={"expert_lessons": [m.instruction for m in matched]})

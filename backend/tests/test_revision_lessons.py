@@ -23,27 +23,27 @@ def _ctx(**kw) -> LessonContext:
 def test_match_requires_same_region_and_species() -> None:
     store = LessonStore()
     store.add(instruction=LESSON, context=_ctx(), created_by="expert")
-    assert len(store.match(_ctx())) == 1
-    assert store.match(_ctx(region="BRAIN")) == []
-    assert store.match(_ctx(species="feline")) == []
-    assert len(store.match(_ctx(modality="CT", finding_codes=[]))) == 1  # region is specific enough
+    assert len(store.match(_ctx(), clinic_id=None)) == 1
+    assert store.match(_ctx(region="BRAIN"), clinic_id=None) == []
+    assert store.match(_ctx(species="feline"), clinic_id=None) == []
+    assert len(store.match(_ctx(modality="CT", finding_codes=[]), clinic_id=None)) == 1  # region is specific enough
 
 
 def test_broad_region_also_needs_same_modality() -> None:
     store = LessonStore()
     store.add(instruction=LESSON, context=_ctx(region="OTHER", modality="XR"), created_by="expert")
-    assert len(store.match(_ctx(region="OTHER", modality="XR"))) == 1
-    assert store.match(_ctx(region="OTHER", modality="MR")) == []
+    assert len(store.match(_ctx(region="OTHER", modality="XR"), clinic_id=None)) == 1
+    assert store.match(_ctx(region="OTHER", modality="MR"), clinic_id=None) == []
 
 
 def test_match_ranks_finding_overlap_and_skips_inactive() -> None:
     store = LessonStore()
     generic = store.add(instruction="Genel servikal not, ayrıntı.", context=_ctx(finding_codes=[]), created_by="e")
     specific = store.add(instruction=LESSON, context=_ctx(), created_by="e")
-    assert [m.lesson_id for m in store.match(_ctx())] == [specific.lesson_id, generic.lesson_id]
+    assert [m.lesson_id for m in store.match(_ctx(), clinic_id=None)] == [specific.lesson_id, generic.lesson_id]
     store.update(specific.lesson_id, active=False)
-    assert [m.lesson_id for m in store.match(_ctx())] == [generic.lesson_id]
-    assert len(store.match(_ctx(), limit=0)) == 0
+    assert [m.lesson_id for m in store.match(_ctx(), clinic_id=None)] == [generic.lesson_id]
+    assert len(store.match(_ctx(), clinic_id=None, limit=0)) == 0
 
 
 def test_store_persists_and_counts_use(tmp_path: Path) -> None:

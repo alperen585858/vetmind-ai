@@ -17,7 +17,7 @@ import json
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -44,6 +44,10 @@ class RevisionLesson(BaseModel):
     finding_codes: list[str] = Field(default_factory=list)
     reason_codes: list[str] = Field(default_factory=list)
     source_case_id: Optional[str] = None
+    # The clinic of the case it was written on: only that clinic sees it, edits it, and gets it in
+    # its drafts (None: demo / single-tenant data, matched only by cases without a clinic either).
+    clinic_id: Optional[str] = None
+    owner_subject: Optional[str] = None
     created_by: str
     created_at: datetime = Field(default_factory=_now)
     active: bool = True
@@ -154,6 +158,7 @@ class LessonStore:
         created_by: str,
         source_case_id: str | None = None,
         reason_codes: Iterable[str] = (),
+        clinic_id: str | None = None,
     ) -> RevisionLesson:
         lesson = RevisionLesson(
             lesson_id=f"lesson-{uuid4().hex[:10]}",
@@ -164,6 +169,8 @@ class LessonStore:
             finding_codes=sorted(set(context.finding_codes)),
             reason_codes=sorted(set(reason_codes)),
             source_case_id=source_case_id,
+            clinic_id=clinic_id,
+            owner_subject=created_by,
             created_by=created_by,
         )
         with self._lock:
@@ -207,9 +214,32 @@ class LessonStore:
             return True
 
     # ---- matching ------------------------------------------------------
-    def match(self, ctx: LessonContext, *, limit: int = DEFAULT_MAX_LESSONS) -> builtins.list[RevisionLesson]:
+    def claim_unscoped(self, clinic_of_case: Callable[[str], str | None]) -> int:
+        """Give lessons stored before clinics were recorded the clinic of their source case."""
         with self._lock:
-            scored = [(s, lesson) for lesson in self._lessons.values() if (s := _score(lesson, ctx)) is not None]
+            changed = 0
+            for lesson in list(self._lessons.values()):
+                if lesson.clinic_id is not None or not lesson.source_case_id:
+                    continue
+                clinic = clinic_of_case(lesson.source_case_id)
+                if clinic is None:
+                    continue
+                lesson = lesson.model_copy(update={"clinic_id": clinic, "owner_subject": lesson.owner_subject or lesson.created_by})
+                self._lessons[lesson.lesson_id] = lesson
+                self._put(lesson)
+                changed += 1
+            return changed
+
+    def match(
+        self, ctx: LessonContext, *, clinic_id: str | None, limit: int = DEFAULT_MAX_LESSONS
+    ) -> builtins.list[RevisionLesson]:
+        """Lessons of the draft's own clinic only: one clinic's notes never steer another's drafts."""
+        with self._lock:
+            scored = [
+                (s, lesson)
+                for lesson in self._lessons.values()
+                if lesson.clinic_id == clinic_id and (s := _score(lesson, ctx)) is not None
+            ]
         scored.sort(key=lambda x: (x[0], x[1].created_at), reverse=True)
         return [lesson for _, lesson in scored[: max(0, limit)]]
 
