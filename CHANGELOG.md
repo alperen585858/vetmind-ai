@@ -54,6 +54,9 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Onay e-postası onay kaydedildikten sonra gider:** kayıt çakışmayla reddedilirse veterinere "rapor hazır" e-postası gitmez; yavaş e-posta sunucusu artık diğer kayıtları bekletmez.
+- **Redis'e ulaşılamazsa analiz takılı kalmaz:** iş kapanır, vaka önceki durumuna döner ve ekran "kuyruğa ulaşılamıyor, yeniden deneyin" der.
+- **İptal isteği kaybolmaz:** analiz başka bir süreçte çalışırken gelen iptal, ilerleme kaydıyla silinmez.
 - **Sahip notu yalnızca onaylı rapordan konuşur:** hazır şablon "belirgin bir sorun bildirilmedi" ya da "değişiklikler var" kararını onaylı rapora değil yapay zekâ bulgularına göre veriyordu; artık kendi kararını vermez, açıklamayı veteriner hekime bırakır. "demonstrate", "nasal passage" gibi sıradan kelimeler geçen onaylı cümleler artık atılmaz; yerine onaylanmamış yapay zekâ metni konmaz.
 - **Uzman dersleri kendi kliniğinde kalır:** başka kliniğin radyoloğu dersleri listeleyemez, değiştiremez, silemez; taslaklar yalnızca kendi kliniğinin derslerini alır. Eski dersler kaynak vakalarının kliniğine bağlanır.
 - **Konumdaki büyük "İ" sol/sağ çelişkisini gizlemez:** "İntervertebral" ile "intervertebral" yazan iki model artık aynı yeri okumuş sayılır.
