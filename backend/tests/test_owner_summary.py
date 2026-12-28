@@ -268,3 +268,44 @@ def test_mock_boilerplate_and_numbered_lists_are_handled() -> None:
     assert osum.simplify(" ".join(osum._items(findings)), "tr") == (
         "Göğüs röntgeninde arka akciğer alanında olası akciğer dokusunda gölgelenme."
     )
+
+
+def _approved_record(tmp_path: Path):
+    client, container = _app(tmp_path)
+    case = container.repo.get_case(_approved_case(client))
+    assert case is not None
+    return case
+
+
+def test_the_template_gives_no_verdict_of_its_own(tmp_path: Path) -> None:
+    """A manual report after a failed analysis has no AI findings: the owner must not read
+    "no problem" next to a specialist's disc herniation (nor "changes" next to a normal report)."""
+    case = _approved_record(tmp_path)
+    osum._approved(case).content.impression.text = "Sol C5-C6 seviyesinde disk herniasyonu ve belirgin omurilik basısı."
+    case.structured_findings = None
+    tr = osum.template_summary(case, "tr")
+    assert "C5-C6" in tr
+    assert "sorun bildirilmedi" not in tr and "değişiklikler var" not in tr
+    en = osum.template_summary(case, "en")
+    assert "No clear problem" not in en and "show changes" not in en
+
+
+def test_ordinary_words_are_not_taken_for_system_text(tmp_path: Path) -> None:
+    case = _approved_record(tmp_path)
+    osum._approved(case).content.impression.text = "The images demonstrate a large mass in the left nasal passage."
+    text = osum.template_summary(case, "en")
+    assert "nasal passage" in text
+    assert osum._items("Listelenen kaynak pasajlarını inceleyin.") == []
+    assert osum._items("Reference passages are background only.") == []
+
+
+def test_ai_findings_never_stand_in_for_the_approved_text(tmp_path: Path) -> None:
+    case = _approved_record(tmp_path)
+    snap = osum._approved(case)
+    snap.content.impression.text = "Demo rapor."
+    snap.content.findings.text = "Sağ böbrekte küçük kist."
+    assert case.structured_findings and case.structured_findings.findings
+    text = osum.template_summary(case, "tr")
+    assert "kist" in text
+    for f in case.structured_findings.findings:
+        assert f.description not in text

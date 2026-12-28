@@ -156,9 +156,11 @@ def _capitalize_sentences(text: str, language: str) -> str:
 # System text that means nothing to an owner (mock/demo banners, RAG context, review
 # instructions meant for the radiologist). Matched per sentence / list item.
 _BOILERPLATE = re.compile(
-    r"sentetik|synthetic|demo|mock|klinik olarak doğrulanmamış|not clinically validated|"
+    # Whole words only: "demo" must not drop "The images demonstrate ...", nor "passage" the nasal passage.
+    r"\bsentetik|\bsynthetic\b|\bdemo\b|\bmock\b|klinik olarak doğrulanmamış|not clinically validated|"
     r"radyolog tarafından incelen|reviewed by a (?:veterinary )?radiologist|bulgu bildirilmemesi|"
-    r"absence of (?:a )?finding|\brag\b|benzerlik=|similarity=|\[kb-|pasaj|passage|kanıt değildir|not clinical evidence|"
+    r"absence of (?:a )?finding|\brag\b|benzerlik=|similarity=|\[kb-|(?:kaynak|rag) pasaj|"
+    r"(?:source|reference|rag) passage|kanıt değildir|not clinical evidence|"
     r"nihai klinik rapor|final clinical report",
     re.IGNORECASE,
 )
@@ -215,11 +217,12 @@ def template_summary(case: CaseRecord, language: str) -> str:
     h_done, h_seen, h_mean, h_next = HEADINGS[lang]
     modality = MODALITY_PLAIN[lang].get(case.modality, "görüntüleme" if lang == "tr" else "imaging")
     region = REGION_PLAIN[lang].get(case.anatomical_region, "ilgili bölge" if lang == "tr" else "the area of concern")
-    findings = case.structured_findings.findings if case.structured_findings else []
+    # Only the approved report speaks to the owner: never the AI findings, which the specialist may
+    # have changed or dropped (or which a failed analysis never produced).
     seen = _first_sentences(_scrub(case, content.impression.text))
     if not seen:
-        # Impression was only system text (mock reports): describe the findings instead.
-        seen = " ".join(_items(" ".join(f.description for f in findings[:MAX_SENTENCES])))
+        # Impression was only system text (mock reports): use the approved findings section instead.
+        seen = _first_sentences(_scrub(case, content.findings.text))
     seen = simplify(seen, lang) if seen else (
         "Raporda özetlenecek bir bulgu yok." if lang == "tr" else "The report has no findings to summarise."
     )
@@ -229,19 +232,16 @@ def template_summary(case: CaseRecord, language: str) -> str:
     )
     if lang == "tr":
         done = f"Hayvanınızın {region} bölgesine {modality} yapıldı ve görüntüler bir veteriner radyolog tarafından incelendi."
+        # No verdict of our own ("a problem" / "no problem"): a template cannot read the approved text.
         mean = (
-            "Görüntülerde veteriner hekiminizin değerlendirmesi gereken değişiklikler var. "
-            "Bunların hayvanınız için ne anlama geldiğini, muayene bulgularıyla birlikte veteriner hekiminiz açıklayacak."
-            if findings
-            else "Görüntülerde belirgin bir sorun bildirilmedi. Yine de hayvanınızın şikâyetleri sürerse veteriner hekiminize haber verin."
+            "Rapordakilerin hayvanınız için ne anlama geldiğini, muayene bulgularıyla birlikte veteriner hekiminiz açıklayacak. "
+            "Hayvanınızın şikâyetleri sürerse ya da artarsa veteriner hekiminize haber verin."
         )
     else:
         done = f"Your pet had {modality} of the {region}, and a veterinary radiologist reviewed the images."
         mean = (
-            "The images show changes your veterinarian needs to assess. Your veterinarian will explain what they mean for your pet, "
-            "together with the examination."
-            if findings
-            else "No clear problem was reported on the images. Still, tell your veterinarian if your pet's symptoms continue."
+            "Your veterinarian will explain what the report means for your pet, together with the examination. "
+            "Tell your veterinarian if your pet's symptoms continue or get worse."
         )
     return f"{h_done}\n{done}\n\n{h_seen}\n{seen}\n\n{h_mean}\n{mean}\n\n{h_next}\n{nxt}"
 
