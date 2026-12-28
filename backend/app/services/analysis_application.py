@@ -207,23 +207,30 @@ class AnalysisApplication(_HostBase):
         return result
 
     def _persist_job_progress(self, job: AnalysisJob) -> None:
-        """Persist checkpoint progress without clobbering cooperative cancel flags."""
-        with self._lock:
-            stored = self._repo.get_job(job.job_id)
-            if stored is None:
-                return
-            if stored.status in {
-                JobStatus.COMPLETED,
-                JobStatus.FAILED,
-                JobStatus.CANCELLED,
-                JobStatus.TIMED_OUT,
-            }:
-                return
-            if stored.cancel_requested or stored.status == JobStatus.CANCEL_REQUESTED:
+        """Persist checkpoint progress without clobbering cooperative cancel flags.
+
+        One compare-and-set step (``change_job``): a cancel written by another process (the API,
+        while an RQ worker runs the job) between our read and our write is never overwritten.
+        """
+        ended = {JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED, JobStatus.TIMED_OUT}
+
+        def carry_progress(stored: AnalysisJob) -> None:
+            cancel = stored.cancel_requested or stored.status == JobStatus.CANCEL_REQUESTED
+            if cancel:
                 job.cancel_requested = True
                 if job.status == JobStatus.RUNNING:
                     job.status = JobStatus.CANCEL_REQUESTED
-            self._repo.save_job(job)
+            for name in AnalysisJob.model_fields:
+                setattr(stored, name, getattr(job, name))
+
+        with self._lock:
+            for _ in range(8):
+                if self._repo.change_job(job.job_id, when=lambda s: s.status not in ended, change=carry_progress):
+                    return
+                stored = self._repo.get_job(job.job_id)
+                if stored is None or stored.status in ended:
+                    return
+            _log.warning("job progress not saved: job %s kept changing", job.job_id)
 
     def _job_cancel_requested(self, job_id: str) -> bool:
         """Reload cancel flag from durable storage (SQLite/Postgres workers hold copies)."""

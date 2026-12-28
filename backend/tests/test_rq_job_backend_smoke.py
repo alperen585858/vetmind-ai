@@ -273,3 +273,22 @@ def test_a_job_that_never_reaches_redis_is_closed_not_left_queued(tmp_path: Path
     container.cases._jobs = SimpleNamespace(name="rq", enqueue_analyze=lambda c, j, _w: queued.append(j))
     job = container.analysis.enqueue_analyze(case_id)
     assert job.status == JobStatus.QUEUED and queued == [job.job_id]
+
+
+def test_progress_from_a_worker_never_overwrites_a_cancel(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The worker read the job before the API stored the cancel: its progress write keeps the cancel."""
+    container, case_id, job_id, _ = _waiting_case(tmp_path)
+    running = container.repo.get_job(job_id).model_copy(update={"status": JobStatus.RUNNING})
+    container.repo.save_job(running)
+    worker_copy = running.model_copy(update={"progress_pct": 50})
+    container.analysis.request_cancel_job(job_id)
+    assert container.repo.get_job(job_id).cancel_requested
+
+    stale = worker_copy.model_copy()
+    monkeypatch.setattr(container.repo, "get_job", lambda _id: stale)  # what the worker last read
+    container.analysis._persist_job_progress(worker_copy)
+    monkeypatch.undo()
+
+    stored = container.repo.get_job(job_id)
+    assert stored.cancel_requested
+    assert stored.progress_pct == 50
