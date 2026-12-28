@@ -603,6 +603,23 @@ class ReportApplication(_HostBase):
         *,
         principal: AuthPrincipal | None = None,
     ) -> CaseRecord:
+        """Apply expert review under lock; an approval's emails go out after the lock is released."""
+        result = self._submit_review_locked(case_id, feedback, principal=principal)
+        if feedback.action == ReviewAction.APPROVE and result.status == CaseLifecycleStatus.APPROVED:
+            approved = [v.version for v in result.report_versions if v.status == ReportStatus.APPROVED]
+            if approved:
+                result = self._deliver_approval_emails(
+                    result, version=max(approved), critical=bool(feedback.critical_note)
+                )
+        return result
+
+    def _submit_review_locked(
+        self,
+        case_id: str,
+        feedback: ReviewFeedback,
+        *,
+        principal: AuthPrincipal | None = None,
+    ) -> CaseRecord:
         """Apply expert review under lock (atomic version numbering vs concurrent analyzes)."""
         with self._lock:
             case = self.get_case(case_id, principal=principal)
@@ -933,22 +950,8 @@ class ReportApplication(_HostBase):
         apply_approval_care(case, feedback, report_version=report.version, now=_now())
         case.review_history.append(feedback)
         case.updated_at = _now()
-        deliver_vet_report_email(
-            case,
-            report_version=report.version,
-            mailer=self._mailer,
-            smtp_configured=self._smtp_configured,
-            public_base_url=self._public_base_url,
-            user_settings=self._user_settings,
-        )
-        if feedback.critical_note and case.critical_finding is not None:
-            # An urgent result also goes by email (link only), in case the vet is not in the app.
-            deliver_critical_email(
-                case,
-                mailer=self._mailer,
-                smtp_configured=bool(self._smtp_configured),
-                public_base_url=str(self._public_base_url),
-            )
+        # Emails go after the approval is saved and the lock is released (submit_review): a refused
+        # save must not have told the vet "report ready", and a slow mail server must not stall writes.
         saved = self._repo.save_case(case)
         self._record_radiologist_payout(saved, feedback.reviewer_id)
         # In-app notice for the submitting vet (pet owners are not platform users).
@@ -982,6 +985,42 @@ class ReportApplication(_HostBase):
                     case_id=saved.case_id,
                     clinic_id=saved.clinic_id,
                 )
+        return saved
+
+    def _deliver_approval_emails(self, saved: CaseRecord, *, version: int, critical: bool) -> CaseRecord:
+        """Send the report-ready (and urgent) email for an approval already saved, then record how it
+        went. Runs outside the case lock; the record is merged into the latest case."""
+        probe = saved.model_copy(deep=True)
+        deliver_vet_report_email(
+            probe,
+            report_version=version,
+            mailer=self._mailer,
+            smtp_configured=self._smtp_configured,
+            public_base_url=self._public_base_url,
+            user_settings=self._user_settings,
+        )
+        if critical and probe.critical_finding is not None:
+            # An urgent result also goes by email (link only), in case the vet is not in the app.
+            deliver_critical_email(
+                probe,
+                mailer=self._mailer,
+                smtp_configured=bool(self._smtp_configured),
+                public_base_url=str(self._public_base_url),
+            )
+        new_events = probe.activity[len(saved.activity):]
+
+        def record(case: CaseRecord) -> None:
+            case.vet_email_delivery_status = probe.vet_email_delivery_status
+            case.vet_email_delivery_detail = probe.vet_email_delivery_detail
+            case.vet_email_delivery_attempts = probe.vet_email_delivery_attempts
+            case.vet_email_sent_versions = sorted({*case.vet_email_sent_versions, *probe.vet_email_sent_versions})
+            case.activity.extend(e.model_copy() for e in new_events)
+
+        try:
+            saved, _ = self.mutate_case(saved.case_id, record)
+        except Exception:  # noqa: BLE001 — the approval stands; only the delivery record is lost
+            _log.exception("could not record report email delivery case=%s v%s", saved.case_id, version)
+            saved = probe
         # Surface email failure to the submitting vet in-app (never silent).
         if saved.vet_email_delivery_status == "failed" and saved.owner_subject:
             self._notify(
@@ -990,7 +1029,7 @@ class ReportApplication(_HostBase):
                 title="Rapor e-postası gönderilemedi",
                 body="Rapor onaylandı ancak bilgilendirme e-postası gönderilemedi. Raporu uygulamadan açabilirsiniz.",
                 link_path=f"/raporlar/{saved.case_id}",
-                dedupe_key=f"report_email_failed:{saved.case_id}:v{report.version}",
+                dedupe_key=f"report_email_failed:{saved.case_id}:v{version}",
                 case_id=saved.case_id,
                 clinic_id=saved.clinic_id,
             )

@@ -492,3 +492,52 @@ def test_vet_flow_activity_and_approved_pdf(tmp_path: Path) -> None:
 
     notes = client.get("/api/v1/notifications", headers=_hdr(vet)).json()["items"]
     assert any(n["kind"] == "report_approved" for n in notes)
+
+
+def test_the_email_goes_after_the_approval_is_saved_and_outside_the_lock(tmp_path: Path) -> None:
+    container = _container(tmp_path, smtp_host="smtp.example.com")
+    held: list[bool] = []
+
+    class LockWatchingMailer(RecordingMailer):
+        def send(self, mail: OutgoingMail, *, raise_on_error: bool = False) -> None:
+            held.append(container.cases._lock.locked())  # noqa: SLF001
+            stored = container.repo.get_case(case_id)
+            held.append(stored is None or stored.status.value != "approved")
+            super().send(mail, raise_on_error=raise_on_error)
+
+    mailer = LockWatchingMailer()
+    container.cases._mailer = mailer  # noqa: SLF001
+    client = _client(container)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _analyzed_case(client, vet)
+    res = _approve(client, case_id, expert)
+    assert res.status_code == 200, res.text
+    assert res.json()["vet_email_delivery_status"] == "sent"
+    assert held == [False, False]  # not locked, and the approval was already stored
+    stored = container.repo.get_case(case_id)
+    assert stored is not None and stored.vet_email_sent_versions == [1]
+    assert any(e.kind == "vet_report_email_sent" for e in stored.activity)
+
+
+def test_a_refused_approval_save_sends_no_email(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.case_errors import ConcurrentCaseUpdate
+
+    container = _container(tmp_path, smtp_host="smtp.example.com")
+    mailer = RecordingMailer()
+    container.cases._mailer = mailer  # noqa: SLF001
+    client = _client(container)
+    vet = _token(client, "vet@demo.local")
+    expert = _token(client, "expert@demo.local")
+    case_id = _analyzed_case(client, vet)
+    save = container.repo.save_case
+
+    def refuse_approval(case):  # noqa: ANN001, ANN202
+        if case.status.value == "approved":
+            raise ConcurrentCaseUpdate(case.case_id)
+        return save(case)
+
+    monkeypatch.setattr(container.repo, "save_case", refuse_approval)
+    res = _approve(client, case_id, expert)
+    assert res.status_code == 409, res.text
+    assert not mailer.outbox and mailer.calls == 0
