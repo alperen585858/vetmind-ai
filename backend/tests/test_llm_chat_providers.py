@@ -504,6 +504,15 @@ def test_parenthesized_markers_become_citations() -> None:
     assert wire.findings == "Kitle izlenmektedir [F1]. Ödem [F1, S2]. FCE (fibrokartilaginöz emboli)."
 
 
+def test_a_parenthesised_sacral_vertebra_is_not_a_source_citation() -> None:
+    wire = parse_report_payload(
+        {"technique": "a", "findings": "Son lomber omur ile sakrum (S1) arasında disk protrüzyonu [F1].",
+         "impression": "L7-S1 (S1, F1) daralma.", "recommendations": "d"}
+    )
+    assert wire.findings == "Son lomber omur ile sakrum (S1) arasında disk protrüzyonu [F1]."
+    assert wire.impression == "L7-S1 [S1, F1] daralma."
+
+
 def test_no_findings_case_gets_written_findings_section_not_placeholder() -> None:
     request, _, _ = _request()
     gen = request.generation.model_copy(update={"findings": [], "no_findings_returned": True})

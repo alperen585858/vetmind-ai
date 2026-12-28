@@ -44,6 +44,11 @@ def report_json_schema(with_differentials: bool = True) -> dict[str, Any]:
 # Matches one bracket group of markers: [F1], [S2], [F1, S2].
 MARKER_GROUP_RE = re.compile(r"\[\s*([FS]\d+(?:\s*[,;]\s*[FS]\d+)*)\s*\]")
 _PAREN_MARKERS_RE = re.compile(r"\(\s*([FS]\d+(?:\s*[,;]\s*[FS]\d+)*)\s*\)")
+
+
+def _paren_to_brackets(m: re.Match[str]) -> str:
+    """A parenthesised group is a citation only with a finding in it: "(S1)" alone is a vertebra."""
+    return f"[{m.group(1)}]" if "F" in m.group(1) else m.group(0)
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
@@ -311,7 +316,8 @@ class ReportWire(BaseModel):
         if not isinstance(value, str):
             raise ValueError("section must be a string")
         # "(F1)" / "(F1, S2)" → "[F1]" / "[F1, S2]": same citation, the form our checks read.
-        return _PAREN_MARKERS_RE.sub(r"[\1]", value).strip()
+        # "(S1)" alone is the sacral vertebra ("sakrum (S1)"), never turned into a source citation.
+        return _PAREN_MARKERS_RE.sub(_paren_to_brackets, value).strip()
 
     @model_validator(mode="after")
     def _not_all_empty(self) -> "ReportWire":
