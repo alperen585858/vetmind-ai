@@ -214,7 +214,8 @@ export default function ModelPerformance() {
     a.href = url
     a.download = `${exportResult.manifest.dataset_version || 'training-export'}.jsonl`
     a.click()
-    URL.revokeObjectURL(url)
+    // Revoked a moment later: Safari may not have started the download when click() returns.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const approved = feedback?.by_decision.approved ?? 0

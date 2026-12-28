@@ -207,7 +207,8 @@ export default function ApprovedReport() {
       a.href = url
       a.download = `vetmind-${caseKey}.pdf`
       a.click()
-      URL.revokeObjectURL(url)
+      // Revoked a moment later: Safari may not have started the download when click() returns.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (e) {
       pushToast({
         tone: 'error',
