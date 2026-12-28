@@ -54,6 +54,12 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Sahip notu yalnızca onaylı rapordan konuşur:** hazır şablon "belirgin bir sorun bildirilmedi" ya da "değişiklikler var" kararını onaylı rapora değil yapay zekâ bulgularına göre veriyordu; artık kendi kararını vermez, açıklamayı veteriner hekime bırakır. "demonstrate", "nasal passage" gibi sıradan kelimeler geçen onaylı cümleler artık atılmaz; yerine onaylanmamış yapay zekâ metni konmaz.
+- **Uzman dersleri kendi kliniğinde kalır:** başka kliniğin radyoloğu dersleri listeleyemez, değiştiremez, silemez; taslaklar yalnızca kendi kliniğinin derslerini alır. Eski dersler kaynak vakalarının kliniğine bağlanır.
+- **Konumdaki büyük "İ" sol/sağ çelişkisini gizlemez:** "İntervertebral" ile "intervertebral" yazan iki model artık aynı yeri okumuş sayılır.
+- **Taslak kontrolü yaygın Türkçe kalıpları da yakalar:** "lezyon saptanmamıştır", "izlenmemiştir", "görülmedi", "çalışma normaldir", "tanısı konulmuştur", "tanı kesindir" ve "kesin olarak" uyarı verir.
+- **Tek taraf adı geçen bulgu "her iki" yüzünden iki taraflı sayılmaz:** "Sol … simetrik olmayan …" ya da "Left …; both endplates …" sol kalır, taslakta tarafın değişmesi uyarı verir.
+- **"sakrum (S1)" kaynak atfına dönüşmez:** parantez içindeki tek başına S1 omur olarak kalır.
 - `VETMIND_MAX_CONCURRENT_ANALYZE` Docker kurulumunda etkisizdi; artık `.env` dosyasından okunur (#529).
 - Korumalı kurulumun belgesi tamamlandı: ilk yöneticiyi açma, e-posta ayarları ve çalışan yedekleme komutu (#532).
 - **Fantom karşılaştırmasında iyi sonuç boş sonuçla değişmez:** `phantom_benchmark.py --into`, bütün partileri hata veren ya da zaman aşımına uğrayan bir modeli ölçülmüş satırının yerine koymaz; aynı ölçümde yanıt veren diğer modeller yine birleşir. Model Performansı kartı, bir modelin hangi sunucu ayarıyla ölçüldüğünü de gösterir.
