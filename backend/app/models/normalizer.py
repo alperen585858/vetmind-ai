@@ -37,8 +37,12 @@ def _resolve_source_kind(kinds: list[SourceKind]) -> SourceKind:
 
 
 def location_key(location: str) -> str:
-    """Normalize case and whitespace without removing location qualifiers."""
-    return " ".join(location.strip().lower().split())
+    """Normalize case and whitespace without removing location qualifiers.
+
+    "İ" becomes a plain "i": ``str.lower`` makes it "i" plus a combining dot, so "C5-C6 İntervertebral
+    disk" and "C5-C6 intervertebral disk" would be two places and their side conflict would be lost.
+    """
+    return " ".join(location.strip().replace("İ", "i").lower().split())
 
 
 def normalize_laterality(value: object) -> Laterality:

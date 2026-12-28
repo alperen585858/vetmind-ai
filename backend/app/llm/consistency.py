@@ -225,7 +225,7 @@ def place_without_sides(location: str) -> str:
     "Bilateral" stays: it says something else than one side.
     """
     text = _RIGHT_RE.sub(" ", _LEFT_RE.sub(" ", location))
-    return " ".join(_PLACE_PUNCT_RE.sub(" ", text).lower().split())
+    return " ".join(_PLACE_PUNCT_RE.sub(" ", text).replace("İ", "i").lower().split())  # "İ": see location_key
 
 
 def names_one_side(location: str) -> bool:
