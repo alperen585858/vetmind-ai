@@ -27,13 +27,15 @@ MAX_LISTED_PER_SECTION = 3
 # "cannot be ruled out") are deliberately not matched.
 OVERCLAIM_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("definitive diagnosis", re.compile(r"\bkesin\s+tan[ıi]|\bdefinitive(ly)?\b|\bdefinite diagnosis", re.I)),
-    ("certainty", re.compile(r"\bkesinlikle\b|\bwithout (any )?doubt\b|\bşüphesiz\b", re.I)),
+    ("certainty", re.compile(r"\bkesinlikle\b|\bkesin olarak\b|\bwithout (any )?doubt\b|\bşüphesiz\b", re.I)),
     # (?![ae]?m[ae](?!k)) skips negated forms ("kesinleşmemiştir", "doğrulanamaz") while
     # "kesinleşmiştir" and "doğrulanmaktadır" still match.
     (
         "confirmed diagnosis",
         re.compile(
-            r"\btan[ıi]\w*\s+(doğrulan|kesinleş)(?![ae]?m[ae](?!k))\w*|\bconfirm(s|ed)? the diagnosis\b", re.I
+            r"\btan[ıi]\w*\s+(doğrulan|kesinleş)(?![ae]?m[ae](?!k))\w*|\bconfirm(s|ed)? the diagnosis\b"
+            # "tanısı konulmuştur / konmuştur / konur", "tanı kesindir" ("konulamaz" is not matched).
+            r"|\btan[ıi]\w*\s+kon(?:ul)?(?:muş|du|ur|maktad)\w*|\btan[ıi]\w*\s+kesindir\b", re.I
         ),
     ),
     (
@@ -43,8 +45,10 @@ OVERCLAIM_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "absence of disease",
         re.compile(
-            r"\b(patoloji|lezyon|anormallik)\w*\s+(saptanmad|izlenmed|yoktur|bulunmamaktad)\w*"
-            r"|\b(normal sınırlarda|çalışma normal)\b"
+            # Past and reported forms too: "saptanmamıştır", "izlenmemiştir", "görülmedi", "rastlanmadı".
+            r"\b(patoloji|lezyon|anormallik)\w*\s+(?:\w+\s+)?"
+            r"(saptanma(?:d|m[ıi]ş)|izlenme(?:d|miş)|görülme(?:d|miş)|rastlanma(?:d|m[ıi]ş)|yoktur|bulunmamaktad)\w*"
+            r"|\bnormal sınırlarda\b|\b(çalışma|inceleme|tetkik)\s+normal(?:dir|di|\b)"
             r"|\bno (evidence of )?(abnormalit|patholog|lesion)\w*"
             r"|\b(normal study|within normal limits)\b"
             r"|\bno (disease|abnormality) (is |was )?(present|detected|seen|identified)"

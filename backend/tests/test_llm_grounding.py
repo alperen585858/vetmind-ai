@@ -256,3 +256,34 @@ def test_normal_checklist_statements_stay_exempt(sentence: str) -> None:
     from app.llm.grounding import needs_no_citation
 
     assert needs_no_citation(sentence) is True
+
+
+@pytest.mark.parametrize(
+    ("sentence", "kind"),
+    [
+        ("Beyinde başka lezyon saptanmamıştır [F1].", "absence of disease"),
+        ("Patolojik bulgu izlenmemiştir [F1].", "absence of disease"),
+        ("Patoloji görülmedi [F1].", "absence of disease"),
+        ("Lezyona rastlanmadı [F1].", "absence of disease"),
+        ("Çalışma normaldir [F1].", "absence of disease"),
+        ("Meningiom tanısı konulmuştur [F1].", "confirmed diagnosis"),
+        ("Tanı kesindir [F1].", "confirmed diagnosis"),
+        ("Bulgu kesin olarak meningiomdur [F1].", "certainty"),
+    ],
+)
+def test_common_turkish_absence_and_diagnosis_forms_are_flagged(sentence: str, kind: str) -> None:
+    r = _report("Kitle [F1]. Ödem [F2].", sentence)
+    assert any(kind in w for w in check_grounding(r)), check_grounding(r)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Kesin tanı konulamaz; biyopsi önerilir [F1].",
+        "Neoplazi kesin olarak dışlanamaz [F1].",
+        "Tanı koymak için biyopsi gerekir [F1].",
+    ],
+)
+def test_hedged_turkish_forms_stay_quiet(sentence: str) -> None:
+    r = _report("Kitle [F1]. Ödem [F2].", sentence)
+    assert not [w for w in check_grounding(r) if "statement" in w or "diagnos" in w or "certainty" in w], check_grounding(r)
