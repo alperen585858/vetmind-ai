@@ -54,6 +54,8 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 
 ### Düzeltilenler
 
+- **Yüklenemeyen liste "yok" demez:** radyolog değiştirme penceresi, vaka geçmişi ve vaka listesi kartları yükleme hatasını söyler ve yeniden denetir; kartlar "0 · sorunlu vaka yok" yerine çizgi gösterir. Vakadan vakaya geçince önceki vakanın geçmişi görünmez. "Okundu" işareti kaydedilemeyince açılan konuşma kapanmaz.
+- İngilizce ekranlar tekil sayıda doğru yazar ("1 open case"); Sistem Durumu'ndaki model kartı ve iki ekran okuyucu etiketi seçilen dilde. Safari'de PDF ve yedek kod indirme bozulmaz.
 - **Onay e-postası onay kaydedildikten sonra gider:** kayıt çakışmayla reddedilirse veterinere "rapor hazır" e-postası gitmez; yavaş e-posta sunucusu artık diğer kayıtları bekletmez.
 - **Redis'e ulaşılamazsa analiz takılı kalmaz:** iş kapanır, vaka önceki durumuna döner ve ekran "kuyruğa ulaşılamıyor, yeniden deneyin" der.
 - **İptal isteği kaybolmaz:** analiz başka bir süreçte çalışırken gelen iptal, ilerleme kaydıyla silinmez.
