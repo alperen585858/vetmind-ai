@@ -502,7 +502,19 @@ class AnalysisApplication(_HostBase):
             self._repo.save_job(job)
             self._in_hand.add(job.job_id)
 
-        self._start_waiting(job)
+        try:
+            self._start_waiting(job)
+        except Exception as exc:
+            if isinstance(self._jobs, ThreadJobBackend):
+                raise
+            # RQ: nothing sweeps a job that never reached the queue (recover_* are thread-only), so
+            # it would stay QUEUED and the case ANALYZING for good. Close it now; the user retries.
+            _log.warning("analysis queue unreachable case=%s job=%s: %s", job.case_id, job.job_id, type(exc).__name__)
+            self.close_ended_run(job.case_id, job.job_id, "The analysis queue could not be reached; start the analysis again.")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=api_error("analysis_queue_unavailable", "The analysis queue could not be reached. Try again shortly."),
+            ) from exc
         return job
 
     def _start_waiting(self, job: AnalysisJob) -> None:

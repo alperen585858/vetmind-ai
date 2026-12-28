@@ -267,6 +267,7 @@
     "classification_locked": "Bu vakanın bölgesi artık düzeltilemez: uzman başladı ya da karar verildi.",
     "no_change": "Bölge ve modalite zaten bunlar.",
     "concurrent_analyze_limit": "Çok fazla eşzamanlı analiz (üst sınır {max}).",
+    "analysis_queue_unavailable": "Analiz kuyruğuna şu an ulaşılamıyor. Biraz sonra yeniden deneyin.",
     "no_draft": "Kaydedilecek taslak rapor yok.",
     "report_immutable": "Onaylı raporlar değiştirilemez; önce revizyon açın.",
     "pdf_not_approved": "PDF yalnızca onaylı raporlar için indirilebilir.",

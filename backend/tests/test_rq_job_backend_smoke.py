@@ -243,3 +243,33 @@ def test_a_real_worker_counts_the_analysis_not_the_wait(
         assert container.repo.get_case(case_id).status == CaseLifecycleStatus.FAILED
     assert gate.try_acquire()  # the ended process holds no slot
     gate.release()
+
+
+def test_a_job_that_never_reaches_redis_is_closed_not_left_queued(tmp_path: Path) -> None:
+    """Redis down at enqueue: nothing would ever sweep the job (recovery is thread-only)."""
+    from fastapi import HTTPException
+
+    container = AppContainer(settings=Settings(
+        storage_backend="sqlite", sqlite_path=tmp_path / "db.sqlite3", quarantine_root=tmp_path / "q",
+        analyze_gate_path=tmp_path / "gate", background_jobs=False,
+    ))
+    case_id = TestClient(create_app(container)).post(
+        "/api/v1/cases", json=make_payload().model_dump(mode="json")
+    ).json()["case_id"]
+
+    def down(*_args: object) -> None:
+        raise ConnectionError("redis down")
+
+    container.cases._jobs = SimpleNamespace(name="rq", enqueue_analyze=down)
+    with pytest.raises(HTTPException) as refused:
+        container.analysis.enqueue_analyze(case_id)
+    assert refused.value.status_code == 503
+    case = container.repo.get_case(case_id)
+    assert case.status != CaseLifecycleStatus.ANALYZING
+    assert container.repo.get_job(case.latest_job_id).status == JobStatus.FAILED
+
+    # Redis back: a new analysis starts instead of returning the dead job.
+    queued: list = []
+    container.cases._jobs = SimpleNamespace(name="rq", enqueue_analyze=lambda c, j, _w: queued.append(j))
+    job = container.analysis.enqueue_analyze(case_id)
+    assert job.status == JobStatus.QUEUED and queued == [job.job_id]

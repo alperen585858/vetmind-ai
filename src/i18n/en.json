@@ -267,6 +267,7 @@
     "classification_locked": "This case's region can no longer be corrected: a specialist has started or decided.",
     "no_change": "Region and modality are already these.",
     "concurrent_analyze_limit": "Too many concurrent analyses (max {max}).",
+    "analysis_queue_unavailable": "The analysis queue could not be reached. Try again shortly.",
     "no_draft": "No draft report to save.",
     "report_immutable": "Approved reports cannot be edited in place; open a revision first.",
     "pdf_not_approved": "PDF download is only available for approved reports.",
