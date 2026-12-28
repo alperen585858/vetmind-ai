@@ -50,6 +50,12 @@ L, R, BOTH, NONE = {"left"}, {"right"}, {"left", "right"}, set()
         ("Orta hat sola deviye", L), ("Soldan sağa kayma", R), ("midline shift to the right", R),
         # a denied symmetry is not "both sides"
         ("sağ tarafta simetrik değil", R),
+        # "both" / "symmetric" next to one named side stay that side; "not symmetric" is no side
+        ("Sol C6-C7 seviyesinde simetrik olmayan disk protrüzyonu", L),
+        ("Left C6-C7 extrusion; both adjacent endplates normal", L),
+        ("Sağ böbrekte kist, her iki üreter normal", R),
+        ("simetrik olmayan genişleme", NONE), ("non-symmetric widening", NONE),
+        ("simetrik genişleme", BOTH),
         # extension is a place, not a shift
         ("Kitle sola uzanmaktadır", L),
     ],

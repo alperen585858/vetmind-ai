@@ -193,8 +193,13 @@ _RIGHT_RE = re.compile(
     re.I,
 )
 _BILATERAL_RE = re.compile(
-    r"\bbilat(?:eral\w*|\b)|\biki ?taraf\w*|\bçift taraf\w*|\b(?:iki|çift) ?yan(?:lı|da|dan|daki)\b|\bsağlı\s+sollu\b"
-    r"|\bher iki\b|\bboth\b|\bsimetri\w*\b(?!\s+değil)|(?<!not )\bsymmetr\w*",
+    r"\bbilat(?:eral\w*|\b)|\biki ?taraf\w*|\bçift taraf\w*|\b(?:iki|çift) ?yan(?:lı|da|dan|daki)\b|\bsağlı\s+sollu\b",
+    re.I,
+)
+# Words that are "both sides" only when no single side is named: "Sol C6-C7 ... her iki son plak" and
+# "Left ...; both adjacent endplates" stay left. "simetrik olmayan" / "non-symmetric" are not both sides.
+_WEAK_BILATERAL_RE = re.compile(
+    r"\bher iki\b|\bboth\b|\bsimetri\w*\b(?!\s+(?:değil|olmayan))|(?<!not )(?<!non-)(?<!non )\bsymmetr\w*",
     re.I,
 )
 # How the patient lay or the beam went ("sağ lateral grafide", "left lateral recumbency"), not where the
@@ -249,6 +254,8 @@ def _place_sides(text: str) -> set[str]:
         out.add("left")
     if _RIGHT_RE.search(text):
         out.add("right")
+    if len(out) != 1 and _WEAK_BILATERAL_RE.search(text):
+        return {"left", "right"}
     return out
 
 
