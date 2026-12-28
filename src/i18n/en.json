@@ -1,5 +1,7 @@
 {
   "common": {
+    "breadcrumb": "Breadcrumb",
+    "slice": "Slice",
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
@@ -1603,6 +1605,8 @@
     "speciesFeline": "Cat"
   },
   "admin": {
+    "sysModelsTitle": "AI model readiness",
+    "sysModelsSubtitle": "Configured adapters · capabilities · availability (no real inference loaded)",
     "scopeSpecies_feline": "Cat",
     "scopeSpecies_canine": "Dog",
     "users": "Users / Roles",

@@ -1,5 +1,7 @@
 {
   "common": {
+    "breadcrumb": "Sayfa konumu",
+    "slice": "Kesit",
     "save": "Kaydet",
     "cancel": "İptal",
     "close": "Kapat",
@@ -1603,6 +1605,8 @@
     "speciesFeline": "Kedi"
   },
   "admin": {
+    "sysModelsTitle": "Yapay zekâ modellerinin hazırlığı",
+    "sysModelsSubtitle": "Tanımlı bağdaştırıcılar · yetenekler · erişilebilirlik (gerçek çıkarım yüklenmez)",
     "scopeSpecies_feline": "Kedi",
     "scopeSpecies_canine": "Köpek",
     "users": "Kullanıcılar / Roller",

@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { SliceMarkTone } from '../../lib/sliceMarks'
+import { useLocale } from '../../shell/LocaleContext'
 
 const TONE: Record<SliceMarkTone, string> = {
   ai: 'bg-amber-400',
@@ -26,6 +27,7 @@ export function SliceScrubber({
   onSelect: (index: number) => void
   title: (mark: ScrubberMark) => string
 }) {
+  const { t } = useLocale()
   const barRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
   if (total < 2) return null
@@ -43,7 +45,7 @@ export function SliceScrubber({
       <div
         ref={barRef}
         role="slider"
-        aria-label="Kesit"
+        aria-label={t('common.slice')}
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={index + 1}

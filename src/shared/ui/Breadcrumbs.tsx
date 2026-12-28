@@ -1,14 +1,16 @@
 import { Fragment } from 'react'
 import { LocalizedLink } from '../shell/LocalizedLink'
+import { useLocale } from '../shell/LocaleContext'
 import { ChevronRight } from 'lucide-react'
 
 export type Crumb = { label: string; to?: string }
 
 /** Consistent breadcrumb trail for PageHeader.breadcrumb */
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { t } = useLocale()
   if (!items.length) return null
   return (
-    <nav aria-label="Sayfa konumu" className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+    <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
       {items.map((item, i) => {
         const last = i === items.length - 1
         return (

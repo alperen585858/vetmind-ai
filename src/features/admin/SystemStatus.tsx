@@ -227,8 +227,8 @@ export default function SystemStatus() {
 
       <Card className="mb-6">
         <CardHeader
-          title="AI Model Readiness"
-          subtitle="Configured adapters · capabilities · availability (no real inference loaded)"
+          title={t('admin.sysModelsTitle')}
+          subtitle={t('admin.sysModelsSubtitle')}
           icon={<BrainCircuit className="h-5 w-5" />}
         />
         {loading && !readiness && !readinessError && (
