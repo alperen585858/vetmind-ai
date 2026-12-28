@@ -64,7 +64,9 @@ export function translate(
   key: string,
   params?: Record<string, string | number>,
 ): string {
-  let text = lookup(catalogs[locale], key) ?? lookup(catalogs.tr, key)
+  // English singular: "{count} reports are late" has a "…_one" twin used when count is 1.
+  const one = params && Number(params.count) === 1 ? lookup(catalogs[locale], `${key}_one`) : undefined
+  let text = one ?? lookup(catalogs[locale], key) ?? lookup(catalogs.tr, key)
   if (text == null) {
     if (import.meta.env.DEV) {
       console.warn(`[i18n] missing key: ${key}`)
