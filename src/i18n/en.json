@@ -888,6 +888,7 @@
       "secRecommendations": "Recommendations",
       "reportVersions": "Report versions",
       "noVersionsYet": "No versions yet (created after analysis).",
+      "activityFailed": "Part of the case history could not be loaded; the list below may be incomplete.",
       "noEntries": "No entries",
       "likelihood": {
         "high": "High likelihood",
@@ -3805,6 +3806,7 @@
     "save": "Change radiologist",
     "cancel": "Cancel",
     "loading": "Loading radiologists…",
+    "loadFailed": "The radiologist list could not be loaded; this does not mean nobody can take the case.",
     "none": "No other active radiologist can take this case.",
     "done": "Case assigned to the new radiologist"
   },

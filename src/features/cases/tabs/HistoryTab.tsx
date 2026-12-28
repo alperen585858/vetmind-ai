@@ -59,16 +59,26 @@ export function CaseHistoryPanel({ c }: { c: VetCase }) {
   const formatDuration = (ms: number) => formatHours(Math.max(0, ms) / 3_600_000, t)
   const versions = c.reportVersions ?? []
   const [activity, setActivity] = useState<ActivityEvent[]>([])
+  // A failed load is said, not shown as an empty history; another case's events never linger.
+  const [activityFailed, setActivityFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const key = c.backendCaseId || c.id
-    if (!key.startsWith('case-')) {
-      setActivity([])
-      return
-    }
+    setActivity([])
+    setActivityFailed(false)
+    if (!key.startsWith('case-')) return
+    let live = true
     void listCaseActivity(key)
-      .then(setActivity)
-      .catch(() => setActivity([]))
-  }, [c.backendCaseId, c.id])
+      .then((rows) => {
+        if (live) setActivity(rows)
+      })
+      .catch(() => {
+        if (live) setActivityFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [c.backendCaseId, c.id, attempt])
   const timeline = useMemo(() => buildCaseTimeline(c.timeline, visibleActivity(activity, role), t), [c.timeline, activity, role, t])
   const statusLabel = (st: string) => {
     const key = `historyTab.status.${st}`
@@ -92,8 +102,16 @@ export function CaseHistoryPanel({ c }: { c: VetCase }) {
             {t('cases.detail.timelineTotal', { time: formatDuration(Date.parse(timeline[timeline.length - 1].at) - Date.parse(timeline[0].at)) })}
           </p>
         ) : null}
+        {activityFailed ? (
+          <div role="alert" className="mx-5 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span>{t('cases.detail.activityFailed')}</span>
+            <Button size="sm" variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : null}
         <ol className="relative px-5 py-4" data-testid="case-timeline">
-          {timeline.length === 0 ? <li className="text-sm text-slate-500">{t('cases.detail.noEntries')}</li> : null}
+          {timeline.length === 0 && !activityFailed ? <li className="text-sm text-slate-500">{t('cases.detail.noEntries')}</li> : null}
           {timeline.map((row, i) => {
             const last = i === timeline.length - 1
             const { Icon, cls } = timelineIcon(row.kind, row.tone)

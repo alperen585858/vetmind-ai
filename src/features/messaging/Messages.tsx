@@ -118,9 +118,14 @@ export default function Messages() {
       if (threadIdRef.current !== id) return
       setDetail(d)
       if (markRead && d.messages.some((m) => m.unread) && document.visibilityState === 'visible') {
-        const marked = await markSupportThreadRead(id)
-        if (threadIdRef.current === id) setDetail(marked)
-        refreshThreadsSoon()
+        // The conversation is open: a failed "read" mark only leaves it unread, it does not close it.
+        try {
+          const marked = await markSupportThreadRead(id)
+          if (threadIdRef.current === id) setDetail(marked)
+          refreshThreadsSoon()
+        } catch {
+          // The next open or live event marks it again.
+        }
       }
     },
     [refreshThreadsSoon],

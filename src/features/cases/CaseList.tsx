@@ -162,26 +162,27 @@ export default function CaseList() {
     'rounded-xl bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-teal-500/50'
 
   const isClinic = role === 'clinic_owner'
-  const cards: { id: StatusFilter; label: string; n: number; hint: string; tone: keyof typeof CARD_STYLE }[] = [
-    { id: '', label: t('common.all'), n: counts?.all ?? 0, hint: t('cases.cardAllHint'), tone: 'teal' },
-    { id: AWAITING_REPORT_FILTER, label: t('cases.viewInProgress'), n: counts?.in_progress ?? 0, hint: t('cases.cardInProgressHint'), tone: 'amber' },
+  const cards: { id: StatusFilter; label: string; n: number | null; hint: string; tone: keyof typeof CARD_STYLE }[] = [
+    { id: '', label: t('common.all'), n: counts?.all ?? null, hint: t('cases.cardAllHint'), tone: 'teal' },
+    { id: AWAITING_REPORT_FILTER, label: t('cases.viewInProgress'), n: counts?.in_progress ?? null, hint: t('cases.cardInProgressHint'), tone: 'amber' },
     ...(isClinic
       ? [
           {
             id: OVERDUE_FILTER as StatusFilter,
             label: t('cases.viewOverdue'),
-            n: counts?.overdue ?? 0,
-            hint: counts?.overdue ? t('cases.cardOverdueHint') : t('cases.cardOverdueNone'),
+            n: counts?.overdue ?? null,
+            // Counts not loaded: no "none overdue" all-clear.
+            hint: counts && !counts.overdue ? t('cases.cardOverdueNone') : t('cases.cardOverdueHint'),
             tone: 'orange' as const,
           },
         ]
       : []),
-    { id: 'onaylandi', label: t('cases.viewApprovedReports'), n: counts?.approved ?? 0, hint: t('cases.cardApprovedHint'), tone: 'emerald' },
+    { id: 'onaylandi', label: t('cases.viewApprovedReports'), n: counts?.approved ?? null, hint: t('cases.cardApprovedHint'), tone: 'emerald' },
     {
       id: 'failed',
       label: t(STATUS_META.analiz_basarisiz.labelKey),
-      n: counts?.failed ?? 0,
-      hint: counts?.failed ? t('cases.cardFailedHint') : t('cases.cardFailedNone'),
+      n: counts?.failed ?? null,
+      hint: counts && !counts.failed ? t('cases.cardFailedNone') : t('cases.cardFailedHint'),
       tone: 'rose',
     },
   ]
@@ -260,7 +261,7 @@ export default function CaseList() {
                 <CardWave color={st.wave} />
                 <span className="relative min-w-0">
                   <span className="block text-sm font-semibold leading-snug text-slate-700">{card.label}</span>
-                  <span className="mt-1 block font-display text-4xl font-bold leading-none tabular-nums text-[#102a43]">{card.n}</span>
+                  <span className="mt-1 block font-display text-4xl font-bold leading-none tabular-nums text-[#102a43]">{card.n ?? '—'}</span>
                   <span className="mt-2.5 block text-xs font-medium leading-snug text-slate-500">{card.hint}</span>
                 </span>
               </button>

@@ -888,6 +888,7 @@
       "secRecommendations": "Öneriler",
       "reportVersions": "Rapor sürümleri",
       "noVersionsYet": "Henüz sürüm kaydı yok (analiz sonrası oluşur).",
+      "activityFailed": "Vaka geçmişinin bir kısmı yüklenemedi; aşağıdaki liste eksik olabilir.",
       "noEntries": "Kayıt yok",
       "likelihood": {
         "high": "Yüksek olasılık",
@@ -3805,6 +3806,7 @@
     "save": "Radyoloğu değiştir",
     "cancel": "Vazgeç",
     "loading": "Radyologlar yükleniyor…",
+    "loadFailed": "Radyolog listesi yüklenemedi; kimsenin alamayacağı anlamına gelmez.",
     "none": "Bu vakayı alabilecek başka aktif radyolog yok.",
     "done": "Vaka yeni radyoloğa atandı"
   },

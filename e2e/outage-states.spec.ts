@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { loginAsVet } from './helpers/auth'
+import { seedAnnotatedCase } from './helpers/annotation'
 
 /**
  * A server that is briefly unavailable is not "nothing here": the screens say it could not
@@ -53,4 +54,76 @@ test('messages on a phone: a conversation that cannot open keeps the way back (#
   await expect(failed.getByRole('button', { name: 'Yeniden dene' })).toBeVisible()
   await failed.getByRole('button', { name: 'Konuşmalara dön' }).click()
   await expect(page).toHaveURL(/\/mesajlar$/)
+})
+
+const unavailable = { status: 503, body: '{"detail":"unavailable"}', contentType: 'application/json' }
+
+test('radiologist change: a list that cannot load is not "nobody can take it"', async ({ page, request }) => {
+  const { caseId } = await seedAnnotatedCase(request)
+  await loginAsVet(page)
+  let down = true
+  await page.route('**/api/v1/cases/*/assignable-reviewers', (route) => (down ? route.fulfill(unavailable) : route.continue()))
+  await page.goto(`/vakalar/${caseId}`)
+  await page.getByRole('button', { name: /^(Değiştir|Radyolog ata)$/ }).first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toContainText('Radyolog listesi yüklenemedi')
+  await expect(dialog.getByText('başka aktif radyolog yok')).toHaveCount(0)
+  down = false
+  await dialog.getByRole('button', { name: 'Yeniden dene' }).click()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+})
+
+test('case history: events that cannot load are said, not an empty history', async ({ page, request }) => {
+  const { caseId } = await seedAnnotatedCase(request)
+  await loginAsVet(page)
+  let down = true
+  await page.route('**/api/v1/cases/*/activity', (route) => (down ? route.fulfill(unavailable) : route.continue()))
+  await page.goto(`/vakalar/${caseId}?tab=gecmis`)
+  const failed = page.getByRole('alert').filter({ hasText: 'Vaka geçmişinin bir kısmı yüklenemedi' })
+  await expect(failed).toBeVisible({ timeout: 20_000 })
+  down = false
+  await failed.getByRole('button', { name: 'Yeniden dene' }).click()
+  await expect(failed).toHaveCount(0)
+})
+
+test('case list cards: counts that cannot load show no false all-clear', async ({ page }) => {
+  await loginAsVet(page)
+  await page.route('**/api/v1/cases/counts*', (route) => route.fulfill(unavailable))
+  await page.goto('/vakalar')
+  const cards = page.getByRole('tablist')
+  await expect(cards.getByRole('tab').first()).toContainText('—')
+  await expect(cards.getByText('Sorunlu vaka yok')).toHaveCount(0)
+})
+
+test('messages: a failed "read" mark keeps the open conversation', async ({ page }) => {
+  await loginAsVet(page)
+  await page.goto('/mesajlar')
+  await page.getByRole('button', { name: 'Yeni Konuşma' }).first().click()
+  await page.getByRole('option', { name: /Destek ekibi/ }).click()
+  const subject = `Okundu-${Date.now().toString(36)}`
+  await page.getByRole('dialog').getByLabel('Konu', { exact: true }).fill(subject)
+  await page.getByLabel('Mesaj', { exact: true }).fill('Okundu işareti denemesi')
+  const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/messages\/threads$/.test(r.url()))
+  await page.getByRole('dialog').getByRole('button', { name: 'Gönder' }).click()
+  const threadId = ((await (await created).json()) as { thread: { thread_id: string } }).thread.thread_id
+
+  // The thread now looks unread, and marking it read fails.
+  let readTried = false
+  await page.route('**/api/v1/messages/threads/*/read', (route) => {
+    readTried = true
+    return route.fulfill(unavailable)
+  })
+  await page.route(/\/api\/v1\/messages\/threads\/[^/?]+$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const res = await route.fetch()
+    const body = await res.json()
+    if (!Array.isArray(body?.messages)) return route.fulfill({ response: res })
+    body.messages = body.messages.map((m: Record<string, unknown>) => ({ ...m, unread: true }))
+    return route.fulfill({ status: res.status(), json: body })
+  })
+  await page.goto('/mesajlar')
+  await page.goto(`/mesajlar/${threadId}`)
+  await expect.poll(() => readTried, { timeout: 15_000 }).toBe(true)
+  await expect(page.getByText('Okundu işareti denemesi').first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Konuşma açılamadı')).toHaveCount(0)
 })

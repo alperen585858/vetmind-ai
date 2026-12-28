@@ -47,10 +47,14 @@ export function ReassignReviewer({
   const [pick, setPick] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  // A failed list is not "nobody can take it": say so and offer a retry.
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!open) return
     setPeople(null)
+    setLoadError(null)
     void getAssignableReviewers(caseId)
       .then((list) => {
         // Whoever is on leave stays in the list, at its end, and is not picked by itself.
@@ -58,8 +62,11 @@ export function ReassignReviewer({
         setPeople(sorted)
         setPick(sorted.find((p) => p.email !== currentId && !p.away_until)?.email ?? '')
       })
-      .catch(() => setPeople([]))
-  }, [open, caseId, currentId])
+      .catch((err: unknown) => {
+        setLoadError(err ?? new Error('load failed'))
+        setPeople([])
+      })
+  }, [open, caseId, currentId, attempt])
 
   const save = async () => {
     if (!pick) return
@@ -114,6 +121,14 @@ export function ReassignReviewer({
           <p className="flex items-center gap-2 text-sm text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('reassign.loading')}
           </p>
+        ) : loadError ? (
+          <div role="alert" className="space-y-2 text-sm text-rose-700">
+            <p>{t('reassign.loadFailed')}</p>
+            <p className="text-xs text-slate-500">{presentApiError(loadError, t).message}</p>
+            <Button size="sm" variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
+              {t('common.retry')}
+            </Button>
+          </div>
         ) : others.length === 0 ? (
           <p className="text-sm text-slate-600">{t('reassign.none')}</p>
         ) : (
