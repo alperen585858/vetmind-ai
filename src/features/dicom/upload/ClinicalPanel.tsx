@@ -3,6 +3,8 @@ import { useLocale } from '../../../shared/shell/LocaleContext'
 import { confidenceLabel, modalityLabel, regionLabel, studyLabel } from '../../../shared/lib/displayClean'
 import { Button } from '../../../shared/ui/Button'
 import { OwnerNameField } from '../../../shared/ui/OwnerNameField'
+import { toBackendSpecies } from '../../../shared/api'
+import { useAiSupport } from '../../../shared/hooks/useAiSupport'
 import type { BackendAnatomicalRegion, BackendModality, DicomUploadResponse, Patient } from '../../../shared/types'
 import { classificationState } from '../lib/dicomWorkflow'
 
@@ -61,8 +63,9 @@ export function ClinicalPanel({
     setAcceptSuggestion: (v: boolean) => void
     overrideModality: BackendModality
     setOverrideModality: (v: BackendModality) => void
-    overrideRegion: BackendAnatomicalRegion
-    setOverrideRegion: (v: BackendAnatomicalRegion) => void
+    /** Empty until chosen: a region the files do not name is not guessed. */
+    overrideRegion: BackendAnatomicalRegion | ''
+    setOverrideRegion: (v: BackendAnatomicalRegion | '') => void
   }
   busy: boolean
   uploading: boolean
@@ -73,6 +76,12 @@ export function ClinicalPanel({
   onCancel: () => void
 }) {
   const { t } = useLocale()
+  const suggestion = preview?.blocked ? null : preview?.classification
+  const { support, moduleIds } = useAiSupport({
+    species: toBackendSpecies(form.species),
+    region: suggestion ? (classification.acceptSuggestion ? suggestion.suggested_anatomical_region : classification.overrideRegion) : '',
+    modality: suggestion ? (classification.acceptSuggestion ? suggestion.suggested_modality : classification.overrideModality) : '',
+  })
   return (
   <div className="space-y-5">
     <section className="space-y-3">
@@ -211,7 +220,8 @@ export function ClinicalPanel({
               <option value="CT">CT</option>
               <option value="XR">XR</option>
             </select>
-            <select className="input" value={classification.overrideRegion} onChange={(e) => classification.setOverrideRegion(e.target.value as BackendAnatomicalRegion)}>
+            <select className="input" value={classification.overrideRegion} onChange={(e) => classification.setOverrideRegion(e.target.value as BackendAnatomicalRegion | '')}>
+              <option value="" disabled>{t('newCase.regionPlaceholder')}</option>
               {(['BRAIN', 'CERVICAL', 'THORAX', 'THORACOLUMBAR'] as const).map((r) => (
                 <option key={r} value={r}>
                   {regionLabel(t, r)}
@@ -277,6 +287,11 @@ export function ClinicalPanel({
     </section>
 
     <div className="flex flex-col gap-2 pt-1">
+      {support && hasStudy && (
+        <p className="text-xs text-slate-600">
+          {t(`aiModules.${support}`, { modules: moduleIds.map((id) => t(`aiModules.name.${id}`)).join(', ') })}
+        </p>
+      )}
       {hasStudy && (
         <Button variant="secondary" disabled={busy || fileCount === 0} onClick={onPreview}>
           {t('dicomUpload.previewMetadata')}
@@ -289,7 +304,7 @@ export function ClinicalPanel({
         onClick={onSubmit}
         icon={<Sparkles className="h-4 w-4" />}
       >
-        {t('dicom.sendToAnalysis')}
+        {support === 'unsupported' ? t('aiModules.send') : t('dicom.sendToAnalysis')}
       </Button>
       {(busy || uploading) && (
         <p className="text-center text-xs text-slate-500">{uploadProgress ?? t('dicom.processing')}</p>

@@ -12,10 +12,12 @@ import type {
   NeuroExam,
   Patient,
 } from '../../../shared/types'
+import { useAiSupport } from '../../../shared/hooks/useAiSupport'
+import { toBackendSpecies } from '../../../shared/api'
 import type { IntakeMode } from '../lib/analysisChannel'
 import { DEMO_FIXTURES_ENABLED, NOT_ENTERED, instanceCountOf, PIPELINE_OPTIONS, type PipelineMode, type UploadFile } from './constants'
 import { Field, Summary } from './fields'
-import { ANALYSIS_MODALITIES, ANALYSIS_REGIONS, missingChoice, unclearParts, type ModalityChoice, type RegionChoice } from './studyChoice'
+import { ANALYSIS_MODALITIES, ANALYSIS_REGIONS, missingChoice, unclearParts, usableModality, usableRegion, type ModalityChoice, type RegionChoice } from './studyChoice'
 import { hasPatientWarning, type PatientCheck } from '../../../shared/lib/dicomPatientCheck'
 import { PatientCheckNotice } from './DicomIntake'
 
@@ -94,6 +96,14 @@ export function SummaryStep({
   const choiceMissing =
     pipeline === 'dicom_metadata' &&
     missingChoice(dicomPreview, { modality: classification.overrideModality, region: classification.overrideRegion }) !== null
+  // Documents alone do not name the region or modality yet; the species can still decide.
+  const suggestion = pipeline === 'dicom_metadata' && !dicomPreview?.blocked ? dicomPreview?.classification : null
+  const accepted = classification.acceptSuggestion && suggestion
+  const { support, moduleIds } = useAiSupport({
+    species: toBackendSpecies(patient.species),
+    region: (accepted ? usableRegion(suggestion.suggested_anatomical_region) : suggestion && classification.overrideRegion) || '',
+    modality: (accepted ? usableModality(suggestion.suggested_modality) : suggestion && classification.overrideModality) || '',
+  })
   return (
     <div className="animate-fade-up space-y-5">
       <h2 className="text-lg font-semibold text-navy-900">{t('cases.stepSummary')}</h2>
@@ -214,7 +224,9 @@ export function SummaryStep({
       <div className="flex flex-col items-start gap-4 rounded-xl border border-navy-100 bg-navy-50/60 p-5 md:flex-row md:items-center">
         <Brain className="h-8 w-8 shrink-0 text-teal-600" />
         <p className="flex-1 text-sm text-navy-800">
-          {t('newCase.sumSubmitNote')}
+          {support
+            ? t(`aiModules.${support}`, { modules: moduleIds.map((id) => t(`aiModules.name.${id}`)).join(', ') })
+            : t('newCase.sumSubmitNote')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -229,7 +241,7 @@ export function SummaryStep({
             }
             icon={<Sparkles className="h-4 w-4" />}
           >
-            {submitting ? t('dicom.processing') : pipeline === 'dicom_metadata' ? t('cases.submitAnalyze') : t('cases.submitAiReview')}
+            {submitting ? t('dicom.processing') : support === 'unsupported' ? t('aiModules.send') : pipeline === 'dicom_metadata' ? t('cases.submitAnalyze') : t('cases.submitAiReview')}
           </Button>
           {patientStepReady && consentMissing && (
             <button type="button" className="text-xs font-medium text-rose-700 hover:underline" onClick={() => goToStep(3)}>

@@ -281,6 +281,7 @@
     "ingestion_incomplete": "Upload has no validated study/classification to confirm.",
     "unsupported_modality": "This modality is not supported for automated analysis (use MR/CT/XR).",
     "unsupported_region": "Please choose a region. It could not be read from the DICOM data: in a new case, show the modality / region suggestion and choose the region yourself.",
+    "ai_outside_module": "The AI does not support this kind of study yet.",
     "xr_thorax_only": "XR currently routes THORAX only.",
     "mr_ct_no_thorax": "MR/CT does not route THORAX (brain, cervical, or thoracolumbar).",
     "owner_name_required": "Pet owner name is required.",
@@ -786,6 +787,8 @@
         "DENIED_CLASSIFICATION_UNCONFIRMED": "modality and region are not confirmed",
         "DENIED_STUDY_INTEGRITY": "there are no readable image files, or some are missing",
         "DENIED_PIXEL_OPT_IN": "image reading is switched off on this installation",
+        "TAG_SPECIES_MISMATCH": "the species in the files differs from the chosen one",
+        "TAG_REGION_MISMATCH": "the region in the files differs from the chosen one",
         "INPUT_UNSUITABLE": "the images do not suit the model"
       },
       "rejectReason": "Rejection reason:",
@@ -4290,6 +4293,15 @@
       "overstated_certainty": "overstated certainty",
       "wrong_location": "wrong location",
       "irrelevant_source": "unrelated source"
+    }
+  },
+  "aiModules": {
+    "supported": "The AI prepares a first draft for this study. A specialist approves the report.",
+    "unsupported": "The AI does not support this kind of study yet. Your case goes straight to the specialist.",
+    "undecided": "For now the AI prepares a draft only for: {modules}. Other cases go straight to the specialist.",
+    "send": "Send to Specialist",
+    "name": {
+      "feline-brain-mr": "cat head MR"
     }
   }
 }
