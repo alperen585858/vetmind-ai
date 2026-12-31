@@ -366,5 +366,7 @@ def _build_study(instances: list[ParsedInstance]) -> DicomStudyMeta:
         study_date=first.study_date,
         patient_id_synthetic=first.patient_id,
         patient_name_from_dicom=first.patient_name,
+        # Files that name different species: all are kept, so none is overlooked.
+        patient_species=", ".join(dict.fromkeys(i.patient_species for i in instances if i.patient_species)) or None,
         series=ordered_series,
     )

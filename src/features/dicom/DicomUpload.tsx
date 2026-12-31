@@ -66,7 +66,7 @@ export default function DicomUpload() {
   const [preview, setPreview] = useState<DicomUploadResponse | null>(null)
   const [acceptSuggestion, setAcceptSuggestion] = useState(true)
   const [overrideModality, setOverrideModality] = useState<BackendModality>('MR')
-  const [overrideRegion, setOverrideRegion] = useState<BackendAnatomicalRegion>('BRAIN')
+  const [overrideRegion, setOverrideRegion] = useState<BackendAnatomicalRegion | ''>('')
   const [pendingDemo, setPendingDemo] = useState<DicomDemoKind | null>(null)
   const [busy, setBusy] = useState(false)
   const [validating, setValidating] = useState(false)
@@ -255,13 +255,13 @@ export default function DicomUpload() {
 
   const applyDefaults = (upload: DicomUploadResponse) => {
     if (!upload.classification) return
-    setAcceptSuggestion(true)
     const mod = upload.classification.suggested_modality
     setOverrideModality(mod === 'CT' || mod === 'XR' || mod === 'MR' ? mod : 'MR')
     const region = upload.classification.suggested_anatomical_region
-    setOverrideRegion(
-      region === 'CERVICAL' || region === 'THORAX' || region === 'BRAIN' || region === 'THORACOLUMBAR' ? region : 'BRAIN',
-    )
+    // A region the files do not name is asked for, never guessed.
+    const known = region === 'CERVICAL' || region === 'THORAX' || region === 'BRAIN' || region === 'THORACOLUMBAR'
+    setAcceptSuggestion(known)
+    setOverrideRegion(known ? region : '')
   }
 
   const runPreview = async (kind?: DicomDemoKind) => {
@@ -371,6 +371,12 @@ export default function DicomUpload() {
       return
     }
 
+    const regionChoice = overrideRegion || preview?.classification?.suggested_anatomical_region || 'UNKNOWN'
+    if (preview?.classification && !acceptSuggestion && !overrideRegion) {
+      pushToast({ tone: 'warning', title: t('dicomUpload.classification'), body: t('newCase.regionRequired') })
+      return
+    }
+
     // Never stay on this page in "Processing…" — abort local upload/preview and leave now.
     cancelInFlight({ silent: true })
     submitLockRef.current = true
@@ -434,7 +440,7 @@ export default function DicomUpload() {
       consent,
       acceptSuggestion,
       overrideModality,
-      overrideRegion,
+      overrideRegion: regionChoice,
       vetName: user?.name ?? '',
       ownerName: ownerName.trim(),
     })

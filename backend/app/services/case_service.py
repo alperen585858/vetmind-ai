@@ -383,7 +383,7 @@ class CaseService(
         self._apply_owner_contact(case, owner_name=payload.owner_name)
         if payload.patient_id and self._patients is not None:
             case.patient_id = self._patients.resolve_for_new_case(payload.patient_id, principal=principal).patient_id
-        caps = self._orchestrator._router.list_capabilities()  # noqa: SLF001 — live caps for F4
+        caps = self._orchestrator._router.capabilities_for(case)  # noqa: SLF001 — live caps for F4
         case.model_input = build_imaging_model_input(case, capabilities=caps)
         saved = self._repo.save_case(case)
         self._emit_audit("case.create", principal=principal, resource=saved.case_id)
@@ -432,7 +432,7 @@ class CaseService(
                 return NO_CHANGE
             if "species" in changed:
                 case.model_input = build_imaging_model_input(
-                    case, capabilities=self._orchestrator._router.list_capabilities()  # noqa: SLF001
+                    case, capabilities=self._orchestrator._router.capabilities_for(case)  # noqa: SLF001
                 )
             case.updated_at = _now()
             # Field names only: the values are patient data and stay out of the log.
@@ -481,7 +481,7 @@ class CaseService(
         def _apply(case: CaseRecord) -> Any:
             change = apply_classification_correction(case, payload)
             case.model_input = build_imaging_model_input(
-                case, capabilities=self._orchestrator._router.list_capabilities()  # noqa: SLF001
+                case, capabilities=self._orchestrator._router.capabilities_for(case)  # noqa: SLF001
             )
             case.updated_at = _now()
             append_activity(case, kind="classification_corrected", actor_subject=principal.subject,
@@ -523,7 +523,7 @@ class CaseService(
             case.anatomical_region = payload.anatomical_region
             case.classification_source = "veterinarian"
             case.model_input = build_imaging_model_input(
-                case, capabilities=self._orchestrator._router.list_capabilities()
+                case, capabilities=self._orchestrator._router.capabilities_for(case)
             )
             case.updated_at = _now()
             append_activity(case, kind="classification_updated", actor_subject=principal.subject,
@@ -539,7 +539,7 @@ class CaseService(
         case = self.get_case(case_id, principal=principal)
         # Phase 20: merge Phase 19 multi-ingest study metadata before packaging.
         case = merge_case_dicom_attachments(case, self._repo)
-        caps = self._orchestrator._router.list_capabilities()  # noqa: SLF001
+        caps = self._orchestrator._router.capabilities_for(case)  # noqa: SLF001
         case.model_input = build_imaging_model_input(case, capabilities=caps)
         case.updated_at = _now()
         self._repo.save_case(case)

@@ -7,7 +7,7 @@ here after the capability-based decision.
 
 from dataclasses import replace
 
-from app.routing.model_router import MANUAL_REVIEW_MODEL, RouteDecision
+from app.routing.model_router import MANUAL_REVIEW_MODEL, OUT_OF_MODULE_RULE, RouteDecision
 from app.schemas.case import CaseRecord
 from app.schemas.enums import MockScenario
 
@@ -19,7 +19,8 @@ class ScenarioRoutingPolicy:
     """Adjusts a capability-based RouteDecision for synthetic MockScenario values only."""
 
     def apply(self, case: CaseRecord, decision: RouteDecision) -> RouteDecision:
-        if case.scenario is None:
+        # No demo scenario opens the AI for a case outside its modules.
+        if case.scenario is None or decision.rule_id == OUT_OF_MODULE_RULE:
             return decision
 
         if case.scenario == MockScenario.UNSUPPORTED:

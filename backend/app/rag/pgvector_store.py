@@ -65,11 +65,17 @@ def sql_filter(filters: RagFilter | None) -> tuple[str, list[Any]]:
         clauses.append("NOT ('SKULL' = ANY(regions))")
     case_species = (filters.species or "").lower()
     if case_species in DOC_SPECIES:
-        clauses.append("(cardinality(species) = 0 OR ? = ANY(species))")
+        clauses.append(
+            "? = ANY(species)" if filters.own_sources_only else "(cardinality(species) = 0 OR ? = ANY(species))"
+        )
         params.append(case_species)
     allowed = filters.allowed_regions()
     if allowed is not None:
-        clauses.append("(cardinality(regions) = 0 OR regions && ?::text[])")
+        clauses.append(
+            "regions && ?::text[]"
+            if filters.own_sources_only
+            else "(cardinality(regions) = 0 OR regions && ?::text[])"
+        )
         params.append(sorted(allowed))
     return " AND ".join(clauses), params
 

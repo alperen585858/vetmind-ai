@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import __version__
 from app.api.admin_audit import router as admin_audit_router
 from app.api.admin_retention import router as admin_retention_router
+from app.api.ai_modules import router as ai_modules_router
 from app.api.analysis import router as analysis_router
 from app.api.architecture import router as architecture_router
 from app.api.auth import router as auth_router
@@ -289,6 +290,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(marks_router)
     app.include_router(lesion_masks_router)
     app.include_router(peer_review_router)
+    app.include_router(ai_modules_router)
 
     if metrics_allowed(
         enabled=settings.metrics_enabled, deployment_mode=settings.deployment_mode, token=settings.metrics_token

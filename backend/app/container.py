@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 from typing import Any, cast
 
+from app.ai_modules import parse_modules
 from app.auth.email_verification import EmailVerificationService, build_email_verification_store
 from app.auth.mailer import build_mailer
 from app.auth.mfa import MfaService
@@ -286,9 +287,11 @@ class AppContainer:
         self.vision_execution_mode = parse_vision_execution_mode(
             self.settings.vision_execution_policy
         )
+        self.ai_modules = parse_modules(self.settings.ai_modules)
         self.router = ModelRouter(
             capabilities=capabilities,
             pixel_analysis_opt_in=self.settings.pixel_analysis_opt_in,
+            ai_modules=self.ai_modules,
         )
         self.imaging_prep = MetadataOnlyPreparationPipeline(
             capabilities=capabilities,

@@ -10,6 +10,7 @@ içindeki sürüm aynı numaraya çekilir ve `vX.Y.Z` etiketi atılır.
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- **Yapay zekâ şimdilik yalnızca kedi kafa MR'ında taslak yazar:** diğer vakalar taslaksız, doğrudan uzmana gider ve yeni vaka ekranı bunu göndermeden önce söyler. Dosyada başka bir hayvan veya kafa dışında bilinen bir bölge yazıyorsa yapay zekâ çalışmaz. Kedi kafa MR taslağına başka tür veya bölgenin kaynağı, örnek raporu ve dersi karışmaz. DICOM yükleme ekranı tanınmayan bölgeyi artık "Beyin" saymaz, sorar.
 - Model Performansı her görüntü modelinin okuma alanının kaç bulguda kendi metnine ters düştüğünü gösterir.
 - Görüntü modelinin okuma alanı kendi metnine ters düştüğünde analiz uyarılarında kaç bulguda olduğu yazılır.
 

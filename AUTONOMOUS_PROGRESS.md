@@ -13,7 +13,18 @@ Watch during real tasks, and write the result into `docs/engineering/LESSONS.md`
 
 On hold by the owner: owner confirmation for merges that change gates; the critical-finding fix.
 
-## Current batch: `feat/self-contradiction-stats`
+## Current batch: `feat/ai-scope-feline-brain-mr`
+Goal (owner 2026-12-31): the first AI module is the cat's head on MR; other studies and other knowledge are not mixed in.
+Criteria:
+- Only feline + BRAIN + MR gets an AI reading and draft. Every other case goes to the specialist (`manual_review`) with no model or LLM call, also with a demo scenario.
+- A species or region in the files that contradicts the form stops the AI. The patient name decides nothing; the body part KNEE alone does not (it is often the coil).
+- The draft of a cat head MR gets only sources tagged with that species and region, cat reports as examples, and cat MR lessons.
+- Outside the module: rewrite, AI chat and re-analysis of a case that has a draft are refused (409); the draft stays.
+- The new-case and DICOM upload screens say it before sending; a region the files do not name is asked for, not preset to brain.
+Outcome: `app/ai_modules.py`, `app/routing/module_scope.py`, `tests/test_ai_modules.py`, `e2e/ai-modules.spec.ts`. Tests and browser tests run with `VETMIND_AI_MODULES=all`.
+Not covered: an image whose tags look right but shows something else. A check for human and non-medical images is written on `feat/stop-non-animal-images` (no PR, conflicts with main) and is the next batch. The owner note from an approved report is still written by the AI for every species. The writer's format example names a dog (`llm/prompts.py`). Sources without tags no longer reach these drafts until an admin tags them: that is every untagged upload and all the chapter text of the imported reference book (`rag/atlas_import.py` stores it without a species); its feline figure cases still do. The screens go by the form; when the files then contradict it, the vet learns it from the case page.
+
+## Before it: `feat/self-contradiction-stats`
 Goal (owner 2026-12-25): Model Performance shows, per vision model, how often its reading fields went against its own text, from real use.
 Criteria:
 - `/models/review-summary` gives each model `self_check` {cases, with_fields, against_text, cases_against}: the newest answered analysis of each case, findings whose fields the check uses, and those that went against their own text (same rule as the analysis warning). No radiologist decision needed; mock, real and unverified rows stay apart as before.

@@ -93,6 +93,8 @@ class DicomStudyMeta(BaseModel):
     study_date: Optional[str] = None
     patient_id_synthetic: Optional[str] = None
     patient_name_from_dicom: Optional[str] = None
+    # PatientSpeciesDescription as typed at the scanner; empty for studies stored before it was kept.
+    patient_species: Optional[str] = None
     series: list[DicomSeriesMeta] = Field(default_factory=list)
 
     @property

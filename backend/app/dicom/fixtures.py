@@ -110,7 +110,7 @@ def build_synthetic_instance(
     ds.save_as(buffer, enforce_file_format=True)
     return buffer.getvalue()
 
-def brain_mri_study_files(instance_count: int = 2) -> list[tuple[str, bytes]]:
+def brain_mri_study_files(instance_count: int = 2, *, species_word: str = "CANINE") -> list[tuple[str, bytes]]:
     study_uid = generate_uid()
     series_uid = generate_uid()
     files: list[tuple[str, bytes]] = []
@@ -119,7 +119,7 @@ def brain_mri_study_files(instance_count: int = 2) -> list[tuple[str, bytes]]:
             study_uid=study_uid,
             series_uid=series_uid,
             modality="MR",
-            study_description="SYNTHETIC CANINE BRAIN MRI",
+            study_description=f"SYNTHETIC {species_word} BRAIN MRI",
             series_description="SYNTHETIC AXIAL T2 BRAIN",
             body_part="BRAIN",
             instance_number=i,

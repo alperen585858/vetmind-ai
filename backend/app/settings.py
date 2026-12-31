@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from app.ai_modules import DEFAULT_MODULES
 from app.auth.security import DEFAULT_JWT_SECRET
 
 
@@ -50,6 +51,9 @@ class Settings:
     vision_transmit_pixels: bool = False
     # Build-level opt-in for pixel decode / bridge (default deny; synthetic probes exempt).
     pixel_analysis_opt_in: bool = False
+    # Open AI modules (app/ai_modules.py). Read from the environment here too, so that settings
+    # built by hand are never wider than the installation.
+    ai_modules: str = field(default_factory=lambda: os.getenv("VETMIND_AI_MODULES") or DEFAULT_MODULES)
     # Multimodal VLM Vision (Gemini/OpenAI-compatible): send study images to chat model.
     vlm_enabled: bool = False
     vlm_model_id: str = "vlm-vision-v1"

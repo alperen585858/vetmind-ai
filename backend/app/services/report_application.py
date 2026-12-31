@@ -42,6 +42,7 @@ from app.schemas.report import (
     WarningVerdict,
 )
 from app.services.activity import append_activity
+from app.services.ai_module_gate import refuse_outside_ai_module
 from app.services.care_alerts import apply_approval_care, critical_recipients
 from app.services.case_recipients import submitting_vet
 from app.services.evidence_review import verify_radiologist_marks
@@ -740,6 +741,7 @@ class ReportApplication(_HostBase):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT, detail="Case has no imaging findings to rewrite from."
                 )
+            refuse_outside_ai_module(self._orchestrator, case)
             base_version = case.draft_report.version
             working = case.model_copy(deep=True)
             # Model conflicts the radiologist decided: the writer's copy keeps only the readings

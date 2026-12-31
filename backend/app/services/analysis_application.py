@@ -37,6 +37,7 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns, ModelConflictMark
 from app.security.audit import AuditOutcome
+from app.services.ai_module_gate import refuse_outside_ai_module
 from app.services.analysis_time import AnalysisTimeLeft, queued_ahead, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
@@ -156,6 +157,9 @@ class AnalysisApplication(_HostBase):
                     "Request revision first so a new mutable report version can be created.",
                 ),
             )
+        if case.draft_report is not None:
+            # A run without a draft would take away the text the specialist already has.
+            refuse_outside_ai_module(self._orchestrator, case)
         if case.status == CaseLifecycleStatus.ANALYZING and case.latest_job_id:
             active = self._repo.get_job(case.latest_job_id)
             if active is not None and active.status in {
@@ -395,6 +399,19 @@ class AnalysisApplication(_HostBase):
                     "Approved immutable report was preserved."
                 )
                 queued.completed_at = _now()
+                self._repo.save_job(queued)
+                return None
+            if current.draft_report is not None and self._orchestrator.outside_ai_module(current):
+                # Queued before the limit or before a correction: running it would take the draft away.
+                queued.status = JobStatus.FAILED
+                queued.outcome = PipelineOutcome.FAILED
+                queued.error_message = "Analysis not run: the AI does not support this kind of study. The draft was kept."
+                queued.completed_at = _now()
+                if current.status == CaseLifecycleStatus.ANALYZING and current.latest_job_id == job_id:
+                    current.status = CaseLifecycleStatus.AWAITING_REVIEW
+                    apply_review_sla(current)
+                    current.updated_at = _now()
+                    self._repo.save_case(current)
                 self._repo.save_job(queued)
                 return None
             working = current.model_copy(deep=True)

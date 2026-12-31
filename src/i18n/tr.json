@@ -280,6 +280,7 @@
     "ingestion_incomplete": "Yüklemede onaylanacak geçerli çalışma/sınıflandırma yok.",
     "unsupported_modality": "Bu modalite otomatik analiz için desteklenmiyor (MR/CT/XR kullanın).",
     "unsupported_region": "Lütfen bölge seçin. Görüntünün bölgesi DICOM bilgisinden anlaşılamadı: yeni vakada modalite / bölge önerisini açıp bölgeyi siz seçin.",
+    "ai_outside_module": "Bu tetkikte yapay zekâ desteği henüz yok.",
     "xr_thorax_only": "XR için şu an yalnızca TORAKS yönlendiriliyor.",
     "mr_ct_no_thorax": "MR/CT için TORAKS yönlendirilmiyor (beyin, servikal veya torakolomber).",
     "owner_name_required": "Hasta sahibi adı gerekli.",
@@ -775,6 +776,8 @@
         "DENIED_CLASSIFICATION_UNCONFIRMED": "çekim türü ve bölge onaylanmamış",
         "DENIED_STUDY_INTEGRITY": "okunabilir görüntü dosyası yok ya da eksik",
         "DENIED_PIXEL_OPT_IN": "görüntü okuma bu kurulumda kapalı",
+        "TAG_SPECIES_MISMATCH": "dosyadaki tür bilgisi, seçilen türle uyuşmuyor",
+        "TAG_REGION_MISMATCH": "dosyadaki bölge bilgisi, seçilen bölgeyle uyuşmuyor",
         "INPUT_UNSUITABLE": "görüntüler modele uygun değil"
       },
       "rejectReason": "Ret gerekçesi:",
@@ -4244,6 +4247,15 @@
       "overstated_certainty": "abartılmış kesinlik",
       "wrong_location": "yanlış konum",
       "irrelevant_source": "alakasız kaynak"
+    }
+  },
+  "aiModules": {
+    "supported": "Bu tetkik için yapay zekâ ön taslağı hazırlanır. Raporu uzman onaylar.",
+    "unsupported": "Bu tetkikte yapay zekâ desteği henüz yok. Vakanız doğrudan uzmana gider.",
+    "undecided": "Yapay zekâ taslağı şimdilik yalnızca şu tetkikte hazırlanır: {modules}. Diğer vakalar doğrudan uzmana gider.",
+    "send": "Uzmana Gönder",
+    "name": {
+      "feline-brain-mr": "kedi kafa MR"
     }
   }
 }
