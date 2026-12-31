@@ -351,7 +351,7 @@ def _seed_one(container: AppContainer, p: DemoPatient, now: datetime) -> str:
             case_id, CaseAssignmentUpdate(assigned_reviewer_id=DEMO_EXPERT, priority=p.priority)
         )
     elif p.stage in ("revision", "approved"):
-        if repo.get_case(case_id).draft_report is None:
+        if container.cases.get_case(case_id).draft_report is None:
             # Outside the open AI modules nothing was drafted: the specialist writes the report.
             container.cases.init_manual_report(case_id)
             container.cases.save_draft_report(case_id, ReportDraftUpdate(editor_id=DEMO_EXPERT, **_MANUAL_REPORT))
