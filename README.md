@@ -461,7 +461,7 @@ atama, onay ve rapor uçtan uca çalışır):
 | Zeytin (köpek) | Toraks röntgeni | Onaylandı |
 | Tarçın (köpek) | Servikal MR | Revizyon istendi |
 | Paşa (köpek) | Servikal MR | Uzmana atandı, acil |
-| Karamel (köpek) | Beyin BT | İnceleme bekliyor |
+| Karamel (köpek) | Beyin BT | Manuel inceleme bekliyor (AI taslağı yok) |
 | Pamuk (kedi) | Beyin MR | Taslak |
 
 ```bash
@@ -494,6 +494,7 @@ yeni ve boş bir veritabanıyla başlamak en temizidir.
 - **Gerçek modelle analiz dakikalar sürer** (8 GB ekran kartı, `qwen3.5:9b`, 12 görüntü: yaklaşık 4–5 dakika). Akışı
   hazır örnek vakalar üzerinden gösterin ya da analizi önceden başlatın.
 - **Modeli önceden ısıtın.** İlk istek modeli belleğe yükler ve yavaştır; demodan önce bir analiz çalıştırın.
+- **Köpek, omurga, BT ve röntgen örneklerinde AI taslağı yoktur** (§8.1, `VETMIND_AI_MODULES`); onaylı olanların raporu örnek uzman metnidir. AI akışını Duman veya Pamuk ile gösterin.
 - **Doğruluk iddiasında bulunmayın.** Yapay zekâ çıktısı taslaktır, raporu uzman onaylar. Model, içinde anatomi
   olmayan yapay bir görüntüyü de beyin gibi yorumlayabilir.
 - **Sistem Durumu ekranını göstermeyin.** Oradaki servis, GPU ve dağıtım kartları temsilîdir.
@@ -674,6 +675,14 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine map eder.
 5. `LLMGateway.generate_draft` (+ RAG) — LLM fail’de **mock fallback yok**  
 6. `ReportValidator.validate`  
 7. Case / job status güncelleme  
+
+**AI modülleri** (`app/ai_modules.py`, `VETMIND_AI_MODULES`). AI yalnızca açık modüllerin tetkikini okur; ilk ve tek modül
+kedi kafa MR'ıdır (`feline-brain-mr`). Diğer her vaka 2. adımda durur: model ve LLM çalışmaz, vaka `manual_review` ile
+taslaksız uzmana gider (`OUTSIDE_AI_MODULE`). Dosyanın tür etiketi veya açıklaması başka bir hayvanı, açıklaması açıkça
+başka bir bölgeyi söylüyorsa da AI çalışmaz (`TAG_SPECIES_MISMATCH`, `TAG_REGION_MISMATCH`). Modül dışı vakada yeniden
+yazım, AI sohbeti ve taslağı olan vakanın yeniden analizi 409 `ai_outside_module` döner; eski taslak silinmez. Onaylı
+rapordan sahip özeti ve DICOM sınıflandırması bu sınıra bağlı değildir. Etiketi doğru görünen yanlış bir görüntüyü bu
+kontrol yakalamaz.
 
 ### 8.2 Vision model registry
 
@@ -856,7 +865,7 @@ Seed: `rag/corpus.py`. Admin: `POST /rag/reindex`, `POST /rag/documents`.
 
 **Alaka filtresi** (`rag/relevance.py`). Rapor taslağı için yapılan aramada:
 
-- Her kaynağın bölge/tür etiketi var (`regions`/`species`). Vaka yalnızca kendi bölgesine uyan kaynakları görür. Kafatası/sütür/ırk kaynakları yalnızca beyin BT/röntgende gelir. Etiketsiz kaynaklar genel sayılır ve her zaman aday olur.
+- Her kaynağın bölge/tür etiketi var (`regions`/`species`). Vaka yalnızca kendi bölgesine uyan kaynakları görür. Kafatası/sütür/ırk kaynakları yalnızca beyin BT/röntgende gelir. Etiketsiz kaynaklar genel sayılır ve aday olur. **Bir AI modülünün vakasında (kedi kafa MR) durum farklıdır:** yalnızca hem o türle hem o bölgeyle etiketlenmiş kaynaklar gelir; etiketsiz kaynak, başka türün örnek raporu ve başka tür veya modalitenin uzman dersi taslağa girmez.
 - **Kaynak kartları** (`rag/source_cards.py`). Klinik bir kaynak yüklediğinde (`POST /rag/documents`, toplu yükleme) bölge ve tür etiketi metinden otomatik çıkarılır; kart kısa bir özet ve etiketin nereden geldiğini (`tag_source`: `rules` / `llm` / `manual` / `none`) de tutar. Arama iki aşamalıdır: önce kartlara göre vakanın kullanabileceği kaynaklar seçilir, sonra bu kaynakların pasajları benzerliğe göre sıralanır.
   - Kurallar başlık, bölüm, anahtar kelime ve metindeki Türkçe/İngilizce terimlere ve omur seviyelerine ("T13-L1", "C6") bakar. Hazır 41 kaynağın elle verilmiş etiketleriyle karşılaştırıldığında bölge 38/41, tür 41/41 doğru; yanlışların hiçbiri kaynağı ilgili vakadan gizlemiyor (fazla etiket veya etiketsiz kalıyor).
   - Etiketlerin bedeli asimetrik: eksik etiket sadece daha az filtre demek, yanlış etiket kaynağı gizler. Bu yüzden tür etiketi yalnızca başlıkta geçiyorsa veya metinde en az iki kez geçip diğer tür hiç geçmiyorsa konur; kafatası etiketi yalnızca kafatası terimleri baskınsa konur.
@@ -1211,6 +1220,7 @@ Modül sınırları ve import kuralları: [docs/modularization.md](docs/modulari
 | POST | `/documents/upload` | PDF/JPG/PNG/text |
 | GET | `/documents/ingestions/{id}` | Doküman ingestion |
 | POST | `/documents/ingestions/{id}/confirm` | Onay → case |
+| GET | `/ai-modules` | AI'ın taslak yazdığı tetkikler (`limited`, `modules`); ekranlar göndermeden önce bunu söyler |
 | GET | `/rag/search?q=&top_k=` | RAG arama |
 | POST | `/rag/reindex` | İndeks yenile (admin) |
 | POST | `/rag/documents` | Özel pasaj ekle (admin) |
@@ -1246,6 +1256,7 @@ Backend özeti: [backend/README.md](backend/README.md).
 
 | Değişken | Varsayılan | Anlam |
 |----------|------------|--------|
+| `VETMIND_AI_MODULES` | `feline-brain-mr` | AI'ın okuduğu tetkikler, virgülle; diğerleri taslaksız uzmana gider. `all` sınırı kaldırır (yalnızca değerlendirme ve test). Bilinmeyen ad açılışı durdurur |
 | `VETMIND_RAG` | `embedding` | `embedding` \| `lexical` |
 | `VETMIND_RAG_EMBEDDING` | `ollama` | `ollama` (bge-m3, anlamsal; ulaşılamazsa hash) \| `hash` |
 | `VETMIND_RAG_EMBEDDING_MODEL` / `_URL` | `bge-m3` / `http://localhost:11434` | Embedding modeli ve Ollama adresi |
