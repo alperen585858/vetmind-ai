@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai_modules import parse_modules
+from app.ai_modules import MODULES, parse_modules
 from app.container import AppContainer
 from app.demo_seed import seed_demo_cases
 from app.dicom.fixtures import brain_mri_study_files
@@ -28,7 +28,7 @@ from app.routing.module_scope import (
     outside_reasons,
 )
 from app.schemas.dicom import DicomSeriesMeta, DicomStudyMeta
-from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, MockScenario, Modality, Species
+from app.schemas.enums import AnatomicalRegion, CaseLifecycleStatus, JobStatus, MockScenario, Modality, Species
 from app.services.repository import InMemoryCaseRepository
 from tests.conftest import make_payload
 from tests.test_style_examples import _case as style_case
@@ -150,12 +150,65 @@ def test_the_screens_can_ask_which_studies_are_open(limited: AppContainer, clien
         (_study(species="Human"), (TAG_SPECIES_MISMATCH,)),
         (_study("THORAX"), (TAG_REGION_MISMATCH,)),
         (_study("LUMBAR SPINE", species="CANINE"), (TAG_SPECIES_MISMATCH, TAG_REGION_MISMATCH)),
+        (_study(species="Feline, Canine"), (TAG_SPECIES_MISMATCH,)),
+        (_study("FELINE BRAIN", series="CANINE BRAIN T2"), (TAG_SPECIES_MISMATCH,)),
+        (_study(species="Unknown"), ()),
+        (_study(species="Domestic Shorthair"), ()),
+        *[(_study(species=s), (TAG_SPECIES_MISMATCH,)) for s in ("Rabbit", "Equine", "Tavşan", "Meerkat", "Feline, Rat")],
+        *[
+            (_study(d), (TAG_REGION_MISMATCH,))
+            for d in (
+                "C SPINE", "C-SPINE", "SAG T2 L SPINE", "TSPINE", "T12-L3", "C1-C5", "SPINE", "ABDOMEN", "PELVIS", "STIFLE",
+                "SHOULDER", "BOYUN MR", "BEL MR", "GÖĞÜS", "CRANIAL ABDOMEN", "FEMORAL HEAD",
+            )
+        ],
+        (_study(series="T2 SAG C-SPINE"), (TAG_REGION_MISMATCH,)),  # one series elsewhere is enough
+        (_study("MR", body="CHEST"), (TAG_REGION_MISMATCH,)),
+        (_study("MR", body="KNEE"), ()),
+        *[
+            (_study(d, series=s), ())
+            for d, s in (
+                ("KRANIAL MR", "T1 TSE TRA +C"), ("KAFA", "T2 SPIN ECHO"), ("BRAIN", "AX T1 C 3D"), ("NEUROCRANIUM", "FLAIR"),
+                ("HEAD NECK", "HIPPOCAMPUS"), ("KRANIYAL MR", "DWI B1000"), (None, "T2_TSE_TRA"),
+            )
+        ],
     ],
 )
 def test_files_that_name_another_animal_or_region_stop_the_ai(limited: AppContainer, study, expected) -> None:
     case = limited.cases.create_case(make_payload(**CAT))
     case.dicom_study = study
     assert outside_reasons(case, OPEN) == expected
+
+
+def test_a_series_of_another_modality_does_not_hide_the_region(limited: AppContainer) -> None:
+    case = limited.cases.create_case(make_payload(**CAT))
+    study = _study("THORAX")
+    study.series.append(DicomSeriesMeta(series_instance_uid="1.2.3.2", modality=Modality.CT))
+    case.dicom_study = study
+    assert outside_reasons(case, OPEN) == (TAG_REGION_MISMATCH,)
+
+
+def test_the_file_words_belong_to_the_head_module() -> None:
+    # module_scope.py knows only the cat's head; a new module must bring its own words.
+    assert {(m.species, m.region) for m in MODULES.values()} == {("feline", "BRAIN")}
+
+
+def test_a_queued_run_outside_the_module_keeps_the_draft(limited: AppContainer) -> None:
+    from app.orchestration.orchestrator import AIOrchestrator
+
+    case_id = limited.cases.create_case(make_payload(**CAT)).case_id
+    limited.cases.analyze(case_id)
+    stored = limited.repo.get_case(case_id)
+    before = stored.draft_report.model_dump()
+    job = AIOrchestrator.new_job(case_id)  # waiting when the species was corrected
+    stored.species, stored.status, stored.latest_job_id = Species.CANINE, CaseLifecycleStatus.ANALYZING, job.job_id
+    limited.repo.save_case(stored)
+    limited.repo.save_job(job)
+    limited.cases.run_queued_analyze(case_id, job.job_id)
+    after = limited.repo.get_case(case_id)
+    assert after.draft_report.model_dump() == before
+    assert after.status == CaseLifecycleStatus.AWAITING_REVIEW
+    assert limited.repo.get_job(job.job_id).status == JobStatus.FAILED
 
 
 def test_the_species_tag_is_read_from_the_file() -> None:

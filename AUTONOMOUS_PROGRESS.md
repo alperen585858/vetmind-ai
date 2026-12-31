@@ -22,7 +22,7 @@ Criteria:
 - Outside the module: rewrite, AI chat and re-analysis of a case that has a draft are refused (409); the draft stays.
 - The new-case and DICOM upload screens say it before sending; a region the files do not name is asked for, not preset to brain.
 Outcome: `app/ai_modules.py`, `app/routing/module_scope.py`, `tests/test_ai_modules.py`, `e2e/ai-modules.spec.ts`. Tests and browser tests run with `VETMIND_AI_MODULES=all`.
-Not covered: an image whose tags look right but shows something else. A check for human and non-medical images is written on `feat/stop-non-animal-images` (no PR, conflicts with main) and is the next batch. The owner note from an approved report is still written by the AI for every species. The writer's format example names a dog (`llm/prompts.py`). Uploaded sources without tags no longer reach these drafts until an admin tags them.
+Not covered: an image whose tags look right but shows something else. A check for human and non-medical images is written on `feat/stop-non-animal-images` (no PR, conflicts with main) and is the next batch. The owner note from an approved report is still written by the AI for every species. The writer's format example names a dog (`llm/prompts.py`). Sources without tags no longer reach these drafts until an admin tags them: that is every untagged upload and all the chapter text of the imported reference book (`rag/atlas_import.py` stores it without a species); its feline figure cases still do. The screens go by the form; when the files then contradict it, the vet learns it from the case page.
 
 ## Before it: `feat/self-contradiction-stats`
 Goal (owner 2026-12-25): Model Performance shows, per vision model, how often its reading fields went against its own text, from real use.

@@ -401,6 +401,19 @@ class AnalysisApplication(_HostBase):
                 queued.completed_at = _now()
                 self._repo.save_job(queued)
                 return None
+            if current.draft_report is not None and self._orchestrator.outside_ai_module(current):
+                # Queued before the limit or before a correction: running it would take the draft away.
+                queued.status = JobStatus.FAILED
+                queued.outcome = PipelineOutcome.FAILED
+                queued.error_message = "Analysis not run: the AI does not support this kind of study. The draft was kept."
+                queued.completed_at = _now()
+                if current.status == CaseLifecycleStatus.ANALYZING and current.latest_job_id == job_id:
+                    current.status = CaseLifecycleStatus.AWAITING_REVIEW
+                    apply_review_sla(current)
+                    current.updated_at = _now()
+                    self._repo.save_case(current)
+                self._repo.save_job(queued)
+                return None
             working = current.model_copy(deep=True)
             if queued.status == JobStatus.RUNNING:
                 if isinstance(self._jobs, ThreadJobBackend):
