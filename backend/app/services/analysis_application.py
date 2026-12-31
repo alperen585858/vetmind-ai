@@ -37,6 +37,7 @@ from app.schemas.findings import StructuredFindings
 from app.schemas.jobs import AnalysisJob, PipelineResult
 from app.schemas.model_runs import CaseModelRuns, ModelConflictMark
 from app.security.audit import AuditOutcome
+from app.services.ai_module_gate import refuse_outside_ai_module
 from app.services.analysis_time import AnalysisTimeLeft, queued_ahead, time_left
 from app.services.case_columns import CaseQuery, scope_for_principal
 from app.services.case_errors import retry_on_conflict
@@ -156,6 +157,9 @@ class AnalysisApplication(_HostBase):
                     "Request revision first so a new mutable report version can be created.",
                 ),
             )
+        if case.draft_report is not None:
+            # A run without a draft would take away the text the specialist already has.
+            refuse_outside_ai_module(self._orchestrator, case)
         if case.status == CaseLifecycleStatus.ANALYZING and case.latest_job_id:
             active = self._repo.get_job(case.latest_job_id)
             if active is not None and active.status in {

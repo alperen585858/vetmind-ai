@@ -30,6 +30,7 @@ from app.schemas.workflow import (
     InfoRequestReply,
 )
 from app.services.activity import append_activity
+from app.services.ai_module_gate import refuse_outside_ai_module
 from app.services.case_lifecycle import NO_CHANGE
 from app.services.case_recipients import submitting_vet
 from app.services.host_bound import HostBound
@@ -168,6 +169,7 @@ class CaseCollaborationService(_HostBase):
         from app.llm.case_chat import answer_case_question
 
         case = self.get_case(case_id, principal=principal)
+        refuse_outside_ai_module(self._orchestrator, case)
         if admit is not None:
             admit()
         author_id = principal.subject if principal and principal.via != "disabled" else "demo"

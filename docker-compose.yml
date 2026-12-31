@@ -81,6 +81,8 @@ services:
       VETMIND_LLM_TIMEOUT_S: ${VETMIND_LLM_TIMEOUT_S:-30}
       VETMIND_LLM_CONTEXT_TOKENS: ${VETMIND_LLM_CONTEXT_TOKENS:-0}
       VETMIND_LLM_REPORT_LANGUAGE: ${VETMIND_LLM_REPORT_LANGUAGE:-tr}
+      # Studies the AI writes a draft for (backend/.env.example).
+      VETMIND_AI_MODULES: ${VETMIND_AI_MODULES:-feline-brain-mr}
       # Image reading (VLM). Pixels go to VETMIND_LLM_ENDPOINT, so keep it local for real cases.
       VETMIND_VLM_ENABLED: ${VETMIND_VLM_ENABLED:-0}
       VETMIND_VLM_MODEL_ID: ${VETMIND_VLM_MODEL_ID:-}

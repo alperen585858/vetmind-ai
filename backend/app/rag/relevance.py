@@ -2,7 +2,8 @@
 
 Knowledge-base docs carry optional ``regions`` / ``species`` tags (see corpus.py).
 A case only sees docs whose tags fit its anatomical region and species; untagged
-docs (clinic-uploaded ``custom-*``) are always eligible. ``META`` docs (reporting
+docs (clinic-uploaded ``custom-*``) are eligible, except for a case of an AI module
+(app/ai_modules.py): it sees only docs tagged with its own species and region. ``META`` docs (reporting
 safety notes) are never retrieved as clinical context.
 
 Region tags in use: BRAIN, SKULL, CERVICAL, SPINE (any level), SPINE_TL
@@ -14,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
+from app.ai_modules import module_for
 from app.rag.negation import drop_negated
 
 # Doc region tags each case region may draw from. Missing key = no region filter
@@ -53,6 +55,11 @@ class RagFilter:
         # their long, generic passages win weak queries (abdomen, limb) by sheer overlap.
         return (self.region or "").upper() == "BRAIN" and (self.modality or "").upper() in _SKULL_MODALITIES
 
+    @property
+    def own_sources_only(self) -> bool:
+        """A case of an AI module: an untagged source may be about another animal or region."""
+        return module_for(species=self.species, region=self.region, modality=self.modality) is not None
+
     def allowed_regions(self) -> frozenset[str] | None:
         allowed = _REGION_ALLOW.get((self.region or "").upper())
         if allowed is not None and self._skull_allowed:
@@ -68,6 +75,8 @@ class RagFilter:
         doc_species = {s.lower() for s in species}
         case_species = (self.species or "").lower()
         if doc_species and case_species in _SPECIES_TR and case_species not in doc_species:
+            return False
+        if self.own_sources_only and not (doc_species and doc_regions):
             return False
         allowed = self.allowed_regions()
         if allowed is None or not doc_regions:

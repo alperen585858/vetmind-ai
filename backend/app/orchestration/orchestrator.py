@@ -74,6 +74,10 @@ class AIOrchestrator:
     def validator(self) -> ReportValidator:
         return self._validator
 
+    def outside_ai_module(self, case: CaseRecord) -> bool:
+        """The AI may not work on this case (app/ai_modules.py)."""
+        return bool(self._router.outside_reasons(case))
+
     def has_model(self, model_id: str) -> bool:
         return model_id in self._models
 
@@ -193,7 +197,7 @@ class AIOrchestrator:
 
         try:
             # Always refresh via metadata-only prep (F4) — adapters must not mutate case.
-            caps = self._router.list_capabilities()
+            caps = self._router.capabilities_for(case)
             self._prep = MetadataOnlyPreparationPipeline(
                 capabilities=list(caps),
                 pixel_analysis_opt_in=self._pixel_analysis_opt_in,

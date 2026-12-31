@@ -228,6 +228,7 @@ NOT_CASE_DATA = {
     "/api/v1/health": "liveness",
     "/api/v1/auth/me": "the caller's own account",
     "/api/v1/auth/status": "auth mode",
+    "/api/v1/ai-modules": "which studies the AI supports, no case data",
     "/api/v1/auth/mfa/status": "the caller's own 2FA state",
     "/api/v1/settings/me": "the caller's own settings",
     "/api/v1/me/leave": "the caller's own leave date",

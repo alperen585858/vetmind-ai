@@ -53,12 +53,14 @@ def chroma_where(filters: RagFilter | None) -> dict[str, Any] | None:
         clauses.append({_region_key("SKULL"): False})
     case_species = (filters.species or "").lower()
     if case_species in SPECIES_FLAGS:
-        clauses.append({"$or": [{"has_species": False}, {_species_key(case_species): True}]})
+        own = {_species_key(case_species): True}
+        clauses.append(own if filters.own_sources_only else {"$or": [{"has_species": False}, own]})
     allowed = filters.allowed_regions()
     if allowed is not None:
-        clauses.append(
-            {"$or": [{"has_regions": False}, *({_region_key(t): True} for t in sorted(allowed))]}
-        )
+        tagged: list[dict[str, Any]] = [{_region_key(t): True} for t in sorted(allowed)]
+        if not filters.own_sources_only:
+            tagged.insert(0, {"has_regions": False})
+        clauses.append(tagged[0] if len(tagged) == 1 else {"$or": tagged})
     return clauses[0] if len(clauses) == 1 else {"$and": clauses}
 
 

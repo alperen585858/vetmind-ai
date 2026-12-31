@@ -22,6 +22,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.ai_modules import module_for
 from app.clock import utcnow as _now
 from app.llm.privacy import redact_personal_data
 from app.storage.sql import SqlConnection
@@ -82,6 +83,9 @@ def _score(lesson: RevisionLesson, ctx: LessonContext) -> float | None:
         return None
     if lesson.species not in {"other", ctx.species} and ctx.species != "other":
         return None
+    in_module = module_for(species=ctx.species, region=ctx.region, modality=ctx.modality) is not None
+    if in_module and (lesson.species, lesson.modality) != (ctx.species, ctx.modality):
+        return None  # an AI module takes no lesson of another species or modality
     score = 1.0
     if lesson.species == ctx.species:
         score += 1.0

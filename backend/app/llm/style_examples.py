@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
+from app.ai_modules import module_for
 from app.llm.privacy import case_known_values, redact_personal_data
 from app.schemas.case import CaseRecord
 from app.schemas.enums import CaseLifecycleStatus
@@ -38,6 +39,11 @@ def _same_patient(a: CaseRecord, b: CaseRecord) -> bool:
     return bool(name) and name == (b.patient_name or "").strip().lower() and (a.breed or "") == (b.breed or "")
 
 
+def _in_module(case: CaseRecord) -> bool:
+    """A case of an AI module learns from its own species only (app/ai_modules.py)."""
+    return module_for(species=case.species, region=case.anatomical_region, modality=case.modality) is not None
+
+
 def _eligible(candidate: CaseRecord, case: CaseRecord) -> bool:
     draft = candidate.draft_report
     return (
@@ -49,6 +55,7 @@ def _eligible(candidate: CaseRecord, case: CaseRecord) -> bool:
         and draft.status == ReportStatus.APPROVED
         and _value(candidate.anatomical_region) == _value(case.anatomical_region)
         and _value(candidate.modality) == _value(case.modality)
+        and (not _in_module(case) or _value(candidate.species) == _value(case.species))
         and not _same_patient(candidate, case)
     )
 

@@ -23,7 +23,13 @@ from app.dicom.fixtures import (
     thoracolumbar_mri_study_files,
     thorax_xr_study_files,
 )
-from app.schemas.case import CaseAssignmentUpdate, CasePriority, ReviewFeedback, StructuredClinicalHistory
+from app.schemas.case import (
+    CaseAssignmentUpdate,
+    CasePriority,
+    ReportDraftUpdate,
+    ReviewFeedback,
+    StructuredClinicalHistory,
+)
 from app.schemas.dicom import ConfirmClassificationRequest
 from app.schemas.enums import ReviewAction, Species
 from app.schemas.patient import PatientRecord
@@ -46,8 +52,14 @@ DEMO_PATIENT_PREFIX = "pat-demo-"
 
 Stage = Literal["created", "analyzed", "assigned", "revision", "approved"]
 
+
+def _cat_brain_mri(instances: int) -> list[tuple[str, bytes]]:
+    """Every brain MR of the demo set is a cat's; the files must say so, or the AI stops."""
+    return brain_mri_study_files(instances, species_word="FELINE")
+
+
 _FIXTURES: dict[str, Callable[[int], list[tuple[str, bytes]]]] = {
-    "brain_mri": brain_mri_study_files,
+    "brain_mri": _cat_brain_mri,
     "cervical_mri": cervical_mri_study_files,
     "thoracolumbar_mri": thoracolumbar_mri_study_files,
     "brain_ct": brain_ct_study_files,
@@ -248,6 +260,15 @@ DEMO_PATIENTS: tuple[DemoPatient, ...] = (
 )
 
 
+# What the demo specialist writes when a sample case has no AI draft.
+_MANUAL_REPORT = {
+    "technique": "Örnek (sentetik) inceleme.",
+    "findings": "Uzmanın elle yazdığı örnek bulgu metni. Gerçek hasta değildir.",
+    "impression": "Örnek sonuç metni; klinik değerlendirme değildir.",
+    "recommendations": "Klinik bulgularla birlikte değerlendirilmesi önerilir.",
+}
+
+
 def _history_text(p: DemoPatient) -> str:
     h = p.history
     return (
@@ -330,6 +351,10 @@ def _seed_one(container: AppContainer, p: DemoPatient, now: datetime) -> str:
             case_id, CaseAssignmentUpdate(assigned_reviewer_id=DEMO_EXPERT, priority=p.priority)
         )
     elif p.stage in ("revision", "approved"):
+        if repo.get_case(case_id).draft_report is None:
+            # Outside the open AI modules nothing was drafted: the specialist writes the report.
+            container.cases.init_manual_report(case_id)
+            container.cases.save_draft_report(case_id, ReportDraftUpdate(editor_id=DEMO_EXPERT, **_MANUAL_REPORT))
         action = ReviewAction.APPROVE if p.stage == "approved" else ReviewAction.REQUEST_REVISION
         container.cases.submit_review(
             case_id,
@@ -456,16 +481,16 @@ def seed_clinic_world(container: AppContainer, *, staff_password: str) -> dict[s
                     clinic_id=clinic.clinic_id,
                     owner_subject=clinic.vet,
                     name=name,
-                    species=Species.CANINE,
+                    species=Species.FELINE,
                     created_at=now - timedelta(days=max(WORLD_STUDY_DAYS_AGO)),
                 )
             )
             seeded.patient_ids.append(patient.patient_id)
             for days_ago in WORLD_STUDY_DAYS_AGO:
                 upload = container.dicom.upload(
-                    files=brain_mri_study_files(3),
+                    files=_cat_brain_mri(3),
                     patient_name=name,
-                    species=Species.CANINE,
+                    species=Species.FELINE,
                     clinical_history="Synthetic multi-clinic world.",
                     principal=vet,
                 )

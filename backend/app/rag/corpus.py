@@ -77,6 +77,7 @@ SEED_CORPUS: tuple[CorpusDoc, ...] = (
         ),
         keywords=("neoplazi", "tümör", "menenjiyom", "kitle", "brain", "kontrast", "mass"),
         regions=("BRAIN", "SPINE"),
+        species=("canine", "feline"),
     ),
     CorpusDoc(
         source_id="kb-6",
@@ -89,6 +90,7 @@ SEED_CORPUS: tuple[CorpusDoc, ...] = (
         ),
         keywords=("nöbet", "epilepsi", "idiyopatik", "seizure", "brain", "mri", "kedi", "feline"),
         regions=("BRAIN",),
+        species=("canine", "feline"),
     ),
     CorpusDoc(
         source_id="kb-7",

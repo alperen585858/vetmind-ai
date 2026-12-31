@@ -305,6 +305,15 @@ def classify_study(
     return llm.refine(suggestion, study) if llm is not None else suggestion
 
 
+def header_region(study: DicomStudyMeta) -> AnatomicalRegion | None:
+    """The one region the files name with a clear word (e.g. "THORAX"), else None.
+
+    The patient name is left out, and a weak word ("C2", "HEART") does not count."""
+    named = _classify_with_rules(study.model_copy(update={"patient_name_from_dicom": None}))
+    rules = next(s for s in named.signals if s.name == "metadata_rules")
+    return rules.anatomical_region if rules.confidence == ClassificationConfidence.HIGH else None
+
+
 def _classify_with_rules(study: DicomStudyMeta) -> ClassificationSuggestion:
     rationale: list[str] = []
     text, source_tags = _haystack(study)

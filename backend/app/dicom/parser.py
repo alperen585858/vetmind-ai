@@ -32,6 +32,7 @@ class ParsedInstance:
     study_date: Optional[str] = None
     patient_id: Optional[str] = None
     patient_name: Optional[str] = None
+    patient_species: Optional[str] = None
     transfer_syntax_uid: Optional[str] = None
     series_number: Optional[int] = None
     rows: Optional[int] = None
@@ -195,6 +196,7 @@ def parse_dicom_bytes(data: bytes, filename: str) -> ParsedInstance:
         study_date=_tag_str(ds, "StudyDate"),
         patient_id=_tag_str(ds, "PatientID"),
         patient_name=_tag_str(ds, "PatientName"),
+        patient_species=_tag_str(ds, "PatientSpeciesDescription"),
         transfer_syntax_uid=transfer_syntax,
         series_number=_tag_int(ds, "SeriesNumber"),
         rows=_tag_int(ds, "Rows"),

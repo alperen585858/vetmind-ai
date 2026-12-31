@@ -67,6 +67,8 @@ const env = {
   VETMIND_LLM_PROVIDER: 'mock',
   VETMIND_RAG_EMBEDDING: 'hash',
   VETMIND_VLM_ENABLED: '0',
+  // The browser tests cover every species and region; e2e/ai-modules.spec.ts sets the limit itself.
+  VETMIND_AI_MODULES: 'all',
 }
 
 const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', process.env.E2E_BACKEND_PORT || '8000', '--timeout-graceful-shutdown', '3'], {

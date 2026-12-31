@@ -10,12 +10,14 @@ from app.routing.capabilities import (
     ModelCapability,
     default_capabilities,
 )
+from app.routing.module_scope import outside_reasons
 from app.schemas.case import CaseRecord
 from app.schemas.enums import AnatomicalRegion, Modality, SourceKind
 from app.schemas.model_input import ModelInputFrameRef, ModelInputSeriesRef
 
 MANUAL_REVIEW_MODEL = "manual-review"
 INPUT_UNSUITABLE = "INPUT_UNSUITABLE"
+OUT_OF_MODULE_RULE = "module.out_of_scope"
 
 
 @dataclass(frozen=True)
@@ -194,9 +196,11 @@ class ModelRouter:
         capabilities: list[ModelCapability] | None = None,
         *,
         pixel_analysis_opt_in: bool = False,
+        ai_modules: frozenset[str] | None = None,
     ) -> None:
         self._capabilities = list(capabilities if capabilities is not None else default_capabilities())
         self._pixel_analysis_opt_in = bool(pixel_analysis_opt_in)
+        self._ai_modules = ai_modules  # open AI modules (app/ai_modules.py); None = no limit
 
     def replace_capabilities(self, capabilities: list[ModelCapability]) -> None:
         self._capabilities = list(capabilities)
@@ -204,7 +208,23 @@ class ModelRouter:
     def list_capabilities(self) -> list[ModelCapability]:
         return list(self._capabilities)
 
+    def outside_reasons(self, case: CaseRecord) -> tuple[str, ...]:
+        return outside_reasons(case, self._ai_modules)
+
+    def capabilities_for(self, case: CaseRecord) -> list[ModelCapability]:
+        """The models this case may use: none outside the open AI modules."""
+        return [] if self.outside_reasons(case) else self.list_capabilities()
+
     def route(self, case: CaseRecord) -> RouteDecision:
+        outside = self.outside_reasons(case)
+        if outside:
+            return RouteDecision(
+                supported=False,
+                model_ids=[MANUAL_REVIEW_MODEL],
+                reason=f"Outside the open AI modules ({', '.join(outside)}). Routed to manual review.",
+                rule_id=OUT_OF_MODULE_RULE,
+                blocked_reasons=outside,
+            )
         anatomy_matches = [cap for cap in self._capabilities if self._matches_anatomy(cap, case)]
         anatomy_matches.sort(key=lambda c: (c.priority, c.model_id))
 
