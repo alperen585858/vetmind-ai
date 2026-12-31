@@ -679,7 +679,8 @@ Frontend `caseStatusMap.ts` backend durumlarını UI etiketlerine map eder.
 **AI modülleri** (`app/ai_modules.py`, `VETMIND_AI_MODULES`). AI yalnızca açık modüllerin tetkikini okur; ilk ve tek modül
 kedi kafa MR'ıdır (`feline-brain-mr`). Diğer her vaka 2. adımda durur: model ve LLM çalışmaz, vaka `manual_review` ile
 taslaksız uzmana gider (`OUTSIDE_AI_MODULE`). Dosyanın tür etiketi kediden başka bir hayvanı (kediyle birlikte bile) ya da
-tetkik veya seri açıklaması kafa dışında bilinen bir bölgeyi söylüyorsa da AI çalışmaz (`TAG_SPECIES_MISMATCH`,
+tetkik veya seri açıklaması başka bir hayvanı ya da kafa dışında bilinen bir bölgeyi söylüyorsa da AI çalışmaz (kafa
+tetkikine eklenmiş tek bir boyun serisi de yeter; hiçbir açıklama kafayı söylemiyorsa bölge etiketine de bakılır) (`TAG_SPECIES_MISMATCH`,
 `TAG_REGION_MISMATCH`; kelimeler: `app/routing/module_scope.py`). `KNEE` ve `WRIST` tek başına durdurmaz: kedi kafası
 bu bobinlerle de çekilir. Modül dışı vakada yeniden
 yazım, AI sohbeti ve taslağı olan vakanın yeniden analizi 409 `ai_outside_module` döner; eski taslak silinmez. Onaylı

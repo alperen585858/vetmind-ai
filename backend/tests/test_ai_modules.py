@@ -153,13 +153,22 @@ def test_the_screens_can_ask_which_studies_are_open(limited: AppContainer, clien
         (_study(species="Feline, Canine"), (TAG_SPECIES_MISMATCH,)),
         (_study("FELINE BRAIN", series="CANINE BRAIN T2"), (TAG_SPECIES_MISMATCH,)),
         (_study(species="Unknown"), ()),
-        (_study(species="Domestic Shorthair"), ()),
+        *[
+            (_study(species=s), ())
+            for s in ("Domestic Shorthair", "N/A", "D.S.H.", "European Shorthair", "Norwegian Forest", "Melez", "F", "Sarman / Male")
+        ],
+        *[
+            (_study(species=s), (TAG_SPECIES_MISMATCH,))
+            for s in ("Scottish Terrier", "British Bulldog", "Persian Greyhound", "Bengal Tiger", "Siberian Husky", "Feline/Canine")
+        ],
         *[(_study(species=s), (TAG_SPECIES_MISMATCH,)) for s in ("Rabbit", "Equine", "Tavşan", "Meerkat", "Feline, Rat")],
         *[
             (_study(d), (TAG_REGION_MISMATCH,))
             for d in (
                 "C SPINE", "C-SPINE", "SAG T2 L SPINE", "TSPINE", "T12-L3", "C1-C5", "SPINE", "ABDOMEN", "PELVIS", "STIFLE",
                 "SHOULDER", "BOYUN MR", "BEL MR", "GÖĞÜS", "CRANIAL ABDOMEN", "FEMORAL HEAD",
+                "CRANIAL CHEST", "CRANIAL PELVIS", "KRANIAL BATIN", "CRANIAL STIFLE", "FEMUR HEAD", "HEAD OF FEMUR",
+                "VERTEBRA", "INTERVERTEBRAL DISC", "OMURİLİK", "T12L3", "L1L3", "T3-L3", "MEDIASTINUM", "FORELIMB", "SPLEEN",
             )
         ],
         (_study(series="T2 SAG C-SPINE"), (TAG_REGION_MISMATCH,)),  # one series elsewhere is enough
